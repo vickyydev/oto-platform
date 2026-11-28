@@ -1,3 +1,9 @@
+## Resume — 29 November 2026, 00:05 Bangkok
+
+The 28 November work order has completed its scheduled releases and the genuine midnight check. Main software `54d8ad8f7` passed all six automatic jobs. SCRUM-1076 and SCRUM-1075 are Deployed on staging with independent payroll reconciliation and masked pictures. The real midnight cash case passed, and the two virtual stations and synthetic item have been taken out of use without altering their ledger. The detailed booth receipt is under `docs/qa/jira-comments/attachments/SCRUM-1076/20261128-staging.md`.
+
+Live HR runs the rehearsed `6cd1569d7`. The four protected or physical screens still need the park’s direct check; the birthday-team note is in `docs/progress/plans/go-live/HR_RELEASE_2026-11-28.md`. Public setup/reset remains Testing on staging; no production auth release occurred. The cleaned PR 15 still has an accessible older revision. The gate hardware, face clock-in and automatic-deploy setting remain outside this work order.
+
 ## Resume — 28 November 2026, 22:40 Bangkok
 
 SCRUM-1083, Live HR app: the BEO fixes of 23 November and the payroll fixes reach production. The HR release is live at `6cd1569d7`. All eleven business counts agree across deployment, the protected BEO billing call returned HTTP 200 and a signed-in session succeeded. The park still needs to open the protected BEO, Day-of and Payroll screens and its registered tablet. The birthday-team note and the rehearsed rollback are in [the release record](../progress/plans/go-live/HR_RELEASE_2026-11-28.md). The independent staging booth calculation resumes after the genuine midnight date change.
