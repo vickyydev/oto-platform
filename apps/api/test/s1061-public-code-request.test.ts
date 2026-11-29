@@ -1,4 +1,5 @@
 import { account, operator } from '@oto/db';
+import { newId } from '@oto/shared';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createTestContext, teardownAll, type TestContext } from './helpers';
 
@@ -7,8 +8,8 @@ let operatorId: string;
 
 beforeAll(async () => {
   ctx = await createTestContext();
-  const [park] = await ctx.db.insert(operator).values({ name: 'ZZ TEST code delivery' }).returning({ id: operator.id });
-  operatorId = park!.id;
+  operatorId = newId();
+  await ctx.db.insert(operator).values({ id: operatorId, name: 'ZZ TEST code delivery' });
 });
 
 afterAll(async () => {
@@ -22,7 +23,7 @@ it.each([
 ] as const)('$url waits for the verification provider to accept and surfaces delivery failure', async ({ url, status, example }) => {
   // Reserved fictional NANP range. This suite registers only an in-process provider.
   const phone = ['+1', '202', '555', String(example).padStart(4, '0')].join('');
-  await ctx.db.insert(account).values({ operatorId, phone, status, phoneVerifiedAt: status === 'active' ? new Date() : null });
+  await ctx.db.insert(account).values({ id: newId(), operatorId, phone, status, phoneVerifiedAt: status === 'active' ? new Date() : null });
 
   let accept!: () => void;
   const pending = new Promise<void>((resolve) => { accept = resolve; });

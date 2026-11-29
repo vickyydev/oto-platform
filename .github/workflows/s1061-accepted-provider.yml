@@ -39,16 +39,18 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import { spawnSync } from 'node:child_process';
+          import { resolve } from 'node:path';
 
           const cases = [
             ['@oto/api', 'test/s1061-public-code-request.test.ts', 2],
             ['@oto/launcher', 'test/s1061-code-request-dom.test.tsx', 5],
           ];
           for (const [pkg, file, count] of cases) {
-            const result = spawnSync('pnpm', [
-              '--filter', pkg, 'exec', 'vitest', 'run', file, '--maxWorkers=1',
+            const cwd = resolve('apps', pkg.split('/')[1]);
+            const result = spawnSync(process.execPath, [
+              resolve(cwd, 'node_modules/vitest/vitest.mjs'), 'run', file, '--maxWorkers=1',
               '--no-file-parallelism', '--silent', '--reporter=json',
-            ], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+            ], { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
             // Keep fixture output in memory. Only the checked totals leave this process.
             const output = result.stdout ?? '';
             const marker = output.match(/\{\s*"numTotalTestSuites"\s*:/);
@@ -59,10 +61,13 @@ jobs:
               const diagnosis = [...(report?.testResults ?? [])]
                 .flatMap(suite => [suite.message, ...(suite.assertionResults ?? []).flatMap(test => test.failureMessages ?? [])])
                 .filter(Boolean).join('\n');
-              const category = /migrat|postgres|database/i.test(diagnosis) ? 'database or migration'
+              const category = /not-null constraint|null value in column/i.test(diagnosis) ? 'missing required fixture field'
+                : /migrat|postgres|database/i.test(diagnosis) ? 'database or migration'
                 : /cannot find|failed to resolve/i.test(diagnosis) ? 'dependency resolution'
                 : /timeout|timed out/i.test(diagnosis) ? 'timeout' : 'test assertion or report';
               console.error(pkg + ' verification failed (' + category + ')');
+              const lines = new Set([...diagnosis.matchAll(/s1061-public-code-request\.test\.ts:(\d+):\d+/g)].map(match => match[1]));
+              if (lines.size) console.error(pkg + ' failed at test source lines ' + [...lines].join(', '));
               process.exitCode = 1;
             } else {
               console.log(pkg + ' passed ' + report.numPassedTests + ' of ' + count + ' cases');
