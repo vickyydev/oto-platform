@@ -88,6 +88,10 @@ Across all 19 pages of Render request logs, 18,426 completed API responses were 
 
 The record check confirms ordinary clocking and BEO reads. The next ordinary staff save is the outstanding evidence for the owner's save criterion. The evidence gave no reason to roll back. [Jira readback](https://oto-suite-dev.atlassian.net/browse/SCRUM-1083?focusedCommentId=15365)
 
+## Staff saves confirmed on 29 November
+
+The follow-up covered 16:35:57–17:17:53 Bangkok. Two authenticated full BEO saves returned HTTP 200 at 16:45:09 and 16:45:16. Read-only database verification matched the first request to a timeline update and the second to the same party’s event, setup, kitchen, bar, billing, host and entertainment records. All 1,019 completed API responses in the interval were free of server errors. Together with the previously verified punches, these saves satisfy the owner's live verification criterion. The deployed build remains in service.
+
 ## Birthday team note for the owner to forward
 
 Birthday team, please open an existing party on the live HR app. Check its BEO and then open Day-of. The BEO now uses the till’s collection figure, includes open additional bills and shows a separate adult serving time when one has been set. If the till cannot verify a billed item, the screen asks you to retry.

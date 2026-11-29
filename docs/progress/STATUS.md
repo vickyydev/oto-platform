@@ -1,3 +1,7 @@
+## 29 November 2026 — Normal live HR saves confirmed
+
+SCRUM-1083, Live HR app: the BEO fixes of 23 November and the payroll fixes reach production. Two signed-in BEO saves returned HTTP 200 at 16:45:09 and 16:45:16 Bangkok. Both matched changes to the same party in the live records, including a timeline update. There were zero server errors across 1,019 further API responses through 17:17:53. Together with the 39 clock-ins and two clock-outs already checked, this completes the owner’s records-based verification. No rollback or continuing watcher is needed. See the HR release record for the precise observations.
+
 ## 29 November 2026 — Live HR records and public sign-in proof
 
 SCRUM-1083, Live HR app: the BEO fixes of 23 November and the payroll fixes reach production. The owner selected live records as proof. Read-only job `job-dc5v5flg1s2s73bpijk0` and all 19 pages of request logs through 16:36 Bangkok show 0 IN / 0 OUT on 28 November after release and 39 IN / 2 OUT on 29 November. Five authenticated full BEO reads and four shared timeline reads succeeded. No BEO/Day-of saves, payroll requests or HTTP 5xx were observed across 18,426 completed API responses. Five manager-only set-menu reads returned 403; the same routes also served successful reads. The release stays live. SCRUM-1083 remains Testing for the first ordinary save. See Jira comment 15365 and the HR release record.

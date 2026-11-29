@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+29 November 2026. SCRUM-1083 completed its live verification with two successful BEO saves backed by database changes and error-free request logs in the follow-up interval.
+
 29 November 2026. Read-only production records verify clocking and successful BEO and timeline reads after the live HR release. No staff BEO or Day-of save appeared before 16:36 Bangkok. The public sign-in simulated-provider check passed seven cases, with account-specific messaging and provider-gated code entry still incomplete. Both tickets remain Testing.
 
 29 November 2026, 00:05 Bangkok. The live HR release, green main build, October payroll reconciliation and the true midnight booth payroll proof have completed. The seven printed slips, four award records and both spend reports reconcile to independent raw records. The virtual stations and merchandise are retired reversibly. SCRUM-1061 remains Testing. SCRUM-1083 remains Testing for the four direct live screen checks. Jira retains the live HR picture exclusively.

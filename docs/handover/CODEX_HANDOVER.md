@@ -1,3 +1,7 @@
+## Resume — 29 November 2026, live HR verification complete
+
+SCRUM-1083 has met the owner’s normal clock-and-save criterion on the live November 26 build. Two successful staff saves matched the recorded changes. The release stays live. SCRUM-1061 remains Testing with the public account-state and code-entry requirements incomplete. The owner is handling GitHub Support for PR 15.
+
 ## Resume — 29 November 2026, live records and focused sign-in checks
 
 Live HR is still on the rehearsed release. The requested production record check confirms ordinary clocking and BEO reads with zero server errors. A staff BEO or Day-of save has yet to appear in the observed interval. Use Jira 15365 and the live release record for counts, exact cutoff and rollback. A tablet session is no longer a requirement for this check.
