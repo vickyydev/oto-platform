@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+29 November 2026. Read-only production records verify clocking and successful BEO and timeline reads after the live HR release. No staff BEO or Day-of save appeared before 16:36 Bangkok. The public sign-in simulated-provider check passed seven cases, with account-specific messaging and provider-gated code entry still incomplete. Both tickets remain Testing.
+
 29 November 2026, 00:05 Bangkok. The live HR release, green main build, October payroll reconciliation and the true midnight booth payroll proof have completed. The seven printed slips, four award records and both spend reports reconcile to independent raw records. The virtual stations and merchandise are retired reversibly. SCRUM-1061 remains Testing. SCRUM-1083 remains Testing for the four direct live screen checks. Jira retains the live HR picture exclusively.
 
 28 November 2026, 22:40 Bangkok. SCRUM-1083, Live HR app: the BEO fixes of 23 November and the payroll fixes reach production. Production HR is on the rehearsed staging revision `6cd1569d7`. The before-and-after business counts match, and the signed-in session and existing-party billing call succeeded. The park still needs to open BEO, Day-of, Payroll and the registered tablet. The owner has a prepared birthday-team note in the [release record](../progress/plans/go-live/HR_RELEASE_2026-11-28.md).

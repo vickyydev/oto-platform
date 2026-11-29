@@ -80,6 +80,14 @@ After release a protected read of the billing for an existing party returned HTT
 
 The production entry script’s SHA-256 was `aa1d94f803f153f0af3283194f830c7bb007115d7ea5ff3e331b136f9d9466e2`. The entry code matched the rehearsed staging entry after normalising generated chunk filenames. The BEO, Day-of, Payroll and tablet scripts each returned HTTP 200 and matched their rehearsed code after the same normalisation. The suite navigation helper used the production `/console` fallback in place of the staging Console address. A staff browser and registered park tablet were unavailable. The full protected BEO, Day-of and Payroll views and the registered tablet’s clock page therefore have rehearsal evidence only. Keep the ticket in Testing for the park’s direct check.
 
+## Production activity through 16:36 Bangkok on 29 November
+
+The owner asked to verify ordinary staff activity from the records. Read-only job `job-dc5v5flg1s2s73bpijk0` counted clock punches since the 22:34 release on 28 November. There were no punches for the rest of 28 November. On 29 November there were 39 IN and 2 OUT. All 41 were recorded within the interval; 39 were linked to a kiosk.
+
+Across all 19 pages of Render request logs, 18,426 completed API responses were observed through 16:35:57 Bangkok, with no HTTP 5xx. Staff completed five authenticated full BEO reads and four reads of a shared timeline. A timeline read can come from more than one screen. No BEO or Day-of save or tick, changed billing/kitchen/setup/bar/timeline row, or payroll request was observed. Five HTTP 403s occurred on manager-restricted set-menu reads; those same routes also returned successful reads and the access checks were present in the previous build.
+
+The record check confirms ordinary clocking and BEO reads. The next ordinary staff save is the outstanding evidence for the owner's save criterion. The evidence gave no reason to roll back. [Jira readback](https://oto-suite-dev.atlassian.net/browse/SCRUM-1083?focusedCommentId=15365)
+
 ## Birthday team note for the owner to forward
 
 Birthday team, please open an existing party on the live HR app. Check its BEO and then open Day-of. The BEO now uses the till’s collection figure, includes open additional bills and shows a separate adult serving time when one has been set. If the till cannot verify a billed item, the screen asks you to retry.

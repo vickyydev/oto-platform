@@ -1,3 +1,9 @@
+## Resume — 29 November 2026, live records and focused sign-in checks
+
+Live HR is still on the rehearsed release. The requested production record check confirms ordinary clocking and BEO reads with zero server errors. A staff BEO or Day-of save has yet to appear in the observed interval. Use Jira 15365 and the live release record for counts, exact cutoff and rollback. A tablet session is no longer a requirement for this check.
+
+Public sign-in remains Testing. The two simulated-provider API cases and five launcher cases passed on the review branch. Accounts cannot be looked up from a public phone number; a user can still manually open code entry. The production release is held. Payroll and main-check staging evidence remain as previously recorded. The owner is handling PR 15 with GitHub Support.
+
 ## Resume — 29 November 2026, 00:05 Bangkok
 
 The 28 November work order has completed its scheduled releases and the genuine midnight check. Main software `54d8ad8f7` passed all six automatic jobs. SCRUM-1076 and SCRUM-1075 are Deployed on staging with independent payroll reconciliation and masked pictures. The real midnight cash case passed, and the two virtual stations and synthetic item have been taken out of use without altering their ledger. The detailed booth receipt is under `docs/qa/jira-comments/attachments/SCRUM-1076/20261128-staging.md`.
