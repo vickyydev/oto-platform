@@ -90,16 +90,19 @@ it('returns to the phone step for an edited number and clears entries when switc
   expect(container.querySelector('[autocomplete=one-time-code]')).toBeNull();
 });
 
-it('keeps a failed or limited request on the phone step and allows a deliberate retry', async () => {
-  calls.resetRequest.mockRejectedValueOnce(new Error('Try again later')).mockResolvedValue({ ok: true });
-  await click('Forgot password?');
+it.each([
+  ['First shift? Set up account', 'setupStart'],
+  ['Forgot password?', 'resetRequest'],
+] as const)('keeps a failed %s request on the phone step and allows a deliberate retry', async (entry, start) => {
+  calls[start].mockRejectedValueOnce(new Error('Try again later')).mockResolvedValue({ ok: true });
+  await click(entry);
   typeIn('input[type=tel]', 'test-handset');
   await click('Send code');
   expect(container.querySelector('[role=alert]')?.textContent).toBe('Try again later');
   expect(container.querySelector('[role=status]')).toBeNull();
   expect(container.querySelector('[autocomplete=one-time-code]')).toBeNull();
   await click('Send code');
-  expect(calls.resetRequest).toHaveBeenCalledTimes(2);
+  expect(calls[start]).toHaveBeenCalledTimes(2);
   expect(container.querySelector('[role=alert]')).toBeNull();
   expect(button('I received my code').disabled).toBe(false);
 });

@@ -1,0 +1,74 @@
+name: Sign-in request provider acceptance
+
+on:
+  push:
+    branches: [review/signin-accepted-20261129]
+
+permissions:
+  contents: read
+
+jobs:
+  requests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install API and launcher test dependencies
+        run: pnpm --filter '@oto/api...' --filter '@oto/launcher...' install --frozen-lockfile --reporter=silent
+      - name: Start the disposable loopback database
+        shell: bash
+        run: |
+          docker run --detach --rm --name signin-provider-db \
+            --publish 127.0.0.1:5433:5432 --env POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres:16-alpine >/dev/null
+          for attempt in {1..30}; do
+            if docker exec signin-provider-db pg_isready -U postgres >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Verify only the public request and launcher cases
+        env:
+          TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5433/postgres
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { spawnSync } from 'node:child_process';
+
+          const cases = [
+            ['@oto/api', 'test/s1061-public-code-request.test.ts', 2],
+            ['@oto/launcher', 'test/s1061-code-request-dom.test.tsx', 5],
+          ];
+          for (const [pkg, file, count] of cases) {
+            const result = spawnSync('pnpm', [
+              '--filter', pkg, 'exec', 'vitest', 'run', file, '--maxWorkers=1',
+              '--no-file-parallelism', '--silent', '--reporter=json',
+            ], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+            // Keep fixture output in memory. Only the checked totals leave this process.
+            const output = result.stdout ?? '';
+            const marker = output.match(/\{\s*"numTotalTestSuites"\s*:/);
+            let report;
+            try { if (marker) report = JSON.parse(output.slice(marker.index)); } catch { /* incomplete report */ }
+            if (result.status !== 0 || !report?.success || report.numTotalTests !== count ||
+                report.numPassedTests !== count || report.numFailedTests !== 0) {
+              const diagnosis = [...(report?.testResults ?? [])]
+                .flatMap(suite => [suite.message, ...(suite.assertionResults ?? []).flatMap(test => test.failureMessages ?? [])])
+                .filter(Boolean).join('\n');
+              const category = /migrat|postgres|database/i.test(diagnosis) ? 'database or migration'
+                : /cannot find|failed to resolve/i.test(diagnosis) ? 'dependency resolution'
+                : /timeout|timed out/i.test(diagnosis) ? 'timeout' : 'test assertion or report';
+              console.error(pkg + ' verification failed (' + category + ')');
+              process.exitCode = 1;
+            } else {
+              console.log(pkg + ' passed ' + report.numPassedTests + ' of ' + count + ' cases');
+            }
+          }
+          JS
+      - name: Stop the disposable database
+        if: always()
+        run: docker stop signin-provider-db >/dev/null 2>&1 || true
