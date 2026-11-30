@@ -32,6 +32,7 @@ import { isGeneralPool } from './placement';
 import { handledPatch, reopenAuditBefore, reopenPatch, reopenedPayload } from './status';
 import { cancelAiForThread, type AiCancelReason } from './ai-turns';
 import { assertInboxPolicy } from './access';
+import { queueAssignmentNotices, type AssignmentNoticeSource } from './assignment-notice';
 
 /**
  * THE INBOX'S OWNERSHIP AND STATUS ACTIONS (S2-19 I2e, SCRUM-584; plan
@@ -270,13 +271,21 @@ interface NewSlot {
   reason: 'manual' | 'divert' | 'auto';
 }
 
-/** Insert slots and their `assigned` pills. A unique violation is a clean 409, never a 500. */
+/**
+ * Insert slots and their `assigned` pills. A unique violation is a clean 409,
+ * never a 500. SCRUM-1089: a person seated here is rung — not the person who
+ * pressed the button, and not one who kept a place through this same action
+ * (`assignment-notice.ts`) — in this transaction; the route sends it after
+ * the commit. Set branch's host seat is stored `system` but was made by the
+ * person who set the park, who is named as the actor.
+ */
 async function seatSlots(
   tx: Tx,
   ctx: ActionCtx,
   conversationId: string,
   slots: NewSlot[],
   by: 'account' | 'system' = 'account',
+  notice: { source: AssignmentNoticeSource } = { source: 'person' },
 ): Promise<void> {
   if (slots.length === 0) return;
   try {
@@ -314,6 +323,14 @@ async function seatSlots(
   await tx
     .insert(inboxEvent)
     .values(slots.map((a) => actionEvent(ctx, conversationId, 'assigned', { ...slotIds(a), reason: a.reason }, by)));
+  await queueAssignmentNotices(tx, {
+    operatorId: ctx.viewer.operatorId,
+    conversationId,
+    seats: slots,
+    source: notice.source,
+    actorAccountId: ctx.viewer.accountId,
+    at: ctx.now,
+  });
 }
 
 /** The one-seat rule (:1142), said before the insert so the answer names it. */
@@ -487,7 +504,6 @@ export async function setPrimary(tx: Tx, ctx: ActionCtx, input: SetPrimaryInput)
     teamId: input.assignee.kind === 'team' ? input.assignee.id : null,
     reason: 'manual',
   };
-  await seatSlots(tx, ctx, l.conv.id, [made]);
 
   let after: Pick<ConversationRow, 'category' | 'teamId' | 'branchId'> = l.conv;
   if (dest) {
@@ -496,10 +512,16 @@ export async function setPrimary(tx: Tx, ctx: ActionCtx, input: SetPrimaryInput)
       teamId: dest.id,
       branchId: dest.key === 'reception' ? dest.branchId : l.conv.branchId,
     };
+    // Moved before the seat (SCRUM-1089): the new primary's bell asks whether
+    // they can open the conversation where it now is. The pills keep their order.
     await tx
       .update(conversation)
       .set({ ...after, updatedAt: ctx.now })
       .where(and(eq(conversation.operatorId, operatorId), eq(conversation.id, l.conv.id)));
+  }
+  await seatSlots(tx, ctx, l.conv.id, [made]);
+
+  if (dest) {
     // The "Auto-moved … (follows primary owner)" pill.
     await tx.insert(inboxEvent).values(
       actionEvent(ctx, l.conv.id, 'moved_team', {
@@ -890,7 +912,7 @@ export async function setBranch(
           reason: 'auto',
         };
         hostName = live.name ?? null;
-        await seatSlots(tx, ctx, l.conv.id, [host], 'system');
+        await seatSlots(tx, ctx, l.conv.id, [host], 'system', { source: 'host' });
       }
     }
   }

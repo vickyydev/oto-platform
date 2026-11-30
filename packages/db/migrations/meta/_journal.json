@@ -995,6 +995,13 @@
       "when": 1795709338103,
       "tag": "0141_sale_guest_language",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796035897447,
+      "tag": "0142_inbox_assignment_notice",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
-import { role, roleAssignment, rolePermission, type Db } from '@oto/db';
+import { role, roleAssignment, rolePermission } from '@oto/db';
 import type { Permission, ScopeType } from '@oto/shared';
+import type { Exec } from './tx';
 
 /**
  * Scoped permission engine (SCRUM-13, CLAUDE.md §3).
@@ -32,8 +33,9 @@ export interface ScopeTarget {
   operatorOnly?: true;
 }
 
+/** Read through the pool or inside a transaction (SCRUM-1089: a bell's "can they open it" is asked in the seat's own). */
 export async function resolveEffectivePermissions(
-  db: Db,
+  db: Exec,
   accountId: string,
 ): Promise<EffectivePermission[]> {
   const rows = await db

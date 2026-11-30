@@ -26,6 +26,7 @@ import { handoffConfig } from '../services/handoff';
 import { authorizePrebooking, bookConversationDate, openConversationBeo } from '../services/inbox/book-date';
 import { assertPrebookingRequestAuthority, readPrebooking, requestPrebookingDeposit } from '../services/inbox/prebooking';
 import { inboxActionReplay } from '../services/inbox/replay';
+import { deliverAssignmentNotices } from '../services/inbox/assignment-notice';
 import type { InboxReplayAction } from '../services/inbox/actions';
 import { holdsAnywhere, viewerScopeOf } from '../services/inbox/read-visibility';
 import {
@@ -71,6 +72,21 @@ export async function inboxActionRoutes(app: App): Promise<void> {
         : leaf === 'move' ? 'move' : leaf === 'handle' ? 'handle' : leaf === 'reopen' ? 'reopen' : undefined;
     if (action) route.config = { ...route.config, authorizeReplay: inboxActionReplay(app, action) };
   });
+  /**
+   * SCRUM-1089: the bells a person action queued for the people it seated go
+   * straight after the commit, so they arrive in about a second — not awaited
+   * by the answer, and a failure only logged: the every-minute
+   * `job:inbox.handover_escalation` sends whatever is still due. Read at call
+   * time, so a deployment without the OTO App's directory sends nothing here.
+   */
+  function ringAfterCommit(req: FastifyRequest): void {
+    const directory = app.otoAppDirectory;
+    if (!directory.configured || !directory.notify) return;
+    void deliverAssignmentNotices(app.db, { directory, log: req.log }, new Date()).catch((err: unknown) => {
+      req.log.warn({ error: err instanceof Error ? err.name : 'NonError' }, 'inbox assignment bells could not be sent; the minute job retries');
+    });
+  }
+
   /** The caller, refused unless they hold `permission` somewhere in their operator. */
   async function actionCtx(req: FastifyRequest, permission: Permission): Promise<ActionCtx> {
     const auth = req.requireAuth();
@@ -108,9 +124,11 @@ export async function inboxActionRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const ctx = await actionCtx(req, 'inbox:conversation:read');
-      return withTx(app.db, opCtx(req), 'inbox.conversation_primary', (tx) =>
+      const answer = await withTx(app.db, opCtx(req), 'inbox.conversation_primary', (tx) =>
         setPrimary(tx, ctx, { conversationId: req.params.id, ...req.body }),
       );
+      ringAfterCommit(req);
+      return answer;
     },
   );
 
@@ -131,9 +149,11 @@ export async function inboxActionRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const ctx = await actionCtx(req, 'inbox:conversation:assign');
-      return withTx(app.db, opCtx(req), 'inbox.conversation_support_add', (tx) =>
+      const answer = await withTx(app.db, opCtx(req), 'inbox.conversation_support_add', (tx) =>
         addSupport(tx, ctx, { conversationId: req.params.id, accountId: req.body.accountId }),
       );
+      ringAfterCommit(req);
+      return answer;
     },
   );
 
@@ -179,9 +199,11 @@ export async function inboxActionRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const ctx = await actionCtx(req, 'inbox:conversation:read');
-      return withTx(app.db, opCtx(req), 'inbox.conversation_divert', (tx) =>
+      const answer = await withTx(app.db, opCtx(req), 'inbox.conversation_divert', (tx) =>
         divert(tx, ctx, { conversationId: req.params.id }),
       );
+      ringAfterCommit(req);
+      return answer;
     },
   );
 
@@ -203,9 +225,11 @@ export async function inboxActionRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const ctx = await actionCtx(req, 'inbox:conversation:move');
-      return withTx(app.db, opCtx(req), 'inbox.conversation_move', (tx) =>
+      const answer = await withTx(app.db, opCtx(req), 'inbox.conversation_move', (tx) =>
         moveTeam(tx, ctx, { conversationId: req.params.id, dest: req.body.dest }),
       );
+      ringAfterCommit(req);
+      return answer;
     },
   );
 
@@ -226,9 +250,11 @@ export async function inboxActionRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const ctx = await actionCtx(req, 'inbox:conversation:assign');
-      return withTx(app.db, opCtx(req), 'inbox.conversation_branch', (tx) =>
+      const answer = await withTx(app.db, opCtx(req), 'inbox.conversation_branch', (tx) =>
         setBranch(tx, ctx, { conversationId: req.params.id, branchId: req.body.branchId }),
       );
+      ringAfterCommit(req);
+      return answer;
     },
   );
 

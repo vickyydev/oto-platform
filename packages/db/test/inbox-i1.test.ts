@@ -39,8 +39,9 @@ const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 /**
  * 0078's fifteen, the assistant's three from 0080_inbox_ai (SCRUM-590), its
  * behaviour rules from 0096_inbox_ai_rule (SCRUM-696), and its open questions
- * from 0112_inbox_open_question (SCRUM-831), and the initially empty account
- * policy/line allowlist tables from 0128_inbox_access (SCRUM-993).
+ * from 0112_inbox_open_question (SCRUM-831), the initially empty account
+ * policy/line allowlist tables from 0128_inbox_access (SCRUM-993), and the
+ * assignment bells' outbox from 0142_inbox_assignment_notice (SCRUM-1089).
  */
 const INBOX_TABLES = [
   'account_access',
@@ -49,6 +50,8 @@ const INBOX_TABLES = [
   'ai_rule',
   'ai_turn',
   'assignment',
+  // SCRUM-1089, 0142_inbox_assignment_notice: the bell a person seat rings.
+  'assignment_notice',
   'channel_account',
   'contact',
   'conversation',

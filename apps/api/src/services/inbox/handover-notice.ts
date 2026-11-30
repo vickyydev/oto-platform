@@ -17,6 +17,7 @@ import { audit } from '../audit';
 import type { OtoAppDirectory } from '../otoapp-directory';
 import type { SmsSender } from '../sms';
 import { withTx, type Exec, type Tx } from '../tx';
+import { coverAssignmentNotices } from './assignment-notice';
 import { isTestLine } from './test-line';
 
 /**
@@ -230,6 +231,15 @@ export async function queueHandoverNotices(tx: Tx, input: QueueHandoverInput): P
     updatedAt: input.at,
   }));
   const written = await tx.insert(handoverNotification).values(rows).onConflictDoNothing().returning({ id: handoverNotification.id });
+  // SCRUM-1089, one event one bell: the routing that ran just before this, in
+  // this transaction at this instant, may have seated the very person this
+  // notice rings; their assignment bell is recorded covered, never sent too.
+  await coverAssignmentNotices(tx, {
+    operatorId: input.operatorId,
+    conversationId: input.conversationId,
+    at: input.at,
+    targets: rows.flatMap((r) => (r.channel === 'app' && r.state === 'pending' && r.target ? [r.target] : [])),
+  });
   return written.length;
 }
 

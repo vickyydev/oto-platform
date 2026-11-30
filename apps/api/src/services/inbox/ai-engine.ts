@@ -82,6 +82,7 @@ import { aiEligibility, dueAiMessageIds, episodeStartOf, type IneligibleReason }
 import { callingCodeOf } from './calling-code';
 import type { InboxChannels } from './channels';
 import { deliverHandoverNotices, queueHandoverNotices, type HandoverNoticeDeps } from './handover-notice';
+import { deliverAssignmentNotices } from './assignment-notice';
 import {
   commitOpenQuestions,
   commitReadAnswers,
@@ -2414,6 +2415,10 @@ export async function runInboxAiJob(db: Db, deps: AiEngineDeps, now: Date): Prom
   if (deps.notices) {
     await deliverHandoverNotices(db, deps.notices, now).catch((err: unknown) => {
       deps.log?.error({ error: errorName(err) }, 'inbox hand-over notices could not be sent; the escalation sweep retries');
+    });
+    // SCRUM-1089: the bells this tick's routing queued for the people it seated, through the same door.
+    await deliverAssignmentNotices(db, { directory: deps.notices.directory, log: deps.notices.log ?? deps.log }, now).catch((err: unknown) => {
+      deps.log?.error({ error: errorName(err) }, 'inbox assignment bells could not be sent; the escalation sweep retries');
     });
   }
   return sweep;

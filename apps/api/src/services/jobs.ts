@@ -42,6 +42,7 @@ import {
   runHandoverEscalationJob,
   type HandoverNoticeDeps,
 } from './inbox/handover-notice';
+import { deliverAssignmentNotices } from './inbox/assignment-notice';
 import { buildInboxAiRuntime, type InboxAiRuntime } from './inbox/ai-runtime';
 import { buildTranscriptionRuntime, type TranscriptionRuntime } from './inbox/transcription';
 import { INBOX_TRANSCRIBE_INTERVAL_S, INBOX_TRANSCRIBE_JOB, runInboxTranscribeJob } from './inbox/voice-notes';
@@ -1099,14 +1100,25 @@ export function buildDefaultJobs(deps: JobDeps): JobDefinition[] {
      * every Birthdays & Events advice hand-over nobody has picked up fifteen
      * minutes after it — no person acted on the thread at all — is escalated
      * ONCE to the park's GM contact. Counts only in the detail.
+     *
+     * SCRUM-1089: and the bells a conversation seated on a person still owes
+     * (`services/inbox/assignment-notice.ts`), through the same door — the
+     * safety net behind the action routes' own send and the assistant's tick,
+     * and the only sender for a new conversation's routing and the deposit
+     * sweep. Their counts ride in the detail as `assignments`.
      */
     {
       name: HANDOVER_ESCALATION_JOB,
       description:
-        "Sends the inbox's advice hand-over notices to the birthday manager on duty, and tells the GM once when nobody has picked up such a hand-over within fifteen minutes",
+        "Sends the inbox's advice hand-over notices to the birthday manager on duty, tells the GM once when nobody has picked up such a hand-over within fifteen minutes, and sends the bells of conversations seated on a person",
       intervalSeconds: HANDOVER_ESCALATION_INTERVAL_S,
       graceSeconds: 300,
-      run: async ({ db, now }) => ({ detail: await runHandoverEscalationJob(db, handoverNoticesOf(deps), now) }),
+      run: async ({ db, now }) => {
+        const notices = handoverNoticesOf(deps);
+        const sweep = await runHandoverEscalationJob(db, notices, now);
+        const assignments = await deliverAssignmentNotices(db, { directory: notices.directory, log: notices.log }, now);
+        return { detail: { ...sweep, assignments } };
+      },
     },
     /**
      * `job:party.deposit_follow_up` — A DEPOSIT ASKED FROM THE BEO, FOLLOWED

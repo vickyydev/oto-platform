@@ -1069,6 +1069,8 @@ export const assignment = inbox.table(
       foreignColumns: [team.operatorId, team.id],
       name: 'assignment_team_fk',
     }).onDelete('restrict'),
+    /** SCRUM-1089: the key an assignment's bell (`assignment_notice`) lands its composite foreign key on. */
+    unique('assignment_tenant_key').on(t.operatorId, t.id),
     uniqueIndex('assignment_active_slot_unique')
       .on(t.conversationId, t.slotIndex)
       .where(sql`released_at is null`),
@@ -1722,5 +1724,105 @@ export const handoverNotification = inbox.table(
     /** Sent always says when. */
     check('handover_notification_sent_check', sql`${t.state} <> 'sent' or ${t.sentAt} is not null`),
     check('handover_notification_attempts_check', sql`${t.attempts} >= 0`),
+  ],
+);
+
+// --- assignment_notice (SCRUM-1089, `0142_inbox_assignment_notice`) ---------
+
+/**
+ * Where a seat on a conversation came from, which picks the bell's words:
+ * a person's Assign, Add support or Divert (`person`); Set branch seating the
+ * park's birthday host (`host`); a person's Move landing on the rule's named
+ * person (`move`); a new or placed conversation routed by a rule (`routing`);
+ * the assistant's hand-over move (`assistant`); an overdue party deposit
+ * re-routed to Birthdays & Events (`deposit`).
+ */
+export const ASSIGNMENT_NOTICE_SOURCES = ['person', 'host', 'move', 'routing', 'assistant', 'deposit'] as const;
+export type AssignmentNoticeSource = (typeof ASSIGNMENT_NOTICE_SOURCES)[number];
+/** As the hand-over notices: `pending` until sent, then `sent`, `failed` or `skipped` (with the reason). */
+export const ASSIGNMENT_NOTICE_STATES = ['pending', 'sent', 'failed', 'skipped'] as const;
+export type AssignmentNoticeState = (typeof ASSIGNMENT_NOTICE_STATES)[number];
+
+/**
+ * SCRUM-1089 (owner, 30 Nov 2026: "it should work like a real inbox"): a
+ * conversation seated on a PERSON rings that person's OTO App bell. One row
+ * per person seat that owes a bell (or was decided not to: `skipped` with the
+ * reason), queued in the seat's own transaction and sent after the commit
+ * (`services/inbox/assignment-notice.ts`), the hand-over notices' outbox
+ * pattern. The row's id is the OTO App notification's id, so a retried send
+ * is a replay there; the assignment keys the row, so a replayed request or
+ * job writes nothing twice. A team seat, a seat a person gave themself and a
+ * seat kept through a Move or Divert write no row.
+ *
+ * No guest text, name or number: `target` is the OTO App user id; the words
+ * are composed when the bell is sent, from the topic, the channel, the park,
+ * the time and the colleague who did it.
+ */
+export const assignmentNotice = inbox.table(
+  'assignment_notice',
+  {
+    /** Also the OTO App notification's id. */
+    id: idPk(),
+    operatorId: uuid('operator_id')
+      .notNull()
+      .references(() => operator.id, tenantFk()),
+    conversationId: uuid('conversation_id').notNull(),
+    /** The seat this bell is for: one bell per assignment. */
+    assignmentId: uuid('assignment_id').notNull(),
+    /** The person seated (the assignment's account). */
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => account.id, { onDelete: 'restrict' }),
+    slot: text('slot').$type<AssignmentSlot>().notNull(),
+    source: text('source').$type<AssignmentNoticeSource>().notNull(),
+    /** The person who did it (an Assign, a Move, Set branch); null for routing, the assistant or the deposit sweep. */
+    byAccountId: uuid('by_account_id').references(() => account.id, { onDelete: 'restrict' }),
+    /** The assignment's own reason (`manual`, `divert`, `auto`, `move`, `reopen`). */
+    reason: text('reason').$type<AssignmentReason>().notNull(),
+    /** The person went up from a support place to the primary in this same action. */
+    promoted: boolean('promoted').notNull().default(false),
+    /** The OTO App user id the bell goes to; null when the person has none (`NO_APP_USER`). */
+    target: text('target'),
+    state: text('state').$type<AssignmentNoticeState>().notNull().default('pending'),
+    /** Why a bell was skipped or failed: one upper-case word. */
+    errorCode: text('error_code'),
+    attempts: integer('attempts').notNull().default(0),
+    /** A claimed bell is taken again after this, if its sender died. */
+    leaseUntil: timestamp('lease_until', { withTimezone: true, mode: 'date' }),
+    sentAt: timestamp('sent_at', { withTimezone: true, mode: 'date' }),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.operatorId, t.conversationId],
+      foreignColumns: [conversation.operatorId, conversation.id],
+      name: 'assignment_notice_conversation_fk',
+    }).onDelete('restrict'),
+    foreignKey({
+      columns: [t.operatorId, t.assignmentId],
+      foreignColumns: [assignment.operatorId, assignment.id],
+      name: 'assignment_notice_assignment_fk',
+    }).onDelete('restrict'),
+    /** One bell per assignment: a replayed request, retry or job writes nothing twice. */
+    uniqueIndex('assignment_notice_once').on(t.operatorId, t.assignmentId),
+    /** The conversation's bells, by when they were written (one event, one bell: the hand-over's cover). */
+    index('assignment_notice_conversation_idx').on(t.operatorId, t.conversationId, t.createdAt),
+    index('assignment_notice_account_idx').on(t.accountId),
+    index('assignment_notice_by_account_idx').on(t.byAccountId),
+    /** The senders' sweep: what is still to send. */
+    index('assignment_notice_pending_idx')
+      .on(t.createdAt)
+      .where(sql`state = 'pending'`),
+    check('assignment_notice_slot_check', sql`${t.slot} in (${inList(ASSIGNMENT_SLOTS)})`),
+    check('assignment_notice_source_check', sql`${t.source} in (${inList(ASSIGNMENT_NOTICE_SOURCES)})`),
+    check('assignment_notice_reason_check', sql`${t.reason} in (${inList(ASSIGNMENT_REASONS)})`),
+    check('assignment_notice_state_check', sql`${t.state} in (${inList(ASSIGNMENT_NOTICE_STATES)})`),
+    check('assignment_notice_error_check', sql`${t.errorCode} is null or ${t.errorCode} ~ ${REASON_WORD}`),
+    check('assignment_notice_target_check', sql`${t.target} is null or char_length(${t.target}) <= 80`),
+    /** A bell still to send always names who it goes to. */
+    check('assignment_notice_pending_target_check', sql`${t.state} <> 'pending' or ${t.target} is not null`),
+    /** Sent always says when. */
+    check('assignment_notice_sent_check', sql`${t.state} <> 'sent' or ${t.sentAt} is not null`),
+    check('assignment_notice_attempts_check', sql`${t.attempts} >= 0`),
   ],
 );

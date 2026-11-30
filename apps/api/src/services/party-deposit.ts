@@ -1432,6 +1432,16 @@ async function handOverOne(db: Db, due: RequestRow, now: Date): Promise<{ messag
         payload: { fromTeamId: conv.teamId, toTeamId: dest.id, toTeamName: dest.name, fromCategory: conv.category, toCategory: 'birthdays', byAi: true, reason: 'DEPOSIT_UNPAID' },
         createdAt: new Date(now.getTime() + 2),
       }).onConflictDoNothing();
+      // SCRUM-1089, one event one bell: the park's birthday manager is rung by
+      // this sweep's own bell (`ringBirthdayManager`, after the commit), so a
+      // seat the rule gives them here is covered; anyone else it seats is rung
+      // with the deposit's words.
+      const [park] = await tx
+        .select({ contact: branch.birthdayManagerContact })
+        .from(branch)
+        .where(and(eq(branch.id, live.branchId), eq(branch.operatorId, live.operatorId)))
+        .limit(1);
+      const depositBell = contactOf(park?.contact)?.appUserId ?? null;
       await routeConversation(tx, {
         operatorId: live.operatorId,
         conversationId: conv.id,
@@ -1440,6 +1450,8 @@ async function handOverOne(db: Db, due: RequestRow, now: Date): Promise<{ messag
         branchId: conv.branchId,
         at: now,
         reroute: { teamId: dest.id, reason: 'move', by: 'ai' },
+        source: 'deposit',
+        covered: depositBell ? [depositBell] : [],
       });
     }
     await tx.update(partyDepositRequest).set({ handedOverAt: now, updatedAt: now }).where(eq(partyDepositRequest.id, live.id));

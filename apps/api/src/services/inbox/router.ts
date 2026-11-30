@@ -11,6 +11,7 @@ import {
 } from '@oto/db';
 import { newId } from '@oto/shared';
 import type { Exec } from '../tx';
+import { queueAssignmentNotices, type AssignmentNoticeSource } from './assignment-notice';
 
 /**
  * DEFAULT ROUTING (S2-19 I2d, SCRUM-583; plan §3.1, `docs/features/inbox.md`
@@ -100,6 +101,19 @@ export interface RouteInput {
    * why. Recorded on the `routed` pill.
    */
   placed?: PlacementReason;
+  /**
+   * SCRUM-1089: where these seats come from, for the bell a person seat
+   * rings (`assignment-notice.ts`). Absent, it is read from the call: a
+   * person's re-route is `move`, the assistant's `assistant`, a new or placed
+   * conversation `routing`. The overdue deposit's sweep says `deposit`.
+   */
+  source?: AssignmentNoticeSource;
+  /**
+   * SCRUM-1089, one event one bell: the OTO App users this same event rings
+   * already (the overdue deposit's bell to the park's birthday manager). Their
+   * seat is recorded covered and rings nothing more.
+   */
+  covered?: readonly string[];
 }
 
 /**
@@ -275,6 +289,18 @@ export async function routeConversation(tx: Exec, input: RouteInput): Promise<Ro
     .update(conversation)
     .set({ teamId, lastRoutedAt: input.at, updatedAt: new Date() })
     .where(and(eq(conversation.operatorId, input.operatorId), eq(conversation.id, input.conversationId)));
+  // SCRUM-1089: a person this routing seats is rung (their own Move excepted;
+  // a team seat rings nobody), in this same transaction, once the conversation
+  // names its new team.
+  await queueAssignmentNotices(tx, {
+    operatorId: input.operatorId,
+    conversationId: input.conversationId,
+    seats: assignments.map((a) => ({ ...a, reason: input.reroute?.reason ?? 'auto' })),
+    source: input.source ?? (input.reroute ? (byAi ? 'assistant' : 'move') : 'routing'),
+    actorAccountId,
+    covered: input.covered ?? [],
+    at: input.at,
+  });
 
   await tx.insert(inboxEvent).values([
     {
