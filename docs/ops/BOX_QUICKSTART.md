@@ -499,6 +499,17 @@ for the display's own address and no other site, and nobody needs to tap; `--dis
 off` takes that out again. Either way, the photo is sent only from the web address: the box's
 own copy of the display (`http://127.0.0.1:8780/display…`) cannot send it yet.
 
+**Staff ask the display for the photo (SCRUM-1088).** Wherever the till takes a guest's photo
+(Private child details and Edit details at step 7, a booked check-in, a check-out, the pickup
+list, the phone board's check-out), staff see **Take it on the customer display** beside
+**Use this tablet's camera** while a display is connected. The display shows whose photo it
+is, opens its camera by itself, counts down from 3 and takes it; staff keep it or take it
+again on the till. A display with no camera, a camera not allowed, Cancel on the display or no
+answer is said in one line on the till, with the tablet's camera one press away. This works
+only when the screen opens the web address and the till publishes through the platform (no
+saved bridge): the box's own copy of the display and a till on a box bridge are not offered
+the button. A change here reaches the screen with an API and web deploy, no box release.
+
 **Which page the screen opens.** On the box, `oto-box status` has a `screen` line, and the
 installer's summary a `Screen:` line. An `https://…` address is the POS's web page: a
 display change reaches the screen with a web deploy, no box release. `http://127.0.0.1:8780/display…`
