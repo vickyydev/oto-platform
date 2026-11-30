@@ -106,11 +106,15 @@ export class InboxAttentionPoll {
     return this.stopped;
   }
 
-  /** Begin: a read at once where the timer would read now, else the timer. */
+  /**
+   * Begin: in front, a read at once (the till, the launcher); otherwise the
+   * timer. A `hidden` poll never reads at once: the Inbox list's first answer
+   * carries the count.
+   */
   start(): void {
     if (this.started || this.stopped) return;
     this.started = true;
-    if (this.timedReadDue()) this.readNow();
+    if (this.o.timed === 'in-front' && this.o.visible()) this.readNow();
     else this.schedule();
   }
 

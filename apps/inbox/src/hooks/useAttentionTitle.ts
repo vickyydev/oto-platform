@@ -12,18 +12,21 @@ export function useAttentionTitle(accountId: string): Pick<AttentionTitle, 'from
   const title = useRef<AttentionTitle | null>(null);
 
   useEffect(() => {
+    // A page without the full document (a test's stand-in) still renders; it just hears no visibility events.
+    const page = typeof document === 'undefined' ? null : document;
+    const events = page && typeof page.addEventListener === 'function' ? page : null;
     const t = createAttentionTitle({
       read: async () => (await inboxApi.attention()).unread,
-      visible: () => document.visibilityState === 'visible',
+      visible: () => page === null || page.visibilityState === 'visible',
       setTitle: (next) => {
-        document.title = next;
+        if (page) page.title = next;
       },
     });
     title.current = t;
     const onVisible = () => t.visibility();
-    document.addEventListener('visibilitychange', onVisible);
+    events?.addEventListener('visibilitychange', onVisible);
     return () => {
-      document.removeEventListener('visibilitychange', onVisible);
+      events?.removeEventListener('visibilitychange', onVisible);
       t.stop();
       if (title.current === t) title.current = null;
     };
