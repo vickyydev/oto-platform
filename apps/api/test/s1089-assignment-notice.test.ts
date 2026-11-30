@@ -6,6 +6,7 @@ import { newId, type Permission } from '@oto/shared';
 import { hashToken, newSessionToken, SESSION_COOKIE } from '../src/plugins/session';
 import {
   ASSIGNMENT_NOTICE_MAX_ATTEMPTS,
+  ROUTING_HOLD_MS,
   deliverAssignmentNotices,
   queueAssignmentNotices,
   type AssignmentNoticeDeps,
@@ -35,6 +36,7 @@ import { createTestContext, teardownAll, type TestContext } from './helpers';
  *   limited  a desk agent whose own limits keep only General
  *   leaver   a desk agent whose grant is taken away mid-way
  *   noRead   an active login with no Inbox reading at all
+ *   noDoor   reads the Inbox operator-wide, but lacks its app door (app:inbox:access)
  *   noApp    a desk agent with no OTO App user
  * Conversations are on a WhatsApp Cloud number (a real one) unless a test
  * says simulator. ZZ TEST data throughout.
@@ -75,7 +77,7 @@ const f = {} as {
   ruleMkt: string;
   cloud: string;
   sim: string;
-  people: Record<'nok' | 'recA' | 'recB' | 'bdayA' | 'bdayB' | 'host' | 'limited' | 'leaver' | 'noRead' | 'noApp', Actor>;
+  people: Record<'nok' | 'recA' | 'recB' | 'bdayA' | 'bdayB' | 'host' | 'limited' | 'leaver' | 'noRead' | 'noDoor' | 'noApp', Actor>;
 };
 
 const READ: Permission[] = ['inbox:conversation:read', 'app:inbox:access'];
@@ -143,6 +145,7 @@ beforeAll(async () => {
     limited: await person('ZZ TEST Limited', READ, desk, true, nok.accountId),
     leaver: await person('ZZ TEST Leaver', READ, desk, true, nok.accountId),
     noRead: await person('ZZ TEST No Inbox', [], null, true, nok.accountId),
+    noDoor: await person('ZZ TEST No Door', ['inbox:conversation:read'], { scopeType: 'operator', scopeId: f.operatorId }, true, nok.accountId),
     noApp: await person('ZZ TEST No App', READ, desk, false),
   };
   // The limited agent's own limits: General only (Birthdays & Events left out).
@@ -402,6 +405,23 @@ describe('rule 6: only someone who can open the chat is rung', () => {
     }
   });
 
+  it('reading the Inbox without its app door is NOT_VISIBLE: no bell whose tap would end on a refused hand-off', async () => {
+    // Operator-wide reading sees every chat; only the missing app:inbox:access keeps the bell back.
+    await ctx.db.update(s.routingRule).set({ primaryKind: 'account', primaryAccountId: f.people.noDoor.accountId }).where(eq(s.routingRule.id, f.ruleMkt));
+    try {
+      const id = await chat({ category: 'marketing', teamId: null });
+      await route(id, { category: 'marketing' });
+      expect((await noticesOf(id)).map((r) => [r.accountId, r.state, r.errorCode])).toEqual([[f.people.noDoor.accountId, 'skipped', 'NOT_VISIBLE']]);
+      await deliver();
+      expect(bellsOn(id)).toEqual([]);
+      // Their count is refused too, so the till, the launcher and the tab all show nothing.
+      const count = await ctx.app.inject({ method: 'GET', url: '/inbox/attention', headers: { cookie: f.people.noDoor.cookie } });
+      expect(count.statusCode).toBe(403);
+    } finally {
+      await ctx.db.update(s.routingRule).set({ primaryKind: 'team', primaryAccountId: null }).where(eq(s.routingRule.id, f.ruleMkt));
+    }
+  });
+
   it('a person whose limits leave Birthdays out is not rung, and their count leaves the chat out', async () => {
     const count = async () => {
       const res = await ctx.app.inject({ method: 'GET', url: '/inbox/attention', headers: { cookie: f.people.limited.cookie } });
@@ -475,6 +495,84 @@ describe('rule 8: one event, one bell', () => {
     } finally {
       await ctx.db.update(s.branch).set({ birthdayManagerContact: null }).where(eq(s.branch.id, f.central));
     }
+  });
+
+  /** A new chat as the ingest leaves it with the assistant on: routed at `at` (the birthdays pair), and its first turn open. */
+  async function newChatWithOpenTurn(at: Date) {
+    const id = await chat({ category: 'birthdays', teamId: null });
+    const [trigger] = await ctx.db.select({ id: s.message.id }).from(s.message).where(eq(s.message.conversationId, id)).limit(1);
+    const turnId = newId();
+    await ctx.db.transaction(async (tx) => {
+      await routeConversation(tx, { operatorId: f.operatorId, conversationId: id, category: 'birthdays', language: 'en', branchId: f.central, at });
+      await tx.insert(s.aiTurn).values({
+        id: turnId, operatorId: f.operatorId, conversationId: id, triggerMessageId: trigger!.id, state: 'pending',
+        dueAt: new Date(at.getTime() + 20_000), firstSeenAt: at, createdAt: at, updatedAt: at,
+      });
+    });
+    return { id, turnId };
+  }
+
+  it('a new Birthdays chat routed to the birthday manager, then handed over by the assistant’s first turn: one bell to them, not two', async () => {
+    await ctx.db.update(s.branch).set({ birthdayManagerContact: { name: 'ZZ TEST bm', appUserId: f.people.bdayA.appUser, phone: null, channel: 'whatsapp' } }).where(eq(s.branch.id, f.central));
+    try {
+      const t0 = new Date();
+      const { id, turnId } = await newChatWithOpenTurn(t0);
+      // The assistant's tick sends what is due every few seconds: the routing bells wait while its turn is open, pending or deciding.
+      await deliver(new Date(t0.getTime() + 5_000));
+      await ctx.db.update(s.aiTurn).set({ state: 'deciding', attempts: 1, leaseUntil: new Date(t0.getTime() + 110_000) }).where(eq(s.aiTurn.id, turnId));
+      await deliver(new Date(t0.getTime() + 21_000));
+      expect(bellsOn(id)).toEqual([]);
+      expect((await noticesOf(id)).map((r) => [r.accountId, r.source, r.state, r.attempts])).toEqual([
+        [f.people.bdayA.accountId, 'routing', 'pending', 0],
+        [f.people.bdayB.accountId, 'routing', 'pending', 0],
+      ]);
+      // About twenty seconds later the turn hands over, in one transaction: its advice bell to the manager covers the routing bell.
+      const t1 = new Date(t0.getTime() + 25_000);
+      await ctx.db.transaction(async (tx) => {
+        await tx.update(s.aiTurn).set({ state: 'handed_over', leaseUntil: null, updatedAt: t1 }).where(eq(s.aiTurn.id, turnId));
+        await queueHandoverNotices(tx, { operatorId: f.operatorId, conversationId: id, turnId, branchId: f.central, destination: 'birthdays', intents: ['birthday_advice'], at: t1 });
+      });
+      expect((await noticesOf(id)).map((r) => [r.accountId, r.state, r.errorCode])).toEqual([
+        [f.people.bdayA.accountId, 'skipped', 'COVERED_BY_HANDOVER'],
+        [f.people.bdayB.accountId, 'pending', null],
+      ]);
+      const after = new Date(t1.getTime() + 5_000);
+      await deliver(after);
+      await deliverHandoverNotices(ctx.db, { directory, sender: { send: async () => undefined }, pingLive: false }, after);
+      // The manager: the hand-over's bell only. The backup: the routing bell, once the turn closed.
+      const routed = new Set((await noticesOf(id)).map((r) => r.id));
+      const toManager = bellsOn(id).filter((b) => b.recipientUserId === f.people.bdayA.appUser);
+      expect(toManager).toHaveLength(1);
+      expect(routed.has(toManager[0]!.id)).toBe(false);
+      expect(bellsOn(id).filter((b) => b.recipientUserId === f.people.bdayB.appUser).map((b) => b.title)).toEqual(['Inbox: you are the backup on a new conversation']);
+    } finally {
+      await ctx.db.update(s.branch).set({ birthdayManagerContact: null }).where(eq(s.branch.id, f.central));
+    }
+  });
+
+  it('a turn that never closes holds a new chat’s routing bells three minutes at most', async () => {
+    expect(ROUTING_HOLD_MS).toBe(3 * 60_000);
+    const t0 = new Date();
+    const { id } = await newChatWithOpenTurn(t0);
+    await deliver(new Date(t0.getTime() + ROUTING_HOLD_MS - 1_000));
+    expect(bellsOn(id)).toEqual([]);
+    await deliver(new Date(t0.getTime() + ROUTING_HOLD_MS + 1_000));
+    expect(bellsOn(id).map((b) => b.recipientUserId)).toEqual([f.people.bdayA.appUser, f.people.bdayB.appUser]);
+  });
+
+  it('a person taking the chat ends the assistant’s turn and the hold with it: the new owner and the backup are rung at once', async () => {
+    const { id, turnId } = await newChatWithOpenTurn(new Date());
+    // A colleague at Birthdays & Events, so the chat stays where it is.
+    await assign(id, f.people.host);
+    const [turn] = await ctx.db.select({ state: s.aiTurn.state }).from(s.aiTurn).where(eq(s.aiTurn.id, turnId));
+    expect(turn!.state).toBe('cancelled');
+    await deliver();
+    expect(bellsOn(id).map((b) => b.recipientUserId)).toEqual([f.people.bdayB.appUser, f.people.host.appUser]);
+    expect((await noticesOf(id)).map((r) => [r.accountId, r.state, r.errorCode])).toEqual([
+      [f.people.bdayA.accountId, 'skipped', 'NO_LONGER_ASSIGNED'],
+      [f.people.bdayB.accountId, 'sent', null],
+      [f.people.host.accountId, 'sent', null],
+    ]);
   });
 
   it('a hand-over bell that fails once and then goes is still one bell in total', async () => {

@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import {
   account,
+  aiTurn,
   appIdentity,
   assignment,
   assignmentNotice,
@@ -18,7 +19,7 @@ import { newId } from '@oto/shared';
 import type { OtoAppDirectory } from '../otoapp-directory';
 import { resolveEffectivePermissions } from '../permissions';
 import type { Exec } from '../tx';
-import { INBOX_READ, holdsAnywhere, viewerScopeOf, visibleConversationsSql } from './read-visibility';
+import { INBOX_APP_ACCESS, INBOX_READ, holdsAnywhere, viewerScopeOf, visibleConversationsSql } from './read-visibility';
 
 /**
  * A CONVERSATION SEATED ON A PERSON RINGS THEIR BELL (SCRUM-1089; owner, 30
@@ -46,12 +47,14 @@ import { INBOX_READ, holdsAnywhere, viewerScopeOf, visibleConversationsSql } fro
  *      hand-over notices are sent.
  *
  * WHO IS RUNG: only someone who can open the chat (rule 6) — an active
- * account of the operator that reads the Inbox somewhere and sees this
- * conversation under `visibleConversationsSql`, their own category and
- * channel limits and the cleared-chat fence included. Asked when the row is
- * written and again when it is sent. ONE EVENT, ONE BELL (rule 8): the
- * overdue deposit's bell and the Birthdays advice hand-over's bell stand in
- * for this one to the same person, decided when the rows are written. A TEST
+ * account of the operator that reads the Inbox and holds its app door
+ * somewhere and sees this conversation under `visibleConversationsSql`, their
+ * own category and channel limits and the cleared-chat fence included. Asked
+ * when the row is written and again when it is sent. ONE EVENT, ONE BELL
+ * (rule 8): the overdue deposit's bell and the Birthdays advice hand-over's
+ * bell stand in for this one to the same person, decided when the rows are
+ * written; a new chat's routing bell waits while the assistant's first turn
+ * is open, so the hand-over that turn may make covers it too. A TEST
  * CHAT (the simulator, the Twilio test line) rings only for a seat a person
  * made, and says so in the title (rule 11).
  *
@@ -86,6 +89,13 @@ export const ASSIGNMENT_NOTICE_SKIPS = {
 export const ASSIGNMENT_NOTICE_MAX_ATTEMPTS = 3;
 /** A claimed bell whose sender died is taken again after this long. */
 const LEASE_MS = 2 * 60_000;
+/**
+ * The longest a new chat's routing bell waits for the assistant's open turn
+ * (`claimDue`): above the debounce's ceiling (`INBOX_AI_DEBOUNCE_MAX_S`, 60 s
+ * by default) plus one turn's lease (90 s), so a turn that never closes never
+ * swallows a bell.
+ */
+export const ROUTING_HOLD_MS = 3 * 60_000;
 const BATCH = 25;
 const TITLE_MAX = 200;
 const BODY_MAX = 1000;
@@ -94,11 +104,13 @@ const BODY_MAX = 1000;
 
 /**
  * Can this account open this conversation right now? An active account of the
- * operator, holding `inbox:conversation:read` somewhere in it (as the Inbox's
- * own door asks), that sees the conversation under the same rule every Inbox
- * read uses, built from ITS OWN grants (its category and channel limits and
- * the cleared-chat fence included). A seat it holds counts, as it does for
- * the Inbox.
+ * operator, holding `inbox:conversation:read` and the Inbox app's own door
+ * (`app:inbox:access`) somewhere in it (as `GET /inbox/me` and the hand-off
+ * ask), that sees the conversation under the same rule every Inbox read uses,
+ * built from ITS OWN grants (its category and channel limits and the
+ * cleared-chat fence included). A seat it holds counts, as it does for the
+ * Inbox. `GET /inbox/attention` asks the same two permissions, so no bell and
+ * no count names a chat its person cannot reach.
  */
 export async function canOpenConversation(
   exec: Exec,
@@ -114,6 +126,7 @@ export async function canOpenConversation(
   if (!person) return false;
   const effective = await resolveEffectivePermissions(exec, accountId);
   if (!holdsAnywhere(effective, INBOX_READ, operatorId)) return false;
+  if (!holdsAnywhere(effective, INBOX_APP_ACCESS, operatorId)) return false;
   const viewer = { accountId, operatorId, scope: viewerScopeOf(effective, accountId, operatorId) };
   const [row] = await exec
     .select({ id: conversation.id })
@@ -249,10 +262,13 @@ export async function queueAssignmentNotices(exec: Exec, input: QueueAssignmentI
 
 /**
  * Rule 8, the Birthdays advice hand-over: inside the hand-over's own
- * transaction, right after its notices are written, every bell still to send
- * for a seat written by the same routing (same conversation, same instant)
- * whose OTO App user the hand-over's own bell already rings is recorded
- * covered. Decided here, never by which sender runs first.
+ * transaction, right after its notices are written, every bell of this
+ * conversation still to send — written by the same routing at this instant,
+ * or earlier (the new chat's own routing, held back while the assistant's
+ * first turn was open, see `claimDue`) — whose OTO App user the hand-over's
+ * own bell already rings is recorded covered. Decided here, never by which
+ * sender runs first: a new Birthdays & Events chat seated on the birthday
+ * manager and then handed over by the assistant is one bell to them, not two.
  */
 export async function coverAssignmentNotices(
   exec: Exec,
@@ -267,7 +283,7 @@ export async function coverAssignmentNotices(
       and(
         eq(assignmentNotice.operatorId, input.operatorId),
         eq(assignmentNotice.conversationId, input.conversationId),
-        eq(assignmentNotice.createdAt, input.at),
+        lte(assignmentNotice.createdAt, input.at),
         eq(assignmentNotice.state, 'pending'),
         inArray(assignmentNotice.target, targets),
       ),
@@ -394,14 +410,31 @@ type NoticeRow = typeof assignmentNotice.$inferSelect;
  * Claims what is due: `pending`, never claimed or its lease run out, oldest
  * first, skipping what another sender holds. Each claim counts a try, so a
  * sender that dies mid-call leaves a row the next sweep takes again.
+ *
+ * ONE NEW CHAT, ONE BELL (rule 8, past one transaction): a new chat's routing
+ * bell (`source = 'routing'`) waits while the assistant's turn on that chat
+ * is still open (`pending` or `deciding`). If the turn hands the chat over,
+ * the hand-over covers the bell to whoever its own bell rings
+ * (`coverAssignmentNotices`), and a re-route releases the routed seat; if it
+ * answers, the bell goes on the next sweep, a few seconds late. With the
+ * assistant off there is no turn and the bell goes at once. Held for at most
+ * `ROUTING_HOLD_MS` after it was written, so a stuck turn never swallows it.
  */
 async function claimDue(db: Db, now: Date): Promise<NoticeRow[]> {
   const leaseEnd = new Date(now.getTime() + LEASE_MS);
+  const holdFrom = new Date(now.getTime() - ROUTING_HOLD_MS);
   const claimed = await db.execute<{ id: string }>(sql`
     update ${assignmentNotice} set attempts = attempts + 1, lease_until = ${leaseEnd}, updated_at = ${now}
      where id in (
        select id from ${assignmentNotice}
         where state = 'pending' and (lease_until is null or lease_until <= ${now})
+          and not (
+            source = 'routing' and created_at > ${holdFrom}
+            and exists (
+              select 1 from ${aiTurn}
+               where ${aiTurn.operatorId} = ${assignmentNotice.operatorId}
+                 and ${aiTurn.conversationId} = ${assignmentNotice.conversationId}
+                 and ${aiTurn.state} in ('pending', 'deciding')))
         order by created_at, id
         limit ${BATCH}
         for update skip locked)
