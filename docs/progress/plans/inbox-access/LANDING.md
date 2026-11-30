@@ -307,3 +307,33 @@ pictures. Deployed only with a staging picture attached; never Done.
 
 **To undo:** revert the SCRUM-1089 and SCRUM-1087 commits on main and deploy the same six services.
 The `inbox.assignment_notice` table stays, unused (migrations are forward-only).
+
+## 5. Landed and proved (30 Nov 2026, on the owner's word "go inbox landing")
+
+- **Landed:** main fast-forwarded `475c36038..379b4ac9f` (no rebase: main had not moved). Deployed by
+  name at `379b4ac9f`, all live: `oto-api-staging` 15:00:17Z (pre-deploy `drizzle-kit migrate`
+  "applied successfully"; the database has `0142` in `drizzle.__drizzle_migrations`, the table and
+  `assignment_tenant_key` exist), then `oto-inbox-staging` 15:02:34Z, `oto-launcher-staging` 15:02:36Z,
+  `oto-pos-staging` 15:02:41Z, `oto-console-staging` 15:02:49Z, `oto-pos-web-staging` 15:05:20Z.
+- **Read-only before the proof:** 57 accounts read the Inbox with its door, 51 with an HR app link;
+  1 active directory key with `notifications:write`; 4 active routing rules name a person (6 people,
+  all with Inbox reading and the door, none with an HR app link); 1 `account_access` row, no limits.
+  The department copy (`staff-access.mjs read` + `plan`) planned 0 to do (66 already held).
+- **The demo reception login has no HR app account** (`core.app_identity` for `oto_app`), so a bell
+  to it is written `skipped NO_APP_USER`. The visible bell was proved on the operator admin's own HR
+  app account (the owner's `global_admin` persona) instead: the demo login, as the chat's primary,
+  passed the ZZ TEST chat to the admin. No second grant or link was made.
+- **Proof (15:17:31Z to 15:20:53Z, ZZ TEST 1089 on the hkt-central simulator, assistant paused at
+  once):** the till badge, launcher tile and tab title each went 49 → 50 on their own (48 s, 50 s,
+  26 s) and back to 49 after the demo login read the chat (20 s, 24 s, under 5 s); the till badge
+  equalled the Team tab with Unread and Hide till notices on ("50 of 50"). Seats and their rows:
+  admin → demo `skipped NO_APP_USER`; demo → admin `sent` (128 ms after the seat), exactly one HR bell
+  "Inbox: a conversation was assigned to you (test chat)", tapped: the launcher opened the Inbox at
+  the chat; admin → demo, admin → itself (no row), admin → demo, demo → admin `sent`: one new bell.
+  5 rows in all (2 `sent`, 3 `skipped NO_APP_USER`), 2 HR bells, both to the admin, 0 to anyone
+  else, 0 outbound lines. The Console Permissions drawer offered the three Inbox roles with 29
+  department scopes (Escape, nothing saved).
+- **Clean-up read back:** the chat handled; the proof grant (`01a22d08-6ab5-7aa0-90f7-1ce2f59a55d1`)
+  removed, the demo login holds no Inbox grant, no reading and no door; every proof session signed
+  out. The second bell stays unread in the admin's HR app bell.
+- **Pictures:** `docs/qa/proof-2026-11-30/SCRUM-1089/staging/` and `.../SCRUM-1087/staging/`.
