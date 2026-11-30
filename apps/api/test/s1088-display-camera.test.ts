@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { auditLog, fileObject, station } from '@oto/db';
 import { newId } from '@oto/shared';
 import type { FileStorage } from '../src/services/files';
+import { DISPLAY_PHOTO_COPY_HOURS, purgeOldDisplayPhotos } from '../src/services/display-consent-photo';
 import { ADMIN, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 
 /**
@@ -18,8 +19,9 @@ import { ADMIN, RECEPTION, createTestContext, signInAs, teardownAll, type TestCo
  * another display at the same station, another photo or subject, a request the
  * till took back, one the display cancelled, and an unpaired screen are all
  * refused; the display's answers reach the till's view; the till standing at
- * the station collects the picture, access-logged, and nobody else does.
- * Synthetic bytes only — never a real photo.
+ * the station collects the picture, access-logged, and nobody else does; the
+ * display's copy is deleted a day after it was stored, audited, and nothing
+ * else in the bucket is. Synthetic bytes only — never a real photo.
  */
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(64)]);
 
@@ -187,5 +189,41 @@ describe('SCRUM-1088 — the photo the till asks the display to take', () => {
     expect((await collect(id, { ...prompt, photoId: newId() })).statusCode).toBe(404);
     // A manager who is not standing at this till does not collect it.
     expect((await collect(id, prompt, managerCookie)).statusCode).toBe(403);
+  });
+
+  it('the display’s copy goes a day after it was stored, collected or not; nothing else in the bucket is touched', async () => {
+    const prompt = request();
+    await publish(prompt);
+    const old = newId();
+    const fresh = newId();
+    expect((await upload(prompt, { id: old })).statusCode).toBe(200);
+    expect((await upload(prompt, { id: fresh })).statusCode).toBe(200);
+    expect((await collect(old, prompt)).statusCode).toBe(200);
+    const day = DISPLAY_PHOTO_COPY_HOURS * 3_600_000;
+    await proof.db.update(fileObject).set({ createdAt: new Date(Date.now() - day - 60_000) }).where(eq(fileObject.id, old));
+    // A check-in photo of the same age is the registration's own, and stays.
+    const [row] = await proof.db.select().from(fileObject).where(eq(fileObject.id, fresh));
+    const kept = newId();
+    await proof.db.insert(fileObject).values({ ...row!, id: kept, objectKey: `${row!.operatorId}/checkin/${kept}.jpg`,
+      ownerEntityType: 'checkin.registration', createdAt: new Date(Date.now() - 2 * day) });
+    saved.set(`${row!.operatorId}/checkin/${kept}.jpg`, JPEG);
+    const [oldRow] = await proof.db.select().from(fileObject).where(eq(fileObject.id, old));
+    expect(saved.has(oldRow!.objectKey)).toBe(true);
+
+    expect(await purgeOldDisplayPhotos(proof.db, null, new Date())).toBe('no storage');
+    expect(await purgeOldDisplayPhotos(proof.db, memory, new Date())).toBe(1);
+    expect(await proof.db.select().from(fileObject).where(eq(fileObject.id, old))).toHaveLength(0);
+    expect(saved.has(oldRow!.objectKey)).toBe(false);
+    expect(await proof.db.select().from(fileObject).where(eq(fileObject.id, fresh))).toHaveLength(1);
+    expect(await proof.db.select().from(fileObject).where(eq(fileObject.id, kept))).toHaveLength(1);
+    expect(saved.has(`${row!.operatorId}/checkin/${kept}.jpg`)).toBe(true);
+    const purged = await proof.db.select().from(auditLog)
+      .where(and(eq(auditLog.entityId, old), eq(auditLog.action, 'display.consent_photo.purge')));
+    expect(purged).toHaveLength(1);
+    expect(purged[0]!.before).toMatchObject({ stationId: tillId });
+    // Run again: nothing more is due.
+    expect(await purgeOldDisplayPhotos(proof.db, memory, new Date())).toBe(0);
+    // A collect of the purged copy finds nothing.
+    expect((await collect(old, prompt)).statusCode).toBe(404);
   });
 });

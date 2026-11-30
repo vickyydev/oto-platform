@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, lt } from 'drizzle-orm';
+import type { FastifyBaseLogger } from 'fastify';
 import { fileObject, type Db } from '@oto/db';
 import {
   ConsentDocumentPromptSchema, DISPLAY_CONSENT_PHOTO_MAX_BYTES, DisplayPhotoDocumentPromptSchema,
@@ -54,6 +55,13 @@ import { withTx, type OpContext } from './tx';
  * take is kept: on the slot, uploaded to the registration when it is written.
  * Nothing here writes a consent, a registration or a child — the form is not
  * finished by a photo.
+ *
+ * SCRUM-1088 — THE DISPLAY'S COPY IS A HAND-OVER, NOT A RECORD. The till
+ * never refers to it again once collected (the photo it keeps is the place's
+ * own upload), and it is linked to no child, registration or pickup person,
+ * so a later removal of the person's photo would not find it. It is deleted
+ * `DISPLAY_PHOTO_COPY_HOURS` after it was stored (`purgeOldDisplayPhotos`, in
+ * `job:housekeeping.retention`), with any copy nobody collected.
  */
 export const DISPLAY_CONSENT_PHOTO_OWNER = 'display.consent_photo';
 
@@ -177,4 +185,46 @@ export async function readDisplayConsentPhoto(
   });
   const bytes = await storage.get(row.objectKey);
   return { dataUrl: `data:${row.contentType};base64,${bytes.toString('base64')}`, contentType: row.contentType };
+}
+
+/** How long the display's copy of a picture is kept: the till collects it within a minute. */
+export const DISPLAY_PHOTO_COPY_HOURS = 24;
+const PURGE_BATCH = 200;
+
+/**
+ * SCRUM-1088 — delete the displays' copies of pictures older than
+ * `DISPLAY_PHOTO_COPY_HOURS`, oldest first, a batch per run: the row and the
+ * object together (a storage failure rolls the rows back, and a removal
+ * repeated on the next run succeeds), one audit row per file. Nothing else in
+ * the photo bucket is touched. With no file storage configured no display
+ * picture can have been kept, and there is nothing to do.
+ */
+export async function purgeOldDisplayPhotos(
+  db: Db,
+  storage: FileStorage | null,
+  now: Date,
+  log?: FastifyBaseLogger,
+): Promise<number | 'no storage'> {
+  if (!storage) return 'no storage';
+  const cutoff = new Date(now.getTime() - DISPLAY_PHOTO_COPY_HOURS * 3_600_000);
+  return withTx(db, { log }, 'display.consent_photo.purge', async (tx) => {
+    const due = await tx.select({ id: fileObject.id, operatorId: fileObject.operatorId, objectKey: fileObject.objectKey,
+      stationId: fileObject.ownerEntityId, createdAt: fileObject.createdAt })
+      .from(fileObject)
+      .where(and(eq(fileObject.ownerEntityType, DISPLAY_CONSENT_PHOTO_OWNER), lt(fileObject.createdAt, cutoff)))
+      .orderBy(fileObject.createdAt)
+      .limit(PURGE_BATCH)
+      .for('update', { skipLocked: true });
+    if (due.length === 0) return 0;
+    await tx.delete(fileObject).where(inArray(fileObject.id, due.map((row) => row.id)));
+    for (const row of due) {
+      await storage.remove(row.objectKey);
+      await audit.record(tx, {
+        actorAccountId: null, operatorId: row.operatorId, branchId: null,
+        action: 'display.consent_photo.purge', entityType: 'file_object', entityId: row.id,
+        before: { stationId: row.stationId, storedAt: row.createdAt.toISOString() },
+      });
+    }
+    return due.length;
+  });
 }

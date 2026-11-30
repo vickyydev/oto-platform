@@ -71,6 +71,7 @@ import {
 } from './sync';
 import { runStockDailyJob, STOCK_DAILY_JOB } from './stock';
 import type { FileStorage } from './files';
+import { purgeOldDisplayPhotos } from './display-consent-photo';
 import { INBOX_RETENTION_JOB, retentionConfigOf, runInboxRetention } from './inbox/privacy';
 import { closeAbandoned } from './assistant/engine';
 import { runAssistantPurge } from './assistant/views';
@@ -626,9 +627,9 @@ export function buildDefaultJobs(deps: JobDeps): JobDefinition[] {
     {
       name: 'job:housekeeping.retention',
       description:
-        'Ages out operational runs, resolved alerts, box heartbeats, the sync ledger, the change feed, station telemetry, the print record and spent sign-in throttles, and expires stale box commands',
+        'Ages out operational runs, resolved alerts, box heartbeats, the sync ledger, the change feed, station telemetry, the print record, spent sign-in throttles and the customer displays\' copies of photos, and expires stale box commands',
       intervalSeconds: deps.env.HOUSEKEEPING_INTERVAL_S,
-      run: async ({ db, log }) => {
+      run: async ({ db, log, now }) => {
         const sync = syncSettings();
         return {
           detail: {
@@ -653,6 +654,13 @@ export function buildDefaultJobs(deps: JobDeps): JobDefinition[] {
              * neither of which is swept.
              */
             printJobsDeleted: await purgeOldPrintJobs(db, PRINT_RETENTION_DAYS),
+            /**
+             * SCRUM-1088 — a customer display's copy of a photo (the family's
+             * form photo, or one staff asked the display to take) is a hand-over:
+             * the till collects it within a minute and keeps its own. A day on,
+             * it goes, with any copy nobody collected.
+             */
+            displayPhotosDeleted: await purgeOldDisplayPhotos(db, deps.fileStorage ?? null, now, log),
           },
         };
       },
