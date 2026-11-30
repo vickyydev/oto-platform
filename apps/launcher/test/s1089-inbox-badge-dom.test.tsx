@@ -16,6 +16,7 @@ const { session, attention } = vi.hoisted(() => ({
     state: 'signed-in' as 'signed-in' | 'signed-out',
     locked: false,
     inbox: true,
+    door: true,
     me: { account: { id: '0192f000-0000-7000-8000-0000000000b1' } },
   },
   attention: vi.fn<() => Promise<{ unread: number }>>(),
@@ -25,7 +26,7 @@ vi.mock('@/auth/SessionContext', () => ({
     state: session.state,
     locked: session.locked,
     me: session.me,
-    has: (p: string) => p === 'inbox:conversation:read' && session.inbox,
+    has: (p: string) => (p === 'inbox:conversation:read' && session.inbox) || (p === 'app:inbox:access' && session.door),
   }),
 }));
 vi.mock('@/api/platform', () => ({ inboxApi: { attention } }));
@@ -47,6 +48,7 @@ beforeEach(() => {
   session.state = 'signed-in';
   session.locked = false;
   session.inbox = true;
+  session.door = true;
   page.state = 'visible';
   attention.mockReset();
   attention.mockResolvedValue({ unread: 3 });
@@ -119,6 +121,15 @@ describe('the count behind it', () => {
   it('asks nothing without Inbox reading', async () => {
     vi.useFakeTimers();
     session.inbox = false;
+    await mount();
+    await advance(5 * 60_000);
+    expect(attention).not.toHaveBeenCalled();
+    expect(count()).toBe('0');
+  });
+
+  it('asks nothing with Inbox reading but without the Inbox app door (the tile’s own grant)', async () => {
+    vi.useFakeTimers();
+    session.door = false;
     await mount();
     await advance(5 * 60_000);
     expect(attention).not.toHaveBeenCalled();

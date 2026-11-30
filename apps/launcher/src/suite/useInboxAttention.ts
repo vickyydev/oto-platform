@@ -13,7 +13,8 @@ const NOT_FOR_THIS_SESSION = new Set([401, 403, 423]);
  * Inbox tab's title show (`GET /inbox/attention`, kept current by the shared
  * poll). Read at once, then every minute, only while the launcher is signed
  * in, unlocked, in front, and the person reads the Inbox
- * (`inbox:conversation:read`); coming back to the front reads at once, at
+ * (`inbox:conversation:read`) and holds its door (`app:inbox:access`, the
+ * tile's own grant); coming back to the front reads at once, at
  * most once every fifteen seconds. A refusal (401, 403, 423) shows nothing
  * and stops until the session changes; a read that fails keeps the last
  * count and waits longer before the next. Nought when there is nothing to
@@ -21,7 +22,7 @@ const NOT_FOR_THIS_SESSION = new Set([401, 403, 423]);
  */
 export function useInboxAttention(): number {
   const { state, locked, has, me } = useSession();
-  const allowed = state === 'signed-in' && !locked && has('inbox:conversation:read');
+  const allowed = state === 'signed-in' && !locked && has('inbox:conversation:read') && has('app:inbox:access');
   const who = me?.account.id ?? null;
   const [count, setCount] = useState(0);
 
