@@ -79,6 +79,8 @@ async function fixture() {
   const admin = await person(operatorId, PERMISSIONS, { scopeType: 'operator', scopeId: operatorId });
   const viewer = await person(operatorId, ['inbox:conversation:read', 'app:inbox:access'], { scopeType: 'department', scopeId: deptCentral });
   const outsider = await person(operatorId, ['app:inbox:access'], { scopeType: 'operator', scopeId: operatorId });
+  // Reads every conversation of the operator, but holds no Inbox app door.
+  const noDoor = await person(operatorId, ['inbox:conversation:read'], { scopeType: 'operator', scopeId: operatorId });
   // The viewer's own limits: every topic but Marketing.
   await ctx.db.insert(s.accountInboxAccess).values({
     id: newId(), operatorId, accountId: viewer.accountId, allowedCategories: ['birthdays', 'general', 'gm'], version: 1, updatedByAccountId: admin.accountId,
@@ -126,7 +128,7 @@ async function fixture() {
     assignedByKind: 'account', assignedByAccountId: admin.accountId, reason: 'manual',
   });
   await chat('threeLines', {}, 3);
-  return { operatorId, central, deskCentral, reply, admin, viewer, outsider, chats, lastLine };
+  return { operatorId, central, deskCentral, reply, admin, viewer, outsider, noDoor, chats, lastLine };
 }
 
 let f: Awaited<ReturnType<typeof fixture>>;
@@ -186,6 +188,13 @@ describe('SCRUM-1089 — GET /inbox/attention, counted by hand', () => {
     expect(res.statusCode).toBe(403);
   });
 
+  it('refuses a login that reads the Inbox but lacks its app door (403): no count for chats it cannot open', async () => {
+    // Operator-wide reading: without the door rule this would count the baseline and more.
+    const res = await get('/inbox/attention', f.noDoor);
+    expect(res.statusCode, res.body).toBe(403);
+    expect((res.json() as { error: { code: string } }).error.code).toBe('FORBIDDEN');
+  });
+
   it('counts at most 100: 101 waiting chats answer 100', async () => {
     const operatorId = newId(), branchId = newId(), deptId = newId(), teamId = newId(), reply = newId();
     await ctx.db.insert(s.operator).values({ id: operatorId, name: `ZZ TEST attention cap ${operatorId}` });
@@ -193,7 +202,7 @@ describe('SCRUM-1089 — GET /inbox/attention, counted by hand', () => {
     await ctx.db.insert(s.department).values({ id: deptId, operatorId, branchId, name: 'ZZ TEST cap desk' });
     await ctx.db.insert(s.team).values({ id: teamId, operatorId, key: 'reception', branchId, departmentId: deptId, name: 'ZZ TEST cap desk', colour: '#000000' });
     await ctx.db.insert(s.channelAccount).values({ id: reply, operatorId, branchId, channel: 'whatsapp', provider: 'simulator', externalId: newId(), displayName: 'ZZ TEST cap number' });
-    const owner = await person(operatorId, ['inbox:conversation:read'], { scopeType: 'operator', scopeId: operatorId });
+    const owner = await person(operatorId, ['inbox:conversation:read', 'app:inbox:access'], { scopeType: 'operator', scopeId: operatorId });
     const at = minutesAgo(5);
     const contacts = Array.from({ length: 101 }, () => ({ id: newId(), operatorId, channel: 'whatsapp' as const, externalHandle: newId(), displayName: 'ZZ TEST cap guest' }));
     await ctx.db.insert(s.contact).values(contacts);

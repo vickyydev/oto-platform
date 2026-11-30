@@ -25,7 +25,7 @@ import { opCtx, withTx } from '../services/tx';
 import { bannerOf, impersonationMarksOf } from '../services/impersonation';
 import { beoConfirmationOf } from '../services/inbox/beo-confirmation';
 import { BOOK_DATE_PROPOSAL_RATE, bookDateProposalOf } from '../services/inbox/book-date-proposal';
-import { holdsAnywhere, viewerScopeOf, type InboxViewer } from '../services/inbox/read-visibility';
+import { INBOX_APP_ACCESS, holdsAnywhere, viewerScopeOf, type InboxViewer } from '../services/inbox/read-visibility';
 import { inboxReadReplay } from '../services/inbox/replay';
 import {
   conversationDetail,
@@ -116,12 +116,16 @@ export async function inboxReadRoutes(app: App): Promise<void> {
           'notices are left out), with a guest message after the caller’s own read marker — the Team tab with ' +
           'Unread and "Hide till notices" on. Counted up to 100 (`unread` 0 to 100; each surface shows 99+ from ' +
           'there). One query; a read, nothing written or audited; `cache-control: no-store`. The list answers the ' +
-          'same count as its `attention`. Needs inbox:conversation:read somewhere in the operator.',
+          'same count as its `attention`. Needs inbox:conversation:read and app:inbox:access somewhere in the ' +
+          'operator (the Inbox’s own door, which the HR app’s bell asks too): without the door, 403, and every ' +
+          'surface shows nothing.',
         response: { 200: InboxAttentionSchema },
       },
     },
     async (req, reply) => {
-      const { viewer } = await inboxCaller(req, 'inbox:conversation:read');
+      const { viewer, effective } = await inboxCaller(req, 'inbox:conversation:read');
+      // SCRUM-1089: a count only for someone who can open the Inbox it counts.
+      if (!holdsAnywhere(effective, INBOX_APP_ACCESS, viewer.operatorId)) throw new PermissionDeniedError(INBOX_APP_ACCESS);
       reply.header('cache-control', 'no-store');
       return inboxAttention(app.db, viewer);
     },

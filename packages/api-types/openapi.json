@@ -104002,7 +104002,7 @@
     },
     "/inbox/attention": {
       "get": {
-        "description": "(SCRUM-1089) How many conversations wait for the caller, for the till’s Messages badge, the launcher’s Inbox tile and the Inbox tab’s title: the conversations the caller can see (the list’s own visibility, their category and channel limits included), still active, that can take a reply (the till’s check-in notices are left out), with a guest message after the caller’s own read marker — the Team tab with Unread and \"Hide till notices\" on. Counted up to 100 (`unread` 0 to 100; each surface shows 99+ from there). One query; a read, nothing written or audited; `cache-control: no-store`. The list answers the same count as its `attention`. Needs inbox:conversation:read somewhere in the operator.",
+        "description": "(SCRUM-1089) How many conversations wait for the caller, for the till’s Messages badge, the launcher’s Inbox tile and the Inbox tab’s title: the conversations the caller can see (the list’s own visibility, their category and channel limits included), still active, that can take a reply (the till’s check-in notices are left out), with a guest message after the caller’s own read marker — the Team tab with Unread and \"Hide till notices\" on. Counted up to 100 (`unread` 0 to 100; each surface shows 99+ from there). One query; a read, nothing written or audited; `cache-control: no-store`. The list answers the same count as its `attention`. Needs inbox:conversation:read and app:inbox:access somewhere in the operator (the Inbox’s own door, which the HR app’s bell asks too): without the door, 403, and every surface shows nothing.",
         "responses": {
           "200": {
             "description": "Default Response",

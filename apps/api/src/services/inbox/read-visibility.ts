@@ -32,6 +32,12 @@ import { inboxPolicyAllowsSql } from './access';
  */
 
 export const INBOX_READ: Permission = 'inbox:conversation:read';
+/**
+ * The Inbox app's own door (SCRUM-1089): `GET /inbox/me` and the hand-off
+ * into the Inbox ask for it, so a bell or a count for someone without it
+ * would name a chat they cannot reach.
+ */
+export const INBOX_APP_ACCESS: Permission = 'app:inbox:access';
 
 /** Does this grant sit inside the caller's operator (or above every operator)? */
 function grantInOperator(g: EffectivePermission, operatorId: string): boolean {
