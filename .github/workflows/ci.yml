@@ -730,6 +730,28 @@ jobs:
       - name: The app's restored contract path checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/contract-pdf-paths.check.ts
+      # SCRUM-1090/1057: signed documents rebuilt from their signing record.
+      # First without a database: a leaving letter made without a template
+      # says what the signing page showed; the footer line is on every page of
+      # a rebuilt PDF and nowhere else; a signed contract is rebuilt from what
+      # its sign route passed, or refused by reason; the tool's flags and run
+      # write only missing files, never over one (a stand-in bucket).
+      - name: The app's signed document rebuild checks
+        if: steps.changes.outputs.app == 'true'
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: npx tsx tests/signed-documents.check.ts
+      # Then over HTTP and the database: such a letter's Download builds it
+      # once and serves the stored file after; warning and template letters
+      # are unchanged; the branch check comes first; the rebuild tool's dry
+      # run, --build and --compare write nothing, --write --only writes one
+      # contract at the key its record names and the contract's Download
+      # opens it; a second run writes nothing.
+      - name: The app's signed document rebuild route checks
+        if: steps.changes.outputs.app == 'true'
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: npx tsx tests/signed-documents-routes.check.ts
       - name: The app's finance import checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/finance.check.ts
