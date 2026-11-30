@@ -1,3 +1,7 @@
+## 30 November 2026, staff face clock release checks passed (SCRUM-1056)
+
+The shared source branch contains the staging release `568e06c0d`. Both release runs passed all six jobs, including the registered-tablet attendance check. [Lane checks](https://github.com/vickyydev/oto-platform/actions/runs/46398467356) and [main checks](https://github.com/vickyydev/oto-platform/actions/runs/46404684477). The next step needs one park tablet and two volunteers for the supervised comparison. Jira stays in Testing.
+
 ## 30 November 2026, corrected staff face clock verified on staging (SCRUM-1056)
 
 The corrected build passed all 19 admin screen checks from a clean install and all 49 focused attendance checks. The isolated staging tablet saved attendance, checked consent and the test employee's password, and opened the real AWS Thailand camera. After both runs, the database and AWS returned zero remaining test punches, trial devices, faces and users. The ledger retained US$0.10 against the US$45 monthly allowance. Jira is Testing. [Staging evidence and physical tablet trial plan](../qa/proof-2026-11-30/SCRUM-1056/verification.md)

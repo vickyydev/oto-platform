@@ -74,5 +74,28 @@
     "stagingRollback": "dep-dc6ko2lg1s2s73ctak00",
     "stagingDeployTriggerRestored": "checksPass",
     "awsCameraScreenReverified": true
+  },
+  "releaseChecks": {
+    "source": "568e06c0d5995af01f3fefa43ec810e4bbacec05",
+    "lane": {
+      "run": "46398467356",
+      "result": "success"
+    },
+    "main": {
+      "run": "46404684477",
+      "result": "success"
+    }
+  },
+  "deploymentReadback": {
+    "staging": {
+      "deployment": "dep-dc6ls20473hc73bugnb0",
+      "source": "568e06c0d5995af01f3fefa43ec810e4bbacec05",
+      "statusHttp": 200
+    },
+    "productionHR": {
+      "deployment": "dep-dc5f71ijnfac73d0gna0",
+      "source": "6cd1569d7fbe759d3e602c5d50c00e9184ff2c6d",
+      "autoDeploy": "off"
+    }
   }
 }

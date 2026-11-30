@@ -17,6 +17,8 @@ The broader HR test exposed a focus loop when an existing admin menu opened a di
 
 Across the two staging runs, cleanup removed five synthetic attendance entries and five photos. The temporary logins were disabled, their sessions were closed and their platform audit entries were preserved. A separate read of the HR database and AWS returned zero trial punches, enrollments, attempts, devices, faces and users. The monthly ledger retained US$0.10 for four enrollment attempts.
 
+The shared source branch contains the staging release `568e06c0d`. Both release runs passed all six jobs, including the registered-tablet attendance check. [Lane checks](https://github.com/vickyydev/oto-platform/actions/runs/46398467356) and [main checks](https://github.com/vickyydev/oto-platform/actions/runs/46404684477).
+
 ## Physical tablet trial proposed for approval
 
 1. Choose one park-owned tablet at Central Floresta and two volunteers with working personal HR accounts. Set comparison mode for that tenant and that registered tablet. The official attendance entry continues to come from photo and phone during this trial.
