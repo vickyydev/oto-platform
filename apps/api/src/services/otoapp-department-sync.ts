@@ -1,7 +1,8 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
-import { department, employee } from '@oto/db';
+import { department, employee, team } from '@oto/db';
 import { newId } from '@oto/shared';
 import { audit } from './audit';
+import { countInboxSeat, followDepartmentMove, type InboxSeatCounts } from './inbox/staff-access';
 import type { AppDepartment, AppDepartmentSnapshot } from './otoapp-departments';
 import type { AppEmployee } from './otoapp-employees';
 import type { Tx } from './tx';
@@ -12,6 +13,8 @@ export const DEPARTMENT_SYNC_CASES = {
   INVALID_BRANCH: 'OTOAPP_DEPARTMENT_INVALID_BRANCH',
   AMBIGUOUS_NAME: 'OTOAPP_DEPARTMENT_AMBIGUOUS_NAME',
   INVALID_MEMBER: 'OTOAPP_DEPARTMENT_INVALID_MEMBER',
+  /** SCRUM-1087: an Inbox team still points at a copied department that is archived. */
+  TEAM_ON_ARCHIVED: 'OTOAPP_DEPARTMENT_TEAM_ARCHIVED',
 } as const;
 export type DepartmentSyncCase = (typeof DEPARTMENT_SYNC_CASES)[keyof typeof DEPARTMENT_SYNC_CASES];
 export const DEPARTMENT_SYNC_WORDS: Record<DepartmentSyncCase, string> = {
@@ -25,6 +28,8 @@ export const DEPARTMENT_SYNC_WORDS: Record<DepartmentSyncCase, string> = {
     'A source department matches more than one possible seeded department. No id was guessed; an administrator must resolve the matching names.',
   OTOAPP_DEPARTMENT_INVALID_MEMBER:
     'An employee department reference does not agree with its park group or branch. The existing membership was kept; correct the source reference before copying again.',
+  OTOAPP_DEPARTMENT_TEAM_ARCHIVED:
+    'An Inbox team points at a department the OTO App has retired, so nobody can be a member of that team and its conversations reach only operator-wide readers. Point the team at the live department in Console (Inbox, Teams & Routing); nothing was re-pointed automatically.',
 };
 
 export interface DepartmentMirrorCounts {
@@ -187,6 +192,24 @@ export async function syncDepartmentProjections(tx: Tx, input: {
         reason: masters.has(externalId) ? 'assignment_withdrawn' : 'gone' } });
     copy.archivedAt = now; counts.archived += 1;
   }
+
+  // SCRUM-1087 — THE DEAD END A RETIRED DEPARTMENT LEAVES. A team is joined
+  // through `inbox_agent` at its department, so a team left pointing at a
+  // department this copy has archived has no members and nobody can become
+  // one: both reception teams sat like that on staging, unseen, after the HR
+  // app's departments replaced the seeded ones. Raised by every run that finds
+  // it, as every case here is, naming the team and the department; the team
+  // is never re-pointed here, because which live department it belongs to is
+  // an administrator's decision.
+  const stranded = await tx.select({ teamId: team.id, teamKey: team.key, branchId: team.branchId,
+    departmentId: department.id, externalId: department.externalId })
+    .from(team).innerJoin(department, eq(department.id, team.departmentId))
+    .where(and(eq(team.operatorId, operatorId), eq(department.operatorId, operatorId),
+      isNotNull(department.externalId), isNotNull(department.archivedAt)));
+  for (const row of stranded) {
+    raise(DEPARTMENT_SYNC_CASES.TEAM_ON_ARCHIVED, { teamId: row.teamId, teamKey: row.teamKey,
+      branchId: row.branchId, departmentId: row.departmentId, externalId: row.externalId });
+  }
   return { snapshot, masters, projections, validKeys, counts };
 }
 
@@ -199,6 +222,8 @@ export async function syncDepartmentMembers(tx: Tx, input: {
   ourBranches: ReadonlySet<string>;
   now: Date;
   raise: Raise;
+  /** SCRUM-1087: where the run counts the Inbox seats a move gives and withdraws. */
+  inboxSeats?: InboxSeatCounts;
 }): Promise<void> {
   const { operatorId, state, raise } = input;
   const members = new Map(state.snapshot.members.map(row => [row.id, row]));
@@ -244,5 +269,10 @@ export async function syncDepartmentMembers(tx: Tx, input: {
       before: { departmentId: copy.departmentId, externalId: source.id },
       after: { departmentId, primaryDepartmentId: member.primaryDepartmentId, externalId: source.id } });
     state.counts.membersUpdated += 1;
+    // SCRUM-1087: the person's Inbox seat follows them to the new department.
+    for (const change of await followDepartmentMove(tx, { operatorId, employeeId: copy.id,
+      from: copy.departmentId, to: departmentId })) {
+      if (input.inboxSeats) countInboxSeat(input.inboxSeats, change);
+    }
   }
 }

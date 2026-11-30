@@ -12,6 +12,7 @@ import {
   type DepartmentMirrorCounts, type DepartmentSyncCase,
 } from './otoapp-department-sync';
 import { reconcileOtoAppRole } from './oto-app-users';
+import { countInboxSeat, seatLinkedAccount, type InboxSeatCounts } from './inbox/staff-access';
 import { withTx, type Exec, type Tx } from './tx';
 
 /**
@@ -166,6 +167,8 @@ export interface EmployeeSyncSummary extends Record<string, unknown> {
   cardsRevoked: number;
   raised: number;
   departments: DepartmentMirrorCounts & { installed: boolean; ready: boolean; source: number };
+  /** SCRUM-1087: Inbox seats given and withdrawn with a link or a department move. */
+  inboxSeats: InboxSeatCounts;
 }
 
 const emptySummary = (installed: boolean): EmployeeSyncSummary => ({
@@ -183,6 +186,7 @@ const emptySummary = (installed: boolean): EmployeeSyncSummary => ({
   cardsRevoked: 0,
   raised: 0,
   departments: { ...emptyDepartmentCounts(), installed: false, ready: false, source: 0 },
+  inboxSeats: { added: 0, removed: 0 },
 });
 
 type EmployeeRow = typeof employee.$inferSelect;
@@ -323,6 +327,8 @@ export async function runOtoAppEmployeeSync(
     for (const field of ['created', 'adopted', 'updated', 'archived', 'restored', 'membersUpdated'] as const) {
       summary.departments[field] += counts.departments[field];
     }
+    summary.inboxSeats.added += counts.inboxSeats.added;
+    summary.inboxSeats.removed += counts.inboxSeats.removed;
   }
 
   for (const raise of raises) await raiseEmployeeSync(db, raise);
@@ -339,6 +345,7 @@ interface OperatorCounts {
   accountsLinked: number;
   cardsRevoked: number;
   departments: DepartmentMirrorCounts;
+  inboxSeats: InboxSeatCounts;
 }
 
 /** One operator's copy, in one transaction under its lock. */
@@ -366,6 +373,7 @@ async function syncOperator(
     accountsLinked: 0,
     cardsRevoked: 0,
     departments: emptyDepartmentCounts(),
+    inboxSeats: { added: 0, removed: 0 },
   };
   // Raised only once the transaction commits: a rolled-back run raised nothing.
   const pending: EmployeeSyncRaise[] = [];
@@ -606,7 +614,7 @@ async function syncOperator(
 
     if (departmentState) {
       await syncDepartmentMembers(tx, { operatorId, state: departmentState, rows: input.rows,
-        copyIds: selectedCopies, ourBranches, now, raise });
+        copyIds: selectedCopies, ourBranches, now, raise, inboxSeats: counts.inboxSeats });
       counts.departments = departmentState.counts;
     }
 
@@ -629,6 +637,11 @@ async function syncOperator(
  * this copy, audited `account.employee_link` with its before and after (H23).
  * One already pointing at a different row keeps it, and the case is raised —
  * unless the caller has raised it already (an existing copy).
+ *
+ * SCRUM-1087: the account just linked is seated in the Inbox at the copy's
+ * department (`seatLinkedAccount`), in the same transaction. A copy made in
+ * this run has no department yet; the department copy seats it below, as a
+ * move.
  */
 async function linkAccount(
   tx: Tx,
@@ -668,6 +681,8 @@ async function linkAccount(
   });
   ours.employeeId = employeeId;
   ctx.counts.accountsLinked += 1;
+  countInboxSeat(ctx.counts.inboxSeats,
+    await seatLinkedAccount(tx, { operatorId: ctx.operatorId, accountId: ours.id, employeeId }));
 }
 
 /**
