@@ -1,23 +1,28 @@
+import type { ApiResponse } from '@oto/api-types';
+import { INBOX_ATTENTION_CAP } from '@oto/shared';
 import { api, idemKey } from './client';
 
 /**
  * SCRUM-1087 — THE INBOX, AS THE TILL SEES IT: a count for the Messages
  * button, and a door into the Inbox app.
  *
- * The count is the Inbox's own list call, asked exactly as its Team tab asks
- * it: every conversation this person may see, still active, that can take a
- * reply, with a customer message they have not read. One page of at most a
- * hundred rows is counted, so the badge reads "99+" from there; the till
- * never shows what a row says. The api answers 403 to anyone without Inbox
- * access, which is how the till knows to show nothing.
+ * SCRUM-1089: the count is the Inbox's one unread count, the same the
+ * launcher's tile and the Inbox tab's title show (`GET /inbox/attention`):
+ * every conversation this person may see, still active, that can take a
+ * reply, with a customer message they have not read — the Team tab with
+ * Unread and "Hide till notices" on, as before, now in one query instead of a
+ * page of the list. Counted up to a hundred, so the badge reads "99+" from
+ * there; the till never sees what a conversation says. The api answers 403 to
+ * anyone without Inbox access, which is how the till knows to show nothing.
  */
-export const INBOX_ATTENTION_PATH = '/inbox/conversations?tab=team&unread=true&replyable=true&limit=100';
+export const INBOX_ATTENTION_PATH = '/inbox/attention';
 
 export const inboxApi = {
-  /** How many conversations wait for this person, up to one page. */
+  /** How many conversations wait for this person, up to the cap. */
   attention: async (signal?: AbortSignal): Promise<number> => {
-    const answer = await api.get<{ conversations?: unknown[] } | null>(INBOX_ATTENTION_PATH, { signal });
-    return Array.isArray(answer?.conversations) ? answer.conversations.length : 0;
+    const answer = await api.get<ApiResponse<'/inbox/attention', 'get'> | null>(INBOX_ATTENTION_PATH, { signal });
+    const unread = Number(answer?.unread ?? 0);
+    return Number.isFinite(unread) ? Math.min(INBOX_ATTENTION_CAP, Math.max(0, unread)) : 0;
   },
   /**
    * A one-minute, single-use sign-on into the Inbox for THIS till session

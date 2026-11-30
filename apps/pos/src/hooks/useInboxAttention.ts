@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { INBOX_ATTENTION_POLL_MS, InboxAttentionPoll } from '@oto/shared';
 import { ApiError } from '@/api/client';
 import { inboxApi } from '@/api/inbox';
 import { useOperator } from '@/auth/OperatorContext';
 
-/** How often the till asks the Inbox for its count. */
-export const INBOX_ATTENTION_MS = 60_000;
+/** How often the till asks the Inbox for its count (the shared cadence, SCRUM-1089). */
+export const INBOX_ATTENTION_MS = INBOX_ATTENTION_POLL_MS;
 /** The answers that mean "not for this session": show nothing, ask again only after the next unlock. */
 const NOT_FOR_THIS_SESSION = new Set([401, 403, 423]);
 
@@ -12,13 +13,17 @@ const NOT_FOR_THIS_SESSION = new Set([401, 403, 423]);
  * SCRUM-1087 — THE MESSAGES BADGE, FROM THE REAL INBOX.
  *
  * How many Inbox conversations wait for the person signed in at this till
- * (`api/inbox.ts`): read at once, then every minute, only while somebody is
- * signed in, the till is unlocked, the account can read the Inbox, and the
- * page is in front. A page coming back to the front reads at once. A refusal
- * (401, 403, 423) shows nothing and stops the reading until the till is
- * unlocked again or another person signs in; a read that simply fails keeps
- * the last count and tries again next minute. No sound, and nothing about a
- * conversation but the count reaches the till.
+ * (`api/inbox.ts`; SCRUM-1089: the one count the launcher's tile and the
+ * Inbox tab's title show too, kept current by the shared poll
+ * `InboxAttentionPoll`): read at once, then every minute, only while
+ * somebody is signed in, the till is unlocked, the account can read the
+ * Inbox, and the page is in front. A page coming back to the front reads at
+ * once, at most once every fifteen seconds. A refusal (401, 403, 423) shows
+ * nothing and stops the reading until the till is unlocked again or another
+ * person signs in; a read that simply fails keeps the last count and waits
+ * twice as long before the next, up to five minutes, back to a minute after
+ * the first that answers. No sound, and nothing about a conversation but the
+ * count reaches the till.
  */
 export function useInboxAttention(): number {
   const { operator, locked, can } = useOperator();
@@ -30,30 +35,22 @@ export function useInboxAttention(): number {
     setCount(0);
     if (!allowed) return;
     let live = true;
-    let stopped = false;
-    let busy = false;
     const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
-    const read = () => {
-      if (!live || stopped || busy || !visible()) return;
-      busy = true;
-      void inboxApi.attention().then((n) => {
-        if (live && !stopped) setCount(n);
-      }).catch((failure: unknown) => {
-        if (failure instanceof ApiError && NOT_FOR_THIS_SESSION.has(failure.status)) {
-          stopped = true;
-          if (live) setCount(0);
-        }
-      }).finally(() => { busy = false; });
-    };
-    read();
-    const timer = setInterval(read, INBOX_ATTENTION_MS);
-    // A Node timer would hold a test's process open; a browser's is a number.
-    (timer as unknown as { unref?: () => void }).unref?.();
-    const onVisible = () => { if (visible()) read(); };
+    const poll = new InboxAttentionPoll({
+      read: () => inboxApi.attention(),
+      refused: (failure) => failure instanceof ApiError && NOT_FOR_THIS_SESSION.has(failure.status),
+      visible,
+      onCount: (n) => {
+        if (live) setCount(n);
+      },
+      timed: 'in-front',
+    });
+    poll.start();
+    const onVisible = () => poll.visibility();
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
     return () => {
       live = false;
-      clearInterval(timer);
+      poll.stop();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
     };
   }, [allowed, operatorId]);

@@ -102,6 +102,27 @@ describe('SCRUM-1087 — the Messages badge reads the Inbox', () => {
     badge.unmount();
   });
 
+  it('SCRUM-1089: coming back to the front reads at most once every fifteen seconds', async () => {
+    const badge = renderHook(useInboxAttention);
+    await flush();
+    const front = async () => {
+      page.visibilityState = 'hidden';
+      for (const listener of page.listeners) listener();
+      page.visibilityState = 'visible';
+      for (const listener of page.listeners) listener();
+      await flush();
+    };
+    await vi.advanceTimersByTimeAsync(5_000);
+    await front();
+    expect(attention).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(11_000);
+    await front();
+    expect(attention).toHaveBeenCalledTimes(2);
+    await front();
+    expect(attention).toHaveBeenCalledTimes(2);
+    badge.unmount();
+  });
+
   it('a refusal shows nothing and stops until the next unlock', async () => {
     attention.mockRejectedValue(new ApiError(403, 'FORBIDDEN', 'not on your access'));
     const badge = renderHook(useInboxAttention);
@@ -118,26 +139,51 @@ describe('SCRUM-1087 — the Messages badge reads the Inbox', () => {
     badge.unmount();
   });
 
-  it('a read that fails for another reason keeps the count and tries again', async () => {
+  it('a read that fails for another reason keeps the count and tries again, later', async () => {
     const badge = renderHook(useInboxAttention);
     await flush();
     attention.mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'later'));
     await vi.advanceTimersByTimeAsync(INBOX_ATTENTION_MS);
     expect(badge.result.current).toBe(3);
     attention.mockResolvedValue(5);
+    // SCRUM-1089: the wait after a failure is doubled.
     await vi.advanceTimersByTimeAsync(INBOX_ATTENTION_MS);
+    expect(attention).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(INBOX_ATTENTION_MS);
+    expect(attention).toHaveBeenCalledTimes(3);
     expect(badge.result.current).toBe(5);
+    badge.unmount();
+  });
+
+  it('SCRUM-1089: failures double the wait up to five minutes, and one answer brings back the minute', async () => {
+    attention.mockRejectedValue(new ApiError(503, 'UNAVAILABLE', 'later'));
+    const badge = renderHook(useInboxAttention);
+    await flush();
+    const callsAt = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); return attention.mock.calls.length; };
+    expect(attention).toHaveBeenCalledTimes(1);
+    expect(await callsAt(120_000 - 1)).toBe(1);
+    expect(await callsAt(1)).toBe(2);
+    expect(await callsAt(240_000)).toBe(3);
+    expect(await callsAt(300_000)).toBe(4);
+    attention.mockResolvedValue(7);
+    expect(await callsAt(300_000)).toBe(5);
+    expect(badge.result.current).toBe(7);
+    expect(await callsAt(60_000)).toBe(6);
     badge.unmount();
   });
 });
 
 describe('SCRUM-1087 — the count and the door', () => {
-  it('counts the rows of the Team tab’s unread, replyable list, a hundred at most', async () => {
+  it('SCRUM-1089: reads the one unread count, a hundred at most', async () => {
     attention.mockRestore();
-    const get = vi.spyOn(api, 'get').mockResolvedValue({ conversations: Array.from({ length: 100 }, (_, i) => ({ id: i })) });
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ unread: 100 });
     expect(await inboxApi.attention()).toBe(100);
     expect(get).toHaveBeenCalledWith(INBOX_ATTENTION_PATH, { signal: undefined });
-    expect(INBOX_ATTENTION_PATH).toBe('/inbox/conversations?tab=team&unread=true&replyable=true&limit=100');
+    expect(INBOX_ATTENTION_PATH).toBe('/inbox/attention');
+    get.mockResolvedValue({ unread: 3 });
+    expect(await inboxApi.attention()).toBe(3);
+    get.mockResolvedValue({ unread: 250 });
+    expect(await inboxApi.attention()).toBe(100);
     get.mockResolvedValue(null);
     expect(await inboxApi.attention()).toBe(0);
   });
