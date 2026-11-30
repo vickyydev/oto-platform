@@ -9082,6 +9082,30 @@ OTO Company Limited`,
           branchHeader
         );
         signedPdfPath = await uploadSignedLetterPdf(letter.id, signedPdfBuffer);
+      } else if (isLeavingLetterType(letter.letterType)) {
+        // SCRUM-1090: a resignation or termination letter made without a
+        // template gets its PDF at signing too, from the words the signing
+        // page has just shown (server/lib/signedDocumentRebuild.ts), in the
+        // same letter layout. Made at signing, it carries no "rebuilt" line.
+        // A failure here leaves the letter signed without a file, as before;
+        // its first Download then builds it from the signing record.
+        try {
+          const offboarding = letter.offboardingId ? await storage.getOffboardingById(letter.offboardingId) : null;
+          const facts = leavingLetterFacts({ ...letter, employeeSignedName: signedName }, offboarding, employee?.fullName);
+          const signedPdfBuffer = await generateSignedLetterPdf(
+            signingPageLetterHtml(facts),
+            letter.id,
+            letter.letterType,
+            signedName,
+            signedAt,
+            signatureImage,
+            branchHeader
+          );
+          signedPdfPath = await uploadSignedLetterPdf(letter.id, signedPdfBuffer);
+        } catch (error) {
+          const words = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+          console.error(`[LetterPdf] not built at signing letter=${letter.id}: ${words.split("\n")[0]!.slice(0, 160)}`);
+        }
       }
 
       // Update letter as signed AND invalidate the signing token to prevent reuse

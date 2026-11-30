@@ -69,6 +69,15 @@ describe('A. read off the code', () => {
     expect(download).toContain('Unable to generate signed PDF. Missing signature data.');
   });
 
+  it('the letter sign route makes a leaving letter without a template its PDF at signing, with no footer line, and a failure leaves it signed', () => {
+    const sign = route(code(read(join(APP_SERVER, 'routes.ts'))), 'post', '/api/letter-sign/:token');
+    const atSigning = sign.slice(sign.indexOf('} else if (isLeavingLetterType(letter.letterType)) {'));
+    expect(atSigning.length).toBeLessThan(sign.length);
+    expect(atSigning).toContain('signingPageLetterHtml(facts)');
+    expect(atSigning.slice(0, atSigning.indexOf('} catch (error) {'))).not.toContain('footerLine');
+    expect(atSigning.indexOf('} catch (error) {')).toBeLessThan(atSigning.indexOf('storage.updateEmployeeLetter(letter.id, {'));
+  });
+
   it("the letter's words are the signing page's own", () => {
     const page = read(join(APP_DIR, 'client', 'src', 'pages', 'letter-signing-page.tsx'));
     expect(page).toContain('This is to confirm that <strong>{letterData?.employee?.fullName}</strong> is leaving the company');
@@ -151,6 +160,7 @@ describe.skipIf(!HAS_APP_RUNTIME || !CHROMIUM)('B. the app', () => {
         "the contract's Download opens the rebuilt file",
         'a second --write writes nothing',
         'refused by reason and never written',
+        'a resignation letter without a template signed now has its PDF at signing',
       ]) {
         expect(output, named).toContain(named);
       }

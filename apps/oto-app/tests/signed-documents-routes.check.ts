@@ -24,6 +24,8 @@
 //      same pages, pictures and text as the original with the footer line
 //      added; a second run writes nothing; the record is unchanged; flags it
 //      does not know stop it.
+//   6. A leaving letter without a template signed from now on has its PDF at
+//      signing, in the page's words, with no footer line.
 //
 // Usage, from apps/oto-app, with DATABASE_URL naming a database whose otoapp
 // schema the app's migrator has built (CI's OTO App job runs exactly this):
@@ -694,6 +696,32 @@ try {
       assert.match(out.output, /nothing (read or )?(built or )?written/);
     }
     assert.equal(putsBefore(), mark);
+  });
+
+  // ── 6. New letters without a template ──────────────────────────────────────
+  console.log("6. a leaving letter without a template signed from now on has its PDF at signing:");
+
+  await check("a resignation letter without a template signed now has its PDF at signing, in the page's words, with no footer line", async () => {
+    const lastDay = day(-5);
+    const d = await leaver("leaver-d", "resignation", "ZZ TEST reason d", lastDay);
+    const signedLetter = await call("POST", `/api/letter-sign/${d.token}`, { body: { signatureImage: SIGNATURE, signedName: d.name } });
+    assert.equal(signedLetter.status, 200, show(signedLetter));
+    assert.equal(signedLetter.body.signedPdfPath, letterPath(d.letterId), "made at signing");
+    assert.equal(puts(letterPath(d.letterId)).length, 1);
+    const got = await downloaded(await call("GET", `/api/employees/${d.id}/letters/${d.letterId}/download`, { cookie: admin }), "the letter signed now");
+    const words = flat((await reading(got.pdf)).text);
+    for (const expected of [
+      "Resignation Letter",
+      `This is to confirm that ${d.name} is leaving the company voluntarily.`,
+      "Reason: ZZ TEST reason d",
+      `Last working day: ${ddmmyyyy(lastDay)}`,
+      `Name: ${d.name}`,
+      `Date: ${parkToday()}`,
+    ]) {
+      assert.ok(words.includes(expected), `the letter says "${expected}"`);
+    }
+    assert.ok(!words.includes("Rebuilt from the signing record"), "made at signing: no footer line");
+    assert.equal(puts(letterPath(d.letterId)).length, 1, "the download serves it, nothing rebuilt");
   });
 } finally {
   for (const child of children) child.kill();
