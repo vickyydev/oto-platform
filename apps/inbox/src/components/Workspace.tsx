@@ -19,6 +19,7 @@ import { SimulatorBody, SimulatorDialog } from '@/components/Simulator';
 import { SettingsFrame } from '@/components/SettingsFrame';
 import { StatsRow } from '@/components/StatsRow';
 import { inboxAccessSignature, inboxFiltersWithinAccess, inboxItemWithinAccess, inboxMeWithinAccess, inboxSourcesWithinAccess, mergeSources, sourcesOfRows, withoutHiddenChannel, type SourceOption } from '@/lib/inboxes';
+import { useAttentionTitle } from '@/hooks/useAttentionTitle';
 import { useInboxAccess } from '@/hooks/useInboxAccess';
 import { usePanes } from '@/hooks/usePanes';
 import { withReadyToBook } from '@/lib/list-state';
@@ -81,6 +82,8 @@ export function Workspace({ me }: { me: InboxMe }) {
   const { signOut, reload } = useSession();
   const { theme, setTheme } = useTheme();
   const [now, setNow] = useState(() => new Date());
+  // SCRUM-1089: the tab's title carries the person's unread count, "(3) OTO Inbox".
+  const attentionTitle = useAttentionTitle(me.accountId);
 
   // The URL's view (P2, `lib/url.ts`), read once as the workspace opens: a
   // link names a tab, the unanswered queue, one conversation, a settings page
@@ -245,6 +248,8 @@ export function Workspace({ me }: { me: InboxMe }) {
       try {
         const next = await inboxApi.conversations(listQuery(tab, filters, { limit: opts.limit ?? PAGE }));
         if (seq !== listSeq.current || accessAtRequest !== inboxAccessSignature(accessRef.current)) return;
+        // SCRUM-1089: the first page carries the unread count; in view, the title follows it.
+        attentionTitle.fromList(next.attention?.unread);
         setPage(next);
         // SCRUM-996: the "Ready to book" group rides on the first page, also
         // for a paid chat further down the list than this page reaches.
@@ -264,7 +269,7 @@ export function Workspace({ me }: { me: InboxMe }) {
         if (seq === listSeq.current) setListLoading(false);
       }
     },
-    [tab, filters, me.tabs, learnSources, accessSignature],
+    [tab, filters, me.tabs, learnSources, accessSignature, attentionTitle],
   );
 
   useEffect(() => {
@@ -393,6 +398,8 @@ export function Workspace({ me }: { me: InboxMe }) {
       .markRead(selectedKey, { messageId: newestLoaded })
       .then(() => {
         if (!cancelled) setRows((r) => r.map((c) => (c.id === selectedKey ? { ...c, unread: 0 } : c)));
+        // SCRUM-1089: the title's count, read again once the clicking settles.
+        attentionTitle.settle();
       })
       .catch(() => {
         // The marker is a convenience: a refused one leaves the count showing,
@@ -401,7 +408,7 @@ export function Workspace({ me }: { me: InboxMe }) {
     return () => {
       cancelled = true;
     };
-  }, [visible, selectedKey, newestLoaded, unread]);
+  }, [visible, selectedKey, newestLoaded, unread, attentionTitle]);
 
   // --- Staying current -------------------------------------------------------------
   const rowCount = rows.length;
@@ -429,12 +436,15 @@ export function Workspace({ me }: { me: InboxMe }) {
 
   // After a write: the list, the dashboard and the open thread, read again.
   const refresh = useCallback(async () => {
+    // SCRUM-1089: a write can change the count; the list below carries it, and
+    // the title's own re-read waits for the clicking to settle.
+    attentionTitle.settle();
     await Promise.all([
       loadList({ refresh: true, limit: Math.min(PAGE_MAX, Math.max(PAGE, rowCount)) }),
       loadDashboard(),
       selectedKey ? loadThread(selectedKey, true) : Promise.resolve(),
     ]);
-  }, [loadList, loadDashboard, loadThread, selectedKey, rowCount]);
+  }, [loadList, loadDashboard, loadThread, selectedKey, rowCount, attentionTitle]);
 
   // --- The address (P2) -------------------------------------------------------------
   // A linked conversation is read on its own; one the viewer cannot see, or

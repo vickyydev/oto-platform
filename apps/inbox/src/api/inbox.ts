@@ -61,6 +61,13 @@ export const inboxApi = {
   conversations: (q: ListQuery) =>
     api.get<ApiResponse<'/inbox/conversations', 'get'>>(`/inbox/conversations${qs(q)}`),
 
+  /**
+   * SCRUM-1089: how many conversations wait for this person — the tab's title
+   * while it is hidden, and once after a read or a write. In view, the list's
+   * own `attention` carries the same count.
+   */
+  attention: () => api.get<ApiResponse<'/inbox/attention', 'get'>>('/inbox/attention'),
+
   conversation: (id: string) => api.get<ApiResponse<'/inbox/conversations/{id}', 'get'>>(at(id)),
 
   /** The newest page, or with `before` the page older than that message. */
