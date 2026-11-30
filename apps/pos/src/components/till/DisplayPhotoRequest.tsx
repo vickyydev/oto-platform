@@ -20,7 +20,8 @@ import { useCameraPresence } from './DisplayChildPhoto';
  * request by the route the family's own form photo uses (SCRUM-857), then
  * tells the till which file it is. The family can press Cancel. With no
  * camera, a refused camera, a camera nobody allowed within
- * `DISPLAY_PHOTO_CAMERA_MAX_MS`, or a picture that could not be sent, the
+ * `DISPLAY_PHOTO_CAMERA_MAX_MS`, a camera that would not start, or a picture
+ * that could not be sent, the
  * screen says the team will take the photo at the counter and tells the till,
  * which offers its own camera. Staff keep or retake the picture on the till:
  * the family has no retake here.
@@ -132,9 +133,13 @@ export function DisplayPhotoRequest({ prompt, sendAnswer, sendPhoto }: {
     if (fileId) finish({ kind: 'sent' }, { action: 'taken', fileId });
     else finish({ kind: 'unavailable', reason: 'not_sent' }, { action: 'unavailable', reason: 'not_sent' });
   };
+  // The camera is only opened once this screen's own device check found one, so
+  // a camera that then will not start (busy, interrupted) is `failed`, never
+  // `none`: the till keeps offering this display, as it can be tried again.
   const trouble = (value: 'refused' | 'none' | null) => {
     if (value === null) { live.current = true; return; }
-    finish({ kind: 'unavailable', reason: value }, { action: 'unavailable', reason: value });
+    const reason = value === 'refused' ? 'refused' : 'failed';
+    finish({ kind: 'unavailable', reason }, { action: 'unavailable', reason });
   };
 
   const collector = prompt.subject === 'collector';
@@ -142,7 +147,8 @@ export function DisplayPhotoRequest({ prompt, sendAnswer, sendPhoto }: {
   const instructions = collector ? t('displayPhoto.collectorInstructions') : t('superviseConsent.photoInstructions');
   const camera = presence === 'available' && (phase.kind === 'opening' || phase.kind === 'sending');
   const notice = phase.kind === 'unavailable'
-    ? phase.reason === 'refused' ? t('camera.blocked') : phase.reason === 'none' ? t('camera.none') : t('camera.saveFailed')
+    ? phase.reason === 'refused' ? t('camera.blocked') : phase.reason === 'none' ? t('camera.none')
+      : phase.reason === 'failed' ? t('camera.notStarted') : t('camera.saveFailed')
     : null;
 
   return <main className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-4 p-6 text-center" data-testid="display-photo-request">

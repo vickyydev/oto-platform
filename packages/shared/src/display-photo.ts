@@ -23,8 +23,13 @@ import { z } from 'zod';
 export const DISPLAY_PHOTO_SUBJECTS = ['child_with_guardian', 'collector'] as const;
 export type DisplayPhotoSubject = (typeof DISPLAY_PHOTO_SUBJECTS)[number];
 
-/** Why the display could not take it: no camera, the camera was refused, or the picture could not be sent. */
-export const DISPLAY_PHOTO_UNAVAILABLE_REASONS = ['none', 'refused', 'not_sent'] as const;
+/**
+ * Why the display could not take it: no camera (its own device check found
+ * none), the camera was refused, the picture could not be sent, or a camera is
+ * there but would not start (busy, interrupted). Only `none` makes the till
+ * stop offering that display for a while; `failed` may be tried again.
+ */
+export const DISPLAY_PHOTO_UNAVAILABLE_REASONS = ['none', 'refused', 'not_sent', 'failed'] as const;
 export type DisplayPhotoUnavailableReason = (typeof DISPLAY_PHOTO_UNAVAILABLE_REASONS)[number];
 
 /** The countdown on the display once its camera is live, in seconds. */

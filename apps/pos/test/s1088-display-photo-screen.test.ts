@@ -21,7 +21,8 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
  * name), opens its camera by itself, counts down, takes one picture scaled to
  * 720 px, switches the camera off, sends the picture for the request and
  * tells the till, one answer at a time and in order. No camera, a refused or
- * never-allowed camera, a picture that could not be sent and Cancel each end
+ * never-allowed camera, a camera that would not start, a picture that could
+ * not be sent and Cancel each end
  * it with a plain line and the matching answer. The family has no retake:
  * staff keep or retake it on the till. Synthetic frames only.
  */
@@ -236,6 +237,21 @@ describe('the display’s photo screen', () => {
     expect(live.actions()).toEqual(['started']);
     expect(live.camera()).toBeTruthy();
     live.view.unmount();
+  });
+
+  it('a camera the screen found but that would not start (busy, interrupted) is "failed", never "no camera"', async () => {
+    const shown = screen();
+    await flush();
+    // The camera reports it cannot be used for a reason other than a refusal (NotReadableError, AbortError).
+    (shown.camera()!.props.onCameraTrouble as (value: 'refused' | 'none' | null) => void)('none');
+    await flush();
+    expect(shown.actions()).toEqual(['started', 'unavailable']);
+    expect(shown.sent.at(-1)!.payload).toMatchObject({ reason: 'failed' });
+    expect(shown.text()).toContain('camera.notStarted');
+    expect(shown.text()).not.toContain('camera.none');
+    expect(shown.text()).toContain('displayPhoto.byTeam');
+    expect(shown.camera()).toBeUndefined();
+    shown.view.unmount();
   });
 
   it('Cancel switches the camera off and tells the till; nothing comes after it', async () => {

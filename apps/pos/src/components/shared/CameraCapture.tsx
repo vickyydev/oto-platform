@@ -231,9 +231,20 @@ export function CameraCapture({
 
   // SCRUM-1088 — the photo the till asks the customer display to take.
   const offer = display?.offer;
-  const choice = !!offer && (offer.displays.length > 0 || offer.notConnected);
-  const [remote, setRemote] = useState<{ phase: DisplayPhotoPhase; taken: boolean; failure: DisplayPhotoFailure | null }>(
+  const [remote, setRemote] = useState<{ phase: DisplayPhotoPhase; taken: boolean; failure: DisplayPhotoFailure | null;
+    /** The display last asked: a "no camera" line belongs to it. */ displayId?: string }>(
     { phase: 'idle', taken: false, failure: null });
+  // The choice stays drawn while it has something to say: a display was asked and answered, even
+  // when that answer ("no camera") left no display to offer, so staff read why beside their own camera.
+  const choice = !!offer && (offer.displays.length > 0 || offer.notConnected
+    || remote.phase !== 'idle' || remote.failure !== null || remote.taken);
+  // A display that said it has no camera and is offered again (its ten minutes ran out) starts clean.
+  const offeredIds = offer?.displays.map((item) => item.id).join('\n') ?? '';
+  useEffect(() => {
+    const ids = offeredIds.split('\n');
+    setRemote((current) => current.failure === 'none' && current.displayId && ids.includes(current.displayId)
+      ? { ...current, failure: null } : current);
+  }, [offeredIds]);
   const endRemote = useRef<(() => void) | null>(null);
   // Closing the dialog (this frame going) ends a request still running.
   useEffect(() => () => { endRemote.current?.(); endRemote.current = null; }, []);
@@ -257,15 +268,15 @@ export function CameraCapture({
     const end = display.offer.ask(display.subject, displayId, (event) => {
       if (!mine || !mountedRef.current) return;
       if (event.state === 'asking' || event.state === 'started' || event.state === 'collecting') {
-        setRemote({ phase: event.state, taken: false, failure: null });
+        setRemote({ phase: event.state, taken: false, failure: null, displayId });
         return;
       }
       mine = false;
       endRemote.current = null;
       if (event.state === 'taken') {
-        setRemote({ phase: 'idle', taken: true, failure: null });
+        setRemote({ phase: 'idle', taken: true, failure: null, displayId });
         accept.current(event.dataUrl);
-      } else setRemote({ phase: 'idle', taken: false, failure: event.reason === 'stopped' ? null : event.reason });
+      } else setRemote({ phase: 'idle', taken: false, failure: event.reason === 'stopped' ? null : event.reason, displayId });
     });
     if (mine) endRemote.current = () => { mine = false; end(); };
   };

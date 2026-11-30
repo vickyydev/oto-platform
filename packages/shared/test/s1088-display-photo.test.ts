@@ -58,7 +58,7 @@ describe('SCRUM-1088 — the display’s answers', () => {
   it('has four shapes, each exact', () => {
     expect(action({ action: 'started' }).action).toBe('started');
     expect(action({ action: 'taken', fileId: FILE })).toMatchObject({ fileId: FILE });
-    for (const reason of ['none', 'refused', 'not_sent']) expect(action({ action: 'unavailable', reason })).toMatchObject({ reason });
+    for (const reason of ['none', 'refused', 'not_sent', 'failed']) expect(action({ action: 'unavailable', reason })).toMatchObject({ reason });
     expect(action({ action: 'cancelled' }).action).toBe('cancelled');
     const refused = (value: Record<string, unknown>) =>
       DisplayPhotoActionSchema.safeParse({ requestId: 'request-1', photoId: PHOTO, ...value }).success;

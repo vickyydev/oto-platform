@@ -663,6 +663,8 @@ export const DICTIONARY: Record<string, Record<SupportedLang, string>> = {
   'displayPhoto.countdown': { en: 'Photo in {{seconds}}…', zh: '{{seconds}} 秒后拍照…', th: 'ถ่ายภาพใน {{seconds}}…', ru: 'Фото через {{seconds}}…', fr: 'Photo dans {{seconds}}…' },
   'displayPhoto.byTeam': { en: 'The team will take the photo at the counter.', zh: '工作人员会在柜台拍照。', th: 'ทีมงานจะถ่ายภาพที่เคาน์เตอร์', ru: 'Сотрудники сделают фото у стойки.', fr: "L'équipe prendra la photo au comptoir." },
   'displayPhoto.cancel': { en: 'Cancel', zh: '取消', th: 'ยกเลิก', ru: 'Отмена', fr: 'Annuler' },
+  // SCRUM-1088 — the display has a camera, but it would not start (busy, interrupted).
+  'camera.notStarted': { en: 'The camera could not start', zh: '相机无法启动', th: 'ไม่สามารถเปิดกล้องได้', ru: 'Не удалось включить камеру', fr: "La caméra n'a pas pu démarrer" },
   'party.review.extraTickets': { en: 'Extra tickets', zh: '额外门票', th: 'ตั๋วเพิ่มเติม', ru: 'Дополнительные билеты', fr: 'Billets supplémentaires' },
   'party.review.extraFnb': { en: 'Extra F&B', zh: '额外餐饮', th: 'อาหารและเครื่องดื่มเพิ่มเติม', ru: 'Дополнительная еда и напитки', fr: 'Restauration supplémentaire' },
 };

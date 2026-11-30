@@ -26,12 +26,13 @@ import type { DisplayAnswer, PairedDisplay, StationDisplayHandoff, StationDispla
  * the platform (a counter box has no route for the picture, as for SCRUM-857),
  * and a display connected. Whether that display has a camera is learnt when
  * staff press the button: one that says it has none is not offered again on
- * this till for `DISPLAY_PHOTO_NO_CAMERA_MS` (or until the page reloads).
+ * this till for `DISPLAY_PHOTO_NO_CAMERA_MS` (or until the page reloads). A
+ * camera that is there but would not start (`failed`) leaves it offered.
  */
 
 /** Why the display's photo did not come: the staff line for each is `displayPhotoFailureLine`. */
 export type DisplayPhotoFailure =
-  | 'none' | 'refused' | 'not_sent' | 'cancelled' | 'no_answer' | 'no_picture' | 'offline' | 'not_fetched' | 'superseded'
+  | 'none' | 'refused' | 'not_sent' | 'failed' | 'cancelled' | 'no_answer' | 'no_picture' | 'offline' | 'not_fetched' | 'superseded'
   /** Ended on the till (locked, or the page left it): nothing to say. */
   | 'stopped';
 
@@ -52,6 +53,7 @@ export function displayPhotoFailureLine(reason: DisplayPhotoFailure, device: 'ta
     case 'none': return `The customer display has no camera. Use ${own}.`;
     case 'refused': return `The customer display's camera was not allowed. Use ${own}, or allow the camera on the display and try again.`;
     case 'not_sent': return `The photo could not be sent from the customer display. Try again, or use ${own}.`;
+    case 'failed': return `The customer display's camera could not start. Try again, or use ${own}.`;
     case 'cancelled': return 'Cancelled on the customer display.';
     case 'no_answer': return `The customer display did not answer. Try again, or use ${own}.`;
     case 'no_picture': return `No photo came from the customer display. Try again, or use ${own}.`;
@@ -63,7 +65,12 @@ export function displayPhotoFailureLine(reason: DisplayPhotoFailure, device: 'ta
 }
 
 export interface DisplayPhotoOffer {
-  /** The connected displays that may be asked, as the till names them ("Customer display 2"). */
+  /**
+   * The connected displays that may be asked, as the till names them
+   * ("Customer display 2"). One that said it has no camera is left out for a
+   * while, and the offer stays even when that leaves none: the staff frame
+   * still says why (`CameraCapture`).
+   */
   displays: readonly { id: string; name: string }[];
   /** A display is paired here but none is connected. */
   notConnected: boolean;
@@ -182,6 +189,8 @@ export function useDisplayPhoto(stationId: string | null, display: DisplayPhotoL
         prompt: { kind: 'photo', requestId: requestId || 'pending', photoId, deviceId: displayId, subject,
           countdownSeconds: DISPLAY_PHOTO_COUNTDOWN_S } }),
       onAnswer: (answer) => heard(request, answer),
+      // A lock takes it off the display before the platform hears of the lock.
+      endsOnLock: true,
     };
     request.release = link.current.display.handover(state);
     listener({ state: 'asking' });
@@ -208,6 +217,8 @@ export function useDisplayPhoto(stationId: string | null, display: DisplayPhotoL
   }, [connected, end]);
 
   // A lock, or the page leaving, ends it at once: the display goes back to what the page shows.
+  // (Before a lock reaches the platform the publisher has already put the page's own screen back
+  // on the display, `displayFarewellsBeforeLock`: a locked session may publish nothing.)
   useEffect(() => {
     if (!active && running.current) end(running.current, { state: 'failed', reason: 'stopped' });
   }, [active, end]);
@@ -227,10 +238,13 @@ export function useDisplayPhoto(stationId: string | null, display: DisplayPhotoL
   const offered = connected.filter((item) => !((noCamera.get(item.id) ?? 0) > now));
   const offeredKey = offered.map((item) => `${item.id}\n${item.name}`).join('\n\n');
   const notConnected = connected.length === 0 && (display.paired?.length ?? 0) > 0;
+  // A display that is connected but said it has no camera keeps the offer (with it left out), so
+  // the staff frame can still say why; it is offered again once that answer runs out.
+  const anyConnected = connected.length > 0;
   return useMemo(() => {
-    if (!eligible || (offered.length === 0 && !notConnected)) return undefined;
+    if (!eligible || (!anyConnected && !notConnected)) return undefined;
     return { displays: offered, notConnected, device, ask };
     // `offered` is read through its key, so a new list with the same displays keeps the same offer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eligible, offeredKey, notConnected, device, ask, checked]);
+  }, [eligible, offeredKey, anyConnected, notConnected, device, ask, checked]);
 }

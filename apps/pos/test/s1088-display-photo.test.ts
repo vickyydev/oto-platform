@@ -14,6 +14,7 @@ vi.mock('@/i18n/LanguageContext', () => ({ tFor: () => (key: string) => key,
   useLanguage: () => ({ lang: 'en', t: (key: string) => key }) }));
 
 import { readDisplayAnswer, useStationDisplay, type StationDisplayState } from '@/lib/displaySession';
+import { displayFarewellsBeforeLock } from '@/lib/displayLockFarewell';
 import {
   DISPLAY_PHOTO_OFFLINE_GRACE_MS, displayPhotoFailureLine, forgetDisplayCameraAnswers, useDisplayPhoto,
   type DisplayPhotoEvent, type DisplayPhotoOffer,
@@ -73,10 +74,11 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-/** A page with a display publisher and the photo offer, as the drop-off board has them. */
-function openPage(options: { stationId?: string | null; device?: 'tablet' | 'phone' } = {}) {
+/** A page with a display publisher and the photo offer, as the drop-off board has them (the phone board only watches). */
+function openPage(options: { stationId?: string | null; device?: 'tablet' | 'phone'; watchOnly?: boolean } = {}) {
   const page = renderHook((props: { active: boolean }) => {
-    const display = useStationDisplay(options.stationId === undefined ? 'station' : options.stationId, welcome, props.active);
+    const display = useStationDisplay(options.stationId === undefined ? 'station' : options.stationId, welcome, props.active,
+      undefined, false, options.watchOnly);
     return { display, offer: useDisplayPhoto(options.stationId === undefined ? 'station' : options.stationId, display,
       { active: props.active, device: options.device }) };
   }, { active: true });
@@ -211,12 +213,13 @@ describe('the till asks the display for the photo', () => {
     page.unmount();
   });
 
-  it('cancelled, refused or not sent on the display: said, and the display goes back', async () => {
+  it('cancelled, refused, not sent or a camera that would not start on the display: said, and the display goes back', async () => {
     const page = openPage();
     await ready(page);
     for (const [answer, state] of [[{ action: 'cancelled' }, 'failed:cancelled'],
       [{ action: 'unavailable', reason: 'refused' }, 'failed:refused'],
-      [{ action: 'unavailable', reason: 'not_sent' }, 'failed:not_sent']] as const) {
+      [{ action: 'unavailable', reason: 'not_sent' }, 'failed:not_sent'],
+      [{ action: 'unavailable', reason: 'failed' }, 'failed:failed']] as const) {
       const run = ask(page);
       await vi.advanceTimersByTimeAsync(100);
       await displayAnswers({ action: 'started' });
@@ -225,21 +228,21 @@ describe('the till asks the display for the photo', () => {
       await vi.advanceTimersByTimeAsync(100);
       expect(doc.prompt).toBeNull();
     }
-    // A refused camera leaves the display offered: it can be allowed and tried again.
+    // A refused camera, or one that would not start, leaves the display offered: it can be tried again.
     expect(page.result.current.offer!.displays).toHaveLength(1);
     page.unmount();
   });
 
-  it('a display with no camera is not offered again for 10 minutes', async () => {
+  it('a display with no camera is not offered again for 10 minutes; the offer stays, so the till can say why', async () => {
     const page = openPage();
     await ready(page);
     const run = ask(page);
     await vi.advanceTimersByTimeAsync(100);
     await displayAnswers({ action: 'unavailable', reason: 'none' });
     expect(run.states()).toEqual(['asking', 'failed:none']);
-    expect(page.result.current.offer).toBeUndefined();
+    expect(page.result.current.offer).toMatchObject({ displays: [], notConnected: false });
     await vi.advanceTimersByTimeAsync(9 * 60_000);
-    expect(page.result.current.offer).toBeUndefined();
+    expect(page.result.current.offer!.displays).toEqual([]);
     await vi.advanceTimersByTimeAsync(60_000 + 200);
     expect(page.result.current.offer?.displays).toHaveLength(1);
     page.unmount();
@@ -278,6 +281,8 @@ describe('the till asks the display for the photo', () => {
   it('another press stops the one running; staff’s Cancel and a lock end it at once; a late answer for an old photo is ignored', async () => {
     const page = openPage();
     await ready(page);
+    // Nothing on the display that a lock must take off.
+    expect(displayFarewellsBeforeLock()).toBeNull();
     const first = ask(page);
     await vi.advanceTimersByTimeAsync(100);
     const firstPhoto = (doc.prompt as { photoId: string }).photoId;
@@ -293,11 +298,86 @@ describe('the till asks the display for the photo', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(second.states()).toEqual(['asking']);
     expect(doc.prompt).toBeNull();
+    expect(displayFarewellsBeforeLock()).toBeNull();
 
+    // A lock (`lockNow`): before the platform hears of it, the page's own screen goes back on the
+    // display, since a locked session may publish nothing; then the request ends on the till.
     const locked = ask(page);
     await vi.advanceTimersByTimeAsync(100);
+    expect(doc.prompt).toMatchObject({ kind: 'photo' });
+    const farewell = displayFarewellsBeforeLock();
+    expect(farewell).not.toBeNull();
     page.rerender({ active: false });
     expect(locked.states()).toEqual(['asking', 'failed:stopped']);
+    await farewell;
+    expect(doc.stage).toBe('welcome');
+    expect(doc.prompt).toBeNull();
+    // Nothing more while locked, and nothing new at the unlock: the display already shows the page.
+    const published = mock.publish.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(mock.publish).toHaveBeenCalledTimes(published);
+    page.rerender({ active: true });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(mock.publish).toHaveBeenCalledTimes(published);
+    expect(doc.prompt).toBeNull();
+    page.unmount();
+  });
+
+  it('a lock whose first publish finds the document moved on goes again on the box’s latest copy', async () => {
+    const page = openPage();
+    await ready(page);
+    ask(page);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(doc.prompt).toMatchObject({ kind: 'photo' });
+    mock.publish.mockImplementationOnce(async () => { throw Object.assign(new Error('stale'), { code: 'STATION_STALE' }); });
+    const sessions = mock.session.mock.calls.length;
+    const farewell = displayFarewellsBeforeLock();
+    page.rerender({ active: false });
+    await farewell;
+    expect(mock.session.mock.calls.length).toBe(sessions + 1);
+    expect(doc.prompt).toBeNull();
+    page.unmount();
+  });
+
+  it('the phone board only watches: it takes the station for the photo alone, and gives it back after and at a lock', async () => {
+    const page = openPage({ watchOnly: true, device: 'phone' });
+    await settle();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(page.result.current.offer?.displays).toHaveLength(1);
+    expect(page.result.current.offer?.device).toBe('phone');
+    expect(mock.lease).not.toHaveBeenCalled();
+    expect(mock.publish).not.toHaveBeenCalled();
+    expect(mock.watch).not.toHaveBeenCalled();
+
+    const run = ask(page);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(mock.lease).toHaveBeenCalledTimes(1);
+    expect(doc.prompt).toMatchObject({ kind: 'photo', subject: 'child_with_guardian' });
+    stream?.onState(true);
+    await displayAnswers({ action: 'started' });
+    await displayAnswers({ action: 'taken', fileId: FILE });
+    expect(run.states().at(-1)).toBe('taken');
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(mock.release).toHaveBeenCalledTimes(1);
+    expect(mock.release).toHaveBeenCalledWith('station', 'lease');
+    // Given back: no renewing, no publishing, while it only watches.
+    expect(mock.publish).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mock.publish).toHaveBeenCalledTimes(1);
+    expect(mock.renew).not.toHaveBeenCalled();
+    expect(mock.lease).toHaveBeenCalledTimes(1);
+    expect(page.result.current.offer?.displays).toHaveLength(1);
+
+    // A lock while it asks: the station is given back before the platform hears of the lock.
+    const locked = ask(page);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(mock.lease).toHaveBeenCalledTimes(2);
+    const farewell = displayFarewellsBeforeLock();
+    expect(farewell).not.toBeNull();
+    page.rerender({ active: false });
+    await farewell;
+    expect(locked.states().at(-1)).toBe('failed:stopped');
+    expect(mock.release).toHaveBeenCalledTimes(2);
     page.unmount();
   });
 
@@ -349,6 +429,7 @@ describe('the staff wording', () => {
       .toContain("The customer display's camera was not allowed. Use this phone's camera, or allow the camera on the display and try again.");
     expect(buttons(choice({ failure: 'no_answer' }))).toContain("Use this tablet's camera");
     for (const [reason, line] of [['not_sent', 'The photo could not be sent from the customer display. Try again, or use this tablet\'s camera.'],
+      ['failed', 'The customer display\'s camera could not start. Try again, or use this tablet\'s camera.'],
       ['cancelled', 'Cancelled on the customer display.'],
       ['no_answer', 'The customer display did not answer. Try again, or use this tablet\'s camera.'],
       ['no_picture', 'No photo came from the customer display. Try again, or use this tablet\'s camera.'],
@@ -462,5 +543,46 @@ describe('the staff camera with the display offered', () => {
     expect(camera.text()).toContain('camera.retake');
     expect(camera.choiceProps()).toMatchObject({ taken: false, tablet: false });
     camera.view.unmount();
+  });
+});
+
+describe('the staff camera with the till’s real offer', () => {
+  type Element = React.ReactElement<Record<string, unknown>>;
+  const elements = (node: unknown): Element[] => Array.isArray(node) ? node.flatMap(elements) :
+    React.isValidElement<Record<string, unknown>>(node) ? [node, ...elements(node.props.children)] : [];
+  const words = (node: unknown): string => typeof node === 'string' || typeof node === 'number' ? String(node) :
+    Array.isArray(node) ? node.map(words).join(' ') : React.isValidElement<Record<string, unknown>>(node) ? words(node.props.children) : '';
+  const buttons = (node: unknown) => elements(node).filter((item) => typeof item.props.onClick === 'function').map((item) => words(item.props.children).trim());
+
+  it('a display with no camera: the frame says so with the tablet’s camera one press away, and starts clean when the display is offered again', async () => {
+    const view = renderHook((props: { active: boolean }) => {
+      const display = useStationDisplay('station', welcome, props.active);
+      const offer = useDisplayPhoto('station', display, { active: props.active });
+      return CameraCapture({ onCapture: () => undefined, display: { offer, subject: 'child_with_guardian' } });
+    }, { active: true });
+    await settle();
+    await vi.advanceTimersByTimeAsync(100);
+    stream?.onState(true);
+    const choice = () => elements(view.result.current).find((node) => node.type === DisplayPhotoChoice)?.props as
+      Parameters<typeof DisplayPhotoChoice>[0] | undefined;
+    expect(choice()).toMatchObject({ phase: 'idle', failure: null, tablet: true });
+    choice()!.onAsk(DISPLAY);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(doc.prompt).toMatchObject({ kind: 'photo', deviceId: DISPLAY });
+    await displayAnswers({ action: 'unavailable', reason: 'none' });
+
+    // The display is no longer offered, and the frame still says why, beside the tablet's own camera.
+    expect(choice()).toMatchObject({ phase: 'idle', failure: 'none', tablet: true });
+    expect(choice()!.offer.displays).toEqual([]);
+    const said = DisplayPhotoChoice(choice()!);
+    expect(words(said)).toContain("The customer display has no camera. Use this tablet's camera.");
+    expect(buttons(said)).toEqual(["Use this tablet's camera"]);
+    expect(words(view.result.current)).not.toContain('camera.start');
+
+    // Ten minutes on, the display is offered again, and the old line has gone with it.
+    await vi.advanceTimersByTimeAsync(10 * 60_000 + 200);
+    expect(choice()).toMatchObject({ phase: 'idle', failure: null });
+    expect(buttons(DisplayPhotoChoice(choice()!))).toEqual(['Take it on the customer display', "Use this tablet's camera"]);
+    view.unmount();
   });
 });
