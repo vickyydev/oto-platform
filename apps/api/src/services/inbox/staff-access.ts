@@ -1,7 +1,8 @@
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { account, department, employee, role, roleAssignment, rolePermission } from '@oto/db';
 import { newId } from '@oto/shared';
 import { audit } from '../audit';
+import { accountLimitedToMyPay } from '../otoapp-lifecycle-restriction';
 import type { Tx } from '../tx';
 
 /**
@@ -52,8 +53,6 @@ export const INBOX_STAFF_ACCESS_SOURCE = 'inbox-staff-access';
 const AGENT_ROLE = 'inbox_agent';
 /** Whoever holds this operator-wide already reads every conversation. */
 const OPERATOR_WIDE_READ = 'inbox:conversation:read';
-/** The HR app's word for a login limited to My pay (SCRUM-769). */
-const PAY_ONLY = 'pay_only';
 
 export interface InboxSeatChange {
   added: string | null;
@@ -82,26 +81,6 @@ async function agentRoleOf(tx: Tx, operatorId: string): Promise<string | null> {
   return row?.id ?? null;
 }
 
-/**
- * Whether the HR app has limited this login to My pay. Read through a JSON
- * projection, and only once the table is known to be there and readable: a
- * failed statement would end the employee copy's whole transaction.
- */
-async function limitedToMyPay(tx: Tx, accountId: string): Promise<boolean> {
-  const [table] = (await tx.execute<{ readable: boolean | null }>(sql`
-    select case when to_regclass('otoapp.users') is null then false
-      else has_table_privilege(to_regclass('otoapp.users')::oid, 'SELECT') end as readable
-  `)).rows;
-  if (!table?.readable) return false;
-  const [row] = (await tx.execute<{ limited: boolean }>(sql`
-    select exists (
-      select 1 from otoapp.users u
-      where u.platform_user_id::text = ${accountId} and to_jsonb(u)->>'access_mode' = ${PAY_ONLY}
-    ) as limited
-  `)).rows;
-  return row?.limited === true;
-}
-
 /** Why this account is not one the copy seats, or null when it is. */
 async function seatRefusal(tx: Tx, operatorId: string, accountId: string): Promise<InboxSeatChange['skipped']> {
   const [held] = await tx.select({ status: account.status, employeeId: account.employeeId }).from(account)
@@ -122,7 +101,7 @@ async function seatRefusal(tx: Tx, operatorId: string, accountId: string): Promi
       eq(rolePermission.permission, OPERATOR_WIDE_READ),
     )).limit(1);
   if (reader) return 'operator_reader';
-  if (await limitedToMyPay(tx, accountId)) return 'pay_only';
+  if (await accountLimitedToMyPay(tx, accountId)) return 'pay_only';
   return null;
 }
 

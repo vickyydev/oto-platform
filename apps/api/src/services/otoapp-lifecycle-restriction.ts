@@ -68,6 +68,29 @@ async function accessModeOf(exec: Exec, userId: string): Promise<string> {
   return row?.mode ?? 'full';
 }
 
+/**
+ * SCRUM-1087 — whether the app has limited this platform account's login to
+ * My pay: the employee copy never gives such a login an Inbox seat
+ * (`inbox/staff-access.ts`), which would hand back what the restriction
+ * withdrew. Asked only once the table is known to be there and readable,
+ * because a failed statement would end the copy's whole transaction; no
+ * table, or no column, is a login with full access, as `accessModeOf` reads it.
+ */
+export async function accountLimitedToMyPay(exec: Exec, accountId: string): Promise<boolean> {
+  const [table] = (await exec.execute<{ readable: boolean | null }>(sql`
+    select case when to_regclass('otoapp.users') is null then false
+      else has_table_privilege(to_regclass('otoapp.users')::oid, 'SELECT') end as readable
+  `)).rows;
+  if (!table?.readable) return false;
+  const [row] = (await exec.execute<{ limited: boolean }>(sql`
+    select exists (
+      select 1 from otoapp.users u
+      where u.platform_user_id::text = ${accountId} and to_jsonb(u)->>'access_mode' = ${PAY_ONLY}
+    ) as limited
+  `)).rows;
+  return row?.limited === true;
+}
+
 interface HeldAssignment {
   id: string;
   roleId: string;
