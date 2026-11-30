@@ -9,7 +9,9 @@
 //      signing page showed (client/src/pages/letter-signing-page.tsx):
 //      "voluntarily" for a resignation only; the reason only when the
 //      offboarding has one; the last working day from the offboarding, else
-//      the letter's copy, on the park's clock; every value escaped.
+//      the letter's copy, on the park's clock; every value escaped. It is not
+//      rebuilt when its stored signing date is not its signing time's, or its
+//      offboarding was changed after the signing.
 //   2. The footer line: printed on every page of a rebuilt letter or contract
 //      and nowhere else; the page count is the same with and without it.
 //   3. A signed contract is rebuilt from exactly what its sign route passed
@@ -230,6 +232,62 @@ try {
     assert.equal(letters.isLeavingLetterType("termination"), true);
     assert.equal(letters.isLeavingLetterType("warning"), false);
     assert.equal(letters.isLeavingLetterType(null), false);
+  });
+
+  await check("a letter is not rebuilt when its record no longer says what was signed: another stored signing date, or an offboarding changed after the signing", () => {
+    type LetterIn = Parameters<typeof letters.leavingLetterRefusals>[0];
+    type OffboardingIn = NonNullable<Parameters<typeof letters.leavingLetterRefusals>[1]>;
+    /** Signed at 10:30 UTC on 14 May, 14/05/2026 in Bangkok; its copy taken when it was made. */
+    const copy = { reasonText: "ZZ TEST reason", lastWorkingDay: "2026-05-31T00:00:00.000Z" };
+    const letter = (over: Partial<LetterIn> = {}): LetterIn => ({
+      letterType: "resignation",
+      signedAt: new Date("2026-05-14T10:30:00.000Z"),
+      employeeSignedDate: "14/05/2026",
+      employeeSignedName: NAME,
+      metadataJson: copy,
+      ...over,
+    });
+    const savedAfter = new Date("2026-06-02T00:00:00.000Z");
+    const savedBefore = new Date("2026-05-10T00:00:00.000Z");
+    const offboarding = (over: Partial<OffboardingIn> = {}): OffboardingIn => ({
+      reasonText: "ZZ TEST reason",
+      lastWorkingDay: new Date("2026-05-31T00:00:00.000Z"),
+      updatedAt: savedAfter,
+      ...over,
+    });
+    const moved = new Date("2026-06-15T00:00:00.000Z");
+    const refusals = letters.leavingLetterRefusals;
+    // As signed: saved again after the signing with the same values, or no offboarding, or no stored date.
+    assert.deepEqual(refusals(letter(), offboarding()), []);
+    assert.deepEqual(refusals(letter(), null), []);
+    assert.deepEqual(refusals(letter({ employeeSignedDate: null }), offboarding()), []);
+    // The day is compared on the park's clock: 17:00 UTC on 30 May is 31 May in Bangkok, the copy's day.
+    assert.deepEqual(refusals(letter(), offboarding({ lastWorkingDay: LATE })), []);
+    // A reason the page never printed and an empty one are the same.
+    assert.deepEqual(refusals(letter({ metadataJson: { ...copy, reasonText: "" } }), offboarding({ reasonText: null })), []);
+    // The stored signing date is not the date of the signing time.
+    assert.deepEqual(refusals(letter({ employeeSignedDate: "13/05/2026" }), offboarding()), ["signed-date-differs"]);
+    // Changed after the signing: the last working day, or the reason.
+    assert.deepEqual(refusals(letter(), offboarding({ lastWorkingDay: moved })), ["offboarding-changed-after-signing"]);
+    assert.deepEqual(refusals(letter(), offboarding({ reasonText: "ZZ TEST another reason" })), ["offboarding-changed-after-signing"]);
+    // Changed before the signing: what the page showed when it was signed.
+    assert.deepEqual(refusals(letter(), offboarding({ lastWorkingDay: moved, updatedAt: savedBefore })), []);
+    // No save time, or no copy to compare with: checked as if saved after the signing.
+    assert.deepEqual(refusals(letter(), offboarding({ lastWorkingDay: moved, updatedAt: null })), ["offboarding-changed-after-signing"]);
+    assert.deepEqual(refusals(letter({ metadataJson: null }), offboarding()), ["offboarding-changed-after-signing"]);
+    assert.deepEqual(refusals(letter({ employeeSignedDate: "13/05/2026" }), offboarding({ reasonText: "ZZ TEST x" })), [
+      "signed-date-differs",
+      "offboarding-changed-after-signing",
+    ]);
+    assert.deepEqual(refusals(letter({ signedAt: null }), offboarding()), ["no-signed-at"]);
+    // The log names the reason and the id alone; the answer is words HR can act on.
+    assert.equal(
+      letters.leavingLetterRefusalLogLine("zz-letter", ["offboarding-changed-after-signing"]),
+      "[LetterPdf] not rebuilt: offboarding changed after signing letter=zz-letter",
+    );
+    assert.equal(letters.leavingLetterRefusalLogLine("zz-letter", ["signed-date-differs"]), "[LetterPdf] not rebuilt: signed date differs letter=zz-letter");
+    assert.match(letters.leavingLetterRefusalMessage(["offboarding-changed-after-signing"]), /changed after the employee signed/);
+    assert.match(letters.leavingLetterRefusalMessage(["signed-date-differs"]), /signing date does not match/);
   });
 
   await check("the letterheads, as the two sign routes build them", () => {

@@ -17,9 +17,11 @@
  * quiet footer line saying the PDF was rebuilt from the signing record.
  *
  * What is here: the footer line; the letter's letterhead as the letter sign
- * route passes it (moved here, not changed); and the leaving letter's wording,
- * word for word as the signing page shows it. No database, configuration or
- * Chromium import: the routes, the contract rebuild and the checks read it.
+ * route passes it (moved here, not changed); the leaving letter's wording,
+ * word for word as the signing page shows it; and when its signing record no
+ * longer says what was signed, so it is not rebuilt. No database,
+ * configuration or Chromium import: the routes, the contract rebuild and the
+ * checks read it.
  */
 import { formatParkSignedDate } from "../timezone-utils";
 
@@ -134,6 +136,79 @@ export function leavingLetterFacts(
     reasonText: offboarding?.reasonText ? offboarding.reasonText : null,
     lastWorkingDay: signingPageDate(offboarding?.lastWorkingDay || metadata.lastWorkingDay),
   };
+}
+
+/** Why a leaving letter without a template is not rebuilt at Download. */
+export type LeavingLetterRefusal = "no-signed-at" | "signed-date-differs" | "offboarding-changed-after-signing";
+
+/**
+ * Whether a leaving letter's signing record still says what the employee
+ * signed, so that its PDF can be rebuilt from it; the reasons it cannot, else
+ * an empty list.
+ *
+ *  - The stored signing date, when there is one, must be the date the
+ *    builder prints from `signedAt` (the contract rebuild's own
+ *    "signed-date-differs"), so the Acknowledgment never shows another date.
+ *  - The reason and last working day are read from the offboarding, as the
+ *    signing page read them. The offboarding can still be edited after the
+ *    letter is signed (PATCH /api/employees/:employeeId/offboarding), and Onboard
+ *    Again saves it too, so a save after the signing is checked against the
+ *    letter's own copy taken when it was made (`metadataJson.reasonText` and
+ *    `.lastWorkingDay`, the day on the park's clock): when what the rebuilt
+ *    letter would print differs from that copy, the words the employee saw
+ *    are no longer known and nothing is built. An offboarding with no save
+ *    time is checked the same way.
+ */
+export function leavingLetterRefusals(
+  letter: {
+    letterType: string;
+    signedAt: DateLike;
+    employeeSignedDate?: string | null;
+    employeeSignedName?: string | null;
+    metadataJson?: unknown;
+  },
+  offboarding: { reasonText?: string | null; lastWorkingDay?: DateLike; updatedAt?: DateLike } | null | undefined,
+): LeavingLetterRefusal[] {
+  const refused: LeavingLetterRefusal[] = [];
+  const signedAt = letter.signedAt ? new Date(letter.signedAt) : null;
+  if (!signedAt || Number.isNaN(signedAt.getTime())) return ["no-signed-at"];
+  if (letter.employeeSignedDate && letter.employeeSignedDate !== formatParkSignedDate(signedAt)) refused.push("signed-date-differs");
+  if (offboarding) {
+    const savedAt = offboarding.updatedAt ? new Date(offboarding.updatedAt) : null;
+    const savedAfterSigning = !savedAt || Number.isNaN(savedAt.getTime()) || savedAt.getTime() > signedAt.getTime();
+    if (savedAfterSigning) {
+      const metadata = (letter.metadataJson && typeof letter.metadataJson === "object" ? letter.metadataJson : {}) as {
+        reasonText?: string | null;
+        lastWorkingDay?: DateLike;
+      };
+      const now = leavingLetterFacts(letter, offboarding);
+      const copy = leavingLetterFacts(letter, { reasonText: metadata.reasonText, lastWorkingDay: metadata.lastWorkingDay });
+      if (now.reasonText !== copy.reasonText || now.lastWorkingDay !== copy.lastWorkingDay) refused.push("offboarding-changed-after-signing");
+    }
+  }
+  return refused;
+}
+
+const LEAVING_LETTER_REFUSAL_WORDS: Record<LeavingLetterRefusal, string> = {
+  "no-signed-at": "no signing time",
+  "signed-date-differs": "signed date differs",
+  "offboarding-changed-after-signing": "offboarding changed after signing",
+};
+
+/** The log line for a letter not rebuilt: the reasons and the letter's id, nothing else. */
+export function leavingLetterRefusalLogLine(letterId: string, refused: readonly LeavingLetterRefusal[]): string {
+  return `[LetterPdf] not rebuilt: ${refused.map((r) => LEAVING_LETTER_REFUSAL_WORDS[r]).join(", ")} letter=${letterId}`;
+}
+
+/** What Download answers (400) for a letter not rebuilt, in words HR can act on. */
+export function leavingLetterRefusalMessage(refused: readonly LeavingLetterRefusal[]): string {
+  if (refused.includes("offboarding-changed-after-signing")) {
+    return "This signed letter cannot be rebuilt: the last working day or reason was changed after the employee signed, so the signed wording is no longer known.";
+  }
+  if (refused.includes("signed-date-differs")) {
+    return "This signed letter cannot be rebuilt: its stored signing date does not match its signing time.";
+  }
+  return "Unable to generate signed PDF. Missing signature data.";
 }
 
 /**
