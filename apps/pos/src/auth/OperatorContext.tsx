@@ -21,6 +21,7 @@ import { forgetStaffToken, readStaffToken, staffTokenLive } from '@/auth/staffTo
 import { currentLane, isBoxLaneTrigger, laneStation, noteLaneFailure, platformNeedsUnlock, platformUnlocked, refreshLane } from '@/lib/lane';
 import { loadCatalogFromApi, restorePreparedCatalog } from '@/api/catalogBridge';
 import { takeTicketDisplayLeaseForSignOut } from '@/lib/displaySession';
+import { displayFarewellsBeforeLock } from '@/lib/displayLockFarewell';
 import { signedInAccount } from '@/lib/displayAccount';
 import { branchTradingDate } from '@/lib/pricingMode';
 import { saleOpenSince, saleRungUp } from '@/pwa/openSale';
@@ -427,10 +428,15 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     // the password again, at whichever door answers.
     const station = laneStation();
     if (station) void bridgeApi.lock(station);
-    void authApi.lock().catch(() => {
+    const lockPlatform = () => authApi.lock().catch(() => {
       // Offline or already locked: the screen is locked regardless, and the
       // unlock below re-verifies against the server when it answers again.
     });
+    // SCRUM-1088 — a photo request on the customer display comes off it first
+    // (a locked session may publish nothing); with none, the lock goes at once.
+    const farewell = displayFarewellsBeforeLock();
+    if (farewell) void farewell.then(lockPlatform);
+    else void lockPlatform();
   }, [clearTimers]);
 
   /**

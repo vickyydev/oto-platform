@@ -15,6 +15,7 @@ import { bridgeApi, hasBridgeOrigin, watchBridgeSnapshots } from '@/api/bridge';
 import { currentLane, isBoxLaneTrigger, noteLaneFailure } from './lane';
 import { customerDisplayTheme } from './displayTheme';
 import { signedInAccount } from './displayAccount';
+import { registerDisplayLockFarewell } from './displayLockFarewell';
 import type { ContactChannel, Member, Sale } from '@/types';
 import { computeLineBreakdown, isAdultRulePriced, isTierPriced, unpricedCartLines } from './pricing';
 import { DICTIONARY } from '@/i18n/dictionary';
@@ -654,6 +655,13 @@ export interface StationDisplayState {
    * does: `false` leaves the answer to be read again.
    */
   onAnswer?: (answer: DisplayAnswer) => void | boolean | Promise<void | boolean>;
+  /**
+   * SCRUM-1088 — a hand-over that must not outlive a lock (the till's photo
+   * request: the display would open its camera with nobody at the till). Once
+   * it has gone to the display, a lock first puts the page's own screen back
+   * there (`displayFarewellsBeforeLock`, `lib/displayLockFarewell.ts`).
+   */
+  endsOnLock?: boolean;
 }
 /** The cleanup belongs to this handoff only; a late cleanup cannot end its successor. */
 export type StationDisplayHandoff = (state: StationDisplayState) => () => void;
@@ -696,9 +704,17 @@ export function useTicketDisplay(stationId: string | null, state: TicketDisplayS
   return useStationDisplay(stationId, held, active, onAnswer, refreshingInput);
 }
 
-/** The ticket and guest order surfaces share one leased presentation publisher. */
+/**
+ * The ticket and guest order surfaces share one leased presentation publisher.
+ *
+ * SCRUM-1088 — `watchOnly`: a page that does not drive the display (the phone
+ * drop-off board) only reads which displays are connected; it takes the
+ * station only while it hands the display something (the photo request) and
+ * gives it back after, so it never keeps the counter's till from its own
+ * display.
+ */
 export function useStationDisplay(stationId: string | null, state: StationDisplayState, active = true,
-  onAnswer?: (answer: DisplayAnswer) => void | boolean | Promise<void | boolean>, basePaused = false) {
+  onAnswer?: (answer: DisplayAnswer) => void | boolean | Promise<void | boolean>, basePaused = false, watchOnly = false) {
   const [temporary, setTemporary] = useState<{ stationId: string; state: StationDisplayState | null } | null>(null);
   const target = useRef(stationId);
   target.current = stationId;
@@ -717,8 +733,12 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
   const shown = held?.state ?? (held && basePaused ? clearedHandoff : state);
   const answer = held ? held.state?.onAnswer : onAnswer;
   const publishing = active && (!basePaused || !!held);
-  const current = useRef({ state: shown, onAnswer: answer, active: publishing });
-  current.current = { state: shown, onAnswer: answer, active: publishing };
+  // SCRUM-1088 — the page's own screen, as it shows once a hand-over is let go; and whether to hold
+  // the station at all (a page that only watches holds it only while it hands the display something).
+  const own = basePaused ? clearedHandoff : state;
+  const claims = !watchOnly || !!held?.state;
+  const current = useRef({ state: shown, onAnswer: answer, active: publishing, own, claims, watchOnly });
+  current.current = { state: shown, onAnswer: answer, active: publishing, own, claims, watchOnly };
   const publisher = useRef<DisplayPublisher | null>(null);
   const wake = useRef<((ownChange?: boolean) => void) | null>(null);
   // SCRUM-929 — a press of Theme > Display is a change to publish on its own,
@@ -761,9 +781,13 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
     const channel = publisher.current;
     if (!stationId || !publishing || !channel || channel.stationId !== stationId) return;
     let stopped = false;
+    /** SCRUM-1088 — a request that must not outlive a lock went to the display (`endsOnLock`). */
+    let requestShown = false;
+    /** SCRUM-1088 — the lock's farewell ran: this run publishes nothing more (the unlock starts a new one). */
+    let farewelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const base = `/stations/${stationId}`;
-    const paused = () => stopped || channel.signingOut || !current.current.active || publisher.current !== channel;
+    const paused = () => stopped || farewelled || channel.signingOut || !current.current.active || publisher.current !== channel;
     /**
      * Whether any display is watching, from the platform while it answers.
      * A local box owns its own presence list. For the virtual box lane, the platform
@@ -899,6 +923,23 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
         }
         const seen = seenCache;
         if (paused()) return;
+        if (!current.current.claims) {
+          // SCRUM-1088 — a page that only watches: the list, and nothing held. A station it
+          // took to hand the display something is given back (the display's idle screen).
+          followStream(false);
+          setConnected(seen === 'unknown' ? [] : seen);
+          if (channel.leaseId) {
+            const leaseId = channel.leaseId;
+            channel.leaseId = null;
+            channel.account = null;
+            channel.lastPublished = '';
+            channel.promptKey = '';
+            requestShown = false;
+            await bridgeApi.release(stationId, leaseId).catch(() => undefined);
+          }
+          setError(null);
+          return;
+        }
         followStream(seen === 'unknown' || seen.length > 0);
         setConnected(seen === 'unknown' ? [] : seen);
         if (seen !== 'unknown' && !seen.length) {
@@ -985,8 +1026,12 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
         const signature = JSON.stringify(payload);
         if (signature !== channel.lastPublished) {
           const deliveredBeforePublish = delivered;
+          // Marked before it is sent: a reply lost on the way may still have reached the display.
+          const request = latest.state.endsOnLock === true;
+          if (request) requestShown = true;
           const published = await bridgeApi.publish(stationId, { type: 'session.publish_display', leaseId: channel.leaseId,
             lastSeenSequence: document.sequence, actionId: crypto.randomUUID(), payload });
+          if (!request) requestShown = false;
           if (paused()) return;
           adoptReply(published.document, deliveredBeforePublish);
           channel.lastPublished = signature;
@@ -1033,7 +1078,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
         if (!paused()) {
           const claimWait = claimWaitUntil - Date.now();
           timer = setTimeout(() => { void tick(); }, claimWait > 0 ? claimWait
-            : !streaming && (seenCache === 'unknown' || seenCache.length) ? 500 : POLL_MS);
+            : current.current.claims && !streaming && (seenCache === 'unknown' || seenCache.length) ? 500 : POLL_MS);
           if (queued) {
             const ownChange = queuedOwnChange;
             queued = false;
@@ -1043,9 +1088,54 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
         }
       }
     };
+    /**
+     * SCRUM-1088 — before a lock reaches the platform: a request that must not
+     * outlive it comes off the display. The page's own screen goes once more
+     * (on the box's latest copy if the first try finds it moved on), or a page
+     * that only watches gives the station back. This run then publishes
+     * nothing more; the unlock starts a new one, which finds the page's screen
+     * already there.
+     */
+    const farewell = (): Promise<void> | null => {
+      const leaseId = channel.leaseId;
+      if (!requestShown || farewelled || stopped || channel.signingOut || publisher.current !== channel || !leaseId) return null;
+      farewelled = true;
+      requestShown = false;
+      clearTimeout(immediate);
+      clearTimeout(timer);
+      if (current.current.watchOnly) {
+        channel.leaseId = null;
+        channel.account = null;
+        channel.lastPublished = '';
+        channel.promptKey = '';
+        return bridgeApi.release(stationId, leaseId).then(() => undefined, () => undefined);
+      }
+      const own = current.current.own;
+      const requestId = crypto.randomUUID();
+      const told = documentCache && 'theme' in documentCache ? customerDisplayTheme.toTell() : null;
+      const payload = { ...own.presentation(requestId), ...(told ? { theme: told } : {}) };
+      return (async () => {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const sequence = attempt === 0 && documentCache ? documentCache.sequence
+              : (await bridgeApi.session(stationId)).document.sequence;
+            await bridgeApi.publish(stationId, { type: 'session.publish_display', leaseId,
+              lastSeenSequence: sequence, actionId: crypto.randomUUID(), payload });
+            channel.promptKey = own.key;
+            channel.requestId = requestId;
+            channel.lastPublished = JSON.stringify(payload);
+            return;
+          } catch {
+            // Once more, on the box's latest copy of the document.
+          }
+        }
+      })();
+    };
+    const forgetFarewell = registerDisplayLockFarewell(farewell);
     void tick();
     return () => {
       stopped = true;
+      forgetFarewell();
       stopStream?.();
       if (wake.current === wakeNow) wake.current = null;
       clearTimeout(immediate);

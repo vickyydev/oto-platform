@@ -7,8 +7,13 @@ import { useStationDisplay, type StationDisplayHandoff, type StationDisplayState
 const welcome: StationDisplayState = { key: 'tender-host:welcome', supported: false,
   presentation: () => ({ stage: 'welcome', step: null, cart: null, member: null, totals: null, payment: null, prompt: null }) };
 
-export function useTenderDisplay(stationId: string | null, active = true) {
-  return useStationDisplay(stationId, welcome, active);
+/**
+ * SCRUM-1088 — `watchOnly`: the page reads which displays are connected and
+ * takes the station only while it hands the display something (the phone
+ * drop-off board's photo request), never otherwise (`useStationDisplay`).
+ */
+export function useTenderDisplay(stationId: string | null, active = true, watchOnly = false) {
+  return useStationDisplay(stationId, welcome, active, undefined, false, watchOnly);
 }
 
 /**

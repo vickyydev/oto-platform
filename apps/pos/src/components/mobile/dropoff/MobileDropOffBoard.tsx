@@ -167,11 +167,12 @@ export function MobileDropOffBoard() {
   // Re-read after every action (the `version` bump) and every 30 seconds so a
   // check-in at another till shows up here; the timers tick on `now` above.
   const { station } = useStation();
-  // SCRUM-1088 — the phone board publishes to its station's display as the
-  // desktop board does (its welcome screen), so staff may ask that display to
-  // take a guest's photo. A phone whose station has no display is unchanged.
+  // SCRUM-1088 — the phone board only watches its station's displays, so
+  // staff may ask one to take a guest's photo: it takes the station for that
+  // photo alone and gives it back after, never keeping the counter's till from
+  // its own display. A phone whose station has no display is unchanged.
   const { locked: operatorLocked } = useOperator();
-  const linkedDisplay = useTenderDisplay(station?.stationId ?? null, !operatorLocked);
+  const linkedDisplay = useTenderDisplay(station?.stationId ?? null, !operatorLocked, true);
   const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !operatorLocked, device: 'phone' });
   const { branch } = useBranch();
   const platformBranchId = useMemo(() => {
