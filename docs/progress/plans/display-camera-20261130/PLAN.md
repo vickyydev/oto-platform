@@ -1,7 +1,13 @@
 # SCRUM-1088 — Till button takes the guest photo with the customer display camera
 
 Plan, 30 November 2026. Branch `lane/display-camera-20261130` (from `origin/main` b5c6af872).
-Status: **plan only, nothing built.** The build starts on the owner's go on the decisions in §2.
+Status: **built on the branch, not pushed** (30 Nov). Every decision in §2 is applied as
+recommended, decision 2 in its narrower form (the phone board only watches the displays and
+takes the station for a photo alone, see §2). After the review of 30 Nov: the till says "no
+camera" in the photo frame itself; a lock takes the photo request off the display before the
+platform hears of the lock; a camera that is there but would not start is its own reason
+(`failed`); the display's copy of each picture is deleted a day after it was stored. §8 lists
+the files as built.
 
 The request (30 Nov): staff press a button on the till, and the customer display's webcam
 takes the photo. Scope: every staff screen on the till that takes a guest photo today.
@@ -87,10 +93,14 @@ and the display's own form camera (`DisplayChildPhoto`), which stays as it is.
 1. **Places.** The seven staff places in the table above get the choice; the customer
    halves and the booking site do not. *Alternative:* leave step 7 out (the family's form
    on the display already has its own camera button there).
-2. **Phone drop-off board.** It gets the same display publisher the desktop board and the
-   phone's Parties tab already have (`useTenderDisplay(station, !locked)`, one line), so it
-   can ask the display. On a phone whose station has no display nothing changes.
-   *Alternative:* the phone board keeps the phone camera only.
+2. **Phone drop-off board.** It reads its station's displays (`useTenderDisplay(station,
+   !locked, watchOnly)`), so it can ask one for the photo. *As built:* it only watches — it
+   takes the station (the lease) for the photo request alone and gives it back as soon as the
+   request ends, so a phone signed in to a counter till's station (Reception Till 1) never
+   keeps that till from its own display. While the counter till holds the station, the phone's
+   request is not answered and staff read "did not answer" with the phone's camera beside it.
+   On a phone whose station has no display nothing changes. *Alternative:* the phone board
+   keeps the phone camera only.
 3. **Knowing the display has a camera.** Learned when staff press the button: the display
    answers "no camera" or "not allowed" within about a second, and the till then hides that
    display's button for 10 minutes on that screen. Nothing new is stored. *Alternative:*
@@ -149,8 +159,9 @@ nothing, as with a tablet photo.
 
 | Cause | Line |
 |---|---|
-| display has no camera | `The customer display has no camera. Use this tablet's camera.` |
+| display has no camera | `The customer display has no camera. Use this tablet's camera.` (that display's button is hidden for 10 minutes; the line stays in the frame until staff use the tablet's camera, or the display is offered again) |
 | camera refused, or nobody allowed it within 30 s | `The customer display's camera was not allowed. Use this tablet's camera, or allow the camera on the display and try again.` |
+| camera there but would not start (busy, interrupted) | `The customer display's camera could not start. Try again, or use this tablet's camera.` (the button stays) |
 | picture could not be sent from the display | `The photo could not be sent from the customer display. Try again, or use this tablet's camera.` |
 | Cancel pressed on the display | `Cancelled on the customer display.` |
 | no answer within 10 s | `The customer display did not answer. Try again, or use this tablet's camera.` |
@@ -160,7 +171,11 @@ nothing, as with a tablet photo.
 | another photo asked meanwhile | `Stopped: another photo was asked on the customer display.` |
 
 Staff's Cancel, closing the dialog, a lock or leaving the page ends the request at once:
-the display goes back to what the page shows (welcome, or the family's form).
+the display goes back to what the page shows (welcome, or the family's form). A locked
+session may publish nothing, so at a lock the page's own screen goes to the display first and
+the platform hears of the lock after it (at most 2 s later; `displayFarewellsBeforeLock`,
+`lib/displayLockFarewell.ts`, called by `lockNow`). With no photo request on the display the
+lock goes at once, as before.
 
 ---
 
@@ -183,21 +198,26 @@ instructions, the camera frame (4:3), a big countdown digit over it, one `Cancel
 | no camera | `camera.none` + `displayPhoto.byTeam` | No camera available · The team will take the photo at the counter. | ไม่มีกล้องให้ใช้งาน · ทีมงานจะถ่ายภาพที่เคาน์เตอร์ | Камера недоступна · Сотрудники сделают фото у стойки. |
 | refused | `camera.blocked` + `displayPhoto.byTeam` | Camera access blocked · The team will take the photo at the counter. | การเข้าถึงกล้องถูกบล็อก · ทีมงานจะถ่ายภาพที่เคาน์เตอร์ | Доступ к камере заблокирован · Сотрудники сделают фото у стойки. |
 | not sent | `camera.saveFailed` + `displayPhoto.byTeam` | The photo did not save. · The team will take the photo at the counter. | บันทึกรูปภาพไม่สำเร็จ · ทีมงานจะถ่ายภาพที่เคาน์เตอร์ | Фото не сохранилось. · Сотрудники сделают фото у стойки. |
+| would not start | `camera.notStarted` (new) + `displayPhoto.byTeam` | The camera could not start · The team will take the photo at the counter. | ไม่สามารถเปิดกล้องได้ · ทีมงานจะถ่ายภาพที่เคาน์เตอร์ | Не удалось включить камеру · Сотрудники сделают фото у стойки. |
 | button | `displayPhoto.cancel` (new) | Cancel | ยกเลิก | Отмена |
 
-The dictionary needs every language (`Record<SupportedLang, string>`), so the five new keys
+The dictionary needs every language (`Record<SupportedLang, string>`), so the six new keys
 also carry zh and fr: collectorTitle 接孩子的人的照片 / Photo de la personne qui vient
 chercher l'enfant; collectorInstructions 请看向镜头。我们用这张照片核实接孩子的人。 / Merci de
 regarder la caméra. Cette photo nous sert à vérifier qui vient chercher l'enfant.;
 countdown {{seconds}} 秒后拍照… / Photo dans {{seconds}}…; byTeam 工作人员会在柜台拍照。 /
-L'équipe prendra la photo au comptoir.; cancel 取消 / Annuler. The Thai and Russian lines go
-to the park for a native read with the release note.
+L'équipe prendra la photo au comptoir.; cancel 取消 / Annuler; notStarted 相机无法启动 / La
+caméra n'a pas pu démarrer. The Thai and Russian lines go to the park for a native read with
+the release note.
 
 Behaviour: the camera starts by itself; the countdown runs once the picture is live; the
 frame is taken at 0, scaled to 720 px on its longest edge (JPEG 0.7, the SCRUM-857 path),
 and the camera switches off at once. The camera is also switched off on Cancel, when the
 request leaves the document, when the screen unmounts, and 30 s after the screen appeared
-if it never went live (an unanswered permission prompt), which answers "refused".
+if it never went live (an unanswered permission prompt), which answers "refused". The screen
+answers "no camera" only when its own device check (`useCameraPresence`) found none; a camera
+it found that then will not start (busy, `NotReadableError`; interrupted, `AbortError`)
+answers `failed`.
 
 ---
 
@@ -230,7 +250,7 @@ answer, `payload`:
 ```
 { requestId, photoId, action: 'started' }                       // the screen is showing it
 { requestId, photoId, action: 'taken', fileId }                 // picture stored on the platform
-{ requestId, photoId, action: 'unavailable', reason: 'none' | 'refused' | 'not_sent' }
+{ requestId, photoId, action: 'unavailable', reason: 'none' | 'refused' | 'not_sent' | 'failed' }
 { requestId, photoId, action: 'cancelled' }
 ```
 
@@ -269,12 +289,12 @@ the one running.
 | display: countdown | 3 s (`DISPLAY_PHOTO_COUNTDOWN_S`) | photo taken |
 | display: camera never live | 30 s (`DISPLAY_PHOTO_CAMERA_MAX_MS`) | `unavailable: refused` |
 | display: upload | 2 tries, 2 s apart (8 s each, `displayRequest`) | `unavailable: not_sent` |
-| display: answers | one at a time, queued in the photo screen; a lost reply is resent with the same `actionId` (`display.photo` joins `SENT_AGAIN_WHEN_BACK`); refusals are quiet (the till moved on) | — |
+| display: answers | one at a time, queued in the photo screen; each is sent by the display page itself (`sendPhotoAnswer`, `pages/Display.tsx`) up to 6 times under its one `actionId`: a lost reply again after 2 s, a `STATION_STALE` refusal again at once on the newer document it carries; any other refusal is quiet (the till moved on). `lib/displaySendQueue.ts` is unchanged | — |
 | the publish itself | the publisher's existing loop | — |
 
 A late upload after a cancel is refused before anything is stored when the cancel reached
-the box first; if it landed just before, the file stays unused in the photo bucket, as an
-unnamed SCRUM-857 picture does today.
+the box first; if it landed just before, the file stays unused in the photo bucket until the
+day's purge below takes it.
 
 ---
 
@@ -282,9 +302,12 @@ unnamed SCRUM-857 picture does today.
 
 Per decision 3: no signal ahead of the press. The display answers `unavailable: none` as
 soon as `useCameraPresence` finds no video input (no permission asked), `refused` when the
-browser refuses or nobody allows it, otherwise `started`. The till keeps a "no camera"
-answer per display id in memory for 10 minutes and offers that display's button again
-after it, or after the page reloads.
+browser refuses or nobody allows it, `failed` when the camera it found will not start,
+otherwise `started`. The till keeps a "no camera" answer (only that one) per display id in
+memory for 10 minutes and offers that display's button again after it, or after the page
+reloads. Meanwhile the offer stays with that display left out, so the frame that asked still
+shows the "no camera" line beside the tablet's camera; the line goes when the display is
+offered again.
 
 ---
 
@@ -303,6 +326,12 @@ after it, or after the page reloads.
 - **No new storage.** The picture lives where SCRUM-857 pictures live, then goes through the
   place's own upload. No names on the display; only the named display can store a picture,
   and only while the station's request asks for it.
+- **The display's copy is a hand-over, not a record.** It belongs to the station under a
+  random id, linked to no child, registration or pickup person, and the till never reads it
+  again once collected. `job:housekeeping.retention` (hourly) deletes every display copy
+  (`display.consent_photo`, the family's SCRUM-857 form photo too) 24 hours after it was
+  stored, collected or not: row and object together, one `display.consent_photo.purge` audit
+  row per file (`purgeOldDisplayPhotos`, `services/display-consent-photo.ts`).
 - **Children's photos stay private.** Nothing real is committed, attached or printed. Unit
   tests use tiny generated JPEG bytes and canvas frames; the Playwright proof and the
   staging proof use Chromium's fake camera (`--use-fake-device-for-media-stream
@@ -310,31 +339,36 @@ after it, or after the page reloads.
 
 ---
 
-## 8. Files that change
+## 8. Files that change (as built)
 
 | File | Change |
 |---|---|
-| `packages/shared/src/display-photo.ts` (new) | subjects, prompt/action/answer schemas, `displayPhotoActionAllowed`, the timing constants |
+| `packages/shared/src/display-photo.ts` (new) | subjects, prompt/action/answer schemas (reasons `none`, `refused`, `not_sent`, `failed`), `displayPhotoActionAllowed`, the timing constants |
 | `packages/shared/src/index.ts` | export it |
 | `packages/box-agent/src/station-session.ts` | `photo` prompt in `session.publish_display` and `redactForCustomer`; `display.photo` intent; `IntentContext.deviceId`; `display.answer_prompt` refuses `photo` |
-| `apps/api/src/services/display-consent-photo.ts` | `formAsksPhoto` accepts the photo request (and its header comment) |
-| `apps/pos/src/lib/displaySession.ts` | `StationDisplayState.onAnswer`; held state's answers; `readDisplayAnswer` reads `photo` |
-| `apps/pos/src/lib/displayPhoto.ts` (new) | `useDisplayPhoto({ stationId, display })` → `offer(subject)`; the request state machine, timers, collect, the 10-minute "no camera" memory; the staff lines of §3 |
+| `apps/api/src/services/display-consent-photo.ts` | `formAsksPhoto` accepts the photo request (and its header comment); `purgeOldDisplayPhotos`, the display copies' 24-hour purge |
+| `apps/api/src/services/jobs.ts` | `job:housekeeping.retention` runs that purge (`displayPhotosDeleted`) |
+| `apps/pos/src/lib/displaySession.ts` | `StationDisplayState.onAnswer` and `endsOnLock`; held state's answers; `readDisplayAnswer` reads `photo`; `useStationDisplay(…, watchOnly)`; the lock farewell of a request on the display |
+| `apps/pos/src/lib/displayLockFarewell.ts` (new) | the farewells a lock runs before the platform hears of it (`displayFarewellsBeforeLock`) |
+| `apps/pos/src/auth/OperatorContext.tsx` | `lockNow` runs them first when there are any; otherwise the lock goes at once, as before |
+| `apps/pos/src/lib/tenderDisplay.ts` | `useTenderDisplay(…, watchOnly)` |
+| `apps/pos/src/lib/displayPhoto.ts` (new) | `useDisplayPhoto(stationId, display, { active, device })` → the offer; the request state machine, timers, collect, the 10-minute "no camera" memory (the offer kept with that display left out); the staff lines of §3 |
 | `apps/pos/src/components/shared/DisplayPhotoChoice.tsx` (new) | the staff buttons and status line (English, staff only) |
-| `apps/pos/src/components/shared/CameraCapture.tsx` | `display?` offer (renders the choice; a display picture goes through the same accept → `onCapture` → `store` path as a tablet frame); display-side `autoStart`, `countdownSeconds`, `retakeAllowed` |
+| `apps/pos/src/components/shared/CameraCapture.tsx` | `display?` offer (renders the choice, kept while it has a line to say; a display picture goes through the same accept → `onCapture` → `store` path as a tablet frame); display-side `autoStart`, `countdownSeconds`, `retakeAllowed` |
 | `apps/pos/src/components/till/DisplayPhotoRequest.tsx` (new) | the display's photo screen (§4), its answers, the upload |
-| `apps/pos/src/pages/Display.tsx` | the `photo` branch (before tender), idle on the displays it does not name, `display.photo` sends |
-| `apps/pos/src/lib/displaySendQueue.ts` | `display.photo` resent when the line returns |
-| `apps/pos/src/i18n/dictionary.ts` | the five new keys |
+| `apps/pos/src/pages/Display.tsx` | the `photo` branch (before tender), idle on the displays it does not name; `sendPhotoAnswer` sends and resends the `display.photo` answers itself |
+| `apps/pos/src/i18n/dictionary.ts` | the six new keys |
 | `apps/pos/src/components/till/ConsentCapture.tsx` | `displayPhoto` prop, passed to the camera on `staffScreen` only |
 | `apps/pos/src/pages/Till.tsx` | `useDisplayPhoto` on `linkedDisplay`; the offer into Private child details and Edit details |
 | `apps/pos/src/pages/DropOff.tsx` | `useDisplayPhoto` on its `linkedDisplay`; offers into the three components |
 | `apps/pos/src/components/dropoff/CheckInBookedModal.tsx`, `CheckOutModal.tsx`, `components/shared/AuthorizedPickupSheet.tsx`, `components/mobile/dropoff/MobileCheckOutView.tsx` | optional `displayPhoto` prop into each `CameraCapture` |
-| `apps/pos/src/components/mobile/dropoff/MobileDropOffBoard.tsx` | decision 2: `useTenderDisplay`, `useDisplayPhoto`, offers (phone wording) |
+| `apps/pos/src/components/mobile/dropoff/MobileDropOffBoard.tsx` | decision 2: `useTenderDisplay(…, watchOnly)`, `useDisplayPhoto`, offers (phone wording) into its check-out, booked check-in and pickup list |
 | `apps/pos/e2e/smoke.spec.ts` | the two Private-child-details presses of "Start camera" with a display paired become "Use this tablet's camera" |
+| `apps/pos/e2e/display-camera.spec.ts` (new) | the Playwright proof (§9) |
 | `docs/ops/BOX_QUICKSTART.md` part I | one paragraph: staff can ask the display for the photo; web address only |
 
-No migration, no route schema change, so no `api-types` regeneration.
+`lib/displaySendQueue.ts` is not changed. No migration, no route schema change, so no
+`api-types` regeneration.
 
 ---
 
@@ -359,7 +393,9 @@ and subject; refused for another display at the station, a wrong `photoId` or su
 after the till published without the request, after a `cancelled` answer, for an unpaired
 screen; `started` and `taken` through `/display/intents` reach the till's staff view; the
 till at that station collects it (`file.read` row), another station's staff are refused, a
-wrong subject is 404. `s857-display-photo.test.ts` stays green unchanged.
+wrong subject is 404; a display copy older than 24 hours is purged (row, object, audit row),
+a fresher one and another owner's file are not. `s857-display-photo.test.ts` stays green
+unchanged.
 
 **Till unit** — `apps/pos/test/s1088-display-photo.test.ts`: `readDisplayAnswer` reads a
 photo answer only for the current request and photo; the publisher gives a held state's
@@ -368,7 +404,11 @@ appears only with a station, the platform lane and a connected display, one butt
 display, phone wording on the phone; the request state machine with fake timers (asking →
 started → collecting → taken; 10 s no answer; 60 s no picture; cancelled; none hides the
 button for 10 minutes; offline; collect failure; superseded; staff Cancel runs the
-hand-over cleanup; a late answer for an older photo ignored); `CameraCapture` with an
+hand-over cleanup; a lock puts the page's screen back on the display before it pauses, again
+on the box's latest copy when the first try is stale; the phone board's watch-only publisher
+takes the station for the photo alone; a late answer for an older photo ignored); the real
+`useDisplayPhoto` and `CameraCapture` together: a "no camera" answer keeps the frame's line
+and the tablet's button, and the line goes when the display is offered again; `CameraCapture` with an
 offer: both buttons with the exact labels, a display picture reaches `onCapture` and the
 caller's `upload`/`onUploaded` exactly as a tablet frame, the two retake buttons after it;
 without an offer it renders as before ("Start camera", "Retake"); display side: autostart,
@@ -383,8 +423,11 @@ context launched with Chromium's fake camera and fake permission prompt, paired 
 `display-order-hold.spec.ts`; the till runs a drop-off walk-in to the form step
 (`walk-in.ts`, as the smoke does), opens Private child details and presses
 `Take it on the customer display`: the display shows the title and the countdown, the till
-then shows the picture and `Taken on the customer display. Keep it, or take it again.`;
-again, with Cancel pressed on the display → `Cancelled on the customer display.`; again
+then shows the picture and `Taken on the customer display. Keep it, or take it again.`, and
+the family's form comes back with the child's name as typed; again, with Cancel pressed on
+the display → `Cancelled on the customer display.`, and a food note the family typed whose
+send was held back until the photo screen was up is still on their form and reaches the
+till after; again
 with the display's `getUserMedia` refusing (`NotAllowedError`) → the "not allowed" line.
 Screens kept with `POS_E2E_SHOTS` (fake pattern only). Run:
 `POS_E2E_BROWSER=chromium pnpm --filter @oto/pos e2e e2e/display-camera.spec.ts`.
