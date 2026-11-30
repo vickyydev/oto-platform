@@ -31,6 +31,15 @@ async function buildAll() {
     external: allDeps,
     logLevel: "info",
   });
+  // SCRUM-1057: the one-off rebuild of signed contracts whose file was lost
+  // (server/tools/rebuild-signed-contracts.ts), run on a deployment as
+  // `node dist/rebuild-signed-contracts.cjs`. It renders with the app's own
+  // PDF builder, so it is bundled as the server is.
+  if (!workerOnly) await esbuild({
+    entryPoints: ["server/tools/rebuild-signed-contracts.ts"], platform: "node", bundle: true,
+    format: "cjs", outfile: "dist/rebuild-signed-contracts.cjs", minify: true, external: allDeps,
+    define: { "process.env.NODE_ENV": '"production"' }, logLevel: "info",
+  });
   await esbuild({
     entryPoints: ["server/qa/worker-entry.ts"], platform: "node", bundle: true,
     format: "cjs", outfile: "dist/qa-worker.cjs", minify: true, external: allDeps,
