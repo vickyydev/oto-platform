@@ -95,7 +95,8 @@ export type ContractRefusal =
   | "no-signature"
   | "no-signer-name"
   | "no-signed-at"
-  | "signed-date-differs";
+  | "signed-date-differs"
+  | "not-old-disk";
 
 const PNG_DATA_URL = "data:image/png;base64,";
 
@@ -122,6 +123,18 @@ export function contractKey(
   if (!key) return { refused: "no-key" };
   if (key.slice(key.lastIndexOf("/") + 1) !== signedContractFileName(record.id)) return { refused: "not-own-name" };
   return { key };
+}
+
+/**
+ * Whether a record's stored path is the old server's disk path of its own
+ * file (`/uploads/signed-contracts/signed_contract_<id>.pdf`), the shape of
+ * the contracts whose files were lost (SCRUM-1057). Any other stored path
+ * (an old storage bucket's, or the app's own) may name an original that still
+ * exists somewhere else, and a rebuilt copy would shadow it for good, so a
+ * missing file there is rebuilt only for a contract named with --only.
+ */
+export function isOldDiskContractPath(record: Pick<SignedContractRecord, "id" | "signedPdfPath">): boolean {
+  return record.signedPdfPath === `/uploads/signed-contracts/${signedContractFileName(record.id)}`;
 }
 
 /**
@@ -280,7 +293,9 @@ export function pdfImageCount(pdf: Buffer): number {
 /**
  * One run. Every record is first classified — refused by its stored path,
  * file present (HEAD), or missing and then complete (ready) or refused by
- * what it lacks — then the mode acts:
+ * what it lacks, or ("not-old-disk") because its stored path is not the old
+ * server's disk path of its own file, unless --only names it — then the mode
+ * acts:
  *  - dry run: counts and ids, nothing built or written;
  *  - --build: every missing, ready record rendered in memory, nothing written;
  *  - --compare: every record whose file IS present rebuilt in memory and set
@@ -313,10 +328,8 @@ export async function runContractRebuild(options: RebuildOptions, deps: RebuildD
   deps.log(`${TAG} mode=${options.mode} run-at=${runAt.toISOString()} only=${options.only ? options.only.length : "-"} limit=${options.limit ?? "-"}`);
 
   let records = [...deps.records];
-  if (options.only) {
-    const wanted = new Set(options.only);
-    records = records.filter((r) => wanted.has(r.id));
-  }
+  const namedByOnly = new Set(options.only ?? []);
+  if (options.only) records = records.filter((r) => namedByOnly.has(r.id));
   if (options.mode === "dry-run" && options.limit !== null) records = records.slice(0, options.limit);
   summary.signed = records.length;
 
@@ -346,7 +359,10 @@ export async function runContractRebuild(options: RebuildOptions, deps: RebuildD
       continue;
     }
     const built = contractRebuildInput(record);
-    if ("refused" in built) refused.push({ record, key: named.key, reasons: built.refused });
+    // A missing file whose path is not the old server's disk: only by name (--only).
+    const reasons: ContractRefusal[] = isOldDiskContractPath(record) || namedByOnly.has(record.id) ? [] : ["not-old-disk"];
+    if ("refused" in built) reasons.push(...built.refused);
+    if (reasons.length || "refused" in built) refused.push({ record, key: named.key, reasons });
     else ready.push({ record, key: named.key, input: built.input });
   }
   summary.present = present.length;
