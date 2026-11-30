@@ -13,7 +13,9 @@
 //      last working day, the stored signature, name and date, the branch
 //      letterhead and the footer line — stores it and names it on the letter;
 //      a second Download builds nothing and serves the same file.
-//   2. The same for a termination letter, which never reads "voluntarily".
+//   2. The same for a termination letter, which never reads "voluntarily". A
+//      letter whose offboarding's last working day was changed after the
+//      signing is not rebuilt: 400, nothing built or stored, its id logged.
 //   3. A warning letter without text still answers "Missing signature data";
 //      a template letter is made at signing as before, with no footer line.
 //   4. A manager without the employee's branch gets 403 and nothing is built.
@@ -284,6 +286,8 @@ const APP_ENV = {
   SESSION_SECRET: `zz-session-${run}`,
 };
 const TSX = join(APP_DIR, "node_modules", "tsx", "dist", "cli.mjs");
+/** Everything the server has printed, for the lines a route logs. */
+let serverLog = "";
 
 async function serve(): Promise<string> {
   const child = spawn(process.execPath, [TSX, "tests/harness/serve-routes.ts"], {
@@ -297,6 +301,7 @@ async function serve(): Promise<string> {
     const timer = setTimeout(() => reject(new Error(`harness did not start:\n${output}`)), 90_000);
     const read = (chunk: Buffer) => {
       output += chunk.toString("utf8");
+      serverLog += chunk.toString("utf8");
       const m = /HARNESS_PORT=(\d+)/.exec(output);
       if (m) {
         clearTimeout(timer);
@@ -509,6 +514,29 @@ try {
     assert.ok(words.includes(`Last working day: ${ddmmyyyy(lastDayB)}`));
     assert.ok(words.includes(FOOTER()));
     assert.equal(await storedLetterPath(b.letterId), letterPath(b.letterId));
+  });
+
+  await check("a letter whose offboarding's last working day was changed after the signing is not rebuilt: 400, nothing built or stored, the id alone logged", async () => {
+    const f = await leaver("leaver-f", "resignation", "ZZ TEST reason f", day(-3));
+    await signedTheOldWay(f.letterId, f.name);
+    const moved = await call("PATCH", `/api/employees/${f.id}/offboarding`, { cookie: admin, body: { lastWorkingDay: day(-2) } });
+    assert.equal(moved.status, 200, `the last working day changed after the signing: ${show(moved)}`);
+    const answer = await call("GET", `/api/employees/${f.id}/letters/${f.letterId}/download`, { cookie: admin });
+    assert.equal(answer.status, 400, show(answer));
+    assert.match(String(answer.body.message), /changed after the employee signed/);
+    assert.equal(answer.location, null);
+    assert.equal(puts(letterPath(f.letterId)).length, 0, "nothing built");
+    assert.equal(await storedLetterPath(f.letterId), null, "nothing stored");
+    // The server's own output reaches this process a moment after its answer.
+    for (let waited = 0; !serverLog.includes(`letter=${f.letterId}`) && waited < 5_000; waited += 50) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const logged = serverLog.split("\n").filter((l) => l.includes(f.letterId));
+    assert.deepEqual(logged.map((l) => l.trim()), [`[LetterPdf] not rebuilt: offboarding changed after signing letter=${f.letterId}`], serverLog.slice(-2000));
+    // Asked again, the same answer: nothing is built later either.
+    const again = await call("GET", `/api/employees/${f.id}/letters/${f.letterId}/download`, { cookie: admin });
+    assert.equal(again.status, 400, show(again));
+    assert.equal(puts(letterPath(f.letterId)).length, 0);
   });
 
   // ── 3. What does not change ────────────────────────────────────────────────

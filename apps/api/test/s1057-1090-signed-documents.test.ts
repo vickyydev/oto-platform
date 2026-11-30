@@ -92,6 +92,25 @@ describe('A. read off the code', () => {
     expect(lib).toContain('return `Rebuilt from the signing record on ${formatParkSignedDate(now)}`;');
   });
 
+  it('the letter download builds nothing when the record no longer says what was signed: the refusal comes first, answers 400 and logs the id', () => {
+    const download = route(code(read(join(APP_SERVER, 'routes.ts'))), 'get', '/api/employees/:employeeId/letters/:letterId/download');
+    const refusal = download.indexOf('const refused = leavingLetterRefusals(letter, offboarding);');
+    const build = download.indexOf('const facts = leavingLetterFacts(letter, offboarding, employee.fullName);');
+    expect(refusal).toBeGreaterThan(download.indexOf('letter.status !== "signed"'));
+    expect(refusal).toBeGreaterThan(download.indexOf('isLeavingLetterType(letter.letterType)'));
+    expect(build).toBeGreaterThan(refusal);
+    expect(download.indexOf('generateSignedLetterPdf(', refusal)).toBeGreaterThan(build);
+    const refused = download.slice(refusal, build);
+    expect(refused).toContain('console.warn(leavingLetterRefusalLogLine(letterId, refused));');
+    expect(refused).toContain('return res.status(400).json({ message: leavingLetterRefusalMessage(refused) });');
+    expect(refused).not.toMatch(/generateSignedLetterPdf\(|uploadSignedLetterPdf\(|employeeLetters/);
+    const lib = code(read(join(APP_SERVER, 'lib', 'signedDocumentRebuild.ts')));
+    expect(lib).toContain('letter.employeeSignedDate !== formatParkSignedDate(signedAt)) refused.push("signed-date-differs")');
+    expect(lib).toContain('savedAt.getTime() > signedAt.getTime()');
+    expect(lib).toContain('{ reasonText: metadata.reasonText, lastWorkingDay: metadata.lastWorkingDay }');
+    expect(lib).toContain('return `[LetterPdf] not rebuilt: ${refused.map((r) => LEAVING_LETTER_REFUSAL_WORDS[r]).join(", ")} letter=${letterId}`;');
+  });
+
   it('the tool is bundled beside the server and is in the image with the rest of dist/', () => {
     const build = read(join(APP_DIR, 'script', 'build.ts'));
     expect(build).toMatch(/if \(!workerOnly\) await esbuild\(\{\n\s+entryPoints: \["server\/tools\/rebuild-signed-contracts\.ts"\][^}]*outfile: "dist\/rebuild-signed-contracts\.cjs"/);
@@ -151,6 +170,7 @@ describe.skipIf(!HAS_APP_RUNTIME || !CHROMIUM)('B. the app', () => {
         'Download builds it once',
         'a second Download builds nothing',
         'a termination letter reads',
+        "a letter whose offboarding's last working day was changed after the signing is not rebuilt",
         'a warning letter without text still answers',
         'a template letter is made at signing as before',
         'a manager without the employee',

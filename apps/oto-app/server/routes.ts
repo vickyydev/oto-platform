@@ -223,7 +223,7 @@ import { personFence, fenceAllows, fenceRows, isManagerRank, EMPLOYEE_DENIED } f
 import { resolveSelfEmployeeId } from "./core/selfEmployee";
 import { currentDeposit, dayOf, sameDeposit, wholeBahtOf, writePartyDeposit } from "./lib/partyDeposit";
 import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./lib/depositSaveGuard";
-import { isLeavingLetterType, leavingLetterFacts, letterPdfBranchHeader, rebuiltFooterLine, signingPageLetterHtml } from "./lib/signedDocumentRebuild";
+import { isLeavingLetterType, leavingLetterFacts, leavingLetterRefusalLogLine, leavingLetterRefusalMessage, leavingLetterRefusals, letterPdfBranchHeader, rebuiltFooterLine, signingPageLetterHtml } from "./lib/signedDocumentRebuild";
 import { contractLetterheadWanted, contractPdfBranchHeader } from "./lib/signedContractRebuild";
 import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DepositSaveNote } from "@shared/partyDeposit";
@@ -9191,8 +9191,17 @@ OTO Company Limited`,
       // letter layout with the letter's branch letterhead as the sign route
       // passes it, and the footer line that says it was rebuilt. It is stored
       // as every signed letter is, so the next download serves that file.
+      // Nothing is built when the record no longer says what was signed: a
+      // stored signing date other than its signing time's, or an offboarding
+      // saved after the signing whose reason or last working day is no longer
+      // the letter's own copy (leavingLetterRefusals); the id alone is logged.
       if (!pdfPath && !letter.renderedHtmlSnapshot && letter.signatureImageUrl && letter.signedAt && isLeavingLetterType(letter.letterType)) {
         const offboarding = letter.offboardingId ? await storage.getOffboardingById(letter.offboardingId) : null;
+        const refused = leavingLetterRefusals(letter, offboarding);
+        if (refused.length) {
+          console.warn(leavingLetterRefusalLogLine(letterId, refused));
+          return res.status(400).json({ message: leavingLetterRefusalMessage(refused) });
+        }
         const facts = leavingLetterFacts(letter, offboarding, employee.fullName);
         const branchHeader = letterPdfBranchHeader(letter.branchId ? await storage.getBranch(letter.branchId) : null);
         const pdfBuffer = await generateSignedLetterPdf(
