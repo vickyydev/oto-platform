@@ -82,6 +82,8 @@ export * from './display-date';
 export * from './chat-dates';
 export * from './scanner-burst';
 export * from './inbox';
+// SCRUM-1089: the one poll of the unread count the till, the launcher and the Inbox tab share.
+export * from './inbox-attention';
 // SCRUM-831: the assistant's open questions (the slot vocabulary and the inbox's view of them).
 export * from './inbox-open-question';
 export * from './inbox-actions';

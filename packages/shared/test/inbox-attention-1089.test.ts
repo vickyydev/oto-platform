@@ -6,12 +6,11 @@ import {
   INBOX_ATTENTION_MIN_MS,
   INBOX_ATTENTION_POLL_MS,
   INBOX_ATTENTION_SETTLE_MS,
-  InboxAttentionSchema,
-  InboxConversationListSchema,
   inboxAttentionDelay,
   inboxBadgeLabel,
   inboxTitle,
-} from '../src/inbox';
+} from '../src/inbox-attention';
+import { InboxAttentionSchema, InboxConversationListSchema } from '../src/inbox';
 
 /**
  * SCRUM-1089 — one count for the till's Messages badge, the launcher's Inbox

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ImpersonationBannerSchema } from './impersonation';
 import { InboxOpenQuestionSchema } from './inbox-open-question';
+import { INBOX_ATTENTION_CAP } from './inbox-attention';
 
 /**
  * THE UNIFIED INBOX'S RULES AND READ SHAPES (S2-19 I2b, SCRUM-581).
@@ -83,49 +84,6 @@ export const INBOX_DAY_TIMEZONE = 'Asia/Bangkok';
 /** At most this many conversations, or messages, in one page. */
 export const INBOX_PAGE_DEFAULT = 50;
 export const INBOX_PAGE_MAX = 100;
-
-// --- The person's unread count (SCRUM-1089) -------------------------------------------
-
-/**
- * SCRUM-1089 — ONE COUNT FOR THE TILL'S MESSAGES BADGE, THE LAUNCHER'S INBOX
- * TILE AND THE INBOX TAB'S TITLE: the conversations the person can see,
- * still active, able to take a reply, with a guest line after their own read
- * marker (`GET /inbox/attention`; the Team tab with Unread and "Hide till
- * notices" on). Counted up to the cap; each surface shows "99+" from there
- * and nothing at nought. The cadence below is shared, so the three apps
- * cannot drift apart (plan `inbox-access/NOTIFY_PLAN.md` §3.2-§3.3).
- */
-export const INBOX_ATTENTION_CAP = 100;
-/** A count read at most this often by a timer (the till, the launcher, a hidden Inbox tab). */
-export const INBOX_ATTENTION_POLL_MS = 60_000;
-/** The Inbox list's own refresh, which carries the count while its tab is in view. */
-export const INBOX_ATTENTION_MIN_MS = 30_000;
-/** A re-read after the person's own click waits this long after the last click. */
-export const INBOX_ATTENTION_SETTLE_MS = 3_000;
-/** ...and is dropped when the last read was this recent. */
-export const INBOX_ATTENTION_GAP_MS = 5_000;
-/** Coming back to the front reads at once, at most this often. */
-export const INBOX_ATTENTION_FRONT_MS = 15_000;
-/** A read that fails doubles the wait, up to this. */
-export const INBOX_ATTENTION_BACKOFF_MAX_MS = 5 * 60_000;
-
-/** The wait before the next timed read after `failures` failed reads in a row (0: the plain cadence). */
-export function inboxAttentionDelay(failures: number): number {
-  const steps = Math.max(0, Math.min(failures, 16));
-  return Math.min(INBOX_ATTENTION_POLL_MS * 2 ** steps, INBOX_ATTENTION_BACKOFF_MAX_MS);
-}
-
-/** The badge's words: nothing at nought, the number, or "99+" from the cap. */
-export function inboxBadgeLabel(n: number): string | null {
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return n >= INBOX_ATTENTION_CAP ? '99+' : String(Math.floor(n));
-}
-
-/** A page title carrying the count: `(3) OTO Inbox`, `(99+) OTO Inbox`, or the plain name at nought. */
-export function inboxTitle(base: string, n: number): string {
-  const label = inboxBadgeLabel(n);
-  return label === null ? base : `(${label}) ${base}`;
-}
 
 // --- The rules (ported) ---------------------------------------------------------
 
