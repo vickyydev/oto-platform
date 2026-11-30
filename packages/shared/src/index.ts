@@ -23,6 +23,7 @@ export * from './station-session';
 export * from './display-presentation';
 export * from './display-child-review';
 export * from './display-consent';
+export * from './display-photo';
 export * from './display-fnb';
 export * from './display-merch';
 export * from './display-tender';
