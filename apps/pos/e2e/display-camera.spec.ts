@@ -15,9 +15,11 @@ import { chooseLanguageFirst } from './walk-in';
  *
  *   1. the display shows whose photo it is and counts down, the picture comes
  *      back to the till with "Taken on the customer display. Keep it, or take
- *      it again.", and the display goes back to the family's form;
+ *      it again.", and the display goes back to the family's form as they
+ *      left it (the child's name still there);
  *   2. again, with Cancel pressed on the display: "Cancelled on the customer
- *      display.";
+ *      display.", and a note the family typed that had not reached the till
+ *      when staff asked is still on their form, and reaches the till after;
  *   3. again, with the display's camera refused: the till's "not allowed" line.
  *
  * The harness has no file storage, so the picture's two platform routes are
@@ -34,6 +36,8 @@ const PASSWORD = process.env.POS_E2E_PASSWORD ?? '';
 const ADMIN_PHONE = process.env.POS_E2E_ADMIN_PHONE ?? '';
 const ADMIN_PASSWORD = process.env.POS_E2E_ADMIN_PASSWORD ?? '';
 const STATION_NAME = 'Reception Till 1';
+const CHILD = 'ZZ TEST Display camera child';
+const UNSENT_NOTE = 'ZZ TEST no nuts, typed before the photo';
 
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -192,7 +196,7 @@ test('SCRUM-1088: staff take the child’s photo with the customer display’s c
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       const consent = fixture.display.getByTestId('display-consent');
       await expect(consent).toBeVisible({ timeout: 20_000 });
-      await nameChildOnDisplay(fixture.display, consent, 'ZZ TEST Display camera child', 6);
+      await nameChildOnDisplay(fixture.display, consent, CHILD, 6);
 
       await page.getByRole('button', { name: 'Private child details', exact: true }).click();
       const privateForm = page.getByRole('dialog', { name: 'Private child details', exact: true });
@@ -213,16 +217,36 @@ test('SCRUM-1088: staff take the child’s photo with the customer display’s c
       expect(uploads[0]!.visitorId).toMatch(/^[0-9a-f-]{36}$/);
       await privateForm.getByAltText('Captured', { exact: true }).scrollIntoViewIfNeeded();
       await shot(page, 'scrum-1088-till-taken.png');
-      // The display goes back to the family's form.
+      // The display goes back to the family's form, as they left it (plan decision 6).
       await expect(screen).toBeHidden({ timeout: 20_000 });
       await expect(consent).toBeVisible({ timeout: 20_000 });
+      await expect(consent.getByTestId('consent-child-name')).toHaveValue(CHILD);
 
-      // 2. Cancel on the display.
+      // 2. Cancel on the display, with a note the family typed that had not reached the till when
+      //    staff asked for the photo: their fill is held back until the photo screen is up, so it
+      //    meets the photo request at the station rather than their form.
+      await consent.getByRole('button', { name: 'Continue', exact: true }).click();
+      const dietary = consent.getByTestId('consent-dietary');
+      await expect(dietary).toBeVisible({ timeout: 20_000 });
+      let letGo: () => void = () => undefined;
+      const heldBack = new Promise<void>(resolve => { letGo = resolve; });
+      await fixture.display.route('**/display/intents', async route => {
+        if (route.request().postDataJSON()?.type === 'display.consent') await heldBack;
+        // A fill the display gave up on meanwhile (its own 8-second limit) is already gone.
+        await route.continue().catch(() => undefined);
+      });
+      await dietary.fill(UNSENT_NOTE);
       await privateForm.getByRole('button', { name: 'Take it again on the customer display', exact: true }).click();
       await expect(screen).toBeVisible({ timeout: 20_000 });
+      letGo();
       await screen.getByTestId('display-photo-cancel').click();
       await expect(privateForm.getByText('Cancelled on the customer display.', { exact: true })).toBeVisible({ timeout: 20_000 });
       await expect(consent).toBeVisible({ timeout: 20_000 });
+      await expect(consent.getByTestId('consent-care')).toContainText(CHILD);
+      await expect(consent.getByTestId('consent-dietary')).toHaveValue(UNSENT_NOTE);
+      await fixture.display.unroute('**/display/intents');
+      // Once the line lets it through, the note reaches the till.
+      await expect(privateForm.getByTestId('consent-dietary')).toHaveValue(UNSENT_NOTE, { timeout: 20_000 });
       expect(uploads.length).toBe(1);
 
       // 3. The display's camera refused.
@@ -237,6 +261,8 @@ test('SCRUM-1088: staff take the child’s photo with the customer display’s c
       await privateForm.getByText('No photo yet', { exact: true }).scrollIntoViewIfNeeded();
       await shot(page, 'scrum-1088-till-refused.png');
       await expect(consent).toBeVisible({ timeout: 20_000 });
+      await expect(consent.getByTestId('consent-care')).toContainText(CHILD);
+      await expect(consent.getByTestId('consent-dietary')).toHaveValue(UNSENT_NOTE);
       await privateForm.getByRole('button', { name: 'Close', exact: true }).click();
     } finally {
       try { await fixture.releaseLease(); } finally { await fixture.cleanup(); }
