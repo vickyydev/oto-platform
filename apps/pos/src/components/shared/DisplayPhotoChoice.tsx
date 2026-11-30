@@ -58,17 +58,19 @@ export function DisplayPhotoChoice({ offer, phase, taken, failure, tablet, onAsk
       : offer.displays.length === 0 && offer.notConnected ? DISPLAY_PHOTO_NOT_CONNECTED_LINE : '';
   const single = offer.displays.length === 1;
   return <div className="mt-3 space-y-3" data-testid="display-photo-choice">
-    {(offer.displays.length > 0 || tablet) && <div className="flex flex-wrap gap-3">
+    {/* One under the other, the whole label on each: the photo column is narrow beside the care notes. */}
+    {(offer.displays.length > 0 || tablet) && <div className="grid gap-2">
       {offer.displays.map((item) => (
-        <Button key={item.id} size="lg" className="h-14 min-w-0 flex-1 rounded-2xl text-base" onClick={() => onAsk(item.id)}>
+        <Button key={item.id} size="lg" className="h-auto min-h-12 w-full whitespace-normal rounded-2xl py-2 text-base"
+          onClick={() => onAsk(item.id)}>
           {taken ? <RotateCcw className="mr-2 h-5 w-5 shrink-0" /> : <Monitor className="mr-2 h-5 w-5 shrink-0" />}
-          <span className="truncate">{displayPhotoButtonLabel(item.name, single, taken)}</span>
+          <span>{displayPhotoButtonLabel(item.name, single, taken)}</span>
         </Button>
       ))}
       {tablet && <Button size="lg" variant="outline"
-        className="h-14 min-w-0 flex-1 rounded-2xl border-foreground/20 bg-foreground/5 text-base text-foreground hover:bg-foreground/10"
+        className="h-auto min-h-12 w-full whitespace-normal rounded-2xl border-foreground/20 bg-foreground/5 py-2 text-base text-foreground hover:bg-foreground/10"
         onClick={onTablet}>
-        <Camera className="mr-2 h-5 w-5 shrink-0" /><span className="truncate">{tabletCameraLabel(offer.device)}</span>
+        <Camera className="mr-2 h-5 w-5 shrink-0" /><span>{tabletCameraLabel(offer.device)}</span>
       </Button>}
     </div>}
     {line && <p role="status" className="text-sm text-foreground/80" data-testid="display-photo-line">{line}</p>}
