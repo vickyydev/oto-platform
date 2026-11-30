@@ -565,18 +565,18 @@ Removing written files, if ever wanted, is a key list from the step 7 log.
 
 ---
 
-## 11. As built (30 Nov 2026, branch `lane/signed-documents-20261130`, not pushed)
+## 11. As built (30 Nov 2026; landed on main at fad4efc19)
 
-Six code commits on top of this plan, in this order:
+Six code commits on top of this plan, in this order (ids as on main):
 
 | commit | what | production |
 |---|---|---|
-| aba671cdd `feat(oto-app): open a leaving letter signed without a template` | `server/lib/signedDocumentRebuild.ts`, the `pdf.ts` footer option, the Download fallback, the letter sign route's letterhead helper, the `pdf.ts` pin hash | cherry-pick |
-| 40d7ace22 `feat(oto-app): rebuild signed contracts whose file was lost` | `server/lib/signedContractRebuild.ts`, `server/tools/rebuild-signed-contracts.ts`, the bundle entry, the contract sign route's letterhead helper | cherry-pick |
-| bade4462c `test(oto-app): prove rebuilt leaving letters and contracts` | the two checks, `apps/api/test/s1057-1090-signed-documents.test.ts`, the two CI steps | cherry-pick |
-| 8ac821ba6 `feat(oto-app): make a template-less leaving letter's PDF at signing` | section 2.3 and its check lines | cherry-pick unless held back |
-| bca488225 `fix(oto-app): keep a leaving letter closed when its record changed` | the letter refusals of 2.2 (`leavingLetterRefusals`), the Download's 400 and its log line, their checks | cherry-pick |
-| 3905a3228 `fix(oto-app): rebuild only contracts lost from the old server's disk` | `not-old-disk` (3.3 rule 10), its checks | cherry-pick |
+| 8c287106c `feat(oto-app): open a leaving letter signed without a template` | `server/lib/signedDocumentRebuild.ts`, the `pdf.ts` footer option, the Download fallback, the letter sign route's letterhead helper, the `pdf.ts` pin hash | cherry-pick |
+| 0a26eb97f `feat(oto-app): rebuild signed contracts whose file was lost` | `server/lib/signedContractRebuild.ts`, `server/tools/rebuild-signed-contracts.ts`, the bundle entry, the contract sign route's letterhead helper | cherry-pick |
+| 4a6a7830b `test(oto-app): prove rebuilt leaving letters and contracts` | the two checks, `apps/api/test/s1057-1090-signed-documents.test.ts`, the two CI steps | cherry-pick |
+| 5908229dc `feat(oto-app): make a template-less leaving letter's PDF at signing` | section 2.3 and its check lines | cherry-pick unless held back |
+| 3466c6fb3 `fix(oto-app): keep a leaving letter closed when its record changed` | the letter refusals of 2.2 (`leavingLetterRefusals`), the Download's 400 and its log line, their checks | cherry-pick |
+| 42afa3300 `fix(oto-app): rebuild only contracts lost from the old server's disk` | `not-old-disk` (3.3 rule 10), its checks | cherry-pick |
 
 Where it differs from the sections above:
 
@@ -613,3 +613,66 @@ Where it differs from the sections above:
 - The six commits apply cleanly onto 6cd1569d7 (checked with
   `git merge-tree`, no branch made); `pdf.ts`, `pdf-storage.ts`,
   `script/build.ts` and the new files come out identical to main's.
+
+---
+
+## 12. Landed, proven on staging, production prepared (30 Nov 2026)
+
+**Main.** Landed at `fad4efc19` (normal push, after a rebase onto
+`379b4ac9f`; nothing under `apps/oto-app` or the CI file had moved). Focused
+gates on the rebased lane: the app's typecheck ratchet (410/411, no error in
+the changed files), `pnpm --filter @oto/api typecheck`, eslint on the two
+changed api tests, `tests/signed-documents.check.ts` (21 of 21),
+`tests/contract-pdf-paths.check.ts`, and vitest over
+`s1057-1090-signed-documents.test.ts`, `s217b-r6.test.ts` and the 28
+`*review*` files that read the touched files: 610 of 611; the one failure is
+the payroll route census in `s217b-r7-payroll-cross-review` that also fails
+on main (the lane does not touch payroll).
+
+**Staging** (`oto-app-staging` deployed by name at `fad4efc19`, live
+15:06:48 UTC). ZZ TEST only; pictures and receipts in
+`docs/qa/proof-2026-11-30/SCRUM-1090/staging/` (README there). The order of
+section 8 was kept: the ZZ TEST letter was signed on the previous version
+(568e06c0), so it is exactly one of the 15.
+
+| step | result |
+|---|---|
+| before: the ZZ TEST resignation letter, no template, signed | Download answered 400 "Missing signature data" |
+| ZZ TEST contract signed, then put in the 55's shape by a one-off job (ZZ TEST names only, one activity row) | its file gone, stored path the old server's disk |
+| tool, dry run (all records) | signed 76, present 20, missing and ready 56 (the 55 + the ZZ TEST one), refused 0 |
+| `--write --only=<ZZ TEST>` | 1 written (70,226 bytes, 3 pages), the record unchanged |
+| `--build` (all, nothing written) | 55 built, 0 failed |
+| `--compare` (every file present, nothing written) | 21 of 21 the same pages, pictures and text (the 20 originals and the ZZ TEST one) |
+| `--write --only=<ZZ TEST>` again | 0 written, 1 present |
+| the contract's Download Signed PDF in the HR app | the rebuilt file; beside the original: same pages and layout, the footer line the only addition |
+| the letter's Download in the HR app | the PDF, built once (one log line), stored; a second Download gives the same file |
+| a new ZZ TEST letter without a template signed after the deploy | PDF made at signing, no footer line |
+| read-only letter check (9.2 step 0) on staging | 13 letters, 13 open, none refused |
+| clean-up | the ZZ TEST contract archived; the ZZ TEST employee is offboarded (resigned, last day passed) |
+
+The 55 real contracts on staging were **not** written, and the 13 real
+letters were not opened.
+
+**Production, prepared only (nothing deployed, nothing written).**
+
+- Branch `production/oto-app-signed-documents` (head `a583742b1`) = `6cd1569d7` + the six code
+  commits of section 11 (all six, 2.3 included), pushed. `pdf.ts`,
+  `pdf-storage.ts`, `script/build.ts`, both lib files, the tool, both checks
+  and the api test are byte-identical to main's.
+- Read-only job on `oto-app-production` (its own image and settings, one
+  `READ ONLY` transaction, HEAD only), script
+  `production-readonly-check.js` beside this plan: the rebuild tool's dry run
+  without the tool in the image, plus step 0's letter rules. First checked on
+  staging, where it gave the tool's own counts and the same 55 ids.
+  - Contracts: **signed 78, present 23, missing and ready 55, refused 0**;
+    the 55 ready ids are the 55 staging found (the SCRUM-1057 set).
+  - Leaving letters without text or file: **15, all 15 open**, none with
+    another signing date, none whose offboarding changed after signing.
+- So steps 0 and 2 of 9.2 are already answered: after the deploy the dry
+  run should show 55 ready, 0 refused, 23 present.
+- Gates on that branch (its own install): the app's typecheck ratchet,
+  `npm run build` (the tool bundle is in `dist/`), both app checks, and
+  vitest `s1057-1090-signed-documents.test.ts` (10 of 10, the routes check
+  with the bundled tool). `s217b-r6-review.test.ts` has one failure there,
+  the `beo-routes.ts` byte pin, which already fails on `6cd1569d7` itself
+  (that file is not touched here); the `pdf.ts` pin this work moves matches.

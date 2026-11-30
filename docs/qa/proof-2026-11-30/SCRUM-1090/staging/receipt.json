@@ -1,0 +1,42 @@
+{
+  "step": "before",
+  "startedAt": "2026-11-30T14:59:57.276Z",
+  "name": "ZZ TEST 1090 Leaver 5434",
+  "made": [
+    {
+      "kind": "employee",
+      "id": "af668db8-9150-40b1-b480-6924aacbfa80",
+      "name": "ZZ TEST 1090 Leaver 5434"
+    },
+    {
+      "kind": "contract",
+      "id": "0ca8706b-cb6c-435b-8bfd-bb6c22e0bc99"
+    },
+    {
+      "kind": "letter",
+      "id": "9f118c5f-4f7f-40a7-a145-a8b23f8a8479"
+    }
+  ],
+  "appVersion": "568e06c0d5995af01f3fefa43ec810e4bbacec05",
+  "employeeId": "af668db8-9150-40b1-b480-6924aacbfa80",
+  "contractId": "0ca8706b-cb6c-435b-8bfd-bb6c22e0bc99",
+  "contractSignedAt": "2026-11-30T15:00:11.990Z",
+  "contractPathShape": "/<bucket>/staging/contracts/signed_contract_0ca8706b-cb6c-435b-8bfd-bb6c22e0bc99.pdf",
+  "originalBytes": 69955,
+  "offboardingId": "f2196bf5-b477-4a86-aac7-1acf241392c5",
+  "lastWorkingDay": "2026-11-29",
+  "letterId": "9f118c5f-4f7f-40a7-a145-a8b23f8a8479",
+  "letterSignedAt": "2026-11-30T15:00:18.044Z",
+  "letterSignedPdfPath": null,
+  "letterDownloadBefore": {
+    "status": 400,
+    "message": "Unable to generate signed PDF. Missing signature data."
+  },
+  "cleanup": {
+    "at": "2026-11-30T15:19:34.965Z",
+    "contractArchive": 200,
+    "contractArchived": true,
+    "employeeStatus": "resigned",
+    "employmentState": "LEFT"
+  }
+}

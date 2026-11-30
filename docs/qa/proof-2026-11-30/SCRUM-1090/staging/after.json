@@ -1,0 +1,39 @@
+{
+  "step": "after",
+  "startedAt": "2026-11-30T15:09:57.100Z",
+  "appVersion": "fad4efc197c79b35e370a847317209df02a4c2ca",
+  "contractStoredPath": "/uploads/signed-contracts/signed_contract_<id>.pdf",
+  "contractDownloadName": "Signed_Contract_ZZ_TEST_1090_Leaver_<n>.pdf",
+  "contract": {
+    "rebuiltBytes": 70226,
+    "rebuiltPages": 3,
+    "originalPages": 3,
+    "footerOnRebuilt": true,
+    "footerOnOriginal": false,
+    "textSameApartFromFooter": true
+  },
+  "letterRunAppVersion": "fad4efc197c79b35e370a847317209df02a4c2ca",
+  "letter": {
+    "namedFileBeforeThisRun": true,
+    "bytes": 39820,
+    "pages": 1,
+    "title": true,
+    "voluntarily": true,
+    "reason": true,
+    "lastDay": true,
+    "acknowledgment": true,
+    "signedName": true,
+    "footer": true,
+    "secondDownloadSameFile": true,
+    "storedPathUnchanged": true
+  },
+  "letterD": {
+    "id": "9b41722c-2dc8-496a-a134-3ecd588df8a6",
+    "savedText": false,
+    "signedAt": "2026-11-30T15:17:06.940Z",
+    "pdfAtSigning": true,
+    "footer": false,
+    "voluntarily": true
+  },
+  "finishedAt": "2026-11-30T15:17:10.706Z"
+}
