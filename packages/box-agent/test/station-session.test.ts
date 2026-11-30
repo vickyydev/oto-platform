@@ -1899,3 +1899,134 @@ test('SCRUM-763: the till names its sale on the first screen, and the guest’s 
     assert.equal(Object.hasOwn(unnamed.document.prompt ?? {}, 'saleKey'), false);
   } finally { h.close(); }
 });
+
+// --- SCRUM-1088: the till's photo taken on the customer display ---------------
+
+const PHOTO_ID = '0190a1b2-0000-7000-8000-000000000001';
+const PHOTO_DISPLAY = '0190a1b2-0000-7000-8000-0000000000d1';
+const OTHER_DISPLAY = '0190a1b2-0000-7000-8000-0000000000d2';
+const PHOTO_FILE = '0190a1b2-0000-7000-8000-0000000000f1';
+
+function photoPrompt(overrides: Record<string, unknown> = {}) {
+  return { kind: 'photo', requestId: 'photo-request', photoId: PHOTO_ID, deviceId: PHOTO_DISPLAY,
+    subject: 'child_with_guardian', countdownSeconds: 3, ...overrides };
+}
+
+async function openPhoto() {
+  const h = await openManager();
+  const claim = await h.manager.claim({ stationId: STATION_ID, holder: 'photo-till', holderKind: 'till' });
+  assert.ok(claim.ok);
+  const publish = async (payload: Record<string, unknown>) => {
+    const current = await h.manager.open(STATION_ID);
+    return h.manager.applyIntent(STATION_ID, { type: 'session.publish_display', leaseId: claim.lease.leaseId,
+      lastSeenSequence: current.sequence, actionId: `publish-${current.sequence}`,
+      payload: { stage: 'input', step: null, cart: null, member: null, totals: null, payment: null, ...payload } }, { source: 'till' });
+  };
+  const answer = async (payload: Record<string, unknown>, actionId: string, deviceId: string | null = PHOTO_DISPLAY,
+    source: 'display' | 'till' = 'display') => {
+    const current = await h.manager.open(STATION_ID);
+    return h.manager.applyIntent(STATION_ID, { type: 'display.photo', actionId, lastSeenSequence: current.sequence,
+      payload: { requestId: 'photo-request', photoId: PHOTO_ID, ...payload } },
+    source === 'display' ? { source, ...(deviceId ? { deviceId } : {}) } : { source, accountId: null });
+  };
+  return { ...h, claim, publish, answer };
+}
+
+test('SCRUM-1088: the till’s photo request is kept on the input screen, exact, and reaches the display as it is', async () => {
+  const h = await openPhoto();
+  try {
+    const published = await h.publish({ prompt: photoPrompt() });
+    assert.ok(published.ok);
+    assert.deepEqual(published.document.prompt, photoPrompt());
+    assert.equal(published.document.stage, 'input');
+    assert.deepEqual(h.manager.snapshotFor(published.document, 'customer', null).document.prompt, photoPrompt());
+
+    // Another stage, extra keys (a name above all), a forged answer, a bad subject or ids, a sale beside it: refused.
+    const before = (await h.manager.open(STATION_ID)).sequence;
+    const invalid: Record<string, unknown>[] = [
+      { stage: 'welcome', prompt: photoPrompt() },
+      { prompt: photoPrompt({ name: 'ZZ TEST child' }) },
+      { prompt: photoPrompt({ answer: { type: 'photo', actionId: 'forged', payload: { action: 'cancelled' } } }) },
+      { prompt: photoPrompt({ subject: 'member' }) },
+      { prompt: photoPrompt({ deviceId: 'display-1' }) },
+      { prompt: photoPrompt({ countdownSeconds: 9 }) },
+      { prompt: photoPrompt(), member: { id: 'm-1', nickname: 'Nok', tier: 'member' } },
+      { prompt: photoPrompt(), cart: { supported: true, sale: { tier: 'member' } } },
+    ];
+    for (const [index, payload] of invalid.entries()) {
+      const refused = await h.publish(payload);
+      assert.equal(refused.ok, false, `case ${index}`);
+    }
+    assert.equal((await h.manager.open(STATION_ID)).sequence, before);
+  } finally { h.close(); }
+});
+
+test('SCRUM-1088: only the named display answers, in order, and the till reads each answer', async () => {
+  const h = await openPhoto();
+  try {
+    assert.ok((await h.publish({ prompt: photoPrompt() })).ok);
+    // Another display at the station, a till, or a display with no credential named: refused.
+    const elsewhere = await h.answer({ action: 'started' }, 'other-started', OTHER_DISPLAY);
+    assert.equal(elsewhere.ok, false);
+    assert.equal(!elsewhere.ok && elsewhere.refusal, 'not_permitted');
+    assert.equal((await h.answer({ action: 'started' }, 'till-started', PHOTO_DISPLAY, 'till')).ok, false);
+    assert.equal((await h.answer({ action: 'started' }, 'nameless-started', null)).ok, false);
+    // Another request or photo: refused.
+    assert.equal((await h.answer({ action: 'started', requestId: 'old-request' }, 'old-started')).ok, false);
+    assert.equal((await h.answer({ action: 'started', photoId: '0190a1b2-0000-7000-8000-000000000002' }, 'old-photo')).ok, false);
+    // The generic answer is refused on a photo request.
+    const current = await h.manager.open(STATION_ID);
+    assert.equal((await h.manager.applyIntent(STATION_ID, { type: 'display.answer_prompt', actionId: 'generic',
+      lastSeenSequence: current.sequence, payload: { value: true } }, { source: 'display', deviceId: PHOTO_DISPLAY })).ok, false);
+
+    const sequence = (await h.manager.open(STATION_ID)).sequence;
+    const started = await h.answer({ action: 'started' }, 'answer-started');
+    assert.ok(started.ok);
+    assert.equal(started.document.sequence, sequence + 1);
+    assert.deepEqual(started.document.prompt?.answer, { type: 'photo', actionId: 'answer-started',
+      payload: { requestId: 'photo-request', photoId: PHOTO_ID, action: 'started' } });
+    assert.ok(typeof started.document.prompt?.answeredAt === 'string');
+    // Exact resend: answered again; the same action id with other details: refused.
+    assert.ok((await h.answer({ action: 'started' }, 'answer-started')).ok);
+    assert.equal((await h.answer({ action: 'cancelled' }, 'answer-started')).ok, false);
+    // A second started: refused. The till republishing the same request keeps the answer.
+    assert.equal((await h.answer({ action: 'started' }, 'answer-started-again')).ok, false);
+    const republished = await h.publish({ prompt: photoPrompt() });
+    assert.ok(republished.ok);
+    assert.equal((republished.document.prompt?.answer as { actionId: string }).actionId, 'answer-started');
+
+    const taken = await h.answer({ action: 'taken', fileId: PHOTO_FILE }, 'answer-taken');
+    assert.ok(taken.ok);
+    assert.deepEqual((taken.document.prompt?.answer as { payload: unknown }).payload,
+      { requestId: 'photo-request', photoId: PHOTO_ID, action: 'taken', fileId: PHOTO_FILE });
+    assert.deepEqual(h.manager.snapshotFor(taken.document, 'customer', null).document.prompt?.answer,
+      taken.document.prompt?.answer);
+    // Nothing after a final answer but its own resend.
+    assert.equal((await h.answer({ action: 'cancelled' }, 'answer-cancelled')).ok, false);
+    assert.ok((await h.answer({ action: 'taken', fileId: PHOTO_FILE }, 'answer-taken')).ok);
+
+    // A new photo (a retake) under the same request starts clean; the old answer does not follow it.
+    const retake = await h.publish({ prompt: photoPrompt({ photoId: '0190a1b2-0000-7000-8000-000000000003' }) });
+    assert.ok(retake.ok);
+    assert.equal(retake.document.prompt?.answer, undefined);
+    // The station's log keeps the keys and the display, never the file.
+    assert.doesNotMatch(JSON.stringify(h.events), new RegExp(PHOTO_FILE));
+    assert.ok(h.events.some((event) => event.intentType === 'display.photo' && event.outcome === 'applied'
+      && (event.payload as { deviceId?: string } | null)?.deviceId === PHOTO_DISPLAY));
+    assert.equal(h.facts.length, 0);
+  } finally { h.close(); }
+});
+
+test('SCRUM-1088: a final answer may come first, and none comes for a request the till has taken back', async () => {
+  const h = await openPhoto();
+  try {
+    assert.ok((await h.publish({ prompt: photoPrompt() })).ok);
+    assert.ok((await h.answer({ action: 'unavailable', reason: 'none' }, 'answer-none')).ok);
+    assert.ok((await h.publish({ prompt: photoPrompt({ requestId: 'photo-request-2' }) })).ok);
+    assert.ok((await h.answer({ action: 'cancelled', requestId: 'photo-request-2' }, 'answer-cancel')).ok);
+    // The till put its own screen back: the photo answer no longer has a request.
+    assert.ok((await h.publish({ stage: 'welcome', prompt: null })).ok);
+    const late = await h.answer({ action: 'started', requestId: 'photo-request-2' }, 'late-started');
+    assert.equal(late.ok, false);
+  } finally { h.close(); }
+});

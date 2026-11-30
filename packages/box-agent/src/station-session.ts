@@ -38,7 +38,12 @@ import {
   DisplayCartSchema,
   DisplayMemberSchema,
   DisplayPaymentSchema,
+  DisplayPhotoActionSchema,
+  DisplayPhotoAnswerSchema,
+  DisplayPhotoDocumentPromptSchema,
+  DisplayPhotoPromptSchema,
   DisplayTotalsSchema,
+  displayPhotoActionAllowed,
   readDisplayFnbCart,
   readDisplayMerchCart,
   readDisplayTenderCart,
@@ -96,6 +101,11 @@ export interface IntentContext {
   intent: StationIntent;
   source: StationEventSource;
   accountId: string | null;
+  /**
+   * SCRUM-1088 — the display credential that sent a display's intent; null for
+   * anything else. A photo request names the one display that may answer it.
+   */
+  deviceId: string | null;
   serverTime: string;
 }
 
@@ -693,7 +703,7 @@ export class StationSessionManager {
   private assessIntent(
     document: StationSessionDocument,
     intent: StationIntent,
-    context: { source: StationEventSource; accountId?: string | null },
+    context: { source: StationEventSource; accountId?: string | null; deviceId?: string },
     nowIso: string,
   ): IntentAssessment {
     const spec = this.intents.get(intent.type);
@@ -715,7 +725,8 @@ export class StationSessionManager {
       return { ok: false, refusal: 'not_permitted', message: NOT_THE_HOLDER };
     }
     const outcome = spec.apply({ document, intent, source: context.source,
-      accountId: context.accountId ?? null, serverTime: nowIso });
+      accountId: context.accountId ?? null,
+      deviceId: context.source === 'display' ? context.deviceId ?? null : null, serverTime: nowIso });
     if (!outcome.ok) return outcome;
     if (!spec.requiresLease) {
       const reached = Object.keys(outcome.write).filter((key) => !LEASE_FREE_FIELDS.includes(key as keyof SessionWrite));
@@ -884,6 +895,8 @@ export function redactForCustomer(document: StationSessionDocument): StationSess
   const childReview = document.prompt?.kind === 'child_review'
     ? ChildReviewDocumentPromptSchema.safeParse(document.prompt) : null;
   const consent = document.prompt?.kind === 'consent' ? ConsentDocumentPromptSchema.safeParse(document.prompt) : null;
+  // SCRUM-1088 — the till's photo request carries no guest details: it goes as it parses, or not at all.
+  const photo = document.prompt?.kind === 'photo' ? DisplayPhotoDocumentPromptSchema.safeParse(document.prompt) : null;
   const isTender = document.cart?.kind === 'tender';
   const isGuestOrder = document.cart?.kind === 'fnb' || document.cart?.kind === 'merch' || isTender;
   const cart = customerDisplayCart(document.cart, document.stage);
@@ -899,7 +912,8 @@ export function redactForCustomer(document: StationSessionDocument): StationSess
     // Date of birth is permitted only in this finite, visitor-bound review.
     // The generic customer deny-list remains unchanged everywhere else.
     prompt: isGuestOrder ? null : consent ? consent.success ? consent.data : null
-      : childReview ? childReview.success ? childReview.data : null : stripKeys(document.prompt),
+      : childReview ? childReview.success ? childReview.data : null
+        : photo ? photo.success ? photo.data : null : stripKeys(document.prompt),
     member: isGuestOrder ? null : pickMemberFields(document.member),
   };
 }
@@ -1158,6 +1172,33 @@ function consentAnswer({ document, intent, serverTime }: IntentContext): IntentO
   return ok({ prompt: { ...prompt.data, answer: { type: 'consent', actionId: intent.actionId, payload: action.data }, answeredAt: serverTime } });
 }
 
+/**
+ * SCRUM-1088 — the display's answer to the till's photo request. Only the
+ * display the request names may answer, only for that request and photo, and
+ * only in order: nothing → `started` → one final answer. The answer kept is
+ * the latest; an exact resend of it (a reply lost on the way) is answered
+ * again, anything else after a final answer is refused.
+ */
+function photoAnswer({ document, intent, serverTime, deviceId }: IntentContext): IntentOutcome {
+  if (document.prompt?.kind !== 'photo') return wrong('This screen is not taking a photo.');
+  const prompt = DisplayPhotoDocumentPromptSchema.safeParse(document.prompt);
+  const action = DisplayPhotoActionSchema.safeParse(intent.payload);
+  if (!prompt.success || !action.success || !boundedText(intent.actionId, 64)) return notPermitted('That photo answer is not valid.');
+  if (!deviceId || deviceId !== prompt.data.deviceId) return notPermitted('This photo is being taken on another display.');
+  if (action.data.requestId !== prompt.data.requestId || action.data.photoId !== prompt.data.photoId) {
+    return notPermitted('This answer does not match the current photo request.');
+  }
+  const held = prompt.data.answer;
+  if (held && held.actionId === intent.actionId) {
+    if (JSON.stringify(held.payload) !== JSON.stringify(action.data)) return notPermitted('This answer was already sent with different details.');
+    return ok({ prompt: prompt.data });
+  }
+  if (!displayPhotoActionAllowed(prompt.data, held?.payload.action ?? null, action.data)) {
+    return notPermitted('The till is still handling the answer already sent.');
+  }
+  return ok({ prompt: { ...prompt.data, answer: { type: 'photo', actionId: intent.actionId, payload: action.data }, answeredAt: serverTime } });
+}
+
 export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
   'session.publish_display': {
     sources: ['till'],
@@ -1199,7 +1240,16 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
       if (childReview?.success && !currentChildReviewDate(childReview.data.referenceDate, serverTime)) {
         return notPermitted('Ask staff to refresh this child review before continuing.');
       }
+      // SCRUM-1088 — the till's photo request: exact, on the input stage, and
+      // with no sale or visitor beside it (the display shows only the camera).
+      const photo = proposedPrompt?.kind === 'photo' ? DisplayPhotoPromptSchema.safeParse(proposedPrompt) : null;
+      if (photo && !photo.success) return notPermitted('That photo request is not valid.');
+      if (photo && stage !== 'input') return wrong('A photo request belongs to its input screen.');
+      if (photo && (cart != null || member != null || totals != null || payment != null)) {
+        return notPermitted('A photo request carries no sale or visitor details.');
+      }
       const savedPrompt: Record<string, unknown> | null = consent?.success ? { ...consent.data } : childReview?.success ? { ...childReview.data }
+        : photo?.success ? { ...photo.data }
         : proposedPrompt ? Object.fromEntries(['kind', 'requestId', 'phone', 'nickname', 'contactChannel',
           ...(proposedPrompt.kind === 'identify' ? ['saleKey'] : [])]
           .filter((key) => key in proposedPrompt).map((key) => [key, proposedPrompt[key]])) : null;
@@ -1207,10 +1257,15 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
         delete savedPrompt.answer;
         delete savedPrompt.answeredAt;
         if (savedPrompt.requestId && savedPrompt.requestId === document.prompt?.requestId && savedPrompt.kind === document.prompt.kind
-          && (!['child_review', 'consent'].includes(String(savedPrompt.kind)) || savedPrompt.visitorId === document.prompt.visitorId)) {
+          && (!['child_review', 'consent'].includes(String(savedPrompt.kind)) || savedPrompt.visitorId === document.prompt.visitorId)
+          // SCRUM-1088 — an answer stays with the photo, and the display, it was given for.
+          && (savedPrompt.kind !== 'photo' || savedPrompt.photoId === document.prompt.photoId && savedPrompt.deviceId === document.prompt.deviceId)) {
           if (document.prompt.answer !== undefined) {
             if (savedPrompt.kind === 'consent') {
               const answer = ConsentAnswerSchema.safeParse(document.prompt.answer);
+              if (answer.success) savedPrompt.answer = answer.data;
+            } else if (savedPrompt.kind === 'photo') {
+              const answer = DisplayPhotoAnswerSchema.safeParse(document.prompt.answer);
               if (answer.success) savedPrompt.answer = answer.data;
             } else if (savedPrompt.kind !== 'child_review') savedPrompt.answer = document.prompt.answer;
             else {
@@ -1250,7 +1305,7 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
         member: isGuestOrder ? null : shownMember.success ? shownMember.data : null,
         totals: isGuestOrder && !shownCart?.supported ? null : shownTotals.success ? shownTotals.data : null,
         payment: isGuestOrder && !shownCart?.supported ? null : shownPayment.success ? shownPayment.data : null,
-        prompt: ['child_review', 'consent'].includes(String(savedPrompt?.kind)) ? savedPrompt : stripKeys(savedPrompt),
+        prompt: ['child_review', 'consent', 'photo'].includes(String(savedPrompt?.kind)) ? savedPrompt : stripKeys(savedPrompt),
         // SCRUM-929 — kept until a till tells another; a publication without one leaves it.
         ...(typeof theme === 'string' && isDisplayTheme(theme) ? { theme } : {}),
       });
@@ -1276,6 +1331,11 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
     sources: ['display'], stages: ['input'], requiresLease: false, advanceSequence: true,
     apply: consentAnswer,
   },
+  /** SCRUM-1088 — the named display's answer to the till's photo request. */
+  'display.photo': {
+    sources: ['display'], stages: ['input'], requiresLease: false, advanceSequence: true,
+    apply: photoAnswer,
+  },
   /** The display's language toggle, which the prototype already shows. */
   'display.set_language': {
     sources: DISPLAY_AND_TILL,
@@ -1295,7 +1355,7 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
     requiresLease: false,
     apply({ document, intent }) {
       if (!document.prompt) return wrong('Nothing is being asked on this screen.');
-      if (['identify', 'contact', 'child_review', 'consent'].includes(String(document.prompt.kind))) return notPermitted('Use the matching display action for this request.');
+      if (['identify', 'contact', 'child_review', 'consent', 'photo'].includes(String(document.prompt.kind))) return notPermitted('Use the matching display action for this request.');
       if (String(document.prompt.kind).toLowerCase().replace(/[^a-z]/g, '').includes('consent') && document.stage !== 'input') {
         return wrong('Consent can only be answered on its input screen.');
       }
