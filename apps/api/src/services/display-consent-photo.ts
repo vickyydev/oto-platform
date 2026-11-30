@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { fileObject, type Db } from '@oto/db';
 import {
-  ConsentDocumentPromptSchema, DISPLAY_CONSENT_PHOTO_MAX_BYTES,
+  ConsentDocumentPromptSchema, DISPLAY_CONSENT_PHOTO_MAX_BYTES, DisplayPhotoDocumentPromptSchema,
   type DisplayConsentPhotoUpload,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
@@ -40,6 +40,15 @@ import { withTx, type OpContext } from './tx';
  *     file is refused `ID_IN_USE`.
  *   - **Recorded**: the file row and its audit row commit together.
  *
+ * SCRUM-1088 — THE TILL ASKS THE DISPLAY FOR THE PHOTO. The same route keeps
+ * the picture staff ask the display to take (the till's photo request, a
+ * `photo` prompt): the request's `photoId` stands for the visitor and its
+ * `subject` for the slot, and it is kept only while the station's document is
+ * that request, for this display (the one the request names), and the display
+ * has not already said it cancelled or could not take it. Everything else —
+ * the size, the bytes, the private bucket, the single file per id, the audit
+ * row — is as above.
+ *
  * The till then collects the picture (`readDisplayConsentPhoto`, the staff
  * session standing at that station) and keeps it exactly where a photo staff
  * take is kept: on the slot, uploaded to the registration when it is written.
@@ -71,11 +80,21 @@ const notAsked = (): AppError => errors.conflict('DISPLAY_PHOTO_NOT_ASKED',
   'The form on this screen is not asking for that photo. Reception will take it at the till.');
 const notConfigured = (): AppError => new AppError(503, 'STORAGE_NOT_CONFIGURED', 'File storage is not configured');
 
-/** Whether the display's own station is showing this visitor's form, asking for this child's photo. */
+/**
+ * Whether the display's own station is showing this visitor's form, asking for
+ * this child's photo — or, since SCRUM-1088, the till's photo request to this
+ * display for this photo and subject.
+ */
 async function formAsksPhoto(db: Db, auth: DisplayDeviceAuth, visitorId: string, slotId: string): Promise<boolean> {
   if (!auth.station.boxId) return false;
   const { manager } = managerForStation(db, auth.station);
   const document = await manager.open(auth.station.id);
+  if (document.stage === 'input' && document.prompt?.kind === 'photo') {
+    const request = DisplayPhotoDocumentPromptSchema.safeParse(document.prompt);
+    const answered = request.success ? request.data.answer?.payload.action : undefined;
+    return request.success && request.data.photoId === visitorId && request.data.subject === slotId
+      && request.data.deviceId === auth.credentialId && answered !== 'cancelled' && answered !== 'unavailable';
+  }
   if (document.stage !== 'input' || document.step !== 7 || document.prompt?.kind !== 'consent') return false;
   const prompt = ConsentDocumentPromptSchema.safeParse(document.prompt);
   return prompt.success && prompt.data.visitorId === visitorId && !prompt.data.completed
