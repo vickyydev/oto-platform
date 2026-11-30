@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowRight, Construction, Loader2, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/api/client';
+import { inboxBadgeLabel } from '@oto/shared/inbox-attention';
 import { closedForNow, tileAction, type LauncherTile } from '@/suite/apps';
 import { openApp, openAppUnauthenticated } from '@/suite/handoff';
 
@@ -15,8 +16,13 @@ import { openApp, openAppUnauthenticated } from '@/suite/handoff';
  * opens nothing. A tile drawn as open whose hand-off is then refused because
  * the app has since closed turns into that same notice — and never offers the
  * "open anyway" way round, which would be a way into an app that is shut.
+ *
+ * SCRUM-1089: `badge` is a count of things waiting for this person in the
+ * app (the Inbox's unread conversations): a red bubble on the corner of the
+ * tile's icon ("3", "99+"), named in the tile's label for screen readers,
+ * and nothing at nought or while the app is shut.
  */
-export function AppTile({ tile, onStale }: { tile: LauncherTile; onStale?: () => void }) {
+export function AppTile({ tile, onStale, badge = 0 }: { tile: LauncherTile; onStale?: () => void; badge?: number }) {
   const { app } = tile;
   const [, navigate] = useLocation();
   const [busy, setBusy] = useState(false);
@@ -25,6 +31,7 @@ export function AppTile({ tile, onStale }: { tile: LauncherTile; onStale?: () =>
   const closed = closedNow ?? (tile.state === 'maintenance' ? (tile.maintenance?.message ?? '') : null);
   const live = Boolean(app.origin) && tile.state !== 'coming_soon';
   const Icon = app.icon;
+  const waiting = live && closed === null ? inboxBadgeLabel(badge) : null;
 
   const open = async () => {
     const action = closedNow ? 'none' : tileAction(tile);
@@ -59,7 +66,13 @@ export function AppTile({ tile, onStale }: { tile: LauncherTile; onStale?: () =>
         onClick={() => void open()}
         disabled={busy}
         aria-disabled={closed !== null || undefined}
-        aria-label={closed !== null ? `${app.name} — in maintenance` : live ? `Open ${app.name}` : `${app.name} — coming soon`}
+        aria-label={
+          closed !== null
+            ? `${app.name} — in maintenance`
+            : live
+              ? `Open ${app.name}${waiting === null ? '' : `, ${waiting} unread`}`
+              : `${app.name} — coming soon`
+        }
         className={cn(
           'group h-full text-left rounded-2xl border bg-card p-5 shadow-sm transition-shadow',
           closed === null && 'hover-elevate active-elevate-2 hover:shadow-md',
@@ -71,11 +84,20 @@ export function AppTile({ tile, onStale }: { tile: LauncherTile; onStale?: () =>
         <div className="flex items-start gap-4">
           <span
             className={cn(
-              'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
+              'relative w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
               live && closed === null ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
             )}
           >
             <Icon className="w-6 h-6" />
+            {waiting !== null && (
+              <span
+                aria-hidden="true"
+                data-testid="app-tile-badge"
+                className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center leading-none ring-2 ring-card"
+              >
+                {waiting}
+              </span>
+            )}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">

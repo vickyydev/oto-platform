@@ -117,6 +117,15 @@ export const suiteApi = {
   apps: () => api.get<ApiResponse<'/suite/apps', 'get'>>('/suite/apps'),
 };
 
+/**
+ * SCRUM-1089 — the person's Inbox unread count, for the Inbox tile's bubble:
+ * the one count the till's Messages badge and the Inbox tab's title show.
+ * 403 without Inbox reading anywhere, which the tile reads as nothing to show.
+ */
+export const inboxApi = {
+  attention: () => api.get<ApiResponse<'/inbox/attention', 'get'>>('/inbox/attention'),
+};
+
 /** SCRUM-793 — a page of an account's sessions, each with its status now and whether it is this device. */
 export type AccountSessionsPage = ApiResponse<'/accounts/{id}/sessions', 'get'>;
 export type AccountSessionRow = AccountSessionsPage['sessions'][number];

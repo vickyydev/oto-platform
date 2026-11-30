@@ -13,6 +13,7 @@ import { launcherTiles, SUITE_APPS, type RegistryTile } from '@/suite/apps';
 import { readHandoffTarget } from '@oto/shared/handoff-target';
 import { openApp } from '@/suite/handoff';
 import { suiteApi } from '@/api/platform';
+import { useInboxAttention } from '@/suite/useInboxAttention';
 import { useSession, displayName } from '@/auth/SessionContext';
 import { greeting, inWords } from '@/lib/greeting';
 
@@ -104,6 +105,8 @@ function useRegistry(): [RegistryTile[] | null, () => void] {
 function SignedIn() {
   const { me, has } = useSession();
   const [registry, reloadRegistry] = useRegistry();
+  // SCRUM-1089: the Inbox tile's bubble, the one unread count the till and the Inbox tab show.
+  const inboxWaiting = useInboxAttention();
 
   const open = launcherTiles(has, registry);
   // Apps the account simply has no grant for are named in a line underneath, so
@@ -130,7 +133,12 @@ function SignedIn() {
         {open.length > 0 ? (
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {open.map((tile) => (
-              <AppTile key={tile.app.key} tile={tile} onStale={reloadRegistry} />
+              <AppTile
+                key={tile.app.key}
+                tile={tile}
+                onStale={reloadRegistry}
+                badge={tile.app.key === 'inbox' ? inboxWaiting : 0}
+              />
             ))}
           </div>
         ) : (
