@@ -1,3 +1,7 @@
+## 30 November 2026, corrected staff face clock verified on staging (SCRUM-1056)
+
+The corrected build passed all 19 admin screen checks from a clean install and all 49 focused attendance checks. The isolated staging tablet saved attendance, checked consent and the test employee's password, and opened the real AWS Thailand camera. After both runs, the database and AWS returned zero remaining test punches, trial devices, faces and users. The ledger retained US$0.10 against the US$45 monthly allowance. Jira is Testing. [Staging evidence and physical tablet trial plan](../qa/proof-2026-11-30/SCRUM-1056/verification.md)
+
 ## 30 November 2026, HR admin dialog regression and correction (SCRUM-1056)
 
 A wider check reproduced a focus loop in the existing HR administration dialog. The AWS camera library had moved the app's shared menu onto different focus components. HR staging was rolled back to its earlier image. The app now keeps its original menu and slider versions while the camera library installs its own compatible versions. The complete local handoff suite passed, including all 19 admin screen cases. The staging camera flow is being checked again on this dependency layout.

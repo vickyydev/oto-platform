@@ -13,7 +13,9 @@ A lost AWS indexing response keeps the enrollment pending and retains the extern
 
 The isolated staging browser saved the test employee's photo-and-phone punch, checked their consent and own HR password, and connected to the AWS camera screen. The camera displayed a generated test pattern. The tester stopped before the video challenge. An unfinished AWS result and a repeated result request both produced zero face punches. No staff face was used. [Staging verification and cleanup](staging-verification.json)
 
-The clean-up removed four synthetic attendance entries and their four photos. The test login was disabled, its sessions were closed and its platform audit entries were preserved. An independent read found zero test attendance entries, active trial devices, AWS face vectors and AWS users. The monthly ledger retained US$0.075 for three enrollment attempts.
+The broader HR test exposed a focus loop when an existing admin menu opened a dialog. The new camera dependency had upgraded the shared menu. Staging was rolled back while the app's original menu and slider versions were restored. A clean install passed all 19 admin screen checks, all nine handoff test programs, and all 49 focused attendance checks. The corrected staging build opened the real AWS camera screen again. [Saved punch](../../jira-comments/attachments/SCRUM-1056/20261130-verified-staging-attendance-saved.png) and [camera screen](../../jira-comments/attachments/SCRUM-1056/20261130-verified-staging-camera-ready.png).
+
+Across the two staging runs, cleanup removed five synthetic attendance entries and five photos. The temporary logins were disabled, their sessions were closed and their platform audit entries were preserved. A separate read of the HR database and AWS returned zero trial punches, enrollments, attempts, devices, faces and users. The monthly ledger retained US$0.10 for four enrollment attempts.
 
 ## Physical tablet trial proposed for approval
 
