@@ -129,6 +129,12 @@ describe('A. read off the code', () => {
     expect(write.indexOf('await deps.store.head(c.key)')).toBeLessThan(write.indexOf('deps.store.putIfAbsent('));
   });
 
+  it('the tool rebuilds a missing file only at the old server\'s disk path of its own file, unless --only names the contract', () => {
+    const lib = code(read(join(APP_SERVER, 'lib', 'signedContractRebuild.ts')));
+    expect(lib).toContain('return record.signedPdfPath === `/uploads/signed-contracts/${signedContractFileName(record.id)}`;');
+    expect(lib).toContain('isOldDiskContractPath(record) || namedByOnly.has(record.id) ? [] : ["not-old-disk"]');
+  });
+
   it("CI's OTO App job runs both checks right after the restored contract path checks, with Chrome", () => {
     const ci = read(join(REPO, '.github', 'workflows', 'ci.yml'));
     const job = ci.slice(ci.indexOf('\n  oto-app:'));

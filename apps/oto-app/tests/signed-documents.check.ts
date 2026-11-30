@@ -20,7 +20,8 @@
 //   5. The run, over in-memory records and an in-memory bucket: the dry run,
 //      --build and --compare write nothing; --write writes only the missing,
 //      complete files at the key the record names, never over a file, one log
-//      line each; a second run writes nothing; --only and --limit hold.
+//      line each; a second run writes nothing; --only and --limit hold; a
+//      missing file whose path is not the old server's disk only by --only.
 //   6. The bucket for the run against a stand-in that honours If-None-Match:
 //      a conditional write over a file is "present" and leaves its bytes.
 import assert from "node:assert/strict";
@@ -590,6 +591,47 @@ try {
     assert.equal(n.writes.length, 1);
     const dry = memoryRun(all, new Map());
     assert.equal((await dry.run({ mode: "dry-run", only: null, limit: 2 })).signed, 2);
+  });
+
+  await check("a missing file whose stored path is not the old server's disk is refused (not-old-disk) and written only when --only names it", async () => {
+    const oldBucketId = randomUUID();
+    const inOldBucket = complete({ id: oldBucketId, signedPdfPath: `/zz-old-bucket/zz-old-folder/contracts/signed_contract_${oldBucketId}.pdf` });
+    const ownBucketId = randomUUID();
+    const inOwnBucket = complete({ id: ownBucketId, signedPdfPath: `/${BUCKET}/zz-test/contracts/signed_contract_${ownBucketId}.pdf` });
+    const onDisk = record();
+    assert.equal(contracts.isOldDiskContractPath(onDisk), true);
+    assert.equal(contracts.isOldDiskContractPath(inOldBucket), false);
+    assert.equal(contracts.isOldDiskContractPath(inOwnBucket), false);
+    assert.equal(contracts.isOldDiskContractPath({ id: oldBucketId, signedPdfPath: `/uploads/signed-contracts/signed_contract_${ownBucketId}.pdf` }), false);
+    assert.equal(contracts.isOldDiskContractPath({ id: oldBucketId, signedPdfPath: null }), false);
+
+    const held = new Map<string, Buffer>();
+    const m = memoryRun([inOldBucket, inOwnBucket, onDisk], held);
+    const unnamed = await m.run({ mode: "write", only: null, limit: null });
+    assert.deepEqual([unnamed.ready, unnamed.refused, unnamed.written], [1, 2, 1]);
+    assert.deepEqual(m.writes.map((w) => w.key), [keyFor(onDisk)], "only the old disk's file is written");
+    assert.ok(m.lines.some((l) => l.includes(`refused contract=${inOldBucket.id} reasons=not-old-disk key=${keyFor(inOldBucket)}`)), m.lines.join("\n"));
+    assert.ok(m.lines.some((l) => l.includes(`refused contract=${inOwnBucket.id} reasons=not-old-disk key=${keyFor(inOwnBucket)}`)));
+    assert.ok(m.lines.some((l) => l.includes("refused=2 (not-old-disk=2)")));
+    assert.ok(!held.has(keyFor(inOldBucket)) && !held.has(keyFor(inOwnBucket)));
+
+    // A part missing too is listed beside it.
+    const bareId = randomUUID();
+    const bare = complete({ id: bareId, signedPdfPath: `/zz-old-bucket/zz-old-folder/contracts/signed_contract_${bareId}.pdf`, employeeSignatureImage: null });
+    const b = memoryRun([bare], new Map());
+    await b.run({ mode: "dry-run", only: null, limit: null });
+    assert.ok(b.lines.some((l) => l.includes(`refused contract=${bare.id} reasons=not-old-disk,no-signature`)), b.lines.join("\n"));
+
+    // Named with --only, it is written.
+    const n = memoryRun([inOldBucket, inOwnBucket, onDisk], held);
+    const named = await n.run({ mode: "write", only: [inOldBucket.id], limit: null });
+    assert.deepEqual([named.signed, named.ready, named.refused, named.written], [1, 1, 0, 1]);
+    assert.deepEqual(n.writes.map((w) => w.key), [keyFor(inOldBucket)]);
+
+    // A file present at such a path is present, not refused, so --compare still reads it.
+    const p = memoryRun([inOwnBucket], new Map([[keyFor(inOwnBucket), originalBytes]]));
+    const seen = await p.run({ mode: "compare", only: null, limit: null });
+    assert.deepEqual([seen.present, seen.refused, seen.compared], [1, 0, 1]);
   });
 
   await check("a file that appears after the first look is never replaced: the HEAD before the write, then the conditional write", async () => {

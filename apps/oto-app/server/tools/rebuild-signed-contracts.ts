@@ -25,8 +25,10 @@
  * path names and only when its file name is its own; HEAD before each write
  * and a conditional PUT (If-None-Match: *), so a file is never replaced; a
  * record lacking its text, signature picture, signer's name or signing date is
- * listed and never built; one log line per file written; a second run writes
- * nothing. It prints counts, ids, keys and sizes, never a name, text or image.
+ * listed and never built; a missing file whose stored path is not the old
+ * server's disk (`not-old-disk`: an old bucket's original may still exist) is
+ * listed and built only when --only names it; one log line per file written;
+ * a second run writes nothing. It prints counts, ids, keys and sizes, never a name, text or image.
  * Exit 0 done, 1 a build, read or write failed, 2 stopped before anything was
  * built or written (an unknown flag or two modes, before the database is
  * read; storage that is not s3; an --only id that is no signed contract).
