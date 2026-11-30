@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
 import { schema as s, type Db, type InboxCategory, type InboxTeamKey } from '@oto/db';
 import {
+  INBOX_ATTENTION_CAP,
   INBOX_DAY_TIMEZONE,
   INBOX_PAGE_MAX,
   isUnanswered,
@@ -9,6 +10,7 @@ import {
   newId,
   normalizePhone,
   tabsForRoles,
+  type InboxAttention,
   type InboxConversationDetail,
   type InboxConversationList,
   type InboxConversationListQuery,
@@ -462,6 +464,27 @@ async function readyToBookOf(db: Db, viewer: InboxViewer, scope: SQL[]): Promise
   return paid.map((r) => toRow(r, assignments.get(r.id) ?? [], signals.get(r.id) ?? null));
 }
 
+/**
+ * SCRUM-1089 — THE PERSON'S UNREAD COUNT, for the till's Messages badge, the
+ * launcher's Inbox tile and the Inbox tab's title (`GET /inbox/attention`,
+ * and the list's `attention`): the conversations the viewer can see, still
+ * active, that can take a reply, with a guest line after their own read
+ * marker — the Team tab with Unread and "Hide till notices" on, by its own
+ * SQL. ONE query, counted up to the cap: the same rule that decides whether a
+ * chat can be opened decides whether it counts, so the count never names a
+ * chat the person cannot open.
+ */
+export async function inboxAttention(db: Db | Tx, viewer: InboxViewer): Promise<InboxAttention> {
+  const waiting = db
+    .select({ one: sql`1` })
+    .from(s.conversation)
+    .where(and(visibleConversationsSql(viewer), inTabSql('team', viewer), replyableSql, hasUnreadSql(viewer)))
+    .limit(INBOX_ATTENTION_CAP)
+    .as('waiting');
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(waiting);
+  return { unread: Math.min(INBOX_ATTENTION_CAP, Math.max(0, Number(row?.n ?? 0))) };
+}
+
 export async function listConversations(
   db: Db,
   viewer: InboxViewer,
@@ -496,10 +519,15 @@ export async function listConversations(
     access: await inboxVisibilityLimits(db, viewer),
     nextCursor,
     tabCounts: await tabCountsOf(db, viewer, tabs, { replyable: q.replyable === 'true' }),
-    // The group and the topics' counts ride on the first page; a later page is the list's own.
+    // The group, the topics' counts and (SCRUM-1089) the viewer's own unread
+    // count ride on the first page; a later page is the list's own.
     ...(q.cursor
       ? {}
-      : { readyToBook: await readyToBookOf(db, viewer, scope), topicCounts: await topicCountsOf(db, viewer, q) }),
+      : {
+          readyToBook: await readyToBookOf(db, viewer, scope),
+          topicCounts: await topicCountsOf(db, viewer, q),
+          attention: await inboxAttention(db, viewer),
+        }),
   };
 }
 

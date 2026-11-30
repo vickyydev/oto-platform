@@ -84,6 +84,49 @@ export const INBOX_DAY_TIMEZONE = 'Asia/Bangkok';
 export const INBOX_PAGE_DEFAULT = 50;
 export const INBOX_PAGE_MAX = 100;
 
+// --- The person's unread count (SCRUM-1089) -------------------------------------------
+
+/**
+ * SCRUM-1089 — ONE COUNT FOR THE TILL'S MESSAGES BADGE, THE LAUNCHER'S INBOX
+ * TILE AND THE INBOX TAB'S TITLE: the conversations the person can see,
+ * still active, able to take a reply, with a guest line after their own read
+ * marker (`GET /inbox/attention`; the Team tab with Unread and "Hide till
+ * notices" on). Counted up to the cap; each surface shows "99+" from there
+ * and nothing at nought. The cadence below is shared, so the three apps
+ * cannot drift apart (plan `inbox-access/NOTIFY_PLAN.md` §3.2-§3.3).
+ */
+export const INBOX_ATTENTION_CAP = 100;
+/** A count read at most this often by a timer (the till, the launcher, a hidden Inbox tab). */
+export const INBOX_ATTENTION_POLL_MS = 60_000;
+/** The Inbox list's own refresh, which carries the count while its tab is in view. */
+export const INBOX_ATTENTION_MIN_MS = 30_000;
+/** A re-read after the person's own click waits this long after the last click. */
+export const INBOX_ATTENTION_SETTLE_MS = 3_000;
+/** ...and is dropped when the last read was this recent. */
+export const INBOX_ATTENTION_GAP_MS = 5_000;
+/** Coming back to the front reads at once, at most this often. */
+export const INBOX_ATTENTION_FRONT_MS = 15_000;
+/** A read that fails doubles the wait, up to this. */
+export const INBOX_ATTENTION_BACKOFF_MAX_MS = 5 * 60_000;
+
+/** The wait before the next timed read after `failures` failed reads in a row (0: the plain cadence). */
+export function inboxAttentionDelay(failures: number): number {
+  const steps = Math.max(0, Math.min(failures, 16));
+  return Math.min(INBOX_ATTENTION_POLL_MS * 2 ** steps, INBOX_ATTENTION_BACKOFF_MAX_MS);
+}
+
+/** The badge's words: nothing at nought, the number, or "99+" from the cap. */
+export function inboxBadgeLabel(n: number): string | null {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n >= INBOX_ATTENTION_CAP ? '99+' : String(Math.floor(n));
+}
+
+/** A page title carrying the count: `(3) OTO Inbox`, `(99+) OTO Inbox`, or the plain name at nought. */
+export function inboxTitle(base: string, n: number): string {
+  const label = inboxBadgeLabel(n);
+  return label === null ? base : `(${label}) ${base}`;
+}
+
 // --- The rules (ported) ---------------------------------------------------------
 
 /**
@@ -472,6 +515,16 @@ export const InboxVisibilityLimitsSchema = z.object({
   channelAccountIds: z.array(Uuid).nullable(),
   version: z.number().int().min(0),
 });
+
+/**
+ * SCRUM-1089: `GET /inbox/attention` — how many conversations wait for the
+ * caller (see `INBOX_ATTENTION_CAP`): 0 to 100, never more.
+ */
+export const InboxAttentionSchema = z.object({
+  unread: z.number().int().min(0).max(INBOX_ATTENTION_CAP),
+});
+export type InboxAttention = z.infer<typeof InboxAttentionSchema>;
+
 export const InboxConversationListSchema = z.object({
   conversations: z.array(InboxConversationRowSchema),
   access: InboxVisibilityLimitsSchema.optional(),
@@ -492,6 +545,12 @@ export const InboxConversationListSchema = z.object({
   tabCounts: InboxTabCountsSchema,
   /** SCRUM-1016: the topics' counts for this list; sent with the first page only. */
   topicCounts: InboxTopicCountsSchema.optional(),
+  /**
+   * SCRUM-1089: the caller's own unread count, exactly as `GET /inbox/attention`
+   * answers it, whatever this list's tab and filters; sent with the first
+   * page only, so an Inbox tab in view needs no second call for its title.
+   */
+  attention: InboxAttentionSchema.optional(),
 });
 export type InboxConversationList = z.infer<typeof InboxConversationListSchema>;
 

@@ -2,6 +2,7 @@ import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   InboxActionRefusalSchema,
+  InboxAttentionSchema,
   InboxBeoConfirmationSchema,
   InboxBookDateProposalSchema,
   InboxConversationDetailSchema,
@@ -29,6 +30,7 @@ import { inboxReadReplay } from '../services/inbox/replay';
 import {
   conversationDetail,
   conversationMessages,
+  inboxAttention,
   inboxDashboard,
   inboxMe,
   inboxTemplates,
@@ -103,6 +105,29 @@ export async function inboxReadRoutes(app: App): Promise<void> {
   );
 
   app.get(
+    '/attention',
+    {
+      config: { dynamicPermission: true },
+      schema: {
+        description:
+          '(SCRUM-1089) How many conversations wait for the caller, for the till’s Messages badge, the launcher’s ' +
+          'Inbox tile and the Inbox tab’s title: the conversations the caller can see (the list’s own visibility, ' +
+          'their category and channel limits included), still active, that can take a reply (the till’s check-in ' +
+          'notices are left out), with a guest message after the caller’s own read marker — the Team tab with ' +
+          'Unread and "Hide till notices" on. Counted up to 100 (`unread` 0 to 100; each surface shows 99+ from ' +
+          'there). One query; a read, nothing written or audited; `cache-control: no-store`. The list answers the ' +
+          'same count as its `attention`. Needs inbox:conversation:read somewhere in the operator.',
+        response: { 200: InboxAttentionSchema },
+      },
+    },
+    async (req, reply) => {
+      const { viewer } = await inboxCaller(req, 'inbox:conversation:read');
+      reply.header('cache-control', 'no-store');
+      return inboxAttention(app.db, viewer);
+    },
+  );
+
+  app.get(
     '/conversations',
     {
       config: { dynamicPermission: true },
@@ -124,7 +149,9 @@ export async function inboxReadRoutes(app: App): Promise<void> {
           'birthday deposit stands — `paid`, `paid_date_passed` or `needs_checking`, words only, never an amount — to ' +
           'whoever sees the row; the first page also carries `readyToBook`, the tab’s rows (same filters) whose ' +
           'deposit is paid and not yet booked, newest activity first, which the shell pins above the list, and ' +
-          '(SCRUM-1016) `topicCounts`, each topic’s count for this tab and these filters but the topic’s own. ' +
+          '(SCRUM-1016) `topicCounts`, each topic’s count for this tab and these filters but the topic’s own, and ' +
+          '(SCRUM-1089) `attention`: the caller’s own unread count, exactly as GET /inbox/attention answers it, ' +
+          'whatever this list’s tab and filters. ' +
           'Needs inbox:conversation:read somewhere in the operator.',
         querystring: InboxConversationListQuerySchema,
         response: { 200: InboxConversationListSchema },

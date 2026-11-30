@@ -39001,6 +39001,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inbox/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description (SCRUM-1089) How many conversations wait for the caller, for the till’s Messages badge, the launcher’s Inbox tile and the Inbox tab’s title: the conversations the caller can see (the list’s own visibility, their category and channel limits included), still active, that can take a reply (the till’s check-in notices are left out), with a guest message after the caller’s own read marker — the Team tab with Unread and "Hide till notices" on. Counted up to 100 (`unread` 0 to 100; each surface shows 99+ from there). One query; a read, nothing written or audited; `cache-control: no-store`. The list answers the same count as its `attention`. Needs inbox:conversation:read somewhere in the operator. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            unread: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox/conversations": {
         parameters: {
             query?: never;
@@ -39008,7 +39046,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The conversations the caller can see — operator-wide reading sees all; a branch grant that branch; a team member (a department-scoped grant) the team's; anyone the conversations they hold a slot on — newest activity first, keyset-paged by `cursor`. `tab` applies the ported rule: mine = active and on it; team = every active one visible (the viewer’s own included); handled = handled. Filters: category, branch (that branch's and the operator-wide ones — a park's inbox; SCRUM-789: never a conversation held in the General inbox), `inbox=general` (SCRUM-789: only the general conversations held out of the park inboxes — routed, on no team, a general question the assistant is answering), status, language, `q` (customer, intent, last message), `unanswered=true` (a customer message or a routing after the last staff reply; AI lines do not count), the handled date range, and `resolvedBy` (on the handled tab only). (SCRUM-1016) `replyable=true` leaves out the threads that cannot take a reply (the till’s check-in notices), and `unread=true` keeps only those with a customer message after the caller’s own read marker. `tabCounts` counts the viewer’s tabs over everything visible, before filters — but with `replyable=true` the notices are left out of them too. (SCRUM-996) Each row’s `depositSignal` says where a pre-booking birthday deposit stands — `paid`, `paid_date_passed` or `needs_checking`, words only, never an amount — to whoever sees the row; the first page also carries `readyToBook`, the tab’s rows (same filters) whose deposit is paid and not yet booked, newest activity first, which the shell pins above the list, and (SCRUM-1016) `topicCounts`, each topic’s count for this tab and these filters but the topic’s own. Needs inbox:conversation:read somewhere in the operator. */
+        /** @description The conversations the caller can see — operator-wide reading sees all; a branch grant that branch; a team member (a department-scoped grant) the team's; anyone the conversations they hold a slot on — newest activity first, keyset-paged by `cursor`. `tab` applies the ported rule: mine = active and on it; team = every active one visible (the viewer’s own included); handled = handled. Filters: category, branch (that branch's and the operator-wide ones — a park's inbox; SCRUM-789: never a conversation held in the General inbox), `inbox=general` (SCRUM-789: only the general conversations held out of the park inboxes — routed, on no team, a general question the assistant is answering), status, language, `q` (customer, intent, last message), `unanswered=true` (a customer message or a routing after the last staff reply; AI lines do not count), the handled date range, and `resolvedBy` (on the handled tab only). (SCRUM-1016) `replyable=true` leaves out the threads that cannot take a reply (the till’s check-in notices), and `unread=true` keeps only those with a customer message after the caller’s own read marker. `tabCounts` counts the viewer’s tabs over everything visible, before filters — but with `replyable=true` the notices are left out of them too. (SCRUM-996) Each row’s `depositSignal` says where a pre-booking birthday deposit stands — `paid`, `paid_date_passed` or `needs_checking`, words only, never an amount — to whoever sees the row; the first page also carries `readyToBook`, the tab’s rows (same filters) whose deposit is paid and not yet booked, newest activity first, which the shell pins above the list, and (SCRUM-1016) `topicCounts`, each topic’s count for this tab and these filters but the topic’s own, and (SCRUM-1089) `attention`: the caller’s own unread count, exactly as GET /inbox/attention answers it, whatever this list’s tab and filters. Needs inbox:conversation:read somewhere in the operator. */
         get: {
             parameters: {
                 query?: {
@@ -39182,6 +39220,9 @@ export interface paths {
                                 marketing: number;
                                 gm: number;
                                 heldInGeneral: number;
+                            };
+                            attention?: {
+                                unread: number;
                             };
                         };
                     };
