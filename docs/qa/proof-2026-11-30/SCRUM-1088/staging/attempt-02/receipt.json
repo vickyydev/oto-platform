@@ -1,0 +1,196 @@
+{
+  "ticket": "SCRUM-1088",
+  "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52",
+  "startedAt": "2026-11-30T14:16:49.669Z",
+  "phase": "fallback: the display has no camera",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/branches",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/boxes",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/stations",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/members/lookup",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/stations",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/stations/01a22cd0-d776-7cec-ba5f-02ff24545281/displays/claim",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/stations/01a22cd0-d776-7cec-ba5f-02ff24545281",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/sales",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/credentials/01a22cd0-f72e-7c11-9c09-3caf9b93cfef/revoke",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/stations/01a22cd0-d776-7cec-ba5f-02ff24545281/displays",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/stations/01a22cd0-d776-7cec-ba5f-02ff24545281",
+      "status": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/stations/01a22cd0-d776-7cec-ba5f-02ff24545281",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/stations",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/members/lookup",
+      "status": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/members/01a22cd1-026d-78a9-b9cd-93a80a3d3dfb",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/members/lookup",
+      "status": 200
+    }
+  ],
+  "created": [
+    {
+      "kind": "station",
+      "id": "01a22cd0-d776-7cec-ba5f-02ff24545281",
+      "name": "ZZ TEST SCRUM-1088 till 212589"
+    },
+    {
+      "kind": "display",
+      "id": "01a22cd0-f72e-7c11-9c09-3caf9b93cfef",
+      "name": "ZZ TEST SCRUM-1088 display 212589"
+    },
+    {
+      "kind": "member",
+      "id": "01a22cd1-026d-78a9-b9cd-93a80a3d3dfb",
+      "name": "ZZ TEST SCRUM-1088 family 212589"
+    }
+  ],
+  "checks": {
+    "choice": {
+      "display": true,
+      "tablet": true
+    },
+    "taken": {
+      "seconds": 5,
+      "jpeg": true
+    },
+    "displayBackToForm": {
+      "childNameKept": true
+    },
+    "kept": {
+      "reopened": true,
+      "photoStillThere": true
+    }
+  },
+  "cleanup": [
+    {
+      "kind": "sales-on-own-till",
+      "count": 0,
+      "statuses": []
+    },
+    {
+      "kind": "display",
+      "id": "01a22cd0-f72e-7c11-9c09-3caf9b93cfef",
+      "revoked": true
+    },
+    {
+      "kind": "till-session",
+      "signedOut": true,
+      "me": 401
+    },
+    {
+      "kind": "station",
+      "id": "01a22cd0-d776-7cec-ba5f-02ff24545281",
+      "archived": true,
+      "devices": 0
+    },
+    {
+      "kind": "member-name",
+      "zzTest": true
+    },
+    {
+      "kind": "member",
+      "id": "01a22cd1-026d-78a9-b9cd-93a80a3d3dfb",
+      "archived": true,
+      "lookupAfter": null
+    },
+    {
+      "kind": "admin-session",
+      "signedOut": true,
+      "me": 401
+    }
+  ],
+  "deployments": {
+    "oto-pos-staging": {
+      "id": "dep-dc6o7ut6e07s73ejc7l0",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    },
+    "oto-pos-web-staging": {
+      "id": "dep-dc6o7vcipgvc73div95g",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    },
+    "oto-api-staging": {
+      "id": "dep-dc6o7ucipgvc73div6pg",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    }
+  },
+  "shots": [
+    "s1088-1-till-choice.png",
+    "s1088-2-display-countdown.png",
+    "s1088-3-till-taken.png",
+    "s1088-4-display-back-to-form.png",
+    "s1088-5-till-kept.png",
+    "failed-till.png",
+    "failed-display.png"
+  ],
+  "passed": false,
+  "failure": {
+    "phase": "fallback: the display has no camera",
+    "kind": "TimeoutError",
+    "message": "locator.click: Timeout 30000ms exceeded.",
+    "frames": [
+      "proof.mjs:212:105"
+    ]
+  },
+  "finishedAt": "2026-11-30T14:17:45.992Z"
+}

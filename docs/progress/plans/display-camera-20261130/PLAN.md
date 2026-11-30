@@ -476,9 +476,11 @@ station made for this.
 - The display's camera is allowed (`--display-camera allow`, or one tap of Allow on the
   screen, kept in the kiosk profile).
 - Placement and framing on the 10-inch monitor standing on its end: a child and a parent
-  both in the shot at the counter, the camera's height and angle, the light. If the webcam
-  is a Logitech Brio, the original Brio 4K's clip has a standard 1/4-inch tripod thread
-  for a small stand; check the clip of the exact model in hand.
+  both in the shot at the counter, the camera's height and angle, the light. A stand
+  depends on the Brio model: the Brio 4K, Brio 500 and MX Brio have a standard 1/4-inch
+  tripod thread and sit on any small camera stand; the Brio 100 named on the ticket has
+  only its fixed monitor clip and no thread (checked 30 November 2026), so on a stand it
+  needs a clip-on adapter or a stand with a clamp. Check the model in hand.
 - Time from the press to the picture on the till over the park's Wi-Fi; the exposure has
   settled by the end of the 3-second countdown; the 720 px picture is sharp enough to
   recognise a face at pickup.

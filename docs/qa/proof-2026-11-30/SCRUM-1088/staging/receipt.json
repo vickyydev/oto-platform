@@ -1,0 +1,211 @@
+{
+  "ticket": "SCRUM-1088",
+  "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52",
+  "startedAt": "2026-11-30T14:18:22.641Z",
+  "phase": "clear the sale",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/branches",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/boxes",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/stations",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/members/lookup",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/stations",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/stations/01a22cd2-4242-7911-9ea7-a6f972079e16/displays/claim",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/stations/01a22cd2-4242-7911-9ea7-a6f972079e16",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/sales",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/credentials/01a22cd2-586e-7fe1-bb07-d7e6f759cde9/revoke",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/stations/01a22cd2-4242-7911-9ea7-a6f972079e16/displays",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/stations/01a22cd2-4242-7911-9ea7-a6f972079e16",
+      "status": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/stations/01a22cd2-4242-7911-9ea7-a6f972079e16",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/branches/01a0bbdc-8c42-7753-b7e3-5ae19fb66d33/stations",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/members/lookup",
+      "status": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/members/01a22cd2-6339-704a-91c0-3d6e919e7919",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/members/lookup",
+      "status": 200
+    }
+  ],
+  "created": [
+    {
+      "kind": "station",
+      "id": "01a22cd2-4242-7911-9ea7-a6f972079e16",
+      "name": "ZZ TEST SCRUM-1088 till 305476"
+    },
+    {
+      "kind": "display",
+      "id": "01a22cd2-586e-7fe1-bb07-d7e6f759cde9",
+      "name": "ZZ TEST SCRUM-1088 display 305476"
+    },
+    {
+      "kind": "member",
+      "id": "01a22cd2-6339-704a-91c0-3d6e919e7919",
+      "name": "ZZ TEST SCRUM-1088 family 305476"
+    }
+  ],
+  "checks": {
+    "choice": {
+      "display": true,
+      "tablet": true
+    },
+    "taken": {
+      "seconds": 5,
+      "jpeg": true
+    },
+    "displayBackToForm": {
+      "childNameKept": true
+    },
+    "kept": {
+      "reopened": true,
+      "photoStillThere": true,
+      "displayOfferedAgain": "Take it on the customer display"
+    },
+    "noCamera": {
+      "line": true,
+      "tabletOffered": true,
+      "displayButtonHidden": true,
+      "familyFormKept": true
+    }
+  },
+  "cleanup": [
+    {
+      "kind": "sales-on-own-till",
+      "count": 0,
+      "statuses": []
+    },
+    {
+      "kind": "display",
+      "id": "01a22cd2-586e-7fe1-bb07-d7e6f759cde9",
+      "revoked": true
+    },
+    {
+      "kind": "till-session",
+      "signedOut": true,
+      "me": 401
+    },
+    {
+      "kind": "station",
+      "id": "01a22cd2-4242-7911-9ea7-a6f972079e16",
+      "archived": true,
+      "devices": 0
+    },
+    {
+      "kind": "member-name",
+      "zzTest": true
+    },
+    {
+      "kind": "member",
+      "id": "01a22cd2-6339-704a-91c0-3d6e919e7919",
+      "archived": true,
+      "lookupAfter": null
+    },
+    {
+      "kind": "admin-session",
+      "signedOut": true,
+      "me": 401
+    }
+  ],
+  "deployments": {
+    "oto-pos-staging": {
+      "id": "dep-dc6o7ut6e07s73ejc7l0",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    },
+    "oto-pos-web-staging": {
+      "id": "dep-dc6o7vcipgvc73div95g",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    },
+    "oto-api-staging": {
+      "id": "dep-dc6o7ucipgvc73div6pg",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    }
+  },
+  "shots": [
+    "s1088-1-till-choice.png",
+    "s1088-2-display-countdown.png",
+    "s1088-3-till-taken.png",
+    "s1088-4-display-back-to-form.png",
+    "s1088-5-till-kept.png",
+    "s1088-6-till-no-camera.png"
+  ],
+  "deploymentsAfter": {
+    "oto-pos-staging": {
+      "id": "dep-dc6o7ut6e07s73ejc7l0",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    },
+    "oto-pos-web-staging": {
+      "id": "dep-dc6o7vcipgvc73div95g",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    },
+    "oto-api-staging": {
+      "id": "dep-dc6o7ucipgvc73div6pg",
+      "status": "live",
+      "sha": "3bc80d77c9add947d8bc22d457c1638cc5eabe52"
+    }
+  },
+  "passed": true,
+  "finishedAt": "2026-11-30T14:18:50.644Z"
+}
