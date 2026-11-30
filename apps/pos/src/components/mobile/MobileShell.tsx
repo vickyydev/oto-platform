@@ -23,7 +23,9 @@ import { MobileStock } from './stock/MobileStock';
 import StationSetup from '@/pages/StationSetup';
 import MerchStation from '@/pages/MerchStation';
 import logoUrl from '@/assets/logo-oto.png';
-import { getTotalUnreadCount, UnreadBadge } from './messaging/messagingUtils';
+import { UnreadBadge } from './messaging/messagingUtils';
+import { useInboxAttention } from '@/hooks/useInboxAttention';
+import { openInbox } from '@/lib/openInbox';
 import {
   Ticket,
   GlassWater,
@@ -108,6 +110,10 @@ export function MobileShell() {
   // keeps its sale (`App.tsx`); the bars are not drawn, so nothing they open
   // (the branch picker, the theme menu) can portal over the lock screen.
   const { locked } = useOperator();
+  // SCRUM-1087: the Messages tab counts the real Inbox's conversations waiting
+  // for this person, and opens the Inbox in a new tab. Read above the early
+  // return below, so the shell's hooks run in the same order on every page.
+  const unreadMessages = useInboxAttention();
 
   // Station setup is a full-screen page with its own header + Close button, so we
   // render it without the mobile tab chrome to avoid a double frame / clipping.
@@ -116,10 +122,6 @@ export function MobileShell() {
   if (location.startsWith('/station-setup')) {
     return <StationSetup />;
   }
-
-  // Unread WhatsApp count for the Messages tab badge. Recomputed each render;
-  // navigating between surfaces refreshes it.
-  const unreadMessages = getTotalUnreadCount();
 
   return (
     <div className="h-[100dvh] flex flex-col bg-background text-foreground overflow-hidden">
@@ -184,24 +186,25 @@ export function MobileShell() {
       >
         {TABS.map(({ href, label, icon: Icon, exact }) => {
           const active = exact ? location === '/' : location.startsWith(href);
-          return (
-            <Link key={href} href={href}>
-              <button
-                type="button"
-                className={`w-full flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${
-                  active ? 'text-primary' : 'text-muted-foreground'
-                }`}
-              >
-                <span className="relative">
-                  <Icon
-                    className={`w-5 h-5 ${active ? 'text-primary' : 'text-muted-foreground'}`}
-                  />
-                  {href === '/messages' && <UnreadBadge count={unreadMessages} />}
-                </span>
-                {label}
-              </button>
-            </Link>
+          const tab = (
+            <button
+              type="button"
+              className={`w-full flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${
+                active ? 'text-primary' : 'text-muted-foreground'
+              }`}
+              onClick={href === '/messages' ? () => void openInbox() : undefined}
+            >
+              <span className="relative">
+                <Icon
+                  className={`w-5 h-5 ${active ? 'text-primary' : 'text-muted-foreground'}`}
+                />
+                {href === '/messages' && <UnreadBadge count={unreadMessages} />}
+              </span>
+              {label}
+            </button>
           );
+          // SCRUM-1087: Messages opens the Inbox; every other tab is a page here.
+          return href === '/messages' ? <div key={href}>{tab}</div> : <Link key={href} href={href}>{tab}</Link>;
         })}
       </nav>}
     </div>

@@ -11,7 +11,9 @@ import { CashMovementButton } from '@/components/shared/CashMovementButton';
 import { StationLinkBanner } from '@/components/shared/StationLinkBanner';
 import { useStation } from '@/station/StationContext';
 import { sellableRestockAlerts, useSellableStockVersion } from '@/api/stock';
-import { getTotalUnreadCount, UnreadBadge } from '@/components/mobile/messaging/messagingUtils';
+import { UnreadBadge } from '@/components/mobile/messaging/messagingUtils';
+import { useInboxAttention } from '@/hooks/useInboxAttention';
+import { openInbox } from '@/lib/openInbox';
 import logoUrl from '@/assets/logo-oto.png';
 
 type Surface = 'tickets' | 'fnb' | 'merch' | 'parties' | 'dropoff' | 'history' | 'today' | 'messages';
@@ -107,9 +109,10 @@ export function StationHeader({ active, leftExtra, rightExtra }: StationHeaderPr
   // From the F&B surface, Parties carries the surface hint so PartyDetail leads
   // with kitchen/bar emphasis. Everywhere else it's the plain reception view.
   const partiesHref = active === 'fnb' ? '/parties?surface=fnb' : '/parties';
-  // Unread WhatsApp count for the Messages nav badge. Recomputed each render;
-  // navigating between surfaces refreshes it.
-  const unread = getTotalUnreadCount();
+  // SCRUM-1087: the Messages badge counts the real Inbox's conversations
+  // waiting for this person (every minute while the till is unlocked), and
+  // the button opens the Inbox in a new tab, keeping the sale here.
+  const unread = useInboxAttention();
 
   // Live low-stock reminder shown on EVERY staff surface (same source of truth as
   // the Admin Inventory panel + nav badge): so the floor team notices a depleted
@@ -286,15 +289,13 @@ export function StationHeader({ active, leftExtra, rightExtra }: StationHeaderPr
               Messages
             </span>
           ) : (
-            <Link href="/messages">
-              <button className={idleBtn}>
-                <span className="relative">
-                  <MessageCircle className="w-4 h-4" />
-                  <UnreadBadge count={unread} />
-                </span>
-                Messages
-              </button>
-            </Link>
+            <button type="button" className={idleBtn} onClick={() => void openInbox()}>
+              <span className="relative">
+                <MessageCircle className="w-4 h-4" />
+                <UnreadBadge count={unread} />
+              </span>
+              Messages
+            </button>
           )}
       </nav>
       </div>
