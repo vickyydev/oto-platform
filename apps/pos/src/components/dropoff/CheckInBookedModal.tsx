@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { CameraCapture } from '@/components/shared/CameraCapture';
+import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import { CheckIn } from '@/types';
 import { nannyChoicesFor, type ApiNanny } from '@/api/checkin';
 import {
@@ -40,6 +41,8 @@ interface CheckInBookedModalProps {
   /** The suggested ratio the warning is shown at — never a block. */
   softMax: number;
   onConfirm: (items: BookedCheckInItem[]) => void;
+  /** SCRUM-1088 — the paired customer display can take each child's photo (`useDisplayPhoto`). */
+  displayPhoto?: DisplayPhotoOffer;
 }
 
 // Plain-language summary of a child's prepaid food provision (read-only — staff
@@ -66,6 +69,7 @@ export function CheckInBookedModal({
   nannies: roster,
   softMax,
   onConfirm,
+  displayPhoto,
 }: CheckInBookedModalProps) {
   const consentControlId = useId();
   const rep = family[0];
@@ -230,6 +234,7 @@ export function CheckInBookedModal({
                       <Baby className="w-3.5 h-3.5" /> {c.childName}'s photo (with parent / guardian in the shot)
                     </label>
                     <CameraCapture
+                      display={displayPhoto ? { offer: displayPhoto, subject: 'child_with_guardian' } : undefined}
                       value={photos[c.id]}
                       onCapture={(dataUrl) => setPhotos((p) => ({ ...p, [c.id]: dataUrl }))}
                       onClear={() =>

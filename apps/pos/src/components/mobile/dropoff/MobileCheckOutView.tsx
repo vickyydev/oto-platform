@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckIn, AuthorizedPickup, AuthorizedPickupSource } from '@/types';
 import { CameraCapture } from '@/components/shared/CameraCapture';
+import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -53,6 +54,8 @@ interface MobileCheckOutViewProps {
    */
   onConfirm: (pickupPhotoUrl: string, collectorInput: CollectorInput, release: ReleaseView) => void;
   onCancel: () => void;
+  /** SCRUM-1088 — the paired customer display can take the collector's photo (`useDisplayPhoto`). */
+  displayPhoto?: DisplayPhotoOffer;
 }
 
 const SOURCE_BADGE: Record<AuthorizedPickupSource, { label: string; cls: string }> = {
@@ -119,7 +122,9 @@ export function MobileCheckOutView({
   prepaidFoodPolicy,
   onConfirm,
   onCancel,
+  displayPhoto,
 }: MobileCheckOutViewProps) {
+  const collectorOnDisplay = displayPhoto ? { offer: displayPhoto, subject: 'collector' as const } : undefined;
   const [step, setStep] = useState<Step>('select');
   const [pickups, setPickups] = useState<AuthorizedPickup[]>([]);
   const [selectedPickup, setSelectedPickup] = useState<AuthorizedPickup | null>(null);
@@ -452,6 +457,7 @@ export function MobileCheckOutView({
                     Collector photo <span className="text-red-400">*</span>
                   </label>
                   <CameraCapture
+                    display={collectorOnDisplay}
                     value={onSpotPhotoUrl}
                     onCapture={setOnSpotPhotoUrl}
                     onClear={() => setOnSpotPhotoUrl(undefined)}
@@ -530,6 +536,7 @@ export function MobileCheckOutView({
                 <div className="rounded-xl border border-border bg-muted/20 p-3">
                   <p className="text-xs font-semibold text-muted-foreground mb-3">Capture pickup photo</p>
                   <CameraCapture
+                    display={collectorOnDisplay}
                     value={pickupPhotoUrl}
                     onCapture={(url) => setPickupPhotoUrl(url)}
                     onClear={() => setPickupPhotoUrl(undefined)}

@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CameraCapture } from '@/components/shared/CameraCapture';
+import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import { AuthorizedPickup } from '@/types';
 import type { PickupView } from '@oto/shared';
 import { pickupFromView, releaseApi } from '@/api/release';
@@ -40,6 +41,8 @@ interface AuthorizedPickupSheetProps {
   registrationId: string;
   /** If provided, shown as a heading sub-label */
   parentName?: string;
+  /** SCRUM-1088 — the paired customer display can take the person's photo (`useDisplayPhoto`). */
+  displayPhoto?: DisplayPhotoOffer;
 }
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -72,6 +75,7 @@ export function AuthorizedPickupSheet({
   onOpenChange,
   registrationId,
   parentName,
+  displayPhoto,
 }: AuthorizedPickupSheetProps) {
   const [pickups, setPickups] = useState<AuthorizedPickup[]>([]);
   const [mode, setMode] = useState<'list' | 'add' | 'edit'>('list');
@@ -365,6 +369,7 @@ export function AuthorizedPickupSheet({
                     Photo (optional)
                   </label>
                   <CameraCapture
+                    display={displayPhoto ? { offer: displayPhoto, subject: 'collector' } : undefined}
                     value={form.photoUrl || undefined}
                     onCapture={(url) => setForm((f) => ({ ...f, photoUrl: url, photoFileId: null }))}
                     onClear={() => setForm((f) => ({ ...f, photoUrl: '', photoFileId: null }))}

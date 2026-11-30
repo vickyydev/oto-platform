@@ -4,6 +4,7 @@ import {
   DisplayCartSchema, DisplayMemberSchema, DisplayTotalsSchema, DisplayPaymentSchema,
   ChildReviewPromptSchema, ChildReviewDocumentPromptSchema, ChildReviewAnswerSchema,
   ConsentPromptSchema, ConsentDocumentPromptSchema, ConsentAnswerSchema,
+  DisplayPhotoDocumentPromptSchema, type DisplayPhotoAnswer,
   type DisplayCart, type DisplayTotals, type DisplayPayment, type DisplayLineBreakdown,
   type ChildReviewPrompt, type ChildReviewAnswer,
   type ConsentPrompt, type ConsentAnswer,
@@ -36,7 +37,7 @@ interface ContactDisplayAnswer {
    */
   language?: string;
 }
-export type DisplayAnswer = ContactDisplayAnswer | ChildReviewAnswer | ConsentAnswer;
+export type DisplayAnswer = ContactDisplayAnswer | ChildReviewAnswer | ConsentAnswer | DisplayPhotoAnswer;
 export interface TicketDisplayState {
   stage: StationSessionStage;
   step: number;
@@ -416,6 +417,13 @@ export function readDisplayAnswer(document: StationSessionDocument, requestId: s
       && prompt.success && answer.success && answer.data.payload.requestId === requestId
       && answer.data.payload.visitorId === prompt.data.visitorId ? answer.data : null;
   }
+  // SCRUM-1088 — the display's answer to the till's photo request, for the photo on screen.
+  if (document.prompt.kind === 'photo') {
+    const prompt = DisplayPhotoDocumentPromptSchema.safeParse(document.prompt);
+    const answer = prompt.success ? prompt.data.answer : undefined;
+    return document.stage === 'input' && answer && answer.payload.requestId === requestId
+      && answer.payload.photoId === prompt.data?.photoId ? answer : null;
+  }
   if (document.prompt.kind === 'child_review') {
     const prompt = ChildReviewDocumentPromptSchema.safeParse(document.prompt);
     const answer = ChildReviewAnswerSchema.safeParse(document.prompt.answer);
@@ -639,6 +647,13 @@ export interface StationDisplayState {
   key: string;
   supported: boolean;
   presentation: (requestId: string) => DisplayPresentation;
+  /**
+   * SCRUM-1088 — a hand-over that asks the display something hears its
+   * answers here while it is held (the till's photo request); the page's own
+   * answer handler waits until it is released. Answers as the page's handler
+   * does: `false` leaves the answer to be read again.
+   */
+  onAnswer?: (answer: DisplayAnswer) => void | boolean | Promise<void | boolean>;
 }
 /** The cleanup belongs to this handoff only; a late cleanup cannot end its successor. */
 export type StationDisplayHandoff = (state: StationDisplayState) => () => void;
@@ -700,7 +715,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
     if (!basePaused) setTemporary(value => value?.state === null ? null : value);
   }, [basePaused, temporary]);
   const shown = held?.state ?? (held && basePaused ? clearedHandoff : state);
-  const answer = held ? undefined : onAnswer;
+  const answer = held ? held.state?.onAnswer : onAnswer;
   const publishing = active && (!basePaused || !!held);
   const current = useRef({ state: shown, onAnswer: answer, active: publishing });
   current.current = { state: shown, onAnswer: answer, active: publishing };

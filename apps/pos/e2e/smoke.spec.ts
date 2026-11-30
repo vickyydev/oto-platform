@@ -483,11 +483,15 @@ async function staffCamera(page: Page): Promise<void> {
   });
 }
 
-/** Staff take the child's photo in Private child details and close it. */
+/**
+ * Staff take the child's photo in Private child details and close it. A
+ * display is paired here, so the till offers it beside its own camera
+ * (SCRUM-1088); staff use the till's own.
+ */
 async function staffTakesPhoto(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Private child details', exact: true }).click();
   const privateForm = page.getByRole('dialog', { name: 'Private child details', exact: true });
-  await privateForm.getByRole('button', { name: 'Start camera', exact: true }).click();
+  await privateForm.getByRole('button', { name: "Use this tablet's camera", exact: true }).click();
   await privateForm.getByRole('button', { name: 'Take photo', exact: true }).click();
   await expect(privateForm.getByAltText('Captured', { exact: true })).toBeVisible();
   await privateForm.getByRole('button', { name: 'Close', exact: true }).click();
@@ -1015,7 +1019,8 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     // The food notes of a saved child stay off the family's screen (SCRUM-1020
     // shows the allergy and medical notes there now, so the private marker is here).
     await privateForm.getByTestId('consent-dietary').fill('Private local health marker');
-    await privateForm.getByRole('button', { name: 'Start camera', exact: true }).click();
+    // SCRUM-1088 — a display is paired: the till's own camera is the one beside it.
+    await privateForm.getByRole('button', { name: "Use this tablet's camera", exact: true }).click();
     await privateForm.getByRole('button', { name: 'Take photo', exact: true }).click();
     await expect(privateForm.getByAltText('Captured', { exact: true })).toBeVisible();
     const ready = readConsent(true);

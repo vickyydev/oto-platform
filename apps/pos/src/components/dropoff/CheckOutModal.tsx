@@ -25,6 +25,7 @@ import { BOX_CHECKIN_REFUSALS, type PickupView, type ReleaseView } from '@oto/sh
 import { type PrepaidFoodReconciliation } from '@/lib/dropoff';
 import { BandCreditRemaining, FoodReconciliationSummary } from '@/components/shared/FoodReconciliationSummary';
 import { CameraCapture } from '@/components/shared/CameraCapture';
+import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import {
   pickupFromView,
   reconciliationFromWire,
@@ -91,6 +92,8 @@ interface CheckOutModalProps {
     reconciliation?: { unusedTHB: number; policy: 'refund' | 'forfeit' },
     release?: ReleaseView,
   ) => void;
+  /** SCRUM-1088 — the paired customer display can take the collector's photo (`useDisplayPhoto`). */
+  displayPhoto?: DisplayPhotoOffer;
 }
 
 const SOURCE_BADGE: Record<AuthorizedPickupSource, { label: string; cls: string }> = {
@@ -147,7 +150,9 @@ export function CheckOutModal({
   checkIn,
   prepaidFoodPolicy,
   onConfirm,
+  displayPhoto,
 }: CheckOutModalProps) {
+  const collectorOnDisplay = displayPhoto ? { offer: displayPhoto, subject: 'collector' as const } : undefined;
   const [step, setStep] = useState<Step>('select');
   const [pickups, setPickups] = useState<AuthorizedPickup[]>([]);
   const [selectedPickup, setSelectedPickup] = useState<AuthorizedPickup | null>(null);
@@ -516,6 +521,7 @@ export function CheckOutModal({
                       Collector photo <span className="text-red-400">*</span>
                     </label>
                     <CameraCapture
+                      display={collectorOnDisplay}
                       value={onSpotPhotoUrl}
                       onCapture={setOnSpotPhotoUrl}
                       onClear={() => setOnSpotPhotoUrl(undefined)}
@@ -603,6 +609,7 @@ export function CheckOutModal({
                   <div className="rounded-xl border border-border bg-muted/20 p-3">
                     <p className="text-xs font-semibold text-muted-foreground mb-3">Capture pickup photo</p>
                     <CameraCapture
+                      display={collectorOnDisplay}
                       value={pickupPhotoUrl}
                       onCapture={(url) => setPickupPhotoUrl(url)}
                       onClear={() => setPickupPhotoUrl(undefined)}

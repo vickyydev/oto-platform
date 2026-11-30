@@ -15,6 +15,7 @@ import { DISPLAY_TOUCH, NARROW_BAR, NARROW_HEAD, NARROW_LINE, PHONE_SCROLL, PHON
 import { kioskFlags } from '@/lib/kioskFlags';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CameraCapture } from '@/components/shared/CameraCapture';
+import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import { ChildFoodProvisionPicker } from '@/components/shared/ChildFoodProvisionPicker';
 import { Badge } from '@/components/ui/badge';
 import { slotAge, type SupervisedSlot } from './SupervisionGate';
@@ -157,6 +158,11 @@ interface ConsentCaptureProps {
    * (staff's copy, the phone till, the booking site), the box is as before.
    */
   profileNoteOf?: (slot: SupervisedSlot) => string;
+  /**
+   * SCRUM-1088 — on the staff copy only: the paired customer display can take
+   * each child's photo with their guardian (`useDisplayPhoto`).
+   */
+  displayPhoto?: DisplayPhotoOffer;
 }
 
 /**
@@ -282,6 +288,7 @@ export function ConsentCapture({
   agreementsOnly = false,
   photoAtTillFor = [],
   profileNoteOf,
+  displayPhoto,
 }: ConsentCaptureProps) {
   const customer = useLanguage();
   // The till draws this form twice at once (the customer's half and the staff's
@@ -499,6 +506,7 @@ export function ConsentCapture({
                         value={slot.childPhotoUrl}
                         onCapture={(dataUrl) => onUpdateChild(slot.id, { childPhotoUrl: dataUrl })}
                         onClear={() => onUpdateChild(slot.id, { childPhotoUrl: undefined })}
+                        display={staffScreen && displayPhoto ? { offer: displayPhoto, subject: 'child_with_guardian' } : undefined}
                       />
                     )}
                   </div>}

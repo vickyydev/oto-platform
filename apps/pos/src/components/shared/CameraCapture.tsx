@@ -3,6 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Camera, RotateCcw, CameraOff, Loader2, AlertTriangle } from 'lucide-react';
 import { tFor } from '@/i18n/LanguageContext';
 import type { SupportedLang } from '@/i18n/types';
+import type { DisplayPhotoSubject } from '@oto/shared';
+import type { DisplayPhotoFailure, DisplayPhotoOffer } from '@/lib/displayPhoto';
+import { DisplayPhotoChoice, type DisplayPhotoPhase } from './DisplayPhotoChoice';
 
 type CamState = 'idle' | 'requesting' | 'live' | 'captured' | 'denied' | 'unavailable';
 
@@ -52,6 +55,14 @@ interface CameraCaptureProps {
   autoStart?: boolean;
   countdownSeconds?: number;
   retakeAllowed?: boolean;
+  /**
+   * SCRUM-1088 — on a staff screen, the paired customer display can take this
+   * photo (`useDisplayPhoto`): staff get "Take it on the customer display"
+   * beside "Use this tablet's camera". The display's picture is handed to
+   * `onCapture` and `upload` exactly as a frame from this camera. Left out (or
+   * no display to ask), the camera is as before.
+   */
+  display?: { offer: DisplayPhotoOffer | undefined; subject: DisplayPhotoSubject };
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
@@ -65,7 +76,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
  */
 export function CameraCapture({
   value, onCapture, onClear, className, upload, onUploaded, lang, maxEdge, unavailableNote, onCameraTrouble,
-  autoStart = false, countdownSeconds, retakeAllowed = true,
+  autoStart = false, countdownSeconds, retakeAllowed = true, display,
 }: CameraCaptureProps) {
   const t = tFor(lang ?? 'en');
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -207,7 +218,8 @@ export function CameraCapture({
     return () => clearInterval(timer);
   }, [state, countdownSeconds]);
 
-  const retake = () => {
+  /** The picture on screen is withdrawn: the caller forgets it and its stored file. */
+  const withdraw = () => {
     pendingRef.current = null;
     if (upload) {
       setSave('idle');
@@ -215,6 +227,62 @@ export function CameraCapture({
       onUploaded?.(null);
     }
     onClear?.();
+  };
+
+  // SCRUM-1088 — the photo the till asks the customer display to take.
+  const offer = display?.offer;
+  const choice = !!offer && (offer.displays.length > 0 || offer.notConnected);
+  const [remote, setRemote] = useState<{ phase: DisplayPhotoPhase; taken: boolean; failure: DisplayPhotoFailure | null }>(
+    { phase: 'idle', taken: false, failure: null });
+  const endRemote = useRef<(() => void) | null>(null);
+  // Closing the dialog (this frame going) ends a request still running.
+  useEffect(() => () => { endRemote.current?.(); endRemote.current = null; }, []);
+  // The display's picture goes through the same hands as this camera's frame, as they are when it arrives.
+  const accept = useRef<(dataUrl: string) => void>(() => undefined);
+  accept.current = (dataUrl: string) => {
+    stop();
+    setState('captured');
+    onCapture(dataUrl);
+    void store(dataUrl);
+  };
+  const askDisplay = (displayId: string) => {
+    if (!display?.offer) return;
+    endRemote.current?.();
+    endRemote.current = null;
+    if (state === 'captured' || value) withdraw();
+    stop();
+    attemptRef.current += 1;
+    setState('idle');
+    let mine = true;
+    const end = display.offer.ask(display.subject, displayId, (event) => {
+      if (!mine || !mountedRef.current) return;
+      if (event.state === 'asking' || event.state === 'started' || event.state === 'collecting') {
+        setRemote({ phase: event.state, taken: false, failure: null });
+        return;
+      }
+      mine = false;
+      endRemote.current = null;
+      if (event.state === 'taken') {
+        setRemote({ phase: 'idle', taken: true, failure: null });
+        accept.current(event.dataUrl);
+      } else setRemote({ phase: 'idle', taken: false, failure: event.reason === 'stopped' ? null : event.reason });
+    });
+    if (mine) endRemote.current = () => { mine = false; end(); };
+  };
+  const cancelDisplay = () => {
+    endRemote.current?.();
+    endRemote.current = null;
+    setRemote({ phase: 'idle', taken: false, failure: null });
+  };
+  const remoteRunning = remote.phase !== 'idle';
+
+  const retake = () => {
+    cancelDisplay();
+    withdraw();
+    void start();
+  };
+  const startHere = () => {
+    cancelDisplay();
     void start();
   };
 
@@ -253,10 +321,16 @@ export function CameraCapture({
           </div>
         )}
 
-        {state === 'idle' && (
+        {state === 'idle' && !remoteRunning && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-foreground/50">
             <Camera className="h-12 w-12" />
             <span className="text-base">{t('camera.noPhoto')}</span>
+          </div>
+        )}
+
+        {state === 'idle' && remoteRunning && (
+          <div className="absolute inset-0 flex items-center justify-center text-foreground/60" data-testid="camera-display-waiting">
+            <Loader2 className="h-10 w-10 animate-spin" />
           </div>
         )}
 
@@ -287,7 +361,7 @@ export function CameraCapture({
       )}
 
       <div className="mt-3 flex gap-3">
-        {state === 'idle' && !autoStart && (
+        {state === 'idle' && !autoStart && !choice && (
           <Button size="lg" className="h-14 flex-1 rounded-2xl text-lg" onClick={() => void start()}>
             <Camera className="mr-2 h-5 w-5" /> {t('camera.start')}
           </Button>
@@ -297,7 +371,7 @@ export function CameraCapture({
             <Camera className="mr-2 h-5 w-5" /> {t('camera.take')}
           </Button>
         )}
-        {state === 'captured' && retakeAllowed && (
+        {state === 'captured' && retakeAllowed && !(choice && remote.taken) && (
           <Button
             size="lg"
             variant="outline"
@@ -317,12 +391,20 @@ export function CameraCapture({
             size="lg"
             variant="outline"
             className="h-14 flex-1 rounded-2xl border-foreground/20 bg-foreground/5 text-lg text-foreground hover:bg-foreground/10"
-            onClick={() => void start()}
+            onClick={startHere}
           >
             <RotateCcw className="mr-2 h-5 w-5" /> {t('camera.tryAgain')}
           </Button>
         )}
       </div>
+
+      {choice && offer && state !== 'live' && state !== 'requesting' && (
+        <DisplayPhotoChoice offer={offer} phase={remote.phase} taken={state === 'captured' && remote.taken}
+          failure={state === 'captured' ? null : remote.failure}
+          tablet={state === 'idle' || state === 'captured' && remote.taken}
+          onAsk={askDisplay} onCancel={cancelDisplay}
+          onTablet={state === 'captured' ? retake : startHere} />
+      )}
     </div>
   );
 }

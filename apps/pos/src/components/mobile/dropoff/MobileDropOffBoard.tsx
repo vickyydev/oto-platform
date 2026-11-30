@@ -29,6 +29,9 @@ import { familyCheckInActions, remainingMinutes, dueState, familyBoardTabs, earl
 import { setBookingRedeemHandoff, setDropOffHandoff } from '@/lib/dropoffHandoff';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
 import { useStation } from '@/station/StationContext';
+import { useOperator } from '@/auth/OperatorContext';
+import { useTenderDisplay } from '@/lib/tenderDisplay';
+import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { useBranch } from '@/branch/BranchContext';
 import { useLocation } from 'wouter';
 import { toast } from '@/hooks/use-toast';
@@ -164,6 +167,12 @@ export function MobileDropOffBoard() {
   // Re-read after every action (the `version` bump) and every 30 seconds so a
   // check-in at another till shows up here; the timers tick on `now` above.
   const { station } = useStation();
+  // SCRUM-1088 — the phone board publishes to its station's display as the
+  // desktop board does (its welcome screen), so staff may ask that display to
+  // take a guest's photo. A phone whose station has no display is unchanged.
+  const { locked: operatorLocked } = useOperator();
+  const linkedDisplay = useTenderDisplay(station?.stationId ?? null, !operatorLocked);
+  const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !operatorLocked, device: 'phone' });
   const { branch } = useBranch();
   const platformBranchId = useMemo(() => {
     try {
@@ -1001,6 +1010,7 @@ export function MobileDropOffBoard() {
           prepaidFoodPolicy={prepaidFoodPolicy}
           onConfirm={handleConfirmCheckOut}
           onCancel={() => setCheckOutFor(null)}
+          displayPhoto={displayPhoto}
         />
       )}
 
@@ -1046,6 +1056,7 @@ export function MobileDropOffBoard() {
           nannies={nannies}
           softMax={softMax}
           onConfirm={(items) => void handleConfirmCheckInBooked(items)}
+          displayPhoto={displayPhoto}
         />
       )}
 
@@ -1073,6 +1084,7 @@ export function MobileDropOffBoard() {
         onOpenChange={(open) => !open && setPickupsFor(null)}
         registrationId={pickupsFor?.registrationId ?? ''}
         parentName={pickupsFor?.parentName}
+        displayPhoto={displayPhoto}
       />
     </div>
   );

@@ -11,6 +11,7 @@ import { takeCorrectedOrder } from '@/lib/correctedOrder';
 import { takeBookingRedeemHandoff, takeDropOffHandoff } from '@/lib/dropoffHandoff';
 import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { childReviewPatch, useChildReviewSave, useTicketDisplay } from '@/lib/displaySession';
+import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { ChildReviewPromptSchema, childReviewAge, ConsentActionSchema, ConsentPromptSchema, consentSlotsComplete, consentActionAllowed,
   nameIsPhoneNumber, newId, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
 import { familyReviewChange, familyReviewChangeLine } from '@/lib/familyReviewChange';
@@ -4367,6 +4368,8 @@ export default function Till() {
       setDisplayAnswerRevision(previous => previous + 1);
     }
   }, !locked);
+  // SCRUM-1088 — staff may ask the paired customer display to take the child's photo in the private dialogs.
+  const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !locked });
   const inlineDisplay = showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error);
   // SCRUM-764 — the agreement ticks are the family's while the form is on
   // their screen; when the paired display cannot take it (the counter box lane,
@@ -4944,7 +4947,7 @@ export default function Till() {
               // name here; no confirmation tick is asked (the number is shown).
               onParentContactMethodChange={changeGuardianChannel} onConsentAckChange={setSuperConsentAck}
               onUpdateChild={handleUpdateSlot} acknowledgedConfirmationIds={superAcknowledgedConfirmationIds}
-              onToggleConfirmation={handleToggleConfirmation} />
+              onToggleConfirmation={handleToggleConfirmation} displayPhoto={displayPhoto} />
           </div>
         </DialogContent>
       </Dialog>
@@ -4979,7 +4982,7 @@ export default function Till() {
               onParentNameChange={setSuperParentName} onParentPhoneChange={changeGuardianPhone}
               onParentContactMethodChange={changeGuardianChannel} onConsentAckChange={setSuperConsentAck}
               onUpdateChild={handleUpdateSlot} acknowledgedConfirmationIds={superAcknowledgedConfirmationIds}
-              onToggleConfirmation={handleToggleConfirmation} />
+              onToggleConfirmation={handleToggleConfirmation} displayPhoto={displayPhoto} />
           </div>
         </DialogContent>
       </Dialog>

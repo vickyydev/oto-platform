@@ -1,6 +1,7 @@
 import { useBoardPhotos } from '@/hooks/useBoardPhotos';
 import { useOperator } from '@/auth/OperatorContext';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
+import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { CheckIn, CheckInStatus, ContactChannel, DropOffServiceType, OtoEvent, EventAttendee, AuthorizedPickupSource } from '@/types';
@@ -139,6 +140,8 @@ export default function DropOff() {
   const { station } = useStation();
   const { locked } = useOperator();
   const linkedDisplay = useTenderDisplay(station?.stationId ?? null, !locked);
+  // SCRUM-1088 — staff may ask the paired customer display to take a guest's photo.
+  const displayPhoto = useDisplayPhoto(station?.stationId ?? null, linkedDisplay, { active: !locked });
   const [, navigate] = useLocation();
   const search = useSearch();
   const dueParam = new URLSearchParams(search).get('due') === '1';
@@ -1091,6 +1094,7 @@ export default function DropOff() {
           nannies={nannies}
           softMax={softMax}
           onConfirm={(items) => void handleConfirmCheckInBooked(items)}
+          displayPhoto={displayPhoto}
         />
       )}
 
@@ -1102,6 +1106,7 @@ export default function DropOff() {
           wristband={checkOutWristband}
           prepaidFoodPolicy={prepaidFoodPolicy}
           onConfirm={handleConfirmCheckOut}
+          displayPhoto={displayPhoto}
         />
       )}
 
@@ -1129,6 +1134,7 @@ export default function DropOff() {
         onOpenChange={(open) => !open && setPickupsFor(null)}
         registrationId={pickupsFor?.registrationId ?? ''}
         parentName={pickupsFor?.parentName}
+        displayPhoto={displayPhoto}
       />
 
       {selectedEvent && (
