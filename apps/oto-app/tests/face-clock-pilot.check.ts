@@ -13,6 +13,7 @@ import { storage } from '../server/storage';
 // This harness requires an empty, disposable database. It never streams a face or calls AWS.
 const url = new URL(process.env.DATABASE_URL!);
 assert(['localhost', '127.0.0.1'].includes(url.hostname));
+assert(/^\/oto_test_[a-z0-9_]+$/.test(url.pathname) || (url.username === 'face_test' && url.pathname === '/postgres'));
 const sql = async (text: string, args: unknown[] = []) => (await pool.query(text, args)).rows;
 assert.equal((await sql('select count(*)::int n from face_clock_spend'))[0].n, 0);
 const tenantId = randomUUID(),

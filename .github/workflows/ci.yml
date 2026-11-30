@@ -1603,6 +1603,12 @@ jobs:
           mkdir -p test-results
           pnpm --filter @oto/api exec vitest run --pool=forks test/s217c-fix-preview-review.test.ts test/s217c-sop-history-review.test.ts test/s217c-presence-delivery-review.test.ts test/s217c-camp-sms-review.test.ts test/s217c-employee-history-review.test.ts --reporter=default --reporter=json --outputFile.json=../../test-results/feature-runtime.json
           node -e "const r=JSON.parse(require('node:fs').readFileSync('test-results/feature-runtime.json','utf8'));if(r.numPendingTests!==0||r.numTotalTests===0||r.testResults.length!==5)throw new Error('All five feature runtime suites must run without skipped tests')"
+      - name: The registered tablet face clock review
+        if: steps.changes.outputs.app == 'true'
+        working-directory: .
+        env:
+          TEST_DATABASE_URL: postgres://oto:oto@localhost:5433/postgres
+        run: pnpm --filter @oto/api exec vitest run --pool=forks test/s1056-face-clock-review.test.ts
       - name: The app's issue reporting review
         if: steps.changes.outputs.app == 'true'
         working-directory: .
