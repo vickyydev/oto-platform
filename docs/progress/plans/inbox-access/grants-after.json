@@ -1,0 +1,2162 @@
+{
+ "takenAt": "2026-11-30T09:01:34.902Z",
+ "source": "a5-read.txt",
+ "operatorId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+ "teams": [
+  {
+   "id": "01a1562e-64eb-77d2-9a87-cc57f6806498",
+   "key": "birthdays",
+   "branchId": null,
+   "departmentId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "departmentArchived": false
+  },
+  {
+   "id": "01a1562e-64ef-7998-a3de-4b3af63c5fe3",
+   "key": "reception",
+   "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "departmentId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "departmentArchived": false
+  },
+  {
+   "id": "01a1562e-64f2-7328-ade4-dba4ccd36630",
+   "key": "reception",
+   "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "departmentId": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "departmentArchived": false
+  },
+  {
+   "id": "01a1562e-64f7-7492-9125-3d75ab6072ff",
+   "key": "reception",
+   "branchId": "01a113f2-e706-728a-a547-2e1a5d467035",
+   "departmentId": "01a1562e-64f4-7fd8-a725-e096f29eaaef",
+   "departmentArchived": false
+  },
+  {
+   "id": "01a1a3f4-7443-7f99-83cb-98ba80373d72",
+   "key": "reception",
+   "branchId": "01a1a3d8-3671-7abe-9b6c-1971558e62bf",
+   "departmentId": "01a1a3f4-7440-718e-b48f-bbdb1ba75595",
+   "departmentArchived": false
+  },
+  {
+   "id": "01a1562e-64f9-779a-9f0c-41662d7cc4bf",
+   "key": "marketing",
+   "branchId": null,
+   "departmentId": "01a1562e-64e8-7e16-b3f4-62222a9c53cb",
+   "departmentArchived": false
+  },
+  {
+   "id": "01a1824e-b6b9-7fd3-85b6-c10bfaf747be",
+   "key": "gm",
+   "branchId": null,
+   "departmentId": "01a1824e-b6a4-7065-88ff-1e28a4751b51",
+   "departmentArchived": false
+  }
+ ],
+ "assignments": [
+  {
+   "id": "01a0be02-eddc-7f6f-a57a-473943bad0b4",
+   "accountId": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a0bbdc-8c85-72be-b6e5-2eb5043e224e",
+   "accountId": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+   "role": "operator_admin",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a0bbdc-8c82-751f-a8f7-0490e7add495",
+   "accountId": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+   "role": "platform_admin",
+   "scopeType": "operator",
+   "scopeId": null,
+   "archived": false
+  },
+  {
+   "id": "01a11b1d-e8f1-715a-9a9f-1e08e6410564",
+   "accountId": "01a0bbdc-8c87-74ca-81c1-61489e34f834",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a0c38b-8173-70d2-bff8-3b1b25101e55",
+   "accountId": "01a0bbdc-8c87-74ca-81c1-61489e34f834",
+   "role": "reception",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a0be02-cb34-738b-8ae1-9ee876ef010a",
+   "accountId": "01a0be02-cb1a-7a5d-9881-3b542a590c4d",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a0c2e0-744e-73ab-866d-89b241afb485",
+   "accountId": "01a0c2e0-744a-7439-8b4c-1cc7870284aa",
+   "role": "reception",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a11b1d-e9a5-74fd-9c81-31bfcd89b576",
+   "accountId": "01a0c9ae-5377-7b34-a9ab-22bf8086f5f7",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a0c9ae-539d-7e76-ba3d-f84361a1ee6e",
+   "accountId": "01a0c9ae-5377-7b34-a9ab-22bf8086f5f7",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a0c9ae-53cb-70fe-a44a-7b21652a0b09",
+   "accountId": "01a0c9ae-539f-7a52-987e-69d1c1a7a3cf",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a0cd83-3ba1-762c-abd1-978c82fe9981",
+   "accountId": "01a0cd83-3b9c-7102-b7d7-03b7d6f4fbf3",
+   "role": "reception",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a11b1d-e949-71b9-91e9-ddb32fc632ec",
+   "accountId": "01a11b1d-e6da-7a5a-9995-0ae68ce0c420",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a13b10-6268-7b56-86b6-9644adb8fbc8",
+   "accountId": "01a13b10-6260-7785-9027-1bedeb108d52",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a13b11-df6a-78b1-baac-b3f9f0c672ad",
+   "accountId": "01a13b11-df63-7d1e-9815-2265dd225986",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a162fa-6305-7707-a69f-d79c04f7bcce",
+   "accountId": "01a1556e-f8fd-7b64-b4c7-74becd802133",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a156bb-6745-7a98-b6cb-ebd5567b1c61",
+   "accountId": "01a156bb-6742-7260-97ce-67cac5f385ff",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a156bb-674c-733c-9780-65d08a597a4f",
+   "accountId": "01a156bb-674a-719e-b3c4-c56f1bb77284",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a156bb-6754-761b-8837-a0c6a1e5161d",
+   "accountId": "01a156bb-6751-7533-8b32-65bca1acdfc1",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a156bb-675c-7b7b-a6d0-b39a6204d654",
+   "accountId": "01a156bb-6759-73d4-ac52-ff42b5ed3503",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a156bb-6763-7e59-a8d8-3bc968d4fb55",
+   "accountId": "01a156bb-6760-7092-ac1c-7a36865da6c0",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e8-7e16-b3f4-62222a9c53cb",
+   "archived": false
+  },
+  {
+   "id": "01a156bb-676b-7a73-ab8b-4ad0f145f59b",
+   "accountId": "01a156bb-6768-7d5e-bc0c-8f6c41d3c58b",
+   "role": "inbox_manager",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a15d26-09cb-7843-a302-ccccc8df3f5e",
+   "accountId": "01a15d26-09bf-73a6-99c2-258f020a281b",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41c9-794f-af4d-e88fe94cae44",
+   "accountId": "01a1bf55-41c0-7c38-948c-d72f743e7671",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-1cab-7cdd-a60f-01f585e5068f",
+   "accountId": "01a1bf55-41c0-7c38-948c-d72f743e7671",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41d5-7eb9-ac5d-64d10053ee9a",
+   "accountId": "01a1bf55-41d1-7b1f-87b6-e5815146be71",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41e0-75de-b3d3-9f22ec665e1d",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41e1-78d3-897e-e678010bf818",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41e3-7e98-b628-098971119449",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-1dd7-73ad-b2bf-78dbd0537eba",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-1e45-78b0-8c63-765c4b49e8e6",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41f0-7cb1-a19b-0201ed4800b2",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41f1-71fa-98a8-5e30a084777b",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41f2-7c9e-a3f0-e648d9d39ab8",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-1f19-7aa4-9430-0598037b88bd",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-1f8c-70fe-ab50-12332d2e490d",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2014-7a2d-83dd-fd44973e5708",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41fe-72b4-b561-e9b6385f113a",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-41ff-734d-90f7-6ebcac595a23",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4200-792f-932c-527d09787a4e",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-210d-727f-9b7a-64fd44142029",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-217e-720f-892f-cf0612581ef0",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-21f7-7172-9d8c-2d5d88e3de6b",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-420c-7512-830a-ea1653c015a7",
+   "accountId": "01a1bf55-4208-7a51-97eb-2408207b3ef3",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-22dc-7c5f-b7c1-2d39cc0aceae",
+   "accountId": "01a1bf55-4208-7a51-97eb-2408207b3ef3",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b03d-797f-8c29-e23a3fa21834",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4217-721f-a920-2e8ebb6ad09a",
+   "accountId": "01a1bf55-4213-746a-9ac7-07c32a85e0e2",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-23c7-71d4-b301-bdf48e090f1b",
+   "accountId": "01a1bf55-4213-746a-9ac7-07c32a85e0e2",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4222-798f-bd10-7cc120dd4af1",
+   "accountId": "01a1bf55-421e-75ca-9266-5c3a54ecec99",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-24a9-7670-9ccc-afd71dcb912c",
+   "accountId": "01a1bf55-421e-75ca-9266-5c3a54ecec99",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-422c-7861-9364-8a69033ee643",
+   "accountId": "01a1bf55-4228-7cef-9206-4d3685a9eb1f",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2579-705b-9bab-9a8aaaf25521",
+   "accountId": "01a1bf55-4228-7cef-9206-4d3685a9eb1f",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4236-7cc4-88a7-bd4e79e302b3",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4236-7cc4-88a7-bd4f747201f1",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-265f-7b7f-8758-603b6abedb89",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-26da-7440-ac8b-b687ed884035",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4241-7356-95a7-a65200164800",
+   "accountId": "01a1bf55-423e-7473-a65f-c27e5bbdc9eb",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-27b9-7407-89ee-ae0690f8c0ab",
+   "accountId": "01a1bf55-423e-7473-a65f-c27e5bbdc9eb",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-424c-7276-ab99-3632519cffad",
+   "accountId": "01a1bf55-4249-72e9-b597-ce4f044acd87",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-424d-77ee-820d-3e778c45299c",
+   "accountId": "01a1bf55-4249-72e9-b597-ce4f044acd87",
+   "role": "operator_admin",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4257-7a1d-8ffd-01fde2036e07",
+   "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-28a2-7130-8a55-2d63427f9bed",
+   "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-291a-785e-93fb-84c16c5a9a3d",
+   "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4260-70b7-8bd8-cd45c5bad507",
+   "accountId": "01a1bf55-425d-7bb9-b6f5-4e42cb079571",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2a13-73c3-87f2-8d25d628ef3a",
+   "accountId": "01a1bf55-425d-7bb9-b6f5-4e42cb079571",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4269-7c69-abbf-9cf5d171c732",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-426a-7455-b892-41840d318cb0",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-426b-7cb0-9760-92f6415a0f72",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2afe-7d77-aa51-0b90654a4cf9",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2b6c-77e0-a695-a892dc8e7ffa",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2bdd-765f-b56e-797c8cdf910b",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4275-7bdd-971d-3f3115987bf5",
+   "accountId": "01a1bf55-4272-71c5-868b-01ba19621179",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2d09-7a72-b9fd-41ec3375e57f",
+   "accountId": "01a1bf55-4272-71c5-868b-01ba19621179",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-427e-7c9c-a260-4d0d2d7bbf2f",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-427e-7c9c-a260-4d0e462ffae0",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-427f-7c6e-ab23-31af3da97cf0",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2de1-744a-92e8-7ec4c88439ab",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b033-724a-a2f3-e9f2ae2848fc",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2e59-7be8-adcd-4b9025196f87",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2ecb-74c9-81ef-2220237f5994",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4289-7d0f-9efd-8cf8aa2a6cc9",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-428a-76d5-a723-d02b22b31598",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-2f9b-7e70-a2ea-903f4340c097",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3009-7912-91cc-f74a3ed8f377",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4295-7bf4-801e-13c2e54d5b35",
+   "accountId": "01a1bf55-4290-7a79-a20c-ca9a7cf568df",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-30e6-7ed1-984a-8458b2fae33a",
+   "accountId": "01a1bf55-4290-7a79-a20c-ca9a7cf568df",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-429f-7139-8750-c4f4863e7624",
+   "accountId": "01a1bf55-429b-7681-9d90-3aa7bfaa6641",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-31c4-78a1-82bf-7d3d9a04371e",
+   "accountId": "01a1bf55-429b-7681-9d90-3aa7bfaa6641",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42a8-7f8c-b8f5-adcaf49ee536",
+   "accountId": "01a1bf55-42a5-7ef6-98a2-5d942bdaea88",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-329d-72ca-9be9-27dff678ca4f",
+   "accountId": "01a1bf55-42a5-7ef6-98a2-5d942bdaea88",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42b1-799b-9467-c6aa87801411",
+   "accountId": "01a1bf55-42ae-7fa6-ae16-1783001ad378",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42b2-7945-bbd0-8c8c604af8c6",
+   "accountId": "01a1bf55-42ae-7fa6-ae16-1783001ad378",
+   "role": "operator_admin",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42bc-7e05-8407-21906dac7376",
+   "accountId": "01a1bf55-42b9-7dfd-b0ab-b11fd313ec78",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3376-7f2b-b45e-35402d0c41b3",
+   "accountId": "01a1bf55-42b9-7dfd-b0ab-b11fd313ec78",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42c6-7801-85dd-8992a362ae85",
+   "accountId": "01a1bf55-42c3-7b6d-ae98-3a657e88defe",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3452-7042-bb78-c2730a7ebe91",
+   "accountId": "01a1bf55-42c3-7b6d-ae98-3a657e88defe",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42d0-7e47-80fe-0862d18c39b4",
+   "accountId": "01a1bf55-42cc-7b4c-9df2-52a280790a45",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42d1-7d56-8162-80faee3cef47",
+   "accountId": "01a1bf55-42cc-7b4c-9df2-52a280790a45",
+   "role": "operator_admin",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42dc-702d-98eb-71b0ac2ba02e",
+   "accountId": "01a1bf55-42d8-712e-8cbe-6e7c100c5d64",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3534-71ea-b372-42097ce2192f",
+   "accountId": "01a1bf55-42d8-712e-8cbe-6e7c100c5d64",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42e7-7f01-843a-8d1dfa058ad2",
+   "accountId": "01a1bf55-42e3-7d62-b449-01407e25f83d",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3609-71b5-9358-a4a0b9a21ed7",
+   "accountId": "01a1bf55-42e3-7d62-b449-01407e25f83d",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42f1-7069-94b1-37d1863f8b24",
+   "accountId": "01a1bf55-42ed-72e4-b91d-a41716a59d7b",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-36d8-7851-9331-bbb41cc05ae6",
+   "accountId": "01a1bf55-42ed-72e4-b91d-a41716a59d7b",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-42fb-723a-a82d-5807cae624bc",
+   "accountId": "01a1bf55-42f8-7c1c-b5da-301865b628c7",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-37c0-7946-9e51-d940b8fe5fe4",
+   "accountId": "01a1bf55-42f8-7c1c-b5da-301865b628c7",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4305-708d-9485-d25fc639d4f0",
+   "accountId": "01a1bf55-4301-7ddc-b765-88269f0246b4",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4306-7541-9da7-d531c5786532",
+   "accountId": "01a1bf55-4301-7ddc-b765-88269f0246b4",
+   "role": "operator_admin",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4311-7a26-8e37-2549fc4e4d43",
+   "accountId": "01a1bf55-430e-7e74-a01b-bc10627ea4fe",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-389b-7d40-bc1c-34bc49b59c0c",
+   "accountId": "01a1bf55-430e-7e74-a01b-bc10627ea4fe",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-431d-7ff7-9caa-89ee399657cf",
+   "accountId": "01a1bf55-4319-7114-bf8f-bc9512638b52",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3970-733c-9a4b-3741f87de4f4",
+   "accountId": "01a1bf55-4319-7114-bf8f-bc9512638b52",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4328-7f8d-8424-307a964b88ff",
+   "accountId": "01a1bf55-4324-701a-9c03-92c2fb4b742b",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3a50-727f-a8db-83fc2e6fb7d9",
+   "accountId": "01a1bf55-4324-701a-9c03-92c2fb4b742b",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4332-7b24-a2c1-0241aa8c9b9b",
+   "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3b2b-74ba-8137-0e64097fa902",
+   "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3b9f-7887-b3ad-c719616e4e4b",
+   "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-433d-7808-b000-68c0086aac81",
+   "accountId": "01a1bf55-4338-7590-9cdd-3930896fe2b2",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3c78-7598-a500-21c771dd9927",
+   "accountId": "01a1bf55-4338-7590-9cdd-3930896fe2b2",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4348-7c61-8eaa-fd74de0d0bd7",
+   "accountId": "01a1bf55-4344-7a72-b7bd-b45c6431542a",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3d4e-79a3-a1a1-407a6d93dcdb",
+   "accountId": "01a1bf55-4344-7a72-b7bd-b45c6431542a",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4353-74c8-8f11-62bec94bf6c6",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4353-74c8-8f11-62bf47885f83",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4355-7b55-afb3-6bed052a64ee",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3e26-7ebb-8182-07ef1a5ecbc4",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3e90-723e-a301-30c323699214",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3f0a-75b5-b8d3-1e3c575e7e04",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4362-765b-9d10-d58933d05b7c",
+   "accountId": "01a1bf55-435e-7cb3-b595-2cea7d31e910",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4362-765b-9d10-d58a3500b6f9",
+   "accountId": "01a1bf55-435e-7cb3-b595-2cea7d31e910",
+   "role": "operator_admin",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-436e-7a41-92b7-b4763c10550c",
+   "accountId": "01a1bf55-436b-72f3-af5f-65088d85a721",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-3fe7-712b-92f9-8df0dfb7eb0a",
+   "accountId": "01a1bf55-436b-72f3-af5f-65088d85a721",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4379-7ba1-8d11-685e5acf9e58",
+   "accountId": "01a1bf55-4375-7e07-acb9-6751175db3f8",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-40c5-7ed1-9ed2-4757701abbfc",
+   "accountId": "01a1bf55-4375-7e07-acb9-6751175db3f8",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4382-716a-9382-2bba154abb3e",
+   "accountId": "01a1bf55-437e-7ef0-804d-51a475f9026f",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4382-716a-9382-2bbb7ec0fe11",
+   "accountId": "01a1bf55-437e-7ef0-804d-51a475f9026f",
+   "role": "operator_admin",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-438d-784a-b7a4-c3778d0f397d",
+   "accountId": "01a1bf55-4389-7cb8-a61f-afed33f53ec0",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-419b-7dfa-a589-d990c42b0909",
+   "accountId": "01a1bf55-4389-7cb8-a61f-afed33f53ec0",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-4397-7814-b3fd-8cc488fe2263",
+   "accountId": "01a1bf55-4393-7ca3-9a07-b6428f225f5e",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4270-7ed9-85cb-d6456274b6fb",
+   "accountId": "01a1bf55-4393-7ca3-9a07-b6428f225f5e",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43a1-7e62-80ff-4848e5db333e",
+   "accountId": "01a1bf55-439e-7148-ba7c-16def5b753ea",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-434f-799c-807b-4bd820fac3f2",
+   "accountId": "01a1bf55-439e-7148-ba7c-16def5b753ea",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43ac-769d-b5f7-4e15ce54bc59",
+   "accountId": "01a1bf55-43a8-7e6e-b142-1dc6c51e1f97",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4430-772d-b22d-fbe9ad1365e4",
+   "accountId": "01a1bf55-43a8-7e6e-b142-1dc6c51e1f97",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43b6-72b7-a272-92744306ddf9",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43b7-754a-b1a0-b291284d0543",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43b8-7c2c-9529-1204e4be0571",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4502-7218-b8a1-66cd65c49732",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-456d-7c05-b3bb-831b24855d5c",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-45dc-76df-8d6e-cda9294cf574",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4646-7d2e-bddd-d23a0a8828c1",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43c2-7816-91c0-46ad1feb36d5",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43c3-72e4-9761-aa1f0b376625",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43c4-7daa-9ffe-5dd32e42bb19",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4745-7f83-a2a3-a1b5ef1a6d0f",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-47d2-7eb6-93a2-e473417572c7",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43ce-7cef-98fb-4de32de426f3",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43ce-7cef-98fb-4de45df32a99",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43cf-7861-8ed5-8c9011990618",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "role": "branch_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-48ba-7b73-8e71-3ab8e9bea4b0",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4925-7b54-9f46-b350a86964b0",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-49a9-7aba-92a5-6c9b0dabb5c1",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "role": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43d9-71b4-bc5c-4845e12accf4",
+   "accountId": "01a1bf55-43d6-72b8-a59f-3a764de01800",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4a9b-741c-9f57-0f1963187bdb",
+   "accountId": "01a1bf55-43d6-72b8-a59f-3a764de01800",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43e2-7b46-8a14-fa257e73864e",
+   "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4b7e-7854-a303-ed385c2b34f6",
+   "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4bf4-7209-87ee-e1ab4b5efe7d",
+   "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "archived": false
+  },
+  {
+   "id": "01a1bf55-43eb-76e5-bf78-1e8253f35b00",
+   "accountId": "01a1bf55-43e8-7136-89dc-fc711eef0593",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22bae-4cd0-75b9-bef9-5ede632d2e59",
+   "accountId": "01a1bf55-43e8-7136-89dc-fc711eef0593",
+   "role": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "archived": false
+  },
+  {
+   "id": "01a1d0f1-d3ff-71e6-bfff-84c67004566c",
+   "accountId": "01a1d0f1-d3f9-7e6d-9294-bddabafde18c",
+   "role": "reception",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1d0f1-d7e5-787b-902a-a3a840ba1d8b",
+   "accountId": "01a1d0f1-d7df-7745-8bbe-e36629653c31",
+   "role": "reception",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1d2f9-6d1b-717e-9285-0a0d2bcf4177",
+   "accountId": "01a1d2f9-6d13-791b-9b00-2527f502e05f",
+   "role": "reception",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a1d2f9-7115-7062-ba9a-eed74680071e",
+   "accountId": "01a1d2f9-710f-7e6e-bb8e-d8f17975d09f",
+   "role": "reception",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a20726-afbb-7d35-bd49-4b8bbbac1496",
+   "accountId": "01a20726-afb1-79d2-b9e3-6e8545a6e05d",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a20728-2a3a-7016-9e01-688ebeca2598",
+   "accountId": "01a20728-2a33-7ffe-9c34-ee190e14dc22",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "01a22207-6271-7aa9-9158-322a4ded81e8",
+   "accountId": "01a22207-6264-7be5-a501-328966b9d3e7",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "8309ac95-020b-468b-aad5-967ef9826715",
+   "accountId": "01a22207-6264-7be5-a501-328966b9d3e7",
+   "role": "app_access_oto_app",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  },
+  {
+   "id": "01a22207-6458-700d-8cc8-91cc1574d685",
+   "accountId": "01a22207-6451-7dd7-bebb-32af0b6ac0ce",
+   "role": "app_access_oto_app",
+   "scopeType": "operator",
+   "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "archived": false
+  },
+  {
+   "id": "d890ecee-4c08-42d7-a4fc-a59599932511",
+   "accountId": "01a22207-6451-7dd7-bebb-32af0b6ac0ce",
+   "role": "app_access_oto_app",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "archived": false
+  }
+ ],
+ "recount": {
+  "hr_staff": "51",
+  "with_door": "50",
+  "without_door": "1",
+  "without_door_no_dept": "1",
+  "door_without_read": "0"
+ },
+ "inboxGrants": [
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "n": "8",
+   "n_hr_staff": "4"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1562e-64e8-7e16-b3f4-62222a9c53cb",
+   "n": "1",
+   "n_hr_staff": "0"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "n": "4",
+   "n_hr_staff": "4"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "n": "6",
+   "n_hr_staff": "6"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+   "n": "2",
+   "n_hr_staff": "2"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+   "n": "2",
+   "n_hr_staff": "2"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "n": "4",
+   "n_hr_staff": "4"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "n": "2",
+   "n_hr_staff": "2"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "n": "3",
+   "n_hr_staff": "3"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+   "n": "1",
+   "n_hr_staff": "1"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b033-724a-a2f3-e9f2ae2848fc",
+   "n": "1",
+   "n_hr_staff": "1"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b039-7707-9f41-4c6830234d55",
+   "n": "2",
+   "n_hr_staff": "2"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b03d-797f-8c29-e23a3fa21834",
+   "n": "1",
+   "n_hr_staff": "1"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "n": "5",
+   "n_hr_staff": "5"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+   "n": "2",
+   "n_hr_staff": "2"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "n": "5",
+   "n_hr_staff": "5"
+  },
+  {
+   "role": "inbox_agent",
+   "scope_type": "department",
+   "scope_id": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+   "n": "2",
+   "n_hr_staff": "2"
+  },
+  {
+   "role": "inbox_manager",
+   "scope_type": "branch",
+   "scope_id": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "n": "11",
+   "n_hr_staff": "11"
+  },
+  {
+   "role": "inbox_manager",
+   "scope_type": "branch",
+   "scope_id": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "n": "9",
+   "n_hr_staff": "9"
+  },
+  {
+   "role": "inbox_manager",
+   "scope_type": "operator",
+   "scope_id": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+   "n": "1",
+   "n_hr_staff": "0"
+  }
+ ],
+ "kind": "after",
+ "applyRun": {
+  "startedAt": "2026-11-30T08:59:19.406Z",
+  "finishedAt": "2026-11-30T08:59:32.634Z",
+  "actorAccountId": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d"
+ },
+ "teamEdits": [
+  {
+   "teamId": "01a1562e-64ef-7998-a3de-4b3af63c5fe3",
+   "from": "01a0bbdc-8c46-7b87-8f65-5d61156ad636",
+   "to": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "outcome": "updated"
+  },
+  {
+   "teamId": "01a1562e-64f2-7328-ade4-dba4ccd36630",
+   "from": "01a0c9ae-52dc-7803-8324-a00de6d51f8b",
+   "to": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "outcome": "updated"
+  }
+ ],
+ "created": [
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-41c0-7c38-948c-d72f743e7671",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "assignmentId": "01a22bae-1cab-7cdd-a60f-01f585e5068f"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-1dd7-73ad-b2bf-78dbd0537eba"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-1e45-78b0-8c63-765c4b49e8e6"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "assignmentId": "01a22bae-1f19-7aa4-9430-0598037b88bd"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-1f8c-70fe-ab50-12332d2e490d"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-2014-7a2d-83dd-fd44973e5708"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+   "assignmentId": "01a22bae-210d-727f-9b7a-64fd44142029"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-217e-720f-892f-cf0612581ef0"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-21f7-7172-9d8c-2d5d88e3de6b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4208-7a51-97eb-2408207b3ef3",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b03d-797f-8c29-e23a3fa21834",
+   "assignmentId": "01a22bae-22dc-7c5f-b7c1-2d39cc0aceae"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4213-746a-9ac7-07c32a85e0e2",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "assignmentId": "01a22bae-23c7-71d4-b301-bdf48e090f1b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-421e-75ca-9266-5c3a54ecec99",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "assignmentId": "01a22bae-24a9-7670-9ccc-afd71dcb912c"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4228-7cef-9206-4d3685a9eb1f",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "assignmentId": "01a22bae-2579-705b-9bab-9a8aaaf25521"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "assignmentId": "01a22bae-265f-7b7f-8758-603b6abedb89"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-26da-7440-ac8b-b687ed884035"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-423e-7473-a65f-c27e5bbdc9eb",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "assignmentId": "01a22bae-27b9-7407-89ee-ae0690f8c0ab"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "assignmentId": "01a22bae-28a2-7130-8a55-2d63427f9bed"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "assignmentId": "01a22bae-291a-785e-93fb-84c16c5a9a3d"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-425d-7bb9-b6f5-4e42cb079571",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "assignmentId": "01a22bae-2a13-73c3-87f2-8d25d628ef3a"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "assignmentId": "01a22bae-2afe-7d77-aa51-0b90654a4cf9"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-2b6c-77e0-a695-a892dc8e7ffa"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-2bdd-765f-b56e-797c8cdf910b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4272-71c5-868b-01ba19621179",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "assignmentId": "01a22bae-2d09-7a72-b9fd-41ec3375e57f"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b033-724a-a2f3-e9f2ae2848fc",
+   "assignmentId": "01a22bae-2de1-744a-92e8-7ec4c88439ab"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-2e59-7be8-adcd-4b9025196f87"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-2ecb-74c9-81ef-2220237f5994"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "assignmentId": "01a22bae-2f9b-7e70-a2ea-903f4340c097"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-3009-7912-91cc-f74a3ed8f377"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4290-7a79-a20c-ca9a7cf568df",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "assignmentId": "01a22bae-30e6-7ed1-984a-8458b2fae33a"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-429b-7681-9d90-3aa7bfaa6641",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+   "assignmentId": "01a22bae-31c4-78a1-82bf-7d3d9a04371e"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42a5-7ef6-98a2-5d942bdaea88",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+   "assignmentId": "01a22bae-329d-72ca-9be9-27dff678ca4f"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42b9-7dfd-b0ab-b11fd313ec78",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+   "assignmentId": "01a22bae-3376-7f2b-b45e-35402d0c41b3"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42c3-7b6d-ae98-3a657e88defe",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+   "assignmentId": "01a22bae-3452-7042-bb78-c2730a7ebe91"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42d8-712e-8cbe-6e7c100c5d64",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+   "assignmentId": "01a22bae-3534-71ea-b372-42097ce2192f"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42e3-7d62-b449-01407e25f83d",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+   "assignmentId": "01a22bae-3609-71b5-9358-a4a0b9a21ed7"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42ed-72e4-b91d-a41716a59d7b",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "assignmentId": "01a22bae-36d8-7851-9331-bbb41cc05ae6"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42f8-7c1c-b5da-301865b628c7",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "assignmentId": "01a22bae-37c0-7946-9e51-d940b8fe5fe4"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-430e-7e74-a01b-bc10627ea4fe",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "assignmentId": "01a22bae-389b-7d40-bc1c-34bc49b59c0c"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4319-7114-bf8f-bc9512638b52",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "assignmentId": "01a22bae-3970-733c-9a4b-3741f87de4f4"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4324-701a-9c03-92c2fb4b742b",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "assignmentId": "01a22bae-3a50-727f-a8db-83fc2e6fb7d9"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "assignmentId": "01a22bae-3b2b-74ba-8137-0e64097fa902"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "assignmentId": "01a22bae-3b9f-7887-b3ad-c719616e4e4b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4338-7590-9cdd-3930896fe2b2",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+   "assignmentId": "01a22bae-3c78-7598-a500-21c771dd9927"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4344-7a72-b7bd-b45c6431542a",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "assignmentId": "01a22bae-3d4e-79a3-a1a1-407a6d93dcdb"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+   "assignmentId": "01a22bae-3e26-7ebb-8182-07ef1a5ecbc4"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-3e90-723e-a301-30c323699214"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-3f0a-75b5-b8d3-1e3c575e7e04"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-436b-72f3-af5f-65088d85a721",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "assignmentId": "01a22bae-3fe7-712b-92f9-8df0dfb7eb0a"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4375-7e07-acb9-6751175db3f8",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "assignmentId": "01a22bae-40c5-7ed1-9ed2-4757701abbfc"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4389-7cb8-a61f-afed33f53ec0",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "assignmentId": "01a22bae-419b-7dfa-a589-d990c42b0909"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4393-7ca3-9a07-b6428f225f5e",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+   "assignmentId": "01a22bae-4270-7ed9-85cb-d6456274b6fb"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-439e-7148-ba7c-16def5b753ea",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "assignmentId": "01a22bae-434f-799c-807b-4bd820fac3f2"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43a8-7e6e-b142-1dc6c51e1f97",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "assignmentId": "01a22bae-4430-772d-b22d-fbe9ad1365e4"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "assignmentId": "01a22bae-4502-7218-b8a1-66cd65c49732"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "assignmentId": "01a22bae-456d-7c05-b3bb-831b24855d5c"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-45dc-76df-8d6e-cda9294cf574"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-4646-7d2e-bddd-d23a0a8828c1"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-4745-7f83-a2a3-a1b5ef1a6d0f"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-47d2-7eb6-93a2-e473417572c7"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "assignmentId": "01a22bae-48ba-7b73-8e71-3ab8e9bea4b0"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "assignmentId": "01a22bae-4925-7b54-9f46-b350a86964b0"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "assignmentId": "01a22bae-49a9-7aba-92a5-6c9b0dabb5c1"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43d6-72b8-a59f-3a764de01800",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+   "assignmentId": "01a22bae-4a9b-741c-9f57-0f1963187bdb"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "assignmentId": "01a22bae-4b7e-7854-a303-ed385c2b34f6"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "assignmentId": "01a22bae-4bf4-7209-87ee-e1ab4b5efe7d"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43e8-7136-89dc-fc711eef0593",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "assignmentId": "01a22bae-4cd0-75b9-bef9-5ede632d2e59"
+  }
+ ],
+ "diff": {
+  "added": 66,
+  "removed": 0,
+  "addedMatchesCreated": true
+ }
+}

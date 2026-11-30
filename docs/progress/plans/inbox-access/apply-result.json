@@ -1,0 +1,619 @@
+{
+ "startedAt": "2026-11-30T08:59:19.406Z",
+ "applied": true,
+ "actorAccountId": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+ "teams": [
+  {
+   "teamId": "01a1562e-64ef-7998-a3de-4b3af63c5fe3",
+   "from": "01a0bbdc-8c46-7b87-8f65-5d61156ad636",
+   "to": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "outcome": "updated"
+  },
+  {
+   "teamId": "01a1562e-64f2-7328-ade4-dba4ccd36630",
+   "from": "01a0c9ae-52dc-7803-8324-a00de6d51f8b",
+   "to": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "outcome": "updated"
+  }
+ ],
+ "created": [
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-41c0-7c38-948c-d72f743e7671",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afda-7329-8914-5d86f1438313:01a1bf55-41c0-7c38-948c-d72f743e7671",
+   "assignmentId": "01a22bae-1cab-7cdd-a60f-01f585e5068f"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-41dc-7476-8c99-9919317fb311",
+   "assignmentId": "01a22bae-1dd7-73ad-b2bf-78dbd0537eba"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-41dc-7476-8c99-9919317fb311",
+   "assignmentId": "01a22bae-1e45-78b0-8c63-765c4b49e8e6"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afee-72dc-bbda-2feca1541f3a:01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "assignmentId": "01a22bae-1f19-7aa4-9430-0598037b88bd"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "assignmentId": "01a22bae-1f8c-70fe-ab50-12332d2e490d"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-41ec-715c-af6e-494f48965d7b",
+   "assignmentId": "01a22bae-2014-7a2d-83dd-fd44973e5708"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afe1-7065-ba9c-ac20c831ec77:01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "assignmentId": "01a22bae-210d-727f-9b7a-64fd44142029"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "assignmentId": "01a22bae-217e-720f-892f-cf0612581ef0"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-41fa-79cc-aee4-943de5a18f56",
+   "assignmentId": "01a22bae-21f7-7172-9d8c-2d5d88e3de6b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4208-7a51-97eb-2408207b3ef3",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b03d-797f-8c29-e23a3fa21834",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b03d-797f-8c29-e23a3fa21834:01a1bf55-4208-7a51-97eb-2408207b3ef3",
+   "assignmentId": "01a22bae-22dc-7c5f-b7c1-2d39cc0aceae"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4213-746a-9ac7-07c32a85e0e2",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0b0-7724-81f6-a05e6fa42fe3:01a1bf55-4213-746a-9ac7-07c32a85e0e2",
+   "assignmentId": "01a22bae-23c7-71d4-b301-bdf48e090f1b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-421e-75ca-9266-5c3a54ecec99",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-affc-739b-a447-7990cf42863a:01a1bf55-421e-75ca-9266-5c3a54ecec99",
+   "assignmentId": "01a22bae-24a9-7670-9ccc-afd71dcb912c"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4228-7cef-9206-4d3685a9eb1f",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afda-7329-8914-5d86f1438313:01a1bf55-4228-7cef-9206-4d3685a9eb1f",
+   "assignmentId": "01a22bae-2579-705b-9bab-9a8aaaf25521"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0b0-7724-81f6-a05e6fa42fe3:01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "assignmentId": "01a22bae-265f-7b7f-8758-603b6abedb89"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+   "assignmentId": "01a22bae-26da-7440-ac8b-b687ed884035"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-423e-7473-a65f-c27e5bbdc9eb",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afda-7329-8914-5d86f1438313:01a1bf55-423e-7473-a65f-c27e5bbdc9eb",
+   "assignmentId": "01a22bae-27b9-7407-89ee-ae0690f8c0ab"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-af91-7573-a23f-c2b9d9f9dddd:01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "assignmentId": "01a22bae-28a2-7130-8a55-2d63427f9bed"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1562e-64e5-7988-ab65-02f337aa53de:01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+   "assignmentId": "01a22bae-291a-785e-93fb-84c16c5a9a3d"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-425d-7bb9-b6f5-4e42cb079571",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b009-7c02-9974-005c482df6c7:01a1bf55-425d-7bb9-b6f5-4e42cb079571",
+   "assignmentId": "01a22bae-2a13-73c3-87f2-8d25d628ef3a"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0a8-7c99-8a3b-453de7994d4e:01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "assignmentId": "01a22bae-2afe-7d77-aa51-0b90654a4cf9"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "assignmentId": "01a22bae-2b6c-77e0-a695-a892dc8e7ffa"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-4266-77f1-b5d2-98dc461133d5",
+   "assignmentId": "01a22bae-2bdd-765f-b56e-797c8cdf910b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4272-71c5-868b-01ba19621179",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0a8-7c99-8a3b-453de7994d4e:01a1bf55-4272-71c5-868b-01ba19621179",
+   "assignmentId": "01a22bae-2d09-7a72-b9fd-41ec3375e57f"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b033-724a-a2f3-e9f2ae2848fc",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b033-724a-a2f3-e9f2ae2848fc:01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "assignmentId": "01a22bae-2de1-744a-92e8-7ec4c88439ab"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "assignmentId": "01a22bae-2e59-7be8-adcd-4b9025196f87"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+   "assignmentId": "01a22bae-2ecb-74c9-81ef-2220237f5994"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afda-7329-8914-5d86f1438313:01a1bf55-4286-75b5-91f7-50634f682011",
+   "assignmentId": "01a22bae-2f9b-7e70-a2ea-903f4340c097"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-4286-75b5-91f7-50634f682011",
+   "assignmentId": "01a22bae-3009-7912-91cc-f74a3ed8f377"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4290-7a79-a20c-ca9a7cf568df",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afda-7329-8914-5d86f1438313:01a1bf55-4290-7a79-a20c-ca9a7cf568df",
+   "assignmentId": "01a22bae-30e6-7ed1-984a-8458b2fae33a"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-429b-7681-9d90-3aa7bfaa6641",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afe6-7ae9-9565-41e8cae7623d:01a1bf55-429b-7681-9d90-3aa7bfaa6641",
+   "assignmentId": "01a22bae-31c4-78a1-82bf-7d3d9a04371e"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42a5-7ef6-98a2-5d942bdaea88",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afe6-7ae9-9565-41e8cae7623d:01a1bf55-42a5-7ef6-98a2-5d942bdaea88",
+   "assignmentId": "01a22bae-329d-72ca-9be9-27dff678ca4f"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42b9-7dfd-b0ab-b11fd313ec78",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b039-7707-9f41-4c6830234d55:01a1bf55-42b9-7dfd-b0ab-b11fd313ec78",
+   "assignmentId": "01a22bae-3376-7f2b-b45e-35402d0c41b3"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42c3-7b6d-ae98-3a657e88defe",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0ac-7dd1-8451-60122a129215:01a1bf55-42c3-7b6d-ae98-3a657e88defe",
+   "assignmentId": "01a22bae-3452-7042-bb78-c2730a7ebe91"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42d8-712e-8cbe-6e7c100c5d64",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0b4-731d-a2af-a182bc0e8c03:01a1bf55-42d8-712e-8cbe-6e7c100c5d64",
+   "assignmentId": "01a22bae-3534-71ea-b372-42097ce2192f"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42e3-7d62-b449-01407e25f83d",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afe1-7065-ba9c-ac20c831ec77:01a1bf55-42e3-7d62-b449-01407e25f83d",
+   "assignmentId": "01a22bae-3609-71b5-9358-a4a0b9a21ed7"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42ed-72e4-b91d-a41716a59d7b",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0b0-7724-81f6-a05e6fa42fe3:01a1bf55-42ed-72e4-b91d-a41716a59d7b",
+   "assignmentId": "01a22bae-36d8-7851-9331-bbb41cc05ae6"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-42f8-7c1c-b5da-301865b628c7",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0a8-7c99-8a3b-453de7994d4e:01a1bf55-42f8-7c1c-b5da-301865b628c7",
+   "assignmentId": "01a22bae-37c0-7946-9e51-d940b8fe5fe4"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-430e-7e74-a01b-bc10627ea4fe",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-affc-739b-a447-7990cf42863a:01a1bf55-430e-7e74-a01b-bc10627ea4fe",
+   "assignmentId": "01a22bae-389b-7d40-bc1c-34bc49b59c0c"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4319-7114-bf8f-bc9512638b52",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0a8-7c99-8a3b-453de7994d4e:01a1bf55-4319-7114-bf8f-bc9512638b52",
+   "assignmentId": "01a22bae-3970-733c-9a4b-3741f87de4f4"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4324-701a-9c03-92c2fb4b742b",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afee-72dc-bbda-2feca1541f3a:01a1bf55-4324-701a-9c03-92c2fb4b742b",
+   "assignmentId": "01a22bae-3a50-727f-a8db-83fc2e6fb7d9"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-af91-7573-a23f-c2b9d9f9dddd:01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "assignmentId": "01a22bae-3b2b-74ba-8137-0e64097fa902"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1562e-64e5-7988-ab65-02f337aa53de:01a1bf55-432e-7367-a919-cc76de1e5bf3",
+   "assignmentId": "01a22bae-3b9f-7887-b3ad-c719616e4e4b"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4338-7590-9cdd-3930896fe2b2",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0ac-7dd1-8451-60122a129215:01a1bf55-4338-7590-9cdd-3930896fe2b2",
+   "assignmentId": "01a22bae-3c78-7598-a500-21c771dd9927"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4344-7a72-b7bd-b45c6431542a",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afee-72dc-bbda-2feca1541f3a:01a1bf55-4344-7a72-b7bd-b45c6431542a",
+   "assignmentId": "01a22bae-3d4e-79a3-a1a1-407a6d93dcdb"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b01e-78a9-9e44-3d9c444454a9:01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "assignmentId": "01a22bae-3e26-7ebb-8182-07ef1a5ecbc4"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "assignmentId": "01a22bae-3e90-723e-a301-30c323699214"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+   "assignmentId": "01a22bae-3f0a-75b5-b8d3-1e3c575e7e04"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-436b-72f3-af5f-65088d85a721",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b009-7c02-9974-005c482df6c7:01a1bf55-436b-72f3-af5f-65088d85a721",
+   "assignmentId": "01a22bae-3fe7-712b-92f9-8df0dfb7eb0a"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4375-7e07-acb9-6751175db3f8",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b009-7c02-9974-005c482df6c7:01a1bf55-4375-7e07-acb9-6751175db3f8",
+   "assignmentId": "01a22bae-40c5-7ed1-9ed2-4757701abbfc"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4389-7cb8-a61f-afed33f53ec0",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0a8-7c99-8a3b-453de7994d4e:01a1bf55-4389-7cb8-a61f-afed33f53ec0",
+   "assignmentId": "01a22bae-419b-7dfa-a589-d990c42b0909"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-4393-7ca3-9a07-b6428f225f5e",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b039-7707-9f41-4c6830234d55:01a1bf55-4393-7ca3-9a07-b6428f225f5e",
+   "assignmentId": "01a22bae-4270-7ed9-85cb-d6456274b6fb"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-439e-7148-ba7c-16def5b753ea",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0b0-7724-81f6-a05e6fa42fe3:01a1bf55-439e-7148-ba7c-16def5b753ea",
+   "assignmentId": "01a22bae-434f-799c-807b-4bd820fac3f2"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43a8-7e6e-b142-1dc6c51e1f97",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afda-7329-8914-5d86f1438313:01a1bf55-43a8-7e6e-b142-1dc6c51e1f97",
+   "assignmentId": "01a22bae-4430-772d-b22d-fbe9ad1365e4"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-af91-7573-a23f-c2b9d9f9dddd:01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "assignmentId": "01a22bae-4502-7218-b8a1-66cd65c49732"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1562e-64e5-7988-ab65-02f337aa53de:01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "assignmentId": "01a22bae-456d-7c05-b3bb-831b24855d5c"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "assignmentId": "01a22bae-45dc-76df-8d6e-cda9294cf574"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+   "assignmentId": "01a22bae-4646-7d2e-bddd-d23a0a8828c1"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "assignmentId": "01a22bae-4745-7f83-a2a3-a1b5ef1a6d0f"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-43bf-760a-aa42-efbd1772c2de",
+   "assignmentId": "01a22bae-47d2-7eb6-93a2-e473417572c7"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-afee-72dc-bbda-2feca1541f3a:01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "assignmentId": "01a22bae-48ba-7b73-8e71-3ab8e9bea4b0"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0bbdc-8c42-7753-b7e3-5ae19fb66d33:01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "assignmentId": "01a22bae-4925-7b54-9f46-b350a86964b0"
+  },
+  {
+   "step": "A4",
+   "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "roleName": "inbox_manager",
+   "scopeType": "branch",
+   "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+   "idempotencyKey": "scrum1087:inbox_manager:branch:01a0c9ae-52cf-7aa1-baca-fc55e449148e:01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+   "assignmentId": "01a22bae-49a9-7aba-92a5-6c9b0dabb5c1"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43d6-72b8-a59f-3a764de01800",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0b4-731d-a2af-a182bc0e8c03:01a1bf55-43d6-72b8-a59f-3a764de01800",
+   "assignmentId": "01a22bae-4a9b-741c-9f57-0f1963187bdb"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-af91-7573-a23f-c2b9d9f9dddd:01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "assignmentId": "01a22bae-4b7e-7854-a303-ed385c2b34f6"
+  },
+  {
+   "step": "A3",
+   "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1562e-64e5-7988-ab65-02f337aa53de:01a1bf55-43df-7a27-9add-e550b8277d4c",
+   "assignmentId": "01a22bae-4bf4-7209-87ee-e1ab4b5efe7d"
+  },
+  {
+   "step": "A2",
+   "accountId": "01a1bf55-43e8-7136-89dc-fc711eef0593",
+   "roleName": "inbox_agent",
+   "scopeType": "department",
+   "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+   "idempotencyKey": "scrum1087:inbox_agent:department:01a1be9e-b0b0-7724-81f6-a05e6fa42fe3:01a1bf55-43e8-7136-89dc-fc711eef0593",
+   "assignmentId": "01a22bae-4cd0-75b9-bef9-5ede632d2e59"
+  }
+ ],
+ "replayed": [],
+ "alreadyHeld": [],
+ "failed": [],
+ "finishedAt": "2026-11-30T08:59:32.634Z"
+}

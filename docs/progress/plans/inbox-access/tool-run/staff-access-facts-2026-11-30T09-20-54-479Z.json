@@ -1,0 +1,2466 @@
+{
+  "operatorId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75",
+  "readonly": "on",
+  "branches": [
+    {
+      "id": "01a113f2-e706-728a-a547-2e1a5d467035",
+      "code": "demo-branch-2",
+      "archived": true
+    },
+    {
+      "id": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "code": "hkt-central",
+      "archived": false
+    },
+    {
+      "id": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "code": "robinson-chalong",
+      "archived": false
+    },
+    {
+      "id": "01a0c373-463d-71cb-b9de-1250113c0649",
+      "code": "scrum-240-probe",
+      "archived": true
+    },
+    {
+      "id": "f9d17edd-8a2b-4314-a8ca-10383dcc7022",
+      "code": "zz-641-mw1l5g6u",
+      "archived": true
+    },
+    {
+      "id": "ac3593df-c012-44fa-b3f1-a80c90f9ae9b",
+      "code": "zz-659-a-mw1nq25m",
+      "archived": true
+    },
+    {
+      "id": "9dd4fc19-e7e8-4d52-bbda-e223c86f8027",
+      "code": "zz-659-b-mw1nq25m",
+      "archived": true
+    },
+    {
+      "id": "01a1a539-e180-79ef-a811-d4cafecf8636",
+      "code": "zz734-mw1qczn5-a",
+      "archived": true
+    },
+    {
+      "id": "01a1a539-e348-7b21-a562-f90971cbc921",
+      "code": "zz734-mw1qczn5-b",
+      "archived": true
+    },
+    {
+      "id": "01a0c38e-538b-7aab-9801-c1c17f0ff5a7",
+      "code": "zz-authz-probe",
+      "archived": true
+    },
+    {
+      "id": "01a10dbf-2133-7be5-9599-e367f94523fe",
+      "code": "zz-eod-1006",
+      "archived": true
+    },
+    {
+      "id": "01a11225-f213-7cca-bcb6-62eedabf252d",
+      "code": "zz-eod-1007",
+      "archived": true
+    },
+    {
+      "id": "9787ffc9-87bb-4f98-90b4-e4c76225bbf4",
+      "code": "zz-s749-mw2aj7hh",
+      "archived": true
+    },
+    {
+      "id": "eca3a24d-5981-45f7-8d80-f76950e3ba91",
+      "code": "zz-test-618-mvku501h",
+      "archived": true
+    },
+    {
+      "id": "a65a4c4d-aa9d-4908-bb00-58494beebcab",
+      "code": "zz-test-618-mvkueslc",
+      "archived": true
+    },
+    {
+      "id": "a4f651bb-7d51-459d-ba22-027fd633e93f",
+      "code": "zz-test-618-mvkuop8n",
+      "archived": true
+    },
+    {
+      "id": "b456ded3-c4f5-4ba9-b316-99b1796b5bbc",
+      "code": "zz-test-618-mvkvw5mc",
+      "archived": true
+    },
+    {
+      "id": "37d38f1a-3d4f-4b60-90ed-415d3fc442f4",
+      "code": "zz-test-618-mvkws8ws",
+      "archived": true
+    },
+    {
+      "id": "01a162f7-c9af-70c3-8258-31efb0462843",
+      "code": "zz-test-620-20261022t093545534z",
+      "archived": true
+    },
+    {
+      "id": "01a16308-b040-7c82-9353-c0125dc3e3ff",
+      "code": "zz-test-620-20261022t095413021z",
+      "archived": true
+    },
+    {
+      "id": "01a1a3d8-3671-7abe-9b6c-1971558e62bf",
+      "code": "zz-test-print-bare",
+      "archived": true
+    },
+    {
+      "id": "01a1a3fd-3c96-7c72-8f16-ece578651c6a",
+      "code": "zz-test-print-new",
+      "archived": true
+    },
+    {
+      "id": "01a1a260-64f5-7fb7-b0a9-272c85215239",
+      "code": "zz-wallet-mw0xplf7",
+      "archived": true
+    }
+  ],
+  "departments": [
+    {
+      "id": "01a16df1-5485-70ad-99a3-51d1717725a5",
+      "name": "Barista",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-5486-7fd6-9bef-be2f480d014d",
+      "name": "Barista",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+      "name": "Barista",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+      "name": "Barista",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1562e-64e5-7988-ab65-02f337aa53de",
+      "name": "birthdays & events",
+      "branchId": null,
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a16df1-5475-798a-b496-d14191fe555b",
+      "name": "Childcare",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-afda-7329-8914-5d86f1438313",
+      "name": "Childcare",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a16df1-5492-70b7-98fb-be708ce0fdbe",
+      "name": "Event Department",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-5494-735b-802d-d89c2b08c42d",
+      "name": "Event Department",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+      "name": "Event Department",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-afd1-72c5-95c9-aa2da426fcaa",
+      "name": "Event Department",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-b010-7c7d-9778-62d6967b3788",
+      "name": "Event Department",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-b01a-7524-ac6c-ce415658ad33",
+      "name": "Event Department",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a0bbdc-8c4b-7999-b804-7c37bbb4553f",
+      "name": "floor",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a0c9ae-52e1-7bde-adda-00434a7e6ed6",
+      "name": "floor",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a1824e-b6a4-7065-88ff-1e28a4751b51",
+      "name": "gm",
+      "branchId": null,
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a16df1-547b-7590-af4b-2bb979237576",
+      "name": "House Keeper",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-547c-7928-b914-aa534c10a3d8",
+      "name": "House Keeper",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+      "name": "House Keeper",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+      "name": "House Keeper",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a16df1-548b-7201-8f88-dd461c105dd7",
+      "name": "Kitchen",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-548d-7d53-804d-9babb59309fd",
+      "name": "Kitchen",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+      "name": "Kitchen",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+      "name": "Kitchen",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a16df1-5482-70e6-ae12-ce403d1eeca2",
+      "name": "Maintanance ",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-5483-7d73-953a-6980126bad5c",
+      "name": "Maintanance ",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-b096-7a67-9eb7-246b49cad274",
+      "name": "Maintanance ",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-b09c-75c1-9710-7d25f13c17e0",
+      "name": "Maintanance ",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a16df1-5478-7392-aca2-92630dccdba6",
+      "name": "Management",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-5479-7da5-bc16-b45667a3a27d",
+      "name": "Management",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+      "name": "Management",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-b033-724a-a2f3-e9f2ae2848fc",
+      "name": "Management",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1562e-64e8-7e16-b3f4-62222a9c53cb",
+      "name": "marketing",
+      "branchId": null,
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a0bbdc-8c4d-7e64-a885-ba252ecfccde",
+      "name": "nanny",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a0c9ae-52e4-7f73-bd86-d4700290f16e",
+      "name": "nanny",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-b009-7c02-9974-005c482df6c7",
+      "name": "Promotion",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1562e-64f4-7fd8-a725-e096f29eaaef",
+      "name": "reception",
+      "branchId": "01a113f2-e706-728a-a547-2e1a5d467035",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a1a3f4-7440-718e-b48f-bbdb1ba75595",
+      "name": "reception",
+      "branchId": "01a1a3d8-3671-7abe-9b6c-1971558e62bf",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a0bbdc-8c46-7b87-8f65-5d61156ad636",
+      "name": "Reception",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a0c9ae-52dc-7803-8324-a00de6d51f8b",
+      "name": "Reception",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+      "name": "Reception",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-affc-739b-a447-7990cf42863a",
+      "name": "Reception",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a0bbdc-8c49-7c97-b02b-931677c8c6db",
+      "name": "restaurant",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a0c9ae-52df-7824-bf1a-baba74d1804a",
+      "name": "restaurant",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": false,
+      "archived": false
+    },
+    {
+      "id": "01a16df1-5480-75b1-96be-76f655f533fa",
+      "name": "Sales Booth",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-547e-7a8f-b430-cad0c4cc84eb",
+      "name": "Waiter",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-547f-7dd7-a6d0-516156c44e96",
+      "name": "Waiter",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a1be9e-b039-7707-9f41-4c6830234d55",
+      "name": "Waiter",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a1be9e-b03d-797f-8c29-e23a3fa21834",
+      "name": "Waiter",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": false
+    },
+    {
+      "id": "01a20735-7a9d-7fcc-8150-590e22c9e9e1",
+      "name": "ZZ TEST retired shift 1068",
+      "branchId": null,
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-5488-72e3-8d78-d73584c364cd",
+      "name": "ZZ TEST SCRUM-631 ffefbe00-7cec-4932-bf80-8170f30d7af9 renamed",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a16df1-5489-7593-95aa-f98ec463cffd",
+      "name": "ZZ TEST SCRUM-631 ffefbe00-7cec-4932-bf80-8170f30d7af9 renamed",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a19e72-d3c4-7312-84d5-0cd8a248c256",
+      "name": "ZZ TEST SCRUM-673 mvzucpi4 department",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    },
+    {
+      "id": "01a19e80-8f0f-75f4-addf-43a30226b841",
+      "name": "ZZ TEST SCRUM-673 mvzucpi4 department mvzuqxbx",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "mirrored": true,
+      "archived": true
+    }
+  ],
+  "teams": [
+    {
+      "id": "01a1562e-64eb-77d2-9a87-cc57f6806498",
+      "key": "birthdays",
+      "branchId": null,
+      "departmentId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a1562e-64ef-7998-a3de-4b3af63c5fe3",
+      "key": "reception",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "departmentId": "01a1be9e-afee-72dc-bbda-2feca1541f3a"
+    },
+    {
+      "id": "01a1562e-64f2-7328-ade4-dba4ccd36630",
+      "key": "reception",
+      "branchId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+      "departmentId": "01a1be9e-affc-739b-a447-7990cf42863a"
+    },
+    {
+      "id": "01a1562e-64f7-7492-9125-3d75ab6072ff",
+      "key": "reception",
+      "branchId": "01a113f2-e706-728a-a547-2e1a5d467035",
+      "departmentId": "01a1562e-64f4-7fd8-a725-e096f29eaaef"
+    },
+    {
+      "id": "01a1a3f4-7443-7f99-83cb-98ba80373d72",
+      "key": "reception",
+      "branchId": "01a1a3d8-3671-7abe-9b6c-1971558e62bf",
+      "departmentId": "01a1a3f4-7440-718e-b48f-bbdb1ba75595"
+    },
+    {
+      "id": "01a1562e-64f9-779a-9f0c-41662d7cc4bf",
+      "key": "marketing",
+      "branchId": null,
+      "departmentId": "01a1562e-64e8-7e16-b3f4-62222a9c53cb"
+    },
+    {
+      "id": "01a1824e-b6b9-7fd3-85b6-c10bfaf747be",
+      "key": "gm",
+      "branchId": null,
+      "departmentId": "01a1824e-b6a4-7065-88ff-1e28a4751b51"
+    }
+  ],
+  "inboxRoles": [
+    {
+      "id": "01a1562e-64e0-7b66-bb0f-0c789ac83197",
+      "name": "inbox_admin"
+    },
+    {
+      "id": "01a1562e-64d8-7453-acf6-936fb87e5b52",
+      "name": "inbox_agent"
+    },
+    {
+      "id": "01a1562e-64dc-73ea-8275-641c71a8f5bc",
+      "name": "inbox_manager"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a16df1-5478-7392-aca2-92630dccdba6",
+      "employeeArchived": true,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a0bbdc-8c87-74ca-81c1-61489e34f834",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a0c9ae-52dc-7803-8324-a00de6d51f8b",
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0be02-cb1a-7a5d-9881-3b542a590c4d",
+      "status": "invited",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0c294-8622-7696-b6bd-1740a2536457",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0c2e0-744a-7439-8b4c-1cc7870284aa",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0c9ae-5377-7b34-a9ab-22bf8086f5f7",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a16df1-5478-7392-aca2-92630dccdba6",
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0c9ae-539f-7a52-987e-69d1c1a7a3cf",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a0c9ae-52dc-7803-8324-a00de6d51f8b",
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0cd83-3b9c-7102-b7d7-03b7d6f4fbf3",
+      "status": "invited",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f27e-58b7-7d5a-a587-57236316e868",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a0f413-bcc1-7a4c-9ef1-e1205e9a5252",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f416-a1f1-7dfb-8cf5-d094f12678c8",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f41c-b22d-7ad0-813e-78477df2ef39",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f42a-1bef-7879-a5f6-2aba8e4670a1",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f443-9cc4-7583-b834-a71155ef27c4",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f44e-c91b-799c-8878-8752548040ff",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f450-6850-7a4d-a7b4-21a641cdf8a7",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f470-05f9-7e15-986e-e64e08fcec2b",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f471-2992-78b4-ad4e-3e5bde366d92",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f471-da92-7d15-8f95-35a2c6c60680",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f473-1003-7c89-adc7-fe731fca07d5",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f4b3-e5ea-77e1-b224-7bf56cf8ddb2",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f4b4-79a1-7d2a-b35d-345b0cdba6ea",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f4b6-569c-7983-b699-9e7feceeb430",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f4b7-619d-7c69-a1b6-7646439971c7",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f4b7-8bf3-7bf3-9ceb-6eb724c104ef",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f4b8-4e00-75e5-bd63-9379db9ee0f6",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a0f4bc-16c1-7848-8af1-e3ef3492e154",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a11b1d-e6da-7a5a-9995-0ae68ce0c420",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a0bbdc-8c46-7b87-8f65-5d61156ad636",
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a13b10-6260-7785-9027-1bedeb108d52",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a13b11-df63-7d1e-9815-2265dd225986",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1556e-f8fd-7b64-b4c7-74becd802133",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a156bb-6742-7260-97ce-67cac5f385ff",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a156bb-674a-719e-b3c4-c56f1bb77284",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a156bb-6751-7533-8b32-65bca1acdfc1",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a156bb-6759-73d4-ac52-ff42b5ed3503",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1562e-64e5-7988-ab65-02f337aa53de",
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a156bb-6760-7092-ac1c-7a36865da6c0",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1562e-64e8-7e16-b3f4-62222a9c53cb",
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a156bb-6768-7d5e-bc0c-8f6c41d3c58b",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a15d26-09bf-73a6-99c2-258f020a281b",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-41c0-7c38-948c-d72f743e7671",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afda-7329-8914-5d86f1438313",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-41d1-7b1f-87b6-e5815146be71",
+      "status": "active",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-41dc-7476-8c99-9919317fb311",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4208-7a51-97eb-2408207b3ef3",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b03d-797f-8c29-e23a3fa21834",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4213-746a-9ac7-07c32a85e0e2",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-421e-75ca-9266-5c3a54ecec99",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-affc-739b-a447-7990cf42863a",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4228-7cef-9206-4d3685a9eb1f",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afda-7329-8914-5d86f1438313",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-423e-7473-a65f-c27e5bbdc9eb",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afda-7329-8914-5d86f1438313",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4249-72e9-b597-ce4f044acd87",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-425d-7bb9-b6f5-4e42cb079571",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4272-71c5-868b-01ba19621179",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b033-724a-a2f3-e9f2ae2848fc",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4286-75b5-91f7-50634f682011",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afda-7329-8914-5d86f1438313",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4290-7a79-a20c-ca9a7cf568df",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afda-7329-8914-5d86f1438313",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-429b-7681-9d90-3aa7bfaa6641",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42a5-7ef6-98a2-5d942bdaea88",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42ae-7fa6-ae16-1783001ad378",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42b9-7dfd-b0ab-b11fd313ec78",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42c3-7b6d-ae98-3a657e88defe",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42cc-7b4c-9df2-52a280790a45",
+      "status": "active",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42d8-712e-8cbe-6e7c100c5d64",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42e3-7d62-b449-01407e25f83d",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42ed-72e4-b91d-a41716a59d7b",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-42f8-7c1c-b5da-301865b628c7",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4301-7ddc-b765-88269f0246b4",
+      "status": "active",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-430e-7e74-a01b-bc10627ea4fe",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-affc-739b-a447-7990cf42863a",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4319-7114-bf8f-bc9512638b52",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4324-701a-9c03-92c2fb4b742b",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4338-7590-9cdd-3930896fe2b2",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0ac-7dd1-8451-60122a129215",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4344-7a72-b7bd-b45c6431542a",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-435e-7cb3-b595-2cea7d31e910",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b01e-78a9-9e44-3d9c444454a9",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-436b-72f3-af5f-65088d85a721",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4375-7e07-acb9-6751175db3f8",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b009-7c02-9974-005c482df6c7",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-437e-7ef0-804d-51a475f9026f",
+      "status": "active",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4389-7cb8-a61f-afed33f53ec0",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-4393-7ca3-9a07-b6428f225f5e",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b039-7707-9f41-4c6830234d55",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-439e-7148-ba7c-16def5b753ea",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-43a8-7e6e-b142-1dc6c51e1f97",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afda-7329-8914-5d86f1438313",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-afee-72dc-bbda-2feca1541f3a",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-43d6-72b8-a59f-3a764de01800",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf55-43e8-7136-89dc-fc711eef0593",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3",
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": false
+    },
+    {
+      "id": "01a1bf62-22b0-711e-ad7f-2de9eab6854a",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "01a1c0d4-25b1-7275-b8fa-15444b612396",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": "01a1be9e-affc-739b-a447-7990cf42863a",
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1ca97-54b2-7e95-af97-4239c6453e55",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1caa5-8227-7d35-ac4e-48a171cd4e1f",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1cb65-106c-7380-b6e4-cb3385bace00",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1cba4-a3ba-7164-bc94-87a8dce2dedd",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1d0f1-d3f9-7e6d-9294-bddabafde18c",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1d0f1-d7df-7745-8bbe-e36629653c31",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1d2f9-6d13-791b-9b00-2527f502e05f",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1d2f9-710f-7e6e-bb8e-d8f17975d09f",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1f432-5075-79c0-8ee2-d4a8072137db",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1f433-b68d-794b-959b-2a655200b54b",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1f435-0311-79f2-ab64-dba7fdfb6e79",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1f597-e6fc-723c-9997-c6dde376d515",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a1f597-ff9a-794f-8698-1a91bd0e4dd0",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a20726-afb1-79d2-b9e3-6e8545a6e05d",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": true
+    },
+    {
+      "id": "01a20728-2a33-7ffe-9c34-ee190e14dc22",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": true
+    },
+    {
+      "id": "01a20fc3-25bc-74c5-8394-273476c99277",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a20fc7-3984-7225-a0fa-1bfc123249cf",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "01a22207-6264-7be5-a501-328966b9d3e7",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": true
+    },
+    {
+      "id": "01a22207-6451-7dd7-bebb-32af0b6ac0ce",
+      "status": "active",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": true,
+      "zz": true
+    },
+    {
+      "id": "0d7ecca9-3db4-42e4-9352-01029ca94612",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "27b0bd9a-0b96-4acd-bd92-96fe9c42bf29",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "2ae91f0d-7b0e-4e49-a47b-7d5663dc6f3b",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "3516c424-56d2-4fdb-b657-39eac3f615a3",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "35a9f08a-c1b4-4f98-958b-e846d0889089",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "3ffc7b00-9af3-476a-a503-cfa55cbc6fdb",
+      "status": "inactive",
+      "hasEmployee": false,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": false
+    },
+    {
+      "id": "4806857a-3253-402c-b75f-dd051237e420",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "53dbe17c-2951-46c7-b40f-7411a91c0220",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "551f82a8-09a6-4619-8e37-16c91a54ee4e",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "65420143-19eb-46d1-8881-74af95ceb220",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "6688b20b-6be9-45eb-9717-adcef2689050",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "6dd7619e-83b0-4108-b75f-e3f74b0ee02b",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "71925263-8ebf-41c5-917e-58d95a8c8a25",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "759010af-b7b2-426b-a64f-82c00f3d98d7",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "83f9cfb7-36c0-4f5c-a26a-104add80d8c7",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "a1c61fc7-6c63-41df-9bed-d64aec8c259c",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "b414e4b5-81ad-47a0-a7ad-9fd61031b710",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "ea83ecac-ee45-4bda-83f0-9a9f58b4ed57",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "f2a9c22c-54ce-42e7-9f44-2c9a3db8a9bc",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": false,
+      "hrLinked": false,
+      "zz": true
+    },
+    {
+      "id": "ffa5151a-4f40-4144-a07d-5e4eedd9ed5d",
+      "status": "inactive",
+      "hasEmployee": true,
+      "departmentId": null,
+      "employeeArchived": true,
+      "hrLinked": false,
+      "zz": true
+    }
+  ],
+  "zzHr": [
+    "01a20726-afb1-79d2-b9e3-6e8545a6e05d",
+    "01a20728-2a33-7ffe-9c34-ee190e14dc22",
+    "01a22207-6264-7be5-a501-328966b9d3e7",
+    "01a22207-6451-7dd7-bebb-32af0b6ac0ce"
+  ],
+  "payOnly": [],
+  "readers": [
+    "01a1bf55-42cc-7b4c-9df2-52a280790a45",
+    "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+    "01a1bf55-4249-72e9-b597-ce4f044acd87",
+    "01a1bf55-437e-7ef0-804d-51a475f9026f",
+    "01a1bf55-4301-7ddc-b765-88269f0246b4",
+    "01a1bf55-42ae-7fa6-ae16-1783001ad378",
+    "01a1bf55-435e-7cb3-b595-2cea7d31e910",
+    "01a156bb-6768-7d5e-bc0c-8f6c41d3c58b"
+  ],
+  "grants": [
+    {
+      "id": "01a0bbdc-8c85-72be-b6e5-2eb5043e224e",
+      "accountId": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+      "role": "operator_admin",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a0bbdc-8c82-751f-a8f7-0490e7add495",
+      "accountId": "01a0bbdc-8c64-7283-aa3b-2af7e79c525d",
+      "role": "platform_admin",
+      "scopeType": "operator",
+      "scopeId": null
+    },
+    {
+      "id": "01a0c9ae-539d-7e76-ba3d-f84361a1ee6e",
+      "accountId": "01a0c9ae-5377-7b34-a9ab-22bf8086f5f7",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a0c9ae-53cb-70fe-a44a-7b21652a0b09",
+      "accountId": "01a0c9ae-539f-7a52-987e-69d1c1a7a3cf",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a156bb-6745-7a98-b6cb-ebd5567b1c61",
+      "accountId": "01a156bb-6742-7260-97ce-67cac5f385ff",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a156bb-674c-733c-9780-65d08a597a4f",
+      "accountId": "01a156bb-674a-719e-b3c4-c56f1bb77284",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a156bb-6754-761b-8837-a0c6a1e5161d",
+      "accountId": "01a156bb-6751-7533-8b32-65bca1acdfc1",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a156bb-675c-7b7b-a6d0-b39a6204d654",
+      "accountId": "01a156bb-6759-73d4-ac52-ff42b5ed3503",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a156bb-6763-7e59-a8d8-3bc968d4fb55",
+      "accountId": "01a156bb-6760-7092-ac1c-7a36865da6c0",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e8-7e16-b3f4-62222a9c53cb"
+    },
+    {
+      "id": "01a156bb-676b-7a73-ab8b-4ad0f145f59b",
+      "accountId": "01a156bb-6768-7d5e-bc0c-8f6c41d3c58b",
+      "role": "inbox_manager",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a22bae-1cab-7cdd-a60f-01f585e5068f",
+      "accountId": "01a1bf55-41c0-7c38-948c-d72f743e7671",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313"
+    },
+    {
+      "id": "01a1bf55-41e1-78d3-897e-e678010bf818",
+      "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-41e3-7e98-b628-098971119449",
+      "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-1dd7-73ad-b2bf-78dbd0537eba",
+      "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-1e45-78b0-8c63-765c4b49e8e6",
+      "accountId": "01a1bf55-41dc-7476-8c99-9919317fb311",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a1bf55-41f1-71fa-98a8-5e30a084777b",
+      "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-41f2-7c9e-a3f0-e648d9d39ab8",
+      "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-1f19-7aa4-9430-0598037b88bd",
+      "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a"
+    },
+    {
+      "id": "01a22bae-1f8c-70fe-ab50-12332d2e490d",
+      "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-2014-7a2d-83dd-fd44973e5708",
+      "accountId": "01a1bf55-41ec-715c-af6e-494f48965d7b",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a1bf55-41ff-734d-90f7-6ebcac595a23",
+      "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-4200-792f-932c-527d09787a4e",
+      "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-210d-727f-9b7a-64fd44142029",
+      "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77"
+    },
+    {
+      "id": "01a22bae-217e-720f-892f-cf0612581ef0",
+      "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-21f7-7172-9d8c-2d5d88e3de6b",
+      "accountId": "01a1bf55-41fa-79cc-aee4-943de5a18f56",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-22dc-7c5f-b7c1-2d39cc0aceae",
+      "accountId": "01a1bf55-4208-7a51-97eb-2408207b3ef3",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b03d-797f-8c29-e23a3fa21834"
+    },
+    {
+      "id": "01a22bae-23c7-71d4-b301-bdf48e090f1b",
+      "accountId": "01a1bf55-4213-746a-9ac7-07c32a85e0e2",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3"
+    },
+    {
+      "id": "01a22bae-24a9-7670-9ccc-afd71dcb912c",
+      "accountId": "01a1bf55-421e-75ca-9266-5c3a54ecec99",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a"
+    },
+    {
+      "id": "01a22bae-2579-705b-9bab-9a8aaaf25521",
+      "accountId": "01a1bf55-4228-7cef-9206-4d3685a9eb1f",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313"
+    },
+    {
+      "id": "01a1bf55-4236-7cc4-88a7-bd4f747201f1",
+      "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-265f-7b7f-8758-603b6abedb89",
+      "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3"
+    },
+    {
+      "id": "01a22bae-26da-7440-ac8b-b687ed884035",
+      "accountId": "01a1bf55-4232-7e01-9aa4-d1b00cfaf933",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-27b9-7407-89ee-ae0690f8c0ab",
+      "accountId": "01a1bf55-423e-7473-a65f-c27e5bbdc9eb",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313"
+    },
+    {
+      "id": "01a1bf55-424d-77ee-820d-3e778c45299c",
+      "accountId": "01a1bf55-4249-72e9-b597-ce4f044acd87",
+      "role": "operator_admin",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a22bae-291a-785e-93fb-84c16c5a9a3d",
+      "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a22bae-28a2-7130-8a55-2d63427f9bed",
+      "accountId": "01a1bf55-4254-74ad-baa5-e5dcef2bb86a",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd"
+    },
+    {
+      "id": "01a22bae-2a13-73c3-87f2-8d25d628ef3a",
+      "accountId": "01a1bf55-425d-7bb9-b6f5-4e42cb079571",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7"
+    },
+    {
+      "id": "01a1bf55-426a-7455-b892-41840d318cb0",
+      "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-426b-7cb0-9760-92f6415a0f72",
+      "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-2afe-7d77-aa51-0b90654a4cf9",
+      "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e"
+    },
+    {
+      "id": "01a22bae-2b6c-77e0-a695-a892dc8e7ffa",
+      "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-2bdd-765f-b56e-797c8cdf910b",
+      "accountId": "01a1bf55-4266-77f1-b5d2-98dc461133d5",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-2d09-7a72-b9fd-41ec3375e57f",
+      "accountId": "01a1bf55-4272-71c5-868b-01ba19621179",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e"
+    },
+    {
+      "id": "01a1bf55-427e-7c9c-a260-4d0e462ffae0",
+      "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-427f-7c6e-ab23-31af3da97cf0",
+      "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-2de1-744a-92e8-7ec4c88439ab",
+      "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b033-724a-a2f3-e9f2ae2848fc"
+    },
+    {
+      "id": "01a22bae-2e59-7be8-adcd-4b9025196f87",
+      "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-2ecb-74c9-81ef-2220237f5994",
+      "accountId": "01a1bf55-427a-7e30-a7c4-10cec20c4adc",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a1bf55-428a-76d5-a723-d02b22b31598",
+      "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-2f9b-7e70-a2ea-903f4340c097",
+      "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313"
+    },
+    {
+      "id": "01a22bae-3009-7912-91cc-f74a3ed8f377",
+      "accountId": "01a1bf55-4286-75b5-91f7-50634f682011",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-30e6-7ed1-984a-8458b2fae33a",
+      "accountId": "01a1bf55-4290-7a79-a20c-ca9a7cf568df",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313"
+    },
+    {
+      "id": "01a22bae-31c4-78a1-82bf-7d3d9a04371e",
+      "accountId": "01a1bf55-429b-7681-9d90-3aa7bfaa6641",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d"
+    },
+    {
+      "id": "01a22bae-329d-72ca-9be9-27dff678ca4f",
+      "accountId": "01a1bf55-42a5-7ef6-98a2-5d942bdaea88",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afe6-7ae9-9565-41e8cae7623d"
+    },
+    {
+      "id": "01a1bf55-42b2-7945-bbd0-8c8c604af8c6",
+      "accountId": "01a1bf55-42ae-7fa6-ae16-1783001ad378",
+      "role": "operator_admin",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a22bae-3376-7f2b-b45e-35402d0c41b3",
+      "accountId": "01a1bf55-42b9-7dfd-b0ab-b11fd313ec78",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55"
+    },
+    {
+      "id": "01a22bae-3452-7042-bb78-c2730a7ebe91",
+      "accountId": "01a1bf55-42c3-7b6d-ae98-3a657e88defe",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215"
+    },
+    {
+      "id": "01a1bf55-42d1-7d56-8162-80faee3cef47",
+      "accountId": "01a1bf55-42cc-7b4c-9df2-52a280790a45",
+      "role": "operator_admin",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a22bae-3534-71ea-b372-42097ce2192f",
+      "accountId": "01a1bf55-42d8-712e-8cbe-6e7c100c5d64",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03"
+    },
+    {
+      "id": "01a22bae-3609-71b5-9358-a4a0b9a21ed7",
+      "accountId": "01a1bf55-42e3-7d62-b449-01407e25f83d",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afe1-7065-ba9c-ac20c831ec77"
+    },
+    {
+      "id": "01a22bae-36d8-7851-9331-bbb41cc05ae6",
+      "accountId": "01a1bf55-42ed-72e4-b91d-a41716a59d7b",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3"
+    },
+    {
+      "id": "01a22bae-37c0-7946-9e51-d940b8fe5fe4",
+      "accountId": "01a1bf55-42f8-7c1c-b5da-301865b628c7",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e"
+    },
+    {
+      "id": "01a1bf55-4306-7541-9da7-d531c5786532",
+      "accountId": "01a1bf55-4301-7ddc-b765-88269f0246b4",
+      "role": "operator_admin",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a22bae-389b-7d40-bc1c-34bc49b59c0c",
+      "accountId": "01a1bf55-430e-7e74-a01b-bc10627ea4fe",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-affc-739b-a447-7990cf42863a"
+    },
+    {
+      "id": "01a22bae-3970-733c-9a4b-3741f87de4f4",
+      "accountId": "01a1bf55-4319-7114-bf8f-bc9512638b52",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e"
+    },
+    {
+      "id": "01a22bae-3a50-727f-a8db-83fc2e6fb7d9",
+      "accountId": "01a1bf55-4324-701a-9c03-92c2fb4b742b",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a"
+    },
+    {
+      "id": "01a22bae-3b9f-7887-b3ad-c719616e4e4b",
+      "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a22bae-3b2b-74ba-8137-0e64097fa902",
+      "accountId": "01a1bf55-432e-7367-a919-cc76de1e5bf3",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd"
+    },
+    {
+      "id": "01a22bae-3c78-7598-a500-21c771dd9927",
+      "accountId": "01a1bf55-4338-7590-9cdd-3930896fe2b2",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0ac-7dd1-8451-60122a129215"
+    },
+    {
+      "id": "01a22bae-3d4e-79a3-a1a1-407a6d93dcdb",
+      "accountId": "01a1bf55-4344-7a72-b7bd-b45c6431542a",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a"
+    },
+    {
+      "id": "01a1bf55-4353-74c8-8f11-62bf47885f83",
+      "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-4355-7b55-afb3-6bed052a64ee",
+      "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-3e26-7ebb-8182-07ef1a5ecbc4",
+      "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b01e-78a9-9e44-3d9c444454a9"
+    },
+    {
+      "id": "01a22bae-3e90-723e-a301-30c323699214",
+      "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-3f0a-75b5-b8d3-1e3c575e7e04",
+      "accountId": "01a1bf55-434f-7506-b3dc-f6cf40a0b46d",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a1bf55-4362-765b-9d10-d58a3500b6f9",
+      "accountId": "01a1bf55-435e-7cb3-b595-2cea7d31e910",
+      "role": "operator_admin",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a22bae-3fe7-712b-92f9-8df0dfb7eb0a",
+      "accountId": "01a1bf55-436b-72f3-af5f-65088d85a721",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7"
+    },
+    {
+      "id": "01a22bae-40c5-7ed1-9ed2-4757701abbfc",
+      "accountId": "01a1bf55-4375-7e07-acb9-6751175db3f8",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b009-7c02-9974-005c482df6c7"
+    },
+    {
+      "id": "01a1bf55-4382-716a-9382-2bbb7ec0fe11",
+      "accountId": "01a1bf55-437e-7ef0-804d-51a475f9026f",
+      "role": "operator_admin",
+      "scopeType": "operator",
+      "scopeId": "01a0bbdc-8c41-7204-bd58-2b92bd7dda75"
+    },
+    {
+      "id": "01a22bae-419b-7dfa-a589-d990c42b0909",
+      "accountId": "01a1bf55-4389-7cb8-a61f-afed33f53ec0",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0a8-7c99-8a3b-453de7994d4e"
+    },
+    {
+      "id": "01a22bae-4270-7ed9-85cb-d6456274b6fb",
+      "accountId": "01a1bf55-4393-7ca3-9a07-b6428f225f5e",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b039-7707-9f41-4c6830234d55"
+    },
+    {
+      "id": "01a22bae-434f-799c-807b-4bd820fac3f2",
+      "accountId": "01a1bf55-439e-7148-ba7c-16def5b753ea",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3"
+    },
+    {
+      "id": "01a22bae-4430-772d-b22d-fbe9ad1365e4",
+      "accountId": "01a1bf55-43a8-7e6e-b142-1dc6c51e1f97",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afda-7329-8914-5d86f1438313"
+    },
+    {
+      "id": "01a1bf55-43b7-754a-b1a0-b291284d0543",
+      "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-43b8-7c2c-9529-1204e4be0571",
+      "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-456d-7c05-b3bb-831b24855d5c",
+      "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a22bae-4502-7218-b8a1-66cd65c49732",
+      "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd"
+    },
+    {
+      "id": "01a22bae-45dc-76df-8d6e-cda9294cf574",
+      "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-4646-7d2e-bddd-d23a0a8828c1",
+      "accountId": "01a1bf55-43b3-7ff8-a6b9-e2c4f4756e45",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a1bf55-43c3-72e4-9761-aa1f0b376625",
+      "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-43c4-7daa-9ffe-5dd32e42bb19",
+      "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-4745-7f83-a2a3-a1b5ef1a6d0f",
+      "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-47d2-7eb6-93a2-e473417572c7",
+      "accountId": "01a1bf55-43bf-760a-aa42-efbd1772c2de",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a1bf55-43ce-7cef-98fb-4de45df32a99",
+      "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a1bf55-43cf-7861-8ed5-8c9011990618",
+      "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+      "role": "branch_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-48ba-7b73-8e71-3ab8e9bea4b0",
+      "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-afee-72dc-bbda-2feca1541f3a"
+    },
+    {
+      "id": "01a22bae-4925-7b54-9f46-b350a86964b0",
+      "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    {
+      "id": "01a22bae-49a9-7aba-92a5-6c9b0dabb5c1",
+      "accountId": "01a1bf55-43cb-7c59-8aba-92cc5fc33e13",
+      "role": "inbox_manager",
+      "scopeType": "branch",
+      "scopeId": "01a0c9ae-52cf-7aa1-baca-fc55e449148e"
+    },
+    {
+      "id": "01a22bae-4a9b-741c-9f57-0f1963187bdb",
+      "accountId": "01a1bf55-43d6-72b8-a59f-3a764de01800",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0b4-731d-a2af-a182bc0e8c03"
+    },
+    {
+      "id": "01a22bae-4bf4-7209-87ee-e1ab4b5efe7d",
+      "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1562e-64e5-7988-ab65-02f337aa53de"
+    },
+    {
+      "id": "01a22bae-4b7e-7854-a303-ed385c2b34f6",
+      "accountId": "01a1bf55-43df-7a27-9add-e550b8277d4c",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-af91-7573-a23f-c2b9d9f9dddd"
+    },
+    {
+      "id": "01a22bae-4cd0-75b9-bef9-5ede632d2e59",
+      "accountId": "01a1bf55-43e8-7136-89dc-fc711eef0593",
+      "role": "inbox_agent",
+      "scopeType": "department",
+      "scopeId": "01a1be9e-b0b0-7724-81f6-a05e6fa42fe3"
+    }
+  ],
+  "readAt": "2026-11-30T09:20:54.478Z",
+  "jobId": "job-dc6jv80u01pc73ckrj40"
+}

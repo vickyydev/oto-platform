@@ -1,0 +1,7 @@
+AUDIT readonly {"transaction_read_only":"on"}
+AUDIT oto_hr_staff_roles [{"role":"app_access_oto_app","scope_type":"operator","target":"operator","n":"51"},{"role":"branch_manager","scope_type":"branch","target":"hkt-central","n":"11"},{"role":"branch_manager","scope_type":"branch","target":"robinson-chalong","n":"9"},{"role":"operator_admin","scope_type":"operator","target":"operator","n":"6"}]
+AUDIT oto_hr_staff_role_count [{"live_roles":"1","n":"34"},{"live_roles":"2","n":"8"},{"live_roles":"3","n":"9"}]
+AUDIT app_notif_by_day [{"d":"2026-11-23","n":"2","n_read":"2"}]
+AUDIT sessions_7d_split [{"class":"staff","zz":false,"emp_archived":false,"hr_linked":true,"has_emp":true,"status":"active","accounts":"1","sessions":"2"},{"class":"staff","zz":false,"emp_archived":true,"hr_linked":false,"has_emp":true,"status":"active","accounts":"2","sessions":"50"},{"class":"staff","zz":false,"emp_archived":true,"hr_linked":true,"has_emp":true,"status":"active","accounts":"1","sessions":"315"},{"class":"staff","zz":true,"emp_archived":false,"hr_linked":false,"has_emp":true,"status":"inactive","accounts":"2","sessions":"2"}]
+AUDIT inbox_actor_7d [{"zz":false,"emp_archived":true,"hr_linked":true,"has_emp":true,"n":"61"}]
+AUDIT done true
