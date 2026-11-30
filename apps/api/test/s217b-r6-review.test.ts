@@ -543,7 +543,11 @@ describe('A. fences and seams', () => {
       // several, a role with its number) and its note, and the Kitchen and the Bar print a dish's or a
       // drink's own serving time, or its group with its time, beside it (shared/beoServingTimes.ts);
       // PDF generation and where the BEO's documents live are unchanged.
-      'pdf.ts': 'f0d300055dbdb92e6e7737aac1491f4bd3923c4b69b0f2d8a4d3bc53f367165c',
+      // SCRUM-1090/1057: the signed contract and signed letter builders take one optional last
+      // argument, a footer line ("Rebuilt from the signing record on DD/MM/YYYY") printed in the
+      // existing bottom margin of a PDF rebuilt from its signing record; without it every PDF is
+      // made exactly as before. Where documents are stored is unchanged (pdf-storage.ts's hash stands).
+      'pdf.ts': 'e3e19e70152cb914fd7f927ba332107ed6164952d88ed820d7ec512535685910',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the

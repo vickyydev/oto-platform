@@ -183,7 +183,7 @@ import { directoryEventRouter } from "./directory/eventRoutes";
 import { directoryKitchenPlanRouter } from "./directory/kitchenPlanRoutes";
 import { directoryJobRouter } from "./directory/jobRoutes";
 import { directoryNotificationRouter } from "./directory/notificationRoutes";
-import { tenants, trainingModules, quizQuestions, moduleCompletions, quizAttempts, employees, employeeAssets, employeeOffboarding, employeeEngagements, offboardingChecklist, eventStatuses, insertEventStatusSchema, branches, departments, operators, contractInstances, casualWorkers, users, staffCostAllocations, kioskDevices, timeEvents, timeEntries, timekeepingIssues, scheduleAssignments, scheduleShiftRows, scheduleShiftBreaks, dutyBlocks, scheduleShiftRowRoles, scheduleWeekPlans, employeeTimeOff, sickLeavePolicies, type LeaveType, scheduleAuditLog, activityLog, roles, roleBranchAssignments, employeeRoles, payrollEmployeeSummaries, payrollLineItems, payrollDayReconciliations, payrollExceptions, statutoryCalculationResults, employeePayrollProfiles, payslips, accessPolicies, accessItems, userPreferences, people, advisorEnrollmentSessions, advisorAttendanceSessions, advisorAttendanceCorrections, kioskAuthAttempts } from "@shared/schema";
+import { tenants, trainingModules, quizQuestions, moduleCompletions, quizAttempts, employees, employeeAssets, employeeOffboarding, employeeEngagements, employeeLetters, offboardingChecklist, eventStatuses, insertEventStatusSchema, branches, departments, operators, contractInstances, casualWorkers, users, staffCostAllocations, kioskDevices, timeEvents, timeEntries, timekeepingIssues, scheduleAssignments, scheduleShiftRows, scheduleShiftBreaks, dutyBlocks, scheduleShiftRowRoles, scheduleWeekPlans, employeeTimeOff, sickLeavePolicies, type LeaveType, scheduleAuditLog, activityLog, roles, roleBranchAssignments, employeeRoles, payrollEmployeeSummaries, payrollLineItems, payrollDayReconciliations, payrollExceptions, statutoryCalculationResults, employeePayrollProfiles, payslips, accessPolicies, accessItems, userPreferences, people, advisorEnrollmentSessions, advisorAttendanceSessions, advisorAttendanceCorrections, kioskAuthAttempts } from "@shared/schema";
 import { hashSessionToken, requireKioskPermission, requireKioskPermissionIfKiosk, requireKioskSession, validateKioskSession } from "./kiosk-auth";
 import { hashPin, verifyEmployeePin } from "./pin-utils";
 import { DEACTIVATE_INSTEAD, deleteManagedUser } from "./lib/userDeletion";
@@ -223,6 +223,7 @@ import { personFence, fenceAllows, fenceRows, isManagerRank, EMPLOYEE_DENIED } f
 import { resolveSelfEmployeeId } from "./core/selfEmployee";
 import { currentDeposit, dayOf, sameDeposit, wholeBahtOf, writePartyDeposit } from "./lib/partyDeposit";
 import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./lib/depositSaveGuard";
+import { isLeavingLetterType, leavingLetterFacts, letterPdfBranchHeader, rebuiltFooterLine, signingPageLetterHtml } from "./lib/signedDocumentRebuild";
 import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DepositSaveNote } from "@shared/partyDeposit";
 import { requestedChecklistAssignees, setChecklistAssignees, withChecklistAssignees } from "./core/checklistAssignees";
@@ -9074,19 +9075,9 @@ OTO Company Limited`,
       const signedAt = new Date();
       const signedDate = formatParkSignedDate(signedAt);
 
-      // Get employee and branch for PDF generation
+      // Get employee and branch for PDF generation (the letterhead: server/lib/signedDocumentRebuild.ts)
       const employee = await storage.getEmployee(letter.employeeId);
-      let branchHeader: { name: string; address: string; logoUrl?: string } | undefined;
-      if (letter.branchId) {
-        const branch = await storage.getBranch(letter.branchId);
-        if (branch) {
-          branchHeader = {
-            name: branch.name,
-            address: branch.address || "",
-            logoUrl: branch.logoUrl || undefined,
-          };
-        }
-      }
+      const branchHeader = letterPdfBranchHeader(letter.branchId ? await storage.getBranch(letter.branchId) : null);
 
       // Generate signed letter PDF
       let signedPdfPath: string | null = null;
@@ -9173,9 +9164,41 @@ OTO Company Limited`,
         );
 
         pdfPath = await uploadSignedLetterPdf(letterId, pdfBuffer);
-        
+
         // Update the letter with the new PDF path
         await storage.updateEmployeeLetter(letterId, { signedPdfPath: pdfPath });
+      }
+
+      // SCRUM-1090: a resignation or termination letter made without a template
+      // saved no letter text, so it never had a PDF. It is built once from its
+      // signing record (server/lib/signedDocumentRebuild.ts): the words the
+      // employee's signing page showed, with the offboarding's reason and last
+      // working day, then the stored signature, name and signing date, in the
+      // letter layout with the letter's branch letterhead as the sign route
+      // passes it, and the footer line that says it was rebuilt. It is stored
+      // as every signed letter is, so the next download serves that file.
+      if (!pdfPath && !letter.renderedHtmlSnapshot && letter.signatureImageUrl && letter.signedAt && isLeavingLetterType(letter.letterType)) {
+        const offboarding = letter.offboardingId ? await storage.getOffboardingById(letter.offboardingId) : null;
+        const facts = leavingLetterFacts(letter, offboarding, employee.fullName);
+        const branchHeader = letterPdfBranchHeader(letter.branchId ? await storage.getBranch(letter.branchId) : null);
+        const pdfBuffer = await generateSignedLetterPdf(
+          signingPageLetterHtml(facts),
+          letterId,
+          letter.letterType,
+          facts.employeeName,
+          new Date(letter.signedAt),
+          letter.signatureImageUrl,
+          branchHeader,
+          { footerLine: rebuiltFooterLine(new Date()) },
+        );
+        const builtPath = await uploadSignedLetterPdf(letterId, pdfBuffer);
+        // Only while the letter names no file: two downloads at once write the one key.
+        await db
+          .update(employeeLetters)
+          .set({ signedPdfPath: builtPath, updatedAt: new Date() })
+          .where(and(eq(employeeLetters.id, letterId), or(isNull(employeeLetters.signedPdfPath), eq(employeeLetters.signedPdfPath, ""))));
+        pdfPath = builtPath;
+        console.log(`[LetterPdf] built from the signing record letter=${letterId}`);
       }
 
       if (!pdfPath) {
