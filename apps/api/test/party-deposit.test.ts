@@ -5,6 +5,7 @@ import { alert, auditLog, branch, otoappUsers, partyDepositRequest, partyEdit, p
 import { PartyDepositActionAnswerSchema, PartyDepositAnswerSchema, PartyMessageAnswerSchema, newId, type PartyDepositActionAnswer } from '@oto/shared';
 import { signJwt } from '@oto/payments-2c2p';
 import { otoAppProvisionKeyDigest } from '../src/lib/otoapp-provision-keys';
+import { deliverAssignmentNotices } from '../src/services/inbox/assignment-notice';
 import { conversationEventOf, eventStandingOf } from '../src/services/inbox/book-date';
 import { runInboxSendJob, sendQueuedMessage } from '../src/services/inbox/send';
 import type { DirectoryEventEditAnswer, DirectoryEventEditBody, DirectoryNotificationBody, DirectoryOutcome, OtoAppDirectory } from '../src/services/otoapp-directory';
@@ -1495,6 +1496,76 @@ describe('a link with nothing to pay is a plain page to a family, never raw code
       const api = await open(id, JSON_ONLY);
       expect(api.statusCode).toBe(404);
       expect(api.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'No such payment page' } });
+    }
+  });
+});
+
+// --- SCRUM-1089: one event, one bell -----------------------------------------------------------
+
+describe('SCRUM-1089: the overdue deposit’s own bell stands in for the seat its hand-over makes', () => {
+  it('a sweep whose Birthdays rule seats the park’s birthday manager: that seat is covered, and the manager gets one bell, the deposit’s', async () => {
+    // A real (non-test) number: on the simulator a sweep's seat is TEST_CHAT before anything else is asked.
+    const cloud = newId();
+    await ctx.db.insert(s.channelAccount).values({
+      id: cloud, operatorId, branchId: central, channel: 'whatsapp', provider: 'meta_cloud', externalId: `zz-1089-cloud-${cloud}`,
+      displayName: 'ZZ TEST 1089 WhatsApp Cloud', defaultCategory: 'general', canReply: true, status: 'active',
+    });
+    // The person the park's `birthday_manager_contact` names (`manager`), as a platform login that opens the Inbox.
+    const employeeId = newId(), managerAccount = newId(), roleId = newId();
+    await ctx.db.insert(s.employee).values({ id: employeeId, operatorId, name: 'ZZ TEST 1089 birthday manager' });
+    await ctx.db.insert(s.account).values({
+      id: managerAccount, operatorId, employeeId, phone: `+66${randomBytes(6).readUIntBE(0, 6)}`, status: 'active', phoneVerifiedAt: new Date(),
+    });
+    await ctx.db.insert(s.role).values({ id: roleId, operatorId, name: `ZZ TEST 1089 ${roleId}` });
+    await ctx.db.insert(s.rolePermission).values(
+      (['inbox:conversation:read', 'app:inbox:access'] as const).map((permission) => ({ id: newId(), roleId, permission })),
+    );
+    await ctx.db.insert(s.roleAssignment).values({ id: newId(), roleId, accountId: managerAccount, scopeType: 'operator', scopeId: operatorId });
+    await ctx.db.insert(s.appIdentity).values({ id: newId(), app: 'oto_app', accountId: managerAccount, externalUserId: manager, createdBy: receptionAccountId });
+    // The Birthdays rule names that login as the primary, ahead of every other Birthdays rule.
+    const ruleId = newId();
+    await ctx.db.insert(s.routingRule).values({
+      id: ruleId, operatorId, teamId: birthdaysTeamId, category: 'birthdays', primaryKind: 'account', primaryAccountId: managerAccount, autoAddBackup: false, priority: 1_000,
+    });
+    // A General thread on that number, linked to a party, as Book Date links it.
+    const contactId = newId(), conversationId = newId(), eventId = newId(), at = new Date(Date.now() - minutes(5));
+    await ctx.db.insert(s.contact).values({ id: contactId, operatorId, channel: 'whatsapp', externalHandle: `zz-1089-${contactId}`, displayName: 'ZZ TEST 1089 family' });
+    await ctx.db.insert(s.conversation).values({
+      id: conversationId, operatorId, channelAccountId: cloud, contactId, branchId: central, category: 'general', teamId: null,
+      lastCustomerMessageAt: at, lastMessageAt: at, lastMessagePreview: 'ZZ TEST 1089', eventOrderRef: eventId,
+    });
+    await ctx.db.insert(s.message).values({
+      id: newId(), operatorId, conversationId, channelAccountId: cloud, authorKind: 'customer', direction: 'inbound', body: 'ZZ TEST 1089 a party please', createdAt: at,
+    });
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        num_children, num_adults, location_text, status, inbox_conversation_id, created_at, updated_at)
+      values (
+        ${eventId}, ${appTenant}, ${appPark}, 'birthday', 'ZZ TEST 1089 deposit party', ${PARTY_DAY}, '13:00', '16:00',
+        10, 4, 'Party room 1', 'upcoming', ${conversationId}, now() at time zone 'UTC', now() at time zone 'UTC')`);
+
+    // Nothing is sent on the real number: the lines wait, as they do while outbound is paused.
+    configurePartyDeposit({ directory: () => directory, sender: () => null });
+    try {
+      const made = await requestOk(eventId);
+      // As if the reminder went out long ago: only this request is due for the hand-over at `due`.
+      const remindedAt = new Date('2026-01-05T03:00:00.000Z');
+      await ctx.db.update(partyDepositRequest).set({ remindedAt }).where(eq(partyDepositRequest.id, made.request.id));
+      const due = new Date(remindedAt.getTime() + minutes(ctx.app.env.PARTY_DEPOSIT_HANDOVER_MIN + 1));
+      const sweep = await runPartyDepositFollowUpJob(ctx.db, ctx.app.env, { sender: null, directory, log: ctx.app.log }, due);
+      expect(sweep.handedOver).toBe(1);
+
+      const seats = await ctx.db.select().from(s.assignmentNotice).where(eq(s.assignmentNotice.conversationId, conversationId));
+      expect(seats.map((r) => [r.accountId, r.source, r.state, r.errorCode, r.target])).toEqual([
+        [managerAccount, 'deposit', 'skipped', 'COVERED_BY_DEPOSIT_BELL', manager],
+      ]);
+      await deliverAssignmentNotices(ctx.db, { directory }, new Date());
+      const rung = bells.filter((b) => b.referenceId === conversationId);
+      expect(rung.map((b) => [b.recipientUserId, b.title])).toEqual([[manager, 'A party deposit is overdue']]);
+    } finally {
+      configurePartyDeposit({ directory: () => directory, sender: () => ({ channels: ctx.app.inboxChannels, storage: ctx.app.fileStorage ?? null }) });
+      await ctx.db.update(s.routingRule).set({ active: false }).where(eq(s.routingRule.id, ruleId));
     }
   });
 });
