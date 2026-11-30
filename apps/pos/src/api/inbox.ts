@@ -29,7 +29,7 @@ export const inboxApi = {
    * (S2-02's hand-off, as the Console entry mints one): the Inbox opens as
    * the person signed in here, and locking or signing out here reaches it.
    */
-  handoff: () => api.post<unknown>('/auth/handoff', { app: 'inbox' }, { idempotencyKey: idemKey() }),
+  handoff: () => api.post<ApiResponse<'/auth/handoff', 'post'>>('/auth/handoff', { app: 'inbox' }, { idempotencyKey: idemKey() }),
 };
 
 /**
