@@ -1,3 +1,5 @@
+**30 November 2026, resume here: the live testing phase.** Read [LIVE_TEST_PHASE.md](../progress/LIVE_TEST_PHASE.md) first, then SCRUM-1085. The entries below are the earlier record.
+
 ## Resume — 29 November 2026, live HR verification complete
 
 SCRUM-1083 has met the owner’s normal clock-and-save criterion on the live November 26 build. Two successful staff saves matched the recorded changes. The release stays live. SCRUM-1061 remains Testing with the public account-state and code-entry requirements incomplete. The owner is handling GitHub Support for PR 15.

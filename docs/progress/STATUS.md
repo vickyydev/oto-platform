@@ -1,3 +1,6 @@
+## 30 November 2026 — Live testing at the park begins
+The owner starts final testing at the park today with the real counter, two Raspberry Pi boxes, the band, receipt, kitchen and bar printers, three 10-inch touch screens and both gates, against staging as if it were production. The one page to read first is [LIVE_TEST_PHASE.md](LIVE_TEST_PHASE.md) (versions, rules, how the kit fits, commands, what is waiting); the day's plan is [PARK_DAY_2026-11-30.md](plans/park-live-test/PARK_DAY_2026-11-30.md). Jira SCRUM-1085 (Live testing at the park begins: where the build stands, what to know, what is waiting) holds the waiting lists. Nothing was installed or deployed by this entry.
+
 ## 29 November 2026 — Normal live HR saves confirmed
 
 SCRUM-1083, Live HR app: the BEO fixes of 23 November and the payroll fixes reach production. Two signed-in BEO saves returned HTTP 200 at 16:45:09 and 16:45:16 Bangkok. Both matched changes to the same party in the live records, including a timeline update. There were zero server errors across 1,019 further API responses through 17:17:53. Together with the 39 clock-ins and two clock-outs already checked, this completes the owner’s records-based verification. No rollback or continuing watcher is needed. See the HR release record for the precise observations.
