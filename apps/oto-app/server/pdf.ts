@@ -359,6 +359,26 @@ function removeExistingSignatureSection(html: string): string {
   return result;
 }
 
+/**
+ * SCRUM-1090 / SCRUM-1057: a signed contract or letter rebuilt from its
+ * signing record carries one quiet line at the foot of every page
+ * ("Rebuilt from the signing record on DD/MM/YYYY"). It is printed in the
+ * existing bottom margin, so the margins, the page area and the page breaks
+ * are those of every signed document; without it the PDF is made as before.
+ */
+export interface SignedPdfOptions {
+  footerLine?: string;
+}
+
+function signedPdfFooterOptions(options?: SignedPdfOptions) {
+  if (!options?.footerLine) return {};
+  return {
+    displayHeaderFooter: true,
+    headerTemplate: "<span></span>",
+    footerTemplate: `<div style="width: 100%; padding: 0 20mm; font-size: 8px; color: #718096; font-family: 'Segoe UI', Arial, sans-serif; text-align: center;">${escapeText(options.footerLine)}</div>`,
+  };
+}
+
 export async function generateSignedPdf(
   html: string,
   contractId: string,
@@ -366,7 +386,8 @@ export async function generateSignedPdf(
   signedAt: Date,
   branchHeader?: { name: string; address: string; logoUrl?: string },
   signatureImage?: string,
-  employerSignatureData?: { name: string; title: string; image: string; date: string }
+  employerSignatureData?: { name: string; title: string; image: string; date: string },
+  options?: SignedPdfOptions
 ): Promise<Buffer> {
   const signedDateStr = formatParkSignedDate(signedAt);
   
@@ -414,6 +435,7 @@ export async function generateSignedPdf(
         left: "20mm",
       },
       printBackground: true,
+      ...signedPdfFooterOptions(options),
     });
 
     return Buffer.from(pdfUint8Array);
@@ -430,7 +452,8 @@ export async function generateSignedLetterPdf(
   signatureName: string,
   signedAt: Date,
   signatureImage: string,
-  branchHeader?: { name: string; address: string; logoUrl?: string }
+  branchHeader?: { name: string; address: string; logoUrl?: string },
+  options?: SignedPdfOptions
 ): Promise<Buffer> {
   const signedDateStr = formatParkSignedDate(signedAt);
   
@@ -479,6 +502,7 @@ export async function generateSignedLetterPdf(
         left: "20mm",
       },
       printBackground: true,
+      ...signedPdfFooterOptions(options),
     });
 
     return Buffer.from(pdfUint8Array);
