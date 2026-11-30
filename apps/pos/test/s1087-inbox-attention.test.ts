@@ -17,9 +17,14 @@ const session = vi.hoisted(() => ({
   operator: { id: '0192f000-0000-7000-8000-0000000000a1', name: 'ZZ TEST', role: 'staff' } as { id: string; name: string; role: string } | null,
   locked: false,
   inbox: true,
+  door: true,
 }));
 vi.mock('@/auth/OperatorContext', () => ({
-  useOperator: () => ({ operator: session.operator, locked: session.locked, can: (p: string) => p === 'inbox:conversation:read' && session.inbox }),
+  useOperator: () => ({
+    operator: session.operator,
+    locked: session.locked,
+    can: (p: string) => (p === 'inbox:conversation:read' && session.inbox) || (p === 'app:inbox:access' && session.door),
+  }),
 }));
 
 const page = { visibilityState: 'visible', listeners: new Set<() => void>() };
@@ -31,6 +36,7 @@ beforeEach(() => {
   session.operator = { id: '0192f000-0000-7000-8000-0000000000a1', name: 'ZZ TEST', role: 'staff' };
   session.locked = false;
   session.inbox = true;
+  session.door = true;
   page.visibilityState = 'visible';
   page.listeners.clear();
   vi.stubGlobal('document', {
@@ -54,6 +60,15 @@ describe('SCRUM-1087 — the Messages badge reads the Inbox', () => {
     expect(none.result.current).toBe(0);
     expect(noAccess.result.current).toBe(0);
     none.unmount(); noAccess.unmount();
+  });
+
+  it('SCRUM-1089: asks nothing with Inbox reading but without the Inbox app door, which the button’s hand-off needs', async () => {
+    session.door = false;
+    const badge = renderHook(useInboxAttention);
+    await vi.advanceTimersByTimeAsync(INBOX_ATTENTION_MS * 2);
+    expect(attention).not.toHaveBeenCalled();
+    expect(badge.result.current).toBe(0);
+    badge.unmount();
   });
 
   it('reads at once, then every sixty seconds, and shows the count', async () => {

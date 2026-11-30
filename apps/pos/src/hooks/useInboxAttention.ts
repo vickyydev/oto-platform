@@ -17,7 +17,9 @@ const NOT_FOR_THIS_SESSION = new Set([401, 403, 423]);
  * Inbox tab's title show too, kept current by the shared poll
  * `InboxAttentionPoll`): read at once, then every minute, only while
  * somebody is signed in, the till is unlocked, the account can read the
- * Inbox, and the page is in front. A page coming back to the front reads at
+ * Inbox and holds its app door (`app:inbox:access`, which the button's
+ * hand-off asks too: without it the badge would count chats the person
+ * cannot open), and the page is in front. A page coming back to the front reads at
  * once, at most once every fifteen seconds. A refusal (401, 403, 423) shows
  * nothing and stops the reading until the till is unlocked again or another
  * person signs in; a read that simply fails keeps the last count and waits
@@ -27,7 +29,7 @@ const NOT_FOR_THIS_SESSION = new Set([401, 403, 423]);
  */
 export function useInboxAttention(): number {
   const { operator, locked, can } = useOperator();
-  const allowed = operator !== null && !locked && can('inbox:conversation:read');
+  const allowed = operator !== null && !locked && can('inbox:conversation:read') && can('app:inbox:access');
   const operatorId = operator?.id ?? null;
   const [count, setCount] = useState(0);
 
