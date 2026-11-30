@@ -42,6 +42,16 @@ interface CameraCaptureProps {
    * know to take the photo there.
    */
   onCameraTrouble?: (trouble: 'refused' | 'none' | null) => void;
+  /**
+   * SCRUM-1088 — the photo staff ask the paired display to take: the camera
+   * opens by itself (no Start button), counts down this many seconds once the
+   * picture is live and takes the photo at 0 (no Take button), and the family
+   * gets no Retake, Save again or Try again — staff keep or retake it on the
+   * till. Left out, the camera is the person's own to start and take, as before.
+   */
+  autoStart?: boolean;
+  countdownSeconds?: number;
+  retakeAllowed?: boolean;
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
@@ -53,7 +63,10 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
  * with no photo (the caller decides whether a photo is mandatory). Always stops
  * the stream on capture and on unmount so the camera light goes off.
  */
-export function CameraCapture({ value, onCapture, onClear, className, upload, onUploaded, lang, maxEdge, unavailableNote, onCameraTrouble }: CameraCaptureProps) {
+export function CameraCapture({
+  value, onCapture, onClear, className, upload, onUploaded, lang, maxEdge, unavailableNote, onCameraTrouble,
+  autoStart = false, countdownSeconds, retakeAllowed = true,
+}: CameraCaptureProps) {
   const t = tFor(lang ?? 'en');
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -90,18 +103,22 @@ export function CameraCapture({ value, onCapture, onClear, className, upload, on
     streamRef.current = null;
   };
 
+  // SCRUM-1088 — only the latest start keeps its camera: one that answers after
+  // another start (or after the component went) is switched off at once.
+  const attemptRef = useRef(0);
   const start = async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
       setState('unavailable');
       return;
     }
+    const attempt = (attemptRef.current += 1);
     setState('requesting');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user' },
         audio: false,
       });
-      if (!mountedRef.current) {
+      if (!mountedRef.current || attempt !== attemptRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -112,7 +129,7 @@ export function CameraCapture({ value, onCapture, onClear, className, upload, on
       }
       setState('live');
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || attempt !== attemptRef.current) return;
       const name = (err as DOMException)?.name;
       setState(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'unavailable');
     }
@@ -130,8 +147,15 @@ export function CameraCapture({ value, onCapture, onClear, className, upload, on
   // Stop the stream when the component goes away (camera light off).
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; stop(); };
+    return () => { mountedRef.current = false; attemptRef.current += 1; stop(); };
   }, []);
+
+  // SCRUM-1088 — the display's photo screen opens its camera by itself.
+  const startNow = useRef(start);
+  startNow.current = start;
+  useEffect(() => {
+    if (autoStart) void startNow.current();
+  }, [autoStart]);
 
   // SCRUM-857 — a photo that arrives from elsewhere (the family took it on
   // their own screen while staff have this one open) is shown here at once,
@@ -162,6 +186,27 @@ export function CameraCapture({ value, onCapture, onClear, className, upload, on
     void store(dataUrl);
   };
 
+  // SCRUM-1088 — once the picture is live the countdown runs, and the photo is taken at 0.
+  const [count, setCount] = useState<number | null>(null);
+  const captureNow = useRef(capture);
+  captureNow.current = capture;
+  useEffect(() => {
+    if (state !== 'live' || !countdownSeconds) {
+      setCount(null);
+      return;
+    }
+    let left = countdownSeconds;
+    setCount(left);
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left > 0) { setCount(left); return; }
+      clearInterval(timer);
+      setCount(null);
+      captureNow.current();
+    }, 1_000);
+    return () => clearInterval(timer);
+  }, [state, countdownSeconds]);
+
   const retake = () => {
     pendingRef.current = null;
     if (upload) {
@@ -186,6 +231,12 @@ export function CameraCapture({ value, onCapture, onClear, className, upload, on
 
         {(state === 'captured' && value) && (
           <img src={value} alt={t('camera.capturedAlt')} className="h-full w-full object-cover" />
+        )}
+
+        {state === 'live' && count !== null && (
+          <div className="absolute inset-0 flex items-center justify-center" data-testid="camera-countdown">
+            <span className="text-9xl font-black text-white drop-shadow-lg">{count}</span>
+          </div>
         )}
 
         {state === 'captured' && save === 'saving' && (
@@ -231,18 +282,22 @@ export function CameraCapture({ value, onCapture, onClear, className, upload, on
         )}
       </div>
 
+      {state === 'live' && count !== null && (
+        <p role="status" className="mt-3 text-center text-lg font-semibold">{t('displayPhoto.countdown', { seconds: count })}</p>
+      )}
+
       <div className="mt-3 flex gap-3">
-        {state === 'idle' && (
+        {state === 'idle' && !autoStart && (
           <Button size="lg" className="h-14 flex-1 rounded-2xl text-lg" onClick={() => void start()}>
             <Camera className="mr-2 h-5 w-5" /> {t('camera.start')}
           </Button>
         )}
-        {state === 'live' && (
+        {state === 'live' && !countdownSeconds && (
           <Button size="lg" className="h-14 flex-1 rounded-2xl text-lg" onClick={capture}>
             <Camera className="mr-2 h-5 w-5" /> {t('camera.take')}
           </Button>
         )}
-        {state === 'captured' && (
+        {state === 'captured' && retakeAllowed && (
           <Button
             size="lg"
             variant="outline"
@@ -252,12 +307,12 @@ export function CameraCapture({ value, onCapture, onClear, className, upload, on
             <RotateCcw className="mr-2 h-5 w-5" /> {t('camera.retake')}
           </Button>
         )}
-        {state === 'captured' && save === 'failed' && value && (
+        {state === 'captured' && save === 'failed' && value && retakeAllowed && (
           <Button size="lg" className="h-14 flex-1 rounded-2xl text-lg" onClick={() => void store(value)}>
             <RotateCcw className="mr-2 h-5 w-5" /> {t('camera.saveAgain')}
           </Button>
         )}
-        {(state === 'denied' || state === 'unavailable') && (
+        {(state === 'denied' || state === 'unavailable') && retakeAllowed && (
           <Button
             size="lg"
             variant="outline"

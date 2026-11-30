@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Monitor } from 'lucide-react';
-import { DisplayPaymentSchema, DisplayTotalsSchema, readDisplayFnbCart, readDisplayMerchCart, readDisplayTenderCart, type StationIntent } from '@oto/shared';
+import {
+  DisplayPaymentSchema, DisplayPhotoDocumentPromptSchema, DisplayTotalsSchema, StationSessionDocumentSchema,
+  readDisplayFnbCart, readDisplayMerchCart, readDisplayTenderCart, type DisplayPhotoAction, type StationIntent,
+} from '@oto/shared';
 import { TenderCustomerDisplay } from '@/components/shared/TenderCustomerDisplay';
 import { displayApi, DisplayError, newDisplayCredential, newerDisplaySession, readDisplayCredential, rememberDisplayCredential, type DisplaySession } from '@/api/display';
 import { displayBridgeApi, watchBridgeSnapshots } from '@/api/bridge';
@@ -30,6 +33,16 @@ const POLL_GAP_MS = 1_000;
 const PAIRING_POLL_GAP_MS = 2_000;
 /** SCRUM-943 — a family's fill whose reply was lost goes again after this long, while the box answers. */
 export const FILL_RESEND_MS = 3_000;
+/**
+ * SCRUM-1088 — an answer to the till's photo request is sent this many times
+ * at most, under one action id: a lost reply goes again after
+ * `PHOTO_ANSWER_RETRY_MS`, a refusal for an older copy of the document goes
+ * again at once on the newer one, and any other refusal (the till moved on)
+ * is let go.
+ */
+export const PHOTO_ANSWER_TRIES = 6;
+export const PHOTO_ANSWER_RETRY_MS = 2_000;
+const PHOTO_ANSWER_INTENT = 'display.photo';
 /** The family form's answer kind (`fill`, `done`, …) of an intent or answer payload. */
 function actionOf(value: unknown): unknown {
   return (value as { action?: unknown } | null | undefined)?.action;
@@ -76,6 +89,7 @@ import { PublicSavedChildrenReview } from '@/components/shared/PublicSavedChildr
 import { FnbCustomerDisplay, type FnbCustomerStage } from '@/components/fnb/FnbCustomerDisplay';
 import { PublicMerchCustomerDisplay, type PublicMerchStage } from '@/components/merch/PublicMerchCustomerDisplay';
 import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
+import { DisplayPhotoRequest } from '@/components/till/DisplayPhotoRequest';
 import { FORM_RECONNECTING_LINE } from '@/components/till/consentFormLayout';
 import { clearConsentDraft } from '@/lib/consentDraftStore';
 import { goesAgainByItself, sentAgainWhenBack } from '@/lib/displaySendQueue';
@@ -390,6 +404,44 @@ export default function Display() {
   }, [adopt]);
 
   /**
+   * SCRUM-1088 — THE ANSWERS TO THE TILL'S PHOTO REQUEST go apart from the
+   * family's answers above: the photo screen sends them one at a time, in
+   * order, and each must arrive (`started`, then the picture or why there is
+   * none), so each is sent under its own action id until the box holds it, is
+   * refused, or the tries run out. A refusal says nothing on this screen: the
+   * till has moved on and the screen follows it.
+   */
+  const sendPhotoAnswer = useCallback(async (payload: DisplayPhotoAction, actionId: string): Promise<boolean> => {
+    const bearer = bearerRef.current;
+    const startedGeneration = generation.current;
+    const active = () => generation.current === startedGeneration && bearerRef.current === bearer;
+    for (let attempt = 0; attempt < PHOTO_ANSWER_TRIES; attempt += 1) {
+      const current = sessionRef.current;
+      if (!current || !active()) return false;
+      try {
+        const result = await displayBridgeApi.intent(current.station.id, bearer,
+          { type: PHOTO_ANSWER_INTENT, actionId, payload, lastSeenSequence: current.document.sequence });
+        if (!active()) return false;
+        const held = sessionRef.current;
+        if (held?.device.id === current.device.id) adopt({ ...held, document: result.document });
+        return true;
+      } catch (failure) {
+        if (!active()) return false;
+        if (failure instanceof ApiError && failure.code === 'STATION_STALE') {
+          // The document moved on under this answer: the refusal carries it, and the answer goes again on it.
+          const moved = StationSessionDocumentSchema.safeParse((failure.details as { document?: unknown } | undefined)?.document);
+          const held = sessionRef.current;
+          if (moved.success && held) adopt({ ...held, document: moved.data });
+          continue;
+        }
+        if (failure instanceof ApiError) return false;
+        await new Promise<void>((resolve) => { setTimeout(resolve, PHOTO_ANSWER_RETRY_MS); });
+      }
+    }
+    return false;
+  }, [adopt]);
+
+  /**
    * SCRUM-874 — a fill the family's form sent while the line was down is
    * kept (its reply never came) and goes again, as it was, the moment the
    * box is heard from again: the form sends the rest once the till has it.
@@ -473,6 +525,10 @@ export default function Display() {
   const tender = tenderCart && tenderPayment?.success && document?.member === null && document.prompt === null && document.totals === null
     ? { cart: tenderCart, payment: tenderPayment.data } : null;
   const view = document && !isFnb && !isMerch && !isTender ? readTicketDisplayView(document) : null;
+  // SCRUM-1088 — the till's photo request: only the display it names opens its camera; any other shows its idle screen.
+  const photoRequest = document?.stage === 'input' && document.prompt?.kind === 'photo'
+    ? DisplayPhotoDocumentPromptSchema.safeParse(document.prompt) : null;
+  const photo = photoRequest?.success ? photoRequest.data : null;
   // SCRUM-874 — the family's form draft goes once this screen has moved on to
   // the first screen, payment or thank-you: the form is over for that family.
   const viewStage = view?.stage;
@@ -594,7 +650,11 @@ export default function Display() {
         : <Loader2 className="h-8 w-8 animate-spin" aria-label={pairingMode === 'expiring' ? 'Expiring code' : 'Connecting'} />}
     </main> : connection === 'paused' ? <main className="flex-1 flex items-center justify-center p-8 text-center">
       <h1 role="status" className="text-3xl font-bold">{t('display.connectionPaused')}</h1>
-    </main> : tender ? <>
+    </main> : photo && photo.deviceId === session.device.id ? <>
+      <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
+      <DisplayPhotoRequest key={photo.photoId} prompt={photo} sendAnswer={sendPhotoAnswer}
+        sendPhoto={(form, dataUrl) => sendDisplayConsentPhoto(bearerRef.current, form, dataUrl)} />
+    </> : tender ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
       <div className="flex-1 min-h-0"><TenderCustomerDisplay {...tender} /></div>
     </> : fnb && document ? <>

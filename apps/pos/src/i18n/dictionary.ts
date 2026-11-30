@@ -657,6 +657,12 @@ export const DICTIONARY: Record<string, Record<SupportedLang, string>> = {
   'camera.saveAgain': { en: 'Save again', zh: '重新保存', th: 'บันทึกอีกครั้ง', ru: 'Сохранить снова', fr: 'Enregistrer à nouveau' },
   'camera.tryAgain': { en: 'Try again', zh: '重试', th: 'ลองอีกครั้ง', ru: 'Повторить попытку', fr: 'Réessayer' },
   'camera.capturedAlt': { en: 'Captured', zh: '已拍摄', th: 'ถ่ายแล้ว', ru: 'Снято', fr: 'Photo prise' },
+  // SCRUM-1088 — the photo staff ask the paired display to take: no names on it, a short countdown, Cancel.
+  'displayPhoto.collectorTitle': { en: 'Photo of the person collecting the child', zh: '接孩子的人的照片', th: 'ภาพถ่ายของผู้มารับเด็ก', ru: 'Фото человека, который забирает ребёнка', fr: "Photo de la personne qui vient chercher l'enfant" },
+  'displayPhoto.collectorInstructions': { en: 'Please look at the camera. We use this photo to check who collects the child.', zh: '请看向镜头。我们用这张照片核实接孩子的人。', th: 'กรุณามองกล้อง เราใช้ภาพนี้เพื่อยืนยันผู้มารับเด็ก', ru: 'Пожалуйста, посмотрите в камеру. По этому фото мы проверяем, кто забирает ребёнка.', fr: "Merci de regarder la caméra. Cette photo nous sert à vérifier qui vient chercher l'enfant." },
+  'displayPhoto.countdown': { en: 'Photo in {{seconds}}…', zh: '{{seconds}} 秒后拍照…', th: 'ถ่ายภาพใน {{seconds}}…', ru: 'Фото через {{seconds}}…', fr: 'Photo dans {{seconds}}…' },
+  'displayPhoto.byTeam': { en: 'The team will take the photo at the counter.', zh: '工作人员会在柜台拍照。', th: 'ทีมงานจะถ่ายภาพที่เคาน์เตอร์', ru: 'Сотрудники сделают фото у стойки.', fr: "L'équipe prendra la photo au comptoir." },
+  'displayPhoto.cancel': { en: 'Cancel', zh: '取消', th: 'ยกเลิก', ru: 'Отмена', fr: 'Annuler' },
   'party.review.extraTickets': { en: 'Extra tickets', zh: '额外门票', th: 'ตั๋วเพิ่มเติม', ru: 'Дополнительные билеты', fr: 'Billets supplémentaires' },
   'party.review.extraFnb': { en: 'Extra F&B', zh: '额外餐饮', th: 'อาหารและเครื่องดื่มเพิ่มเติม', ru: 'Дополнительная еда и напитки', fr: 'Restauration supplémentaire' },
 };
