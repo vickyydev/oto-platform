@@ -7,6 +7,9 @@ are on branch `docs/inbox-access-20261130`, in the same folder: `AUDIT_NOTIFICAT
 `CODE.md` and `RESULT.md`. How the whole branch lands (SCRUM-1087 now, SCRUM-1089 once built) is in
 `LANDING.md`, next to this file.
 
+**Built (30 Nov, evening), on the owner's go.** The decisions are recorded in §4; the commits, the gates
+and where the build differs from this text are in `LANDING.md` §3. Nothing is on main or deployed.
+
 **Second version (30 Nov, evening).** Every rule below was checked again against the code it names.
 What changed from the first version:
 - A bell goes only to someone who can open the chat. It is checked when the bell is written and
@@ -269,6 +272,15 @@ handled. See decision D9, and item 4 of the proposals list.
   `inboxTitle(base, n)`. All three apps use them, so "99+" and the cadence cannot drift apart.
 
 ## 4. Decisions for the owner (my recommendation first; nothing is built until he says go)
+
+**Decided by the lead on the owner's go, 30 Nov 2026** ("yes, it should work like a real inbox with
+real features like a professional organization would have"): D1 to D14 all take the **Recommended**
+column, as revised in this second version. D6 is the changed version (on a test chat only a seat made
+by a person rings). D8 is the outbox table `inbox.assignment_notice` with its forward-only migration
+(`0142_inbox_assignment_notice`). D13 in this ticket is "no bell to people who cannot open the chat";
+refusing such seats where they are made is a separate ticket and is not built here. D12: landing waits
+for the owner's word, together with the held SCRUM-1087 work. Built on this branch the same day; the
+commits and gates are in `LANDING.md` §1 and §3. The PROPOSAL list in §8 is not built.
 
 | # | Decision | Recommended | Alternative |
 |---|---|---|---|
