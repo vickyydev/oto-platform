@@ -2,7 +2,10 @@
 
 Branch `lane/inbox-access-20261130`, worktree `C:/oto-lanes/closing-checklist-20261125`, cut from
 origin/main `b5c6af872` and rebased on 30 Nov, evening, onto origin/main `749f6fe4c` (main had added
-the HR app's staging face clock, SCRUM-1056; no file in common with this branch). Nothing lands until the owner says so,
+the HR app's staging face clock, SCRUM-1056; no file in common with this branch), and again on 30 Nov,
+night, onto origin/main `475c36038` (main had added the customer display's photo for the till,
+SCRUM-1088; it shares `apps/api/src/services/jobs.ts` and `packages/shared/src/index.ts` with this
+branch, and both merged without a conflict). Nothing lands until the owner says so,
 and never during a park test session. Every staging service deploys from main as soon as checks
 pass (`autoDeploy=yes, trigger=checksPass, branch=main`), and the park tests on staging.
 
@@ -23,30 +26,31 @@ the staging proof of SCRUM-1087 (§2) and SCRUM-1089 (§3). `oto-app-staging` ne
 
 | SHA | Ticket | Subject | Staging service it needs |
 |---|---|---|---|
-| `ba49a303d` | SCRUM-1087 (C2, C5) | feat(api): keep staff Inbox seats in step with HR departments | `oto-api-staging` |
-| `9c9542db0` | SCRUM-1087 (C1) | feat(tools): add the staging tool that seats staff in the Inbox | none (a local tool) |
-| `24150cc46` | SCRUM-1087 (C3) | feat(console): give Inbox roles at a department from Permissions | `oto-console-staging` |
-| `f2cefc5b0` | SCRUM-1087 (C4) | feat(pos): count the real Inbox on the Messages button | `oto-pos-staging` and `oto-pos-web-staging` (both build `apps/pos`) |
-| `8d35d0687` | SCRUM-1087 (C2) | fix(api): read the My-pay limit through the lifecycle seam | `oto-api-staging` |
-| `95c060e0e` | SCRUM-1089 | docs(inbox): plan bells for assigned chats and unread counts | none |
-| `93868f239` | SCRUM-1089 | docs(inbox): ring only people who can open the chat | none |
-| `19fdc0c8e` | SCRUM-1089 | feat(api): count the Inbox conversations waiting for a person | `oto-api-staging` |
-| `7bee705fc` | SCRUM-1089 | feat(api): ring a person's HR app bell when a chat is seated on them (migration 0142) | `oto-api-staging` |
-| `a84d1cc9e` | SCRUM-1089 | feat(shared): one poll for the Inbox unread count | (built into the three web apps) |
-| `aeece85f9` | SCRUM-1089 | feat(pos): read the Messages badge from the one Inbox count | `oto-pos-staging`, `oto-pos-web-staging` |
-| `8f10c63ff` | SCRUM-1089 | feat(launcher): show the unread count on the Inbox tile | `oto-launcher-staging` |
-| `ec9136d67` | SCRUM-1089 | feat(inbox): put the unread count in the browser tab's title | `oto-inbox-staging` |
-| `512364ec2` | SCRUM-1087, SCRUM-1089 | fix(pos): type the till's Inbox hand-off from the api's description | `oto-pos-staging`, `oto-pos-web-staging` |
-| `56675eab2` | SCRUM-1089 | fix(inbox): open the tab title's count without a read of its own | `oto-inbox-staging` |
-| `def45657f` | SCRUM-1089 | docs(inbox): record the decisions and the build of the Inbox alerts | none |
-| `44ea0d4c5` | SCRUM-1089 | docs(inbox): name the lane's commits after the rebase | none |
-| `2aa54bafc` | SCRUM-1089 (review) | fix(api): answer the Inbox count only to who can open the Inbox | `oto-api-staging` |
-| `6132ae54e` | SCRUM-1089 (review) | fix(api): ring once for a new chat the assistant hands over | `oto-api-staging` |
-| `33b5df4c8` | SCRUM-1089 (review) | test(api): run the deposit sweep's own birthday-manager lookup | none (a test) |
-| `571377102` | SCRUM-1089 (review) | fix(pos): read the Messages count only with the Inbox app door | `oto-pos-staging`, `oto-pos-web-staging` |
-| `ef775a4cc` | SCRUM-1089 (review) | fix(launcher): read the Inbox count only with the app door | `oto-launcher-staging` |
-| `88acc41f9` | SCRUM-1089 (review) | test(inbox): prove the workspace feeds the tab title its count | none (a test) |
-| the next commit | SCRUM-1089 | docs(inbox): record the review round and the whole branch's landing recipe | none |
+| `8dc131fd0` | SCRUM-1087 (C2, C5) | feat(api): keep staff Inbox seats in step with HR departments | `oto-api-staging` |
+| `cb801ef35` | SCRUM-1087 (C1) | feat(tools): add the staging tool that seats staff in the Inbox | none (a local tool) |
+| `07323985f` | SCRUM-1087 (C3) | feat(console): give Inbox roles at a department from Permissions | `oto-console-staging` |
+| `0ff684b70` | SCRUM-1087 (C4) | feat(pos): count the real Inbox on the Messages button | `oto-pos-staging` and `oto-pos-web-staging` (both build `apps/pos`) |
+| `7d5e780c0` | SCRUM-1087 (C2) | fix(api): read the My-pay limit through the lifecycle seam | `oto-api-staging` |
+| `feb66ee73` | SCRUM-1089 | docs(inbox): plan bells for assigned chats and unread counts | none |
+| `b3ba190b3` | SCRUM-1089 | docs(inbox): ring only people who can open the chat | none |
+| `253a87789` | SCRUM-1089 | feat(api): count the Inbox conversations waiting for a person | `oto-api-staging` |
+| `8283dbbf1` | SCRUM-1089 | feat(api): ring a person's HR app bell when a chat is seated on them (migration 0142) | `oto-api-staging` |
+| `a3abdef48` | SCRUM-1089 | feat(shared): one poll for the Inbox unread count | (built into the three web apps) |
+| `9d7a31e17` | SCRUM-1089 | feat(pos): read the Messages badge from the one Inbox count | `oto-pos-staging`, `oto-pos-web-staging` |
+| `891a24806` | SCRUM-1089 | feat(launcher): show the unread count on the Inbox tile | `oto-launcher-staging` |
+| `addd2139f` | SCRUM-1089 | feat(inbox): put the unread count in the browser tab's title | `oto-inbox-staging` |
+| `fc31d1f09` | SCRUM-1087, SCRUM-1089 | fix(pos): type the till's Inbox hand-off from the api's description | `oto-pos-staging`, `oto-pos-web-staging` |
+| `f4cbc4607` | SCRUM-1089 | fix(inbox): open the tab title's count without a read of its own | `oto-inbox-staging` |
+| `e455514c9` | SCRUM-1089 | docs(inbox): record the decisions and the build of the Inbox alerts | none |
+| `2a927c8a7` | SCRUM-1089 | docs(inbox): name the lane's commits after the rebase | none |
+| `7bf0a1398` | SCRUM-1089 (review) | fix(api): answer the Inbox count only to who can open the Inbox | `oto-api-staging` |
+| `f0d005662` | SCRUM-1089 (review) | fix(api): ring once for a new chat the assistant hands over | `oto-api-staging` |
+| `7ef9e5320` | SCRUM-1089 (review) | test(api): run the deposit sweep's own birthday-manager lookup | none (a test) |
+| `656b9afc2` | SCRUM-1089 (review) | fix(pos): read the Messages count only with the Inbox app door | `oto-pos-staging`, `oto-pos-web-staging` |
+| `cedd8e731` | SCRUM-1089 (review) | fix(launcher): read the Inbox count only with the app door | `oto-launcher-staging` |
+| `bce176887` | SCRUM-1089 (review) | test(inbox): prove the workspace feeds the tab title its count | none (a test) |
+| `71c6c7b9b` | SCRUM-1089, SCRUM-1087 | docs(inbox): record the review round and the branch's landing recipe | none |
+| the next commit | SCRUM-1089 | docs(inbox): name the lane's commits after the second rebase | none |
 
 **SCRUM-1089 is built** on the owner's go of 30 Nov ("it should work like a real inbox"); the lead
 took the Recommended column for D1 to D14 (`NOTIFY_PLAN.md` §4). It lands together with SCRUM-1087,
@@ -103,7 +107,7 @@ the staging database directly. If a step needs either, stop and ask the owner.
 ## 3. Landing SCRUM-1089 (built; on the owner's word)
 
 - **Migration:** `packages/db/migrations/0142_inbox_assignment_notice.sql` (0142 is still the next
-  free number at origin/main `749f6fe4c`, whose new migration is the HR app's own, not
+  free number at origin/main `475c36038`; main's last `packages/db` migration is 0141; at `749f6fe4c` the new migration was the HR app's own, not
   `packages/db`'s; after a rebase onto a main that added its own 0142, regenerate it as the next
   number). It is forward-only and expand-only: the new table
   `inbox.assignment_notice`, and the unique key `assignment_tenant_key` on `inbox.assignment`
@@ -162,7 +166,7 @@ the staging database directly. If a step needs either, stop and ask the owner.
   - **Wiring tests:** the Inbox workspace feeding the tab title, the launcher page giving the count to
     the Inbox tile only, the deposit sweep's own lookup. Each was checked to fail when its wiring is
     removed.
-- **A fix to the held SCRUM-1087 till code** (`512364ec2`): its hand-off call was hand-typed, which the
+- **A fix to the held SCRUM-1087 till code** (`fc31d1f09`): its hand-off call was hand-typed, which the
   seam walker's ratchet refuses; the api-types gate failed on this branch before this lane.
 
 ### Gates run on this branch (worktree, embedded Postgres, unpiped or with pipefail)
@@ -217,6 +221,19 @@ the staging database directly. If a step needs either, stop and ask the owner.
     beside the api run and stopped at its 10-minute limit with three browser tests timed out under
     that load (`display-holder`, `s1060-gate-typed-text-browser`, `s767-consent-line-one-tap`, none
     near this change); run again alone they pass, 22/22.
+- **After the second rebase, onto `475c36038`** (SCRUM-1088's display photo; it shares `jobs.ts` and
+  `packages/shared/src/index.ts`, both merged cleanly; no `packages/db` migration on main):
+  - typecheck through each package's own script: `packages/shared`, `apps/api`, `apps/pos`,
+    `apps/launcher`, `apps/inbox`, `packages/api-types`: all pass; `pnpm api-types:check` matches;
+  - api `s1089-assignment-notice`, `s1089-inbox-attention`, `party-deposit`,
+    `inbox-ai-handover-notice`, `ops-jobs` (the shared `jobs.ts`) and main's `s1088-display-camera`:
+    131/131;
+  - the 16 api text-pin suites that read a file both sides changed (`jobs.ts`, the shared index,
+    the till's header and shell, the Inbox routes, the deposit service, the display photo):
+    317/317; the other 178 read no file both sides changed, so the full run above (on the branch
+    before this rebase) stands for them;
+  - till `s1087-inbox-attention` 11/11 and the till's e2e smoke 11 passed; launcher and Inbox
+    SCRUM-1089 tests 23/23; shared `inbox-attention` and main's `s1088-display-photo` 23/23.
 
 ## 4. Landing both together: the recipe for the whole branch
 
