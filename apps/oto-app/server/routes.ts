@@ -224,6 +224,7 @@ import { resolveSelfEmployeeId } from "./core/selfEmployee";
 import { currentDeposit, dayOf, sameDeposit, wholeBahtOf, writePartyDeposit } from "./lib/partyDeposit";
 import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./lib/depositSaveGuard";
 import { isLeavingLetterType, leavingLetterFacts, letterPdfBranchHeader, rebuiltFooterLine, signingPageLetterHtml } from "./lib/signedDocumentRebuild";
+import { contractLetterheadWanted, contractPdfBranchHeader } from "./lib/signedContractRebuild";
 import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DepositSaveNote } from "@shared/partyDeposit";
 import { requestedChecklistAssignees, setChecklistAssignees, withChecklistAssignees } from "./core/checklistAssignees";
@@ -7206,25 +7207,14 @@ OTO Company Limited`,
 
       // Get template settings for header configuration
       const template = await storage.getTemplate(contract.templateId);
-      const showLogo = template?.headerShowLogo ?? true;
-      const showAddress = template?.headerShowAddress ?? true;
 
-      // Get branch header for PDF based on template settings
-      let branchHeader: { name: string; address: string; logoUrl?: string } | undefined;
-      if (contract.branchId && (showLogo || showAddress)) {
-        const branch = await storage.getBranch(contract.branchId);
-        if (branch) {
-          branchHeader = {
-            name: showAddress ? branch.name : "",
-            address: showAddress ? branch.address : "",
-            logoUrl: showLogo ? (branch.logoUrl || undefined) : undefined,
-          };
-          // Only include branchHeader if at least one field is set
-          if (!branchHeader.name && !branchHeader.address && !branchHeader.logoUrl) {
-            branchHeader = undefined;
-          }
-        }
-      }
+      // Get branch header for PDF based on template settings (server/lib/signedContractRebuild.ts,
+      // which the rebuild of a signed contract whose file was lost reads too, SCRUM-1057)
+      const branchHeader = contractPdfBranchHeader(
+        template,
+        contract.branchId,
+        contract.branchId && contractLetterheadWanted(template, contract.branchId) ? await storage.getBranch(contract.branchId) : null,
+      );
 
       // Get employee name for signature block
       const signerName = employee?.fullName || "Employee";
