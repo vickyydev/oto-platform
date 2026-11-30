@@ -155,6 +155,22 @@ empty), log one line `[LetterPdf] built from the signing record letter=<id>`
 (id only), and serve it as every stored letter is served. The second
 download serves the stored file; nothing is rebuilt.
 
+**Nothing is built when the record no longer says what was signed**
+(`leavingLetterRefusals`, checked before the build; Download keeps a 400
+with a plain message and logs one line, the id only,
+`[LetterPdf] not rebuilt: <reason> letter=<id>`):
+
+- `offboarding-changed-after-signing`: the offboarding was saved after the
+  letter's `signedAt` (`PATCH /api/employees/:employeeId/offboarding` can
+  still change the last working day and reason; Onboard Again saves it too)
+  **and** the reason or last working day the letter would print is no longer
+  the letter's own copy taken when it was made (`metadataJson.reasonText`,
+  `metadataJson.lastWorkingDay`, the day compared on the park's clock). A
+  later save with the same values builds as normal.
+- `signed-date-differs`: a stored `employeeSignedDate` that is not the park
+  date of `signedAt` (the contract tool's own rule), so the Acknowledgment
+  never shows a date the record does not hold.
+
 ### 2.3 New letters without a template get their PDF at signing
 
 In the sign route, when the letter has no snapshot and is a resignation or
@@ -232,6 +248,14 @@ the run before anything is read (exit 2).
 7. **Idempotent**: a second `--write` finds every file present and writes 0.
 8. Sequential, one Chromium at a time; exit 1 when any build or write failed.
 9. Prints counts, ids, keys and sizes only: never a name, text or image.
+10. **Only the old server's disk, unless named**: a missing file whose stored
+    path is not `/uploads/signed-contracts/signed_contract_<own id>.pdf`
+    (an old storage bucket's path, or the app's own) is refused as
+    `not-old-disk`, because its original may still sit in the old bucket and
+    a rebuilt copy would shadow it for good (the app reads only its own
+    bucket and the tool never replaces a file). Such a record is built and
+    written only when `--only` names it. A file that is present is still
+    `present`, so `--compare` reads it as before.
 
 ---
 
@@ -290,6 +314,13 @@ migration, the client, the Dockerfile.
   a present file keeps its bytes; a second run writes 0; `--only` and
   `--limit` hold; each refusal reason is listed and never written; a 412 on
   the conditional PUT counts as present; one log line per file
+- a letter's refusals: another stored signing date; an offboarding saved
+  after the signing with another last working day or reason (the same day
+  at another hour on the park's clock is no change); saved before the
+  signing builds; no save time or no copy is checked as if saved after
+- `not-old-disk`: a missing file at an old bucket's or the app's own path
+  is refused and never written, and written when `--only` names it; a
+  present one is still compared
 
 ### 6.2 `tests/signed-documents-routes.check.ts` (migrated database, the app's routes through `tests/harness/serve-routes.ts`, stand-in bucket, Chrome)
 
@@ -297,6 +328,10 @@ migration, the client, the Dockerfile.
   the stored object is a PDF with the wording and the footer line, the
   letter now names it; a second Download builds nothing new (same object)
 - the same for a termination letter (no "voluntarily")
+- a signed ZZ TEST letter whose offboarding's last working day is changed
+  afterwards (PATCH): Download answers 400, builds and stores nothing, logs
+  `[LetterPdf] not rebuilt: offboarding changed after signing letter=<id>`
+  and nothing else about it; a second Download the same
 - a warning letter with no text still answers 400 "Missing signature data"
 - a template letter is unchanged
 - a user without access to the branch gets 403 and nothing is built
@@ -395,7 +430,7 @@ letter and contract routes are identical, so the cherry-picks apply clean.
 ```
 git fetch origin
 git switch -c production/oto-app-signed-documents 6cd1569d7
-git cherry-pick <commit 1> <commit 2> <commit 3> <commit 4>
+git cherry-pick <the code commits of section 11, in its order>
 git diff --stat 6cd1569d7..HEAD        # only the files of section 5
 cd apps/oto-app && npm ci --ignore-scripts && npm run build
 npx tsx tests/signed-documents.check.ts
@@ -403,17 +438,77 @@ cd ../api && npx vitest run test/s217b-r6-review.test.ts test/s1057-1090-signed-
 git push origin production/oto-app-signed-documents
 ```
 
-(The same pattern as `production/oto-app-stuck-clock-in-1074`. Commit 2 is
-left out if the owner holds 2.3 back. Docs commits stay on main.)
+(The same pattern as `production/oto-app-stuck-clock-in-1074`. The 2.3
+commit is left out if the owner holds 2.3 back. Docs commits stay on main.)
 
 ### 9.2 On his word
 
+0. **Read-only letter check, before the deploy** (a one-off job on the image
+   production runs now: `job.mjs oto-app-production` with the script below
+   passed as base64, `node -e "eval(Buffer.from('<base64>','base64').toString())"`;
+   `set search_path to otoapp`, `begin read only`, counts and ids only). It applies the Download rules of 2.2 to the signed
+   leaving letters without text or file, so the owner knows how many, if
+   any, stay closed before anything is released:
+
+   ```js
+   const { Client } = require('pg');
+   const park = (v) => {
+     const t = new Date(v);
+     if (Number.isNaN(t.getTime())) return String(v);
+     const [y, m, d] = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(t).split('-');
+     return `${d}/${m}/${y}`;
+   };
+   (async () => {
+     const c = new Client({ connectionString: process.env.DATABASE_URL });
+     await c.connect();
+     await c.query('set search_path to otoapp');
+     await c.query('begin read only');
+     const { rows } = await c.query(`
+       select l.id, (extract(epoch from l.signed_at) * 1000)::float8 as signed_ms, l.employee_signed_date,
+              l.metadata_json, o.id as off_id, o.reason_text,
+              (extract(epoch from o.last_working_day) * 1000)::float8 as day_ms,
+              (extract(epoch from o.updated_at) * 1000)::float8 as saved_ms
+         from employee_letters l left join employee_offboarding o on o.id = l.offboarding_id
+        where l.status = 'signed' and l.letter_type in ('resignation', 'termination')
+          and coalesce(l.rendered_html_snapshot, '') = '' and coalesce(l.signed_pdf_path, '') = ''
+          and coalesce(l.signature_image_url, '') <> '' and l.signed_at is not null`);
+     await c.query('commit');
+     await c.end();
+     const dateDiffers = [], changed = [];
+     let opens = 0;
+     for (const r of rows) {
+       const meta = r.metadata_json && typeof r.metadata_json === 'object' ? r.metadata_json : {};
+       const signedMs = Number(r.signed_ms);
+       let closed = false;
+       if (r.employee_signed_date && r.employee_signed_date !== park(signedMs)) { dateDiffers.push(r.id); closed = true; }
+       if (r.off_id && (r.saved_ms === null || Number(r.saved_ms) > signedMs)) {
+         const day = r.day_ms !== null ? Number(r.day_ms) : meta.lastWorkingDay;
+         const nowDay = day ? park(day) : null;
+         const copyDay = meta.lastWorkingDay ? park(meta.lastWorkingDay) : null;
+         if ((r.reason_text || null) !== (meta.reasonText || null) || nowDay !== copyDay) { changed.push(r.id); closed = true; }
+       }
+       if (!closed) opens += 1;
+     }
+     console.log(JSON.stringify({ letters: rows.length, opens, signedDateDiffers: dateDiffers, offboardingChangedAfterSigning: changed }));
+   })();
+   ```
+
+   Expected from staging: 13 letters (production 15), every one opens; one
+   offboarding there was saved after its letter was signed with the same
+   values, which opens. Any id in either list is reported to the owner
+   (ids only): that letter keeps answering 400 after the release, and the
+   choice of what to do with it is his.
 1. `node C:/oto-data/golive/scripts/deploy.mjs oto-app-production <branch SHA>`,
    then `deploy.mjs wait oto-app-production`. The pre-deploy migrate is a
    no-op (no migration in these commits).
 2. Dry run: `node C:/oto-data/golive/scripts/job.mjs oto-app-production "node dist/rebuild-signed-contracts.cjs"`.
-   Expect 55 missing and ready, 0 refused, about 21 present. Any refusal
-   stops here and goes to the owner with ids and reasons.
+   Expect 55 missing and ready, 0 refused, about 21 present. **Stop and
+   report to the owner unless the ready ids are exactly the 55 ids of
+   SCRUM-1057** (the old server's disk paths): a different count, an extra
+   or a missing id, or any refusal (ids and reasons; `not-old-disk` means a
+   stored path in an old storage bucket whose original may still exist
+   there) stops here. A `not-old-disk` record is rebuilt only on his word,
+   by naming it with `--only`.
 3. `... "node dist/rebuild-signed-contracts.cjs --build"`: 55 built, 0 failed.
 4. `... "node dist/rebuild-signed-contracts.cjs --compare"`: parity counts
    on the surviving originals.
@@ -425,7 +520,8 @@ left out if the owner holds 2.3 back. Docs commits stay on main.)
 7. `... --write` again: 0 written (idempotent). Keep the job log (keys and
    ids) in `C:/oto-data/golive/` as the record of what was written.
 8. Letters: nothing to run. The first Download of each of the 15 builds and
-   stores it. A read-only count job later reports how many now have a file.
+   stores it, except any that step 0 listed, which keep answering 400. A
+   read-only count job later reports how many now have a file.
 9. Jira comments on both tickets (counts only, ZZ TEST pictures from
    staging), STATUS update, the memory note "production HR app runs <SHA>".
 
@@ -456,3 +552,64 @@ Removing written files, if ever wanted, is a key list from the step 7 log.
    deliberate step on his word.
 6. Letters signed from now on without a template get their PDF at signing
    (2.3), without the footer line, so the fault does not come back.
+7. A leaving letter is not rebuilt when its record no longer says what the
+   employee signed: its offboarding's last working day or reason was
+   changed after the signing, or its stored signing date is not the date of
+   its signing time. Download then says so (400) and builds nothing, rather
+   than print words the employee never saw. Step 9.2.0 counts these before
+   release (0 expected).
+8. A contract whose stored path points at an old storage bucket rather than
+   the old server's disk is not rebuilt by the plain run, because its
+   original may still exist in that bucket; it is rebuilt only by name, on
+   his word (9.2 step 2).
+
+---
+
+## 11. As built (30 Nov 2026, branch `lane/signed-documents-20261130`, not pushed)
+
+Six code commits on top of this plan, in this order:
+
+| commit | what | production |
+|---|---|---|
+| aba671cdd `feat(oto-app): open a leaving letter signed without a template` | `server/lib/signedDocumentRebuild.ts`, the `pdf.ts` footer option, the Download fallback, the letter sign route's letterhead helper, the `pdf.ts` pin hash | cherry-pick |
+| 40d7ace22 `feat(oto-app): rebuild signed contracts whose file was lost` | `server/lib/signedContractRebuild.ts`, `server/tools/rebuild-signed-contracts.ts`, the bundle entry, the contract sign route's letterhead helper | cherry-pick |
+| bade4462c `test(oto-app): prove rebuilt leaving letters and contracts` | the two checks, `apps/api/test/s1057-1090-signed-documents.test.ts`, the two CI steps | cherry-pick |
+| 8ac821ba6 `feat(oto-app): make a template-less leaving letter's PDF at signing` | section 2.3 and its check lines | cherry-pick unless held back |
+| bca488225 `fix(oto-app): keep a leaving letter closed when its record changed` | the letter refusals of 2.2 (`leavingLetterRefusals`), the Download's 400 and its log line, their checks | cherry-pick |
+| 3905a3228 `fix(oto-app): rebuild only contracts lost from the old server's disk` | `not-old-disk` (3.3 rule 10), its checks | cherry-pick |
+
+Where it differs from the sections above:
+
+- **Two modules, not one.** The letter's wording, the footer line and the
+  letter letterhead are in `signedDocumentRebuild.ts`; the contract's
+  letterhead, the rebuild input and refusals, the flags, the run and the
+  bucket store are in `signedContractRebuild.ts`. The tool file only wires
+  the database, the bucket, the builder and the PDF reader.
+- **Section 2.3 is the fourth commit**, not the second: the commits before
+  it carry no test of it, and the two review fixes after it apply cleanly
+  without it (checked with `git merge-tree`), so holding it back is leaving
+  out that one cherry-pick. A failure to build at signing is caught: the
+  letter is signed as before and its first Download builds it (with the
+  footer line).
+- **Review round (30 Nov), two guards added**: a leaving letter whose
+  record no longer says what was signed is not rebuilt (2.2: the
+  offboarding changed after the signing, or another stored signing date),
+  and a missing contract file whose stored path is not the old server's
+  disk is rebuilt only by name (3.3 rule 10). The production steps gained
+  the read-only letter check before release (9.2 step 0) and the stop
+  unless the ready ids are exactly the 55 (9.2 step 2).
+- **One more refusal reason**, `signed-date-differs`: a stored signing date
+  that is not the date the builder prints (0 of 55 on staging). `no-key` and
+  `not-own-name` are the stored-path refusals of 3.3.3.
+- **The letter fallback also needs `signed_at`**; without it the letter keeps
+  today's answer rather than printing a date the record does not hold.
+- **`--compare` compares text without whitespace** (and without the footer
+  line), so a different line break is not a difference; pages and image
+  objects are compared as counts.
+- **`--only` naming an id that is no signed contract stops the run (exit 2)**
+  after the read and before anything is built or written.
+- The routes check runs the bundled tool instead of its source with
+  `SIGNED_DOCUMENTS_TOOL=bundle` (after `npm run build`); proven locally.
+- The six commits apply cleanly onto 6cd1569d7 (checked with
+  `git merge-tree`, no branch made); `pdf.ts`, `pdf-storage.ts`,
+  `script/build.ts` and the new files come out identical to main's.
