@@ -287,6 +287,7 @@ export function registerFaceClockRoutes(
   }
   app.post('/api/kiosk/face-clock/start', async (req, res) => {
     res.set('Cache-Control', 'no-store');
+    let reserved: string | null = null;
     try {
       const device = await deviceFor(req);
       if (!device) return res.status(403).json(phoneFallback);
@@ -328,12 +329,16 @@ export function registerFaceClockRoutes(
         )
           return res
             .status(403)
-            .json({ message: 'Confirm your own HR account password or finish without enrolling.' });
+            .json({
+              confirmAccount: true,
+              message: 'Confirm your own HR account password or finish without enrolling.',
+            });
         employeeId = offered.employee.id;
         eventId = offered.eventId;
       }
       const id = await reserveFaceAttempt(device, purpose, employeeId, eventId);
       if (!id) return res.status(200).json(phoneFallback);
+      reserved = id;
       const capture = await aws.startFaceCapture(id);
       await db
         .update(faceClockAttempts)
@@ -341,8 +346,34 @@ export function registerFaceClockRoutes(
         .where(eq(faceClockAttempts.id, id));
       return res.json({ attemptId: id, ...capture });
     } catch {
+      if (reserved)
+        await db
+          .update(faceClockAttempts)
+          .set({ state: 'done', result: phoneFallback })
+          .where(and(eq(faceClockAttempts.id, reserved), eq(faceClockAttempts.state, 'starting')));
       return res.status(503).json(phoneFallback);
     }
+  });
+
+  app.post('/api/kiosk/face-clock/cancel', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const device = await deviceFor(req),
+      id = req.body?.attemptId;
+    if (!device || typeof id !== 'string' || !uuid.test(id))
+      return res.status(403).json(phoneFallback);
+    await db
+      .update(faceClockAttempts)
+      .set({ state: 'done', result: phoneFallback })
+      .where(
+        and(
+          eq(faceClockAttempts.id, id),
+          eq(faceClockAttempts.deviceId, device.id),
+          eq(faceClockAttempts.tenantId, device.tenantId),
+          eq(faceClockAttempts.branchId, device.branchId),
+          eq(faceClockAttempts.state, 'ready'),
+        ),
+      );
+    return res.sendStatus(204);
   });
 
   app.post('/api/kiosk/face-clock/finish', async (req: Request, res: Response) => {
@@ -358,17 +389,18 @@ export function registerFaceClockRoutes(
         eq(faceClockAttempts.deviceId, device.id),
         eq(faceClockAttempts.tenantId, device.tenantId),
         eq(faceClockAttempts.branchId, device.branchId),
-        sql`${faceClockAttempts.createdAt} >= now()-interval '5 minutes'`,
       );
+      const fresh = sql`${faceClockAttempts.createdAt} >= now()-interval '5 minutes'`;
       const [attempt] = await db
         .update(faceClockAttempts)
         .set({ state: 'processing' })
-        .where(and(bound, eq(faceClockAttempts.state, 'ready')))
+        .where(and(bound, fresh, eq(faceClockAttempts.state, 'ready')))
         .returning();
       if (!attempt?.awsSession) {
         const [prior] = await db.select().from(faceClockAttempts).where(bound).limit(1);
         if (prior?.state === 'done') return res.json(prior.result);
-        if (prior?.state === 'processing') return res.status(409).json({ processing: true });
+        if (prior?.state === 'processing' && Date.now() - prior.createdAt.getTime() < 5 * 60_000)
+          return res.status(409).json({ processing: true });
         return res.status(403).json(phoneFallback);
       }
       claimed = true;

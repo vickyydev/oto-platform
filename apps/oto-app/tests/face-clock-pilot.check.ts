@@ -13,7 +13,10 @@ import { storage } from '../server/storage';
 // This harness requires an empty, disposable database. It never streams a face or calls AWS.
 const url = new URL(process.env.DATABASE_URL!);
 assert(['localhost', '127.0.0.1'].includes(url.hostname));
-assert(/^\/oto_test_[a-z0-9_]+$/.test(url.pathname) || (url.username === 'face_test' && url.pathname === '/postgres'));
+assert(
+  /^\/oto_test_[a-z0-9_]+$/.test(url.pathname) ||
+    (url.username === 'face_test' && url.pathname === '/postgres'),
+);
 const sql = async (text: string, args: unknown[] = []) => (await pool.query(text, args)).rows;
 assert.equal((await sql('select count(*)::int n from face_clock_spend'))[0].n, 0);
 const tenantId = randomUUID(),
@@ -164,10 +167,20 @@ try {
   assert.equal((await call('start', { ...body, password: 'incorrect' })).code, 403);
   assert.equal((await call('start', body, 'other device')).code, 403);
   assert.equal(cameraSessions, 0);
+  const cancelled = await call('start', body);
+  assert(cancelled.attemptId);
+  // The count is reserved even on cancel, but the employee can retry the same saved punch.
+  const cancelledResponse = await fetch(origin + '/api/kiosk/face-clock/cancel', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-kiosk-device-secret': id },
+    body: JSON.stringify({ attemptId: cancelled.attemptId }),
+  });
+  assert.equal(cancelledResponse.status, 204);
+  assert((await call('finish', { attemptId: cancelled.attemptId })).fallback);
   const enrol = await call('start', body);
   assert.equal(enrol.code, 200);
   assert(enrol.attemptId);
-  assert.equal(signOuts, 1);
+  assert.equal(signOuts, 2);
   assert.equal((await call('finish', { attemptId: enrol.attemptId })).enrolled, true);
   assert.equal(
     (await sql('select count(*)::int n from time_events where employee_id=$1', [person]))[0].n,
@@ -193,6 +206,10 @@ try {
   const out = await punch();
   assert.equal(out.result.eventType, 'OUT');
   assert(out.result.clocked);
+  assert.equal((await call('finish', { attemptId: out.id })).eventTime, out.result.eventTime);
+  await sql("update face_clock_attempts set created_at=now()-interval '6 minutes' where id=$1", [
+    out.id,
+  ]);
   assert.equal((await call('finish', { attemptId: out.id })).eventTime, out.result.eventTime);
   const presence = await sql('select is_clocked_in from employee_presence where employee_id=$1', [
     person,

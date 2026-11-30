@@ -76,11 +76,18 @@ export default function FaceClockPilot({ branchId, offer, name, onExit, onPhone,
       } else
         setMessage(
           offer
-            ? body.message || 'Setup is unavailable. Your attendance is saved.'
+            ? body.confirmAccount
+              ? body.message
+              : 'Your attendance is saved. If setup is unavailable, you can try again at your next normal punch.'
             : 'Face check unavailable. Use photo and phone.',
         );
     } catch {
-      if (mounted.current) setMessage('The camera service is unavailable.');
+      if (mounted.current)
+        setMessage(
+          offer
+            ? 'Your attendance is saved. The camera service is unavailable.'
+            : 'The camera service is unavailable.',
+        );
     } finally {
       working.current = false;
       if (mounted.current) setBusy(false);
@@ -131,6 +138,21 @@ export default function FaceClockPilot({ branchId, offer, name, onExit, onPhone,
     const id = window.setTimeout(onExit, capture ? 180_000 : 60_000);
     return () => window.clearTimeout(id);
   }, [offer, capture, message, onExit]);
+  const cancelCapture = async (notice: string) => {
+    if (!capture || working.current) return;
+    working.current = true;
+    setBusy(true);
+    try {
+      await post('cancel', { attemptId: capture.attemptId });
+    } finally {
+      working.current = false;
+      if (mounted.current) {
+        setCapture(null);
+        setBusy(false);
+        setMessage(offer ? notice + ' Your attendance is saved.' : notice);
+      }
+    }
+  };
   if (capture && !uncertain)
     return (
       <FaceLivenessDetectorCore
@@ -139,16 +161,10 @@ export default function FaceClockPilot({ branchId, offer, name, onExit, onPhone,
         config={{ credentialProvider: async () => capture.credentials }}
         onAnalysisComplete={finish}
         onUserCancel={() => {
-          if (!working.current) {
-            setCapture(null);
-            setMessage('Camera check cancelled.');
-          }
+          void cancelCapture('Camera check cancelled.').catch(() => undefined);
         }}
         onError={() => {
-          if (!working.current) {
-            setCapture(null);
-            setMessage('Camera check unavailable. You can use photo and phone.');
-          }
+          void cancelCapture('Camera check unavailable.').catch(() => undefined);
         }}
       />
     );
@@ -165,49 +181,65 @@ export default function FaceClockPilot({ branchId, offer, name, onExit, onPhone,
               Registration is optional. The park stores a face template in AWS Thailand for staff
               attendance. You can keep using photo and phone and ask HR to remove your registration.
             </p>
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-11 items-center gap-3">
               <input
+                className="h-5 w-5"
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
               />
               I agree to register my face for attendance.
             </label>
-            {
-              <label className="block">
-                Confirm your HR password
-                <Input
-                  type="password"
-                  data-private="true"
-                  autoComplete="off"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
-            }
+            <label className="block space-y-1">
+              Confirm your HR password
+              <Input
+                type="password"
+                data-private="true"
+                autoComplete="off"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
           </>
         )}
         {message && <p role="status">{message}</p>}
         {uncertain ? (
-          <Button disabled={busy} onClick={finish}>
+          <Button size="lg" className="min-h-12" disabled={busy} onClick={finish}>
             Check result
           </Button>
         ) : (
-          <>
+          <div className="flex flex-wrap gap-3">
             {!enrolled && (
-              <Button disabled={busy || (!!offer && (!consent || !password))} onClick={start}>
+              <Button
+                size="lg"
+                className="min-h-12"
+                disabled={busy || (!!offer && (!consent || !password))}
+                onClick={start}
+              >
                 {busy ? 'Connecting…' : offer ? 'Register my face' : 'Start camera check'}
               </Button>
             )}
             {!offer && (
-              <Button variant="outline" disabled={busy} onClick={onPhone}>
+              <Button
+                size="lg"
+                className="min-h-12"
+                variant="outline"
+                disabled={busy}
+                onClick={onPhone}
+              >
                 Use photo and phone
               </Button>
             )}
-            <Button variant="outline" disabled={busy} onClick={onExit}>
-              Finish
+            <Button
+              size="lg"
+              className="min-h-12"
+              variant="outline"
+              disabled={busy}
+              onClick={onExit}
+            >
+              {offer && !enrolled ? 'Finish without registering' : offer ? 'Finish' : 'Back'}
             </Button>
-          </>
+          </div>
         )}
       </CardContent>
     </Card>

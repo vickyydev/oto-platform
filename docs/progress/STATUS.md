@@ -1,3 +1,7 @@
+## 30 November 2026, staff face clock retry checks (SCRUM-1056)
+
+The staging test tablet saved a synthetic attendance record and then offered voluntary enrollment. AWS Thailand issued a camera session with the restricted role. Local tests now also cover cancellation and retry from the same saved punch, and retrieval of an attendance receipt after the camera session expires. The real staff trial is pending.
+
 ## 30 November 2026, SCRUM-1056 staging candidate
 
 The registered test tablet has a separate face-clock flow. A saved phone punch offers voluntary enrollment using the employee's own HR password. Staging checks AWS liveness and searches the park's Thailand collection. The software reserves each attempt against US$45 per UTC calendar month. A private PostgreSQL test verified face IN and OUT, presence, repeat submissions, withdrawal, and eight concurrent requests for the last budgeted check using simulated AWS results. The staging allowance covers attendance and enrollment together. Only a named synthetic staging fixture can write attendance by face. Employee trials require a separate decision after the physical tablet check.

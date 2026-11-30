@@ -55,6 +55,26 @@ export async function reserveFaceAttempt(
       .delete(faceClockAttempts)
       .where(sql`${faceClockAttempts.createdAt} < now()-interval '1 day'`);
     const month = now.toISOString().slice(0, 7) + '-01';
+    if (offerEventId) {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${offerEventId}))`);
+      const [previous] = await tx
+        .select()
+        .from(faceClockAttempts)
+        .where(eq(faceClockAttempts.offerEventId, offerEventId));
+      if (previous) {
+        const failed =
+          previous.state === 'done' &&
+          (previous.result as { fallback?: boolean } | null)?.fallback === true;
+        const expired =
+          ['starting', 'ready'].includes(previous.state) &&
+          now.getTime() - previous.createdAt.getTime() >= 180_000;
+        if (!failed && !expired) return null;
+        await tx
+          .update(faceClockAttempts)
+          .set({ offerEventId: null, state: 'done', result: { fallback: true } })
+          .where(eq(faceClockAttempts.id, previous.id));
+      }
+    }
     const cost = faceClockBudget[purpose];
     const limit = faceClockBudget.monthly - faceClockBudget.storageAllowance;
     const billed = await tx
