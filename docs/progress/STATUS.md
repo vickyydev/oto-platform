@@ -1,3 +1,7 @@
+## 30 November 2026, staff face clock verified on isolated staging (SCRUM-1056)
+
+The test tablet saved the original phone punch, verified the test employee's own HR password and opened AWS Thailand's camera screen. An incomplete challenge produced zero face clock entries. The synthetic attendance and media were removed. The park's collection contains zero faces and zero users. The app reserved US$0.075 of its US$45 monthly allowance. The ticket is Testing pending an approved physical tablet trial. [Evidence and next trial](../qa/proof-2026-11-30/SCRUM-1056/verification.md)
+
 ## 30 November 2026, staff face clock retry checks (SCRUM-1056)
 
 The staging test tablet saved a synthetic attendance record and then offered voluntary enrollment. AWS Thailand issued a camera session with the restricted role. Local tests now also cover cancellation and retry from the same saved punch, and retrieval of an attendance receipt after the camera session expires. The real staff trial is pending.

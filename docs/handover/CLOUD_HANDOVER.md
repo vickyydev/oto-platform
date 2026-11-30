@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+30 November 2026. SCRUM-1056 is on HR staging with US$45 of monthly usage authority. The browser reached the real AWS Thailand camera screen using a temporary role. The test tablet and staff data were cleaned up. Physical enrollment, match quality and live staff attendance await the supervised trial and a separate rollout decision. [Verification](../qa/proof-2026-11-30/SCRUM-1056/staging-verification.json)
+
+
 29 November 2026. SCRUM-1083 completed its live verification with two successful BEO saves backed by database changes and error-free request logs in the follow-up interval.
 
 29 November 2026. Read-only production records verify clocking and successful BEO and timeline reads after the live HR release. No staff BEO or Day-of save appeared before 16:36 Bangkok. The public sign-in simulated-provider check passed seven cases, with account-specific messaging and provider-gated code entry still incomplete. Both tickets remain Testing.

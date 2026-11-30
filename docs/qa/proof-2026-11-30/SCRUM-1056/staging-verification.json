@@ -1,0 +1,57 @@
+{
+  "ticket": "SCRUM-1056",
+  "environment": "oto-app-staging",
+  "source": "6ac6bf2049cb526d8203362fac381e75bbe96acf",
+  "deployment": "dep-dc6kgo5g1s2s73csi3og",
+  "liveAt": "2026-11-30T09:59:58.256998Z",
+  "region": "ap-southeast-7",
+  "mode": "fixture",
+  "stagingBrowser": {
+    "syntheticStaff": true,
+    "registeredTablet": true,
+    "unauthorizedTabletPilot": false,
+    "normalPhotoAndPhonePunch": true,
+    "optionalConsent": true,
+    "oneTimePersonalPassword": true,
+    "awsCameraScreen": true,
+    "awsCameraSocket": true,
+    "completedLiveChallenges": 0,
+    "unfinishedChallengeAndReplayWroteNoFaceAttendance": true
+  },
+  "local": {
+    "apiTypecheckDiagnostics": 0,
+    "otoAppRatchet": {
+      "observed": 410,
+      "ceiling": 411
+    },
+    "existingAttendanceTests": 48,
+    "faceClockIntegration": "passed against disposable PostgreSQL 16 with simulated providers",
+    "monthlyBudgetConcurrency": {
+      "requests": 8,
+      "remainingSlots": 1,
+      "reservationsGranted": 1
+    },
+    "retriedAttendanceReceipt": true,
+    "cancelledEnrollmentRetriedOnSamePunch": true
+  },
+  "cleanup": {
+    "hrJob": "job-dc6kjhe1egvs73feem30",
+    "platformJob": "job-dc6kji67bikc73eog9gg",
+    "independentReadbackJob": "job-dc6kk2ff3r2c73ad6g9g",
+    "temporaryPhonePunchesRemoved": 4,
+    "temporaryPhotosRemovedAndVerifiedAbsent": 4,
+    "facePunchesDuringStagingCameraChecks": 0,
+    "fixtureHrRowsRemaining": 0,
+    "openLoginSessionsBeforeCleanup": 0,
+    "usableTestLoginsRemaining": 0,
+    "platformAuditPreserved": true,
+    "realStaffEnrolled": 0,
+    "remainingCollectionFaces": 0,
+    "remainingCollectionUsers": 0,
+    "remainingTrialDevices": 0,
+    "ledgerReservedUsd": 0.075,
+    "monthlyUsageAllowanceUsd": 45
+  },
+  "next": "Owner approval for a supervised comparison on a physical park tablet with consenting employees."
+}
+

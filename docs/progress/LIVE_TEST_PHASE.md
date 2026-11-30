@@ -81,7 +81,8 @@ Nothing in box code changed on main after `0a1bf8fc6`, so no fresh pack is neede
   final sign-in decision of 29 Nov twice and built only the "could not send" message.
 - **Waiting for others** (10): SCB credential for the card terminal (709, 497), Maria (984), staff
   sign-ins (1065, 922), domain (923), legacy dumps (426, 675), Thai text (937), Twilio tester (908).
-- **Parked by the owner**: face clock-in 1056, staging auto-deploy 1079, 1057, 649, till go-live 925.
+- **Staff face clock (1056)** has owner approval for isolated staging tests with a US$45 monthly allowance. The park's staff continue using the usual attendance method. The physical tablet comparison needs its own go-ahead. [Staging checks and proposed trial](../qa/proof-2026-11-30/SCRUM-1056/verification.md)
+- **Parked by the owner**: staging auto-deploy 1079, 1057, 649, till go-live 925.
 
 ## 6. Today
 
