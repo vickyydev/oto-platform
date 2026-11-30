@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import type { AdminApi } from '../api/admin-api';
 import type { AccountRow } from '../api/accounts';
-import { createRolesApi, type AccountPermissions, type GrantRole, type PermissionPreview, type PreviewQuery } from '../api/roles';
+import {
+  createRolesApi, type AccountPermissions, type DirectoryDepartment, type GrantRole, type PermissionPreview, type PreviewQuery,
+} from '../api/roles';
 import type { AccountsOperator, AdminBranch } from '../accounts/LoginUsersPanel';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -13,11 +15,46 @@ import {
 import { toast } from '../hooks/use-toast';
 import { PermissionDiffView } from './PermissionDiffView';
 import { InboxAccessControls } from './InboxAccessControls';
-import { permissionWords, scopeWords } from './presentation';
+import { departmentWords, permissionWords, scopeWords } from './presentation';
 
 export type PermissionAccount = Pick<AccountRow, 'id' | 'phone' | 'employee'>;
-const ROLES = ['reception', 'staff', 'branch_manager', 'operator_admin'] as const;
-type ScopeKey = 'operator' | 'platform' | `branch:${string}`;
+/**
+ * The roles the drawer offers. SCRUM-1087: the three Inbox roles join the
+ * four system bundles, because a person becomes a member of an Inbox team
+ * through `inbox_agent` at the team's DEPARTMENT, a park's manager runs that
+ * park's Inbox through `inbox_manager` at the park, and neither could be
+ * given from here. Who may grant which is still the API's dominance check.
+ */
+export const PERMISSION_ROLES = ['reception', 'staff', 'branch_manager', 'operator_admin',
+  'inbox_agent', 'inbox_manager', 'inbox_admin'] as const;
+type RoleName = (typeof PERMISSION_ROLES)[number];
+export type ScopeKey = 'operator' | 'platform' | `branch:${string}` | `department:${string}`;
+
+/**
+ * Where a grant can be scoped: each park, then each LIVE department with its
+ * park (SCRUM-1087; a department the HR app has retired takes no new
+ * member), then the operator, and the platform for a platform administrator.
+ */
+export function permissionScopeOptions(branches: readonly AdminBranch[], departments: readonly DirectoryDepartment[],
+  me: AccountsOperator): Array<{ key: ScopeKey; label: string }> {
+  return [
+    ...branches.filter((branch) => branch.apiId)
+      .map((branch) => ({ key: `branch:${branch.apiId!}` as ScopeKey, label: `Branch — ${branch.name}` })),
+    ...departments.filter((department) => department.archivedAt === null)
+      .sort((a, b) => departmentWords(a).localeCompare(departmentWords(b)))
+      .map((department) => ({ key: `department:${department.id}` as ScopeKey, label: `Department — ${departmentWords(department)}` })),
+    { key: 'operator', label: 'Operator-wide (all branches)' },
+    ...(me.isPlatformAdmin ? [{ key: 'platform' as ScopeKey, label: 'Platform-wide (every operator)' }] : []),
+  ];
+}
+
+/** The scope half of the grant body for one option. */
+export function grantScope(key: ScopeKey, me: AccountsOperator): Pick<GrantRole, 'scopeType' | 'scopeId'> {
+  if (key === 'platform') return { scopeType: 'operator', scopeId: null };
+  if (key === 'operator') return { scopeType: 'operator', scopeId: me.operatorId };
+  if (key.startsWith('department:')) return { scopeType: 'department', scopeId: key.slice('department:'.length) };
+  return { scopeType: 'branch', scopeId: key.slice('branch:'.length) };
+}
 type PendingChange = { accountId: string } & (
   { operation: 'grant'; body: GrantRole } | { operation: 'remove'; assignmentId: string }
 );
@@ -41,7 +78,8 @@ export function AccountPermissionsDialog({ account, api, branches, me, canAssign
   const [permissions, setPermissions] = useState<AccountPermissions | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const [addRole, setAddRole] = useState<(typeof ROLES)[number]>('reception');
+  const [addRole, setAddRole] = useState<RoleName>('reception');
+  const [departments, setDepartments] = useState<DirectoryDepartment[]>([]);
   const [addScope, setAddScope] = useState<ScopeKey>('operator');
   const [change, setChange] = useState<PendingChange | null>(null);
   const [preview, setPreview] = useState<PermissionPreview | null>(null);
@@ -67,12 +105,21 @@ export function AccountPermissionsDialog({ account, api, branches, me, canAssign
     return () => { readRequest.current = {}; previewRequest.current = {}; };
   }, [accountId, reload, rolesApi]);
 
-  const serverBranches = branches.filter((branch) => branch.apiId);
-  const scopeOptions: Array<{ key: ScopeKey; label: string }> = [
-    ...serverBranches.map((branch) => ({ key: `branch:${branch.apiId!}` as ScopeKey, label: `Branch — ${branch.name}` })),
-    { key: 'operator', label: 'Operator-wide (all branches)' },
-    ...(me.isPlatformAdmin ? [{ key: 'platform' as ScopeKey, label: 'Platform-wide (every operator)' }] : []),
-  ];
+  // SCRUM-1087: the departments a grant can be scoped to, read once the
+  // drawer opens. A reader without the directory gets no department option;
+  // nothing else in the drawer depends on it.
+  const open = account !== null;
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void rolesApi.departments().then((answer) => {
+      if (live) setDepartments(answer.departments);
+    }).catch(() => { if (live) setDepartments([]); });
+    return () => { live = false; };
+  }, [open, rolesApi]);
+
+  const scopeOptions = permissionScopeOptions(branches, departments, me);
+  const scopeLabel = (scopeType: string, scopeId: string | null) => scopeWords(scopeType, scopeId, branches, departments);
   const clearPreview = () => {
     if (saving.current) return;
     previewRequest.current = {};
@@ -104,11 +151,7 @@ export function AccountPermissionsDialog({ account, api, branches, me, canAssign
   };
   const startGrant = () => {
     if (!account || saving.current) return;
-    const scope: Pick<GrantRole, 'scopeType' | 'scopeId'> = addScope === 'platform'
-      ? { scopeType: 'operator', scopeId: null }
-      : addScope === 'operator' ? { scopeType: 'operator', scopeId: me.operatorId }
-        : { scopeType: 'branch', scopeId: addScope.slice('branch:'.length) };
-    loadPreview({ accountId: account.id, operation: 'grant', body: { roleName: addRole, ...scope } });
+    loadPreview({ accountId: account.id, operation: 'grant', body: { roleName: addRole, ...grantScope(addScope, me) } });
   };
   const save = async () => {
     if (!change || !preview || previewError || !canAssign || saving.current || selectedAccount.current !== change.accountId) return;
@@ -153,7 +196,7 @@ export function AccountPermissionsDialog({ account, api, branches, me, canAssign
               {permissions.assignments.map((assignment) => <div key={assignment.id}
                 className="flex items-center justify-between rounded-lg border border-foreground/10 px-3 py-2 text-sm">
                 <span className="font-medium">{assignment.roleName}</span>
-                <span className="text-foreground/50">{scopeWords(assignment.scopeType, assignment.scopeId, branches)}</span>
+                <span className="text-foreground/50">{scopeLabel(assignment.scopeType, assignment.scopeId)}</span>
                 <Button variant="ghost" size="sm" className="text-destructive h-7" disabled={busy || !canAssign}
                   onClick={() => account && loadPreview({ accountId: account.id, operation: 'remove', assignmentId: assignment.id })}>Remove</Button>
               </div>)}
@@ -165,9 +208,9 @@ export function AccountPermissionsDialog({ account, api, branches, me, canAssign
               <div className="flex-1 min-w-0">
                 <label className="text-xs font-semibold text-foreground/60">Role</label>
                 <select aria-label="Role" value={addRole} disabled={busy}
-                  onChange={(event) => { clearPreview(); setAddRole(event.target.value as (typeof ROLES)[number]); }}
+                  onChange={(event) => { clearPreview(); setAddRole(event.target.value as RoleName); }}
                   className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-2 text-sm">
-                  {ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+                  {PERMISSION_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
                 </select>
               </div>
               <div className="flex-1 min-w-0">
@@ -188,7 +231,7 @@ export function AccountPermissionsDialog({ account, api, branches, me, canAssign
             <h3 className="text-sm font-bold mb-2">Effective permissions ({permissions.effective.length})</h3>
             <div className="flex flex-wrap gap-1.5">
               {permissions.effective.map((permission, index) => <span key={index}
-                title={`${permission.roleName} · ${scopeWords(permission.scopeType, permission.scopeId, branches)} · ${permissionWords(permission.permission)}`}
+                title={`${permission.roleName} · ${scopeLabel(permission.scopeType, permission.scopeId)} · ${permissionWords(permission.permission)}`}
                 className="rounded-full bg-foreground/5 px-2 py-1 text-xs font-mono">{permission.permission}</span>)}
             </div>
           </div>
@@ -201,12 +244,12 @@ export function AccountPermissionsDialog({ account, api, branches, me, canAssign
         <AlertDialogHeader>
           <AlertDialogTitle>Review permission change</AlertDialogTitle>
           <AlertDialogDescription>{account?.employee?.name ?? account?.phone} — {change?.operation === 'grant'
-            ? `assign ${change.body.roleName} at ${scopeWords(change.body.scopeType, change.body.scopeId, branches)}`
+            ? `assign ${change.body.roleName} at ${scopeLabel(change.body.scopeType, change.body.scopeId)}`
             : 'remove a role'}. Review the server’s permission changes before saving.</AlertDialogDescription>
         </AlertDialogHeader>
         {previewError ? <div role="alert" className="text-sm text-destructive">{previewError}
           <Button variant="ghost" size="sm" onClick={() => change && loadPreview(change)}>Refresh preview</Button>
-        </div> : preview ? <PermissionDiffView added={preview.added} removed={preview.removed} branches={branches} />
+        </div> : preview ? <PermissionDiffView added={preview.added} removed={preview.removed} branches={branches} departments={departments} />
           : <p role="status" className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Reading permission preview…</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>

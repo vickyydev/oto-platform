@@ -10,6 +10,9 @@ export type GrantRole = ApiBody<'/accounts/{id}/role-assignments', 'post'>;
 export type AccountInboxAccess = ApiResponse<'/accounts/{id}/inbox-access', 'get'>;
 export type InboxAccessChange = ApiBody<'/accounts/{id}/inbox-access', 'put'>;
 export type InboxAccessPreview = ApiResponse<'/accounts/{id}/inbox-access/preview', 'post'>;
+/** SCRUM-1087: the department directory, for a department-scoped grant (an Inbox team's members). */
+export type DepartmentDirectory = ApiResponse<'/departments/', 'get'>;
+export type DirectoryDepartment = DepartmentDirectory['departments'][number];
 
 function queryString(query: Record<string, string | null | undefined>): string {
   const result = new URLSearchParams();
@@ -23,6 +26,7 @@ export function createRolesApi(api: AdminApi) {
     catalogue: () => api.get<ApiResponse<'/roles/', 'get'>>('/roles'),
     holders: (permission: string) => api.get<ApiResponse<'/roles/holders', 'get'>>(`/roles/holders?permission=${encodeURIComponent(permission)}`),
     preview: (query: PreviewQuery) => api.get<ApiResponse<'/roles/preview', 'get'>>(`/roles/preview?${queryString(query)}`),
+    departments: () => api.get<ApiResponse<'/departments/', 'get'>>('/departments'),
     accountPermissions: (accountId: string) => api.get<ApiResponse<'/accounts/{id}/permissions', 'get'>>(`${at(accountId)}/permissions`),
     inboxAccess: (accountId: string) => api.get<ApiResponse<'/accounts/{id}/inbox-access', 'get'>>(`${at(accountId)}/inbox-access`),
     previewInboxAccess: (accountId: string, body: InboxAccessChange) => api.post<ApiResponse<'/accounts/{id}/inbox-access/preview', 'post'>>(`${at(accountId)}/inbox-access/preview`, body, { idempotencyKey: crypto.randomUUID() }),

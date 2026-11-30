@@ -1,13 +1,15 @@
 import type { AdminBranch } from '../accounts/LoginUsersPanel';
-import { permissionWords, scopeWords } from './presentation';
+import { permissionWords, scopeWords, type ScopeDepartment } from './presentation';
 
 interface PermissionAtScope { permission: string; words?: string; scopeType: string; scopeId: string | null }
 
 /** Render the server's diff verbatim; overlapping roles are resolved by the API. */
-export function PermissionDiffView({ added, removed, branches }: {
+export function PermissionDiffView({ added, removed, branches, departments = [] }: {
   added: readonly PermissionAtScope[];
   removed: readonly PermissionAtScope[];
   branches: readonly AdminBranch[];
+  /** SCRUM-1087: names a department scope; without it the scope reads by id as before. */
+  departments?: readonly ScopeDepartment[];
 }) {
   return <div className="flex min-w-0 flex-col gap-4 text-sm">
     {([['Added access', added], ['Removed access', removed]] as const).map(([heading, rows]) => <section key={heading}>
@@ -16,7 +18,7 @@ export function PermissionDiffView({ added, removed, branches }: {
         {rows.map((row, index) => <li key={`${row.permission}-${row.scopeType}-${row.scopeId}-${index}`}
           className="min-w-0 rounded-lg border border-foreground/10 px-3 py-2">
           <p>{row.words ?? permissionWords(row.permission)}</p>
-          <p className="mt-1 break-words text-xs text-foreground/50">{scopeWords(row.scopeType, row.scopeId, branches)}</p>
+          <p className="mt-1 break-words text-xs text-foreground/50">{scopeWords(row.scopeType, row.scopeId, branches, departments)}</p>
           <code className="mt-1 block break-all text-[11px] text-foreground/45">{row.permission}</code>
         </li>)}
       </ul>}

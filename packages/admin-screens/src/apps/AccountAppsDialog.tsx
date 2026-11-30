@@ -119,6 +119,26 @@ const opensEverywhere = (grants: Grant[]): boolean =>
  */
 const BRANCH_SCOPED_APPS = new Set<AppKey>(['oto_app']);
 
+/**
+ * SCRUM-1087 — THE INBOX IS NOT GIVEN FROM HERE. Linking it granted
+ * `app:inbox:access` alone: the tile appeared and every list inside answered
+ * "not on your access", because what makes someone see conversations is an
+ * Inbox ROLE at a scope — `inbox_agent` at their team's department, or
+ * `inbox_manager` at a park — and that is the Permissions drawer's. So the
+ * Inbox row is drawn only for an account that already has an Inbox link (so
+ * it can still be unlinked), and the dialog says where Inbox access is given.
+ */
+const ROLE_GRANTED_APPS = new Set<AppKey>(['inbox']);
+
+/** The app rows the dialog draws for this account. */
+export function appsShown(identities: readonly Pick<AppIdentity, 'app'>[]): AppKey[] {
+  return APP_KEYS.filter((app) => !ROLE_GRANTED_APPS.has(app) || identities.some((identity) => identity.app === app));
+}
+
+/** Where Inbox access is given instead (shown under the app rows). */
+export const INBOX_ACCESS_POINTER =
+  'Inbox access is given under Permissions: an Inbox role (inbox_agent) at the person’s department makes them a member of that team.';
+
 /** A branch the picker offers: the platform's own id and name. */
 export interface AppsDialogBranch {
   id: string;
@@ -373,7 +393,7 @@ export function AccountAppsDialog({
             </div>
           ) : (
             <div className="flex flex-col gap-3 max-h-[55vh] overflow-y-auto">
-              {APP_KEYS.map((app) => {
+              {appsShown(identities).map((app) => {
                 const identity = identities.find((i) => i.app === app) ?? null;
                 const appGrants = grants[appAccessPermission(app)] ?? [];
                 const granted = opensTile(appGrants);
@@ -662,6 +682,7 @@ export function AccountAppsDialog({
                   </div>
                 );
               })}
+              <p className="px-1 text-xs text-foreground/50">{INBOX_ACCESS_POINTER}</p>
             </div>
           )}
         </DialogContent>
