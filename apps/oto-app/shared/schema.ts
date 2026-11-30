@@ -2192,6 +2192,36 @@ export const timeEventsRelations = relations(timeEvents, ({ one }) => ({
   }),
 }));
 
+// Fresh, consensual face-clock records are independent of old-system face IDs.
+export const faceClockEnrollments = pgTable("face_clock_enrollments", {
+  employeeId: varchar("employee_id").primaryKey().references(() => employees.id),
+  tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
+  identity: uuid("identity").notNull().unique(),
+  faceId: text("face_id"),
+  state: text("state").notNull(),
+  consentVersion: integer("consent_version").notNull(),
+  consentAt: timestamp("consent_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const faceClockAttempts = pgTable("face_clock_attempts", {
+  id: uuid("id").primaryKey(),
+  deviceId: varchar("device_id").notNull(),
+  branchId: varchar("branch_id").notNull(),
+  tenantId: uuid("tenant_id").notNull(),
+  purpose: text("purpose").notNull(),
+  offerEventId: varchar("offer_event_id").unique(),
+  employeeId: varchar("employee_id"),
+  awsSession: text("aws_session"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  state: text("state").notNull(),
+  result: jsonb("result"),
+});
+
+export const faceClockSpend = pgTable("face_clock_spend", {
+  month: date("month").primaryKey(),
+  reservedMicros: integer("reserved_micros").notNull(),
+});
+
 export const insertTimeEventSchema = createInsertSchema(timeEvents).omit({
   id: true,
   createdAt: true,

@@ -1,3 +1,5 @@
+import { registerFaceClockRoutes, withdrawFaceClock } from "./face-clock-routes";
+import { offerAfterPhone, pilotDevice } from "./lib/faceClockPilot";
 import { shiftRowEffectiveOn } from "./lib/shiftRowEffectiveOn";
 import { TillVerificationUnavailable } from "@shared/beoPaidLines";
 import { requireSchedulePark, ScheduleScopeError, scheduleParkPredicate, assertScheduleChangeSetScope } from "./schedule-scope";
@@ -1990,6 +1992,7 @@ export async function registerRoutes(
         name: branch.name,
         logoUrl: branch.logoUrl,
         faceClockInEnabled: faceClockInOn(),
+        faceClockPilot: device?.branchId === branch.id && pilotDevice(device),
         tabletRegistered: device?.branchId === branch.id &&
           (device.kioskType === "face_recognition" || device.kioskType === null),
       });
@@ -9700,6 +9703,7 @@ OTO Company Limited`,
         return res.status(404).json({ message: "Employee not found" });
       }
 
+      await withdrawFaceClock(employee.id, employee.tenantId);
       // Delete face from AWS Rekognition (or mock service) before clearing DB record.
       // This ensures the collection doesn't retain a stale/mislinked face entry.
       // deleteFace returns false (without throwing) when the AWS call fails, so we
@@ -9862,6 +9866,8 @@ OTO Company Limited`,
     }
     return { ...device, tenantId: branch.tenantId, branch };
   }
+
+  registerFaceClockRoutes(app, resolveKioskDevice, takeKioskAttempt);
 
   const PIN_PHOTO_CLAIM_MS = 30 * 60_000;
   type ResolvedKioskDevice = NonNullable<Awaited<ReturnType<typeof resolveKioskDevice>>>;
@@ -11587,6 +11593,7 @@ OTO Company Limited`,
       });
 
       await storage.incrementEmployeePhoneFallbackUsage(employee.id);
+      const faceOffer = await offerAfterPhone(device, employee, timeEvent.id).catch(() => undefined);
 
       // SCRUM-1055 (R7): a former employee clocking for their single shift is
       // shown that shift; anybody else's answer is as before.
@@ -11596,6 +11603,7 @@ OTO Company Limited`,
         success: true,
         eventType,
         eventTime: timeEvent.eventTime,
+        ...(faceOffer ? { faceOffer } : {}),
         employee: {
           id: employee.id,
           fullName: employee.fullName,

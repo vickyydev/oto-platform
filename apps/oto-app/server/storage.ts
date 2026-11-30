@@ -5041,8 +5041,8 @@ export class DatabaseStorage implements IStorage {
                 return event;
         }
 
-        async createTimeEvent(event: InsertTimeEvent): Promise<TimeEvent> {
-                const [created] = await db.insert(timeEvents).values(event).returning();
+        async createTimeEvent(event: InsertTimeEvent, database: Pick<typeof db, "insert" | "select"> = db): Promise<TimeEvent> {
+                const [created] = await database.insert(timeEvents).values(event).returning();
 
                 // Automatically update employee presence
                 if (created.eventType === "IN" && created.tenantId) {
@@ -5051,12 +5051,14 @@ export class DatabaseStorage implements IStorage {
                                 created.branchId,
                                 created.eventTime,
                                 created.tenantId,
+                                database,
                         );
                 } else if (created.eventType === "OUT" && created.tenantId) {
                         await this.updatePresenceOnClockOut(
                                 created.employeeId,
                                 created.eventTime,
                                 created.tenantId,
+                                database,
                         );
                 }
 
@@ -6742,8 +6744,9 @@ export class DatabaseStorage implements IStorage {
 
         async getEmployeePresence(
                 employeeId: string,
+                database: Pick<typeof db, "insert" | "select"> = db,
         ): Promise<EmployeePresence | undefined> {
-                const [presence] = await db
+                const [presence] = await database
                         .select()
                         .from(employeePresence)
                         .where(eq(employeePresence.employeeId, employeeId));
@@ -6769,9 +6772,10 @@ export class DatabaseStorage implements IStorage {
                 branchId: string,
                 eventTime: Date,
                 tenantId: string,
+                database: Pick<typeof db, "insert" | "select"> = db,
         ): Promise<EmployeePresence> {
                 // Check if this event is newer than the last recorded event to avoid backdated updates
-                const existing = await this.getEmployeePresence(employeeId);
+                const existing = await this.getEmployeePresence(employeeId, database);
                 if (
                         existing &&
                         existing.lastEventAt &&
@@ -6781,7 +6785,7 @@ export class DatabaseStorage implements IStorage {
                         return existing;
                 }
 
-                const [result] = await db
+                const [result] = await database
                         .insert(employeePresence)
                         .values({
                                 employeeId,
@@ -6812,9 +6816,10 @@ export class DatabaseStorage implements IStorage {
                 employeeId: string,
                 eventTime: Date,
                 tenantId: string,
+                database: Pick<typeof db, "insert" | "select"> = db,
         ): Promise<EmployeePresence> {
                 // Check if this event is newer than the last recorded event to avoid backdated updates
-                const existing = await this.getEmployeePresence(employeeId);
+                const existing = await this.getEmployeePresence(employeeId, database);
                 if (
                         existing &&
                         existing.lastEventAt &&
@@ -6824,7 +6829,7 @@ export class DatabaseStorage implements IStorage {
                         return existing;
                 }
 
-                const [result] = await db
+                const [result] = await database
                         .insert(employeePresence)
                         .values({
                                 employeeId,

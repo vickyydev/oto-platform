@@ -11,6 +11,7 @@ export interface TimeClockBranch {
   name: string;
   logoUrl: string | null;
   faceClockInEnabled?: boolean;
+  faceClockPilot?: boolean;
   tabletRegistered?: boolean;
 }
 

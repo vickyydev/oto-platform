@@ -1,3 +1,7 @@
+## 30 November 2026, SCRUM-1056 staging candidate
+
+The registered test tablet has a separate face-clock flow. A saved phone punch offers voluntary enrollment using the employee's own HR password. Staging checks AWS liveness and searches the park's Thailand collection. The software reserves each attempt against US$45 per UTC calendar month. A private PostgreSQL test verified face IN and OUT, presence, repeat submissions, withdrawal, and eight concurrent requests for the last budgeted check using simulated AWS results. The staging allowance covers attendance and enrollment together. Only a named synthetic staging fixture can write attendance by face. Employee trials require a separate decision after the physical tablet check.
+
 ## 30 November 2026, staff face clock on staging (SCRUM-1056)
 
 The owner approved staging implementation with a US$45 monthly allowance. The HR staging service connected to the park's empty Thailand collection using its own short-lived AWS role. [AWS readback](../qa/proof-2026-11-30/SCRUM-1056/staging-aws.json). The standard tablet still takes photo and phone. Enrollment, attendance, and the spending limit are under development. Physical trials and production activation need separate approval.

@@ -1,6 +1,6 @@
 import { AttendanceEvidenceInput } from "@/components/attendance-evidence-input";
 import { submitAttendanceConfirmation } from "@/lib/attendance-evidence";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { lazy, Suspense, useState, useRef, useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +18,9 @@ import { readTimeClockBranch, timeClockSecret } from "@/lib/time-clock-tablet";
 import { Camera, QrCode, Clock, CheckCircle, XCircle, User, ArrowLeft, AlertTriangle, Keyboard, RefreshCw, Loader2 } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
 
-type KioskScreen = "home" | "clock" | "enroll-scan" | "enroll-consent" | "enroll-capture" | "phone-photo" | "phone-entry" | "success" | "error" | "missed-clock-in" | "missed-clock-manual" | "unscheduled-work" | "unscheduled-work-confirm";
+const FaceClockPilot = lazy(() => import("@/components/face-clock-pilot"));
+
+type KioskScreen = "pilot" | "home" | "clock" | "enroll-scan" | "enroll-consent" | "enroll-capture" | "phone-photo" | "phone-entry" | "success" | "error" | "missed-clock-in" | "missed-clock-manual" | "unscheduled-work" | "unscheduled-work-confirm";
 
 interface UnscheduledWorkData {
   employee: {
@@ -54,6 +56,7 @@ interface MissedClockInData {
 }
 
 interface ClockResult {
+  faceOffer?: string;
   eventType: "IN" | "OUT";
   eventTime: string;
   employee: {
@@ -118,6 +121,7 @@ export default function KioskPage({ branchId }: KioskPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const qrScannerRef = useRef<Html5Qrcode | null>(null);
   const enrollmentVerificationRef = useRef(false);
+  const successTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const streamRef = useRef<MediaStream | null>(null);
 
   const stopQrScanner = useCallback(async () => {
@@ -134,6 +138,7 @@ export default function KioskPage({ branchId }: KioskPageProps) {
   }, []);
 
   const resetToHome = useCallback(() => {
+    clearTimeout(successTimeout.current);
     stopQrScanner();
     stopCamera();
     setScreen("home");
@@ -163,7 +168,9 @@ export default function KioskPage({ branchId }: KioskPageProps) {
   const showSuccessScreen = (result: ClockResult) => {
     setClockResult(result);
     setScreen("success");
-    setTimeout(resetToHome, result.singleShifts?.length ? SINGLE_SHIFT_SCREEN_MS : SUCCESS_SCREEN_MS);
+    clearTimeout(successTimeout.current);
+    const timeout = result.faceOffer ? 30_000 : result.singleShifts?.length ? SINGLE_SHIFT_SCREEN_MS : SUCCESS_SCREEN_MS;
+    successTimeout.current = setTimeout(resetToHome, timeout);
   };
 
   const showErrorScreen = (message: string) => {
@@ -230,6 +237,11 @@ export default function KioskPage({ branchId }: KioskPageProps) {
   };
 
   const handleClockStart = async () => {
+    if (branch?.faceClockPilot) {
+      setClockResult(null);
+      setScreen("pilot");
+      return;
+    }
     setScreen(branch?.faceClockInEnabled === false ? "phone-photo" : "clock");
     setFaceAttempts(0);
     await startCamera();
@@ -477,6 +489,7 @@ export default function KioskPage({ branchId }: KioskPageProps) {
           eventType: data.eventType,
           eventTime: data.eventTime,
           employee: data.advisor || data.employee,
+          faceOffer: data.faceOffer,
           identityType: data.identityType,
           singleShifts: data.singleShifts,
         });
@@ -814,6 +827,11 @@ export default function KioskPage({ branchId }: KioskPageProps) {
           </Badge>
         </div>
 
+        {screen === "pilot" && branchId && <Suspense fallback={<Card className="p-6">Opening camera...</Card>}>
+          <FaceClockPilot branchId={branchId} offer={clockResult?.faceOffer} name={clockResult?.employee.fullName}
+            onExit={resetToHome} onPunch={showSuccessScreen}
+            onPhone={()=>{setClockResult(null);setScreen("phone-photo");void startCamera();}}/>
+        </Suspense>}
         {screen === "home" && branch.tabletRegistered === false && (
           <Card className="p-6 text-center">
             <CardHeader><CardTitle>Register this time clock</CardTitle></CardHeader>
@@ -1522,6 +1540,9 @@ export default function KioskPage({ branchId }: KioskPageProps) {
                       </p>
                     </div>
                   )}
+                  {clockResult.faceOffer && <Button onClick={() => {
+                    clearTimeout(successTimeout.current); setScreen("pilot");
+                  }}>Set up my face clock</Button>}
                   {clockResult.singleShifts?.map((shift, i) => (
                     <div key={i} className="mt-6 p-4 bg-background/70 rounded-lg border text-left" data-testid="single-shift-today">
                       <p className="text-sm text-muted-foreground mb-1">Your shift today</p>
@@ -1550,7 +1571,7 @@ export default function KioskPage({ branchId }: KioskPageProps) {
                 </>
               )}
               <p className="text-sm text-muted-foreground mt-6">
-                Returning to home in {clockResult?.singleShifts?.length ? SINGLE_SHIFT_SCREEN_MS / 1000 : SUCCESS_SCREEN_MS / 1000} seconds...
+                Returning to home in {clockResult?.faceOffer ? 30 : clockResult?.singleShifts?.length ? SINGLE_SHIFT_SCREEN_MS / 1000 : SUCCESS_SCREEN_MS / 1000} seconds...
               </p>
               {clockResult?.singleShifts?.length ? (
                 <Button variant="outline" size="lg" className="mt-6" onClick={resetToHome} data-testid="button-single-shift-done">
