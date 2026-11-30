@@ -10,6 +10,19 @@ are on branch `docs/inbox-access-20261130`, in the same folder: `AUDIT_NOTIFICAT
 **Built (30 Nov, evening), on the owner's go.** The decisions are recorded in §4; the commits, the gates
 and where the build differs from this text are in `LANDING.md` §3. Nothing is on main or deployed.
 
+**Review round (30 Nov, night).** Three changes after the code review, each with tests (`LANDING.md` §3):
+- **Rule 6 and the count now need the Inbox app door too** (`app:inbox:access`), as `GET /inbox/me`
+  and the hand-off into the Inbox do. A login that reads the Inbox but cannot open it gets no bell,
+  `GET /inbox/attention` answers it 403, and the till and the launcher do not ask.
+- **Rule 8 now spans the assistant's first turn** (D14, extended by the lead): a new chat's routing
+  bell waits while the assistant's turn on that chat is open, at most three minutes, and the
+  Birthdays advice hand-over covers any earlier pending bell to the same person on that chat, not
+  only one written in its own transaction. A new Birthdays & Events chat routed to the birthday
+  manager and then handed over by the assistant is one bell to them, not two.
+- **Three pieces of wiring are now tested directly:** the Inbox workspace feeding the tab title, the
+  launcher page giving the count to the Inbox tile only, and the overdue-deposit sweep's own lookup
+  of the birthday manager.
+
 **Second version (30 Nov, evening).** Every rule below was checked again against the code it names.
 What changed from the first version:
 - A bell goes only to someone who can open the chat. It is checked when the bell is written and
@@ -98,6 +111,8 @@ source picks the words:
    sent, the person must:
    - be an active account of the chat's operator;
    - hold `inbox:conversation:read` somewhere in that operator (as `inboxPerson` asks);
+   - hold the Inbox app door `app:inbox:access` somewhere in that operator (review round: `GET
+     /inbox/me` and the hand-off ask for it, so without it the bell's tap ends on a refusal);
    - see the chat under `visibleConversationsSql`, for a viewer built from **their own** effective
      grants (`resolveEffectivePermissions` → `viewerScopeOf`). This includes their category and
      channel limits (`inboxPolicyAllowsSql`) and the cleared-chat fence.
@@ -119,9 +134,19 @@ source picks the words:
    - **Birthdays advice hand-over.** The assistant's routing and `queueHandoverNotices` run in one
      transaction with the same `at`, routing first. Right after it writes its own rows,
      `queueHandoverNotices` marks every `pending` assignment bell of the same conversation, written
-     at that `at`, whose HR user is the target of one of its `pending` `app` rows, as
-     `skipped COVERED_BY_HANDOVER`. The three runners (the route kick, the AI tick, the every-minute
-     job) and a hand-over bell that is retried after a 5xx make no difference.
+     at that `at` **or earlier** (review round), whose HR user is the target of one of its `pending`
+     `app` rows, as `skipped COVERED_BY_HANDOVER`. The three runners (the route kick, the AI tick,
+     the every-minute job) and a hand-over bell that is retried after a 5xx make no difference.
+   - **A new chat and the assistant's first turn** (review round; D14 extended). The ingest routes a
+     new chat (a `routing` bell) and opens the assistant's first turn about 20 s ahead (the
+     debounce). The AI tick sends due bells every 5 s, so without a hold the routing bell went
+     before the turn could hand over, and a Birthdays advice hand-over then rang the birthday
+     manager again. Now the senders hold back a `routing` bell while that conversation has an
+     `ai_turn` in `pending` or `deciding`, for at most three minutes after the bell was written (above
+     the debounce's 60 s ceiling plus one 90 s lease), so a stuck turn never swallows a bell. When
+     the turn hands over, the cover above takes the held bell; when it answers, the bell goes on the
+     next sweep, a few seconds late; a person acting on the chat cancels the turn and the hold ends
+     with it. With the assistant off there is no turn and the bell goes at once.
    - **Overdue deposit.** `handOverOne` reads the park's `birthday_manager_contact.appUserId` inside
      its transaction and passes it to `routeConversation` as `covered` (the HR users this event
      already rings). A seat for that HR user is written `skipped COVERED_BY_DEPOSIT_BELL`. Anyone
@@ -226,6 +251,8 @@ select count(*) from (select 1 from inbox.conversation where <visible> and statu
 
 - It uses the same `inboxCaller(req, 'inbox:conversation:read')` door as the list. Without Inbox
   reading anywhere in the operator it answers 403, and every surface then shows nothing.
+  (Review round: it also needs the Inbox app door `app:inbox:access`, as rule 6 does, so no count
+  names chats its person cannot open; the till and launcher hooks ask only with both.)
 - It is read-only: no audit, no idempotency.
 - It sends `Cache-Control: no-store`.
 - It is indexed by `message_thread_idx` (conversation, created_at) and the conversation indexes.
@@ -297,7 +324,7 @@ commits and gates are in `LANDING.md` §1 and §3. The PROPOSAL list in §8 is n
 | D11 | Launcher tile | A red count bubble on the Inbox tile only | Also put the count in the launcher's tab title |
 | D12 | When it lands | Together with, or right after, the held SCRUM-1087 lane, on the owner's word, never during a park test session | Separately, later |
 | D13 | **New.** Seats held by someone who cannot open the chat (a routing rule naming a person without Inbox reading, or a manager seating a person whose topic or channel limits leave the chat out) | In this ticket: no bell to them (rule 6). As a separate ticket: refuse such seats where they are made. The router would fall back to the team, as it already does for an inactive person, and Assign or Add support would answer with a clear message | Leave seating as it is today |
-| D14 | **New.** One event, one bell: the overdue-deposit bell and the Birthdays advice bell stand in for the assignment bell to the same person | Yes (rule 8) | Both bells |
+| D14 | **New.** One event, one bell: the overdue-deposit bell and the Birthdays advice bell stand in for the assignment bell to the same person | Yes (rule 8). **Extended by the lead in the review round:** a new chat's routing bell waits (at most three minutes) while the assistant's first turn is open, so the advice hand-over covers it too | Both bells |
 
 **Read-only checks before the staging proof** (counts only, through the existing read-only job
 pattern):
@@ -426,7 +453,18 @@ New:
     - a backup who is someone else gets the deposit words;
     - a Birthdays advice hand-over that seats the birthday manager, with the assignment bells
       delivered **before** the hand-over bells, still gives one bell;
-    - a hand-over bell that gets a 5xx and then succeeds still gives one bell in total.
+    - a hand-over bell that gets a 5xx and then succeeds still gives one bell in total;
+    - (review round) a new Birthdays chat routed to the birthday manager while the assistant's turn
+      is open: no call while it is pending or deciding; the hand-over about 25 s later covers the
+      routing bell; exactly one call to the manager (the hand-over's), and the backup's routing bell
+      once the turn closed;
+    - (review round) a turn that never closes holds the routing bells three minutes at most;
+    - (review round) a person taking the chat cancels the turn, and the bells go at once;
+    - (review round, `party-deposit.test.ts`) a whole overdue sweep on a real-number chat whose
+      Birthdays rule names the login linked to the park's `birthday_manager_contact`: that seat is
+      `COVERED_BY_DEPOSIT_BELL` and the manager gets exactly one call, the deposit's.
+  - (review round) **Rule 6, the app door:** a login that reads the Inbox operator-wide but lacks
+    `app:inbox:access` is `skipped NOT_VISIBLE`, gets no call, and its `/inbox/attention` is 403.
   - **Set branch:**
     - the host equals the person setting the park: no row;
     - the host is someone else: one bell with the host words, delivered by the branch route's kick.
@@ -458,8 +496,16 @@ New:
   - a second burst within 5 s of a read makes none;
   - never two reads in flight;
   - a refusal gives the plain title and stops.
+- (review round) `apps/inbox/test/workspace-title-1089.test.ts`: the real workspace puts the list's
+  `attention` in the title with no call of its own, and reading the open chat makes exactly one
+  count re-read once the clicking settles.
+- (review round) `apps/launcher/test/s1089-landing-badge-dom.test.tsx`: the launcher page gives the
+  count to the Inbox tile only (the till and the console tiles show none), and nothing without the
+  app door.
+- (review round) `s1089-inbox-attention`: 403 for a login that reads the Inbox but lacks
+  `app:inbox:access`; the till and launcher hooks ask nothing without it.
 
-Updated: `apps/pos/test/s1087-inbox-attention.test.ts` (the new path, the backoff).
+Updated: `apps/pos/test/s1087-inbox-attention.test.ts` (the new path, the backoff, the app door).
 
 Neighbours to run: `inbox-actions.test.ts`, `inbox-ai-handover-notice.test.ts`, `inbox-read.test.ts`,
 the party-deposit suites, `route-write-conformance.test.ts`, the router and placement suites, the job

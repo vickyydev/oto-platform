@@ -8,7 +8,16 @@ pass (`autoDeploy=yes, trigger=checksPass, branch=main`), and the park tests on 
 
 The SCRUM-1087 evidence (`CODE.md`, `RESULT.md`, `GRANTS.md`, the audits and pictures) is on the
 separate docs branch `docs/inbox-access-20261130`, in this same folder. That branch adds no file that
-this branch has, so the two land in either order without a conflict.
+this branch has, so the two land in either order without a conflict. **This file is the landing
+recipe for the whole branch** (SCRUM-1087 and SCRUM-1089): its §4 replaces the "To land later" block
+of `CODE.md` on the docs branch, whose SHAs are from before the rebase. `CODE.md` is deliberately not
+added here, so the two branches still share no file.
+
+**The short recipe** (§4 has every step): on the owner's word, outside a park test session, fast-forward
+main to this branch; deploy `oto-api-staging` first (its pre-deploy applies migration
+`0142_inbox_assignment_notice`), then `oto-console-staging`, `oto-pos-staging`, `oto-pos-web-staging`,
+`oto-launcher-staging` and `oto-inbox-staging`, all at the pushed SHA; then the read-only checks and
+the staging proof of SCRUM-1087 (§2) and SCRUM-1089 (§3). `oto-app-staging` needs nothing.
 
 ## 1. What is on the branch
 
@@ -30,7 +39,14 @@ this branch has, so the two land in either order without a conflict.
 | `512364ec2` | SCRUM-1087, SCRUM-1089 | fix(pos): type the till's Inbox hand-off from the api's description | `oto-pos-staging`, `oto-pos-web-staging` |
 | `56675eab2` | SCRUM-1089 | fix(inbox): open the tab title's count without a read of its own | `oto-inbox-staging` |
 | `def45657f` | SCRUM-1089 | docs(inbox): record the decisions and the build of the Inbox alerts | none |
-| the next commit | SCRUM-1089 | docs(inbox): name the lane's commits after the rebase | none |
+| `44ea0d4c5` | SCRUM-1089 | docs(inbox): name the lane's commits after the rebase | none |
+| `2aa54bafc` | SCRUM-1089 (review) | fix(api): answer the Inbox count only to who can open the Inbox | `oto-api-staging` |
+| `6132ae54e` | SCRUM-1089 (review) | fix(api): ring once for a new chat the assistant hands over | `oto-api-staging` |
+| `33b5df4c8` | SCRUM-1089 (review) | test(api): run the deposit sweep's own birthday-manager lookup | none (a test) |
+| `571377102` | SCRUM-1089 (review) | fix(pos): read the Messages count only with the Inbox app door | `oto-pos-staging`, `oto-pos-web-staging` |
+| `ef775a4cc` | SCRUM-1089 (review) | fix(launcher): read the Inbox count only with the app door | `oto-launcher-staging` |
+| `88acc41f9` | SCRUM-1089 (review) | test(inbox): prove the workspace feeds the tab title its count | none (a test) |
+| the next commit | SCRUM-1089 | docs(inbox): record the review round and the whole branch's landing recipe | none |
 
 **SCRUM-1089 is built** on the owner's go of 30 Nov ("it should work like a real inbox"); the lead
 took the Recommended column for D1 to D14 (`NOTIFY_PLAN.md` §4). It lands together with SCRUM-1087,
@@ -69,7 +85,8 @@ that exact SHA in parallel; it does not hold the proof.
 Change no staging setting (station, gateway, channel, routing rule, permission), and write nothing to
 the staging database directly. If a step needs either, stop and ask the owner.
 1. **Till Messages badge (C4).** On a desktop browser, sign in at the staging till with a login that
-   already reads the Inbox, for example a demo operator admin. The Messages button shows the same
+   already reads the Inbox and holds its app door (`app:inbox:access`, since the SCRUM-1089 review
+   round), for example a demo operator admin. The Messages button shows the same
    number as the Inbox's Team tab with Unread and "Hide till notices" on ("99+" from 100). Take a
    picture of both. On the full-screen Pi tills it shows the count, and a tap gives a toast instead of
    a window. Check that only on the owner's word, and only on the real Pi.
@@ -124,9 +141,27 @@ the staging database directly. If a step needs either, stop and ask the owner.
   backup"). The plan's table had one row for each.
 - **`setPrimary`** writes the conversation's new team before the seat (the pills keep their order), so
   the new primary's bell asks "can they open it" where the conversation now is.
-- **Rule 8 for the deposit** is tested at the router (`source: 'deposit'`, `covered`), not through a
-  whole overdue sweep: that needs an OTO App party on a non-test chat, which the party-deposit suite does
-  not have. `handOverOne` passes the park's `birthday_manager_contact.appUserId` as `covered`.
+- **Rule 8 for the deposit** is tested at the router (`source: 'deposit'`, `covered`) and, since the
+  review round, through a whole overdue sweep in `party-deposit.test.ts` (a party on a real-number
+  chat, the Birthdays rule naming the login linked to the park's birthday manager): `handOverOne`
+  passes the park's `birthday_manager_contact.appUserId` as `covered`, and the test fails when it
+  passes nothing.
+- **Review round (30 Nov, night)**, after the code review's three should-fix items:
+  - **The app door.** Rule 6 and `GET /inbox/attention` also need `app:inbox:access` (the door
+    `GET /inbox/me` and the hand-off ask for). Without it: no bell (`NOT_VISIBLE`), the count answers
+    403, and the till and launcher hooks do not ask. The shipped Inbox roles carry both permissions,
+    so no staff login on staging loses anything; only an edited or custom role could hold reading
+    without the door.
+  - **One bell for a new chat the assistant hands over (D14 extended by the lead).** The senders hold a
+    `routing` bell while its conversation has an `ai_turn` in `pending` or `deciding`, at most
+    `ROUTING_HOLD_MS` (3 min) after it was written; the advice hand-over covers pending bells of the
+    chat written at its instant or earlier. Cost: with the assistant on, a new chat's routing bell
+    arrives after the assistant's first turn (about 20 s plus the model call) rather than within 5 s.
+    No migration: the hold reads `ai_turn` through its existing (`operator_id`, `conversation_id`)
+    index.
+  - **Wiring tests:** the Inbox workspace feeding the tab title, the launcher page giving the count to
+    the Inbox tile only, the deposit sweep's own lookup. Each was checked to fail when its wiring is
+    removed.
 - **A fix to the held SCRUM-1087 till code** (`512364ec2`): its hand-off call was hand-typed, which the
   seam walker's ratchet refuses; the api-types gate failed on this branch before this lane.
 
@@ -159,10 +194,99 @@ the staging database directly. If a step needs either, stop and ask the owner.
   `s1089-assignment-notice`, `s1089-inbox-attention` and main's new `s1056-face-clock-review` pass
   (the last needs the HR app's own `npm ci` in this worktree, for main's new `@aws-sdk/client-sts`).
   Main changed no file this branch touches, so the other results above stand.
+- **Review round (30 Nov, night)**, origin/main still `749f6fe4c` (no rebase needed):
+  - typecheck through each package's own script: `apps/api`, `apps/pos` (app, tests, server),
+    `apps/launcher`, `apps/inbox`, `packages/api-types`: all pass;
+  - ESLint on the twelve changed files: clean;
+  - `pnpm api-types:generate` (the route's description changed), then `pnpm api-types:check`:
+    matches; `packages/api-types` seam walker 10/10;
+  - api `s1089-assignment-notice` 34/34, `s1089-inbox-attention` 6/6, `party-deposit` 44/44;
+    neighbours `inbox-ai-handover-notice`, `inbox-ai-engine`, `ops-jobs`, `inbox-actions`,
+    `inbox-read`, `inbox-routing-general`, `inbox-ingest`, `route-write-conformance`: 273/273;
+  - till `s1087-inbox-attention` 11/11; launcher `s1089-inbox-badge-dom` 8/8 and
+    `s1089-landing-badge-dom` 2/2; Inbox `title-1089` 10/10 and `workspace-title-1089` 3/3;
+  - mutation checks, each failing as it should: the deposit sweep passing no `covered`; the
+    workspace without `fromList` or without the settle after `markRead`; the launcher with the
+    count on every tile, or on none;
+  - the api text-pin suites (`apps/api/test/*review*`, 194 files): 193 pass, 2435 tests; the one
+    failure is the known `s217b-r7-payroll-cross-review` census (68 payroll routes in
+    `apps/oto-app/server/payroll/routes.ts` against 65 pinned), which this branch does not touch and
+    which fails the same way on origin/main;
+  - the till's e2e smoke (`apps/pos` `pnpm run e2e`, its own database and servers): 11 passed;
+  - whole unit suites: launcher 13 files, 112; Inbox 50 files, 754. The till's whole suite was started
+    beside the api run and stopped at its 10-minute limit with three browser tests timed out under
+    that load (`display-holder`, `s1060-gate-typed-text-browser`, `s767-consent-line-one-tap`, none
+    near this change); run again alone they pass, 22/22.
 
-## 4. Landing both together
+## 4. Landing both together: the recipe for the whole branch
 
-Push once, then deploy `oto-api-staging` first and the five web services after it
-(`oto-console-staging`, `oto-pos-staging`, `oto-pos-web-staging`, `oto-launcher-staging`,
-`oto-inbox-staging`). Prove SCRUM-1087 (section 2), then SCRUM-1089 (section 3). Each ticket gets its
-own Jira comment the same turn.
+**When:** only on the owner's word, and never during a park test session (staging is where the park
+tests, and every staging service deploys from main once checks pass).
+
+**What lands:** SCRUM-1087 (staff Inbox access, the till's Messages badge, Inbox roles in the Console,
+the stale-team warning) and SCRUM-1089 (the HR app bell for an assigned chat, the one unread count on
+the till, the launcher tile and the Inbox tab), together, in one fast-forward.
+
+**Migration:** one, `packages/db/migrations/0142_inbox_assignment_notice.sql` (forward-only,
+expand-only: the new table `inbox.assignment_notice` and the unique key `assignment_tenant_key` on
+`inbox.assignment`). If main gained its own `packages/db` 0142 before landing, regenerate this one as
+the next number before pushing. `oto-api-staging`'s pre-deploy (`pnpm db:migrate && pnpm
+db:platform-sync`) applies it; check the deploy log for `0142_inbox_assignment_notice`.
+
+**No new environment variable, no new job, no change to the HR app** (`oto-app-staging` is not
+deployed).
+
+**Steps:**
+
+```
+cd C:/oto-lanes/closing-checklist-20261125
+git fetch origin
+git status --short                            # clean
+git log --oneline HEAD..origin/main           # empty, or rebase and re-run the gates of §3
+git push origin lane/inbox-access-20261130:main   # fast-forward only; never force main
+SHA=$(git rev-parse HEAD)
+R=C:/Users/waqar/OneDrive/Desktop/Projects/oto-pos/scripts/agent/render.mjs
+node $R deploy oto-api-staging $SHA           # first: migration 0142 and the new route
+node $R status                                # wait until oto-api-staging is live at $SHA
+node $R deploy oto-console-staging $SHA       # SCRUM-1087 C3
+node $R deploy oto-pos-staging $SHA           # till: badge, door
+node $R deploy oto-pos-web-staging $SHA       # same apps/pos build
+node $R deploy oto-launcher-staging $SHA      # the Inbox tile's count
+node $R deploy oto-inbox-staging $SHA         # the tab title
+node $R status                                # all six live at $SHA
+```
+
+Deploy by name at the pushed SHA straight after the push (the owner's standing rule); poll every
+30 s; watch CI for that exact SHA in parallel, it never holds the proof.
+
+**Before the proof, read-only** (through the existing read-only job pattern, counts only):
+- the deploy log shows migration 0142 applied, and `inbox.assignment_notice` exists and is empty;
+- how many of the Inbox staff have a `core.app_identity` for `oto_app` (those without get no bell);
+- that the OTO App directory key holds `notifications:write`;
+- how many active routing rules name a person, and how many of those people lack Inbox reading or
+  the app door (their seats are written `NOT_VISIBLE`);
+- how many accounts have their own Inbox category or channel limits.
+
+**Staging proof, in this order** (desktop browser, ZZ TEST lines on the hkt-central simulator, names
+masked in every picture, outside a park test session; change no staging setting and write nothing to
+the staging database directly, except the one proof grant the owner approves first):
+1. SCRUM-1087, §2 steps 1 to 3: the till's Messages badge equals the Inbox Team tab with Unread and
+   "Hide till notices" on; the Console Permissions drawer offers the three Inbox roles with
+   department scopes (cancel without saving); the department copy plans "0 to do".
+2. SCRUM-1089 (`NOTIFY_PLAN.md` §7): inject "ZZ TEST 1089" on the simulator; within 60 s the till
+   badge, the launcher's Inbox tile and the Inbox tab title each rise by one; the new chat sits on
+   the reception team, so no bell is written (a rule naming a person writes `skipped TEST_CHAT`).
+3. The admin assigns it to the demo login: exactly one HR bell for the demo login, titled "Inbox: a
+   conversation was assigned to you (test chat)"; tapping it opens the Inbox at that chat; reading
+   the chat brings all three counts back down.
+4. The demo login assigns it to itself: no bell. The admin re-assigns it to someone else and back:
+   one new bell each time.
+5. Read-only after: `inbox.assignment_notice` by state and skip code; no `inbox_handover` bell to
+   anyone else; zero outbound guest lines.
+6. Clean up: mark the chat handled and remove the proof grant.
+
+**Jira:** SCRUM-1087 and SCRUM-1089 each get their own plain comment the same turn, with the staging
+pictures. Deployed only with a staging picture attached; never Done.
+
+**To undo:** revert the SCRUM-1089 and SCRUM-1087 commits on main and deploy the same six services.
+The `inbox.assignment_notice` table stays, unused (migrations are forward-only).
