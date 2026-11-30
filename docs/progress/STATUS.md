@@ -1,3 +1,7 @@
+## 30 November 2026, staff face clock on staging (SCRUM-1056)
+
+The owner approved staging implementation with a US$45 monthly allowance. The HR staging service connected to the park's empty Thailand collection using its own short-lived AWS role. [AWS readback](../qa/proof-2026-11-30/SCRUM-1056/staging-aws.json). The standard tablet still takes photo and phone. Enrollment, attendance, and the spending limit are under development. Physical trials and production activation need separate approval.
+
 ## 30 November 2026 — Live testing at the park begins
 The owner starts final testing at the park today with the real counter, two Raspberry Pi boxes, the band, receipt, kitchen and bar printers, three 10-inch touch screens and both gates, against staging as if it were production. The one page to read first is [LIVE_TEST_PHASE.md](LIVE_TEST_PHASE.md) (versions, rules, how the kit fits, commands, what is waiting); the day's plan is [PARK_DAY_2026-11-30.md](plans/park-live-test/PARK_DAY_2026-11-30.md). Jira SCRUM-1085 (Live testing at the park begins: where the build stands, what to know, what is waiting) holds the waiting lists. Nothing was installed or deployed by this entry.
 

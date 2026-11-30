@@ -1,0 +1,12 @@
+{
+  "service": "oto-app-staging",
+  "source": "54d8ad8f703889b2a939a3314e2b8644ca9d4475",
+  "deployment": "dep-dc6k09e8bjmc73893mpg",
+  "job": "job-dc6k2915efls7394daag",
+  "region": "ap-southeast-7",
+  "collection": "oto-face-clock-staging-park-pilot",
+  "method": "DescribeCollection with Render web identity",
+  "outcome": "succeeded",
+  "faceModel": "7.0",
+  "faces": 0
+}
