@@ -843,7 +843,7 @@ try {
   const offboard = (id: string, lastWorkingDay: string) =>
     call("POST", `/api/employees/${id}/offboarding`, {
       cookie: cookie.a,
-      body: { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay },
+      body: { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay, confirmed: true },
     });
   const injectAt = async (table: string, when: string) => {
     await q(`create or replace function ${INJECT}() returns trigger language plpgsql as $$
@@ -922,7 +922,7 @@ try {
     const crossed = await employee(B.tenant, B.x, "b-backstop", { user_id: aLogin });
     const offB = await call("POST", `/api/employees/${crossed}/offboarding`, {
       cookie: cookie.b,
-      body: { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay: day(-2) },
+      body: { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay: day(-2), confirmed: true },
     });
     assert.equal(offB.status, 201, show(offB));
     assert.equal((await q<{ employment_state: string }>("select employment_state from employees where id = $1", [crossed]))[0]!.employment_state, "LEFT");
@@ -1232,7 +1232,7 @@ try {
     "POST /api/employees/:employeeId/changes": { changeType: "title_change", effectiveDate: day(0), newTitle: "ZZ hijack" },
     "PATCH /api/employees/:employeeId/changes/:changeId": { contractGenerated: true },
     "POST /api/employees/:employeeId/transfer": { effectiveDate: day(1), newBranchId: B.x },
-    "POST /api/employees/:employeeId/offboarding": { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay: day(-2) },
+    "POST /api/employees/:employeeId/offboarding": { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay: day(-2), confirmed: true },
     "PATCH /api/employees/:employeeId/offboarding": { lastWorkingDay: day(5) },
     "POST /api/employees/:employeeId/warnings": { reasonCode: "x", severity: "x", incidentDate: day(0), description: "x" },
     "POST /api/employees/:employeeId/letters": { letterType: "warning" },

@@ -12,6 +12,10 @@ import { registerEmployeeOnboardAgainRoutes } from "./employee-onboard-again-rou
 import { activityForReader, activityTypesWithheldFrom } from "./lib/activityPay";
 import { registerSingleShiftRoutes } from "./single-shift-routes";
 import { bangkokToday, dayBefore, leaverStatusOf } from "./lib/engagementDates";
+import {
+  ACTION_ID_REUSED, CONFIRM_ACTION, EDIT_REFUSED, END_NOW_NOT_CONFIRMED, NOT_CONFIRMED, changesOffboarding, checkActionReceipt,
+  keepActionReceipt, offboardingDatesProblem, payloadHashOf, readOffboardingBefore, type OffboardingSnapshot,
+} from "./lib/offboardingConfirm";
 import { linkContractToEngagement, planOfSignedContract, plannedEngagementForContract } from "./lib/onboardAgain";
 import { registerQaRoutes } from "./qa/routes";
 import { registerSuiteSignInRoutes, unusablePassword } from "./suite-sign-in-routes";
@@ -4282,6 +4286,12 @@ export async function registerRoutes(
           return res.status(403).json({ message: "Access denied to this employee" });
         }
       }
+      // SCRUM-1091: an offboarding starts, changes and is cancelled only from
+      // the Offboarding section, each with its own confirmation; the general
+      // save cannot mark someone resigned or terminated, or move their last day.
+      if (changesOffboarding(req.body, oldEmployee)) {
+        return res.status(409).json({ message: EDIT_REFUSED });
+      }
 
       // Convert date strings to Date objects or null for optional date fields
       const updateData = { ...req.body };
@@ -8346,16 +8356,26 @@ OTO Company Limited`,
         leaveOtherDays: z.number().min(0).optional(),
         leaveOtherLabel: z.string().optional(),
         notes: z.string().optional(),
+        // SCRUM-1091: only the dialog's "Confirm offboarding" starts one.
+        confirmed: z.boolean().optional(),
+        actionId: z.string().uuid().optional(),
       });
-      
+
       const validationResult = offboardingSchema.safeParse(req.body);
       if (!validationResult.success) {
-        return res.status(400).json({ 
-          message: "Validation failed", 
-          errors: validationResult.error.errors 
+        return res.status(400).json({
+          message: "Validation failed",
+          errors: validationResult.error.errors
         });
       }
-      const validatedData = validationResult.data;
+      const { confirmed, actionId, ...validatedData } = validationResult.data;
+      // SCRUM-1091: opening, reading or filling the form writes nothing; the
+      // confirm step's button is the one that sends `confirmed: true`.
+      if (confirmed !== true) {
+        return res.status(400).json({ message: NOT_CONFIRMED });
+      }
+      const datesProblem = offboardingDatesProblem(validatedData.lastWorkingDay, validatedData.noticeDate);
+      if (datesProblem) return res.status(400).json({ message: datesProblem });
 
       // A termination needs hr.terminate_employee (SCRUM-605), an admin-only
       // right; a resignation stays with the managers who record it today.
@@ -8402,13 +8422,28 @@ OTO Company Limited`,
       // SCRUM-794: "already offboarded" is an offboarding still open. One an
       // Onboard Again employment has followed (re-onboarded) is the record of
       // the contract it ended, so the profile's new contract can be ended too.
+      // SCRUM-1091: a confirm with an action id is answered once (a double
+      // press, or a retry after a lost reply, gets the first answer).
+      const payloadHash = payloadHashOf(validatedData);
+      let refusal: { status: number; message: string } | null = null;
       const createOffboarding = () => db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext('employee_offboarding'), hashtext(${employeeId}))`);
+        if (actionId) {
+          const receipt = await checkActionReceipt(tx, actionId, { employeeId, actorId: userId, action: CONFIRM_ACTION, payloadHash });
+          if (receipt.kind === "reused") {
+            refusal = { status: 409, message: ACTION_ID_REUSED };
+            return null;
+          }
+          if (receipt.kind === "replay") return receipt.result as typeof employeeOffboarding.$inferSelect;
+        }
         const [existing] = await tx.select({ id: employeeOffboarding.id })
           .from(employeeOffboarding)
           .where(and(eq(employeeOffboarding.employeeId, employeeId), isNull(employeeOffboarding.reonboardedAt)))
           .limit(1);
         if (existing) return null;
+        // What the profile looked like before, kept for an exact cancel (read before the first write).
+        const before = await readOffboardingBefore(tx, employeeId);
+        let attentionItemId: string | null = null;
         const [created] = await tx.insert(employeeOffboarding).values({
           employeeId,
           branchId: employee.branchId || undefined,
@@ -8456,8 +8491,8 @@ OTO Company Limited`,
             eq(scheduleAssignments.employeeId, employeeId),
             sql`${scheduleAssignments.shiftDate} > ${lastDayStr}`,
           ));
-        if (conflictingAssignments.length > 0) {
-          if (ATTENTION_WRITES_READY) await storage.createAttentionItem({
+        if (conflictingAssignments.length > 0 && ATTENTION_WRITES_READY) {
+          const coverage = await storage.createAttentionItem({
             tenantId: employee.tenantId,
             type: 'SHIFT_NEEDS_COVERAGE',
             severity: 'high',
@@ -8466,6 +8501,7 @@ OTO Company Limited`,
             title: `${conflictingAssignments.length} shift(s) after departure date`,
             description: `${getEmployeeDisplayName(employee)} has ${conflictingAssignments.length} shift(s) scheduled after their last working day (${lastDayStr}). These need to be reassigned or removed.`,
           }, tx);
+          attentionItemId = coverage.id;
         }
 
         // Update expected return date for unreturned assets
@@ -8473,7 +8509,7 @@ OTO Company Limited`,
 
         // Create employee change record for Staff Movements tracking
         const changeType = validatedData.offboardingType === "resignation" ? "resigned" : "terminated";
-        await storage.createEmployeeChange({
+        const change = await storage.createEmployeeChange({
           employeeId,
           changeType: changeType as any,
           effectiveDate: new Date(validatedData.lastWorkingDay),
@@ -8481,12 +8517,20 @@ OTO Company Limited`,
           createdBy: userId,
         }, tx);
 
-        // Log activity
+        // Log activity. SCRUM-1091: with the profile as it was before, so a
+        // cancel of an offboarding started by mistake puts it back exactly.
+        const snapshot: OffboardingSnapshot | null = before ? {
+          actionId: actionId ?? null,
+          offboardingId: created.id,
+          before,
+          made: { changeId: change.id, attentionItemId },
+        } : null;
         await storage.logActivity({
           branchId: employee.branchId || undefined,
           employeeId,
           activityType: "offboarding_started",
           summaryText: `${getEmployeeDisplayName(employee)} ${newStatus} - ${validatedData.reasonText || validatedData.reasonCode}`,
+          ...(snapshot ? { metadataJson: JSON.stringify(snapshot) } : {}),
           createdBy: userId,
         }, tx);
 
@@ -8554,6 +8598,12 @@ OTO Company Limited`,
           }, tx);
         }
 
+        if (actionId) {
+          await keepActionReceipt(tx, {
+            actionId, tenantId: employee.tenantId, employeeId, actorId: userId,
+            action: CONFIRM_ACTION, payloadHash, status: 201, result: created,
+          });
+        }
         return created;
       });
       let offboarding: Awaited<ReturnType<typeof createOffboarding>>;
@@ -8569,6 +8619,8 @@ OTO Company Limited`,
         }
         throw error;
       }
+      const refused = refusal as { status: number; message: string } | null;
+      if (refused) return res.status(refused.status).json({ message: refused.message });
       if (!offboarding) return res.status(409).json({ message: "Offboarding already exists for this employee" });
 
       res.status(201).json(offboarding);
@@ -8599,9 +8651,19 @@ OTO Company Limited`,
         reasonText: z.string().optional(),
         noticeDate: z.string().optional().nullable(),
         notes: z.string().optional(),
+        // SCRUM-1091: a move that ends the employment now is confirmed first.
+        confirmed: z.boolean().optional(),
       });
 
       const validated = updateSchema.parse(req.body);
+      if (validated.lastWorkingDay !== undefined) {
+        const datesProblem = offboardingDatesProblem(validated.lastWorkingDay);
+        if (datesProblem) return res.status(400).json({ message: datesProblem });
+      }
+      if (validated.lastWorkingDay && employee.status === "active" && validated.confirmed !== true &&
+          validated.lastWorkingDay.split('T')[0] <= bangkokToday()) {
+        return res.status(400).json({ message: END_NOW_NOT_CONFIRMED });
+      }
       const updates: any = {};
 
       if (validated.lastWorkingDay !== undefined) {

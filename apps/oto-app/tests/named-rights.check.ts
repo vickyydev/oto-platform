@@ -329,7 +329,7 @@ try {
   const offboard = (who: keyof typeof cookie, employeeId: string, offboardingType: string) =>
     call("POST", `/api/employees/${employeeId}/offboarding`, {
       cookie: cookie[who],
-      body: { offboardingType, reasonCode: offboardingType === "termination" ? "misconduct" : "personal_reasons", lastWorkingDay },
+      body: { offboardingType, reasonCode: offboardingType === "termination" ? "misconduct" : "personal_reasons", lastWorkingDay, confirmed: true },
     });
 
   await check("a manager is refused a termination; the employee stays active and nothing is written", async () => {

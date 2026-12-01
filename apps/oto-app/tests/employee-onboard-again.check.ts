@@ -644,7 +644,7 @@ try {
   const LAST_DAY = plus(3);
   const START = plus(5);
   const offboard = (id: string, lastWorkingDay: string) => call("POST", `/api/employees/${id}/offboarding`, as.admin, {
-    offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay,
+    offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay, confirmed: true,
   });
   await check("a last working day still to come keeps the profile working: status active, Leaving, login on, nothing told to the platform", async () => {
     const res = await offboard(original, LAST_DAY);

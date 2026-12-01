@@ -1391,6 +1391,7 @@ export const activityTypes = [
   "document_uploaded",
   "terms_changed",
   "offboarding_started",
+  "offboarding_cancelled", // SCRUM-1091: an offboarding started by mistake, cancelled; the profile put back
   "offboarding_letter_created",
   "offboarding_letter_signed",
   "offboarding_completed",

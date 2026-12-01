@@ -271,7 +271,7 @@ try {
   };
   /** Offboard, through the app's own route, as the administrator. */
   const offboard = (employeeId: string, lastWorkingDay: string) =>
-    api("POST", `/api/employees/${employeeId}/offboarding`, { offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay });
+    api("POST", `/api/employees/${employeeId}/offboarding`, { offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay, confirmed: true });
 
   /** Everything the screen asks, on to the real routes as the administrator. */
   g.fetch = async (input: string | URL | Request, init?: RequestInit) => {

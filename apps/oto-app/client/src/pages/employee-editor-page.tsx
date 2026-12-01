@@ -2953,11 +2953,14 @@ export default function EmployeeEditorPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
+      // SCRUM-1091: the status, end reason and last working day belong to the
+      // Offboarding section (each change there is confirmed); the general save
+      // never sends them, and the server refuses an offboarding change here.
+      const { status: _status, endReason: _endReason, lastWorkingDay: _lastWorkingDay, ...profile } = data;
       const cleanedData = {
-        ...data,
+        ...profile,
         visaExpiryDate: data.visaExpiryDate ? new Date(data.visaExpiryDate) : null,
         workPermitExpiryDate: data.workPermitExpiryDate ? new Date(data.workPermitExpiryDate) : null,
-        lastWorkingDay: data.lastWorkingDay ? new Date(data.lastWorkingDay) : null,
         startDate: data.defaultMergeData?.startDate ? new Date(data.defaultMergeData.startDate) : null,
         defaultMergeData: data.defaultMergeData && Object.values(data.defaultMergeData).some(v => v !== "" && v !== undefined)
           ? data.defaultMergeData

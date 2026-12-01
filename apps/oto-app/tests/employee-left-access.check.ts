@@ -331,7 +331,7 @@ try {
   const day0 = await serve();
   const adminNow = (await signIn(day0, admin.email)).cookie;
   const offboard = (id: string, lastWorkingDay: string) => call(day0, "POST", `/api/employees/${id}/offboarding`, adminNow, {
-    offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay,
+    offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay, confirmed: true,
   });
   await check("Offboard keeps the login on with full access and the profile active (SCRUM-794): it sets neither switch", async () => {
     for (const [id, last] of [

@@ -148,16 +148,18 @@ test("applyTemplateAdditive skips assignments for employees who are no longer el
   yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayStr = yesterday.toISOString().split("T")[0];
 
+  // SCRUM-1091: a departure is recorded by a confirmed offboarding, never by
+  // the general employee save (which now refuses offboarding fields).
   const patchResult = await page.evaluate(
     ([eid, lwd]: string[]) =>
-      fetch(`/api/employees/${eid}`, {
-        method: "PATCH",
+      fetch(`/api/employees/${eid}/offboarding`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lastWorkingDay: lwd, employmentState: "LEFT" }),
+        body: JSON.stringify({ offboardingType: "resignation", reasonCode: "other", lastWorkingDay: lwd, confirmed: true }),
       }).then((r) => r.json()),
     [employee.id, yesterdayStr]
   );
-  expect(patchResult.id, "Employee patch should succeed").toBeTruthy();
+  expect(patchResult.id, "The offboarding should be confirmed").toBeTruthy();
 
   // ── 7. Apply the template to the week AFTER next ──────────────────────────
   const nextNextMonday = new Date(monday);

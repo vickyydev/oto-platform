@@ -1395,7 +1395,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
   });
 
   const offboard = (p: Leaver, lastWorkingDay: string, cookie = A.admin.cookie) =>
-    call('POST', `/api/employees/${p.id}/offboarding`, { cookie, body: { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay, noticeDate: day(-10) } });
+    call('POST', `/api/employees/${p.id}/offboarding`, { cookie, body: { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay, noticeDate: day(-10), confirmed: true } });
 
   const inject = async (table: string, event: 'insert' | 'update' | 'delete', when: string) => {
     await q(`create or replace function ${INJECT}() returns trigger language plpgsql as $$ begin raise exception 'zz injected failure (round 6 review, H16)'; end $$`);
@@ -1469,7 +1469,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
     const q2 = await leaver('h16-foreign');
     const before = await footprint(q2);
     for (const [method, body] of [
-      ['POST', { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay: day(-2) }],
+      ['POST', { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay: day(-2), confirmed: true }],
       ['PATCH', { lastWorkingDay: day(-5) }],
       ['GET', undefined],
     ] as const) {
@@ -1519,7 +1519,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
   it('C. H16 update into the past: the state turns LEFT and the login stays on — the app switches it off only at the create', async () => {
     const p = await leaver('h16-upd-past');
     expect((await offboard(p, day(20))).status).toBe(201);
-    const ok = await call('PATCH', `/api/employees/${p.id}/offboarding`, { cookie: A.admin.cookie, body: { lastWorkingDay: day(-3) } });
+    const ok = await call('PATCH', `/api/employees/${p.id}/offboarding`, { cookie: A.admin.cookie, body: { lastWorkingDay: day(-3), confirmed: true } });
     expect(ok.status, show(ok)).toBe(200);
     const after = await footprint(p);
     expect(after.employee).toMatchObject({ employment_state: 'LEFT' });
@@ -1845,7 +1845,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
     expect(row).toEqual({ full_name: personal.fullName, nickname: 'ZZ W', email: personal.email, phone: '0812345678', address: 'ZZ road', user_id: null, branch_id: B.x, tenant_id: B.tenant });
     // A link made before the fix (written here in the database): B's offboarding with a past last day leaves A's login on.
     const linked = await employee(B, B.x, 'wizard-linked-before', { user_id: aLogin });
-    const off = await call('POST', `/api/employees/${linked}/offboarding`, { cookie: B.admin.cookie, body: { offboardingType: 'termination', reasonCode: 'other', lastWorkingDay: day(-2) } });
+    const off = await call('POST', `/api/employees/${linked}/offboarding`, { cookie: B.admin.cookie, body: { offboardingType: 'termination', reasonCode: 'other', lastWorkingDay: day(-2), confirmed: true } });
     expect(off.status, show(off)).toBe(201);
     expect((await q('select employment_state from employees where id = $1', [linked]))[0]).toEqual({ employment_state: 'LEFT' });
     expect((await q<{ is_active: boolean }>('select is_active from users where id = $1', [aLogin]))[0]!.is_active).toBe(true);
@@ -1860,7 +1860,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       body: { employeeId: eB, templateId: bTemplate.body.id, mergeDataJson: { positionTitle: 'ZZ' }, employeeUpdates: { userId: aLogin } },
     });
     await forgetWizardPdfs(eB);
-    await call('POST', `/api/employees/${eB}/offboarding`, { cookie: B.admin.cookie, body: { offboardingType: 'termination', reasonCode: 'other', lastWorkingDay: day(-2) } });
+    await call('POST', `/api/employees/${eB}/offboarding`, { cookie: B.admin.cookie, body: { offboardingType: 'termination', reasonCode: 'other', lastWorkingDay: day(-2), confirmed: true } });
     expect((await q<{ user_id: string | null }>('select user_id from employees where id = $1', [eB]))[0]!.user_id).not.toBe(aLogin);
     expect((await q<{ is_active: boolean }>('select is_active from users where id = $1', [aLogin]))[0]!.is_active).toBe(true);
   });
@@ -2015,7 +2015,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       'POST /api/employees/:employeeId/changes': { changeType: 'title_change', effectiveDate: day(0), newTitle: 'ZZ hijack' },
       'PATCH /api/employees/:employeeId/changes/:changeId': { contractGenerated: true },
       'POST /api/employees/:employeeId/transfer': { effectiveDate: day(1), newBranchId: B.x },
-      'POST /api/employees/:employeeId/offboarding': { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay: day(-2) },
+      'POST /api/employees/:employeeId/offboarding': { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay: day(-2), confirmed: true },
       'PATCH /api/employees/:employeeId/offboarding': { lastWorkingDay: day(5) },
       'POST /api/employees/:employeeId/warnings': { reasonCode: 'x', severity: 'x', incidentDate: day(0), description: 'x' },
       'POST /api/employees/:employeeId/letters': { letterType: 'warning' },

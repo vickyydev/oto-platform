@@ -430,7 +430,7 @@ try {
     const e = await employee(label);
     const off = await call("POST", `/api/employees/${e.id}/offboarding`, {
       cookie: admin,
-      body: { offboardingType, reasonCode: offboardingType === "resignation" ? "personal_reasons" : "misconduct", reasonText, lastWorkingDay },
+      body: { offboardingType, reasonCode: offboardingType === "resignation" ? "personal_reasons" : "misconduct", reasonText, lastWorkingDay, confirmed: true },
     });
     assert.equal(off.status, 201, `offboarding ${label}: ${show(off)}`);
     const letter = await call("POST", `/api/employees/${e.id}/letters`, { cookie: admin, body: { letterType: offboardingType } });
@@ -519,7 +519,7 @@ try {
   await check("a letter whose offboarding's last working day was changed after the signing is not rebuilt: 400, nothing built or stored, the id alone logged", async () => {
     const f = await leaver("leaver-f", "resignation", "ZZ TEST reason f", day(-3));
     await signedTheOldWay(f.letterId, f.name);
-    const moved = await call("PATCH", `/api/employees/${f.id}/offboarding`, { cookie: admin, body: { lastWorkingDay: day(-2) } });
+    const moved = await call("PATCH", `/api/employees/${f.id}/offboarding`, { cookie: admin, body: { lastWorkingDay: day(-2), confirmed: true } });
     assert.equal(moved.status, 200, `the last working day changed after the signing: ${show(moved)}`);
     const answer = await call("GET", `/api/employees/${f.id}/letters/${f.letterId}/download`, { cookie: admin });
     assert.equal(answer.status, 400, show(answer));
@@ -558,7 +558,7 @@ try {
     const e = await employee("template-leaver");
     const off = await call("POST", `/api/employees/${e.id}/offboarding`, {
       cookie: admin,
-      body: { offboardingType: "resignation", reasonCode: "relocation", lastWorkingDay: day(-2) },
+      body: { offboardingType: "resignation", reasonCode: "relocation", lastWorkingDay: day(-2), confirmed: true },
     });
     assert.equal(off.status, 201, show(off));
     const template = await call("POST", "/api/templates", {
