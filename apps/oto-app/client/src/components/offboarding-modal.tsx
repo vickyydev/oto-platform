@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Employee, Branch, Template, templateTypeLabels, templateTypeColors, TemplateType, templateTypes, EmployeeAsset, offboardingReasons, offboardingReasonLabels } from "@shared/schema";
+import { roleCanPerformAction } from "@shared/permissions";
 
 const getSafeType = (type: string | null | undefined): TemplateType => {
   return (type && templateTypes.includes(type as TemplateType) ? type : "employment") as TemplateType;
 };
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -20,10 +22,23 @@ import {
   DialogBody,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
@@ -41,12 +56,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, UserX, FileSignature, AlertTriangle, Copy, Check, ExternalLink, Calendar, Clock, Users, Package } from "lucide-react";
+import { Loader2, UserX, FileSignature, AlertTriangle, Copy, Check, ExternalLink, Package } from "lucide-react";
 import { formatDate } from "@/lib/format-utils";
 
 // The form's words for each reason, now kept in shared/schema.ts so the
 // employee's Offboarding panel shows the same ones (S2-17b round 6).
 const offboardingReasonCodes = offboardingReasons.map((value) => ({ value, label: offboardingReasonLabels[value] }));
+
+const DAY_MS = 86_400_000;
+/** Today's calendar day in Bangkok, as the server compares last working days. */
+const bangkokToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" }).format(new Date());
+const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+const dayOf = (value: Date | string | null | undefined) => (value ? new Date(value).toISOString().slice(0, 10) : null);
 
 const offboardingSchema = z.object({
   offboardingType: z.enum(["resignation", "termination"]),
@@ -61,6 +83,9 @@ const offboardingSchema = z.object({
   notes: z.string().optional(),
   generateLetter: z.boolean().default(true),
   templateId: z.string().optional(),
+}).refine((data) => !data.noticeDate || !data.lastWorkingDay || data.noticeDate.slice(0, 10) <= data.lastWorkingDay.slice(0, 10), {
+  message: "The notice date can't be after the last working day.",
+  path: ["noticeDate"],
 });
 
 type OffboardingFormData = z.infer<typeof offboardingSchema>;
@@ -73,17 +98,34 @@ interface OffboardingModalProps {
   /**
    * The offboarding is already recorded: open straight at the letter step for
    * that departure (the profile's "Generate Letter"), never at the details
-   * step, whose submit would try to record a second offboarding.
+   * step, whose confirm would try to record a second offboarding.
    */
   letterFor?: "resignation" | "termination";
 }
 
+type Step = "details" | "letter" | "review" | "complete";
+
+/**
+ * SCRUM-1091: Offboard writes nothing until it is confirmed. Three steps —
+ * Details, Letter, Check and confirm — then Done. Opening, reading or filling
+ * them changes nothing; "Confirm offboarding", behind a tick box, is the one
+ * write. Closing with anything filled in asks before discarding it.
+ */
 export function OffboardingModal({ open, onOpenChange, employee, onSuccess, letterFor }: OffboardingModalProps) {
   const { toast } = useToast();
-  const firstStep = letterFor ? "letter" : "details";
-  const [step, setStep] = useState<"details" | "letter" | "complete">(firstStep);
+  const { user } = useAuth();
+  const canTerminate = roleCanPerformAction(user?.role, "hr.terminate_employee", "hr");
+  const firstStep: Step = letterFor ? "letter" : "details";
+  const [step, setStep] = useState<Step>(firstStep);
   const [signingLink, setSigningLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [letterProblem, setLetterProblem] = useState<string | null>(null);
+  /** One id per confirmation, kept for its retries: a lost reply and a retry start one offboarding. */
+  const actionId = useRef<string | null>(null);
+  /** Set on the first press, before React re-renders: a second press of the same click sends nothing. */
+  const confirming = useRef(false);
 
   const { data: branch } = useQuery<Branch>({
     queryKey: ["/api/branches", employee.branchId],
@@ -119,35 +161,36 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
   });
 
   const offboardingType = form.watch("offboardingType");
+  const generateLetter = form.watch("generateLetter");
+  const typeWord = offboardingType === "resignation" ? "Resignation" : "Termination";
+  const leaverWord = offboardingType === "resignation" ? "Resigned" : "Terminated";
 
-  const createOffboardingMutation = useMutation({
-    mutationFn: async (data: OffboardingFormData) => {
-      const res = await apiRequest("POST", `/api/employees/${employee.id}/offboarding`, data);
-      return await res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/activity"] });
-      
-      if (form.getValues("generateLetter")) {
-        setStep("letter");
-      } else {
-        setStep("complete");
-        toast({
-          title: "Offboarding started",
-          description: `${employee.fullName} has been marked as ${offboardingType}.`,
-        });
-      }
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
+  const reset = () => {
+    form.reset();
+    setStep(firstStep);
+    setSigningLink(null);
+    setCopied(false);
+    setChecked(false);
+    setLetterProblem(null);
+    actionId.current = null;
+    confirming.current = false;
+  };
+
+  const close = () => {
+    const done = step === "complete";
+    reset();
+    onOpenChange(false);
+    if (done) onSuccess?.();
+  };
+
+  /** Closing (Cancel, X, Escape, a click outside): asks first when there is something to lose. */
+  const requestClose = () => {
+    if (!letterFor && step !== "complete" && (form.formState.isDirty || step !== "details")) {
+      setDiscardOpen(true);
+      return;
+    }
+    close();
+  };
 
   const createLetterMutation = useMutation({
     mutationFn: async () => {
@@ -170,16 +213,58 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
       });
     },
     onError: (error: Error) => {
+      if (letterFor) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+        return;
+      }
+      // The offboarding is confirmed already; the letter is made from the profile.
+      setLetterProblem(error.message);
+      setStep("complete");
+    },
+  });
+
+  const confirmOffboardingMutation = useMutation({
+    mutationFn: async () => {
+      const { generateLetter: _letter, templateId: _template, ...details } = form.getValues();
+      const res = await apiRequest("POST", `/api/employees/${employee.id}/offboarding`, {
+        ...details,
+        confirmed: true,
+        actionId: actionId.current ?? undefined,
+      });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id, "offboarding"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/activity"] });
+      if (form.getValues("generateLetter")) {
+        createLetterMutation.mutate();
+      } else {
+        setStep("complete");
+      }
+    },
+    onError: (error: Error) => {
+      // The same action id is kept, so pressing again cannot start a second one.
+      confirming.current = false;
       toast({
-        title: "Error",
+        title: "Not confirmed",
         description: error.message,
         variant: "destructive",
       });
     },
   });
+  const confirmOffboarding = () => {
+    if (confirming.current) return;
+    confirming.current = true;
+    confirmOffboardingMutation.mutate();
+  };
 
-  const onSubmit = (data: OffboardingFormData) => {
-    createOffboardingMutation.mutate(data);
+  const toLetter = () => setStep("letter");
+  const toReview = () => {
+    if (!actionId.current) actionId.current = crypto.randomUUID();
+    setChecked(false);
+    setStep("review");
   };
 
   const handleCopyLink = () => {
@@ -194,17 +279,6 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
     }
   };
 
-  const handleClose = () => {
-    form.reset();
-    setStep(firstStep);
-    setSigningLink(null);
-    setCopied(false);
-    onOpenChange(false);
-    if (step === "complete") {
-      onSuccess?.();
-    }
-  };
-
   const filteredTemplates = templates?.filter(t => {
     // Only show active templates with matching type
     if (t.status !== "active") return false;
@@ -213,25 +287,116 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
     if (offboardingType === "termination") return type === "termination";
     return false;
   });
+  const templateId = form.watch("templateId");
+  const chosenTemplate = filteredTemplates?.find((t) => t.id === templateId);
+
+  // ── What Confirm offboarding will do (step 3) ──────────────────────────────
+  const values = form.watch();
+  const today = bangkokToday();
+  const lastDay = values.lastWorkingDay ? values.lastWorkingDay.slice(0, 10) : "";
+  const timing: "future" | "today" | "past" = !lastDay || lastDay > today ? "future" : lastDay === today ? "today" : "past";
+  const lastDayWords = lastDay ? formatDate(lastDay) : "—";
+  const nextDayWords = lastDay ? formatDate(dayAfter(lastDay)) : "—";
+  const inDays = lastDay ? daysBetween(today, lastDay) : 0;
+  const reasonLabel = offboardingReasonLabels[values.reasonCode as keyof typeof offboardingReasonLabels] ?? values.reasonCode;
+  const startDay = dayOf(employee.startDate);
+  const leave = [values.leavePublicHolidaysDays ?? 0, values.leaveAnnualDays ?? 0, values.leaveOtherDays ?? 0];
+  const summary: Array<{ label: string; value: string; testId: string }> = [
+    { label: "Employee", value: `${employee.fullName} · ${branch?.name || "No branch"}`, testId: "employee" },
+    { label: "Type", value: typeWord, testId: "type" },
+    { label: "Reason", value: values.reasonText ? `${reasonLabel}. Details: ${values.reasonText}` : reasonLabel, testId: "reason" },
+    { label: "Notice date", value: values.noticeDate ? formatDate(values.noticeDate) : "Not set", testId: "notice-date" },
+    {
+      label: "Last working day",
+      value: timing === "future" ? `${lastDayWords} (in ${inDays} day${inDays === 1 ? "" : "s"})`
+        : timing === "today" ? `${lastDayWords} (today)` : `${lastDayWords} (already passed)`,
+      testId: "last-working-day",
+    },
+    {
+      label: "Status",
+      value: timing === "future"
+        ? `Shows as Leaving from now. Works as usual until ${lastDayWords}. From ${nextDayWords}: ${leaverWord}.`
+        : timing === "today"
+          ? `Becomes ${leaverWord} now and works until the end of today.`
+          : `The employment ends now: ${leaverWord}, shown as Left.`,
+      testId: "status",
+    },
+    {
+      label: "Login and face",
+      value: !employee.userId
+        ? "No login."
+        : timing === "past"
+          ? "From now, the login opens My pay only and the face no longer clocks in."
+          : `Kept and working until ${lastDayWords}. From ${nextDayWords}, the login opens My pay only and the face no longer clocks in.`,
+      testId: "login",
+    },
+    {
+      label: "Shifts after the last day",
+      value: timing === "past"
+        ? "Flagged on Attention to reassign or remove."
+        : `Flagged on Attention now, and removed the night after ${lastDayWords} (single shifts they are invited to stay).`,
+      testId: "shifts",
+    },
+    {
+      label: "Company property",
+      value: unreturnedAssets.length > 0
+        ? `${unreturnedAssets.length} item${unreturnedAssets.length === 1 ? "" : "s"} to return by ${lastDayWords}`
+        : "Nothing to return.",
+      testId: "property",
+    },
+    ...(leave.some((d) => d > 0) ? [{
+      label: "Leave balances",
+      value: `Public holidays ${leave[0]} · Annual ${leave[1]} · Other ${leave[2]}`,
+      testId: "leave",
+    }] : []),
+    {
+      label: "Letter",
+      value: generateLetter
+        ? `A ${offboardingType} letter with a signing link (${chosenTemplate?.name ?? "basic letter"}).`
+        : "No letter now.",
+      testId: "letter",
+    },
+  ];
+  const warnings = [
+    ...(timing === "past" ? ["The last working day has already passed."] : []),
+    ...(startDay && lastDay && lastDay < startDay ? [`The last working day is before the start date (${formatDate(startDay)}).`] : []),
+  ];
+
+  const title = step === "complete"
+    ? (letterFor ? "Letter made" : "Offboarding confirmed")
+    : step === "review" ? "Check and confirm" : letterFor ? "Generate Letter" : "Offboard Employee";
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserX className="h-5 w-5" />
-            {step === "complete" ? "Offboarding Complete" : "Offboard Employee"}
+            {title}
           </DialogTitle>
           <DialogDescription>
-            {step === "details" && `Record ${employee.fullName}'s departure from the company.`}
-            {step === "letter" && `Generate a ${offboardingType} letter for signing.`}
-            {step === "complete" && "The offboarding process has been initiated."}
+            {step === "details" && `Record ${employee.fullName}'s departure. Step 1 of 3.`}
+            {step === "letter" && !letterFor && `Choose the letter. Step 2 of 3.`}
+            {step === "letter" && letterFor && `This makes a ${offboardingType} letter for ${employee.fullName} with a signing link to send them.`}
+            {step === "review" && `Step 3 of 3. This is what happens when you confirm.`}
+            {step === "complete" && !letterFor && (timing === "past"
+              ? `${employee.fullName}'s employment has ended. Last working day: ${lastDayWords}.`
+              : `${employee.fullName} now shows as Leaving. Last working day: ${lastDayWords}.`)}
+            {step === "complete" && letterFor && `The ${offboardingType} letter is ready to sign.`}
           </DialogDescription>
+          {!letterFor && step !== "complete" && (
+            <div className="flex items-center gap-2 pt-1 text-sm text-muted-foreground" data-testid="offboarding-not-started">
+              <Badge variant="secondary">Not started</Badge>
+              <span>Nothing changes until you press Confirm offboarding.</span>
+            </div>
+          )}
         </DialogHeader>
 
         {step === "details" && (
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-4">
+            {/* Its submit is Next: Enter moves on after the checks and never writes. */}
+            <form onSubmit={form.handleSubmit(toLetter)} className="flex min-h-0 flex-1 flex-col gap-4">
               <DialogBody className="space-y-4">
               <FormField
                 control={form.control}
@@ -247,7 +412,9 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="resignation">Resignation</SelectItem>
-                        <SelectItem value="termination">Termination</SelectItem>
+                        <SelectItem value="termination" disabled={!canTerminate} data-testid="option-termination">
+                          {canTerminate ? "Termination" : "Termination (needs an admin)"}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -426,18 +593,11 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
               </DialogBody>
 
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={handleClose}>
+                <Button type="button" variant="outline" onClick={requestClose} data-testid="button-cancel-offboarding-dialog">
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={createOffboardingMutation.isPending}
-                  data-testid="button-submit-offboarding"
-                >
-                  {createOffboardingMutation.isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Continue
+                <Button type="submit" data-testid="button-offboarding-next">
+                  Next
                 </Button>
               </DialogFooter>
             </form>
@@ -451,14 +611,33 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <FileSignature className="h-4 w-4" />
-                  {offboardingType === "resignation" ? "Resignation" : "Termination"} Letter
+                  {typeWord} Letter
                 </CardTitle>
                 <CardDescription>
-                  Generate a letter for the employee to sign electronically.
+                  {letterFor ? "A letter for the employee to sign electronically." : "Choose now; nothing is made until you confirm."}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {filteredTemplates && filteredTemplates.length > 0 ? (
+                {!letterFor && (
+                  <RadioGroup
+                    value={generateLetter ? "make" : "none"}
+                    onValueChange={(value) => form.setValue("generateLetter", value === "make", { shouldDirty: true })}
+                    className="space-y-2"
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="make" id="offboarding-letter-make" data-testid="radio-letter-make" />
+                      <Label htmlFor="offboarding-letter-make">Make a {offboardingType} letter to sign</Label>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <RadioGroupItem value="none" id="offboarding-letter-none" data-testid="radio-letter-none" className="mt-0.5" />
+                      <div>
+                        <Label htmlFor="offboarding-letter-none">No letter now</Label>
+                        <p className="text-xs text-muted-foreground">You can make one later from the Offboarding section.</p>
+                      </div>
+                    </div>
+                  </RadioGroup>
+                )}
+                {(letterFor || generateLetter) && (filteredTemplates && filteredTemplates.length > 0 ? (
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Select Template</label>
                     <Select
@@ -498,51 +677,105 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
                       </div>
                     </div>
                   </div>
-                )}
+                ))}
 
-                <div className="rounded-md border p-3 space-y-2">
-                  <p className="text-sm font-medium">Employee Details</p>
-                  <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
-                    <div>Name: <span className="text-foreground">{employee.fullName}</span></div>
-                    <div>Branch: <span className="text-foreground">{branch?.name || "N/A"}</span></div>
-                    <div>Type: <span className="text-foreground capitalize">{offboardingType}</span></div>
-                    <div>Last Day: <span className="text-foreground">{formatDate(form.getValues("lastWorkingDay") || employee.lastWorkingDay)}</span></div>
+                {letterFor && (
+                  <div className="rounded-md border p-3 space-y-2">
+                    <p className="text-sm font-medium">Employee Details</p>
+                    <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                      <div>Name: <span className="text-foreground">{employee.fullName}</span></div>
+                      <div>Branch: <span className="text-foreground">{branch?.name || "N/A"}</span></div>
+                      <div>Type: <span className="text-foreground capitalize">{offboardingType}</span></div>
+                      <div>Last Day: <span className="text-foreground">{formatDate(employee.lastWorkingDay)}</span></div>
+                    </div>
                   </div>
-                </div>
+                )}
               </CardContent>
             </Card>
 
             </DialogBody>
 
             <DialogFooter>
-              {/* No Back: the offboarding is already recorded by now, and the
-                  details step would try to record it a second time. */}
+              {letterFor ? (
+                <>
+                  <Button type="button" variant="outline" onClick={close}>
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={() => createLetterMutation.mutate()}
+                    disabled={createLetterMutation.isPending}
+                    data-testid="button-generate-letter"
+                  >
+                    {createLetterMutation.isPending && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    Generate Letter
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button type="button" variant="outline" onClick={() => setStep("details")} data-testid="button-offboarding-letter-back">
+                    Back
+                  </Button>
+                  <Button type="button" onClick={toReview} data-testid="button-offboarding-letter-next">
+                    Next
+                  </Button>
+                </>
+              )}
+            </DialogFooter>
+          </div>
+        )}
+
+        {step === "review" && (
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <DialogBody className="space-y-4">
+              <dl className="divide-y rounded-md border text-sm" data-testid="offboarding-summary">
+                {summary.map((line) => (
+                  <div key={line.testId} className="grid grid-cols-3 gap-2 p-2" data-testid={`summary-${line.testId}`}>
+                    <dt className="text-muted-foreground">{line.label}</dt>
+                    <dd className="col-span-2">{line.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {warnings.length > 0 && (
+                <div
+                  className="space-y-1 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                  data-testid="offboarding-warnings"
+                >
+                  {warnings.map((w) => (
+                    <p key={w} className="flex items-start gap-2">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{w}</span>
+                    </p>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="offboarding-checked"
+                  checked={checked}
+                  onCheckedChange={(value) => setChecked(value === true)}
+                  data-testid="checkbox-offboarding-checked"
+                />
+                <Label htmlFor="offboarding-checked">I have checked these details.</Label>
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setStep("letter")} data-testid="button-offboarding-review-back">
+                Back
+              </Button>
+              {/* A plain button outside any form: Enter can never press it. */}
               <Button
                 type="button"
-                variant="outline"
-                onClick={() => {
-                  if (letterFor) {
-                    handleClose();
-                    return;
-                  }
-                  setStep("complete");
-                  toast({
-                    title: "Offboarding saved",
-                    description: "No letter was made. Use Generate Letter in the Offboarding section of the employee profile when you need one.",
-                  });
-                }}
+                variant="destructive"
+                disabled={!checked || confirmOffboardingMutation.isPending || createLetterMutation.isPending}
+                onClick={confirmOffboarding}
+                data-testid="button-confirm-offboarding"
               >
-                {letterFor ? "Cancel" : "Skip Letter"}
-              </Button>
-              <Button
-                onClick={() => createLetterMutation.mutate()}
-                disabled={createLetterMutation.isPending}
-                data-testid="button-generate-letter"
-              >
-                {createLetterMutation.isPending && (
+                {(confirmOffboardingMutation.isPending || createLetterMutation.isPending) && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Generate Letter
+                Confirm offboarding
               </Button>
             </DialogFooter>
           </div>
@@ -552,16 +785,23 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
           <div className="flex min-h-0 flex-1 flex-col gap-4">
             <DialogBody className="space-y-4">
             <div className="rounded-md bg-muted/50 p-4 text-center space-y-2">
-              <Badge variant="default" className="bg-green-600">
+              <Badge variant="default" className="bg-green-600" data-testid="badge-offboarding-confirmed">
                 <Check className="h-3 w-3 mr-1" />
-                Offboarding Complete
+                {letterFor ? "Signing link ready" : "Confirmed"}
               </Badge>
-              <p className="text-sm text-muted-foreground">
-                {employee.fullName} has been marked as {offboardingType}.
-              </p>
             </div>
 
-            {unreturnedAssets.length > 0 && (
+            {letterProblem && (
+              <div
+                className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                data-testid="text-letter-not-made"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>The letter was not made: {letterProblem}. Make it from the Offboarding section.</p>
+              </div>
+            )}
+
+            {!letterFor && unreturnedAssets.length > 0 && (
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
@@ -575,8 +815,8 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
                 <CardContent>
                   <div className="space-y-2">
                     {unreturnedAssets.map(asset => (
-                      <div 
-                        key={asset.id} 
+                      <div
+                        key={asset.id}
                         className="flex items-center justify-between gap-2 p-2 rounded-md bg-muted/50"
                         data-testid={`offboard-asset-${asset.id}`}
                       >
@@ -647,7 +887,7 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
             </DialogBody>
 
             <DialogFooter>
-              <Button onClick={handleClose} data-testid="button-done">
+              <Button onClick={close} data-testid="button-done">
                 Done
               </Button>
             </DialogFooter>
@@ -655,5 +895,26 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
         )}
       </DialogContent>
     </Dialog>
+
+    <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Discard this offboarding?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Nothing has been saved. {employee.fullName}'s profile is unchanged.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel data-testid="button-keep-editing-offboarding">Keep editing</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => { setDiscardOpen(false); close(); }}
+            data-testid="button-discard-offboarding"
+          >
+            Discard
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

@@ -126,7 +126,7 @@ const PLATFORM_SIGN_IN_OFF =
  * stay withdrawn after Onboard Again starts the new employment; the app gives
  * back only its own reach.
  */
-const PLATFORM_ROLES_WITHDRAWN =
+export const PLATFORM_ROLES_WITHDRAWN =
   "Their till and Console roles were taken back when they left; a Console administrator gives them back on Login users.";
 
 const plannedKey = (employeeId: string) => ["/api/employees", employeeId, "onboard-again"];
