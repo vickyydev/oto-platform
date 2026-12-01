@@ -16,6 +16,7 @@ import {
   ACTION_ID_REUSED, CONFIRM_ACTION, EDIT_REFUSED, END_NOW_NOT_CONFIRMED, NOT_CONFIRMED, changesOffboarding, checkActionReceipt,
   keepActionReceipt, offboardingDatesProblem, payloadHashOf, readOffboardingBefore, type OffboardingSnapshot,
 } from "./lib/offboardingConfirm";
+import { registerOffboardingCancelRoutes } from "./offboarding-cancel-routes";
 import { linkContractToEngagement, planOfSignedContract, plannedEngagementForContract } from "./lib/onboardAgain";
 import { registerQaRoutes } from "./qa/routes";
 import { registerSuiteSignInRoutes, unusablePassword } from "./suite-sign-in-routes";
@@ -4951,6 +4952,16 @@ export async function registerRoutes(
       compileContractDraft(employee, template, mergeDataJson, language),
     committed: (employeeId) => {
       evaluateForEmployee(employeeId).catch(err => console.error("[AttentionEngine] Onboard Again trigger failed:", err));
+    },
+  });
+
+  // SCRUM-1091: "Cancel offboarding (started by mistake)": the profile put back
+  // as it was before the offboarding was confirmed.
+  registerOffboardingCancelRoutes(app, {
+    employeeOfParkGroup,
+    managedUserTenant,
+    committed: (employeeId) => {
+      evaluateForEmployee(employeeId).catch(err => console.error("[AttentionEngine] Offboarding cancel trigger failed:", err));
     },
   });
 

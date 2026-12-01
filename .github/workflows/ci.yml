@@ -677,7 +677,10 @@ jobs:
       # is answered once (two presses make one offboarding); the dates are
       # checked first; the general employee save cannot mark someone resigned
       # or terminated or move their last day; ending the employment now from
-      # the last-day change is confirmed too.
+      # the last-day change is confirmed too. Cancel offboarding (started by
+      # mistake) puts the profile back exactly and logs it, is refused in
+      # words with a signed letter or an Onboard Again planned, and works
+      # after the night batch has ended the employment.
       - name: The app's offboarding confirmation checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/offboarding-confirm.check.ts
