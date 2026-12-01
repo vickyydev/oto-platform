@@ -1,0 +1,11 @@
+const { call, st, save } = S;
+const branches = await call('GET', '/branches');
+const branch = branches.body.find((b) => /Central Floresta/.test(b.name));
+S.assert.ok(branch, 'Central Floresta');
+st.branch = { id: branch.id, name: branch.name };
+const ev = await call('GET', `/admin/events?range=all&branchId=${branch.id}`);
+S.assert.equal(ev.status, 200);
+const list = ev.body.filter((e) => /ZZ TEST Mila/i.test(e.title || ''));
+st.candidates = list.map((e) => ({ id: e.id, title: e.title, eventDate: e.eventDate, startTime: e.startTime, endTime: e.endTime, eventType: e.eventType, status: e.status }));
+save();
+return st.candidates;

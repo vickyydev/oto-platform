@@ -1,0 +1,24 @@
+// Add Step, type the step's words, press Enter: the step is stored once and shown once.
+const { call, st, save, page } = S;
+const id = st.party.id;
+const WORDS = 'ZZ TEST Bubble show 1092';
+const part = page.getByTestId('part-other-steps');
+st.mark = 'add-with-enter';
+const first = part.getByTestId('button-add-first-timeline-item');
+if (await first.count()) await first.click(); else await part.getByTestId('button-add-timeline-step').click();
+const empty = part.getByText('What happens at this time...', { exact: true }).last();
+await empty.click();
+const box = part.locator('input[data-testid^="input-timeline-label-"]').last();
+await box.fill(WORDS);
+await box.press('Enter');
+await S.sleep(4000);
+const onScreen = await part.locator('[data-testid^="timeline-item-"]').filter({ hasText: WORDS }).count();
+const allRows = await part.locator('[data-testid^="timeline-item-"]').count();
+const stored = (await call('GET', `/events/${id}/beo/timeline`)).body.filter((r) => r.label?.includes(WORDS)).map((r) => ({ id: r.id, label: r.label, offset: r.offsetFromStartMinutes }));
+const posts = st.timelineRequests.filter((r) => r.mark === 'add-with-enter' && r.method === 'POST').length;
+st.results.push({ step: 'add-with-enter', words: WORDS, rowsOnScreenWithWords: onScreen, rowsOnScreen: allRows, storedWithWords: stored.length, posts });
+st.created = [...(st.created ?? []), ...stored.map((r) => r.id)];
+save();
+await part.scrollIntoViewIfNeeded();
+await S.shot('p1-enter-one-row.png', part);
+return st.results.at(-1);

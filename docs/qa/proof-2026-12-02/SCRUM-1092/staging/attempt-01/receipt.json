@@ -1,0 +1,315 @@
+{
+  "unit": "SCRUM-1092",
+  "startedAt": "2026-12-01T22:06:53.875Z",
+  "mustContain": "e1b8434e5b0ff36276bfaa28b10f2bb0598695f1",
+  "phase": "ready",
+  "results": [
+    {
+      "step": "add-with-enter",
+      "words": "ZZ TEST Bubble show 1092",
+      "rowsOnScreenWithWords": 1,
+      "rowsOnScreen": 2,
+      "storedWithWords": 1,
+      "posts": 1
+    },
+    {
+      "step": "edit-stored-step",
+      "rowsOnScreenWithWords": 1,
+      "stored": [
+        {
+          "id": "9fa3982d-3940-402b-b30d-f4db0369bb30",
+          "label": "ZZ TEST Bubble show 1092 edited again",
+          "offset": 0
+        }
+      ],
+      "posts": 0,
+      "patches": 2
+    },
+    {
+      "step": "load-1",
+      "press": "double press",
+      "answer": {
+        "status": 200,
+        "review": true,
+        "timeline": [
+          {
+            "time": "15:00",
+            "label": "ZZ TEST Pinata 1092"
+          },
+          {
+            "time": "15:30",
+            "label": "ZZ TEST Face painting 1092"
+          }
+        ],
+        "eventStart": "14:00",
+        "viaReviewFallback": true
+      },
+      "storedRowsBefore": 1,
+      "storedRowsAfter": 3,
+      "posts": 2,
+      "gets": 2,
+      "zzRows": [
+        {
+          "id": "9fa3982d-3940-402b-b30d-f4db0369bb30",
+          "label": "ZZ TEST Bubble show 1092 edited again",
+          "offset": 0
+        },
+        {
+          "id": "7fadc23b-9fd0-4c27-aa74-56e1cae07118",
+          "label": "ZZ TEST Pinata 1092",
+          "offset": 60
+        },
+        {
+          "id": "7e4d15e2-2466-4130-a815-57866807d9d7",
+          "label": "ZZ TEST Face painting 1092",
+          "offset": 90
+        }
+      ]
+    },
+    {
+      "step": "load-2",
+      "press": "one press",
+      "answer": {
+        "status": 200,
+        "review": true,
+        "timeline": [
+          {
+            "time": "15:00",
+            "label": "ZZ TEST Pinata 1092"
+          },
+          {
+            "time": "15:30",
+            "label": "ZZ TEST Face painting 1092"
+          }
+        ],
+        "eventStart": "14:00",
+        "viaReviewFallback": true
+      },
+      "storedRowsBefore": 3,
+      "storedRowsAfter": 3,
+      "posts": 0,
+      "gets": 2,
+      "zzRows": [
+        {
+          "id": "9fa3982d-3940-402b-b30d-f4db0369bb30",
+          "label": "ZZ TEST Bubble show 1092 edited again",
+          "offset": 0
+        },
+        {
+          "id": "7fadc23b-9fd0-4c27-aa74-56e1cae07118",
+          "label": "ZZ TEST Pinata 1092",
+          "offset": 60
+        },
+        {
+          "id": "7e4d15e2-2466-4130-a815-57866807d9d7",
+          "label": "ZZ TEST Face painting 1092",
+          "offset": 90
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "name": "p0-before-other-steps.png",
+      "at": "2026-12-01T22:08:10.213Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    },
+    {
+      "name": "p1-enter-one-row.png",
+      "at": "2026-12-01T22:08:18.863Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    },
+    {
+      "name": "p2-edit-same-row.png",
+      "at": "2026-12-01T22:08:32.792Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    },
+    {
+      "name": "p3a-load-1-preview.png",
+      "at": "2026-12-01T22:08:49.735Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    },
+    {
+      "name": "p3b-after-load-1.png",
+      "at": "2026-12-01T22:08:57.066Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    },
+    {
+      "name": "p4a-load-2-preview.png",
+      "at": "2026-12-01T22:09:10.034Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    },
+    {
+      "name": "p4b-after-load-2.png",
+      "at": "2026-12-01T22:09:17.358Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    },
+    {
+      "name": "p5-after-cleanup.png",
+      "at": "2026-12-01T22:09:38.166Z",
+      "masked": "the signed-in account's names and the person named on each timeline row"
+    }
+  ],
+  "timelineRequests": [
+    {
+      "at": "2026-12-01T22:08:08.648Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "open-editor"
+    },
+    {
+      "at": "2026-12-01T22:08:14.703Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 201,
+      "mark": "add-with-enter"
+    },
+    {
+      "at": "2026-12-01T22:08:14.780Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "add-with-enter"
+    },
+    {
+      "at": "2026-12-01T22:08:24.645Z",
+      "method": "PATCH",
+      "path": "/api/events/:id/beo/timeline/:id",
+      "status": 200,
+      "mark": "edit-stored-step"
+    },
+    {
+      "at": "2026-12-01T22:08:24.717Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "edit-stored-step"
+    },
+    {
+      "at": "2026-12-01T22:08:28.719Z",
+      "method": "PATCH",
+      "path": "/api/events/:id/beo/timeline/:id",
+      "status": 200,
+      "mark": "edit-stored-step"
+    },
+    {
+      "at": "2026-12-01T22:08:28.864Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "edit-stored-step"
+    },
+    {
+      "at": "2026-12-01T22:08:49.953Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "load-1"
+    },
+    {
+      "at": "2026-12-01T22:08:50.021Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 201,
+      "mark": "load-1"
+    },
+    {
+      "at": "2026-12-01T22:08:50.090Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 201,
+      "mark": "load-1"
+    },
+    {
+      "at": "2026-12-01T22:08:50.159Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "load-1"
+    },
+    {
+      "at": "2026-12-01T22:09:10.191Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "load-2"
+    },
+    {
+      "at": "2026-12-01T22:09:10.260Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "load-2"
+    },
+    {
+      "at": "2026-12-01T22:09:36.610Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "status": 200,
+      "mark": "reopen"
+    }
+  ],
+  "failures": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "e1b8434e5b0ff36276bfaa28b10f2bb0598695f1",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "branch": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "candidates": [],
+  "party": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "startTime": "14:00",
+    "endTime": "17:00",
+    "createdForThisProof": true
+  },
+  "before": [],
+  "mark": "reopen",
+  "created": [
+    "9fa3982d-3940-402b-b30d-f4db0369bb30",
+    "7fadc23b-9fd0-4c27-aa74-56e1cae07118",
+    "7e4d15e2-2466-4130-a815-57866807d9d7"
+  ],
+  "loadRound": 2,
+  "pasted": "ZZ TEST programme for this party.\nTimeline:\n15:00 ZZ TEST Pinata 1092\n15:30 ZZ TEST Face painting 1092",
+  "cleanup": {
+    "deleted": [
+      {
+        "label": "ZZ TEST Bubble show 1092 edited again",
+        "status": 204
+      },
+      {
+        "label": "ZZ TEST Pinata 1092",
+        "status": 204
+      },
+      {
+        "label": "ZZ TEST Face painting 1092",
+        "status": 204
+      }
+    ],
+    "after": [],
+    "sameAsBefore": true,
+    "event": {
+      "title": "ZZ TEST Mila turns 6",
+      "childName": "ZZ TEST Mila",
+      "eventDate": "2026-12-12",
+      "startTime": "14:00",
+      "endTime": "17:00",
+      "specialRequests": null,
+      "internalStaffNotes": null
+    }
+  },
+  "signout": {
+    "app": 200,
+    "launcher": 200,
+    "appReadback": 401,
+    "launcherReadback": 401,
+    "at": "2026-12-01T22:09:46.293Z"
+  },
+  "browserClosedAt": "2026-12-01T22:09:46.573Z"
+}
