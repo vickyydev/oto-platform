@@ -1971,6 +1971,12 @@ export const coreEvents = pgTable(
     // "From the inbox". A soft link across the two schemas: no foreign key.
     inboxConversationId: uuid("inbox_conversation_id"),
 
+    // SCRUM-1093 (BEO redesign M2): when the party's new-party steps were
+    // finished. Every party that existed when the column came was stamped with
+    // that moment (app migration 0064), so it opens as a record; a party made
+    // since starts empty and opens in the steps until their Review is finished.
+    beoStepsDoneAt: timestamp("beo_steps_done_at", { withTimezone: true }),
+
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
     createdByUserId: varchar("created_by_user_id").references(() => users.id),
@@ -2709,6 +2715,9 @@ export const beoEntertainmentItems = pgTable(
     durationMinutes: integer("duration_minutes"),
     startTime: text("start_time"),
     notes: text("notes"),
+    // SCRUM-1093 (BEO redesign M1, D28): the activity is run by an outside
+    // company (a magician the family books), not by the park. Never charged.
+    outsideCompany: boolean("outside_company").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -2984,6 +2993,33 @@ export const insertBeoTimelineItemSchema = createInsertSchema(beoTimelineItems).
 });
 export type InsertBeoTimelineItem = z.infer<typeof insertBeoTimelineItemSchema>;
 export type BeoTimelineItem = typeof beoTimelineItems.$inferSelect;
+
+// ============================================
+// BEO TIMELINE STEP WORDS (SCRUM-1093, BEO redesign M3, D23)
+// ============================================
+
+/**
+ * Words a manager adds to a row the BEO makes itself ("Guests arrive · photos
+ * at the photo zone"), one per row of the party, by the row's source key
+ * (shared/beoTimeline.ts). The row stays the BEO's: its time is its field's.
+ */
+export const beoTimelineStepWords = pgTable(
+  "beo_timeline_step_words",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    eventId: uuid("event_id").references(() => coreEvents.id, { onDelete: "cascade" }).notNull(),
+    sourceKey: text("source_key").notNull(),
+    words: text("words").notNull(),
+    updatedByUserId: varchar("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    unique("beo_timeline_step_words_event_source_key").on(t.eventId, t.sourceKey),
+    index("idx_beo_timeline_step_words_updated_by").on(t.updatedByUserId),
+  ]
+);
+
+export type BeoTimelineStepWords = typeof beoTimelineStepWords.$inferSelect;
 
 // ============================================
 // EVENT LINE ITEM TEMPLATES (Reusable catalog in Settings)
@@ -3470,6 +3506,11 @@ export const packageLineItemTemplates = pgTable(
     printsVoucher: boolean("prints_voucher").notNull().default(false),
     /** The price is a starting price ("from 1,000"); the amount is set per party. */
     priceIsFrom: boolean("price_is_from").notNull().default(false),
+    /**
+     * SCRUM-1093 (BEO redesign M4, D10): the "Other extra (type its price)" line: on a party the
+     * staff type this add-on's name as well as its price; the POS charges it as any add-on.
+     */
+    nameTypedPerParty: boolean("name_typed_per_party").notNull().default(false),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [
