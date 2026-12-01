@@ -1293,11 +1293,20 @@ jobs:
       - name: The app's BEO adults' menu choice check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-adults-mode.check.ts
+      # SCRUM-1093 (A5): the party's one Allergies value, joined from the
+      # Allergies box, the Day-of view's dietary notes and Special Requests'
+      # "Allergy:" lines, each line once, never "all clear". No database.
+      - name: The app's BEO allergies value check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-allergy.check.ts
       # SCRUM-1093: saving one BEO part at a time through the app's real
       # routes on the migrated database (app migration 0064 included): each
       # part's version, a Save over a part that moved refused with who moved
       # it, bodies checked in words, older parties as before, no deposit
-      # written, managers of the party's own park group only.
+      # written, managers of the party's own park group only; the activity
+      # rows of each Save, the editor's Save and a hidden timeline row, read
+      # in the Activity Logbook; the one Allergies value; checked bodies on
+      # the old timeline routes.
       - name: The app's BEO part routes check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-part-routes.check.ts
