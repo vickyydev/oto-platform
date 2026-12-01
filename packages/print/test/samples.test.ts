@@ -92,7 +92,11 @@ describe('the named preview scenarios', () => {
 
   it('the long-names case is long where a printout wraps', () => {
     const set = PRINT_SAMPLES.long_names;
-    expect(set.kids_wristband.data.holderName!.length).toBeGreaterThan(30);
+    // A band prints no name since 1 December 2026 (SCRUM-1109): its long lines
+    // are the plan and the party.
+    expect(set.kids_wristband.data.holderName).toBeUndefined();
+    expect(set.kids_wristband.data.plan!.length).toBeGreaterThan(30);
+    expect(set.kids_wristband.data.partyName!.length).toBeGreaterThan(30);
     expect(Math.max(...set.receipt.data.lines.map((l) => l.name.length))).toBeGreaterThan(60);
     expect(set.kitchen_ticket.data.allergiesMedical!.length).toBeGreaterThan(60);
   });

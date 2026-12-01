@@ -34,10 +34,18 @@ describe('the ported template model', () => {
       'tpl-credit-voucher',
     ]);
     // One value that looks like a mistake and is not: no allergy on the adult
-    // band. Its name, off in the prototype, is on since 1 December (SCRUM-1109).
+    // band. Neither band has a name or a nanny toggle since 1 December 2026
+    // (SCRUM-1109: no band prints either).
     const adult = seedPrintTemplates.find((t) => t.id === 'tpl-adult-wristband');
-    expect(adult?.fields.holderName).toBe(true);
+    expect(adult?.fields).not.toHaveProperty('holderName');
     expect(APPLICABLE_FIELDS.adult_wristband).not.toContain('allergyLine');
+    for (const type of ['kids_wristband', 'adult_wristband'] as const) {
+      expect(APPLICABLE_FIELDS[type]).not.toContain('holderName');
+      expect(APPLICABLE_FIELDS[type]).not.toContain('assignedNannyName');
+    }
+    // A ticket still names whose food it is.
+    expect(APPLICABLE_FIELDS.kitchen_ticket).toContain('holderName');
+    expect(APPLICABLE_FIELDS.bar_ticket).toContain('holderName');
   });
 
   it('lists the admin panel order', () => {
@@ -69,9 +77,11 @@ describe('the ported template model', () => {
     const stale = { ...tpl!, fields: { ...tpl!.fields, allergyLine: true } };
     expect(fieldOn(stale, 'adult_wristband', 'allergyLine')).toBe(false);
     expect(fieldOn(tpl, 'adult_wristband', 'qr')).toBe(true);
-    expect(fieldOn(tpl, 'adult_wristband', 'holderName')).toBe(true);
-    const nameOff = { ...tpl!, fields: { ...tpl!.fields, holderName: false } };
-    expect(fieldOn(nameOff, 'adult_wristband', 'holderName')).toBe(false);
+    // A row saved before 1 December with the name on: inert on a band now.
+    const nameOn = { ...tpl!, fields: { ...tpl!.fields, holderName: true } };
+    expect(fieldOn(nameOn, 'adult_wristband', 'holderName')).toBe(false);
+    const planOff = { ...tpl!, fields: { ...tpl!.fields, durationTime: false } };
+    expect(fieldOn(planOff, 'adult_wristband', 'durationTime')).toBe(false);
   });
 
   it('maps the item voucher onto the credit_voucher template, as the prototype does', () => {
@@ -100,10 +110,13 @@ describe('a missing template means print everything', () => {
   it('prints every applicable section on a kids band with no template', () => {
     const none = renderJob({ kind: 'kids_wristband', data }, { device: tspl400, templates: [] });
     const text = textOf(none).join('\n');
-    expect(text).toContain('Mali');
     expect(text).toContain('NANNY');
-    expect(text).toContain('Fon');
     expect(text).toContain('Peanuts');
+    expect(text).toContain('10:00 - 12:00');
+    // Never the name or the nanny's name, not even with no template
+    // (SCRUM-1109, the owner, 1 December 2026).
+    expect(text).not.toContain('Mali');
+    expect(text).not.toContain('Fon');
   });
 
   it('still honours applicability: an adult band never shows an allergy', () => {
@@ -112,8 +125,11 @@ describe('a missing template means print everything', () => {
   });
 });
 
-describe('SCRUM-762 — the number of the adult staying with the child', () => {
-  // "If an adult stays with the child, the number is printed on the wristband."
+describe('SCRUM-762 reversed — no adult’s number on a band (SCRUM-1109)', () => {
+  // The park asked on 30 October for the number of the adult staying with the
+  // child on the kids band; the owner took it off every band on 1 December
+  // 2026 ("remove the name and nanny name an tel number"). A document composed
+  // before then still carries it, and it must not print.
   const kid = {
     holderName: 'Mali',
     duration: '2 Hours Play · valid until 12:00',
@@ -123,37 +139,20 @@ describe('SCRUM-762 — the number of the adult staying with the child', () => {
     shortCode: 'T1-A7K3M1',
   };
 
-  it.each(['tspl200', 'tspl400'])('prints on the kids band, on one line, and the band still fits (%s)', (profile) => {
+  it.each(['tspl200', 'tspl400'])('never on the kids band, and the band still fits (%s)', (profile) => {
     const job = renderJob({ kind: 'kids_wristband', data: kid }, { device: PROFILES[profile]!, templates: TEMPLATES });
-    expect(textOf(job)).toContain('Tel +66 81 234 5678');
+    const text = textOf(job).join('\n');
+    expect(text).not.toContain('Tel');
+    expect(text).not.toContain('234 5678');
+    expect(text).toContain('Peanuts');
     expect(job.overflow).toEqual([]);
   });
 
-  it('fits the park’s band stock: 25 mm wide, the white window 80 mm long, with the name, time, allergy and QR', () => {
-    const park = {
-      ...PROFILES.tspl200!,
-      media: { widthMm: 25, lengthMm: 246, gapMm: 4, sensing: 'bline' as const, printOffsetMm: 50, printLengthMm: 80 },
-    };
-    const job = renderJob({ kind: 'kids_wristband', data: kid }, { device: park, templates: TEMPLATES });
-    expect(textOf(job)).toContain('Tel +66 81 234 5678');
-    expect(job.overflow).toEqual([]);
-  });
-
-  it('prints whatever the saved template says, because a template written before it has no field for it', () => {
-    const job = renderJob({ kind: 'kids_wristband', data: kid }, { device: tspl400, templates: TEMPLATES });
-    expect(job.template?.id).toBe('tpl-kids-wristband');
-    expect(textOf(job).join('\n')).toContain('+66 81 234 5678');
-  });
-
-  it('never on an adult band', () => {
-    const job = renderJob({ kind: 'adult_wristband', data: kid }, { device: tspl400, templates: TEMPLATES });
-    expect(textOf(job).join('\n')).not.toContain('+66 81 234 5678');
-  });
-
-  it('nothing when no number was given', () => {
-    const { guardianPhone: _none, ...withoutPhone } = kid;
-    const job = renderJob({ kind: 'kids_wristband', data: withoutPhone }, { device: tspl400, templates: TEMPLATES });
-    expect(textOf(job).join('\n')).not.toContain('Tel');
+  it('not with no template either, nor on an adult band', () => {
+    for (const kind of ['kids_wristband', 'adult_wristband'] as const) {
+      const job = renderJob({ kind, data: kid }, { device: tspl400, templates: [] });
+      expect(textOf(job).join('\n')).not.toContain('234 5678');
+    }
   });
 });
 

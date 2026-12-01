@@ -1,6 +1,6 @@
 {
   "widthDots": 200,
-  "heightDots": 423,
+  "heightDots": 397,
   "overflow": [],
   "items": [
     {
@@ -21,17 +21,8 @@
     },
     {
       "k": "text",
-      "x": 9,
-      "baselineY": 108,
-      "w": 183,
-      "sizeDots": 20,
-      "weight": "bold",
-      "text": "Guardian · Привет"
-    },
-    {
-      "k": "text",
       "x": 41,
-      "baselineY": 132,
+      "baselineY": 108,
       "w": 118,
       "sizeDots": 20,
       "weight": "regular",
@@ -40,7 +31,7 @@
     {
       "k": "text",
       "x": 69,
-      "baselineY": 155,
+      "baselineY": 131,
       "w": 63,
       "sizeDots": 20,
       "weight": "regular",
@@ -49,7 +40,7 @@
     {
       "k": "text",
       "x": 14,
-      "baselineY": 184,
+      "baselineY": 160,
       "w": 172,
       "sizeDots": 28,
       "weight": "bold",
@@ -57,17 +48,17 @@
     },
     {
       "k": "text",
-      "x": 38,
-      "baselineY": 212,
-      "w": 125,
-      "sizeDots": 18,
+      "x": 10,
+      "baselineY": 187,
+      "w": 180,
+      "sizeDots": 16,
       "weight": "regular",
-      "text": "Ploy's Birthday"
+      "text": "Ploy's Birthday · Привет"
     },
     {
       "k": "text",
       "x": 37,
-      "baselineY": 235,
+      "baselineY": 209,
       "w": 125,
       "sizeDots": 18,
       "weight": "regular",
@@ -76,7 +67,7 @@
     {
       "k": "qr",
       "x": 34,
-      "y": 249,
+      "y": 223,
       "moduleDots": 4,
       "modules": 33,
       "version": 4,
@@ -85,7 +76,7 @@
     {
       "k": "text",
       "x": 53,
-      "baselineY": 398,
+      "baselineY": 372,
       "w": 93,
       "sizeDots": 18,
       "weight": "bold",
@@ -94,7 +85,7 @@
     {
       "k": "text",
       "x": 77,
-      "baselineY": 413,
+      "baselineY": 387,
       "w": 45,
       "sizeDots": 14,
       "weight": "regular",

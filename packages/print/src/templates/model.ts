@@ -76,12 +76,12 @@ export const FIELD_META: Record<TemplateFieldKey, { label: string; hint: string 
     label: 'Credit grants issued',
     hint: 'Summarize credit grants and item entitlements issued by this sale.',
   },
-  // SCRUM-1109 — the band's new lines ride these three toggles, so the words
-  // say what each now prints: the name or, with none, the receipt number; the
-  // ticket plan; the day and the play window.
+  // SCRUM-1109 — the band's new lines ride two of these toggles, so the words
+  // say what each now prints: the ticket plan; the day and the play window.
+  // A band prints no name at all, so "Holder name" is a ticket's toggle only.
   holderName: {
     label: 'Holder name',
-    hint: 'Print the child / guest name on the band or ticket. A band with no name prints the receipt number.',
+    hint: 'Print the child / guest name on the kitchen or bar ticket.',
   },
   durationTime: {
     label: 'Ticket plan / duration',
@@ -136,29 +136,31 @@ export const FIELD_META: Record<TemplateFieldKey, { label: string; hint: string 
  * printout (`templateFields.ts:85-123`, `TemplateEditor.tsx:27,106-114`).
  *
  * `adult_wristband` has no `allergyLine`. That is the model, not an oversight.
+ *
+ * Neither band has `holderName` or `assignedNannyName` since 1 December 2026
+ * (SCRUM-1109): the owner took the name and the nanny's name off every band,
+ * so the editor offers no toggle that would do nothing. The keys stay in
+ * `PrintTemplateFields` — a box reads templates strictly — and a stale `true`
+ * on a band is inert, as rule 3 above says.
  */
 export const APPLICABLE_FIELDS: Record<PrintTemplateType, TemplateFieldKey[]> = {
   receipt: ['itemizedLines', 'taxServiceBreakdown', 'voucherInfo'],
   credit_voucher: ['creditVoucherBalance', 'creditVoucherQr'],
   kids_wristband: [
-    'holderName',
     'startEndTime',
     'durationTime',
     'partyName',
     'dietaryRequirement',
     'allergyLine',
     'supervisionBadge',
-    'assignedNannyName',
     'qr',
   ],
   adult_wristband: [
-    'holderName',
     'startEndTime',
     'durationTime',
     'partyName',
     'dietaryRequirement',
     'supervisionBadge',
-    'assignedNannyName',
     'qr',
   ],
   kitchen_ticket: ['orderRefTime', 'holderName', 'allergyLine', 'itemizedLines', 'orderNotes'],
@@ -248,9 +250,9 @@ export function fieldOn(
  * The six seeded templates, from `catalogStore.ts:729-784`.
  *
  * One value in here looks like a mistake and is not: the adult band has no
- * allergy field to set. The prototype's adult band also had `holderName:
- * false`; the owner turned it on on 1 December 2026 (SCRUM-1109: "a customer
- * name … for Adults and kids bands"), so every band now carries a name.
+ * allergy field to set. Neither band sets `holderName` or `assignedNannyName`
+ * any more: since 1 December 2026 no band prints a name or the nanny's name
+ * (SCRUM-1109), and the keys are no longer applicable to either.
  */
 export const seedPrintTemplates: PrintTemplate[] = [
   {
@@ -268,7 +270,6 @@ export const seedPrintTemplates: PrintTemplate[] = [
     name: 'Kids wristband',
     showLogo: false,
     fields: {
-      holderName: true,
       durationTime: true,
       qr: true,
       allergyLine: true,
@@ -276,7 +277,6 @@ export const seedPrintTemplates: PrintTemplate[] = [
       partyName: true,
       dietaryRequirement: true,
       supervisionBadge: true,
-      assignedNannyName: true,
     },
   },
   {
@@ -285,14 +285,12 @@ export const seedPrintTemplates: PrintTemplate[] = [
     name: 'Adult wristband',
     showLogo: false,
     fields: {
-      holderName: true,
       durationTime: true,
       qr: true,
       startEndTime: true,
       partyName: true,
       dietaryRequirement: true,
       supervisionBadge: true,
-      assignedNannyName: true,
     },
   },
   {

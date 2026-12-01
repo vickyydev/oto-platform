@@ -26,12 +26,13 @@ export const FIELD_META: Record<
     hint: 'Summarize credit grants and item entitlements issued by this sale.',
     icon: Gift,
   },
-  // SCRUM-1109 — the band's new lines ride these three toggles (the box reads
+  // SCRUM-1109 — the band's new lines ride two of these toggles (the box reads
   // templates strictly, so they got no keys of their own): the words say what
-  // each now prints, so the preview and the paper match the list.
+  // each now prints, so the preview and the paper match the list. No band
+  // prints a name since 1 December 2026, so "Holder name" is a ticket's only.
   holderName: {
     label: 'Holder name',
-    hint: 'Print the child / guest name on the band or ticket. A band with no name prints the receipt number.',
+    hint: 'Print the child / guest name on the kitchen or bar ticket.',
     icon: UserRound,
   },
   durationTime: {
@@ -94,28 +95,26 @@ export const FIELD_META: Record<
 
 // Which field toggles are meaningful for each printout type (drives the editor
 // AND which sections the preview considers). Only these are shown per type.
+// No band has "Holder name" or "Assigned nanny name" since 1 December 2026
+// (SCRUM-1109: no name and no nanny's name on any band), so neither is offered.
 export const APPLICABLE_FIELDS: Record<PrintTemplateType, TemplateFieldKey[]> = {
   receipt: ['itemizedLines', 'taxServiceBreakdown', 'voucherInfo'],
   credit_voucher: ['creditVoucherBalance', 'creditVoucherQr'],
   kids_wristband: [
-    'holderName',
     'startEndTime',
     'durationTime',
     'partyName',
     'dietaryRequirement',
     'allergyLine',
     'supervisionBadge',
-    'assignedNannyName',
     'qr',
   ],
   adult_wristband: [
-    'holderName',
     'startEndTime',
     'durationTime',
     'partyName',
     'dietaryRequirement',
     'supervisionBadge',
-    'assignedNannyName',
     'qr',
   ],
   kitchen_ticket: [

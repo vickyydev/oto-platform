@@ -91,23 +91,19 @@ const SIMPLE: PrintSampleSet = {
   kids_wristband: {
     kind: 'kids_wristband',
     data: {
-      holderName: 'Mali',
       plan: '2 Hours Play',
       date: '20 Sep',
       timeRange: '10:05 – 12:05',
-      reference: 'HKT1-000431',
       bandCode: 'T1229E98P2DRXHTB6MKV5J2A7K3M1.Q4W8E2R6T0YP',
       shortCode: 'T1-A7K3M1',
     },
   },
   adult_wristband: {
     kind: 'adult_wristband',
-    // A walk-in: no name, so the band prints the receipt number (SCRUM-1109).
     data: {
       plan: '2 Hours Play',
       date: '20 Sep',
       timeRange: '10:05 – 12:05',
-      reference: 'HKT1-000431',
       bandCode: 'T1229E98P2DRXHTB6MKV5J2B8N4P2.H3J5K7M9N1PQ',
       shortCode: 'T1-B8N4P2',
     },
@@ -197,15 +193,12 @@ const FULL: PrintSampleSet = {
   kids_wristband: {
     kind: 'kids_wristband',
     data: {
-      holderName: 'Ploy',
       supervisionMode: 'DROP-OFF',
       plan: '4 Hours Play',
       date: '27 Sep',
       timeRange: '14:00 – 18:00',
-      reference: 'HKT1-000512',
       partyName: 'Ploy’s Jungle Birthday',
       dietaryRequirement: 'Vegetarian',
-      assignedNannyName: 'Fon',
       allergy: 'Peanuts, tree nuts',
       bandCode: 'T1229E9A1C3E5G7J9K1M3N5C9P5Q3.R2S4T6V8W0XY',
       shortCode: 'T1-C9P5Q3',
@@ -214,11 +207,9 @@ const FULL: PrintSampleSet = {
   adult_wristband: {
     kind: 'adult_wristband',
     data: {
-      holderName: 'Khun Somchai',
       plan: '4 Hours Play',
       date: '27 Sep',
       timeRange: '14:00 – 18:00',
-      reference: 'HKT1-000512',
       partyName: 'Ploy’s Jungle Birthday',
       dietaryRequirement: 'Halal',
       bandCode: 'T1229E9A1C3E5G7J9K1M3N5D0Q6R4.Z1A3B5C7D9EF',
@@ -314,15 +305,12 @@ const LONG_NAMES: PrintSampleSet = {
   kids_wristband: {
     kind: 'kids_wristband',
     data: {
-      holderName: LONG_CHILD,
       supervisionMode: 'NANNY',
       plan: 'Ultimate All-Day Adventure Pass',
       date: '28 Sep',
       timeRange: '09:30 – 13:30',
-      reference: 'HKT1-000587',
       partyName: LONG_PARTY,
       dietaryRequirement: 'Strict vegetarian, no egg',
-      assignedNannyName: 'Kanokwan Phromsuwan',
       allergy: 'Peanuts, tree nuts, sesame — EpiPen with guardian',
       bandCode: 'T1229E9F2H4J6K8M0N2P4Q6E1R7S5.G2H4J6K8M0NP',
       shortCode: 'T1-E1R7S5',
@@ -331,11 +319,9 @@ const LONG_NAMES: PrintSampleSet = {
   adult_wristband: {
     kind: 'adult_wristband',
     data: {
-      holderName: LONG_GUARDIAN,
       plan: 'Ultimate All-Day Adventure Pass',
       date: '28 Sep',
       timeRange: '09:30 – 13:30',
-      reference: 'HKT1-000587',
       partyName: LONG_PARTY,
       dietaryRequirement: 'Gluten free',
       bandCode: 'T1229E9F2H4J6K8M0N2P4Q6F2S8T6.V3W5X7Y9Z1AB',

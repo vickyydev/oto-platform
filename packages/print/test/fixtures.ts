@@ -188,19 +188,22 @@ export const FIXTURES: Fixture[] = [
     job: {
       kind: 'kids_wristband',
       data: {
-        holderName: `Mali · ${CYRILLIC_HELLO}`,
+        // SCRUM-1109 — no band prints a name, the nanny's name or a phone
+        // number (the owner, 1 December 2026). A document queued before then
+        // still carries all three; the fixture keeps them to prove none prints.
+        holderName: 'Mali',
+        assignedNannyName: 'Fon',
+        guardianPhone: '+66 81 234 5678',
         supervisionMode: 'NANNY',
-        // SCRUM-1109 — the plan, the day and the window, each on its own line.
-        // The old `duration` rides along as the composer still sends it for a
-        // box that predates them, and does not print here.
+        // The plan, the day and the window, each on its own line. The old
+        // `duration` rides along as the composer still sends it for a box that
+        // predates them, and does not print here.
         plan: '2 Hours Play',
         date: '20 Sep',
         timeRange: '10:00 – 12:00',
-        reference: 'HKT1-000428',
         duration: '2 Hours Play · valid until 12:00',
-        partyName: "Ploy's Birthday",
+        partyName: `Ploy's Birthday · ${CYRILLIC_HELLO}`,
         dietaryRequirement: THAI_HELLO,
-        assignedNannyName: 'Fon',
         allergy: 'Peanuts, shellfish',
         // A station-prefixed ULID plus an HMAC, the shape D4 specifies.
         bandCode: 'HKT1:01J8Z4M2QR7V9XK3T0B5N6YWEA:9f2c41ab77d0e5',
@@ -214,15 +217,14 @@ export const FIXTURES: Fixture[] = [
     job: {
       kind: 'adult_wristband',
       data: {
-        // SCRUM-1109 — the adult band carries the family's name now: the
-        // seed's holderName is on, as the owner asked on 1 December.
-        holderName: `Guardian · ${CYRILLIC_HELLO}`,
+        // SCRUM-1109 — no band prints a name (the owner, 1 December 2026); a
+        // document queued before then still carries one, and it must not print.
+        holderName: 'Guardian',
         plan: '2 Hours Play',
         date: '20 Sep',
         timeRange: '10:00 – 12:00',
-        reference: 'HKT1-000428',
         duration: '2 Hours Play · valid until 12:00',
-        partyName: "Ploy's Birthday",
+        partyName: `Ploy's Birthday · ${CYRILLIC_HELLO}`,
         dietaryRequirement: THAI_HELLO,
         // Not applicable to the adult type at all; must not print.
         allergy: 'Peanuts',

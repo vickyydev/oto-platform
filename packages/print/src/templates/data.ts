@@ -128,6 +128,12 @@ export interface PrepLine {
 export type SupervisionMode = 'DROP-OFF' | 'NANNY';
 
 export interface BandData {
+  /**
+   * NOT PRINTED since 1 December 2026 (SCRUM-1109: the owner, "remove the
+   * name and nanny name an tel number"), and no composer sends it any more.
+   * Kept in the type because a document queued on a box's disk before then
+   * still carries it, and the builder must be seen to ignore it.
+   */
   holderName?: string;
   supervisionMode?: SupervisionMode;
   /** e.g. "10:00 – 12:00" */
@@ -136,9 +142,8 @@ export interface BandData {
   duration?: string;
   /**
    * SCRUM-1109 — the band's own lines, as the owner asked for them on 1
-   * December: the ticket plan as sold ("2 Hours Play"), the day ("1 Dec"), the
-   * play window on its own line ("14:05 – 16:05") and, for a band with no name,
-   * the sale's receipt number, printed "Ref PI1-000039".
+   * December: the ticket plan as sold ("2 Hours Play"), the day ("1 Dec") and
+   * the play window on its own line ("14:05 – 16:05").
    *
    * New keys rather than new content in `duration` and `startEndTime`: a box
    * whose renderer predates them ignores them and prints the band it always
@@ -149,14 +154,14 @@ export interface BandData {
   plan?: string;
   date?: string;
   timeRange?: string;
-  reference?: string;
   partyName?: string;
   dietaryRequirement?: string;
+  /** NOT PRINTED since 1 December 2026, as `holderName`. The NANNY badge stays. */
   assignedNannyName?: string;
   /**
-   * SCRUM-762 — the number of the adult staying with the child, already
-   * formatted to read ("+66 81 234 5678"). Kids bands only, and only when an
-   * adult stays: a dropped-off or nanny child's band has the badge instead.
+   * NOT PRINTED since 1 December 2026, as `holderName`: the owner took the
+   * adult's number (SCRUM-762, asked by the park on 30 October) off the kids
+   * band on his word.
    */
   guardianPhone?: string;
   /** Kids bands only; the adult template has no allergy field at all. */

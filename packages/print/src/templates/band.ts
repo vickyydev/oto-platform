@@ -13,29 +13,36 @@
  *
  * THE LAYOUT IS THE OWNER'S OF 1 DECEMBER 2026 (SCRUM-1109), asked for at the
  * park after the first real bands printed: "K or A along with the timings and
- * QR, a customer name, ticket plan, time, more details in a formatted way".
- * Top to bottom, centred so every line sits over the QR:
+ * QR … ticket plan, time, more details in a formatted way". Top to bottom,
+ * centred so every line sits over the QR:
  *
  *   - a K or an A in a black block, readable from a metre away — not a template
  *     toggle: which band a guest is wearing is never optional;
- *   - the name: the child's on a kids band, the family's on an adult band, and
- *     on a band with no name the sale's receipt number ("Ref PI1-000039"), so a
- *     band never carries an empty name line;
  *   - the ticket plan, the day, and the play window on its OWN line;
- *   - the safety lines: the care badge, the allergy box, the adult's number
- *     (SCRUM-762), the nanny, party and diet;
- *   - the QR, the short code and SCAN.
+ *   - the safety lines: the care badge, the allergy box, party and diet;
+ *   - the QR, the short code and SCAN. The short code is the band's only
+ *     reference.
  *
- * Every one-line value — the name, the plan, the day, the time, the number —
- * goes through `fitLine`, which shrinks it to the column and, at its smallest
- * size, shortens it with an ellipsis. It is never handed to the wrapper: the
- * time used to be "2 hours · valid until 16:05" on one 18-dot line, 222 dots
- * on a 188-dot column, and broke at a space (SCRUM-1108).
+ * NO NAME AND NO NUMBER (the owner, the same evening, after seeing the
+ * previews: "remove the name and nanny name an tel number"). No band prints
+ * the child's, the member's or the party's name, a receipt number in a name's
+ * place, the nanny's name or the adult's phone number, whatever a document
+ * carries. That reverses SCRUM-762 (the adult's number on the kids band) on
+ * his word. The care badge (DROP-OFF, NANNY) stays: he named the nanny's name,
+ * not the badge. A document queued on a box's disk before this still carries
+ * `holderName`, `assignedNannyName` and `guardianPhone`; nothing here reads
+ * them.
+ *
+ * Every one-line value — the plan, the day, the time — goes through `fitLine`,
+ * which shrinks it to the column and, at its smallest size, shortens it with
+ * an ellipsis. It is never handed to the wrapper: the time used to be "2 hours
+ * · valid until 16:05" on one 18-dot line, 222 dots on a 188-dot column, and
+ * broke at a space (SCRUM-1108).
  *
  * The new lines ride the toggles a saved template already has, because the box
  * reads templates with a strict schema and would drop a row carrying a key it
- * does not know: the name and the reference on `holderName`, the plan on
- * `durationTime`, the day and the time on `startEndTime`.
+ * does not know: the plan on `durationTime`, the day and the time on
+ * `startEndTime`.
  *
  * The scan mark: the prototype chose a 1D barcode — "a thin band suits a
  * barcode far better than a square QR" (`components/till/Barcode.tsx:2-6`) —
@@ -70,8 +77,22 @@ const MIN_BARCODE_MODULE_DOTS = 2;
 /** Side margin, each side: the 25 mm band keeps 188 of its 200 dots for content. */
 const PADDING_DOTS = 6;
 
-/** The letter in the block at the top: 80 dots is a 7 mm capital. */
-export const BAND_MARK_SIZE = 80;
+/** The letter in the block at the top, and the white above and below it inside the block. */
+interface MarkSize {
+  sizeDots: number;
+  padTop: number;
+  padBottom: number;
+}
+
+/**
+ * 80 dots is a 7 mm capital. The compact one, 48 dots, is what a band too long
+ * for its window gets once its party, diet, plan and day are gone (D6): still a
+ * K or an A in a black block across the band, about 35 dots shorter.
+ */
+export const BAND_MARK: Record<'full' | 'compact', MarkSize> = {
+  full: { sizeDots: 80, padTop: 8, padBottom: 6 },
+  compact: { sizeDots: 48, padTop: 4, padBottom: 2 },
+};
 
 /** A one-line value's sizes: the size it wants, and the smallest it may shrink to. */
 interface LineSize {
@@ -80,28 +101,23 @@ interface LineSize {
   weight: FontWeight;
 }
 
-export const BAND_LINE: Record<
-  'name' | 'reference' | 'plan' | 'date' | 'time' | 'phone' | 'nanny' | 'meta',
-  LineSize
-> = {
-  name: { from: 30, to: 20, weight: 'bold' },
-  reference: { from: 24, to: 18, weight: 'bold' },
+export const BAND_LINE: Record<'plan' | 'date' | 'time' | 'meta', LineSize> = {
   plan: { from: 20, to: 16, weight: 'regular' },
   date: { from: 20, to: 16, weight: 'regular' },
   time: { from: 28, to: 16, weight: 'bold' },
-  phone: { from: 20, to: 16, weight: 'bold' },
-  nanny: { from: 18, to: 16, weight: 'regular' },
   /** Party and diet. */
   meta: { from: 18, to: 16, weight: 'regular' },
 };
 
-/** White between the groups: who and when, the safety lines, the scan mark. */
-const SECTION_GAP_DOTS = 10;
-
-/** "Ref PI1-000039": what a band with no name prints in the name's place. */
-export function bandReferenceText(reference: string): string {
-  return `Ref ${reference}`;
-}
+/**
+ * White under the mark and between the groups — when, the safety lines, the
+ * scan mark. The tight set is the last thing a band too long for its window
+ * gives up (D6).
+ */
+export const BAND_GAP: Record<'full' | 'tight', { underMark: number; section: number }> = {
+  full: { underMark: 8, section: 10 },
+  tight: { underMark: 4, section: 4 },
+};
 
 /**
  * One line, never two: the largest size from `from` down to `to` (two dots a
@@ -132,10 +148,17 @@ export function fitLine(
   return { text: `${chars.slice(0, lo).join('').trimEnd()}…`, style, shortened: true };
 }
 
-/** What may be left off a band too long for its window, least important first (D6). */
+/**
+ * What a band too long for its window gives up, in this order (D6): party and
+ * diet, the plan, the day, the mark's size, then the white between groups.
+ * Never the mark itself, the time, the safety lines or the QR.
+ */
 interface Keep {
   partyAndDiet: boolean;
   plan: boolean;
+  date: boolean;
+  fullMark: boolean;
+  fullGaps: boolean;
 }
 
 export function buildBand({ template, type, data, device }: BandInput): PrintDocument {
@@ -158,11 +181,7 @@ export function buildBand({ template, type, data, device }: BandInput): PrintDoc
   // A document from a renderer that knows these lines carries at least one of
   // them; one queued before (on a box's disk, from an older platform) carries
   // none, and its old fields are drawn in this layout instead.
-  const current =
-    data.plan !== undefined ||
-    data.date !== undefined ||
-    data.timeRange !== undefined ||
-    data.reference !== undefined;
+  const current = data.plan !== undefined || data.date !== undefined || data.timeRange !== undefined;
   const planLines = current
     ? data.plan?.trim()
       ? [data.plan.trim()]
@@ -172,37 +191,39 @@ export function buildBand({ template, type, data, device }: BandInput): PrintDoc
         .map((part) => part.trim())
         .filter((part) => part.length > 0);
   const time = (data.timeRange ?? data.startEndTime)?.trim();
-  const name = data.holderName?.trim();
-  const reference = data.reference?.trim();
+  const date = data.date?.trim();
   const party = data.partyName?.trim();
+  const diet = data.dietaryRequirement?.trim();
   // An event band's plan is the event's title, which is also its party line.
   const partyLine = party && !(on('durationTime') && planLines.includes(party)) ? party : undefined;
 
   const compose = (keep: Keep): Block[] => {
     const blocks: Block[] = [];
+    const gap = keep.fullGaps ? BAND_GAP.full : BAND_GAP.tight;
+    const mark = keep.fullMark ? BAND_MARK.full : BAND_MARK.compact;
 
     // D1 — the K or the A, white on black across the band.
     blocks.push({
       k: 'invert',
       padDots: 0,
       children: [
-        space(8),
-        text(type === 'kids_wristband' ? 'K' : 'A', { sizeDots: BAND_MARK_SIZE, weight: 'bold' }, 'center'),
-        space(6),
+        space(mark.padTop),
+        text(type === 'kids_wristband' ? 'K' : 'A', { sizeDots: mark.sizeDots, weight: 'bold' }, 'center'),
+        space(mark.padBottom),
       ],
     });
-    blocks.push(space(8));
 
-    if (on('holderName')) {
-      if (name) blocks.push(line(name, BAND_LINE.name));
-      else if (reference) blocks.push(line(bandReferenceText(reference), BAND_LINE.reference));
-    }
+    const when: Block[] = [];
     if (keep.plan && on('durationTime')) {
-      for (const plan of planLines) blocks.push(line(plan, BAND_LINE.plan));
+      for (const plan of planLines) when.push(line(plan, BAND_LINE.plan));
     }
     if (on('startEndTime')) {
-      if (data.date?.trim()) blocks.push(line(data.date.trim(), BAND_LINE.date));
-      if (time) blocks.push(line(time, BAND_LINE.time));
+      if (keep.date && date) when.push(line(date, BAND_LINE.date));
+      if (time) when.push(line(time, BAND_LINE.time));
+    }
+    if (when.length > 0) {
+      blocks.push(space(gap.underMark));
+      blocks.push(...when);
     }
 
     const safety: Block[] = [];
@@ -221,37 +242,26 @@ export function buildBand({ template, type, data, device }: BandInput): PrintDoc
     if (on('allergyLine') && data.allergy) {
       safety.push(allergyBlock(`ALLERGY: ${data.allergy}`));
     }
-    // SCRUM-762 — "if an adult stays with the child, the number is printed on
-    // the wristband" (the park, 30 October). Not a template toggle: the number
-    // is there for the child's safety, so a saved template cannot leave it off.
-    // The kids band only; the composer sends it only when an adult stays.
-    if (type === 'kids_wristband' && data.guardianPhone) {
-      safety.push(line(`Tel ${data.guardianPhone}`, BAND_LINE.phone));
-    }
-    if (on('assignedNannyName') && data.assignedNannyName) {
-      safety.push(line(`Nanny: ${data.assignedNannyName}`, BAND_LINE.nanny));
-    }
     // Each on a line of its own: joined, a long party name left its " ·" at
     // the end of one line and the diet alone on the next.
     if (keep.partyAndDiet) {
       if (on('partyName') && partyLine) safety.push(line(partyLine, BAND_LINE.meta));
-      const diet = data.dietaryRequirement?.trim();
       if (on('dietaryRequirement') && diet) safety.push(line(diet, BAND_LINE.meta));
     }
     if (safety.length > 0) {
-      blocks.push(space(SECTION_GAP_DOTS));
+      blocks.push(space(gap.section));
       blocks.push(...safety);
     }
 
     if (on('qr') && data.bandCode) {
-      blocks.push(space(SECTION_GAP_DOTS));
+      blocks.push(space(gap.section));
       blocks.push({
         k: 'qr',
         value: data.bandCode,
         // 4 dots per module is 0.5 mm, comfortably above what a phone camera or
         // the Zebra needs. Nothing on the band is worth shrinking it for: the
-        // fit below drops text first (D6). The layout reduces it only if the
-        // band is too narrow, and says so in `overflow`.
+        // fit below gives up text and white first (D6). The layout reduces it
+        // only if the band is too narrow, and says so in `overflow`.
         moduleDots: 4,
         ecc: 'M',
         align: 'center',
@@ -285,25 +295,49 @@ export function buildBand({ template, type, data, device }: BandInput): PrintDoc
     ...(notes.length > 0 ? { notes } : {}),
   });
 
-  // D6 — a band too long for its window loses party and diet first, then the
-  // plan; never the mark, the name, the time, the safety lines or the QR.
-  // Whatever is still too long the layout reports, as it always has.
+  // D6 — a band too long for its window gives up one thing at a time, and
+  // only as far as it has to: party and diet, the plan, the day, the mark's
+  // size, then the white between groups. Never the mark itself, the time, the
+  // safety lines or the QR. Whatever is still too long the layout reports, as
+  // it always has.
   const fits = (blocks: Block[]) =>
     heightDots === undefined || layoutDocument(documentOf(blocks, [])).heightDots <= heightDots;
-  const keep: Keep = { partyAndDiet: true, plan: true };
+  const keep: Keep = { partyAndDiet: true, plan: true, date: true, fullMark: true, fullGaps: true };
+  const steps: Array<{ applies: boolean; give: () => void; note: string }> = [
+    {
+      applies: (on('partyName') && !!partyLine) || (on('dietaryRequirement') && !!diet),
+      give: () => (keep.partyAndDiet = false),
+      note: 'the party and diet lines were left off the band so the rest fits its window',
+    },
+    {
+      applies: on('durationTime') && planLines.length > 0,
+      give: () => (keep.plan = false),
+      note: 'the ticket plan was left off the band so the rest fits its window',
+    },
+    {
+      applies: on('startEndTime') && !!date,
+      give: () => (keep.date = false),
+      note: 'the date was left off the band so the rest fits its window',
+    },
+    {
+      applies: true,
+      give: () => (keep.fullMark = false),
+      note: 'the K or A was printed smaller so the rest fits its window',
+    },
+    {
+      applies: true,
+      give: () => (keep.fullGaps = false),
+      note: 'the white between the lines was narrowed so the rest fits its window',
+    },
+  ];
   const notes: string[] = [];
   let blocks = compose(keep);
-  const hasPartyOrDiet =
-    (on('partyName') && !!partyLine) || (on('dietaryRequirement') && !!data.dietaryRequirement);
-  if (!fits(blocks) && hasPartyOrDiet) {
-    keep.partyAndDiet = false;
+  for (const step of steps) {
+    if (fits(blocks)) break;
+    if (!step.applies) continue;
+    step.give();
     blocks = compose(keep);
-    notes.push('the party and diet lines were left off the band so the rest fits its window');
-  }
-  if (!fits(blocks) && on('durationTime') && planLines.length > 0) {
-    keep.plan = false;
-    blocks = compose(keep);
-    notes.push('the ticket plan was left off the band so the rest fits its window');
+    notes.push(step.note);
   }
   return documentOf(blocks, notes);
 }

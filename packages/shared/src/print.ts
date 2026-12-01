@@ -123,29 +123,31 @@ export type PrintTemplateFieldKey = (typeof PRINT_TEMPLATE_FIELD_KEYS)[number];
  * printout (`templateFields.ts:85-123`).
  *
  * `adult_wristband` has no `allergyLine`. That is the model, not an oversight.
+ *
+ * Neither band has `holderName` or `assignedNannyName` since 1 December 2026
+ * (SCRUM-1109): no band prints a name or the nanny's name, so the editor
+ * offers no toggle for them and a new branch's band rows carry neither key.
+ * The keys stay in `PRINT_TEMPLATE_FIELD_KEYS`, because a box parses templates
+ * strictly and an older one would drop a row with a key it does not know.
  */
 export const APPLICABLE_FIELDS: Record<PrintTemplateType, readonly PrintTemplateFieldKey[]> = {
   receipt: ['itemizedLines', 'taxServiceBreakdown', 'voucherInfo'],
   credit_voucher: ['creditVoucherBalance', 'creditVoucherQr'],
   kids_wristband: [
-    'holderName',
     'startEndTime',
     'durationTime',
     'partyName',
     'dietaryRequirement',
     'allergyLine',
     'supervisionBadge',
-    'assignedNannyName',
     'qr',
   ],
   adult_wristband: [
-    'holderName',
     'startEndTime',
     'durationTime',
     'partyName',
     'dietaryRequirement',
     'supervisionBadge',
-    'assignedNannyName',
     'qr',
   ],
   kitchen_ticket: ['orderRefTime', 'holderName', 'allergyLine', 'itemizedLines', 'orderNotes'],
