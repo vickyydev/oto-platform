@@ -1,3 +1,7 @@
+## 1 December 2026, HR temporary passwords and user directory live (SCRUM-1106, SCRUM-1107)
+
+Staging verified initial and replacement sign-in, old-password refusal, combined directory filters and page navigation. Production HR and the launcher serve the approved isolated releases. Four staging screenshots are on Jira. The shared workflow runs separately. [Verification](../qa/proof-2026-12-01/SCRUM-1106/verification.md)
+
 ## 1 December 2026, HR user directory and password handover (SCRUM-1106, SCRUM-1107)
 
 The owner approved isolated release checks for this repair. The first password stays visible through a refresh. A replacement opens under the administrator's own launcher session. The directory supports combined filters, sorting and pagination. Main had two unrelated Console browser failures before this change. Staging and production checks are being recorded separately.

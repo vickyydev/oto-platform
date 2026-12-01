@@ -1,3 +1,5 @@
+**1 December 2026, HR Users.** SCRUM-1106 and SCRUM-1107 are live on production. An authorized administrator can issue a replacement password from a linked user's row. The directory supports search, filters, sorting and pagination. [Release checks and screenshots](../qa/proof-2026-12-01/SCRUM-1106/verification.md)
+
 **30 November 2026, resume here: the live testing phase.** Read [LIVE_TEST_PHASE.md](../progress/LIVE_TEST_PHASE.md) first, then SCRUM-1085. The entries below are the earlier record.
 
 **30 November 2026, SCRUM-1056 staff face clock.** Staging release `568e06c0d5995af01f3fefa43ec810e4bbacec05` reached the park's AWS camera after the test employee's saved phone punch, consent and personal password. The synthetic tablet and records were removed. The [shared release checks](https://github.com/vickyydev/oto-platform/actions/runs/46404684477) passed. Jira is Testing. The next decision is a supervised comparison at Central Floresta with volunteers and ordinary attendance as the reference. [Proof, cleanup, and trial plan](../qa/proof-2026-11-30/SCRUM-1056/verification.md)
