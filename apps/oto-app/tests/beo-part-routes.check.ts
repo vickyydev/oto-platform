@@ -30,6 +30,14 @@
 //     as the switch says, a stored mode kept by a writer that names none, a new party's first
 //     plan "not chosen", an older party's never;
 //   - only managers of the party's own park group: staff 403, another park group 404;
+//   - A4: each part's Save writes one beo_part_saved row in its own transaction (its park
+//     group, park and author; the part, the versions it left, the fields it changed, the
+//     guests and times it moved; never a number or a note's words), none for a Save that
+//     changed nothing; the second of two tabs is refused "Changed by <the first tab's
+//     author> at <park time>", and only a Save of that same part is named; the editor's Save
+//     writes one row naming the parts it moved; a row the BEO makes hidden, and hidden rows
+//     shown again, are recorded; every row is read in the Activity Logbook by its own park
+//     group only;
 //   - A5: the read answers the party's one Allergies value (the box, the Day-of view's
 //     dietary notes, Special Requests' "Allergy:" lines), "none_recorded" when there is none;
 //   - A6: the old timeline routes store what today's editor and Day-of view send and refuse,
@@ -113,6 +121,7 @@ async function signInUser(label: string, role: string, fullName: string, ownTena
   return { id, email };
 }
 const admin = await signInUser("admin", "admin", "ZZ TEST Host A", tenant);
+const hostBUser = await signInUser("hostb", "manager", "ZZ TEST Host B", tenant);
 const staffUser = await signInUser("staff", "staff", "ZZ TEST staff", tenant);
 const otherAdmin = await signInUser("other", "admin", "ZZ TEST other admin", otherTenant);
 
@@ -214,7 +223,13 @@ async function serve(): Promise<string> {
 }
 
 type Call = (method: string, path: string, payload?: unknown) => Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any -- a check reads whatever came back
-const EXPECTED_CHECKS = 20;
+const EXPECTED_CHECKS = 25;
+
+/** The BEO's activity rows of a party, oldest first, their metadata read. */
+const beoRows = async (id: string, type = "beo_part_saved") =>
+  (await q("select * from activity_log where activity_type = $1 and metadata_json like $2 order by created_at, id", [type, `%"eventId":"${id}"%`])).map((r) => ({ ...r, meta: JSON.parse(r.metadata_json) }));
+/** "15:40": a row's time on the park's clock (the check's parks keep the app's default, Asia/Bangkok). */
+const parkClock = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
 
 try {
   const origin = await serve();
@@ -237,6 +252,7 @@ try {
   const call = await signedIn(admin.email);
   const staffCall = await signedIn(staffUser.email);
   const otherCall = await signedIn(otherAdmin.email);
+  const hostBCall = await signedIn(hostBUser.email);
   const versions = async (id: string) => {
     const read = await call("GET", `/api/events/${id}/beo`);
     assert.equal(read.status, 200, JSON.stringify(read.body));
@@ -335,37 +351,47 @@ try {
     for (const key of ["bar_service", "kids_food", "adults_food", "cake", "setup_ready"]) assert.ok(keys.includes(key), `${key} in ${keys.join(", ")}`);
   });
 
-  await check("A3: a Save over a part that moved since its window opened is refused 409 'Changed elsewhere'; nothing of it is written", async () => {
+  await check("A3 + A4: two tabs on Food & Drinks: the second tab's Save is refused 409 'Changed by ZZ TEST Host A at <park time>', the row the first tab's Save wrote; nothing of it is written", async () => {
     const id = await party("two tabs", { older: true });
     const opened = (await versions(id)).food;
     const tabOne = await savePart(id, "food", { version: opened, allergies: "ZZ TEST tab one" });
     assert.equal(tabOne.status, 200, JSON.stringify(tabOne.body));
-    const tabTwo = await savePart(id, "food", { version: opened, allergies: "ZZ TEST tab two", kitchenNotes: "ZZ TEST must not be written" });
+    const tabTwo = await savePart(id, "food", { version: opened, allergies: "ZZ TEST tab two", kitchenNotes: "ZZ TEST must not be written" }, hostBCall);
     assert.equal(tabTwo.status, 409, JSON.stringify(tabTwo.body));
     assert.equal(tabTwo.body.code, "BEO_PART_CHANGED");
-    assert.equal(tabTwo.body.error, "Changed elsewhere");
+    const [row] = await beoRows(id);
+    assert.ok(row, "the first tab's Save wrote its row");
+    assert.equal(tabTwo.body.error, `Changed by ZZ TEST Host A at ${parkClock(row!.created_at)}`);
+    assert.equal(tabTwo.body.changedBy, "ZZ TEST Host A");
+    assert.equal(new Date(tabTwo.body.changedAt).getTime(), new Date(row!.created_at).getTime());
     assert.equal(tabTwo.body.part, "food");
     assert.equal(tabTwo.body.version, tabOne.body.version, "the refusal names the version the part has now");
     assert.equal((await eventRow(id)).allergies_notes, "ZZ TEST tab one");
     assert.equal(await kitchenOf(id), null, "no kitchen plan made by the refused Save");
+    assert.equal((await beoRows(id)).length, 1, "a refused Save writes no row");
   });
 
-  await check("A3: the refusal names who left the part at its version now, at the park's time: 'Changed by ZZ TEST Host A at 15:40'; a row of an older version names nobody", async () => {
+  await check("A3: a part moved by a writer that keeps no row is refused 'Changed elsewhere'; the refusal names who left the part at its version now, at the park's time ('Changed by ZZ TEST Host A at 15:40'); a row of an older version names nobody", async () => {
     const id = await party("named", { older: true });
     const opened = (await versions(id)).food;
-    const first = await savePart(id, "food", { version: opened, allergies: "ZZ TEST sesame" });
-    assert.equal(first.status, 200);
+    // A writer that keeps no row (as the Day-of view's notes box, or the parent's set-menu answer).
+    await q("update core_events set allergies_notes = 'ZZ TEST sesame' where id = $1", [id]);
+    const now = (await versions(id)).food;
+    assert.notEqual(now, opened);
     const meta = (food: string) => JSON.stringify({ eventId: id, part: "food", partVersions: { food } });
     // An activity row that left the part at an OLDER version (the first window's) is not this change.
     await q("insert into activity_log (tenant_id, branch_id, activity_type, summary_text, metadata_json, created_by, created_at) values ($1, $2, 'beo_part_saved', 'ZZ TEST older save', $3, $4, '2026-12-02 08:10:00')", [tenant, branch, meta(opened), staffUser.id]);
     assert.equal((await savePart(id, "food", { version: opened, allergies: "ZZ TEST late" })).body.error, "Changed elsewhere");
     // The row the part's Save of 15:40 (08:40 UTC, park time Asia/Bangkok) wrote, with the version it left.
-    await q("insert into activity_log (tenant_id, branch_id, activity_type, summary_text, metadata_json, created_by, created_at) values ($1, $2, 'beo_part_saved', 'ZZ TEST save', $3, $4, '2026-12-02 08:40:00')", [tenant, branch, meta(first.body.version), admin.id]);
+    await q("insert into activity_log (tenant_id, branch_id, activity_type, summary_text, metadata_json, created_by, created_at) values ($1, $2, 'beo_part_saved', 'ZZ TEST save', $3, $4, '2026-12-02 08:40:00')", [tenant, branch, meta(now), admin.id]);
     const refused = await savePart(id, "food", { version: opened, allergies: "ZZ TEST late" });
     assert.equal(refused.status, 409);
     assert.equal(refused.body.error, "Changed by ZZ TEST Host A at 15:40");
     assert.equal(refused.body.changedBy, "ZZ TEST Host A");
     assert.equal((await eventRow(id)).allergies_notes, "ZZ TEST sesame");
+    // A row that saved ANOTHER part, though its versions name this part's version now, is not this change.
+    await q("insert into activity_log (tenant_id, branch_id, activity_type, summary_text, metadata_json, created_by, created_at) values ($1, $2, 'beo_part_saved', 'ZZ TEST event save', $3, $4, '2026-12-02 08:50:00')", [tenant, branch, JSON.stringify({ eventId: id, part: "event", partVersions: { food: now } }), hostBUser.id]);
+    assert.equal((await savePart(id, "food", { version: opened, allergies: "ZZ TEST late" })).body.error, "Changed by ZZ TEST Host A at 15:40");
     // Another park group's row with the same words never names anyone here.
     const other = await party("named other", { older: true });
     assert.equal((await savePart(other, "food", { version: "0".repeat(64), allergies: "x" })).body.error, "Changed elsewhere");
@@ -492,7 +518,8 @@ try {
       [{ version: v.event, event: { prepaymentAmount: 3000 } }, 400, /it does not save "prepaymentAmount"/],
       [{ version: v.event, event: { socksArrangement: "pay_at_reception" } }, 400, /^The socks arrangement must be one of/],
       [{ version: v.event, package: { templateId: randomUUID() } }, 400, /^The package is not one of the park's packages\.$/],
-      [{ version: "f".repeat(64), event: { title: "ZZ TEST stale" } }, 409, /^Changed elsewhere$/],
+      // The package applied above is this part's version now, and its Save's row says who applied it.
+      [{ version: "f".repeat(64), event: { title: "ZZ TEST stale" } }, 409, /^Changed by ZZ TEST Host A at \d\d:\d\d$/],
     ];
     for (const [body, status, words] of cases) {
       const res = await savePart(id, "event", body);
@@ -651,6 +678,125 @@ try {
     const ev = await eventRow(id);
     assert.deepEqual([ev.activities, ev.special_requests], ["ZZ TEST games", "ZZ TEST still here"]);
     assert.ok(res.body.oneDeposit, "the editor's answer as before");
+  });
+
+  await check("A4: each part's Save writes one beo_part_saved row: its park group, park and author; { eventId, part, partVersions (the Save's answer's), fields (its `changed`) }, the guests and times it moved before and after; no number and no words of the notes; a Save that changes nothing writes none", async () => {
+    const id = await party("records", { older: true });
+    const v0 = await versions(id);
+    const raw = "+66 00 000 0000";
+    const event = await savePart(id, "event", { version: v0.event, event: { startTime: "15:00", endTime: "18:00", numChildren: 14, bookingName: "ZZ TEST Family", whatsappPhoneRaw: raw } });
+    assert.equal(event.status, 200, JSON.stringify(event.body));
+    const food = await savePart(id, "food", { version: v0.food, allergies: "ZZ TEST peanuts", kids: { lines: [line("Margherita", 2)], foodTime: "14:45" }, adults: { mode: "none" }, bar: { serviceTime: "14:30" } });
+    assert.equal(food.status, 200, JSON.stringify(food.body));
+    const notes = await savePart(id, "notes", { version: v0.notes, requests: "ZZ TEST a photo with the magician", reminders: [{ id: "r1", description: "ZZ TEST candles" }] });
+    assert.equal(notes.status, 200, JSON.stringify(notes.body));
+    const rows = await beoRows(id);
+    assert.deepEqual(rows.map((r) => r.meta.part), ["event", "food", "notes"]);
+    for (const [row, answer] of [[rows[0], event], [rows[1], food], [rows[2], notes]] as const) {
+      assert.deepEqual([row!.tenant_id, row!.branch_id, row!.created_by, row!.meta.eventId], [tenant, branch, admin.id, id]);
+      assert.deepEqual(row!.meta.partVersions, answer.body.partVersions, "the versions the Save left: its answer's");
+      assert.deepEqual(row!.meta.fields, answer.body.changed, "the fields it changed: its answer's");
+    }
+    assert.deepEqual(event.body.changed, ["startTime", "endTime", "numChildren", "bookingName", "whatsappPhoneRaw"]);
+    assert.deepEqual([rows[0]!.meta.before, rows[0]!.meta.after], [{ startTime: "14:00", endTime: "17:00", numChildren: 12 }, { startTime: "15:00", endTime: "18:00", numChildren: 14 }]);
+    assert.deepEqual([rows[1]!.meta.before, rows[1]!.meta.after], [{ kidsFoodTime: null, barTime: null }, { kidsFoodTime: "14:45", barTime: "14:30" }]);
+    assert.ok(!("before" in rows[2]!.meta), "the notes hold no guests or times");
+    const title = (await eventRow(id)).title;
+    assert.equal(rows[0]!.summary_text, `BEO "${title}": Event saved (start time, end time, kids, booking name, WhatsApp number)`);
+    assert.equal(rows[1]!.summary_text, `BEO "${title}": Food & Drinks saved (allergies, kitchen plan, bar)`);
+    assert.equal(rows[2]!.summary_text, `BEO "${title}": Notes saved (requests and notes for the team, reminders)`);
+    const written = JSON.stringify(rows.map((r) => [r.summary_text, r.metadata_json]));
+    for (const words of ["00 000 0000", "+66", "magician", "peanuts", "candles"]) assert.ok(!written.includes(words), `"${words}" is not in a row`);
+    // A Save that changes nothing changes no version and writes no row.
+    const again = await savePart(id, "event", { version: event.body.version, event: { startTime: "15:00", numChildren: 14 } });
+    assert.equal(again.status, 200, JSON.stringify(again.body));
+    assert.deepEqual([again.body.changed, again.body.version], [[], event.body.version]);
+    assert.equal((await beoRows(id)).length, 3);
+  });
+
+  await check("A4: the refusal names only a Save of that part: Host B's Event Save after Host A's Food Save leaves a stale Food window naming Host A, a stale Event window naming Host B", async () => {
+    const id = await party("cross", { older: true });
+    const v0 = await versions(id);
+    assert.equal((await savePart(id, "food", { version: v0.food, allergies: "ZZ TEST kiwi" })).status, 200);
+    assert.equal((await savePart(id, "event", { version: v0.event, event: { numAdults: 10 } }, hostBCall)).status, 200);
+    const staleFood = await savePart(id, "food", { version: v0.food, allergies: "ZZ TEST stale" }, hostBCall);
+    assert.equal(staleFood.status, 409);
+    assert.match(staleFood.body.error, /^Changed by ZZ TEST Host A at \d\d:\d\d$/);
+    const staleEvent = await savePart(id, "event", { version: v0.event, event: { numAdults: 11 } });
+    assert.equal(staleEvent.status, 409);
+    assert.match(staleEvent.body.error, /^Changed by ZZ TEST Host B at \d\d:\d\d$/);
+    assert.deepEqual([(await eventRow(id)).allergies_notes, (await eventRow(id)).num_adults], ["ZZ TEST kiwi", 10]);
+  });
+
+  await check("A4: the editor's Save (PUT /beo) writes one beo_part_saved row naming the parts it moved and their fields; a window opened before it is refused naming its author; a Save that moves nothing writes none", async () => {
+    const id = await party("editor rows", { older: true });
+    const v0 = await versions(id);
+    const res = await call("PUT", `/api/events/${id}/beo`, {
+      event: { startTime: "15:00", specialRequests: "ZZ TEST editor request" },
+      kitchenPlan: { foodRequired: true, cakeMode: "NONE", setMenuEnabled: false, setMenuTemplateId: null, menus: { kids: [line("Margherita", 2)], adults: [], adultsDiffer: false, kidsFoodTime: "14:45", adultsFoodTime: "" }, serviceSchedule: [] },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const v1 = await versions(id);
+    const rows = await beoRows(id);
+    assert.equal(rows.length, 1);
+    const row = rows[0]!;
+    assert.equal(row.meta.part, "beo");
+    assert.deepEqual(row.meta.parts, ["event", "food", "notes"]);
+    assert.deepEqual(row.meta.partVersions, v1);
+    for (const field of ["startTime", "kitchenPlan", "requests"]) assert.ok(row.meta.fields.includes(field), `${field} in ${row.meta.fields}`);
+    assert.deepEqual([row.meta.before, row.meta.after], [{ startTime: "14:00", kidsFoodTime: null }, { startTime: "15:00", kidsFoodTime: "14:45" }]);
+    assert.equal(row.created_by, admin.id);
+    assert.match(row.summary_text, /^BEO ".*": saved in the editor \(Event: start time; Food & Drinks: kitchen plan; Notes: requests and notes for the team\)$/);
+    assert.ok(!row.metadata_json.includes("editor request"), "no words of the notes");
+    // A Notes window opened before the editor's Save is refused naming who saved.
+    const stale = await savePart(id, "notes", { version: v0.notes, requests: "ZZ TEST stale" }, hostBCall);
+    assert.equal(stale.status, 409);
+    assert.equal(stale.body.error, `Changed by ZZ TEST Host A at ${parkClock(row.created_at)}`);
+    // A Save that moves no part writes no row.
+    assert.equal((await call("PUT", `/api/events/${id}/beo`, { event: { startTime: "15:00" } })).status, 200);
+    assert.equal((await beoRows(id)).length, 1);
+  });
+
+  await check("A4: the rows are read in the HR app's Activity Logbook (GET /api/activity-logs with the new type), by the party's park group only", async () => {
+    const id = await party("logbook", { older: true });
+    assert.equal((await savePart(id, "notes", { version: (await versions(id)).notes, requests: "ZZ TEST logbook" })).status, 200);
+    type Log = { activityType: string; summaryText: string; metadataJson: string | null; branchId: string | null };
+    const read = await call("GET", "/api/activity-logs?types=beo_part_saved&limit=200");
+    assert.equal(read.status, 200, JSON.stringify(read.body));
+    const mine = (read.body.logs as Log[]).filter((l) => l.metadataJson?.includes(id));
+    assert.equal(mine.length, 1);
+    assert.deepEqual([mine[0]!.activityType, mine[0]!.branchId], ["beo_part_saved", branch]);
+    assert.match(mine[0]!.summaryText, /: Notes saved \(requests and notes for the team\)$/);
+    const other = await otherCall("GET", "/api/activity-logs?types=beo_part_saved&limit=200");
+    assert.equal(other.status, 200);
+    assert.equal((other.body.logs as Log[]).filter((l) => l.metadataJson?.includes(id)).length, 0, "another park group reads none of them");
+  });
+
+  await check("A4: hiding a row the BEO makes (the delete of the Day-of view and the editor) writes beo_timeline_row_hidden with its key and the versions after; 'Restore auto items' writes beo_timeline_row_shown; a typed row deleted, or nothing to restore, writes none", async () => {
+    const id = await party("hidden", { older: true });
+    assert.equal((await savePart(id, "food", { version: (await versions(id)).food, bar: { serviceTime: "14:30" } })).status, 200);
+    const [bar] = await q("select id from beo_timeline_items where event_id = $1 and source_key = 'bar_service'", [id]);
+    assert.ok(bar, "the bar's row the BEO makes");
+    const typed = await call("POST", `/api/events/${id}/beo/timeline`, { label: "ZZ TEST pinata", offsetFromStartMinutes: 30, assignedToType: "PARTY_HOST", sortOrder: 1 });
+    assert.equal(typed.status, 201, JSON.stringify(typed.body));
+    assert.equal((await call("DELETE", `/api/events/${id}/beo/timeline/${typed.body.id}`)).status, 204);
+    assert.equal((await beoRows(id, "beo_timeline_row_hidden")).length, 0, "a typed row deleted is no row hidden");
+    assert.equal((await call("DELETE", `/api/events/${id}/beo/timeline/${bar!.id}`)).status, 204);
+    assert.deepEqual((await eventRow(id)).suppressed_timeline_sources, ["bar_service"]);
+    const [hidden] = await beoRows(id, "beo_timeline_row_hidden");
+    assert.ok(hidden);
+    assert.deepEqual([hidden!.meta.eventId, hidden!.meta.part, hidden!.meta.fields, hidden!.meta.sourceKey, hidden!.created_by, hidden!.branch_id], [id, "programme", ["hiddenRows"], "bar_service", admin.id, branch]);
+    assert.deepEqual(hidden!.meta.partVersions, await versions(id), "the versions the hide left");
+    assert.match(hidden!.summary_text, /^BEO ".*": ".+" hidden from the timeline$/);
+    const restore = await call("DELETE", `/api/events/${id}/beo/timeline-suppressions`);
+    assert.equal(restore.status, 200, JSON.stringify(restore.body));
+    const [shown] = await beoRows(id, "beo_timeline_row_shown");
+    assert.ok(shown);
+    assert.deepEqual([shown!.meta.part, shown!.meta.fields, shown!.meta.sourceKeys], ["programme", ["hiddenRows"], ["bar_service"]]);
+    assert.deepEqual(shown!.meta.partVersions, await versions(id));
+    assert.match(shown!.summary_text, /^BEO ".*": 1 hidden timeline row shown again$/);
+    assert.equal((await call("DELETE", `/api/events/${id}/beo/timeline-suppressions`)).status, 200);
+    assert.equal((await beoRows(id, "beo_timeline_row_shown")).length, 1, "nothing hidden, nothing shown");
   });
 
   await check("A5: GET /beo answers the party's one Allergies value: 'none_recorded' with no text on a bare party; the box, the Day-of view's dietary notes and Special Requests' 'Allergy:' lines joined, each place named; the Food and Notes answers carry it too; the older fields as before", async () => {

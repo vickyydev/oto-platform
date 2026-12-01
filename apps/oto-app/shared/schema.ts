@@ -1413,6 +1413,14 @@ export const activityTypes = [
   "fix_report_deleted", // SCRUM-641: a manager or admin deleted a Fix report
   "beo_ai_fill", // SCRUM-660: a BEO's AI Fill read a message (never the text itself)
   "beo_kitchen_plan_till_edit", // SCRUM-907: a manager changed a BEO's kitchen plan on the till
+  // SCRUM-1093 (BEO redesign, BUILD_PLAN.md 2.8): who changed which part of a BEO, counts, field names and
+  // times only. Each carries the part versions it left, which the "Changed by" refusal reads.
+  "beo_part_saved", // a part's edit window saved, or the editor's Save
+  "beo_plan_moved", // every time of the plan moved by the same minutes (story C)
+  "beo_programme_changed", // the Programme window saved (story D)
+  "beo_timeline_row_hidden", // a row the BEO makes hidden from the timeline
+  "beo_timeline_row_shown", // hidden rows shown again
+  "beo_steps_finished", // Finish on the new party's Review (story I)
   "single_shift_invited", // SCRUM-1038: a former employee put on one shift, and how it is paid
   "single_shift_pay_changed", // SCRUM-1038: that shift switched between the old contract and a casual day rate
 ] as const;

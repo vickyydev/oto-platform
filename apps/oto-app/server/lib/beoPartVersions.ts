@@ -16,6 +16,7 @@ import {
   branches,
   coreEvents,
   users,
+  type ActivityType,
 } from "@shared/schema";
 import { getLocalTimeString } from "../timezone-utils";
 import type { DbExecutor } from "./packageSnapshot";
@@ -37,7 +38,9 @@ import type { DbExecutor } from "./packageSnapshot";
  * (a Save that changes nothing changes no version), the till's billing marks
  * on a line (`billingSync`, written after a Save by the additional-bill sync),
  * the kitchen's sign-off (its own route) and the Day-of view's ticks on a
- * timeline row (a tick is not an edit of the programme).
+ * timeline row (a tick is not an edit of the programme); nor the kitchen plan's
+ * older copy of its food lists where `menus` holds them (`kitchenPlanAsRead`,
+ * below), which that sync rewrites too.
  */
 
 export const BEO_PARTS = ["event", "food", "notes", "programme"] as const;
@@ -95,7 +98,7 @@ function stable(value: unknown): unknown {
   return value;
 }
 
-/** A part's version: the hash of its stored rows as read (`read*Part`). */
+/** A hash of any value as stored (the keys of NOT_VERSIONED left out at any depth). */
 export function partVersionOf(part: unknown): string {
   return createHash("sha256").update(JSON.stringify(stable(part) ?? null)).digest("hex");
 }
@@ -103,6 +106,53 @@ export function partVersionOf(part: unknown): string {
 const byId = <T extends { id: string }>(rows: T[]): T[] => [...rows].sort((a, b) => a.id.localeCompare(b.id));
 const recordOf = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+
+/**
+ * The kitchen plan as its readers read it. `simplifiedMenus` is the older copy of the two food
+ * lists of `menus`; every reader reads it only for a list `menus` does not hold (server/pdf.ts,
+ * client beo-view-only.tsx and beo-event-editor.tsx, shared/beoTimeline.ts), so only such a list
+ * is in the version. The additional-bill sync copies `menus`' lists into it after a Save
+ * (server/lib/beoAdditionalBilling.ts): that copy is not an edit and moves no version.
+ */
+function kitchenPlanAsRead(plan: unknown): unknown {
+  if (!plan || typeof plan !== "object" || Array.isArray(plan)) return plan ?? null;
+  const { simplifiedMenus, ...rest } = plan as Record<string, unknown>;
+  const menus = recordOf(rest.menus);
+  const older = recordOf(simplifiedMenus);
+  const read = (["kids", "adults"] as const).filter((list) => !Array.isArray(menus[list]) && older[list] !== undefined);
+  return read.length > 0 ? { ...rest, simplifiedMenus: Object.fromEntries(read.map((list) => [list, older[list]])) } : rest;
+}
+
+/** A part as stored (`read*Part`), as far as its version reads it. */
+export function versionedPart(part: BeoPart, stored: unknown): unknown {
+  if (part !== "food" || !stored || typeof stored !== "object") return stored;
+  const food = stored as Record<string, unknown>;
+  return { ...food, kitchenPlan: kitchenPlanAsRead(food.kitchenPlan) };
+}
+
+/** A part's version: the hash of its stored rows (`read*Part`) as its readers read them. */
+export function versionOfPart(part: BeoPart, stored: unknown): string {
+  return partVersionOf(versionedPart(part, stored));
+}
+
+/** The keys of two records whose values differ. */
+const keysChanged = (before: Record<string, unknown>, after: Record<string, unknown>): string[] =>
+  Object.keys({ ...before, ...after }).filter((key) => partVersionOf(before[key]) !== partVersionOf(after[key]));
+
+/**
+ * The fields of a part a Save changed, by the part's own keys (the activity record's "fields
+ * changed", BUILD_PLAN.md 2.8): the Event part's by the party's own fields, then `partyHost` and
+ * `package`; every other part's by the keys of its `read*Part`.
+ */
+export function changedFieldsOf(part: BeoPart, before: unknown, after: unknown): string[] {
+  const was = recordOf(versionedPart(part, before));
+  const now = recordOf(versionedPart(part, after));
+  if (part !== "event") return keysChanged(was, now);
+  return [
+    ...keysChanged(recordOf(was.event), recordOf(now.event)),
+    ...keysChanged({ partyHost: was.partyHost, package: was.packageSnapshot }, { partyHost: now.partyHost, package: now.packageSnapshot }),
+  ];
+}
 
 /** The Event part as stored: the party's own fields of the window, its hosts, its package and add-ons (the slips time is Food & Drinks'). */
 export async function readEventPart(ex: DbExecutor, eventId: string) {
@@ -181,7 +231,7 @@ export async function readProgrammePart(ex: DbExecutor, eventId: string) {
   };
 }
 
-const READERS: Record<BeoPart, (ex: DbExecutor, eventId: string) => Promise<unknown>> = {
+export const READERS: Record<BeoPart, (ex: DbExecutor, eventId: string) => Promise<unknown>> = {
   event: readEventPart,
   food: readFoodPart,
   notes: readNotesPart,
@@ -190,21 +240,45 @@ const READERS: Record<BeoPart, (ex: DbExecutor, eventId: string) => Promise<unkn
 
 /** One part's version as stored now (read through the caller's transaction when it holds one). */
 export async function readPartVersion(ex: DbExecutor, eventId: string, part: BeoPart): Promise<string> {
-  return partVersionOf(await READERS[part](ex, eventId));
+  return versionOfPart(part, await READERS[part](ex, eventId));
 }
 
-/** Every part's version as stored now: what `GET /api/events/:eventId/beo` answers as `partVersions`. */
+/**
+ * Every part's version as stored now: what `GET /api/events/:eventId/beo` answers as `partVersions`.
+ * The parts are read one after another: inside a transaction the reads share one connection,
+ * which takes one query at a time.
+ */
 export async function partVersionsOf(ex: DbExecutor, eventId: string): Promise<BeoPartVersions> {
-  const versions = await Promise.all(BEO_PARTS.map((part) => readPartVersion(ex, eventId, part)));
-  return Object.fromEntries(BEO_PARTS.map((part, at) => [part, versions[at]!])) as BeoPartVersions;
+  const versions: Partial<BeoPartVersions> = {};
+  for (const part of BEO_PARTS) versions[part] = await readPartVersion(ex, eventId, part);
+  return versions as BeoPartVersions;
+}
+
+/**
+ * The BEO's activity rows that say which part versions they left (BUILD_PLAN.md 2.8,
+ * server/lib/beoActivity.ts): `metadataJson` `{ eventId, part, parts?, partVersions, fields }`.
+ */
+export const BEO_PART_ROW_TYPES = [
+  "beo_part_saved",
+  "beo_plan_moved",
+  "beo_programme_changed",
+  "beo_timeline_row_hidden",
+  "beo_timeline_row_shown",
+  "beo_steps_finished",
+] as const satisfies readonly ActivityType[];
+
+/** Whether a row's metadata says it saved this part (its `part`, or one of its `parts`). */
+export function rowSavedPart(meta: Record<string, unknown>, part: BeoPart): boolean {
+  return meta.part === part || (Array.isArray(meta.parts) && meta.parts.includes(part));
 }
 
 /**
  * The words of a refused Save (BUILD_PLAN.md 2.1): "Changed by ZZ TEST Host A at 15:40", from
- * the newest activity row of the party that says it left this part at the version it has now
- * (its `metadataJson.partVersions[part]`, as the BEO's activity rows record it, section 2.8),
- * the time in the park's own clock; else "Changed elsewhere": a writer that keeps no such row
- * (the Day-of view, the parent's set-menu answer) is never given another person's name.
+ * the newest BEO activity row of the party that saved this part and left it at the version it
+ * has now (its `metadataJson.part`, and `partVersions[part]`, as the BEO's activity rows record
+ * them, section 2.8), the time in the park's own clock; else "Changed elsewhere": a writer that
+ * keeps no such row (the Day-of view's notes, the parent's set-menu answer, the POS's kitchen
+ * edit) is never given another person's name, nor is a row that saved another part.
  */
 export async function partChangedWords(
   ex: DbExecutor,
@@ -212,16 +286,23 @@ export async function partChangedWords(
   part: BeoPart,
   current: string,
 ): Promise<{ words: string; by: string | null; at: Date | null }> {
+  // Both are the app's own: a uuid and a sha256 in hex hold no LIKE wildcard.
   const rows = await ex
     .select({ createdAt: activityLog.createdAt, metadataJson: activityLog.metadataJson, name: users.fullName })
     .from(activityLog)
     .leftJoin(users, eq(users.id, activityLog.createdBy))
-    .where(and(eq(activityLog.tenantId, party.tenantId), like(activityLog.metadataJson, `%"eventId":"${party.id}"%`)))
+    .where(and(
+      eq(activityLog.tenantId, party.tenantId),
+      inArray(activityLog.activityType, [...BEO_PART_ROW_TYPES]),
+      like(activityLog.metadataJson, `%"eventId":"${party.id}"%`),
+      like(activityLog.metadataJson, `%"${current}"%`),
+    ))
     .orderBy(desc(activityLog.createdAt))
     .limit(25);
   const row = rows.find((r) => {
     try {
-      return recordOf(recordOf(JSON.parse(r.metadataJson ?? "{}")).partVersions)[part] === current;
+      const meta = recordOf(JSON.parse(r.metadataJson ?? "{}"));
+      return rowSavedPart(meta, part) && recordOf(meta.partVersions)[part] === current;
     } catch {
       return false;
     }

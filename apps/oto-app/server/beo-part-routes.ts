@@ -42,7 +42,6 @@ import { currentDeposit, writePartyDeposit } from "./lib/partyDeposit";
 import {
   BEO_PART_CHANGED,
   partChangedWords,
-  partVersionOf,
   partVersionsOf,
   readEventPart,
   readFoodPart,
@@ -50,6 +49,7 @@ import {
   readPartVersion,
   type BeoPart,
 } from "./lib/beoPartVersions";
+import { recordPartSaved, type BeoActivityParty } from "./lib/beoActivity";
 import { beoAllergyOf } from "@shared/beoAllergy";
 import {
   eventPartBodySchema,
@@ -73,8 +73,10 @@ import {
  * Each reads a checked body listing exactly the fields its window writes
  * (server/lib/beoPartBodies.ts), takes the version of the part the window
  * opened with and refuses `409 BEO_PART_CHANGED` ("Changed by ZZ TEST Host A at
- * 15:40") when the part moved since, writes, runs the timeline builder as the
- * editor's Save does, and answers the part as stored with its new version.
+ * 15:40") when the part moved since, writes, records who changed what in the
+ * same transaction (`beo_part_saved`, server/lib/beoActivity.ts), runs the
+ * timeline builder as the editor's Save does, and answers the part as stored
+ * with the versions its Save left.
  * Who may: the managers who edit a BEO today (`requireManager`), on a party of
  * their own park group (404 for another's or a deleted one). No route here
  * writes a deposit (`PUT /api/events/:eventId/beo` keeps SCRUM-840 and
@@ -120,9 +122,25 @@ async function holdPart(tx: Tx, party: Party, part: BeoPart, opened: string): Pr
   refuse(409, changed.words, { code: BEO_PART_CHANGED, part, version: current, changedBy: changed.by, changedAt: changed.at?.toISOString() ?? null });
 }
 
-/** The keys of a part whose stored value a Save changed (the activity record's "fields changed"). */
-function changedKeys(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
-  return Object.keys({ ...before, ...after }).filter((key) => partVersionOf(before[key]) !== partVersionOf(after[key]));
+/**
+ * What a Save leaves, read in its own transaction once its writes are done: the part as stored,
+ * every part's version, and the activity row that says who changed which fields (none when the
+ * Save changed nothing). The answer's versions are these, so the row and the answer agree.
+ */
+async function leftBySave<P>(
+  tx: Tx,
+  req: Request,
+  party: Party,
+  part: BeoPart,
+  before: P,
+  read: (ex: Tx, eventId: string) => Promise<P>,
+  extra: { title?: string | null; alsoMoved?: BeoPart[] } = {},
+) {
+  const after = await read(tx, party.id);
+  const partVersions = await partVersionsOf(tx, party.id);
+  const who: BeoActivityParty = { id: party.id, tenantId: party.tenantId, branchId: party.branchId, title: extra.title ?? party.title };
+  const changed = await recordPartSaved(tx, { party: who, userId: req.user!.id, part, before, after, partVersions, alsoMoved: extra.alsoMoved });
+  return { after, partVersions, version: partVersions[part], changed };
 }
 
 /** The party's one Allergies value as stored now (shared/beoAllergy.ts): what `GET /beo` answers as `allergy`. */
@@ -149,8 +167,8 @@ function partRoute<B>(
       if (!checked.success) return res.status(400).json({ error: partBodyRefusal(PART_NAMES[part], checked.error) });
       const party = await partyOf(req, req.params.eventId!);
       if (!party) return res.status(404).json({ error: "Event not found" });
-      const answer = await save(req, party, checked.data);
-      res.json({ part, ...answer, partVersions: await partVersionsOf(db, party.id) });
+      // The answer carries the versions the Save left (read in its transaction), as its activity row does.
+      res.json({ part, ...(await save(req, party, checked.data)) });
     } catch (error) {
       if (error instanceof PartRefusal) return res.status(error.status).json(error.body);
       next(error);
@@ -189,9 +207,11 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
   }
 
   const userId = req.user!.id;
-  const before = await readEventPart(db, party.id);
-  await db.transaction(async (tx) => {
+  const saved = await db.transaction(async (tx) => {
     await holdPart(tx, party, "event", body.version);
+    const before = await readEventPart(tx, party.id);
+    // The package's slips time is Food & Drinks': a package applied, changed or removed moves that part too.
+    const foodBefore = body.package !== undefined ? await readPartVersion(tx, party.id, "food") : null;
 
     // Every key here was checked above (the body's schema, the start-time and guests-and-socks rules).
     const columns: Partial<typeof coreEvents.$inferInsert> = {};
@@ -275,15 +295,14 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
         if (Object.keys(change).length > 0) await tx.update(beoPackageSnapshotItems).set(change).where(eq(beoPackageSnapshotItems.id, item!.id));
       }
     }
+
+    const foodAfter = foodBefore !== null ? await readPartVersion(tx, party.id, "food") : null;
+    const title = typeof columns.title === "string" ? columns.title : party.title;
+    return leftBySave(tx, req, party, "event", before, readEventPart, { title, alsoMoved: foodAfter !== foodBefore ? ["food"] : [] });
   });
 
   await generateTimelineFromBeo(party.id);
-  const after = await readEventPart(db, party.id);
-  const changed = [
-    ...changedKeys(before.event as Record<string, unknown>, after.event as Record<string, unknown>),
-    ...changedKeys({ partyHost: before.partyHost, package: before.packageSnapshot }, { partyHost: after.partyHost, package: after.packageSnapshot }),
-  ];
-  return { ...after, version: partVersionOf(after), changed, additionalBilling: null, paidLinesKept: [] };
+  return { ...saved.after, version: saved.version, partVersions: saved.partVersions, changed: saved.changed, additionalBilling: null, paidLinesKept: [] };
 }
 
 // ─── Food & Drinks ──────────────────────────────────────────────────────────
@@ -302,9 +321,8 @@ async function saveFoodPart(req: Request, party: Party, body: FoodPartBody): Pro
   const paid = kitchenNamed || body.bar !== undefined ? await paidBeoQuantitiesOf(party, req.requestId) : new Map<string, number>();
   const paidLinesKept: BeoPaidLineKept[] = [];
   const userId = req.user!.id;
-  const before = await readFoodPart(db, party.id);
 
-  await db.transaction(async (tx) => {
+  const saved = await db.transaction(async (tx) => {
     await holdPart(tx, party, "food", body.version);
     const stored = await readFoodPart(tx, party.id);
 
@@ -401,22 +419,25 @@ async function saveFoodPart(req: Request, party: Party, body: FoodPartBody): Pro
       if (!stored.hasPackage) refuse(400, "This party has no package, so it has no slips time of its own.");
       await tx.update(beoPackageSnapshots).set({ slipsTime: body.slipsTime, updatedAt: new Date() }).where(eq(beoPackageSnapshots.eventId, party.id));
     }
+
+    return leftBySave(tx, req, party, "food", stored, readFoodPart);
   });
 
   await generateTimelineFromBeo(party.id);
   // The BEO's newly approved priced lines put on the party's bills at the POS, as the editor's Save does (SCRUM-1001).
+  // It marks the lines it billed (billingSync), which no version reads, so the versions this Save left stand.
   const additionalBilling: AdditionalBillingResult | null = kitchenNamed || body.bar !== undefined ? await syncApprovedBeoAdditions(party.id, userId) : null;
   const after = await readFoodPart(db, party.id);
-  return { ...after, version: partVersionOf(after), changed: changedKeys(before, after), additionalBilling, paidLinesKept, allergy: await allergyNow(party.id) };
+  return { ...after, version: saved.version, partVersions: saved.partVersions, changed: saved.changed, additionalBilling, paidLinesKept, allergy: await allergyNow(party.id) };
 }
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
 
 async function saveNotesPart(req: Request, party: Party, body: NotesPartBody): Promise<Record<string, unknown>> {
   const userId = req.user!.id;
-  const before = await readNotesPart(db, party.id);
-  await db.transaction(async (tx) => {
+  const saved = await db.transaction(async (tx) => {
     await holdPart(tx, party, "notes", body.version);
+    const before = await readNotesPart(tx, party.id);
     const columns = {
       ...(body.requests !== undefined ? { specialRequests: body.requests } : {}),
       ...(body.finalMessage !== undefined ? { internalStaffNotes: body.finalMessage } : {}),
@@ -453,10 +474,10 @@ async function saveNotesPart(req: Request, party: Party, body: NotesPartBody): P
         if (holds.amountThb > 0) await writePartyDeposit(tx, { eventId: party.id, deposit: holds, now: new Date(), event: false });
       }
     }
+    return leftBySave(tx, req, party, "notes", before, readNotesPart);
   });
   await generateTimelineFromBeo(party.id);
-  const after = await readNotesPart(db, party.id);
-  return { ...after, version: partVersionOf(after), changed: changedKeys(before, after), additionalBilling: null, paidLinesKept: [], allergy: await allergyNow(party.id) };
+  return { ...saved.after, version: saved.version, partVersions: saved.partVersions, changed: saved.changed, additionalBilling: null, paidLinesKept: [], allergy: await allergyNow(party.id) };
 }
 
 export function registerBeoPartRoutes(app: Express) {

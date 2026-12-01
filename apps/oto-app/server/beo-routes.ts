@@ -71,8 +71,10 @@ import { onStaff } from "./lib/payOnlyAccess";
 import { resolveSetMenuLines, setMenuChoicesOfKitchenPlan } from "./lib/setMenuResolve";
 import { adultsCopiesOf, adultsDifferOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, foldDishName, isAdultsMode } from "@shared/kitchenAdults";
 import { menusWithAdultsMode } from "./lib/beoAdultsMode";
-import { partVersionsOf } from "./lib/beoPartVersions";
+import { BEO_PARTS, EVENT_PART_COLUMNS, partVersionsOf, type BeoPart } from "./lib/beoPartVersions";
+import { beoClockNow, readBeoParts, recordBeoActivity, recordEditorSave, timelineRowWords } from "./lib/beoActivity";
 import { timelineRowChangeSchema, timelineRowCreateSchema, timelineRowRefusal } from "./lib/beoTimelineBodies";
+import { log } from "./lib/logger";
 import { beoAllergyOf } from "@shared/beoAllergy";
 import { refuseStartTime } from "@shared/eventStartTime";
 import { cakeCountOf, kitchenPlanBodyRefusal, kitchenPlanPutBodySchema } from "./lib/kitchenPlanBody";
@@ -1634,24 +1636,41 @@ export function registerBeoRoutes(app: Express) {
         return res.status(404).json({ error: "Event not found" });
       }
       
-      const [item] = await db.select().from(beoTimelineItems)
-        .where(and(eq(beoTimelineItems.id, id), eq(beoTimelineItems.eventId, eventId)));
-      
-      if (!item) return res.status(404).json({ error: "Timeline item not found" });
+      // SCRUM-1093 (A4): one transaction under the BEO's write lock, so a row the BEO makes, hidden,
+      // and the record of who hid it are one (beo_timeline_row_hidden, server/lib/beoActivity.ts).
+      const found = await db.transaction(async (tx) => {
+        await lockKitchenPlanMutation(tx, eventId);
+        const [item] = await tx.select().from(beoTimelineItems)
+          .where(and(eq(beoTimelineItems.id, id), eq(beoTimelineItems.eventId, eventId)));
+        if (!item) return false;
 
-      // For system-generated items with a sourceKey, record suppression so they don't regenerate
-      if (item.isSystemGenerated && item.sourceKey) {
-        const [currentEvent] = await db.select({ suppressedTimelineSources: coreEvents.suppressedTimelineSources })
-          .from(coreEvents).where(eq(coreEvents.id, eventId));
-        const existing = currentEvent?.suppressedTimelineSources || [];
-        if (!existing.includes(item.sourceKey)) {
-          await db.update(coreEvents)
-            .set({ suppressedTimelineSources: [...existing, item.sourceKey], updatedAt: new Date() })
-            .where(eq(coreEvents.id, eventId));
+        // For system-generated items with a sourceKey, record suppression so they don't regenerate
+        let hidden = false;
+        if (item.isSystemGenerated && item.sourceKey) {
+          const [currentEvent] = await tx.select({ suppressedTimelineSources: coreEvents.suppressedTimelineSources })
+            .from(coreEvents).where(eq(coreEvents.id, eventId)).for("update");
+          const existing = currentEvent?.suppressedTimelineSources || [];
+          if (!existing.includes(item.sourceKey)) {
+            await tx.update(coreEvents)
+              .set({ suppressedTimelineSources: [...existing, item.sourceKey], updatedAt: new Date() })
+              .where(eq(coreEvents.id, eventId));
+            hidden = true;
+          }
         }
-      }
 
-      await db.delete(beoTimelineItems).where(eq(beoTimelineItems.id, id));
+        await tx.delete(beoTimelineItems).where(eq(beoTimelineItems.id, id));
+        if (hidden) {
+          const [party] = await tx.select({ id: coreEvents.id, tenantId: coreEvents.tenantId, branchId: coreEvents.branchId, title: coreEvents.title })
+            .from(coreEvents).where(eq(coreEvents.id, eventId));
+          await recordBeoActivity(tx, {
+            type: "beo_timeline_row_hidden", party: party!, userId: req.user!.id, summary: timelineRowWords.hidden(item.label),
+            part: "programme", partVersions: await partVersionsOf(tx, eventId), fields: ["hiddenRows"], extra: { sourceKey: item.sourceKey },
+          });
+        }
+        return true;
+      });
+
+      if (!found) return res.status(404).json({ error: "Timeline item not found" });
       res.status(204).send();
     } catch (error) {
       next(error);
@@ -1670,9 +1689,23 @@ export function registerBeoRoutes(app: Express) {
         return res.status(404).json({ error: "Event not found" });
       }
 
-      await db.update(coreEvents)
-        .set({ suppressedTimelineSources: [], updatedAt: new Date() })
-        .where(eq(coreEvents.id, eventId));
+      // SCRUM-1093 (A4): the rows shown again and the record of who showed them are one
+      // (beo_timeline_row_shown, server/lib/beoActivity.ts); nothing hidden writes no record.
+      await db.transaction(async (tx) => {
+        await lockKitchenPlanMutation(tx, eventId);
+        const [held] = await tx.select({ suppressedTimelineSources: coreEvents.suppressedTimelineSources })
+          .from(coreEvents).where(eq(coreEvents.id, eventId)).for("update");
+        const shown = held?.suppressedTimelineSources ?? [];
+        await tx.update(coreEvents)
+          .set({ suppressedTimelineSources: [], updatedAt: new Date() })
+          .where(eq(coreEvents.id, eventId));
+        if (shown.length > 0) {
+          await recordBeoActivity(tx, {
+            type: "beo_timeline_row_shown", party: event, userId: user.id, summary: timelineRowWords.shown(shown.length),
+            part: "programme", partVersions: await partVersionsOf(tx, eventId), fields: ["hiddenRows"], extra: { sourceKeys: shown },
+          });
+        }
+      });
 
       await generateTimelineFromBeo(eventId);
 
@@ -1851,6 +1884,18 @@ export function registerBeoRoutes(app: Express) {
         delete (eventUpdates as Record<string, unknown>).prepaymentAmount;
         delete (eventUpdates as Record<string, unknown>).prepaymentDate;
       }
+
+      // SCRUM-1093 (A4): the parts this Save names, as it found them and when it began on the
+      // database's clock, for its activity row (recordEditorSave, server/lib/beoActivity.ts).
+      const eventKeys = Object.keys(eventUpdates ?? {});
+      const namesEventKey = (keys: readonly string[]) => eventKeys.some((key) => keys.includes(key));
+      const namedParts: BeoPart[] = BEO_PARTS.filter((part) =>
+        part === "event" ? namesEventKey(EVENT_PART_COLUMNS) || partyHost !== undefined
+          : part === "food" ? kitchenPlan !== undefined || barPlan !== undefined || setupPlan !== undefined || namesEventKey(["allergiesNotes", "decoration"])
+            : part === "notes" ? rawBody.partyDetails !== undefined || namesEventKey(["specialRequests", "internalStaffNotes"])
+              : namesEventKey(["suppressedTimelineSources"]));
+      const saveStartedAt = await beoClockNow(db);
+      const partsBefore = await readBeoParts(db, eventId);
 
       // SCRUM-1002 ruling 3: a line already billed and paid is neither lowered below its paid count
       // nor deleted. The till says which; such a line stays as stored, the rest of the Save is
@@ -2064,6 +2109,10 @@ export function registerBeoRoutes(app: Express) {
       };
 
       const additionalBilling = await syncApprovedBeoAdditions(eventId, user.id);
+      // SCRUM-1093 (A4): who saved which parts of the BEO, once its writes and the sync are done. The
+      // Save itself stands whatever happens to its record, so a record that cannot be written is logged.
+      await recordEditorSave({ eventId, userId: user.id, named: namedParts, before: partsBefore, startedAt: saveStartedAt })
+        .catch((error: unknown) => log().warn({ err: (error as Error)?.message ?? String(error), eventId }, "the BEO editor's Save: its activity row was not written"));
       // SCRUM-840: the party's one deposit as it stands after this Save, and, when the Save
       // carried a deposit that was not written, why (the form shows the words and the figure).
       res.json({

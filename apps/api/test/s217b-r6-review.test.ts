@@ -639,7 +639,10 @@ describe('A. fences and seams', () => {
       // no door is added.
       // SCRUM-1093 (A5): the BEO's read answers the party's one Allergies value (beoAllergyOf,
       // shared/beoAllergy.ts); no door is added.
-      'beo-routes.ts': '1958919710ae720df5b4f1ce8ebde5fbbbeb3ac92e65283268ac5e96d3ec33b9',
+      // SCRUM-1093 (A4): the editor's Save, a row the BEO makes hidden and hidden rows shown again write
+      // their activity rows (server/lib/beoActivity.ts); no PDF, file, bucket or public-folder door is
+      // added; where the BEO's documents live is unchanged.
+      'beo-routes.ts': '52da9edda6e503713c77b3d0433a29d634c7af976cdea83c7e4ec58d4feb70b1',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);
