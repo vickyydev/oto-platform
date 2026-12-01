@@ -112,36 +112,48 @@ export function BeoTimelineEditor({ eventId, startTime }: BeoTimelineEditorProps
   const hasSuppressedAutoItems = (timeline || []).some(item => !('isLocal' in item) && (item as BeoTimelineItem).isSystemGenerated === false)
     || false; // We detect suppression by checking if the server returned items with suppressedTimelineSources
 
+  // SCRUM-1092: a new step is stored once. Enter on a new row saves it and, in the same key press,
+  // adds the next empty row; both change the list of rows not stored yet, so each reads the list as
+  // it stands (an update from the previous list) rather than the list this screen was drawn with,
+  // or the add put the saved row back beside its stored copy, and a change to that leftover posted
+  // it a second time. A row once posted is never posted again (the blur that can follow Enter as
+  // the box closes saves the same row twice); its stored copy is the one to change.
+  const postedLocalIds = useRef(new Set<string>());
+  const nextLocalId = useRef(0);
+
   const handleAddInline = () => {
     const nextOffset = sortedTimeline.length > 0
       ? sortedTimeline[sortedTimeline.length - 1].offsetFromStartMinutes + 15
       : 0;
+    nextLocalId.current += 1;
     const newLocalItem: LocalTimelineItem = {
-      id: `local-${Date.now()}`,
+      id: `local-${Date.now()}-${nextLocalId.current}`,
       label: "",
       offsetFromStartMinutes: nextOffset,
       assignedToType: "PARTY_HOST",
       isLocal: true,
     };
-    setLocalItems([...localItems, newLocalItem]);
+    setLocalItems((current) => [...current, newLocalItem]);
   };
 
   const handleSaveLocal = (localId: string, label: string, offsetFromStartMinutes: number) => {
+    if (postedLocalIds.current.has(localId)) return;
     if (!label.trim()) {
-      setLocalItems(localItems.filter(item => item.id !== localId));
+      setLocalItems((current) => current.filter(item => item.id !== localId));
       return;
     }
-    
+
+    postedLocalIds.current.add(localId);
     addMutation.mutate({
       label: label.trim(),
       offsetFromStartMinutes,
       assignedToType: "PARTY_HOST",
     });
-    setLocalItems(localItems.filter(item => item.id !== localId));
+    setLocalItems((current) => current.filter(item => item.id !== localId));
   };
 
   const handleCancelLocal = (localId: string) => {
-    setLocalItems(localItems.filter(item => item.id !== localId));
+    setLocalItems((current) => current.filter(item => item.id !== localId));
   };
 
   if (isLoading) {
