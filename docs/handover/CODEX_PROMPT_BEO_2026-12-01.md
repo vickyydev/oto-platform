@@ -1,5 +1,11 @@
 # Prompt for a fresh Codex chat: the BEO redesign build of 1 December 2026
 
+> **2 December 2026: this build is being run by the planner's own session, on the owner's word
+> ("you can start working on it right now and execute till completion"). Do not start a second
+> build from this file.** The plan, the order, the proofs and the rules below still apply as written;
+> only production (gate G3) still waits for the owner's word, and the look at gate G1 is shown to
+> him without stopping the work.
+
 The owner pastes the block below into a new Codex chat that has no context. The plan itself is
 `docs/handover/CODEX_WORK_ORDER_BEO_2026-12-01.md`.
 

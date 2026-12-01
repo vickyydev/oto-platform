@@ -1,5 +1,11 @@
 # Work order for Codex: the BEO redesign build, 1 December 2026
 
+> **2 December 2026: this build is being run by the planner's own session, on the owner's word
+> ("you can start working on it right now and execute till completion"). Do not start a second
+> build from this file.** The plan, the order, the proofs and the rules below still apply as written;
+> only production (gate G3) still waits for the owner's word, and the look at gate G1 is shown to
+> him without stopping the work.
+
 The owner hands this build to Codex with full accountability. Everything needed is written down
 here and in the files it points to. Where a pointed-to plan is more specific, the plan wins.
 
