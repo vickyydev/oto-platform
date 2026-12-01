@@ -166,6 +166,7 @@ import {
 
 import { barPlanDbDataOf, generateTimelineFromBeo, kitchenPlanDbDataOf, lockKitchenPlanMutation, registerBeoRoutes, writeBarPlanRow, writeKitchenPlanRow } from "./beo-routes";
 import { registerPartyMenuRoutes } from "./party-menu-routes";
+import { registerBeoPartRoutes } from "./beo-part-routes";
 import { registerTillMenuRoutes } from "./till-menu-routes";
 import { registerPartyBillingRoutes } from "./party-billing-routes";
 import { registerPartyDepositRoutes, registerPartyMenuSubmissionHook } from "./party-deposit-routes";
@@ -961,6 +962,8 @@ export async function registerRoutes(
   registerPartyMenuSubmissionHook(app);
   // BEO (Banquet Event Order) routes
   registerBeoRoutes(app);
+  // SCRUM-1093: the BEO record's edit windows, each saving one part with its version.
+  registerBeoPartRoutes(app);
   // SCRUM-828: a new menu item added from the BEO's food lines, made a BEO-only till product.
   registerPartyMenuRoutes(app);
   // SCRUM-905: the till's menu for the BEO's kitchen and bar plan pickers and the set menu codes.

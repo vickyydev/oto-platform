@@ -629,7 +629,13 @@ describe('A. fences and seams', () => {
       // access check (server/lib/beoActivityPeopleWrite.ts); the BEO's Save refuses in words, before it
       // writes anything, a dish's serving time that is no time of day (servingRefusal); no PDF, file,
       // bucket or public-folder door is added; where the BEO's documents live is unchanged.
-      'beo-routes.ts': '8852aed7407bc71c9ebd1bf84b73b8a7029721569ccc561f6c6ab8ea94eebeea',
+      // SCRUM-1093: the kitchen plan's writers store the adults' menu choice beside the "Different for
+      // adults" switch (menusWithAdultsMode, server/lib/beoAdultsMode.ts), the BEO's read answers each
+      // part's version (partVersionsOf, server/lib/beoPartVersions.ts), and keepPaidLinesOnSave is
+      // exported for the part routes (server/beo-part-routes.ts, a manager's, after the party's own
+      // access check); no PDF, file, bucket or public-folder door is added; where the BEO's documents
+      // live is unchanged.
+      'beo-routes.ts': '8762fc523145dca2d64bc5a9204dc1bda7821f8ab12586fac0347d3eb29fc3c9',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

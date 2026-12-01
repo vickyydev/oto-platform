@@ -71,6 +71,7 @@ import { onStaff } from "./lib/payOnlyAccess";
 import { resolveSetMenuLines, setMenuChoicesOfKitchenPlan } from "./lib/setMenuResolve";
 import { adultsCopiesOf, adultsDifferOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, foldDishName, isAdultsMode } from "@shared/kitchenAdults";
 import { menusWithAdultsMode } from "./lib/beoAdultsMode";
+import { partVersionsOf } from "./lib/beoPartVersions";
 import { refuseStartTime } from "@shared/eventStartTime";
 import { cakeCountOf, kitchenPlanBodyRefusal, kitchenPlanPutBodySchema } from "./lib/kitchenPlanBody";
 
@@ -369,7 +370,7 @@ export async function writeKitchenPlanRow(
 }
 
 /** A Save's lists with every billed and paid line kept, against the plan as stored now (SCRUM-1002 ruling 3; the till's counts: server/lib/beoPaidLinesRead.ts). */
-async function keepPaidLinesOnSave(
+export async function keepPaidLinesOnSave(
   tx: any,
   eventId: string,
   incoming: { menus?: Record<string, unknown>; barItems?: unknown },
@@ -1104,7 +1105,9 @@ export function registerBeoRoutes(app: Express) {
       // SCRUM-840: the party's one deposit as this read saw it. The form sends it back with its
       // Save (`expectedDeposit`), so a deposit that moved while the form was open is never
       // written over (server/lib/depositSaveGuard.ts).
-      res.json({ ...result, oneDeposit: oneDepositOf(deposit) });
+      // SCRUM-1093: and each part's version, which an edit window sends back with its Save
+      // (server/beo-part-routes.ts), so a part changed while the window was open is never written over.
+      res.json({ ...result, oneDeposit: oneDepositOf(deposit), partVersions: await partVersionsOf(db, eventId) });
     } catch (error) {
       next(error);
     }
