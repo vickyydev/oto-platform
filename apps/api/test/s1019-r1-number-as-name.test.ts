@@ -140,10 +140,11 @@ describe('SCRUM-1019 R1 — a number given with no name is the name until one is
     expect(JSON.stringify(paper)).not.toContain('919 1103');
   });
 
-  it('a member with a name prints it, as before', async () => {
+  it('a member with a name prints it on the receipt; the band carries no name (SCRUM-1109)', async () => {
     const named = await create('0619191104', 'ZZ TEST R1 Ploy');
     const paper = await paperOf(named.id);
     expect(paper.receipt.memberNickname).toBe('ZZ TEST R1 Ploy');
-    expect(paper.band.holderName).toBe('ZZ TEST R1 Ploy');
+    // The owner, 1 December 2026: no band prints a name.
+    expect(paper.band.holderName).toBeUndefined();
   });
 });

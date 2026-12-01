@@ -315,7 +315,9 @@ describe("1. a merged walk-up pressed by the till's id and the app's id at once:
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.checkin).toMatchObject({ id: winner, kidBand: { id: kb!.id } });
     const doc = await buildPrintDocument(ctx.db, { boxId: tillBox, operatorId }, res.body.printJobs[0]!.id);
-    expect(doc.job).toMatchObject({ data: { holderName: 'Pax', allergy: 'Sesame', bandCode: kb!.code } });
+    expect(doc.job).toMatchObject({ data: { allergy: 'Sesame', bandCode: kb!.code } });
+    // SCRUM-1109: no band carries a name; the gate still reads the child from the band's row.
+    expect((doc.job as unknown as { data: Record<string, unknown> }).data).not.toHaveProperty('holderName');
     expect(await scan(kb!.code)).toMatchObject({ childName: 'Pax', allergiesMedical: 'Sesame', mayOrderFood: false });
   });
 
