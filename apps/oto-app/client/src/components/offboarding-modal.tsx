@@ -122,6 +122,8 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
   const [checked, setChecked] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [letterProblem, setLetterProblem] = useState<string | null>(null);
+  /** The confirm has been recorded (the letter may still be on its way): nothing is "not started" any more. */
+  const [confirmedDone, setConfirmedDone] = useState(false);
   /** One id per confirmation, kept for its retries: a lost reply and a retry start one offboarding. */
   const actionId = useRef<string | null>(null);
   /** Set on the first press, before React re-renders: a second press of the same click sends nothing. */
@@ -172,12 +174,13 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
     setCopied(false);
     setChecked(false);
     setLetterProblem(null);
+    setConfirmedDone(false);
     actionId.current = null;
     confirming.current = false;
   };
 
   const close = () => {
-    const done = step === "complete";
+    const done = step === "complete" || confirmedDone;
     reset();
     onOpenChange(false);
     if (done) onSuccess?.();
@@ -185,7 +188,7 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
 
   /** Closing (Cancel, X, Escape, a click outside): asks first when there is something to lose. */
   const requestClose = () => {
-    if (!letterFor && step !== "complete" && (form.formState.isDirty || step !== "details")) {
+    if (!letterFor && !confirmedDone && step !== "complete" && (form.formState.isDirty || step !== "details")) {
       setDiscardOpen(true);
       return;
     }
@@ -234,6 +237,7 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
       return await res.json();
     },
     onSuccess: () => {
+      setConfirmedDone(true);
       queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
       queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id, "offboarding"] });
@@ -385,7 +389,7 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
               : `${employee.fullName} now shows as Leaving. Last working day: ${lastDayWords}.`)}
             {step === "complete" && letterFor && `The ${offboardingType} letter is ready to sign.`}
           </DialogDescription>
-          {!letterFor && step !== "complete" && (
+          {!letterFor && !confirmedDone && step !== "complete" && (
             <div className="flex items-center gap-2 pt-1 text-sm text-muted-foreground" data-testid="offboarding-not-started">
               <Badge variant="secondary">Not started</Badge>
               <span>Nothing changes until you press Confirm offboarding.</span>
@@ -761,7 +765,7 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setStep("letter")} data-testid="button-offboarding-review-back">
+              <Button type="button" variant="outline" disabled={confirmedDone} onClick={() => setStep("letter")} data-testid="button-offboarding-review-back">
                 Back
               </Button>
               {/* A plain button outside any form: Enter can never press it. */}
