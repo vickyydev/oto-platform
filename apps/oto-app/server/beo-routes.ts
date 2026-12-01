@@ -1,4 +1,4 @@
-import { Express } from "express";
+import { Express, type NextFunction, type Request, type Response } from "express";
 import { requireAuth } from "./auth";
 import { canUserAccessBranch, requireManager } from "./auth-middleware";
 import { db } from "./db";
@@ -72,6 +72,7 @@ import { resolveSetMenuLines, setMenuChoicesOfKitchenPlan } from "./lib/setMenuR
 import { adultsCopiesOf, adultsDifferOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, foldDishName, isAdultsMode } from "@shared/kitchenAdults";
 import { menusWithAdultsMode } from "./lib/beoAdultsMode";
 import { partVersionsOf } from "./lib/beoPartVersions";
+import { timelineRowChangeSchema, timelineRowCreateSchema, timelineRowRefusal } from "./lib/beoTimelineBodies";
 import { refuseStartTime } from "@shared/eventStartTime";
 import { cakeCountOf, kitchenPlanBodyRefusal, kitchenPlanPutBodySchema } from "./lib/kitchenPlanBody";
 
@@ -1583,7 +1584,11 @@ export function registerBeoRoutes(app: Express) {
         return res.status(404).json({ error: "Event not found" });
       }
       
-      const parsed = insertBeoTimelineItemSchema.parse({ ...req.body, eventId });
+      // SCRUM-1093 (A6): a checked body (server/lib/beoTimelineBodies.ts): a row typed by hand is never
+      // given a source key or the BEO's own mark, a tick, another party or a login; refused in words.
+      const checked = timelineRowCreateSchema.safeParse(req.body ?? {});
+      if (!checked.success) return res.status(400).json({ error: timelineRowRefusal(checked.error) });
+      const parsed = insertBeoTimelineItemSchema.parse({ ...checked.data, eventId });
       const [created] = await db.insert(beoTimelineItems).values(parsed).returning();
       res.status(201).json(created);
     } catch (error) {
@@ -1591,37 +1596,20 @@ export function registerBeoRoutes(app: Express) {
     }
   });
 
-  app.patch("/api/events/:eventId/beo/timeline/:id", requireAuth, requireManager, async (req, res, next) => {
+  // SCRUM-1093 (A6): PATCH and PUT change a row's words, time, who it is for or place, through one
+  // checked body (server/lib/beoTimelineBodies.ts); the row stays the party's and keeps its marks.
+  const changeTimelineRow = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const user = req.user!;
       const { eventId, id } = req.params;
-      
-      if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
-        return res.status(404).json({ error: "Event not found" });
-      }
-      
-      const [updated] = await db.update(beoTimelineItems)
-        .set({ ...req.body, eventId, updatedAt: new Date() })
-        .where(and(eq(beoTimelineItems.id, id), eq(beoTimelineItems.eventId, eventId)))
-        .returning();
-      if (!updated) return res.status(404).json({ error: "Timeline item not found" });
-      res.json(updated);
-    } catch (error) {
-      next(error);
-    }
-  });
 
-  app.put("/api/events/:eventId/beo/timeline/:id", requireAuth, requireManager, async (req, res, next) => {
-    try {
-      const user = req.user!;
-      const { eventId, id } = req.params;
-      
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
         return res.status(404).json({ error: "Event not found" });
       }
-      
+      const checked = timelineRowChangeSchema.safeParse(req.body ?? {});
+      if (!checked.success) return res.status(400).json({ error: timelineRowRefusal(checked.error) });
+
       const [updated] = await db.update(beoTimelineItems)
-        .set({ ...req.body, eventId, updatedAt: new Date() })
+        .set({ ...checked.data, updatedAt: new Date() })
         .where(and(eq(beoTimelineItems.id, id), eq(beoTimelineItems.eventId, eventId)))
         .returning();
       if (!updated) return res.status(404).json({ error: "Timeline item not found" });
@@ -1629,7 +1617,9 @@ export function registerBeoRoutes(app: Express) {
     } catch (error) {
       next(error);
     }
-  });
+  };
+  app.patch("/api/events/:eventId/beo/timeline/:id", requireAuth, requireManager, changeTimelineRow);
+  app.put("/api/events/:eventId/beo/timeline/:id", requireAuth, requireManager, changeTimelineRow);
 
   app.delete("/api/events/:eventId/beo/timeline/:id", requireAuth, requireManager, async (req, res, next) => {
     try {

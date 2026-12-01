@@ -635,7 +635,9 @@ describe('A. fences and seams', () => {
       // exported for the part routes (server/beo-part-routes.ts, a manager's, after the party's own
       // access check); no PDF, file, bucket or public-folder door is added; where the BEO's documents
       // live is unchanged.
-      'beo-routes.ts': '8762fc523145dca2d64bc5a9204dc1bda7821f8ab12586fac0347d3eb29fc3c9',
+      // SCRUM-1093 (A6): the old timeline routes read a checked body (server/lib/beoTimelineBodies.ts);
+      // no door is added.
+      'beo-routes.ts': 'ed46725bcd0ad0be5b22539219dff1732cd0f71dff4fe0050539dbdaf9f3c95d',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

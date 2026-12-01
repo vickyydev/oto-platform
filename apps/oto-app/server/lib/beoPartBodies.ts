@@ -273,16 +273,21 @@ const LIST_NAMES = new Map<unknown, string>([
 
 /** "The Food & Drinks part was not saved: line 2 of the kids' menu: the count is a number." */
 export function partBodyRefusal(partName: string, error: z.ZodError): string {
+  return bodyRefusal(`The ${partName} part was not saved`, error);
+}
+
+/** A body refused in words: "<lead>: it does not save "sourceKey"." or "<lead>: <what is wrong>." */
+export function bodyRefusal(lead: string, error: z.ZodError): string {
   const first = error.issues[0];
-  if (!first) return `The ${partName} part was not saved: what was sent is not that part.`;
+  if (!first) return `${lead}: what was sent is not that part.`;
   if (first.code === z.ZodIssueCode.unrecognized_keys) {
     const keys = first.keys.map((k) => `"${k}"`).join(", ");
-    return `The ${partName} part was not saved: it does not save ${keys}.`;
+    return `${lead}: it does not save ${keys}.`;
   }
   const path = first.path;
   const at = path.findIndex((p, i) => typeof p === "number" && i > 0 && LIST_NAMES.has(path[i - 1]));
   const list = at > 0 ? (path[at - 2] === "kids" ? "the kids' menu" : path[at - 2] === "adults" ? "the adults' menu" : LIST_NAMES.get(path[at - 1])) : null;
   const where = at >= 0 && list ? `line ${(path[at] as number) + 1} of ${list}: ` : "";
   const words = /^[a-z"]/.test(first.message) ? first.message : "a value is not one this part holds";
-  return `The ${partName} part was not saved: ${where}${words}.`;
+  return `${lead}: ${where}${words}.`;
 }

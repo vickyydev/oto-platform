@@ -29,7 +29,9 @@
 //     mode as chosen (Own, Same as kids, none), the editor's Save and the Day-of view's switch
 //     as the switch says, a stored mode kept by a writer that names none, a new party's first
 //     plan "not chosen", an older party's never;
-//   - only managers of the party's own park group: staff 403, another park group 404.
+//   - only managers of the party's own park group: staff 403, another park group 404;
+//   - A6: the old timeline routes store what today's editor and Day-of view send and refuse,
+//     in words, a body naming the BEO's own mark, a source key, a tick, the party or a login.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/beo-part-routes.check.ts
@@ -210,7 +212,7 @@ async function serve(): Promise<string> {
 }
 
 type Call = (method: string, path: string, payload?: unknown) => Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any -- a check reads whatever came back
-const EXPECTED_CHECKS = 18;
+const EXPECTED_CHECKS = 19;
 
 try {
   const origin = await serve();
@@ -647,6 +649,53 @@ try {
     const ev = await eventRow(id);
     assert.deepEqual([ev.activities, ev.special_requests], ["ZZ TEST games", "ZZ TEST still here"]);
     assert.ok(res.body.oneDeposit, "the editor's answer as before");
+  });
+
+  await check("A6: the old timeline routes take a checked body: what today's editor and Day-of view send is stored; a body naming isSystemGenerated, sourceKey, a tick, the party or a person, or a value a row cannot hold, is refused 400 in words and nothing is written; another party's row is 404", async () => {
+    const id = await party("timeline bodies", { older: true });
+    const base = `/api/events/${id}/beo/timeline`;
+    const made = await call("POST", base, { label: "ZZ TEST pinata", offsetFromStartMinutes: 30, assignedToType: "PARTY_HOST", sortOrder: 1 });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    assert.deepEqual([made.body.isSystemGenerated, made.body.sourceKey, made.body.eventId], [false, null, id]);
+    const dayOf = await call("POST", base, { label: "ZZ TEST games", offsetFromStartMinutes: -15, assignedToType: "PARTY_HOST" });
+    assert.equal(dayOf.status, 201, JSON.stringify(dayOf.body));
+    const rowPath = `${base}/${made.body.id}`;
+    const refusals: [string, string, Record<string, unknown>, RegExp][] = [
+      ["POST", base, { label: "ZZ TEST sneaky", offsetFromStartMinutes: 0, isSystemGenerated: true, sourceKey: "cake" }, /^The timeline step was not saved: it does not save "isSystemGenerated", "sourceKey"\.$/],
+      ["POST", base, { offsetFromStartMinutes: 0 }, /^The timeline step was not saved: the step's words are missing\.$/],
+      ["POST", base, { label: 5 }, /the step's words are text/],
+      ["POST", base, { label: "ZZ TEST", offsetFromStartMinutes: 1.5 }, /the step's time is whole minutes from the start/],
+      ["POST", base, { label: "ZZ TEST", offsetFromStartMinutes: 5000 }, /the step's time is at most a day from the start/],
+      ["POST", base, { label: "ZZ TEST", assignedToType: "EVERYONE" }, /who the step is for is the party host, setup, the kitchen, entertainment or a person/],
+      ["PATCH", rowPath, { sourceKey: "cake" }, /^The timeline step was not saved: it does not save "sourceKey"\.$/],
+      ["PATCH", rowPath, { isSystemGenerated: true }, /it does not save "isSystemGenerated"/],
+      ["PATCH", rowPath, { isCompleted: true, completedAt: "2026-12-02T08:00:00Z" }, /it does not save "isCompleted", "completedAt"/],
+      ["PUT", rowPath, { label: "ZZ TEST", eventId: randomUUID() }, /it does not save "eventId"/],
+      ["PUT", rowPath, { assignedUserId: admin.id }, /it does not save "assignedUserId"/],
+    ];
+    const countBefore = (await q("select count(*)::int as n from beo_timeline_items where event_id = $1", [id]))[0]!.n;
+    for (const [method, path, body, words] of refusals) {
+      const res = await call(method, path, body);
+      assert.equal(res.status, 400, `${method} ${JSON.stringify(body)} -> ${res.status} ${JSON.stringify(res.body)}`);
+      assert.match(res.body.error, words);
+    }
+    assert.equal((await q("select count(*)::int as n from beo_timeline_items where event_id = $1", [id]))[0]!.n, countBefore, "nothing added");
+    const stored = (await q("select * from beo_timeline_items where id = $1", [made.body.id]))[0]!;
+    assert.deepEqual([stored.label, stored.offset_from_start_minutes, stored.is_system_generated, stored.source_key, stored.is_completed, stored.event_id], ["ZZ TEST pinata", 30, false, null, false, id]);
+    // Today's editor's and Day-of view's own changes still save: a new label, a new time, both at once.
+    const labelled = await call("PATCH", rowPath, { label: "ZZ TEST pinata and games" });
+    assert.equal(labelled.status, 200, JSON.stringify(labelled.body));
+    assert.equal(labelled.body.label, "ZZ TEST pinata and games");
+    const timed = await call("PATCH", rowPath, { offsetFromStartMinutes: 45 });
+    assert.equal(timed.status, 200);
+    assert.equal(timed.body.offsetFromStartMinutes, 45);
+    const both = await call("PUT", rowPath, { label: "ZZ TEST pinata", offsetFromStartMinutes: 60, assignedToType: "SETUP_RESPONSIBLE" });
+    assert.equal(both.status, 200, JSON.stringify(both.body));
+    assert.deepEqual([both.body.label, both.body.offsetFromStartMinutes, both.body.assignedToType, both.body.isSystemGenerated], ["ZZ TEST pinata", 60, "SETUP_RESPONSIBLE", false]);
+    // Another party's row is not found through this one, and is left as it was.
+    const other = await party("timeline other", { older: true });
+    assert.equal((await call("PATCH", `/api/events/${other}/beo/timeline/${made.body.id}`, { label: "ZZ TEST elsewhere" })).status, 404);
+    assert.equal((await q("select label from beo_timeline_items where id = $1", [made.body.id]))[0]!.label, "ZZ TEST pinata");
   });
 
   console.log(`beo-part-routes.check: ${checks} checks passed`);
