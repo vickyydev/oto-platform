@@ -17,6 +17,7 @@ import { log } from "./lib/logger";
 import { PARTY_MENU_UNCONFIGURED, createPartyMenuProduct } from "./lib/partyMenuItem";
 import { suiteProvisionConfig } from "./lib/suiteSignIn";
 import { syncApprovedBeoAdditions } from "./lib/beoAdditionalBilling";
+import { menusWithAdultsMode } from "./lib/beoAdultsMode";
 import { forgetTillMenu } from "./lib/tillMenu";
 
 /**
@@ -150,7 +151,8 @@ export function registerPartyMenuRoutes(app: Express): void {
         if (body.menu === "adults") nextMenus.adultsDiffer = true;
         else if (typeof nextMenus.adultsDiffer !== "boolean") nextMenus.adultsDiffer = adultsDifferOf(nextMenus);
         const values = {
-          menus: nextMenus,
+          // SCRUM-1093 (M5): the adults' mode stored beside the switch (an adults' dish makes it Own).
+          menus: await menusWithAdultsMode(tx, event.id, nextMenus, plan?.menus),
           simplifiedMenus: { kids: asLines(nextMenus.kids), adults: asLines(nextMenus.adults) },
           updatedAt: new Date(),
         };

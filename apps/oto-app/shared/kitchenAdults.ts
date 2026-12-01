@@ -264,6 +264,77 @@ export function adultsSetLineWantsCode(kids: readonly KitchenLineLike[], line: K
   return line.source === "set_menu" && !codeOf(line) && typeof line.groupId === "string" && !!line.groupId.trim() && !kids.some((k) => sameKitchenDish(k, line));
 }
 
+/**
+ * SCRUM-1093 (BEO redesign M5, D6): THE ADULTS' MENU AS ITS OWN CHOICE.
+ *
+ * Each party chooses Own menu, Same as kids or No adults' food; a party made
+ * after the release starts "not chosen yet" (a mark that needs attention, never
+ * a block). The choice is stored as `menus.adultsMode` beside the switch every
+ * reader reads today (`adultsDiffer`: the POS's view, app migration 0060, reads
+ * it as a boolean), and every writer keeps the two agreeing: the switch is on
+ * exactly when the mode is Own. A plan from before the mode reads exactly as it
+ * always has (`adultsDifferOf`), so no party already planned turns "not chosen".
+ */
+export const ADULTS_MODES = ["own", "same", "none", "unset"] as const;
+export type AdultsMode = (typeof ADULTS_MODES)[number];
+export const isAdultsMode = (value: unknown): value is AdultsMode =>
+  typeof value === "string" && (ADULTS_MODES as readonly string[]).includes(value);
+
+/** What a reader needs of the party: whether its new-party steps were finished (`core_events.beo_steps_done_at`). */
+export interface AdultsModeParty {
+  beoStepsDoneAt?: unknown;
+}
+
+const menusObject = (menus: unknown): Record<string, unknown> =>
+  menus && typeof menus === "object" && !Array.isArray(menus) ? (menus as Record<string, unknown>) : {};
+
+/**
+ * The adults' menu of a stored plan (BUILD_PLAN.md 1.2, 2.4):
+ *   - a plan written since the mode: its mode; when a writer of before flipped
+ *     the switch alone (the Day-of view's switch), the switch: on is Own, off
+ *     over a stored Own is Same as kids;
+ *   - a plan from before the mode, as it has always read: Own when the adults'
+ *     list is their own or the switch was saved on (`adultsDifferOf`), else
+ *     Same as kids, except on a party made after the release whose steps are
+ *     not finished (its `beoStepsDoneAt` empty), which reads "not chosen yet".
+ * A party read with no word of its steps reads as an older one.
+ */
+export function adultsModeOf(menus: unknown, party?: AdultsModeParty): AdultsMode {
+  const m = menusObject(menus);
+  const key = isAdultsMode(m.adultsMode) ? m.adultsMode : null;
+  if (key !== null) {
+    if (typeof m.adultsDiffer !== "boolean") return key;
+    if (m.adultsDiffer) return "own";
+    return key === "own" ? "same" : key;
+  }
+  if (adultsDifferOf(m)) return "own";
+  return party && "beoStepsDoneAt" in party && party.beoStepsDoneAt === null ? "unset" : "same";
+}
+
+/**
+ * The mode a writer stores beside the switch it writes (`written.adultsDiffer`,
+ * or, when it sends none, what its lists say, as `withAdultsDiffer` records it).
+ * The switch is never changed here: on is Own; off keeps a mode that is not Own,
+ * the one asked first, else the one stored (`stored`: the plan's menus before
+ * this write), where a stored Own becomes Same as kids (the switch was turned
+ * off) and a plan with nothing chosen stays "not chosen" on a new party.
+ */
+export function adultsModeToStore(written: unknown, stored: unknown, party?: AdultsModeParty): AdultsMode {
+  const w = menusObject(written);
+  const differ = typeof w.adultsDiffer === "boolean" ? w.adultsDiffer : adultsDifferOf(w);
+  if (differ) return "own";
+  if (isAdultsMode(w.adultsMode) && w.adultsMode !== "own") return w.adultsMode;
+  const before = adultsModeOf(stored, party);
+  return before === "own" ? "same" : before;
+}
+
+/** The menus a writer stores: its own switch (as `withAdultsDiffer` records it) and the mode that agrees with it. */
+export function withAdultsModeStored(written: unknown, stored: unknown, party?: AdultsModeParty): Record<string, unknown> & { adultsDiffer: boolean; adultsMode: AdultsMode } {
+  const w = menusObject(written);
+  const adultsDiffer = typeof w.adultsDiffer === "boolean" ? w.adultsDiffer : adultsDifferOf(w);
+  return { ...w, adultsDiffer, adultsMode: adultsModeToStore(w, stored, party) };
+}
+
 /** The list the adults eat: their own while the switch is on, else the kids'. */
 export function adultsListOf(menus: unknown): KitchenLineLike[] {
   const m = menus && typeof menus === "object" && !Array.isArray(menus) ? (menus as Record<string, unknown>) : {};

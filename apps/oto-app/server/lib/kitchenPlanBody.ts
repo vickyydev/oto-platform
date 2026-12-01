@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ADULTS_MODES } from "@shared/kitchenAdults";
 
 /**
  * SCRUM-978 (SCRUM-966 point 5) — WHAT A WRITE OF A PARTY'S KITCHEN PLAN MAY
@@ -202,6 +203,10 @@ export const kitchenPlanMenusSchema = z
       kids: linesOf("the kids' menu").optional(),
       adults: linesOf("the adults' menu").optional(),
       adultsDiffer: z.boolean({ invalid_type_error: "\"Different for adults\" is on or off" }).optional(),
+      // SCRUM-1093 (M5): the adults' menu, as every writer stores it beside the switch.
+      adultsMode: z
+        .enum(ADULTS_MODES, { errorMap: () => ({ message: "the adults' food is their own menu, the same as the kids', none, or not chosen yet" }) })
+        .optional(),
       kidsFoodTime: clockOrEmpty("the kids' food time"),
       adultsFoodTime: clockOrEmpty("the adults' food time"),
       cakePrice: CakePrice,

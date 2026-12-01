@@ -383,9 +383,11 @@ try {
     const want = stored.kids.map((l) => (l.id === "o2" ? { ...l, quantity: 2, price: 120 } : l.id === "o7" ? { ...l, quantity: null } : l));
     assert.deepEqual(row.menus.kids, want, "the kids' lines");
     assert.deepEqual(row.simplified_menus.kids, want, "the older copy of the lists");
+    // SCRUM-1093 (M5): and the adults' mode stored beside the switch; this party was made after the
+    // release (its steps not finished) and nothing chose for the adults, so "not chosen yet".
     assert.deepEqual(
       { ...row.menus, kids: undefined },
-      { ...stored, kids: undefined, cakePrice: 800 },
+      { ...stored, kids: undefined, cakePrice: 800, adultsMode: "unset" },
       "the plan's other keys: the times as stored, the cake's price as its number, the park's own key kept",
     );
     assert.equal(row.cake_quantity, 2, "the cake count is the plan's own");

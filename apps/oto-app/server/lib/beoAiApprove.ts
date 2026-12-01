@@ -33,6 +33,7 @@ import { applyPackageSnapshot, type DbExecutor } from "./packageSnapshot";
 import { noDepositDay, type GatewayFloor } from "./depositSaveGuard";
 import { currentDeposit, type PartyDeposit } from "./partyDeposit";
 import { resolveSetMenuLines, type SetMenuChoice } from "./setMenuResolve";
+import { menusWithAdultsMode } from "./beoAdultsMode";
 
 /**
  * "APPROVE AND CREATE" (SCRUM-815): the BEO the AI Fill proposed from the
@@ -735,7 +736,8 @@ export async function approveBeoAiFill(
       const values = {
         setMenuEnabled,
         setMenuTemplateId,
-        menus: held.kept.length > 0 ? { ...nextMenus, ...held.menus, kids, adults } : nextMenus,
+        // SCRUM-1093 (M5): the adults' mode stored beside the switch, agreeing with it.
+        menus: await menusWithAdultsMode(tx, event.id, held.kept.length > 0 ? { ...nextMenus, ...held.menus, kids, adults } : nextMenus, plan?.menus),
         simplifiedMenus: { kids, adults },
         // SCRUM-787: a cake whose type the chat does not say keeps the BEO's own type.
         ...(body.cake ? { ...(body.cake.mode ? { cakeMode: body.cake.mode } : {}), cakeNotes: body.cake.notes, cakeTime: body.cake.time } : {}),

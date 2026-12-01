@@ -69,7 +69,8 @@ import { uploadToObjectStorage } from "./file-storage";
 import { s3PresignedGet } from "./storage/s3Storage";
 import { onStaff } from "./lib/payOnlyAccess";
 import { resolveSetMenuLines, setMenuChoicesOfKitchenPlan } from "./lib/setMenuResolve";
-import { adultsCopiesOf, adultsDifferOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, foldDishName } from "@shared/kitchenAdults";
+import { adultsCopiesOf, adultsDifferOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, foldDishName, isAdultsMode } from "@shared/kitchenAdults";
+import { menusWithAdultsMode } from "./lib/beoAdultsMode";
 import { refuseStartTime } from "@shared/eventStartTime";
 import { cakeCountOf, kitchenPlanBodyRefusal, kitchenPlanPutBodySchema } from "./lib/kitchenPlanBody";
 
@@ -307,6 +308,9 @@ export function kitchenPlanDbDataOf(kp: Record<string, any>): Record<string, any
       // from before the switch sends none, and the plan records what its lists say
       // (withAdultsDiffer, below, once the parent's lines are in).
       ...(typeof kp.menus?.adultsDiffer === "boolean" ? { adultsDiffer: kp.menus.adultsDiffer } : {}),
+      // SCRUM-1093 (M5): the adults' mode, when the writer names one; a writer that names none keeps
+      // the plan's own (writeKitchenPlanRow, server/lib/beoAdultsMode.ts).
+      ...(isAdultsMode(kp.menus?.adultsMode) ? { adultsMode: kp.menus.adultsMode } : {}),
       cakePrice: kp.cakePrice || 0,
       cakeIncluded: kp.cakeIncluded !== false,
       kidsFoodTime: kp.menus?.kidsFoodTime || "",
@@ -337,11 +341,12 @@ export async function writeKitchenPlanRow(
       .where(eq(beoSetMenuSelections.eventId, eventId));
     const preserveSubmittedItems = isStaleSetMenuSubmission(selection, setMenuSelectionSubmittedAt);
     // SCRUM-978: and the adults' own set lines coded from the set menu (withAdultsSetCodes).
+    // SCRUM-1093 (M5): and the adults' mode stored beside the switch, agreeing with it.
     const menus = await withAdultsSetCodes(
       tx,
       eventId,
       { enabled: kitchenDbData.setMenuEnabled, templateId: kitchenDbData.setMenuTemplateId },
-      withAdultsDiffer(preserveServerSetMenuItems(kitchenDbData.menus, existingKitchen.menus, preserveSubmittedItems)),
+      await menusWithAdultsMode(tx, eventId, withAdultsDiffer(preserveServerSetMenuItems(kitchenDbData.menus, existingKitchen.menus, preserveSubmittedItems)), existingKitchen.menus),
     );
     const simplifiedMenus = preserveServerSetMenuItems(
       kitchenDbData.simplifiedMenus,
@@ -356,7 +361,7 @@ export async function writeKitchenPlanRow(
       tx,
       eventId,
       { enabled: kitchenDbData.setMenuEnabled, templateId: kitchenDbData.setMenuTemplateId },
-      withAdultsDiffer(kitchenDbData.menus),
+      await menusWithAdultsMode(tx, eventId, withAdultsDiffer(kitchenDbData.menus), null),
     );
     await tx.insert(beoKitchenPlans)
       .values({ ...kitchenDbData, menus, eventId });
@@ -1359,6 +1364,7 @@ export function registerBeoRoutes(app: Express) {
             .where(eq(beoSetMenuSelections.eventId, eventId));
           const preserveSubmittedItems = isStaleSetMenuSubmission(selection, setMenuSelectionSubmittedAt);
           // SCRUM-978: the adults' own set lines coded from the set menu, as the BEO's Save codes them.
+          // SCRUM-1093 (M5): the adults' mode stored beside the switch, as the BEO's Save stores it.
           const menus = await withAdultsSetCodes(
             tx,
             eventId,
@@ -1366,7 +1372,7 @@ export function registerBeoRoutes(app: Express) {
               enabled: updates.setMenuEnabled !== undefined ? updates.setMenuEnabled : existing.setMenuEnabled,
               templateId: updates.setMenuTemplateId !== undefined ? updates.setMenuTemplateId : existing.setMenuTemplateId,
             },
-            withAdultsDiffer(preserveServerSetMenuItems(updates.menus ?? existing.menus, existing.menus, preserveSubmittedItems)),
+            await menusWithAdultsMode(tx, eventId, withAdultsDiffer(preserveServerSetMenuItems(updates.menus ?? existing.menus, existing.menus, preserveSubmittedItems)), existing.menus),
           );
           const simplifiedMenus = preserveServerSetMenuItems(
             updates.simplifiedMenus ?? updates.menus ?? existing.simplifiedMenus ?? existing.menus,
@@ -1386,7 +1392,7 @@ export function registerBeoRoutes(app: Express) {
           parsed.menus = await withAdultsSetCodes(
             tx, eventId,
             { enabled: parsed.setMenuEnabled, templateId: parsed.setMenuTemplateId },
-            asMenuCollection(parsed.menus),
+            await menusWithAdultsMode(tx, eventId, asMenuCollection(parsed.menus), null),
           );
         }
         const [created] = await tx.insert(beoKitchenPlans).values(parsed).returning();
@@ -3371,10 +3377,11 @@ export function registerBeoRoutes(app: Express) {
           // SCRUM-829: the adults' own list (the switch on) takes copies of the same lines.
           const adultsOwn = adultsDifferOf(kitchenPlan.menus);
           const setMenu = { enabled: kitchenPlan.setMenuEnabled, templateId: kitchenPlan.setMenuTemplateId };
-          const menus = await withAdultsSetCodes(tx, sel.eventId, setMenu, {
+          // SCRUM-1093 (M5): the adults' mode stored beside the switch.
+          const menus = await withAdultsSetCodes(tx, sel.eventId, setMenu, await menusWithAdultsMode(tx, sel.eventId, {
             ...writeResolvedSetMenu(kitchenPlan.menus, bucket, resolvedItems, adultsOwn),
             adultsDiffer: adultsOwn,
-          });
+          }, kitchenPlan.menus));
           const simplifiedMenus = await withAdultsSetCodes(tx, sel.eventId, setMenu, writeResolvedSetMenu(
             kitchenPlan.simplifiedMenus ?? kitchenPlan.menus,
             bucket,
@@ -3392,7 +3399,7 @@ export function registerBeoRoutes(app: Express) {
           const [createdKitchenPlan] = await tx.insert(beoKitchenPlans)
             .values({
               eventId: sel.eventId,
-              menus: { kids: resolvedItems, adults: [] },
+              menus: await menusWithAdultsMode(tx, sel.eventId, { kids: resolvedItems, adults: [] }, null),
               simplifiedMenus: { kids: resolvedItems, adults: [] },
             })
             .returning({ id: beoKitchenPlans.id });
