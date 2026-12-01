@@ -1,7 +1,14 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, RotateCcw } from "lucide-react";
-import type { Employee, EmployeeAsset, EmployeeLetter, EmployeeOffboarding } from "@shared/schema";
+import {
+  CANCEL_OFFBOARDING_TOO_OLD,
+  CANCEL_OFFBOARDING_WITHIN_DAYS,
+  type Employee,
+  type EmployeeAsset,
+  type EmployeeLetter,
+  type EmployeeOffboarding,
+} from "@shared/schema";
 import { roleCanPerformAction } from "@shared/permissions";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -31,6 +38,22 @@ interface CancelAnswer {
 }
 
 export const PAYROLL_EXIT_STAYS = "Payroll's Month end still lists an exit for them; payroll corrects it there.";
+
+const DAY_MS = 86_400_000;
+const bangkokDayOf = (value: Date | string) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" }).format(new Date(value));
+const daysFrom = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+/**
+ * Whether an offboarding is too old to cancel here: recorded, or its last
+ * working day passed, more than CANCEL_OFFBOARDING_WITHIN_DAYS days ago (the
+ * server's own rule; it refuses in the same words).
+ */
+export function offboardingTooOldToCancel(offboarding: Pick<EmployeeOffboarding, "createdAt" | "lastWorkingDay">, now = new Date()): boolean {
+  const today = bangkokDayOf(now);
+  const recordedOn = offboarding.createdAt ? bangkokDayOf(offboarding.createdAt) : today;
+  const lastDay = offboarding.lastWorkingDay ? new Date(offboarding.lastWorkingDay).toISOString().slice(0, 10) : today;
+  return daysFrom(recordedOn, today) > CANCEL_OFFBOARDING_WITHIN_DAYS || daysFrom(lastDay, today) > CANCEL_OFFBOARDING_WITHIN_DAYS;
+}
 
 /**
  * SCRUM-1091: "Cancel offboarding (started by mistake)", at the foot of the
@@ -100,6 +123,13 @@ export function CancelOffboardingAction({ employee }: { employee: Employee }) {
   });
 
   if (!allowed || !offboarding) return null;
+  if (offboardingTooOldToCancel(offboarding)) {
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="text-cancel-offboarding-too-old">
+        {CANCEL_OFFBOARDING_TOO_OLD}
+      </p>
+    );
+  }
   const plannedEmployment = !!planned.data?.engagement;
   const unsignedLetter = (letters ?? []).some((l) =>
     (l.letterType === "resignation" || l.letterType === "termination") && l.offboardingId === offboarding.id && l.status !== "signed");

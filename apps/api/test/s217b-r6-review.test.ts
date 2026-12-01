@@ -1470,7 +1470,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
     const before = await footprint(q2);
     for (const [method, body] of [
       ['POST', { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay: day(-2), confirmed: true }],
-      ['PATCH', { lastWorkingDay: day(-5) }],
+      ['PATCH', { lastWorkingDay: day(-5), confirmed: true }],
       ['GET', undefined],
     ] as const) {
       const answer = await call(method, `/api/employees/${q2.id}/offboarding`, { cookie: B.admin.cookie, ...(body ? { body } : {}) });
@@ -1495,13 +1495,13 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       expect(before.shift).toBe(1);
       await inject(table, event, when(p));
       try {
-        const failed = await call('PATCH', `/api/employees/${p.id}/offboarding`, { cookie: A.admin.cookie, body: { lastWorkingDay: day(2) } });
+        const failed = await call('PATCH', `/api/employees/${p.id}/offboarding`, { cookie: A.admin.cookie, body: { lastWorkingDay: day(2), confirmed: true } });
         expect(failed.status, show(failed)).toBe(500);
       } finally {
         await uninject(table);
       }
       expect(await footprint(p), where).toEqual(before);
-      const ok = await call('PATCH', `/api/employees/${p.id}/offboarding`, { cookie: A.admin.cookie, body: { lastWorkingDay: day(2) } });
+      const ok = await call('PATCH', `/api/employees/${p.id}/offboarding`, { cookie: A.admin.cookie, body: { lastWorkingDay: day(2), confirmed: true } });
       expect(ok.status, show(ok)).toBe(200);
       const after = await footprint(p);
       expect(after.shift).toBe(0);
@@ -2016,7 +2016,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       'PATCH /api/employees/:employeeId/changes/:changeId': { contractGenerated: true },
       'POST /api/employees/:employeeId/transfer': { effectiveDate: day(1), newBranchId: B.x },
       'POST /api/employees/:employeeId/offboarding': { offboardingType: 'termination', reasonCode: 'misconduct', lastWorkingDay: day(-2), confirmed: true },
-      'PATCH /api/employees/:employeeId/offboarding': { lastWorkingDay: day(5) },
+      'PATCH /api/employees/:employeeId/offboarding': { lastWorkingDay: day(5), confirmed: true },
       'POST /api/employees/:employeeId/warnings': { reasonCode: 'x', severity: 'x', incidentDate: day(0), description: 'x' },
       'POST /api/employees/:employeeId/letters': { letterType: 'warning' },
       'POST /api/employees/:employeeId/assets': { assetNameSnapshot: 'ZZ hijack' },

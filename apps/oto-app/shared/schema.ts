@@ -1665,6 +1665,16 @@ export const offboardingReasonLabels: Record<OffboardingReason, string> = {
 };
 
 /**
+ * SCRUM-1091: "Cancel offboarding (started by mistake)" is for a recent
+ * mistake. An offboarding recorded more than this many days ago, or whose
+ * last working day is more than this many days past, is not cancelled (it
+ * would bring back someone who left long ago); Onboard Again keeps them on.
+ */
+export const CANCEL_OFFBOARDING_WITHIN_DAYS = 30;
+export const CANCEL_OFFBOARDING_TOO_OLD =
+  `This offboarding is older than ${CANCEL_OFFBOARDING_WITHIN_DAYS} days; use Onboard Again to keep them on.`;
+
+/**
  * An employee's stored end reason as the panel shows it: a reason code reads as
  * the form's words; anything else — the free text a manager typed, which the
  * app stores in its place — reads as it was written. Display only: what the

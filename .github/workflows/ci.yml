@@ -676,11 +676,12 @@ jobs:
       # without `confirmed: true` writes nothing; a confirm with an action id
       # is answered once (two presses make one offboarding); the dates are
       # checked first; the general employee save cannot mark someone resigned
-      # or terminated or move their last day; ending the employment now from
-      # the last-day change is confirmed too. Cancel offboarding (started by
-      # mistake) puts the profile back exactly and logs it, is refused in
-      # words with a signed letter or an Onboard Again planned, and works
-      # after the night batch has ended the employment.
+      # or terminated or move their last day; any move of the last working
+      # day is confirmed too. Cancel offboarding (started by mistake) puts
+      # the profile back exactly and logs it (a manager may cancel a
+      # resignation), is refused in words with a signed letter, an Onboard
+      # Again planned, out of the caller's branch or older than 30 days, and
+      # works after the night batch has ended the employment.
       - name: The app's offboarding confirmation checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/offboarding-confirm.check.ts
@@ -688,8 +689,10 @@ jobs:
       # change under jsdom against the real routes. Filling the dialog and
       # pressing Enter sends nothing; step 3 says what will happen; Escape
       # asks before discarding; Confirm offboarding waits for the tick and two
-      # presses send one confirm; the cancel puts the profile back; a manager
-      # sees Termination as an admin's; the last-day change asks first.
+      # presses send one confirm; while it is on its way the dialog cannot be
+      # closed or stepped back and the letter made is the one chosen at the
+      # press; the cancel puts the profile back; a manager sees Termination
+      # as an admin's; the last-day change asks first.
       - name: The app's offboarding confirmation screen check
         if: steps.changes.outputs.app == 'true'
         env:
