@@ -30,6 +30,8 @@
 //     as the switch says, a stored mode kept by a writer that names none, a new party's first
 //     plan "not chosen", an older party's never;
 //   - only managers of the party's own park group: staff 403, another park group 404;
+//   - A5: the read answers the party's one Allergies value (the box, the Day-of view's
+//     dietary notes, Special Requests' "Allergy:" lines), "none_recorded" when there is none;
 //   - A6: the old timeline routes store what today's editor and Day-of view send and refuse,
 //     in words, a body naming the BEO's own mark, a source key, a tick, the party or a login.
 //
@@ -212,7 +214,7 @@ async function serve(): Promise<string> {
 }
 
 type Call = (method: string, path: string, payload?: unknown) => Promise<{ status: number; body: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any -- a check reads whatever came back
-const EXPECTED_CHECKS = 19;
+const EXPECTED_CHECKS = 20;
 
 try {
   const origin = await serve();
@@ -649,6 +651,33 @@ try {
     const ev = await eventRow(id);
     assert.deepEqual([ev.activities, ev.special_requests], ["ZZ TEST games", "ZZ TEST still here"]);
     assert.ok(res.body.oneDeposit, "the editor's answer as before");
+  });
+
+  await check("A5: GET /beo answers the party's one Allergies value: 'none_recorded' with no text on a bare party; the box, the Day-of view's dietary notes and Special Requests' 'Allergy:' lines joined, each place named; the Food and Notes answers carry it too; the older fields as before", async () => {
+    const id = await party("allergy", { older: true });
+    assert.deepEqual((await call("GET", `/api/events/${id}/beo`)).body.allergy, { text: null, sources: [], state: "none_recorded" });
+    const food = await savePart(id, "food", { version: (await versions(id)).food, allergies: "One child allergic to peanuts (ZZ TEST)" });
+    assert.equal(food.status, 200, JSON.stringify(food.body));
+    assert.deepEqual(food.body.allergy, { text: "One child allergic to peanuts (ZZ TEST)", sources: [{ source: "allergies", text: "One child allergic to peanuts (ZZ TEST)" }], state: "recorded" });
+    const dayOf = await call("PUT", `/api/events/${id}/beo/kitchen-plan`, { dietaryNotes: "No pork (ZZ TEST)" });
+    assert.ok([200, 201].includes(dayOf.status), JSON.stringify(dayOf.body));
+    const notes = await savePart(id, "notes", { version: (await versions(id)).notes, requests: "ZZ TEST a photo\nAllergy: sesame (ZZ TEST)\nallergy: one child allergic to PEANUTS (zz test)" });
+    assert.equal(notes.status, 200, JSON.stringify(notes.body));
+    const read = await call("GET", `/api/events/${id}/beo`);
+    const expected = {
+      text: "One child allergic to peanuts (ZZ TEST)\nNo pork (ZZ TEST)\nsesame (ZZ TEST)",
+      sources: [
+        { source: "allergies", text: "One child allergic to peanuts (ZZ TEST)" },
+        { source: "day_of_dietary_notes", text: "No pork (ZZ TEST)" },
+        { source: "special_requests", text: "sesame (ZZ TEST)\none child allergic to PEANUTS (zz test)" },
+      ],
+      state: "recorded",
+    };
+    assert.deepEqual(read.body.allergy, expected);
+    assert.deepEqual(notes.body.allergy, expected);
+    assert.equal(read.body.allergiesNotes, "One child allergic to peanuts (ZZ TEST)", "the box's own field as before");
+    assert.equal(read.body.kitchenPlan.dietaryNotes, "No pork (ZZ TEST)");
+    assert.doesNotMatch(JSON.stringify(read.body.allergy), /all clear/i);
   });
 
   await check("A6: the old timeline routes take a checked body: what today's editor and Day-of view send is stored; a body naming isSystemGenerated, sourceKey, a tick, the party or a person, or a value a row cannot hold, is refused 400 in words and nothing is written; another party's row is 404", async () => {

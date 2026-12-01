@@ -73,6 +73,7 @@ import { adultsCopiesOf, adultsDifferOf, adultsSetCopiesUncoded, adultsSetLinesT
 import { menusWithAdultsMode } from "./lib/beoAdultsMode";
 import { partVersionsOf } from "./lib/beoPartVersions";
 import { timelineRowChangeSchema, timelineRowCreateSchema, timelineRowRefusal } from "./lib/beoTimelineBodies";
+import { beoAllergyOf } from "@shared/beoAllergy";
 import { refuseStartTime } from "@shared/eventStartTime";
 import { cakeCountOf, kitchenPlanBodyRefusal, kitchenPlanPutBodySchema } from "./lib/kitchenPlanBody";
 
@@ -1107,8 +1108,11 @@ export function registerBeoRoutes(app: Express) {
       // Save (`expectedDeposit`), so a deposit that moved while the form was open is never
       // written over (server/lib/depositSaveGuard.ts).
       // SCRUM-1093: and each part's version, which an edit window sends back with its Save
-      // (server/beo-part-routes.ts), so a part changed while the window was open is never written over.
-      res.json({ ...result, oneDeposit: oneDepositOf(deposit), partVersions: await partVersionsOf(db, eventId) });
+      // (server/beo-part-routes.ts), so a part changed while the window was open is never written over;
+      // and the party's one Allergies value (shared/beoAllergy.ts), joined from the Allergies box, the
+      // Day-of view's dietary notes and Special Requests' "Allergy:" lines, never "all clear".
+      const allergy = beoAllergyOf({ allergiesNotes: event.allergiesNotes, dietaryNotes: kitchenPlan?.dietaryNotes, specialRequests: event.specialRequests });
+      res.json({ ...result, oneDeposit: oneDepositOf(deposit), partVersions: await partVersionsOf(db, eventId), allergy });
     } catch (error) {
       next(error);
     }

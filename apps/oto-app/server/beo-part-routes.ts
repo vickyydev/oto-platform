@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import {
   beoEventBilling,
+  beoKitchenPlans,
   beoPackageSnapshotItems,
   beoPackageSnapshots,
   beoPartyHostAssignments,
@@ -49,6 +50,7 @@ import {
   readPartVersion,
   type BeoPart,
 } from "./lib/beoPartVersions";
+import { beoAllergyOf } from "@shared/beoAllergy";
 import {
   eventPartBodySchema,
   foodPartBodySchema,
@@ -121,6 +123,13 @@ async function holdPart(tx: Tx, party: Party, part: BeoPart, opened: string): Pr
 /** The keys of a part whose stored value a Save changed (the activity record's "fields changed"). */
 function changedKeys(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
   return Object.keys({ ...before, ...after }).filter((key) => partVersionOf(before[key]) !== partVersionOf(after[key]));
+}
+
+/** The party's one Allergies value as stored now (shared/beoAllergy.ts): what `GET /beo` answers as `allergy`. */
+async function allergyNow(eventId: string) {
+  const [event] = await db.select({ allergiesNotes: coreEvents.allergiesNotes, specialRequests: coreEvents.specialRequests }).from(coreEvents).where(eq(coreEvents.id, eventId));
+  const [kitchen] = await db.select({ dietaryNotes: beoKitchenPlans.dietaryNotes }).from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, eventId));
+  return beoAllergyOf({ allergiesNotes: event?.allergiesNotes, dietaryNotes: kitchen?.dietaryNotes, specialRequests: event?.specialRequests });
 }
 
 const minutesOf = (clock: string): number => {
@@ -398,7 +407,7 @@ async function saveFoodPart(req: Request, party: Party, body: FoodPartBody): Pro
   // The BEO's newly approved priced lines put on the party's bills at the POS, as the editor's Save does (SCRUM-1001).
   const additionalBilling: AdditionalBillingResult | null = kitchenNamed || body.bar !== undefined ? await syncApprovedBeoAdditions(party.id, userId) : null;
   const after = await readFoodPart(db, party.id);
-  return { ...after, version: partVersionOf(after), changed: changedKeys(before, after), additionalBilling, paidLinesKept };
+  return { ...after, version: partVersionOf(after), changed: changedKeys(before, after), additionalBilling, paidLinesKept, allergy: await allergyNow(party.id) };
 }
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
@@ -447,7 +456,7 @@ async function saveNotesPart(req: Request, party: Party, body: NotesPartBody): P
   });
   await generateTimelineFromBeo(party.id);
   const after = await readNotesPart(db, party.id);
-  return { ...after, version: partVersionOf(after), changed: changedKeys(before, after), additionalBilling: null, paidLinesKept: [] };
+  return { ...after, version: partVersionOf(after), changed: changedKeys(before, after), additionalBilling: null, paidLinesKept: [], allergy: await allergyNow(party.id) };
 }
 
 export function registerBeoPartRoutes(app: Express) {

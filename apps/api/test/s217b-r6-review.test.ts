@@ -637,7 +637,9 @@ describe('A. fences and seams', () => {
       // live is unchanged.
       // SCRUM-1093 (A6): the old timeline routes read a checked body (server/lib/beoTimelineBodies.ts);
       // no door is added.
-      'beo-routes.ts': 'ed46725bcd0ad0be5b22539219dff1732cd0f71dff4fe0050539dbdaf9f3c95d',
+      // SCRUM-1093 (A5): the BEO's read answers the party's one Allergies value (beoAllergyOf,
+      // shared/beoAllergy.ts); no door is added.
+      'beo-routes.ts': '1958919710ae720df5b4f1ce8ebde5fbbbeb3ac92e65283268ac5e96d3ec33b9',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);
