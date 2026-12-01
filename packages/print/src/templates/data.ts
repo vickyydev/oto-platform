@@ -134,6 +134,22 @@ export interface BandData {
   startEndTime?: string;
   /** e.g. "2 hours · valid until 16:32" */
   duration?: string;
+  /**
+   * SCRUM-1109 — the band's own lines, as the owner asked for them on 1
+   * December: the ticket plan as sold ("2 Hours Play"), the day ("1 Dec"), the
+   * play window on its own line ("14:05 – 16:05") and, for a band with no name,
+   * the sale's receipt number, printed "Ref PI1-000039".
+   *
+   * New keys rather than new content in `duration` and `startEndTime`: a box
+   * whose renderer predates them ignores them and prints the band it always
+   * printed, from the old fields, which the composers still send unchanged. A
+   * document with none of them (one queued on a box's disk before the update)
+   * prints the old fields in the new layout.
+   */
+  plan?: string;
+  date?: string;
+  timeRange?: string;
+  reference?: string;
   partyName?: string;
   dietaryRequirement?: string;
   assignedNannyName?: string;

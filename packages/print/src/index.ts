@@ -154,7 +154,8 @@ export function renderJob(job: PrintJob, options: RenderJobOptions): RenderedJob
       ? emitTspl(bitmap, { device, finish: document.finish })
       : emitEscpos(bitmap, { device, finish: document.finish });
 
-  return { kind: job.kind, template, document, layout, bitmap, bytes, overflow: layout.overflow };
+  const overflow = document.notes?.length ? [...document.notes, ...layout.overflow] : layout.overflow;
+  return { kind: job.kind, template, document, layout, bitmap, bytes, overflow };
 }
 
 /**

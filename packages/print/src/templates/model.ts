@@ -76,13 +76,16 @@ export const FIELD_META: Record<TemplateFieldKey, { label: string; hint: string 
     label: 'Credit grants issued',
     hint: 'Summarize credit grants and item entitlements issued by this sale.',
   },
+  // SCRUM-1109 — the band's new lines ride these three toggles, so the words
+  // say what each now prints: the name or, with none, the receipt number; the
+  // ticket plan; the day and the play window.
   holderName: {
     label: 'Holder name',
-    hint: 'Print the child / guest name on the band or ticket.',
+    hint: 'Print the child / guest name on the band or ticket. A band with no name prints the receipt number.',
   },
   durationTime: {
-    label: 'Play duration / valid-until',
-    hint: 'Show how long the band is valid.',
+    label: 'Ticket plan / duration',
+    hint: 'The ticket plan as sold, e.g. "2 Hours Play".',
   },
   // The label really is "Barcode", not "QR". S2-11 changes the band's mark to a
   // QR plus a short human-readable line because the signed band code does not
@@ -91,8 +94,8 @@ export const FIELD_META: Record<TemplateFieldKey, { label: string; hint: string 
   qr: { label: 'Barcode', hint: 'Scannable barcode for entry / re-entry.' },
   allergyLine: { label: 'Allergy alert', hint: 'Prominent allergy / medical warning.' },
   startEndTime: {
-    label: 'Start–end time',
-    hint: 'Play window printed on the band, e.g. "10:00 – 11:00".',
+    label: 'Date and start–end time',
+    hint: 'The day and the play window on a line of its own, e.g. "1 Dec" and "10:00 – 11:00".',
   },
   partyName: {
     label: 'Party name',
@@ -244,8 +247,10 @@ export function fieldOn(
 /**
  * The six seeded templates, from `catalogStore.ts:729-784`.
  *
- * Two values in here look like mistakes and are not: `tpl-adult-wristband` has
- * `holderName: false`, and the adult band has no allergy field to set.
+ * One value in here looks like a mistake and is not: the adult band has no
+ * allergy field to set. The prototype's adult band also had `holderName:
+ * false`; the owner turned it on on 1 December 2026 (SCRUM-1109: "a customer
+ * name … for Adults and kids bands"), so every band now carries a name.
  */
 export const seedPrintTemplates: PrintTemplate[] = [
   {
@@ -280,7 +285,7 @@ export const seedPrintTemplates: PrintTemplate[] = [
     name: 'Adult wristband',
     showLogo: false,
     fields: {
-      holderName: false,
+      holderName: true,
       durationTime: true,
       qr: true,
       startEndTime: true,

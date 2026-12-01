@@ -190,8 +190,14 @@ export const FIXTURES: Fixture[] = [
       data: {
         holderName: `Mali · ${CYRILLIC_HELLO}`,
         supervisionMode: 'NANNY',
-        startEndTime: '10:00 – 12:00',
-        duration: '2 hours',
+        // SCRUM-1109 — the plan, the day and the window, each on its own line.
+        // The old `duration` rides along as the composer still sends it for a
+        // box that predates them, and does not print here.
+        plan: '2 Hours Play',
+        date: '20 Sep',
+        timeRange: '10:00 – 12:00',
+        reference: 'HKT1-000428',
+        duration: '2 Hours Play · valid until 12:00',
         partyName: "Ploy's Birthday",
         dietaryRequirement: THAI_HELLO,
         assignedNannyName: 'Fon',
@@ -208,11 +214,14 @@ export const FIXTURES: Fixture[] = [
     job: {
       kind: 'adult_wristband',
       data: {
-        // The seed has holderName off for the adult band, so this must not
-        // appear on the printout; the fixture proves the toggle bites.
+        // SCRUM-1109 — the adult band carries the family's name now: the
+        // seed's holderName is on, as the owner asked on 1 December.
         holderName: `Guardian · ${CYRILLIC_HELLO}`,
-        startEndTime: '10:00 – 12:00',
-        duration: '2 hours',
+        plan: '2 Hours Play',
+        date: '20 Sep',
+        timeRange: '10:00 – 12:00',
+        reference: 'HKT1-000428',
+        duration: '2 Hours Play · valid until 12:00',
         partyName: "Ploy's Birthday",
         dietaryRequirement: THAI_HELLO,
         // Not applicable to the adult type at all; must not print.

@@ -131,6 +131,12 @@ export interface PrintDocument {
   finish: Finish;
   /** Side margin in dots; 0 on a band, a few dots on a receipt. */
   paddingDots?: number;
+  /**
+   * What the builder left out to make the printout fit, worded for a person
+   * (SCRUM-1109: a band too long for its window drops party and diet, then the
+   * plan). `renderJob` puts these first in the job's `overflow`.
+   */
+  notes?: string[];
 }
 
 /**

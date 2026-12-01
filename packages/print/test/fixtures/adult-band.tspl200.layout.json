@@ -1,48 +1,82 @@
 {
   "widthDots": 200,
-  "heightDots": 261,
+  "heightDots": 423,
   "overflow": [],
   "items": [
     {
       "k": "text",
-      "x": 6,
-      "baselineY": 20,
-      "w": 136,
-      "sizeDots": 18,
+      "x": 72,
+      "baselineY": 72,
+      "w": 55,
+      "sizeDots": 80,
       "weight": "bold",
-      "text": "10:00 – 12:00 · 2"
+      "text": "A"
+    },
+    {
+      "k": "invert",
+      "x": 6,
+      "y": 6,
+      "w": 188,
+      "h": 75
     },
     {
       "k": "text",
-      "x": 6,
-      "baselineY": 38,
-      "w": 52,
-      "sizeDots": 18,
+      "x": 9,
+      "baselineY": 108,
+      "w": 183,
+      "sizeDots": 20,
       "weight": "bold",
-      "text": "hours"
+      "text": "Guardian · Привет"
     },
     {
       "k": "text",
-      "x": 6,
-      "baselineY": 57,
-      "w": 179,
+      "x": 41,
+      "baselineY": 132,
+      "w": 118,
+      "sizeDots": 20,
+      "weight": "regular",
+      "text": "2 Hours Play"
+    },
+    {
+      "k": "text",
+      "x": 69,
+      "baselineY": 155,
+      "w": 63,
+      "sizeDots": 20,
+      "weight": "regular",
+      "text": "20 Sep"
+    },
+    {
+      "k": "text",
+      "x": 14,
+      "baselineY": 184,
+      "w": 172,
+      "sizeDots": 28,
+      "weight": "bold",
+      "text": "10:00 – 12:00"
+    },
+    {
+      "k": "text",
+      "x": 38,
+      "baselineY": 212,
+      "w": 125,
       "sizeDots": 18,
       "weight": "regular",
-      "text": "Ploy's Birthday · สวัสดี"
+      "text": "Ploy's Birthday"
     },
     {
       "k": "text",
-      "x": 6,
-      "baselineY": 79,
-      "w": 80,
+      "x": 37,
+      "baselineY": 235,
+      "w": 125,
       "sizeDots": 18,
       "weight": "regular",
-      "text": "OTO Park"
+      "text": "สวัสดี OTO Park"
     },
     {
       "k": "qr",
       "x": 34,
-      "y": 87,
+      "y": 249,
       "moduleDots": 4,
       "modules": 33,
       "version": 4,
@@ -51,7 +85,7 @@
     {
       "k": "text",
       "x": 53,
-      "baselineY": 236,
+      "baselineY": 398,
       "w": 93,
       "sizeDots": 18,
       "weight": "bold",
@@ -60,7 +94,7 @@
     {
       "k": "text",
       "x": 77,
-      "baselineY": 251,
+      "baselineY": 413,
       "w": 45,
       "sizeDots": 14,
       "weight": "regular",

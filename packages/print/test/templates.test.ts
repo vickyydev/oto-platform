@@ -33,9 +33,10 @@ describe('the ported template model', () => {
       'tpl-bar',
       'tpl-credit-voucher',
     ]);
-    // Two values that look like mistakes and are not.
+    // One value that looks like a mistake and is not: no allergy on the adult
+    // band. Its name, off in the prototype, is on since 1 December (SCRUM-1109).
     const adult = seedPrintTemplates.find((t) => t.id === 'tpl-adult-wristband');
-    expect(adult?.fields.holderName).toBe(false);
+    expect(adult?.fields.holderName).toBe(true);
     expect(APPLICABLE_FIELDS.adult_wristband).not.toContain('allergyLine');
   });
 
@@ -68,7 +69,9 @@ describe('the ported template model', () => {
     const stale = { ...tpl!, fields: { ...tpl!.fields, allergyLine: true } };
     expect(fieldOn(stale, 'adult_wristband', 'allergyLine')).toBe(false);
     expect(fieldOn(tpl, 'adult_wristband', 'qr')).toBe(true);
-    expect(fieldOn(tpl, 'adult_wristband', 'holderName')).toBe(false);
+    expect(fieldOn(tpl, 'adult_wristband', 'holderName')).toBe(true);
+    const nameOff = { ...tpl!, fields: { ...tpl!.fields, holderName: false } };
+    expect(fieldOn(nameOff, 'adult_wristband', 'holderName')).toBe(false);
   });
 
   it('maps the item voucher onto the credit_voucher template, as the prototype does', () => {

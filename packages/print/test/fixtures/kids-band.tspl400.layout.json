@@ -1,21 +1,64 @@
 {
   "widthDots": 400,
-  "heightDots": 390,
+  "heightDots": 566,
   "overflow": [],
   "items": [
     {
       "k": "text",
+      "x": 173,
+      "baselineY": 72,
+      "w": 53,
+      "sizeDots": 80,
+      "weight": "bold",
+      "text": "K"
+    },
+    {
+      "k": "invert",
       "x": 6,
-      "baselineY": 26,
-      "w": 174,
-      "sizeDots": 26,
+      "y": 6,
+      "w": 388,
+      "h": 75
+    },
+    {
+      "k": "text",
+      "x": 100,
+      "baselineY": 115,
+      "w": 201,
+      "sizeDots": 30,
       "weight": "bold",
       "text": "Mali · Привет"
     },
     {
       "k": "text",
-      "x": 9,
-      "baselineY": 52,
+      "x": 141,
+      "baselineY": 142,
+      "w": 118,
+      "sizeDots": 20,
+      "weight": "regular",
+      "text": "2 Hours Play"
+    },
+    {
+      "k": "text",
+      "x": 169,
+      "baselineY": 165,
+      "w": 63,
+      "sizeDots": 20,
+      "weight": "regular",
+      "text": "20 Sep"
+    },
+    {
+      "k": "text",
+      "x": 114,
+      "baselineY": 194,
+      "w": 172,
+      "sizeDots": 28,
+      "weight": "bold",
+      "text": "10:00 – 12:00"
+    },
+    {
+      "k": "text",
+      "x": 162,
+      "baselineY": 224,
       "w": 76,
       "sizeDots": 18,
       "weight": "bold",
@@ -23,48 +66,21 @@
     },
     {
       "k": "invert",
-      "x": 6,
-      "y": 36,
+      "x": 159,
+      "y": 208,
       "w": 82,
       "h": 22
     },
     {
-      "k": "text",
-      "x": 6,
-      "baselineY": 75,
-      "w": 192,
-      "sizeDots": 18,
-      "weight": "bold",
-      "text": "10:00 – 12:00 · 2 hours"
-    },
-    {
-      "k": "text",
-      "x": 6,
-      "baselineY": 94,
-      "w": 264,
-      "sizeDots": 18,
-      "weight": "regular",
-      "text": "Ploy's Birthday · สวัสดี OTO Park"
-    },
-    {
-      "k": "text",
-      "x": 6,
-      "baselineY": 115,
-      "w": 96,
-      "sizeDots": 18,
-      "weight": "regular",
-      "text": "Nanny: Fon"
-    },
-    {
       "k": "warning",
       "x": 10,
-      "y": 130,
+      "y": 238,
       "size": 22
     },
     {
       "k": "text",
       "x": 40,
-      "baselineY": 146,
+      "baselineY": 254,
       "w": 301,
       "sizeDots": 22,
       "weight": "bold",
@@ -73,14 +89,41 @@
     {
       "k": "stroke",
       "x": 6,
-      "y": 125,
+      "y": 233,
       "w": 388,
       "h": 33
     },
     {
+      "k": "text",
+      "x": 152,
+      "baselineY": 282,
+      "w": 96,
+      "sizeDots": 18,
+      "weight": "regular",
+      "text": "Nanny: Fon"
+    },
+    {
+      "k": "text",
+      "x": 138,
+      "baselineY": 304,
+      "w": 125,
+      "sizeDots": 18,
+      "weight": "regular",
+      "text": "Ploy's Birthday"
+    },
+    {
+      "k": "text",
+      "x": 137,
+      "baselineY": 327,
+      "w": 125,
+      "sizeDots": 18,
+      "weight": "regular",
+      "text": "สวัสดี OTO Park"
+    },
+    {
       "k": "qr",
       "x": 134,
-      "y": 165,
+      "y": 341,
       "moduleDots": 4,
       "modules": 33,
       "version": 4,
@@ -89,7 +132,7 @@
     {
       "k": "barcode",
       "x": 77,
-      "y": 300,
+      "y": 476,
       "moduleDots": 2,
       "heightDots": 48,
       "bars": 123
@@ -97,7 +140,7 @@
     {
       "k": "text",
       "x": 153,
-      "baselineY": 365,
+      "baselineY": 541,
       "w": 93,
       "sizeDots": 18,
       "weight": "bold",
@@ -106,7 +149,7 @@
     {
       "k": "text",
       "x": 177,
-      "baselineY": 380,
+      "baselineY": 556,
       "w": 45,
       "sizeDots": 14,
       "weight": "regular",
