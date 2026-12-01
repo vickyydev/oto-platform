@@ -672,6 +672,15 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/employee-onboard-again-ui.check.ts
+      # SCRUM-1091: an offboarding starts only when it is confirmed. A start
+      # without `confirmed: true` writes nothing; a confirm with an action id
+      # is answered once (two presses make one offboarding); the dates are
+      # checked first; the general employee save cannot mark someone resigned
+      # or terminated or move their last day; ending the employment now from
+      # the last-day change is confirmed too.
+      - name: The app's offboarding confirmation checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/offboarding-confirm.check.ts
       # SCRUM-794: the fold of a duplicate that is the one working, in the
       # shape of the staging case — a Left original with the login, a face
       # and an old contract; an active duplicate with a signed contract, a

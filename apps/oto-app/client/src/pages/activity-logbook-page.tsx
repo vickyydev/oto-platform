@@ -35,6 +35,8 @@ const activityTypeLabels: Record<string, string> = {
   salary_change: "Salary Change",
   incentive_change: "Incentive Change",
   employment_ended: "Employment Ended",
+  offboarding_started: "Offboarding Started",
+  offboarding_cancelled: "Offboarding Cancelled",
   contract_created: "Contract Created",
   contract_finalized: "Contract Finalized",
   contract_sent: "Contract Sent",

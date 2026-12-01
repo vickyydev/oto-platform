@@ -401,7 +401,7 @@ try {
   ORIGIN = await serve();
   const as = { admin: await signIn(admin.email) };
   const offboard = (id: string, lastWorkingDay: string) => call("POST", `/api/employees/${id}/offboarding`, as.admin, {
-    offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay,
+    offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay, confirmed: true,
   });
 
   // ── The case ───────────────────────────────────────────────────────────────

@@ -578,7 +578,7 @@ try {
   await check("a termination for misconduct recorded 14 days ahead: still active, LEAVING, and the missing termination letter raised at once", async () => {
     const res = await call(origin, "POST", `/api/employees/${leaving}/offboarding`, {
       cookie: cookie.a,
-      body: { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay },
+      body: { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay, confirmed: true },
     });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     const [row] = await q<{ status: string; employment_state: string; offboarding_type: string }>(
