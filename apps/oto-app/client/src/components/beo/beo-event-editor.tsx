@@ -124,6 +124,7 @@ import { beoExtraChargeOf, beoKitchenChargesOf, type BeoExtraCharge } from "@sha
 import { BeoExtrasTotal, BeoPartyDateContext, ExtraPriceBox } from "./beo-extra-price";
 import { ONE_OFF_EVENT_COLOR_OPTIONS } from "@/lib/event-types";
 import { aiFillDateLine, dayLabel } from "@/lib/beo-ai-date";
+import { timelineStepsToPost, type TimelineRowWords } from "@/lib/beo-timeline-repeats";
 import AssignmentSearchBar, { type AssignmentValue } from "@/components/core/AssignmentSearchBar";
 import type { 
   Event, 
@@ -821,6 +822,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   const [aiFillAccepted, setAiFillAccepted] = useState<Set<AiTeamField>>(new Set());
   // SCRUM-814: the date the message names replaces the booked one only where a person ticks it.
   const [aiFillUseDate, setAiFillUseDate] = useState(false);
+  // SCRUM-1092: Load into Editor is writing the answer's timed steps (one Load at a time).
+  const aiFillWritingTimeline = useRef(false);
   // SCRUM-660: Create BEO's AI Fill — the inbox message it read, and why it did not run.
   const [aiFillSource, setAiFillSource] = useState<AiFillInboxSource | null>(null);
   const [aiFillNotice, setAiFillNotice] = useState<string | null>(null);
@@ -2063,7 +2066,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   };
 
   const handleAiFillApply = async () => {
-    if (!aiFillParsed) return;
+    // SCRUM-1092: a second press while the first still writes the timeline would read the same
+    // stored rows and post the same steps again; it waits for nothing and does nothing.
+    if (!aiFillParsed || aiFillWritingTimeline.current) return;
     const p = aiFillParsed;
 
     if (p.event) {
@@ -2204,22 +2209,29 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       const [sh, sm] = startTime.split(":").map(Number);
       const startMins = sh * 60 + sm;
 
+      aiFillWritingTimeline.current = true;
       try {
-        for (let i = 0; i < p.timeline.length; i++) {
-          const t = p.timeline[i];
+        const steps: Array<{ label: string; offsetFromStartMinutes: number; sortOrder: number }> = p.timeline.map((t: { time?: string; label?: string }, i: number) => {
           const [th, tm] = (t.time || "00:00").split(":").map(Number);
           const itemMins = th * 60 + tm;
-          const offset = itemMins - startMins;
+          return { label: t.label || "", offsetFromStartMinutes: itemMins - startMins, sortOrder: i + 1 };
+        });
+        // SCRUM-1092: the rows stored now, read first; a step that repeats one of them (or an
+        // earlier step of this answer) is not posted again, so a second Load adds nothing.
+        const stored: TimelineRowWords[] = await (await apiRequest("GET", `/api/events/${eventId}/beo/timeline`)).json();
+        for (const step of timelineStepsToPost(stored, steps)) {
           await apiRequest("POST", `/api/events/${eventId}/beo/timeline`, {
-            label: t.label || "",
-            offsetFromStartMinutes: offset,
+            label: step.label,
+            offsetFromStartMinutes: step.offsetFromStartMinutes,
             assignedToType: "PARTY_HOST",
-            sortOrder: i + 1,
+            sortOrder: step.sortOrder,
           });
         }
         queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo", "timeline"] });
       } catch (err) {
         console.error("Failed to create timeline items:", err);
+      } finally {
+        aiFillWritingTimeline.current = false;
       }
     }
 
