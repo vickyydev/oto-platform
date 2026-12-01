@@ -1369,8 +1369,10 @@ export async function seed(db: Db = getDb(), opts: SeedOptions = {}): Promise<vo
   // still valid and prints every applicable field — that is what `printFieldOn`
   // does with no template — so this is a convenience, not a prerequisite.
   //
-  // Two values in here look like mistakes and are not: the adult band has
-  // `holderName: false`, and it has no allergy field to set.
+  // One value in here looks like a mistake and is not: the adult band has no
+  // allergy field to set. Its `holderName`, off in the prototype, is on since
+  // the owner asked for a name on every band (1 December 2026, SCRUM-1109;
+  // migration 0143 turned it on where this seed had already written it).
   type TemplateSeed = Pick<
     typeof s.printTemplate.$inferInsert,
     'type' | 'name' | 'showLogo' | 'headerText' | 'footerText' | 'fields'
@@ -1417,7 +1419,7 @@ export async function seed(db: Db = getDb(), opts: SeedOptions = {}): Promise<vo
       name: 'Adult wristband',
       showLogo: false,
       fields: {
-        holderName: false,
+        holderName: true,
         durationTime: true,
         qr: true,
         startEndTime: true,

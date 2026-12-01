@@ -747,8 +747,9 @@ const seedPrintTemplates: PrintTemplate[] = [
     type: 'adult_wristband',
     name: 'Adult wristband',
     showLogo: false,
+    // SCRUM-1109 — on since the owner asked for a name on every band (1 Dec 2026).
     fields: {
-      holderName: false, durationTime: true, qr: true, startEndTime: true,
+      holderName: true, durationTime: true, qr: true, startEndTime: true,
       partyName: true, dietaryRequirement: true, supervisionBadge: true,
       assignedNannyName: true,
     },
