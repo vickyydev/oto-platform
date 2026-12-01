@@ -699,3 +699,100 @@ rows remain readable on the old code as unlabelled types).
 - A manager without `hr.terminate_employee` can still make a termination
   **letter** from the profile for an offboarding an admin confirmed
   (`POST .../letters` has no such check). Left as is unless he says.
+
+---
+
+## 13. As built (1 December 2026)
+
+On `lane/offboarding-confirm-20261201`, not pushed:
+
+| Commit | What |
+|---|---|
+| `af66125ca` | fix(oto-app): start an offboarding only on its confirm (4.1-4.4, the bodies of 8.3, check 8.1 items 1-3, 11, 12) |
+| `0e4787f4a` | feat(oto-app): cancel an offboarding started by mistake (section 5, check 8.1 items 4-10) |
+| `b98a97311` | fix(oto-app): review the offboarding before it is confirmed (section 3, the UI check, the Playwright spec, CI lines) |
+| `f6e26667d` | fix(oto-app): read a cancelled offboarding's days in the database |
+| `fb8136fb7` | fix(oto-app): treat a confirmed offboarding as saved while its letter is made |
+| this commit | the two production jobs of 11.4 and this section |
+
+The production set is the five `fix`/`feat` commits. They cherry-pick
+cleanly onto `a583742b1`; a local branch `production/oto-app-offboarding-confirm`
+holds them (not pushed, no migration in the set).
+
+### 13.1 Where the build differs from the plan
+
+- **The action id uses the app's own receipts.** The confirm and the
+  cancel keep their answer in `employee_action_receipts` (migration 0015,
+  on production) instead of reading `offboarding_started` rows: the same
+  id with the same body answers the first answer and writes nothing; the
+  same id on another body or profile is refused (409 "This confirmation
+  was already used for something else. Reload the profile and try
+  again."). The snapshot still lives in the `offboarding_started` row's
+  `metadata_json` (4.1).
+- **A double press sends one request.** The dialog also holds the second
+  press of the same click; the server's answer-once covers a lost reply.
+- **Files.** The shared pieces are `server/lib/offboardingConfirm.ts`;
+  the last-day question is its own `client/src/components/offboarding-last-day-dialog.tsx`.
+- **Days read in the database.** The cancel reads the last working day and
+  the Bangkok day of the confirm with `to_char` in the database (the stored
+  times have no zone), and matches the confirm's change record and alert by
+  the offboarding's own `created_at` in SQL (a JavaScript date drops the
+  microseconds).
+- **The cancel needs a reason** (1-500 characters; the dialog fills
+  "Started by mistake").
+- **`tests/bug-template-apply-stale-assignments.spec.ts`** (Playwright, not
+  in CI) recorded a departure through the general save; it now confirms an
+  offboarding instead.
+
+### 13.2 The production jobs of 11.4 (written, proven locally, not run)
+
+- `production-readonly-offboardings.js` (P0): every offboarding since
+  `S1091_SINCE` (default `2026-11-30T17:00:00Z`), ids, counts, states and
+  the last day as past/today/future only. Stored times are read in the
+  database's own zone.
+- `production-offboarding-revert.js` (P2): the no-snapshot cancel of one
+  offboarding in SQL. Env: `S1091_OFFBOARDING_ID`, `S1091_EMPLOYEE_ID`,
+  `S1091_CREATED_DAY` (default `2026-12-01`), optional `S1091_ACTOR_ID`,
+  and `S1091_WRITE=1` to write (otherwise a dry run that rolls back). It
+  refuses (exit 3, nothing written) unless the id is that employee's open
+  offboarding recorded on that Bangkok day, with no signed resignation or
+  termination letter and no Onboard Again planned. As a job cannot run
+  the attention engine, it also resolves the employee's open offboarding
+  rule alerts (`MISSING_OFFBOARD_DOC`, `OFFBOARDING_DATES_INCOMPLETE`,
+  `OFFBOARDING_LETTER_UNSIGNED`).
+- Proven on a disposable embedded Postgres with ZZ TEST rows: a
+  termination confirmed through the app's route for today with a letter
+  made, its snapshot stripped (the shape of the reported one); P0 listed it
+  (today, 1 unsigned letter, 6 checklist items, 1 property item due on the
+  last day, 1 change record at the same instant); P2 refused a wrong day
+  and a wrong id; the dry run wrote nothing; the write put the profile back
+  (active, ACTIVE, the four fields cleared, the return date cleared), took
+  away the checklist, the letter and the change record, kept the
+  `offboarding_started` row and added `offboarding_cancelled` and the state
+  change; a second run refused (no open offboarding); a signed letter was
+  refused; a new offboarding could then be confirmed. Not yet run on
+  staging (11.4 asks for a ZZ TEST run there first).
+
+### 13.3 Gates (local, unpiped)
+
+At `fb8136fb7`, on a disposable embedded Postgres (no Docker), `TZ=UTC`:
+
+- `apps/oto-app`: `npm ci --ignore-scripts`; `npm run check:ratchet` exit 0
+  (410/411, no new error in a changed file; it also notes main's
+  `checklist-run.tsx` 13 -> 12, not this lane's); `npm run build` exit 0.
+- The two new checks: `offboarding-confirm.check.ts` 23 passed,
+  `offboarding-confirm-ui.check.ts` 7 passed.
+- The checks of 8.3: `named-rights` 16, `attention` 25, `employee-fold` 29,
+  `employee-left-access` 34, `employee-left-access-ui` 8,
+  `employee-onboard-again` 46, `employee-onboard-again-ui` 4,
+  `signed-documents-routes` 18, `documents` 43: all passed.
+- `apps/api`: eslint on `test/s217b-r6-review.test.ts` clean; `tsc -p
+  tsconfig.json` reports 3 errors, all in
+  `packages/box-agent/src/terminal/native-serial.ts` (the `serialport`
+  module is not installed in this worktree), none in a file this lane
+  touches; vitest on `s217b-r6.test.ts` and every `test/*review*.test.ts`
+  that reads the oto-app sources (60 files): 59 passed; the one failure is
+  the known payroll route census in `s217b-r7-payroll-cross-review`, as on
+  main.
+- The Playwright specs changed (`departed-deactivation`,
+  `bug-template-apply-stale-assignments`) were not run (not in CI).
