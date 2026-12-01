@@ -882,3 +882,67 @@ Gates of the round (local, unpiped, a disposable embedded Postgres, `TZ=UTC`):
   oto-app sources (60 files): 59 passed, 989 tests; the one failure is the
   known payroll route census in `s217b-r7-payroll-cross-review` (68 routes
   against 65), as on main, not touched here.
+
+### 13.5 Landed, proven on staging, production prepared (1 December 2026)
+
+**Main.** origin/main was still `d48b96157`, the lane's base, so nothing was
+rebased. Before the push, on the committed tree (`TZ=UTC`, a fresh embedded
+Postgres migrated by the app's migrator): `check:ratchet` exit 0 (410/411),
+`build` exit 0, `offboarding-confirm` 27 passed, `offboarding-confirm-ui` 12
+passed. Pushed `d48b96157..6880dc60c` (the nine lane commits, `e22e05f30`
+to `6880dc60c`) to main, fast-forward, normal push.
+
+**Staging.** `oto-app-staging` deployed by name at `6880dc60c`, live at
+07:56:27 UTC; the app answered that SHA as its version. The proof of
+section 10 ran on one ZZ TEST employee (Head Office, active, no login), every
+record after the deploy: Enter on step 1, step 3 and Discard left the profile
+and the offboarding read exactly as before; Confirm offboarding with a letter
+made it Leaving with a signing link; the last day's change asked first and
+Keep changed nothing; Cancel offboarding put the profile back to the first
+read, the signing link answered 404, and the logbook shows Offboarding
+Started and Offboarding Cancelled. The ZZ TEST employee was then deleted
+through the app (204). Pictures, scripts and the receipt:
+`docs/qa/proof-2026-12-01/SCRUM-1091/staging/`.
+
+Not run on staging: the manager's own cancel (the staging manager sign-in
+has no HR app account; the check of 8.1 covers it), the ZZ TEST manager of
+step 6, the last-day-yesterday profile of step 5, and 11.4's revert job (not
+needed, below).
+
+**The reported profile.** It was put back on the live HR app at 12:47
+Bangkok on 1 December, on the owner's word, by a separate one-off change
+(recorded on the ticket): Active, no offboarding, no Staff Movements entry,
+login, face, contract and shifts never touched. The jobs of 11.4 and 13.2
+are kept for reference only; nothing more is to run for it.
+
+**Production branch, prepared and not deployed.** `production/oto-app-offboarding-confirm`
+= `a583742b1` + the six code commits (the five of 13 and the review fix):
+`cdd8e2fa7`, `e94a0e6a4`, `256547d5d`, `232748f40`, `a42d6aa99`,
+`c239eda99` (the cherry-pick of `1ef09b4d0`), pushed at
+`c239eda9904d629cbea7ba1dd7dfecf0ecc4da99`. All cherry-picks applied
+clean; the offboarding files are byte-identical to main's. No migration (the
+app's migrator: 60 of 60, as production). Gates in its own worktree
+`C:/oto-lanes/codex-offboarding-production-20261201`, `TZ=UTC`, a fresh
+database: `npm ci`, `check:ratchet` exit 0 (410/411), `build` exit 0;
+`offboarding-confirm` 27, `offboarding-confirm-ui` 12, `named-rights` 16,
+`documents` 43, `employee-left-access` 34, `employee-left-access-ui` 8,
+`signed-documents-routes` 18, `employee-onboard-again` 46,
+`employee-onboard-again-ui` 4, `employee-fold` 29, `attention` 25: all
+passed. `apps/api` vitest on `s217b-r6.test.ts` and `s217b-r6-review.test.ts`:
+100 of 101 passed; the one failure is the `beo-routes.ts` byte pin, which is
+stale on `a583742b1` itself (production's test file pins `5a717716...`, its
+`beo-routes.ts` is the same blob as main's, `8852aed7...`; main repaired
+the pin in `d310b010b`); the lane does not touch either file.
+
+Release, on the owner's word only (11.2):
+
+1. `node C:/oto-data/golive/scripts/deploy.mjs oto-app-production c239eda9904d629cbea7ba1dd7dfecf0ecc4da99`
+2. `node C:/oto-data/golive/scripts/deploy.mjs wait oto-app-production`
+   (live, exit 0)
+3. `https://oto-app-production.onrender.com/api/status` answers 200
+   `"status":"ok"`; `/` answers 200; `deploy.mjs status` shows `c239eda99`;
+   `deploy.mjs logs oto-app-production 15` has no start-up error.
+4. Smoke without touching anyone: open Offboard on a profile, go to step 3,
+   Discard; nothing is recorded.
+5. Rollback: `node C:/oto-data/golive/scripts/deploy.mjs oto-app-production a583742b13213e98d2630ac105cc8dcbc671da68`
+   (no data to undo, 11.3).

@@ -1,0 +1,183 @@
+{
+  "startedAt": "2026-12-01T08:05:07.248Z",
+  "name": "ZZ TEST 1091 Leaver 4a9b",
+  "steps": [
+    {
+      "at": "2026-12-01T08:05:18.676Z",
+      "picture": "01-profile-active.png"
+    },
+    {
+      "at": "2026-12-01T08:05:20.539Z",
+      "picture": "02-step1-details-filled.png"
+    },
+    {
+      "at": "2026-12-01T08:05:20.775Z",
+      "check": "after Enter on step 1: unchanged",
+      "read": {
+        "status": "active",
+        "employmentState": "ACTIVE",
+        "offboardingType": null,
+        "endReason": null,
+        "lastWorkingDay": null,
+        "noticeDate": null,
+        "offboardingId": null
+      }
+    },
+    {
+      "at": "2026-12-01T08:05:21.247Z",
+      "picture": "03-step2-letter.png"
+    },
+    {
+      "at": "2026-12-01T08:05:21.743Z",
+      "picture": "04-step3-check-and-confirm.png"
+    },
+    {
+      "at": "2026-12-01T08:05:21.970Z",
+      "check": "on step 3, before the confirm: unchanged",
+      "read": {
+        "status": "active",
+        "employmentState": "ACTIVE",
+        "offboardingType": null,
+        "endReason": null,
+        "lastWorkingDay": null,
+        "noticeDate": null,
+        "offboardingId": null
+      }
+    },
+    {
+      "at": "2026-12-01T08:05:22.467Z",
+      "picture": "05-discard-question.png"
+    },
+    {
+      "at": "2026-12-01T08:05:22.699Z",
+      "check": "after Discard: unchanged",
+      "read": {
+        "status": "active",
+        "employmentState": "ACTIVE",
+        "offboardingType": null,
+        "endReason": null,
+        "lastWorkingDay": null,
+        "noticeDate": null,
+        "offboardingId": null
+      }
+    },
+    {
+      "at": "2026-12-01T08:05:24.279Z",
+      "picture": "06-profile-still-active.png"
+    },
+    {
+      "at": "2026-12-01T08:05:27.077Z",
+      "picture": "07-confirmed-with-letter.png"
+    },
+    {
+      "at": "2026-12-01T08:05:29.314Z",
+      "picture": "08-profile-leaving.png"
+    },
+    {
+      "at": "2026-12-01T08:05:29.888Z",
+      "picture": "09-last-day-asks-first.png"
+    },
+    {
+      "at": "2026-12-01T08:05:30.671Z",
+      "picture": "10-cancel-offboarding-question.png"
+    },
+    {
+      "at": "2026-12-01T08:05:33.410Z",
+      "picture": "11-profile-active-again.png"
+    },
+    {
+      "at": "2026-12-01T08:05:37.615Z",
+      "picture": "12-activity-logbook.png"
+    }
+  ],
+  "appVersion": "6880dc60cf5e24222273ebdd4687001f256622dd",
+  "employeeId": "0029d8a7-5f75-47d7-a581-6af5887d562d",
+  "employeeCreatedAt": "2026-12-01T08:03:08.475Z",
+  "earlierRunCancelled": {
+    "offboardingId": "b2c03f4c-fbff-4555-b2d0-c88e521f045d",
+    "status": 200
+  },
+  "before": {
+    "status": "active",
+    "employmentState": "ACTIVE",
+    "offboardingType": null,
+    "endReason": null,
+    "lastWorkingDay": null,
+    "noticeDate": null,
+    "offboardingId": null
+  },
+  "confirmPressedAt": "2026-12-01T08:05:25.772Z",
+  "afterConfirm": {
+    "status": "active",
+    "employmentState": "LEAVING",
+    "offboardingType": "TERMINATION",
+    "endReason": "ZZ TEST reason, staging proof",
+    "lastWorkingDay": "2026-12-20T00:00:00.000Z",
+    "noticeDate": "2026-12-01T00:00:00.000Z",
+    "offboardingId": "6b188d04-8093-45f3-bd39-5dd4d7f46f97"
+  },
+  "cancelPressedAt": "2026-12-01T08:05:30.672Z",
+  "afterCancel": {
+    "status": "active",
+    "employmentState": "ACTIVE",
+    "offboardingType": null,
+    "endReason": null,
+    "lastWorkingDay": null,
+    "noticeDate": null,
+    "offboardingId": null
+  },
+  "letterLinkAfterCancel": 404,
+  "activityTypes": [
+    {
+      "type": "offboarding_cancelled",
+      "at": "2026-12-01T08:05:31.097Z"
+    },
+    {
+      "type": "employment_state_changed",
+      "at": "2026-12-01T08:05:31.097Z"
+    },
+    {
+      "type": "offboarding_letter_created",
+      "at": "2026-12-01T08:05:26.645Z"
+    },
+    {
+      "type": "offboarding_started",
+      "at": "2026-12-01T08:05:26.346Z"
+    },
+    {
+      "type": "employment_state_changed",
+      "at": "2026-12-01T08:05:26.346Z"
+    },
+    {
+      "type": "employment_state_changed",
+      "at": "2026-12-01T08:05:16.492Z"
+    },
+    {
+      "type": "offboarding_cancelled",
+      "at": "2026-12-01T08:05:16.492Z"
+    },
+    {
+      "type": "offboarding_letter_created",
+      "at": "2026-12-01T08:03:43.592Z"
+    },
+    {
+      "type": "employment_state_changed",
+      "at": "2026-12-01T08:03:43.345Z"
+    },
+    {
+      "type": "offboarding_started",
+      "at": "2026-12-01T08:03:43.345Z"
+    },
+    {
+      "type": "employee_created",
+      "at": "2026-12-01T08:03:08.480Z"
+    }
+  ],
+  "finishedAt": "2026-12-01T08:05:37.616Z",
+  "cleanup": {
+    "at": "2026-12-01T08:07:00.194Z",
+    "deleteStatus": 204,
+    "message": null,
+    "readAfter": 404
+  }
+}
