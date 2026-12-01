@@ -267,6 +267,49 @@ await check("suite_pending_result_is_hidden_after_authority_loss", async () => {
   assert.equal(element("suite-signin-result"), null); assert.equal(element("input-suite-signin-phone"), null);
   assert.equal(dom.window.document.body.textContent?.includes("ZZ_TEST_SECRET_MARKER"), false); assert.equal(fixture.writes.length, 1);
 });
+await check("first_password_survives_list_refresh_until_done", async () => {
+  await mount(Users);
+  await openMenu(); await click("button-suite-signin-zz-user");
+  await fill("input-suite-signin-phone", "ZZ TEST local");
+  const reloading = deferred<Response>();
+  fixture.respond = (method, path) => {
+    if (method === "POST" && path.endsWith("/suite-sign-in")) return json({ phone: "ZZ TEST local", temporaryPassword: "ZZ_TEST_SECRET_MARKER" });
+    if (method === "GET" && path === "/api/users") return reloading.promise;
+  };
+  await click("button-suite-signin-provision");
+  assert.equal(required("text-suite-signin-password").textContent, "ZZ_TEST_SECRET_MARKER");
+  await act(async () => reloading.resolve(json(fixture.users))); await settle();
+  assert.equal(required("text-suite-signin-password").textContent, "ZZ_TEST_SECRET_MARKER");
+  await click("button-suite-signin-done");
+  assert.equal(element("suite-signin-result"), null);
+  assert.equal(fixture.writes.length, 1);
+});
+await check("directory_combines_filters_sort_phone_search_and_pages", async () => {
+  fixture.users = Array.from({ length: 28 }, (_, i) => ({
+    ...user("dir-" + i), fullName: "Directory " + String(i).padStart(2, "0"),
+    role: i % 2 ? "staff" : "manager", isActive: i !== 2, allowedBranchIds: i === 4 ? [] : ["zz-branch"],
+    phoneE164: i === 6 ? "+12025550136" : null,
+  }));
+  await mount(Users);
+  const rows = () => [...dom.window.document.querySelectorAll('[data-testid^="row-user-"]')];
+  const choose = async (label: string, value: string) => {
+    const field = [...dom.window.document.querySelectorAll("label")].find(l => l.firstChild?.textContent?.trim() === label)?.querySelector("select");
+    assert.ok(field); await act(async () => { field.value = value; field.dispatchEvent(new dom.window.Event("change", { bubbles: true })); }); await settle(1);
+  };
+  const press = async (label: string) => {
+    const b = [...dom.window.document.querySelectorAll("button")].find(n => n.textContent?.trim() === label);
+    assert.ok(b); await act(async () => b.click()); await settle(1);
+  };
+  assert.equal(rows().length, 25);
+  await choose("Rows per page", "10"); await press("Next");
+  assert.match(rows()[0].textContent ?? "", /Directory 10/);
+  await choose("Role", "manager"); await choose("Status", "active"); await choose("Branch access", "zz-branch");
+  await choose("Sort by", "name-desc"); assert.match(rows()[0].textContent ?? "", /Directory 26/);
+  await fill("input-search-users", "202-555-0136");
+  assert.equal(rows().length, 1); assert.equal(rows()[0].getAttribute("data-testid"), "row-user-dir-6");
+  await fill("input-search-users", "no-such-person"); assert.equal(rows().length, 0);
+  await press("Clear filters"); assert.equal(rows().length, 10);
+});
 await check("users_server_409_refreshes_management_without_retry_write", async () => {
   fixture.respond = (method, path) => method === "POST" && path === "/api/users" ? (fixture.actorManaged = true, json({ code: "managed_in_admin", message: "Managed in Admin. Open Admin to make changes." }, 409)) : undefined;
   await mount(Users); await click("button-create-user"); await fill("input-user-fullname", "ZZ TEST new"); await fill("input-user-email", "zz-new@example.invalid"); await click("button-save-user");

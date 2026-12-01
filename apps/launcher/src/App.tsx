@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from 'react';
 import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { Landing } from '@/pages/Landing';
+import { TemporaryPassword } from '@/pages/TemporaryPassword';
 import { Account } from '@/pages/Account';
 import { ComingSoon } from '@/pages/ComingSoon';
 import { Backdrop } from '@/components/Backdrop';
@@ -46,6 +47,9 @@ function Routes() {
   return (
     <Switch>
       <Route path="/" component={Landing} />
+      <Route path="/account/temporary-password/:accountId">
+        {({ accountId }) => <RequireSession><TemporaryPassword key={accountId} accountId={accountId} /></RequireSession>}
+      </Route>
       <Route path="/account">
         <RequireSession>
           <Account />

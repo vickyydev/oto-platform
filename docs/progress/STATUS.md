@@ -1,3 +1,7 @@
+## 1 December 2026, HR user directory and password handover (SCRUM-1106, SCRUM-1107)
+
+The owner approved isolated release checks for this repair. The first password stays visible through a refresh. A replacement opens under the administrator's own launcher session. The directory supports combined filters, sorting and pagination. Main had two unrelated Console browser failures before this change. Staging and production checks are being recorded separately.
+
 ## 30 November 2026, staff face clock release checks passed (SCRUM-1056)
 
 The shared source branch contains the staging release `568e06c0d`. Both release runs passed all six jobs, including the registered-tablet attendance check. [Lane checks](https://github.com/vickyydev/oto-platform/actions/runs/46398467356) and [main checks](https://github.com/vickyydev/oto-platform/actions/runs/46404684477). The next step needs one park tablet and two volunteers for the supervised comparison. Jira stays in Testing.
