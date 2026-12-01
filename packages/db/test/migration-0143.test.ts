@@ -9,12 +9,14 @@ import { migrate as applyMigrations } from 'drizzle-orm/node-postgres/migrator';
 import { createTestDatabase, stopTestServer } from '../src/testing';
 
 /**
- * SCRUM-1109 — the adult band prints a name (migration 0143), asserted against
- * a live database built from the committed migrations:
+ * SCRUM-1109 — no name and no nanny's name on a band (migration 0143), asserted
+ * against a live database built from the committed migrations:
  *
- *   - every live adult band template with "Holder name" off, or with no key
- *     for it, is turned on and its version bumped, so the boxes pull it;
- *   - one already on, an archived one, and every other type are left alone;
+ *   - every live kids and adult band template loses its "Holder name" and
+ *     "Assigned nanny name" keys, on or off, and its version is bumped, so
+ *     the boxes pull it; every other key on it stays as it was;
+ *   - a band row with neither key, an archived band row, and the kitchen and
+ *     bar tickets' "Holder name" are left alone;
  *   - run again, it changes nothing.
  */
 
@@ -71,13 +73,13 @@ async function databaseThrough(last: number): Promise<{ client: pg.Client; drop:
 }
 
 const sql0143 = () =>
-  readFileSync(join(MIGRATIONS, '0143_adult_band_name_on.sql'), 'utf8')
+  readFileSync(join(MIGRATIONS, '0143_band_names_off.sql'), 'utf8')
     .split('\n')
     .filter((line) => !line.startsWith('--'))
     .join('\n');
 
-describe('SCRUM-1109 — 0143 turns the adult band’s name on', () => {
-  it('turns on every live adult band whose name is off, bumps its version, and touches nothing else', async () => {
+describe('SCRUM-1109 — 0143 takes the name and the nanny’s name off every band template', () => {
+  it('strips both keys from every live band row, bumps its version, and touches nothing else', async () => {
     const d = await databaseThrough(142);
     try {
       const c = d.client;
@@ -96,31 +98,38 @@ describe('SCRUM-1109 — 0143 turns the adult band’s name on', () => {
            values (gen_random_uuid(), $1, $2, $3, $3, false, $4::jsonb, $5) returning id`,
           [op, branchId, type, JSON.stringify(fields), version],
         );
-      const seeded = { holderName: false, durationTime: true, qr: true, startEndTime: true, partyName: true };
+      const rest = { durationTime: true, qr: true, startEndTime: true, partyName: true, supervisionBadge: true };
       const parkA = await branchOf('Park A');
       const parkB = await branchOf('Park B');
       const parkC = await branchOf('Park C');
-      const parkD = await branchOf('Park D');
-      const off = await template(parkA, 'adult_wristband', seeded, 3);
-      const missing = await template(parkB, 'adult_wristband', { qr: true, durationTime: true });
-      const on = await template(parkC, 'adult_wristband', { ...seeded, holderName: true }, 2);
-      const kidsOff = await template(parkA, 'kids_wristband', { holderName: false, qr: true });
-      const archived = await template(parkD, 'adult_wristband', seeded, 5);
+      const kids = await template(parkA, 'kids_wristband', { holderName: true, assignedNannyName: true, allergyLine: true, ...rest }, 3);
+      const adultSeeded = await template(parkA, 'adult_wristband', { holderName: false, assignedNannyName: true, ...rest });
+      const adultNameOnly = await template(parkB, 'adult_wristband', { holderName: true, qr: true }, 2);
+      const clean = await template(parkC, 'kids_wristband', { ...rest, allergyLine: true }, 4);
+      const kitchen = await template(parkA, 'kitchen_ticket', { holderName: true, orderRefTime: true });
+      const bar = await template(parkA, 'bar_ticket', { holderName: true, orderRefTime: true });
+      const archived = await template(parkB, 'kids_wristband', { holderName: true, qr: true }, 5);
       await c.query(`update pos.print_template set archived_at = now() where id = $1`, [archived]);
 
       const changed = await c.query(sql0143());
-      expect(changed.rowCount).toBe(2);
+      expect(changed.rowCount).toBe(3);
 
       const rows = await c.query<{ id: string; fields: Record<string, boolean>; version: number }>(
         `select id, fields, version from pos.print_template where id = any($1::uuid[])`,
-        [[off, missing, on, kidsOff, archived]],
+        [[kids, adultSeeded, adultNameOnly, clean, kitchen, bar, archived]],
       );
       const byId = new Map(rows.rows.map((r) => [r.id, r]));
-      expect(byId.get(off)).toMatchObject({ fields: { ...seeded, holderName: true }, version: 4 });
-      expect(byId.get(missing)).toMatchObject({ fields: { qr: true, durationTime: true, holderName: true }, version: 2 });
-      expect(byId.get(on)).toMatchObject({ fields: { ...seeded, holderName: true }, version: 2 });
-      expect(byId.get(kidsOff)).toMatchObject({ fields: { holderName: false, qr: true }, version: 1 });
-      expect(byId.get(archived)).toMatchObject({ fields: seeded, version: 5 });
+      expect(byId.get(kids)).toMatchObject({ fields: { allergyLine: true, ...rest }, version: 4 });
+      expect(byId.get(kids)!.fields).not.toHaveProperty('holderName');
+      expect(byId.get(kids)!.fields).not.toHaveProperty('assignedNannyName');
+      expect(byId.get(adultSeeded)!.fields).toEqual(rest);
+      expect(byId.get(adultSeeded)!.version).toBe(2);
+      expect(byId.get(adultNameOnly)).toMatchObject({ fields: { qr: true }, version: 3 });
+      expect(byId.get(adultNameOnly)!.fields).toEqual({ qr: true });
+      expect(byId.get(clean)).toMatchObject({ fields: { ...rest, allergyLine: true }, version: 4 });
+      expect(byId.get(kitchen)).toMatchObject({ fields: { holderName: true, orderRefTime: true }, version: 1 });
+      expect(byId.get(bar)).toMatchObject({ fields: { holderName: true, orderRefTime: true }, version: 1 });
+      expect(byId.get(archived)).toMatchObject({ fields: { holderName: true, qr: true }, version: 5 });
 
       // Run again: nothing left to change.
       const again = await c.query(sql0143());

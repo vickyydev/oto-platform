@@ -1370,9 +1370,9 @@ export async function seed(db: Db = getDb(), opts: SeedOptions = {}): Promise<vo
   // does with no template — so this is a convenience, not a prerequisite.
   //
   // One value in here looks like a mistake and is not: the adult band has no
-  // allergy field to set. Its `holderName`, off in the prototype, is on since
-  // the owner asked for a name on every band (1 December 2026, SCRUM-1109;
-  // migration 0143 turned it on where this seed had already written it).
+  // allergy field to set. Neither band has `holderName` or `assignedNannyName`:
+  // no band prints a name or the nanny's name since 1 December 2026
+  // (SCRUM-1109; migration 0143 took both off where this seed had written them).
   type TemplateSeed = Pick<
     typeof s.printTemplate.$inferInsert,
     'type' | 'name' | 'showLogo' | 'headerText' | 'footerText' | 'fields'
@@ -1403,7 +1403,6 @@ export async function seed(db: Db = getDb(), opts: SeedOptions = {}): Promise<vo
       name: 'Kids wristband',
       showLogo: false,
       fields: {
-        holderName: true,
         durationTime: true,
         qr: true,
         allergyLine: true,
@@ -1411,7 +1410,6 @@ export async function seed(db: Db = getDb(), opts: SeedOptions = {}): Promise<vo
         partyName: true,
         dietaryRequirement: true,
         supervisionBadge: true,
-        assignedNannyName: true,
       },
     },
     {
@@ -1419,14 +1417,12 @@ export async function seed(db: Db = getDb(), opts: SeedOptions = {}): Promise<vo
       name: 'Adult wristband',
       showLogo: false,
       fields: {
-        holderName: true,
         durationTime: true,
         qr: true,
         startEndTime: true,
         partyName: true,
         dietaryRequirement: true,
         supervisionBadge: true,
-        assignedNannyName: true,
       },
     },
     {
