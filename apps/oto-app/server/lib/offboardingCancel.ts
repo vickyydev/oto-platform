@@ -15,7 +15,6 @@ import {
 import { storage, type DbExecutor } from "../storage";
 import { getEmployeeDisplayName } from "./employeeDisplayName";
 import { liftPayOnlyIfWorkingWithin, platformRestrictionDelivered, PAY_ONLY } from "./payOnlyAccess";
-import { bangkokToday } from "./engagementDates";
 import {
   CANCEL_ACTION,
   checkActionReceipt,
@@ -87,7 +86,6 @@ export type CancelOutcome =
 const refuse = (status: number, message: string): CancelOutcome => ({ ok: false, status, message });
 const LEFT_STATUSES = new Set(["resigned", "terminated"]);
 const dateOrNull = (value: string | null | undefined) => (value ? new Date(value) : null);
-const dayOf = (value: Date | string | null | undefined) => (value ? new Date(value).toISOString().slice(0, 10) : null);
 const letterWord = (type: string) => (type.toLowerCase().startsWith("termin") ? "Termination" : "Resignation");
 
 export async function cancelOffboardingWithin(tx: DbExecutor, input: CancelInput): Promise<CancelOutcome> {
@@ -159,7 +157,13 @@ export async function cancelOffboardingWithin(tx: DbExecutor, input: CancelInput
     .returning();
 
   // 2. Company property: the return dates the offboarding set (still its last day) put back.
-  const lastDay = dayOf(offboarding.lastWorkingDay);
+  // Its last working day and the Bangkok day it was confirmed on, read in the
+  // database (the stored times have no zone; the database wrote them).
+  const [days] = await tx.select({
+    lastDay: sql<string>`to_char(${employeeOffboarding.lastWorkingDay}, 'YYYY-MM-DD')`,
+    confirmedOn: sql<string>`to_char(${employeeOffboarding.createdAt}::timestamptz at time zone 'Asia/Bangkok', 'YYYY-MM-DD')`,
+  }).from(employeeOffboarding).where(eq(employeeOffboarding.id, offboarding.id));
+  const lastDay = days!.lastDay;
   const dueOnLastDay = await tx.select({ id: employeeAssets.id }).from(employeeAssets).where(and(
     eq(employeeAssets.employeeId, current.id),
     eq(employeeAssets.returnRequired, true),
@@ -197,7 +201,7 @@ export async function cancelOffboardingWithin(tx: DbExecutor, input: CancelInput
   // What does not come back: shifts the night batch removed once the last day
   // had passed (the profile went from Leaving to Left), or a last-day change
   // removed (its own activity row).
-  const confirmedLeaving = !!lastDay && lastDay >= bangkokToday(offboarding.createdAt);
+  const confirmedLeaving = lastDay >= days!.confirmedOn;
   const [removedByChange] = await tx.select({ id: activityLog.id }).from(activityLog).where(and(
     eq(activityLog.employeeId, current.id),
     // The last-day change's own row (a type the activity list does not name; the column is text).
