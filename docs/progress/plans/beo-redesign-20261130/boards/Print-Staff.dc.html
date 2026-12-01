@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff BEO print</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Prompt:wght@500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#9E4011}a:hover{color:#84350E}
+</style>
+</helmet>
+<!-- Staff BEO, A4. Order kept from SCRUM-1028 (header, one programme, Kitchen left; Setup, Bar, Entertainment, Cake, Notes right).
+     Coloured blocks (D21) with PLACEHOLDER tints from the editor's four section colours until the 12 Nov reference arrives (Q1).
+     Black and white: every block has an ink border and an ink title rule; tints print as light grey; the allergy box has a 2 px black border and the word "Allergy".
+     No money anywhere (D16). Kitchen lines read dish × count, no slot labels, the same dish merged (D13, D17, D19). -->
+<div style="position:relative;width:794px;height:1123px;box-sizing:border-box;padding:28px 36px;overflow:hidden;background:#FFFFFF;font-family:Inter,system-ui,sans-serif;color:#1D1D1B;display:flex;flex-direction:column;gap:10px">
+
+  <!-- Header -->
+  <header style="flex:none;display:flex;align-items:flex-end;gap:16px;padding-bottom:8px;border-bottom:2px solid #1D1D1B">
+    <div style="flex:1;min-width:0">
+      <div style="font:600 12px/16px Inter,system-ui,sans-serif;color:#4A433D">Staff BEO · Birthday party</div>
+      <h1 style="margin:2px 0 0;font:600 24px/32px Prompt,Inter,sans-serif;color:#1D1D1B">ZZ TEST Mila turns 6</h1>
+      <div style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">Sat 12 Dec 2026 · 14:00–17:00 · Party Room A</div>
+    </div>
+    <div style="flex:none;text-align:right">
+      <div style="font:600 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">OTO Central Floresta</div>
+      <div style="font:400 12px/16px Inter,system-ui,sans-serif;color:#4A433D">Printed 12 Dec 2026, 09:00</div>
+    </div>
+  </header>
+
+  <!-- PARTY: the facts, extras, socks; the allergy band closes the header -->
+  <section aria-label="Party" style="flex:none;border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#FCEEF5;border-bottom:1px solid #1D1D1B">
+      <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Party</h2>
+    </div>
+    <div style="padding:6px 12px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 24px;font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">
+      <div><span style="font-weight:600">Birthday child: </span>ZZ TEST Mila, turns 6</div>
+      <div><span style="font-weight:600">Party host: </span>ZZ TEST Host A</div>
+      <div><span style="font-weight:600">Guests planned: </span>12 kids · 10 adults</div>
+      <div><span style="font-weight:600">Second host: </span>ZZ TEST Host B</div>
+      <div><span style="font-weight:600">Booking name: </span>ZZ TEST Family</div>
+      <div><span style="font-weight:600">WhatsApp: </span><span style="font-variant-numeric:tabular-nums">+66 00 000 0000</span></div>
+      <div style="grid-column:1 / -1"><span style="font-weight:600">Package: </span>ZZ TEST Gold Birthday · 12 kids + 4 adults · Included: play, programme, cake</div>
+      <div style="grid-column:1 / -1"><span style="font-weight:600">Add to the POS on arrival: </span>+2 kids · +3 adults expected · <span style="font-weight:600">Socks: </span>guests pay at reception</div>
+      <div style="grid-column:1 / -1"><span style="font-weight:600">Extras on the bill: </span>ZZ TEST Bubble Show · adults' menu <span style="color:#4A433D">· deposit and bill on the POS, no money on this sheet</span></div>
+    </div>
+    <div role="note" aria-label="Allergy" style="display:flex;align-items:center;gap:10px;margin:0 8px 8px;min-height:40px;box-sizing:border-box;padding:6px 10px;border:2px solid #1D1D1B;border-radius:8px;background:#FFF1EF">
+      <span style="flex:none;display:inline-flex;align-items:center;gap:6px;font:600 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>Allergy
+      </span>
+      <span aria-hidden="true" style="flex:none;width:1px;height:24px;background:#1D1D1B"></span>
+      <span style="font:600 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">One child is allergic to peanuts. No nuts at the kids' table.</span>
+    </div>
+  </section>
+
+  <!-- PROGRAMME: the one list, printed once, each row with who runs it -->
+  <section aria-label="Programme" style="flex:none;border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#F2EEFB;border-bottom:1px solid #1D1D1B">
+      <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Programme</h2>
+      <span style="flex:1"></span>
+      <span style="font:400 12px/16px Inter,system-ui,sans-serif;color:#1D1D1B">in time order</span>
+    </div>
+    <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:3px 12px;border-bottom:1px solid #8C8279;font:600 12px/16px Inter,system-ui,sans-serif;color:#4A433D">
+      <span>Time</span><span>Moment</span><span>Who</span><span>Note</span>
+    </div>
+    <div role="list" style="display:flex;flex-direction:column;font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px"><span style="font-weight:600;font-variant-numeric:tabular-nums">13:30</span><span>Setup ready</span><span style="color:#4A433D">Not set</span><span></span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">14:00</span><span>Guests arrive</span><span>ZZ TEST Host A</span><span style="color:#4A433D">Photo zone, free play</span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">14:30</span><span>Drinks</span><span></span><span></span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">14:45</span><span>Kids' menu served</span><span></span><span></span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">15:00</span><span>Magician</span><span>Outside company</span><span style="color:#4A433D">Not on the POS bill</span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">15:30</span><span>Adults' menu served</span><span></span><span></span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">15:45</span><span>ZZ TEST Bubble Show</span><span></span><span style="color:#4A433D">On the POS bill</span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">16:00</span><span>Cake moment</span><span></span><span style="color:#4A433D">Own cake, candles</span></div>
+      <div role="listitem" style="display:grid;grid-template-columns:52px minmax(0,1fr) 150px 170px;gap:0 12px;padding:1px 12px;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">17:00</span><span>Party ends</span><span></span><span></span></div>
+    </div>
+  </section>
+
+  <!-- Kitchen on the left; Setup, Bar, Entertainment, Cake, Notes on the right -->
+  <div style="flex:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr);gap:10px;align-items:start">
+
+    <!-- KITCHEN -->
+    <section aria-label="Kitchen" style="border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#EAF3FC;border-bottom:1px solid #1D1D1B">
+        <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Kitchen</h2>
+      </div>
+      <div style="padding:8px 12px 10px;display:flex;flex-direction:column;gap:8px">
+        <div role="note" aria-label="Allergy" style="border:2px solid #1D1D1B;border-radius:8px;background:#FFF1EF;padding:4px 8px;font:600 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">
+          <span style="display:inline-flex;align-items:center;gap:4px;vertical-align:top;margin-right:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top:1px"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>Allergy</span>One child is allergic to peanuts. No nuts at the kids' table.
+        </div>
+        <div style="font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B"><span style="font-weight:600">Kitchen notes: </span>Cut the grapes in half. No chilli in the kids' food.</div>
+
+        <div>
+          <div style="font:600 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B;padding-bottom:2px;font-variant-numeric:tabular-nums">Kids' menu<span style="font:400 12px/18px Inter,system-ui,sans-serif"> · 12 kids, 2 more may come · served 14:45</span></div>
+          <div role="list" style="display:flex;flex-direction:column">
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #8C8279"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Margherita</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Hawaiian</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 1</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Chicken Fried Rice</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 3</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Fish Fingers</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Chicken Schnitzel</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Mini Pancakes</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">French Fries</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 3</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Fruit Skewers</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9;border-bottom:1px solid #8C8279"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Vegetable Sticks</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font:600 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B;padding-bottom:2px;font-variant-numeric:tabular-nums">Adults' menu<span style="font:400 12px/18px Inter,system-ui,sans-serif"> · own menu · 10 adults, 3 more may come · served 15:30</span></div>
+          <div role="list" style="display:flex;flex-direction:column">
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #8C8279"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Pad Thai</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 4</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Spring Rolls</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+            <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9;border-bottom:1px solid #8C8279"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Fruit Platter</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 1</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right column, in the approved order -->
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+
+      <section aria-label="Setup" style="border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#EAF3FC;border-bottom:1px solid #1D1D1B">
+          <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Setup</h2>
+          <span style="flex:1"></span>
+          <span style="font:600 12px/16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">ready by 13:30</span>
+        </div>
+        <div style="padding:6px 12px 8px;display:flex;flex-direction:column;gap:3px;font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">
+          <div><span style="font-weight:600">Who sets up: </span><span style="color:#4A433D">Not set</span></div>
+          <div><span style="font-weight:600">Decoration: </span>20 blue and silver balloons</div>
+          <div><span style="font-weight:600">Tasks: </span>Balloon arch · Table cloths</div>
+        </div>
+      </section>
+
+      <section aria-label="Bar" style="border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#EAF3FC;border-bottom:1px solid #1D1D1B">
+          <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Bar</h2>
+          <span style="flex:1"></span>
+          <span style="font:600 12px/16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">served 14:30</span>
+        </div>
+        <div role="list" style="padding:4px 12px 6px;display:flex;flex-direction:column">
+          <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Lemonade</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 6</span></div>
+          <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font:400 13px/18px Inter,system-ui,sans-serif">Orange Juice</span><span style="font:600 14px/20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 4</span></div>
+        </div>
+      </section>
+
+      <section aria-label="Entertainment" style="border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#F2EEFB;border-bottom:1px solid #1D1D1B">
+          <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Entertainment</h2>
+        </div>
+        <div role="list" style="padding:4px 12px 6px;display:flex;flex-direction:column;font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">
+          <div role="listitem" style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:1px 0"><span style="font-weight:600;font-variant-numeric:tabular-nums">15:00</span><span>Magician · outside company</span></div>
+          <div role="listitem" style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:1px 0;border-top:1px solid #E6E0D9"><span style="font-weight:600;font-variant-numeric:tabular-nums">15:45</span><span>ZZ TEST Bubble Show · on the POS bill</span></div>
+        </div>
+      </section>
+
+      <section aria-label="Cake" style="border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#EAF3FC;border-bottom:1px solid #1D1D1B">
+          <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Cake</h2>
+          <span style="flex:1"></span>
+          <span style="font:600 12px/16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">16:00</span>
+        </div>
+        <div style="padding:5px 12px 7px;font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">Own cake · candles</div>
+      </section>
+
+      <section aria-label="Notes" style="border:1px solid #1D1D1B;border-radius:8px;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:#FFF6D6;border-bottom:1px solid #1D1D1B">
+          <h2 style="margin:0;font:600 13px/18px Prompt,Inter,sans-serif;color:#1D1D1B">Notes</h2>
+        </div>
+        <div style="padding:5px 12px 7px;font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">The family asks for a photo with the magician.</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer style="position:absolute;left:36px;right:36px;bottom:20px;display:flex;justify-content:space-between;gap:16px;padding-top:6px;border-top:1px solid #8C8279;font:400 12px/16px Inter,system-ui,sans-serif;color:#4A433D">
+    <span>Staff BEO · ZZ TEST Mila turns 6 · Sat 12 Dec 2026 · Block colours are placeholders until the 12 Nov reference (D21)</span>
+    <span style="flex:none">Page 1 of 1</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

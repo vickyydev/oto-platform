@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kitchen sheet print</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Prompt:wght@500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#9E4011}a:hover{color:#84350E}
+</style>
+</helmet>
+<!-- Kitchen sheet, A4, large type, read at the pass (V3). The Staff BEO's Kitchen block in big letters:
+     the allergy first, then the kitchen notes at the top (E14), the serving times, then dish × count only (D13, D19).
+     No prices, no slot labels, no set badges (D16). The bar is not here: drinks are on the Staff BEO's Bar block and the bar slip.
+     Black and white: heavy black borders; the blue band is a PLACEHOLDER tint (D21) and prints as light grey. -->
+<div style="position:relative;width:794px;height:1123px;box-sizing:border-box;padding:28px 36px;overflow:hidden;background:#FFFFFF;font-family:Inter,system-ui,sans-serif;color:#1D1D1B;display:flex;flex-direction:column;gap:12px">
+
+  <!-- Header -->
+  <header style="flex:none;display:flex;align-items:flex-end;gap:16px;padding-bottom:8px;border-bottom:3px solid #1D1D1B">
+    <div style="flex:1;min-width:0">
+      <div style="font:600 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">Kitchen sheet</div>
+      <h1 style="margin:0;font:600 28px/36px Prompt,Inter,sans-serif;color:#1D1D1B">ZZ TEST Mila turns 6</h1>
+      <div style="font:600 16px/22px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">Sat 12 Dec 2026 · Party Room A · 14:00–17:00</div>
+    </div>
+    <div style="flex:none;text-align:right">
+      <div style="font:600 18px/24px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">12 kids · 10 adults</div>
+      <div style="font:400 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">+2 kids, +3 adults may come</div>
+    </div>
+  </header>
+
+  <!-- Allergy: first, full text, cannot be missed in black and white -->
+  <div role="note" aria-label="Allergy" style="flex:none;display:flex;align-items:center;gap:16px;min-height:72px;box-sizing:border-box;padding:8px 16px;border:4px solid #1D1D1B;border-radius:8px;background:#FFF1EF">
+    <span style="flex:none;display:inline-flex;align-items:center;gap:8px;font:600 22px/28px Inter,system-ui,sans-serif;color:#1D1D1B">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>Allergy
+    </span>
+    <span aria-hidden="true" style="flex:none;width:2px;height:44px;background:#1D1D1B"></span>
+    <span style="font:600 20px/28px Inter,system-ui,sans-serif;color:#1D1D1B">One child is allergic to peanuts. No nuts at the kids' table.</span>
+  </div>
+
+  <!-- Kitchen notes: at the top, before the dishes (E14) -->
+  <section aria-label="Kitchen notes" style="flex:none;border:2px solid #1D1D1B;border-radius:8px;padding:8px 16px">
+    <h2 style="margin:0;font:600 16px/22px Prompt,Inter,sans-serif;color:#1D1D1B">Kitchen notes</h2>
+    <p style="margin:2px 0 0;font:600 20px/28px Inter,system-ui,sans-serif;color:#1D1D1B">Cut the grapes in half. No chilli in the kids' food.</p>
+  </section>
+
+  <!-- Serving times -->
+  <div role="list" aria-label="Serving times" style="flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+    <div role="listitem" style="border:2px solid #1D1D1B;border-radius:8px;padding:6px 14px">
+      <div style="font:600 15px/20px Inter,system-ui,sans-serif;color:#1D1D1B">Kids' menu</div>
+      <div style="font:600 34px/40px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">14:45</div>
+      <div style="font:400 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">12 kids</div>
+    </div>
+    <div role="listitem" style="border:2px solid #1D1D1B;border-radius:8px;padding:6px 14px">
+      <div style="font:600 15px/20px Inter,system-ui,sans-serif;color:#1D1D1B">Adults' menu</div>
+      <div style="font:600 34px/40px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">15:30</div>
+      <div style="font:400 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">Own menu · 7 portions</div>
+    </div>
+    <div role="listitem" style="border:2px solid #1D1D1B;border-radius:8px;padding:6px 14px">
+      <div style="font:600 15px/20px Inter,system-ui,sans-serif;color:#1D1D1B">Cake</div>
+      <div style="font:600 34px/40px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">16:00</div>
+      <div style="font:400 14px/20px Inter,system-ui,sans-serif;color:#1D1D1B">Own cake · candles</div>
+    </div>
+  </div>
+
+  <!-- Kids' menu: dish × count, the same dish on one line -->
+  <section aria-label="Kids' menu" style="flex:none;border:2px solid #1D1D1B;border-radius:8px;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:12px;height:38px;padding:0 16px;background:#EAF3FC;border-bottom:2px solid #1D1D1B">
+      <h2 style="margin:0;font:600 18px/24px Prompt,Inter,sans-serif;color:#1D1D1B">Kids' menu</h2>
+      <span style="flex:1"></span>
+      <span style="font:600 16px/22px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">12 kids · served 14:45</span>
+    </div>
+    <div role="list" style="display:flex;flex-direction:column">
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Margherita</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Hawaiian</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 1</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Chicken Fried Rice</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 3</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Fish Fingers</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Chicken Schnitzel</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Mini Pancakes</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">French Fries</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 3</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Fruit Skewers</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Vegetable Sticks</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+    </div>
+  </section>
+
+  <!-- Adults' menu: its own list and time (D6) -->
+  <section aria-label="Adults' menu" style="flex:none;border:2px solid #1D1D1B;border-radius:8px;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:12px;height:38px;padding:0 16px;background:#EAF3FC;border-bottom:2px solid #1D1D1B">
+      <h2 style="margin:0;font:600 18px/24px Prompt,Inter,sans-serif;color:#1D1D1B">Adults' menu</h2>
+      <span style="flex:1"></span>
+      <span style="font:600 16px/22px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B">10 adults · served 15:30</span>
+    </div>
+    <div role="list" style="display:flex;flex-direction:column">
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Pad Thai</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 4</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Spring Rolls</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 2</span></div>
+      <div role="listitem" style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:41px;box-sizing:border-box;padding:0 16px;border-top:1px solid #8C8279"><span style="font:400 22px/28px Inter,system-ui,sans-serif">Fruit Platter</span><span style="font:600 26px/32px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums">× 1</span></div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer style="position:absolute;left:36px;right:36px;bottom:20px;display:flex;justify-content:space-between;gap:16px;padding-top:6px;border-top:1px solid #8C8279;font:400 12px/16px Inter,system-ui,sans-serif;color:#4A433D">
+    <span>Kitchen sheet · ZZ TEST Mila turns 6 · printed 12 Dec 2026, 09:00 · band colour is a placeholder (D21)</span>
+    <span style="flex:none">Page 1 of 1</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

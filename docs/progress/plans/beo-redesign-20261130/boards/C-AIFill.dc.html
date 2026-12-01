@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BEO record C, AI Fill review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Prompt:wght@600&display=swap">
+<style>
+body{margin:0}
+a{color:#9E4011}a:hover{color:#84350E}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #C04F15;outline-offset:2px}
+input:focus-visible,textarea:focus-visible{outline:2px solid #C04F15;outline-offset:0}
+input::placeholder,textarea::placeholder{color:#6B6259;opacity:1}
+.bp{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border:0;border-radius:8px;background:#C04F15;color:#FFFFFF;font:600 16px/24px Inter,system-ui,sans-serif;white-space:nowrap}
+.bp:hover{background:#9E4011}.bp:active{background:#84350E}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:8px;background:transparent;color:#4A433D}
+.tb,.qb{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 8px;border:0;border-radius:8px;background:transparent;font:600 16px/24px Inter,system-ui,sans-serif;white-space:nowrap}
+.tb{color:#9E4011}.qb{color:#1D1D1B}
+.tag{display:inline-flex;align-items:center;gap:4px;height:44px;flex:none;padding:0 8px;border:0;border-radius:8px;background:transparent;font:600 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B;white-space:nowrap}
+.ib:hover,.tb:hover,.qb:hover,.tag:hover,.bq:hover,.mi:hover{background:#F6F3EF !important}
+.in{box-sizing:border-box;height:44px;padding:0 12px;border:1px solid #8C8279;border-radius:8px;background:#FFFFFF;font:400 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B;min-width:0}
+.ta{display:block;width:100%;height:80px;padding:12px 16px;resize:none}
+.lb{font:600 13px/18px Inter,system-ui,sans-serif;color:#4A433D}
+.ht{font:400 13px/18px Inter,system-ui,sans-serif;color:#6B6259}
+.h2{margin:0;font:600 18px/26px Prompt,Inter,system-ui,sans-serif;color:#1D1D1B}
+.h3{margin:0;font:600 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B}
+.tx{font:400 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B}
+.num{text-align:right;font:600 16px/24px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B}
+.att{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:#C04F15}
+.pop{position:absolute;z-index:6;box-sizing:border-box;padding:8px 0;background:#FFFFFF;border:1px solid #E6E0D9;border-radius:8px;box-shadow:0 8px 24px -8px rgba(29,29,27,.18)}
+.mi{display:flex;align-items:center;width:100%;height:44px;box-sizing:border-box;padding:0 16px;border:0;background:transparent;text-align:left;font:400 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B;white-space:nowrap}
+.sep{height:1px;margin:8px 0;background:#E6E0D9}
+.sc{display:flex;flex-direction:column;justify-content:center;min-width:0;height:100%;box-sizing:border-box;padding:0 24px;border:0;background:#FFFFFF;text-align:left;color:#1D1D1B}
+.sl{font:600 13px/18px Inter,system-ui,sans-serif;color:#6B6259;white-space:nowrap}
+.sv{max-width:100%;font:600 16px/24px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss{max-width:100%;font:400 13px/18px Inter,system-ui,sans-serif;color:#6B6259;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="position:relative;width:1440px;height:1000px;overflow:hidden;box-sizing:border-box;font-family:Inter,'Noto Sans Thai',system-ui,sans-serif;color:#1D1D1B;background:#F4F5F7">
+
+  <!-- The Events page, under the modal (as on MinC-Overview) -->
+  <div aria-hidden="{{ v.calHidden }}" style="position:absolute;inset:0;display:flex;flex-direction:column">
+    <div style="height:64px;flex:none;box-sizing:border-box;background:#FFFFFF;border-bottom:1px solid #E2E5EA;display:flex;align-items:center;gap:20px;padding:0 24px">
+      <span style="font:600 20px/28px Prompt,Inter,sans-serif;color:#1D1D1B">Events</span>
+      <div style="display:flex;gap:4px">
+        <span style="padding:6px 12px;border-radius:8px;background:#EEF0F3;font:600 14px/20px Inter;color:#1D1D1B">Calendar</span>
+        <span style="padding:6px 12px;font:400 14px/20px Inter;color:#4A433D">Kanban</span>
+        <span style="padding:6px 12px;font:400 14px/20px Inter;color:#4A433D">List</span>
+      </div>
+      <span style="flex:1"></span>
+      <span style="font:600 15px/22px Inter;color:#1D1D1B">December 2026</span>
+      <span style="padding:6px 12px;border:1px solid #C9CED6;border-radius:8px;font:400 14px/20px Inter;color:#4A433D">OTO Central Floresta</span>
+    </div>
+    <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 24px 24px">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font:600 13px/18px Inter;color:#4A433D">
+        <span style="padding:0 8px">Mon</span><span style="padding:0 8px">Tue</span><span style="padding:0 8px">Wed</span><span style="padding:0 8px">Thu</span><span style="padding:0 8px">Fri</span><span style="padding:0 8px">Sat</span><span style="padding:0 8px">Sun</span>
+      </div>
+      <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:1px;background:#E2E5EA;border:1px solid #E2E5EA;border-radius:10px;overflow:hidden">
+        <sc-for list="{{ v.cells }}" as="cell" hint-placeholder-count="35">
+          <div style="{{ cell.style }}">
+            <span style="{{ cell.numStyle }}">{{ cell.num }}</span>
+            <sc-for list="{{ cell.pills }}" as="p" hint-placeholder-count="1">
+              <button onClick="{{ p.go }}" aria-label="{{ p.label }}" style="{{ p.style }}">{{ p.text }}</button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ v.open }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;background:rgba(29,29,27,.48)"></div>
+
+    <div role="dialog" aria-modal="true" aria-label="BEO for ZZ TEST Mila turns 6" style="position:absolute;left:16px;top:16px;width:1408px;height:968px;background:#FFFFFF;border-radius:16px;box-shadow:0 24px 64px -16px rgba(29,29,27,.35);overflow:hidden;display:flex;flex-direction:column">
+
+      <!-- Header -->
+      <header style="flex:none;height:96px;box-sizing:border-box;padding:0 32px;border-bottom:1px solid #E6E0D9;display:flex;align-items:flex-start;gap:24px">
+        <div style="flex:1;min-width:0;padding-top:20px">
+          <div style="display:flex;align-items:baseline;gap:16px;min-width:0">
+            <h1 style="margin:0;font:600 24px/32px Prompt,Inter,sans-serif;color:#1D1D1B;white-space:nowrap">ZZ TEST Mila turns 6</h1>
+            <span style="font:400 16px/24px Inter;color:#4A433D;font-variant-numeric:tabular-nums;white-space:nowrap">Sat 12 Dec 2026, 14:00–17:00</span>
+          </div>
+          <p style="margin:8px 0 0;display:flex;align-items:center;gap:8px;font:400 13px/18px Inter;color:#4A433D;white-space:nowrap">
+            <span>Birthday party · Confirmed · Booked from WhatsApp, 22 Nov ·</span>
+            <sc-if value="{{ v.review }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#4A433D"><span class="att"></span>{{ v.statusAi }}</span></sc-if>
+            <sc-if value="{{ v.done }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">{{ v.statusDone }}</span></sc-if>
+          </p>
+        </div>
+        <div style="align-self:center;flex:none;display:flex;align-items:center;gap:8px">
+          <button class="qb" onClick="{{ on.print }}" style="padding:0 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Print</span></button>
+          <button class="ib" onClick="{{ on.more }}" aria-label="More" aria-haspopup="menu" aria-expanded="{{ v.moreExpanded }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+          <button class="ib" onClick="{{ on.close }}" aria-label="Close the BEO and go back to the calendar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+      </header>
+
+      <!-- Key facts: the values in force; what AI Fill suggests is said under them -->
+      <div role="group" aria-label="Key facts" style="flex:none;height:88px;box-sizing:border-box;border-bottom:1px solid #E6E0D9;display:grid;grid-template-columns:1.2fr 1.1fr 1.2fr .9fr .9fr;gap:1px;background:#E6E0D9">
+        <button class="sc bq" onClick="{{ on.goEvent }}" aria-label="When: Sat 12 Dec, 14:00 to 17:00, Party Room A. Open Event"><span class="sl">When</span><span class="sv">Sat 12 Dec, 14:00–17:00</span><span class="ss">Party Room A · 3 h</span></button>
+        <button class="sc bq" onClick="{{ on.goEvent }}" aria-label="{{ v.guestsAria }}"><span class="sl">Guests</span><span class="sv">{{ v.guests }}</span><span style="{{ v.guestsSubStyle }}">{{ v.guestsSub }}</span></button>
+        <button class="sc bq" onClick="{{ on.goFood }}" aria-label="{{ v.alAria }}" style="padding:8px">
+          <span style="{{ v.alInner }}">
+            <span style="{{ v.alLabel }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ v.alIcon }}"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg><span>Allergy</span></span>
+            <span style="{{ v.alVal }}">{{ v.alText }}</span>
+            <span style="{{ v.alSub }}">{{ v.alSubText }}</span>
+          </span>
+        </button>
+        <button class="sc bq" onClick="{{ on.goMoney }}" aria-label="Deposit ฿3,000 paid 23 Nov by payment link. Open Money"><span class="sl">Deposit</span><span class="sv">฿3,000 paid</span><span class="ss">23 Nov · payment link</span></button>
+        <button class="sc bq" onClick="{{ on.goMoney }}" aria-label="Still to pay ฿9,850, from the POS at 15:42. Open Money"><span class="sl">Still to pay</span><span class="sv">฿9,850</span><span class="ss">From the POS at 15:42</span></button>
+      </div>
+
+      <!-- AI Fill bar: the one primary while checking is Save checked values -->
+      <sc-if value="{{ v.review }}" hint-placeholder-val="{{ true }}">
+        <div role="region" aria-label="AI Fill" style="flex:none;height:64px;box-sizing:border-box;padding:0 32px;border-bottom:1px solid #E6E0D9;display:flex;align-items:center;gap:16px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#1D1D1B;flex:none"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+          <p style="margin:0;flex:1;min-width:0;font:400 16px/24px Inter;color:#1D1D1B">AI Fill read the WhatsApp chat of 22 to 24 Nov. Each value sits in its own field: tick it, change it or clear it. Notes can be accepted together.</p>
+          <span role="status" style="font:600 16px/24px Inter;font-variant-numeric:tabular-nums;color:#1D1D1B;white-space:nowrap">{{ v.progress }}</span>
+          <button class="qb" onClick="{{ on.undo }}">Undo AI Fill</button>
+          <button class="bp" onClick="{{ on.saveChecked }}">Save checked values</button>
+        </div>
+      </sc-if>
+
+      <div style="flex:1;min-height:0;display:flex">
+        <nav aria-label="Parts of the BEO" style="flex:none;width:264px;box-sizing:border-box;padding:24px 16px;border-right:1px solid #E6E0D9;display:flex;flex-direction:column;gap:4px">
+          <sc-for list="{{ v.nav1 }}" as="n" hint-placeholder-count="4">
+            <button class="bq" onClick="{{ n.go }}" aria-current="{{ n.current }}" aria-label="{{ n.aria }}" style="{{ n.style }}">
+              <span aria-hidden="true" style="{{ n.dot }}"></span>
+              <span style="{{ n.labelStyle }}">{{ n.label }}</span>
+              <span style="flex:1"></span>
+              <sc-if value="{{ n.done }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+              <sc-if value="{{ n.mark }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:center;gap:8px;font:600 13px/18px Inter;color:#9E4011;white-space:nowrap"><span class="att"></span>{{ n.markText }}</span></sc-if>
+            </button>
+          </sc-for>
+          <div aria-hidden="true" style="height:1px;margin:12px 0;background:#E6E0D9"></div>
+          <sc-for list="{{ v.nav2 }}" as="n" hint-placeholder-count="2">
+            <button class="bq" onClick="{{ n.go }}" aria-current="{{ n.current }}" aria-label="{{ n.aria }}" style="{{ n.style }}">
+              <span aria-hidden="true" style="{{ n.dot }}"></span>
+              <span style="{{ n.labelStyle }}">{{ n.label }}</span>
+            </button>
+          </sc-for>
+        </nav>
+
+        <div style="flex:1;min-width:0;overflow:auto;box-sizing:border-box;padding:24px 48px 40px">
+          <section aria-label="{{ v.paneTitle }}">
+            <div style="display:flex;align-items:center;gap:8px;height:48px">
+              <span aria-hidden="true" style="{{ v.paneDot }}"></span>
+              <h2 class="h2" style="flex:1">{{ v.paneTitle }}</h2>
+              <sc-if value="{{ v.canAccept }}" hint-placeholder-val="{{ true }}"><button class="tb" onClick="{{ on.acceptNotes }}">{{ v.acceptText }}</button></sc-if>
+            </div>
+            <sc-if value="{{ v.hasPaneNote }}" hint-placeholder-val="{{ true }}"><p class="ht" style="margin:0">{{ v.paneNote }}</p></sc-if>
+            <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 48px;margin-top:16px">
+              <sc-for list="{{ v.cols }}" as="col" hint-placeholder-count="2">
+                <div style="{{ col.style }}">
+                  <sc-for list="{{ col.lines }}" as="ln" hint-placeholder-count="8">
+                    <div>
+                      <sc-if value="{{ ln.isHead }}" hint-placeholder-val="{{ false }}">
+                        <div style="{{ ln.wrap }}"><h3 class="h3">{{ ln.title }}</h3><span style="font:400 16px/24px Inter;color:#6B6259">{{ ln.extra }}</span></div>
+                      </sc-if>
+                      <sc-if value="{{ ln.isKV }}" hint-placeholder-val="{{ false }}">
+                        <div style="{{ ln.wrap }}">
+                          <span class="lb" style="display:flex;align-items:center;gap:8px;padding-top:3px"><span>{{ ln.label }}</span><sc-if value="{{ ln.attn }}" hint-placeholder-val="{{ false }}"><span class="att" role="img" aria-label="Needs attention"></span></sc-if></span>
+                          <div style="min-width:0"><div style="{{ ln.valStyle }}">{{ ln.val }}</div><sc-if value="{{ ln.hasSub }}" hint-placeholder-val="{{ false }}"><div class="ht">{{ ln.sub }}</div></sc-if></div>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ ln.isDish }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;column-gap:16px;align-items:center;min-height:32px"><span class="tx" style="min-width:0">{{ ln.name }}<sc-if value="{{ ln.hasNote }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">&#160;· {{ ln.note }}</span></sc-if></span><span class="num">{{ ln.times }}</span></div>
+                      </sc-if>
+                      <sc-if value="{{ ln.isTxt }}" hint-placeholder-val="{{ false }}"><p style="{{ ln.style }}">{{ ln.text }}</p></sc-if>
+                      <sc-if value="{{ ln.isProg }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:grid;grid-template-columns:64px minmax(0,1fr) 320px;column-gap:16px;align-items:center;min-height:44px"><span style="font:600 16px/24px Inter;font-variant-numeric:tabular-nums;color:#1D1D1B">{{ ln.time }}</span><span class="tx">{{ ln.name }}</span><span class="ht" style="text-align:right">{{ ln.note }}</span></div>
+                      </sc-if>
+                      <sc-if value="{{ ln.isAi }}" hint-placeholder-val="{{ true }}">
+                        <div style="padding:4px 0">
+                          <div style="{{ ln.rowStyle }}">
+                            <span style="{{ ln.labelBox }}">
+                              <span style="{{ ln.labelStyle }}">{{ ln.label }}</span>
+                              <sc-if value="{{ ln.hasSub }}" hint-placeholder-val="{{ true }}"><span class="ht">{{ ln.sub }}</span></sc-if>
+                            </span>
+                            <span style="{{ ln.clusterStyle }}">
+                              <sc-if value="{{ ln.inField }}" hint-placeholder-val="{{ true }}"><input class="in" inputmode="numeric" aria-label="{{ ln.fieldLabel }}" value="{{ ln.val }}" onChange="{{ ln.set }}" style="{{ ln.fieldStyle }}"></sc-if>
+                              <sc-if value="{{ ln.showNow }}" hint-placeholder-val="{{ false }}"><span class="ht" style="white-space:nowrap">{{ ln.nowText }}</span></sc-if>
+                              <sc-if value="{{ ln.showPlain }}" hint-placeholder-val="{{ false }}"><span style="{{ ln.plainStyle }}">{{ ln.plainVal }}</span></sc-if>
+                              <sc-if value="{{ ln.showTag }}" hint-placeholder-val="{{ true }}">
+                                <button class="tag" onClick="{{ ln.why }}" aria-expanded="{{ ln.whyExp }}" aria-label="{{ ln.whyLabel }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg><span>AI</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ ln.chev }}"><path d="m6 9 6 6 6-6"/></svg></button>
+                              </sc-if>
+                              <sc-if value="{{ ln.showTick }}" hint-placeholder-val="{{ true }}">
+                                <button class="ib" onClick="{{ ln.use }}" aria-label="{{ ln.useLabel }}" style="color:#1D1D1B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                                <button class="ib" onClick="{{ ln.clear }}" aria-label="{{ ln.clearLabel }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                              </sc-if>
+                              <sc-if value="{{ ln.showUseKeep }}" hint-placeholder-val="{{ false }}">
+                                <button class="tb" onClick="{{ ln.use }}">{{ ln.useText }}</button>
+                                <button class="qb" onClick="{{ ln.keep }}">{{ ln.keepText }}</button>
+                              </sc-if>
+                            </span>
+                          </div>
+                          <sc-if value="{{ ln.stackInput }}" hint-placeholder-val="{{ false }}"><input class="in" aria-label="{{ ln.fieldLabel }}" value="{{ ln.val }}" onChange="{{ ln.set }}" style="{{ ln.fieldStyle }}"></sc-if>
+                          <sc-if value="{{ ln.stackField }}" hint-placeholder-val="{{ false }}"><textarea class="in ta" aria-label="{{ ln.fieldLabel }}" value="{{ ln.val }}" onChange="{{ ln.set }}" style="{{ ln.fieldStyle }}"></textarea></sc-if>
+                          <sc-if value="{{ ln.stackPlain }}" hint-placeholder-val="{{ false }}"><p style="{{ ln.plainStyle }}">{{ ln.plainVal }}</p></sc-if>
+                          <sc-if value="{{ ln.chatOpen }}" hint-placeholder-val="{{ false }}"><p style="{{ ln.chatStyle }}">{{ ln.chat }}</p></sc-if>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- More: no "Open in POS" for now (D35) -->
+      <sc-if value="{{ v.more }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ on.closeMore }}" style="position:absolute;inset:0;z-index:5"></div>
+        <div role="menu" aria-label="More" class="pop" style="top:78px;right:84px;width:320px">
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Fill from the chat (AI Fill)</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Open the chat · WhatsApp, 22 Nov</button>
+          <div role="separator" class="sep"></div>
+          <button class="mi" role="menuitem" onClick="{{ on.printKitchen }}">Print the kitchen sheet</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Download PDF</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Day-of view</button>
+          <div role="separator" class="sep"></div>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Rename</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Change park · OTO Central Floresta</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Archive…</button>
+        </div>
+      </sc-if>
+
+      <!-- Saving with values nobody checked asks once -->
+      <sc-if value="{{ v.ask }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;inset:0;z-index:20;background:rgba(29,29,27,.32)"></div>
+        <div role="alertdialog" aria-modal="true" aria-label="{{ v.askTitle }}" style="position:absolute;z-index:21;left:444px;top:330px;width:520px;box-sizing:border-box;padding:32px;background:#FFFFFF;border-radius:16px;box-shadow:0 24px 64px -16px rgba(29,29,27,.35)">
+          <h2 class="h2">{{ v.askTitle }}</h2>
+          <p class="tx" style="margin:8px 0 0;color:#4A433D">Values nobody checked are not saved. Their lines stay in the chat, and AI Fill can be run again.</p>
+          <div style="margin-top:32px;display:flex;justify-content:flex-end;align-items:center;gap:8px">
+            <button class="qb" onClick="{{ on.saveWithout }}">Save without them</button>
+            <button class="bp" onClick="{{ on.showMe }}">Show me</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ v.hasToast }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="position:absolute;left:50%;bottom:32px;z-index:30;transform:translateX(-50%);padding:12px 16px;border-radius:8px;background:#1D1D1B;color:#FFFFFF;font:400 16px/24px Inter;white-space:nowrap;box-shadow:0 8px 24px -8px rgba(29,29,27,.18)">{{ v.toast }}</div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ v.closed }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 16px;border-radius:8px;background:#1D1D1B;color:#FFFFFF;font:400 16px/24px Inter;white-space:nowrap">The BEO is closed. Tap “14:00 ZZ TEST Mila turns 6” on 12 Dec to open it again.</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  // What AI Fill found in the invented chat. Each value goes into its own field (D27, D28, D29).
+  items() {
+    const F = "ZZ TEST Family, ";
+    return [
+      { k: "turns", part: "event", label: "Turns", kind: "count", val: "6", chat: F + "22 Nov: “Mila turns 6 on the 12th”" },
+      { k: "kids", part: "event", label: "Kids", kind: "count", val: "12", now: "10", conflict: true, chat: F + "23 Nov: “We are now 12 kids and 10 adults”" },
+      { k: "adults", part: "event", label: "Adults", kind: "count", val: "10", now: "8", conflict: true, chat: F + "23 Nov: “We are now 12 kids and 10 adults”" },
+      { k: "allergy", part: "food", label: "Allergy", kind: "multi", allergy: true, val: "One child is allergic to peanuts. No nuts at the kids' table.", sub: "The one place for allergies. Tick it yourself: it is never accepted with the notes", chat: F + "23 Nov: “One of the kids is allergic to peanuts”" },
+      { k: "kitchen", part: "food", label: "Kitchen notes", kind: "multi", note: true, val: "Cut the grapes in half. No chilli in the kids' food.", sub: "Printed at the top of the kitchen block", chat: F + "23 Nov: “Please cut the grapes, and no chilli for the kids”" },
+      { k: "kidsTime", part: "food", label: "Served at", kind: "time", val: "14:45", sub: "Into the kids' menu time", chat: F + "23 Nov: “The kids eat at quarter to three”" },
+      { k: "adultsMode", part: "food", label: "Adults' food", kind: "text", val: "Own menu", sub: "Its own list. Nothing is copied from the kids' menu", chat: F + "23 Nov: “For the adults: 4 Pad Thai, 2 spring rolls and a fruit platter”" },
+      { k: "adultsTime", part: "food", label: "Served at", kind: "time", val: "15:30", sub: "Into the adults' menu time", chat: F + "23 Nov: “The adults eat at half past three”" },
+      { k: "a1", part: "food", label: "Pad Thai", dish: true, kind: "count", val: "4", sub: "Extra · ฿180 each on the POS", chat: F + "23 Nov: “For the adults: 4 Pad Thai, 2 spring rolls and a fruit platter”" },
+      { k: "a2", part: "food", label: "Spring Rolls", dish: true, kind: "count", val: "2", sub: "Extra · ฿120 each on the POS", chat: F + "23 Nov: “For the adults: 4 Pad Thai, 2 spring rolls and a fruit platter”" },
+      { k: "a3", part: "food", label: "Fruit Platter", dish: true, kind: "count", val: "1", sub: "Extra · ฿230 each on the POS", chat: F + "23 Nov: “For the adults: 4 Pad Thai, 2 spring rolls and a fruit platter”" },
+      { k: "barTime", part: "food", label: "Served at", kind: "time", val: "14:30", sub: "Into the bar time. No second “Drinks” row on the timeline", chat: F + "23 Nov: “Drinks at half past two please: 6 lemonades for the kids, 4 orange juices for the adults”" },
+      { k: "d1", part: "food", label: "Lemonade", dish: true, kind: "count", val: "6", sub: "In the package · for the kids", chat: F + "23 Nov: “Drinks at half past two please: 6 lemonades for the kids, 4 orange juices for the adults”" },
+      { k: "d2", part: "food", label: "Orange Juice", dish: true, kind: "count", val: "4", sub: "In the package · for the adults", chat: F + "23 Nov: “Drinks at half past two please: 6 lemonades for the kids, 4 orange juices for the adults”" },
+      { k: "decoration", part: "food", label: "Decoration", kind: "text", note: true, val: "20 blue and silver balloons", sub: "Printed for setup", chat: F + "22 Nov: “20 balloons, blue and silver”" },
+      { k: "tasks", part: "food", label: "Setup tasks", kind: "text", note: true, val: "Balloon arch, Table cloths", chat: F + "22 Nov: “Can you do a balloon arch and table cloths?”" },
+      { k: "cakeTime", part: "food", label: "Own cake at", kind: "time", val: "16:00", sub: "The family brings the cake. Into the cake time", chat: F + "24 Nov: “We bring our own cake, candles at 4”" },
+      { k: "cakeNote", part: "food", label: "Cake note", kind: "text", note: true, val: "Candles", chat: F + "24 Nov: “We bring our own cake, candles at 4”" },
+      { k: "words", part: "programme", label: "Words for “Guests arrive”", kind: "text", note: true, val: "photo zone, free play", sub: "Added to the 14:00 arrival row. No second row", chat: F + "22 Nov: “The kids can start with the photo zone and free play”" },
+      { k: "magician", part: "programme", label: "Magician", kind: "time", val: "15:00", sub: "Outside company · not on the POS bill. It becomes an activity, not a note", chat: F + "24 Nov: “We booked a magician for 3pm, he brings his own things”" },
+      { k: "bubble", part: "programme", label: "ZZ TEST Bubble Show", kind: "time", val: "15:45", sub: "From the park's list · on the POS bill ฿1,500. Never accepted with the notes", chat: F + "23 Nov: “Yes please, add the bubble show at quarter to four”" },
+      { k: "notes", part: "notes", label: "Notes for the team", kind: "multi", note: true, val: "The family asks for a photo with the magician.", sub: "Printed on the Staff BEO", chat: F + "24 Nov: “Can we get a photo with the magician?”" }
+    ];
+  }
+
+  defaults() {
+    const ai = {};
+    const vals = {};
+    this.items().forEach(it => { ai[it.k] = "todo"; vals[it.k] = it.val; });
+    return { open: true, sec: "food", ai: ai, vals: vals, why: null, review: true, savedAt: "15:42", ask: false, toast: "", more: false };
+  }
+
+  S() {
+    const d = this.defaults();
+    const st = this.state || {};
+    const o = {};
+    Object.keys(d).forEach(k => { o[k] = st[k] !== undefined ? st[k] : d[k]; });
+    return o;
+  }
+
+  toast(t) {
+    const id = (this._toastId || 0) + 1;
+    this._toastId = id;
+    this.setState({ toast: t });
+    setTimeout(() => { if (this._toastId === id) this.setState({ toast: "" }); }, 4000);
+  }
+
+  mark(k, st) { const ai = Object.assign({}, this.S().ai); ai[k] = st; this.setState({ ai: ai }); }
+
+  // Typing over an AI value counts as checking it.
+  setVal(k, v) {
+    const s = this.S();
+    const vals = Object.assign({}, s.vals);
+    vals[k] = v;
+    const ai = Object.assign({}, s.ai);
+    if (ai[k] === "todo") ai[k] = "used";
+    this.setState({ vals: vals, ai: ai });
+  }
+
+  // D27: one press accepts only notes, decoration, setup tasks and words for a row the BEO makes.
+  acceptNotes(part) {
+    const s = this.S();
+    const ai = Object.assign({}, s.ai);
+    let n = 0;
+    this.items().forEach(it => { if (it.part === part && it.note && ai[it.k] === "todo") { ai[it.k] = "used"; n += 1; } });
+    this.setState({ ai: ai });
+    if (n) this.toast("Accepted " + n + (n === 1 ? " note." : " notes.") + " Times, counts, prices and the allergy still need their own tick.");
+  }
+
+  undo() {
+    const s = this.S();
+    const ai = Object.assign({}, s.ai);
+    Object.keys(ai).forEach(k => { if (ai[k] === "todo") ai[k] = "cleared"; });
+    this.setState({ ai: ai, why: null });
+    this.toast("AI Fill undone for what nobody checked. Checked values stay.");
+  }
+
+  todoN() { const ai = this.S().ai; return Object.keys(ai).filter(k => ai[k] === "todo").length; }
+
+  saveChecked(force) {
+    const s = this.S();
+    if (this.todoN() && !force) { this.setState({ ask: true, more: false }); return; }
+    const ai = Object.assign({}, s.ai);
+    Object.keys(ai).forEach(k => { if (ai[k] === "todo") ai[k] = "cleared"; });
+    const used = Object.keys(ai).filter(k => ai[k] === "used" || ai[k] === "kept").length;
+    this.setState({ ai: ai, review: false, ask: false, why: null, savedAt: "15:44" });
+    this.toast("Saved. " + used + " values checked by you, recorded with your name.");
+  }
+
+  renderVals() {
+    const self = this;
+    const s = this.S();
+    const INK = "#1D1D1B";
+    const MUTED = "#6B6259";
+    const IT = {};
+    this.items().forEach(it => { IT[it.k] = it; });
+    const st = k => s.ai[k];
+    const val = k => s.vals[k];
+    const has = k => st(k) === "used" || st(k) === "todo" || st(k) === "kept";
+    const review = !!s.review;
+    const FOOD = s.sec === "food";
+
+    // Calendar under the modal
+    const cells = [];
+    const pills = { 5: "11:00 ZZ TEST Party B", 12: "14:00 ZZ TEST Mila turns 6", 13: "10:30 ZZ TEST Party C", 19: "14:00 ZZ TEST Party D", 20: "11:00 ZZ TEST Party E" };
+    for (let i = 0; i < 35; i += 1) {
+      let num = i;
+      let inMonth = true;
+      if (i === 0) { num = 30; inMonth = false; } else if (i > 31) { num = i - 31; inMonth = false; }
+      const mine = inMonth && num === 12;
+      const p = inMonth && pills[num] ? [{
+        text: pills[num],
+        label: mine ? "Open the BEO for ZZ TEST Mila turns 6" : pills[num],
+        go: mine ? () => self.setState({ open: true }) : () => {},
+        style: "display:block;width:100%;box-sizing:border-box;text-align:left;border:0;border-radius:6px;padding:3px 8px;font:600 12px/16px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;" + (mine ? "background:#FCEEF5;color:#7A1D4E" : "background:#EEF0F3;color:#4A433D")
+      }] : [];
+      cells.push({
+        num: num, pills: p,
+        style: "background:" + (inMonth ? "#FFFFFF" : "#F8F9FA") + ";padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;overflow:hidden",
+        numStyle: "font:600 13px/18px Inter;color:" + (inMonth ? (mine ? "#9E4011" : "#1D1D1B") : "#6B6259")
+      });
+    }
+
+    // ---- line builders ----
+    const single = !FOOD;
+    const kv = (label, value, o) => {
+      o = o || {};
+      const e = !String(value || "").trim();
+      return { isKV: true, label: label, val: e ? (o.empty || "Not set") : value, valStyle: "font:400 16px/24px Inter;color:" + (e ? MUTED : INK), hasSub: !!o.sub, sub: o.sub || "", attn: !!o.attn, wrap: "display:grid;grid-template-columns:" + (single ? "208px" : "120px") + " minmax(0,1fr);column-gap:16px;align-items:start;padding:8px 0" };
+    };
+    const head = (title, extra, first) => ({ isHead: true, title: title, extra: extra || "", wrap: "display:flex;align-items:center;flex-wrap:wrap;min-height:40px" + (first ? "" : ";margin-top:24px") });
+    const dish = (name, n, note) => ({ isDish: true, name: name, times: "× " + n, hasNote: !!note, note: note || "" });
+    const txt = (text, style) => ({ isTxt: true, text: text, style: style || "margin:8px 0 0;font:400 13px/18px Inter;color:#6B6259" });
+    const prog = (time, name, note) => ({ isProg: true, time: time, name: name, note: note || "", m: self.toMinS(time) });
+
+    const ai = k => {
+      const it = IT[k];
+      const a = st(k);
+      const v = val(k);
+      if (!review && (a === "cleared")) return null;
+      const stacked = it.kind === "text" || it.kind === "multi";
+      const todo = review && a === "todo";
+      const used = a === "used";
+      const kept = a === "kept";
+      const cleared = a === "cleared";
+      const showVal = review && (todo || used);
+      const w = it.kind === "time" ? "width:88px;padding:0 8px;text-align:center;font-variant-numeric:tabular-nums;" : it.kind === "count" ? "width:72px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;" : "width:100%;margin-top:8px;";
+      const border = todo ? "border:1px dashed #8C8279;" : "border:1px solid #8C8279;";
+      const allergyLook = it.allergy ? "background:#FFF1EF;font-weight:600;color:#7A1209;" + (todo ? "border:1px dashed #9B1B12;" : "border:1px solid #9B1B12;") : "";
+      const finalVal = kept ? it.now : v;
+      const plainText = cleared ? "Not used. The line stays in the chat." : kept ? "Kept " + it.now + ". The AI value is not used." : (it.kind === "count" && it.dish ? "× " + finalVal : finalVal);
+      const plainStyle = (cleared || kept ? "font:400 13px/18px Inter;color:" + MUTED : (it.allergy ? "font:600 16px/24px Inter;color:#7A1209" : (it.kind === "count" || it.kind === "time" ? "font:600 16px/24px Inter;font-variant-numeric:tabular-nums;color:" + INK : "font:400 16px/24px Inter;color:" + INK))) + (stacked && !(cleared || kept) ? ";margin:8px 0 0" : ";margin:0");
+      const isDishLook = !!it.dish;
+      return {
+        isAi: true,
+        rowStyle: single ? "display:flex;align-items:center;gap:16px;min-height:52px" : "display:flex;align-items:center;gap:8px;min-height:52px",
+        labelBox: "display:flex;flex-direction:column;min-width:0;" + (single ? "flex:0 0 " + (s.sec === "programme" ? "auto" : "208px") + ";" + (s.sec === "programme" ? "flex:1 1 auto;" : "") : "flex:1 1 140px;"),
+        labelStyle: isDishLook || s.sec === "programme" ? "font:400 16px/24px Inter;color:" + INK : "font:600 13px/18px Inter;color:#4A433D",
+        label: it.label, hasSub: !!it.sub && review, sub: it.sub || "",
+        clusterStyle: "display:flex;align-items:center;gap:8px;flex:none;" + (single && s.sec !== "programme" ? "" : "justify-content:flex-end"),
+        inField: showVal && !stacked,
+        stackInput: showVal && it.kind === "text",
+        stackField: showVal && it.kind === "multi",
+        fieldStyle: w + border + allergyLook,
+        fieldLabel: it.label + (todo ? ", suggested by AI Fill" : ""),
+        val: v, set: e => self.setVal(k, e.target.value),
+        showNow: todo && !!it.conflict, nowText: "now " + it.now,
+        showPlain: (!review || cleared || kept) && !stacked, plainVal: plainText, plainStyle: plainStyle,
+        stackPlain: (!review || cleared || kept) && stacked,
+        showTag: todo, whyExp: s.why === k ? "true" : "false",
+        whyLabel: (s.why === k ? "Hide" : "Show") + " the chat line behind " + it.label,
+        chev: "flex:none;transform:rotate(" + (s.why === k ? "180" : "0") + "deg)",
+        why: () => self.setState({ why: s.why === k ? null : k }),
+        showTick: todo && !it.conflict,
+        useLabel: "Use " + it.label + ": " + v, clearLabel: "Clear the AI value for " + it.label,
+        use: () => self.mark(k, "used"), clear: () => self.mark(k, "cleared"),
+        showUseKeep: todo && !!it.conflict, useText: "Use " + v, keepText: "Keep " + it.now,
+        keep: () => self.mark(k, "kept"),
+        chatOpen: todo && s.why === k, chat: it.chat,
+        chatStyle: "margin:4px 0 0;padding:8px 12px;border-radius:8px;background:#F6F3EF;font:400 13px/18px Inter;color:#4A433D" + (single && s.sec !== "programme" ? ";margin-left:224px" : "")
+      };
+    };
+
+    const kidsNow = st("kids") === "used" ? val("kids") : "10";
+    const adultsNow = st("adults") === "used" ? val("adults") : "8";
+    const guestsTodo = st("kids") === "todo" || st("adults") === "todo";
+
+    // ---- panes ----
+    let cols = [];
+    let paneNote = "";
+    if (s.sec === "event") {
+      paneNote = review ? "From the booking: date, times, room and package. AI Fill found the same package, so nothing there changes." : "";
+      cols = [{ lines: [
+        kv("Birthday child", "ZZ TEST Mila", { sub: "From the booking" }),
+        ai("turns"),
+        kv("When", "Sat 12 Dec 2026, 14:00–17:00 (3 h)"),
+        kv("Where", "Party Room A, OTO Central Floresta"),
+        ai("kids"), ai("adults"),
+        kv("Package", "ZZ TEST Gold Birthday · 12 kids + 4 adults included", { sub: "Included: play, programme, cake" }),
+        kv("Party host", "ZZ TEST Host A", { sub: "AI Fill never picks people" }),
+        kv("Second host", "ZZ TEST Host B"),
+        kv("Booking name", "ZZ TEST Family", { sub: "From the chat contact" }),
+        kv("WhatsApp number", "+66 00 000 0000", { sub: "From the chat contact" }),
+        kv("Socks", "", { empty: "Not set", attn: true, sub: "Asked in the chat on 22 Nov, no answer yet. AI Fill does not write an answer nobody gave." })
+      ] }];
+    } else if (FOOD) {
+      const pre = ["a1", "a2", "a3"].filter(has);
+      const portions = pre.reduce((a, k) => a + (+val(k) || 0), 0);
+      const total = pre.reduce((a, k) => a + (+val(k) || 0) * ({ a1: 180, a2: 120, a3: 230 })[k], 0);
+      cols = [
+        { lines: [
+          ai("allergy"),
+          ai("kitchen"),
+          head("Kids' set menu", "", false),
+          ai("kidsTime"),
+          txt("The family's choices came in from the menu link on 24 Nov. AI Fill does not change them."),
+          dish("Margherita", 2), dish("Hawaiian", 1), dish("Chicken Fried Rice", 3), dish("Fish Fingers", 2), dish("Chicken Schnitzel", 2), dish("Mini Pancakes", 2),
+          txt("Always included", "margin:8px 0 0;display:flex;align-items:center;height:32px;font:600 13px/18px Inter;color:#6B6259"),
+          dish("French Fries", 3), dish("Fruit Skewers", 2), dish("Vegetable Sticks", 2),
+          txt("12 portions for 12 kids", "margin:8px 0 0;text-align:right;font:400 13px/18px Inter;color:#6B6259")
+        ] },
+        { lines: [
+          head("Adults' food", "", true),
+          ai("adultsMode"), ai("adultsTime"), ai("a1"), ai("a2"), ai("a3"),
+          txt("Adults' preorder: " + pre.length + (pre.length === 1 ? " dish, " : " dishes, ") + portions + " portions · ฿" + total.toLocaleString("en-US") + " (POS prices)"),
+          head("Bar", "", false),
+          ai("barTime"), ai("d1"), ai("d2"),
+          head("Setup & table", ", ready by 13:30", false),
+          kv("Who sets up", "", { empty: "Not set", attn: true }),
+          ai("decoration"), ai("tasks"),
+          head("Cake", "", false),
+          ai("cakeTime"), ai("cakeNote")
+        ] }
+      ];
+    } else if (s.sec === "programme") {
+      paneNote = review ? "Times from the chat sit in their own fields. AI Fill adds no timeline row for something that has a field." : "9 moments, 13:30 to 17:00, in clock order";
+      const fromAi = k => (review && st(k) === "todo" ? " · AI value, tick it in Food & Drinks" : "");
+      const rows = [
+        prog("13:30", "Setup ready", "From the setup time"),
+        prog("14:00", "Guests arrive" + (has("words") && !(review && st("words") === "todo") ? " · " + val("words") : ""), "ZZ TEST Host A · the party's start")
+      ];
+      if (has("barTime")) rows.push(prog(val("barTime"), "Drinks", "From the bar time" + fromAi("barTime")));
+      if (has("kidsTime")) rows.push(prog(val("kidsTime"), "Kids' menu served", "From the kids' menu time" + fromAi("kidsTime")));
+      if (has("adultsTime")) rows.push(prog(val("adultsTime"), "Adults' menu served", "From the adults' menu time" + fromAi("adultsTime")));
+      if (has("cakeTime")) rows.push(prog(val("cakeTime"), "Cake moment · own cake" + (has("cakeNote") && st("cakeNote") !== "todo" ? ", " + String(val("cakeNote")).toLowerCase() : ""), "From the cake time" + fromAi("cakeTime")));
+      rows.push(prog("17:00", "Party ends", "The party's end"));
+      const acts = [["magician", "Magician", "Outside company · not on the POS bill"], ["bubble", "ZZ TEST Bubble Show", "Who: not set · on the POS bill ฿1,500"]];
+      acts.forEach(a => {
+        if (review) { const l = ai(a[0]); if (l) { l.m = self.toMinS(val(a[0])); rows.push(l); } }
+        else if (st(a[0]) === "used") rows.push(prog(val(a[0]), a[1], a[2]));
+      });
+      rows.sort((x, y) => (x.m === null ? 9999 : x.m) - (y.m === null ? 9999 : y.m));
+      const out = [];
+      rows.forEach(r => {
+        out.push(r);
+        if (review && r.isProg && r.time === "14:00" && st("words") !== "used") { const w = ai("words"); if (w) out.push(w); }
+      });
+      cols = [{ lines: out }];
+    } else if (s.sec === "notes") {
+      const first = review ? ai("notes") : kv("Notes for the team", st("notes") === "used" ? val("notes") : "", { empty: "None", sub: "Printed on the Staff BEO" });
+      cols = [{ lines: [first, kv("Reminders (not billed)", "", { empty: "None", sub: "Nothing here goes on the POS bill" }), kv("Final message to the family", "", { empty: "Not written yet", sub: "Not printed" })] }];
+    } else if (s.sec === "money") {
+      paneNote = "From the POS, read-only. AI Fill never records a payment: the deposit comes from the payment link.";
+      cols = [{ lines: [
+        kv("Deposit", "Paid 23 Nov by payment link · ฿3,000"),
+        kv("Still to pay", "POS figure at 15:42 · ฿9,850"),
+        kv("Show on the POS bill", has("bubble") && st("bubble") !== "todo" ? "ZZ TEST Bubble Show · ฿1,500" : "", { empty: "None yet", sub: review && st("bubble") === "todo" ? "The bubble show goes on the POS bill once you tick it in Programme" : "" }),
+        txt("Cash or bank deposit? Take it at the POS as a party payment. It shows here after.")
+      ] }];
+    } else {
+      cols = [{ lines: [
+        kv("Menu choices", "In, from the menu link on 24 Nov"),
+        kv("Message language", "English"),
+        kv("RSVP", "No replies yet")
+      ] }];
+    }
+    cols = cols.map((c, i) => ({ lines: c.lines.filter(Boolean), style: FOOD ? "flex:1 1 460px;min-width:0" : "flex:1 1 100%;max-width:880px;min-width:0" }));
+
+    // ---- navigation markers: "n to check" first, then "1 open", then done ----
+    const todoOf = part => this.items().filter(it => it.part === part && st(it.k) === "todo").length;
+    const notesTodo = part => this.items().filter(it => it.part === part && it.note && st(it.k) === "todo").length;
+    const openOf = { event: 1, food: 1, programme: 0, notes: 0 };
+    const mk = (id, label, dot, marks) => {
+      const cur = s.sec === id;
+      const t = marks ? todoOf(id) : 0;
+      const o = marks ? openOf[id] : 0;
+      return {
+        label: label, go: () => self.setState({ sec: id, more: false, why: null }),
+        current: cur ? "true" : "false",
+        style: "display:flex;align-items:center;gap:8px;width:100%;height:48px;box-sizing:border-box;padding:0 12px;border:0;border-radius:8px;text-align:left;color:#1D1D1B;background:" + (cur ? "#F6F3EF" : "transparent"),
+        dot: "width:8px;height:8px;border-radius:50%;flex:none;background:" + (dot || "transparent"),
+        labelStyle: "font:" + (cur ? "600" : "400") + " 16px/24px Inter;white-space:nowrap",
+        mark: marks && (t > 0 || o > 0), markText: t > 0 ? t + " to check" : o + " open",
+        done: marks && t === 0 && o === 0,
+        aria: label + (marks ? (t > 0 ? ", " + t + " AI values to check" : o > 0 ? ", " + o + " open item" : ", complete") : "")
+      };
+    };
+    const nav1 = [mk("event", "Event", "#C23E82", true), mk("food", "Food & Drinks", "#2C78C2", true), mk("programme", "Programme", "#7A5CC8", true), mk("notes", "Notes", "#A87800", true)];
+    const nav2 = [mk("money", "Money", "#4A433D", false), mk("family", "Family links", "", false)];
+    const TITLE = { event: "Event", food: "Food & Drinks", programme: "Programme", notes: "Notes", money: "Money", family: "Family links" };
+    const DOT = { event: "#C23E82", food: "#2C78C2", programme: "#7A5CC8", notes: "#A87800", money: "#4A433D", family: "" };
+    const nt = notesTodo(s.sec);
+
+    const total = this.items().length;
+    const todoN = this.todoN();
+    const alA = st("allergy");
+    const alHas = alA === "used" || alA === "todo";
+
+    const on = {
+      print: () => self.toast(review ? "Save the checked values first; the print uses the saved BEO." : "Printing the Staff BEO."),
+      more: () => self.setState({ more: !s.more }),
+      closeMore: () => self.setState({ more: false }),
+      printKitchen: () => { self.setState({ more: false }); self.toast("Printing the large-type kitchen sheet."); },
+      close: () => self.setState({ open: false, more: false }),
+      goEvent: () => self.setState({ sec: "event", why: null }),
+      goFood: () => self.setState({ sec: "food", why: null }),
+      goMoney: () => self.setState({ sec: "money", why: null }),
+      acceptNotes: () => self.acceptNotes(s.sec),
+      undo: () => self.undo(),
+      saveChecked: () => self.saveChecked(false),
+      saveWithout: () => self.saveChecked(true),
+      showMe: () => {
+        const first = ["event", "food", "programme", "notes"].filter(p => todoOf(p) > 0)[0] || s.sec;
+        self.setState({ ask: false, sec: first });
+      }
+    };
+
+    const v = {
+      open: !!s.open, closed: !s.open, calHidden: s.open ? "true" : "false", cells: cells,
+      review: review, done: !review,
+      statusAi: "AI Fill: " + todoN + " to check · Unsaved changes",
+      statusDone: "AI checked · Saved " + s.savedAt,
+      more: !!s.more, moreExpanded: s.more ? "true" : "false",
+      progress: (total - todoN) + " of " + total + " checked",
+
+      guests: kidsNow + " kids · " + adultsNow + " adults",
+      guestsSub: guestsTodo && review ? "AI suggests " + val("kids") + " kids · " + val("adults") + " adults" : "ZZ TEST Gold Birthday",
+      guestsSubStyle: "max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:" + (guestsTodo && review ? "600 13px/18px Inter;color:#9E4011" : "400 13px/18px Inter;color:#6B6259"),
+      guestsAria: "Guests: " + kidsNow + " kids, " + adultsNow + " adults" + (guestsTodo && review ? ". AI Fill suggests " + val("kids") + " kids and " + val("adults") + " adults" : "") + ". Open Event",
+      alInner: "flex:1;min-width:0;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:0 16px;border-radius:8px;background:" + (alHas ? "transparent" : "#F6F3EF"),
+      alLabel: "display:flex;align-items:center;gap:8px;font:600 13px/18px Inter;white-space:nowrap;color:" + (alHas ? "#7A1209" : "#4A433D"),
+      alIcon: "flex:none;color:" + (alHas ? "#9B1B12" : "#4A433D"),
+      alVal: "max-width:100%;font:600 16px/24px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:" + (alHas ? "#7A1209" : INK),
+      alSub: "max-width:100%;font:" + (alA === "todo" && review ? "600" : "400") + " 13px/18px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:" + (alHas ? "#7A1209" : "#4A433D"),
+      alText: alHas ? (val("allergy") === IT.allergy.val ? "Peanuts, one child" : val("allergy")) : "Not recorded",
+      alSubText: alA === "todo" && review ? "From AI Fill · tick it in Food & Drinks" : alHas ? "No nuts at the kids' table" : "Ask the family",
+      alAria: "Allergy: " + (alHas ? val("allergy") : "not recorded, ask the family") + (alA === "todo" && review ? ". Suggested by AI Fill, not checked yet" : "") + ". Open Food and Drinks",
+
+      nav1: nav1, nav2: nav2,
+      paneTitle: TITLE[s.sec], paneDot: "width:8px;height:8px;border-radius:50%;flex:none;background:" + (DOT[s.sec] || "transparent"),
+      canAccept: review && nt > 0, acceptText: "Accept all notes here (" + nt + ")",
+      hasPaneNote: !!paneNote, paneNote: paneNote,
+      cols: cols,
+
+      ask: !!s.ask,
+      askTitle: todoN + (todoN === 1 ? " AI value is" : " AI values are") + " not checked yet",
+      hasToast: !!s.toast, toast: s.toast
+    };
+    return { v: v, on: on };
+  }
+
+  toMinS(t) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim());
+    if (!m) return null;
+    return (+m[1]) * 60 + (+m[2]);
+  }
+}
+</script>
+</body>
+</html>

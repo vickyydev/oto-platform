@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BEO record (C): money from the POS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Prompt:wght@500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#9E4011}a:hover{color:#84350E}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #C04F15;outline-offset:2px}
+.tb,.qb{display:inline-flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 8px;border:0;border-radius:8px;background:transparent;font:600 16px/24px Inter,sans-serif;white-space:nowrap;text-decoration:none}
+.tb{color:#9E4011}.qb{color:#1D1D1B}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:8px;background:transparent;color:#4A433D}
+.ob{display:inline-flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 16px;border:1px solid #8C8279;border-radius:8px;background:#FFFFFF;color:#1D1D1B;font:600 16px/24px Inter,sans-serif;flex:none;text-decoration:none}
+a.ob:hover{color:#1D1D1B}
+.mi{display:flex;align-items:center;gap:8px;width:100%;height:44px;box-sizing:border-box;padding:0 16px;border:0;background:transparent;text-align:left;font:400 16px/24px Inter,sans-serif;color:#1D1D1B;white-space:nowrap}
+.tb:hover,.qb:hover,.ib:hover,.ob:hover,.mi:hover,.bq:hover{background:#F6F3EF !important}
+.lb{font:600 13px/18px Inter,sans-serif;color:#4A433D}
+.mu{font:400 13px/18px Inter,sans-serif;color:#6B6259}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#C04F15;flex:none}
+.pop{padding:8px 0;background:#FFFFFF;border:1px solid #E6E0D9;border-radius:8px;box-shadow:0 8px 24px -8px rgba(29,29,27,.18)}
+.rr{display:grid;grid-template-columns:208px minmax(0,1fr);column-gap:16px;align-items:start;padding:8px 0}
+.rl{display:flex;align-items:center;gap:8px;padding-top:3px;font:600 13px/18px Inter,sans-serif;color:#4A433D}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:center;min-height:32px}
+.dn{min-width:0;font:400 16px/24px Inter,sans-serif;color:#1D1D1B}
+.dc{text-align:right;font:600 16px/24px Inter,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B}
+.h2{margin:0;flex:1;font:600 18px/26px Prompt,Inter,sans-serif;color:#1D1D1B}
+.h3{margin:0;font:600 16px/24px Inter,sans-serif;color:#1D1D1B}
+</style>
+</helmet>
+<div style="position:relative;width:1440px;height:1000px;overflow:hidden;box-sizing:border-box;font-family:Inter,'Noto Sans Thai',system-ui,sans-serif;color:#1D1D1B;background:#F4F5F7">
+
+  <!-- The Events page, under the record -->
+  <div aria-hidden="{{ v.calHidden }}" style="position:absolute;inset:0;display:flex;flex-direction:column">
+    <div style="height:64px;flex:none;box-sizing:border-box;background:#FFFFFF;border-bottom:1px solid #E2E5EA;display:flex;align-items:center;gap:20px;padding:0 24px">
+      <span style="font:600 20px/28px Inter,sans-serif;color:#1D1D1B">Events</span>
+      <div style="display:flex;gap:4px">
+        <span style="padding:6px 12px;border-radius:8px;background:#EEF0F3;font:600 14px/20px Inter,sans-serif;color:#1D1D1B">Calendar</span>
+        <span style="padding:6px 12px;font:500 14px/20px Inter,sans-serif;color:#4A433D">Kanban</span>
+        <span style="padding:6px 12px;font:500 14px/20px Inter,sans-serif;color:#4A433D">List</span>
+      </div>
+      <span style="flex:1"></span>
+      <span style="font:600 15px/22px Inter,sans-serif;color:#1D1D1B">December 2026</span>
+      <span style="padding:6px 12px;border:1px solid #C9CED6;border-radius:8px;font:500 14px/20px Inter,sans-serif;color:#4A433D">OTO Central Floresta</span>
+    </div>
+    <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 24px 24px">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font:600 13px/18px Inter,sans-serif;color:#4A433D">
+        <span style="padding:0 8px">Mon</span><span style="padding:0 8px">Tue</span><span style="padding:0 8px">Wed</span><span style="padding:0 8px">Thu</span><span style="padding:0 8px">Fri</span><span style="padding:0 8px">Sat</span><span style="padding:0 8px">Sun</span>
+      </div>
+      <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:1px;background:#E2E5EA;border:1px solid #E2E5EA;border-radius:10px;overflow:hidden">
+        <sc-for list="{{ v.cells }}" as="cell" hint-placeholder-count="35">
+          <div style="{{ cell.style }}">
+            <span style="{{ cell.numStyle }}">{{ cell.num }}</span>
+            <sc-for list="{{ cell.pills }}" as="p" hint-placeholder-count="1">
+              <button onClick="{{ p.go }}" aria-label="{{ p.label }}" style="{{ p.style }}">{{ p.text }}</button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{ v.closed }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 16px;border-radius:8px;background:#1D1D1B;color:#FFFFFF;font:400 16px/24px Inter,sans-serif;white-space:nowrap;box-shadow:0 8px 24px -8px rgba(29,29,27,.18)">The BEO is closed. Tap “14:00 ZZ TEST Mila turns 6” on 12 Dec to open it again.</div>
+  </sc-if>
+
+  <sc-if value="{{ v.open }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;background:rgba(29,29,27,.48)"></div>
+
+    <div role="dialog" aria-modal="true" aria-label="BEO for ZZ TEST Mila turns 6" style="position:absolute;left:16px;top:16px;width:1408px;height:968px;background:#FFFFFF;border-radius:16px;box-shadow:0 24px 64px -16px rgba(29,29,27,.35);overflow:hidden;display:flex;flex-direction:column">
+
+      <header style="flex:none;height:96px;box-sizing:border-box;padding:0 32px;border-bottom:1px solid #E6E0D9;display:flex;align-items:flex-start;gap:24px">
+        <div style="flex:1;min-width:0;padding-top:20px">
+          <div style="display:flex;align-items:baseline;gap:16px;min-width:0">
+            <h1 style="margin:0;font:600 24px/32px Prompt,Inter,sans-serif;color:#1D1D1B;white-space:nowrap">{{ v.title }}</h1>
+            <span style="font:400 16px/24px Inter,sans-serif;color:#4A433D;font-variant-numeric:tabular-nums;white-space:nowrap">{{ v.when }}</span>
+          </div>
+          <p style="margin:8px 0 0;font:400 13px/18px Inter,sans-serif;color:#4A433D;white-space:nowrap">Birthday party · Confirmed · Booked from WhatsApp, 22 Nov · AI checked ·&#160;<span style="color:#6B6259">{{ v.savedText }}</span></p>
+        </div>
+        <div style="align-self:center;flex:none;display:flex;align-items:center;gap:8px">
+          <button class="qb" onClick="{{ on.print }}" aria-label="Print the Staff BEO" style="padding:0 12px">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+            <span>Print</span>
+          </button>
+          <button class="ib" onClick="{{ on.more }}" aria-label="More" aria-haspopup="menu" aria-expanded="{{ v.moreExpanded }}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+          </button>
+          <button class="ib" onClick="{{ on.close }}" aria-label="Close the BEO and go back to the calendar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Key facts. D31: the two money cells, deposit paid and still to pay, both the POS's figures. -->
+      <div role="group" aria-label="Key facts" style="flex:none;height:88px;box-sizing:border-box;border-bottom:1px solid #E6E0D9;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#E6E0D9">
+        <sc-for list="{{ v.cellsA }}" as="c" hint-placeholder-count="2">
+          <button class="bq" onClick="{{ c.go }}" aria-label="{{ c.aria }}" style="display:flex;flex-direction:column;justify-content:center;min-width:0;height:100%;box-sizing:border-box;padding:0 24px;border:0;background:#FFFFFF;text-align:left;color:#1D1D1B">
+            <span style="font:600 13px/18px Inter,sans-serif;color:#6B6259;white-space:nowrap">{{ c.label }}</span>
+            <span style="max-width:100%;font:600 16px/24px Inter,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.val }}</span>
+            <span style="max-width:100%;font:400 13px/18px Inter,sans-serif;font-variant-numeric:tabular-nums;color:#6B6259;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</span>
+          </button>
+        </sc-for>
+        <button class="bq" onClick="{{ on.goFood }}" aria-label="{{ v.sumAllergyAria }}" style="display:flex;min-width:0;height:100%;box-sizing:border-box;padding:8px;border:0;background:#FFFFFF;text-align:left">
+          <span style="{{ v.alInner }}">
+            <span style="{{ v.alLabel }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ v.alIcon }}"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg><span>Allergy</span></span>
+            <span style="{{ v.alVal }}">{{ v.alText }}</span>
+            <span style="{{ v.alSub }}">{{ v.alSubText }}</span>
+          </span>
+        </button>
+        <sc-for list="{{ v.cellsB }}" as="c" hint-placeholder-count="2">
+          <button class="bq" onClick="{{ c.go }}" aria-label="{{ c.aria }}" style="{{ v.moneyCellStyle }}">
+            <span style="font:600 13px/18px Inter,sans-serif;color:#6B6259;white-space:nowrap">{{ c.label }}</span>
+            <span style="max-width:100%;font:600 16px/24px Inter,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.val }}</span>
+            <span style="max-width:100%;font:400 13px/18px Inter,sans-serif;font-variant-numeric:tabular-nums;color:#6B6259;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="flex:1;min-height:0;display:flex">
+        <nav aria-label="Parts of the BEO" style="flex:none;width:264px;box-sizing:border-box;padding:24px 16px;border-right:1px solid #E6E0D9;display:flex;flex-direction:column;gap:4px">
+          <sc-for list="{{ v.nav1 }}" as="n" hint-placeholder-count="4">
+            <button class="bq" onClick="{{ n.go }}" aria-current="{{ n.current }}" aria-label="{{ n.aria }}" style="{{ n.style }}">
+              <span aria-hidden="true" style="{{ n.dot }}"></span>
+              <span style="{{ n.labelStyle }}">{{ n.label }}</span>
+              <span style="flex:1"></span>
+              <sc-if value="{{ n.done }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+              <sc-if value="{{ n.open }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:8px;font:600 13px/18px Inter,sans-serif;color:#9E4011;white-space:nowrap"><span class="dot"></span>{{ n.openText }}</span></sc-if>
+            </button>
+          </sc-for>
+          <div aria-hidden="true" style="height:1px;margin:12px 0;background:#E6E0D9"></div>
+          <sc-for list="{{ v.nav2 }}" as="n" hint-placeholder-count="2">
+            <button class="bq" onClick="{{ n.go }}" aria-current="{{ n.current }}" aria-label="{{ n.aria }}" style="{{ n.style }}">
+              <span aria-hidden="true" style="{{ n.dot }}"></span>
+              <span style="{{ n.labelStyle }}">{{ n.label }}</span>
+              <span style="flex:1"></span>
+            </button>
+          </sc-for>
+        </nav>
+
+        <div style="flex:1;min-width:0;overflow:auto;box-sizing:border-box;padding:32px 48px">
+
+          <!-- EVENT (read) -->
+          <sc-if value="{{ v.isEvent }}" hint-placeholder-val="{{ false }}">
+            <section aria-label="Event">
+              <div style="display:flex;align-items:center;gap:8px;height:48px">
+                <span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#C23E82;flex:none"></span>
+                <h2 class="h2">Event</h2>
+                <a class="ob" href="C-Overview.dc.html" aria-label="Edit Event">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  <span>Edit</span>
+                </a>
+              </div>
+              <div style="margin-top:8px;max-width:760px">
+                <sc-for list="{{ v.eventRows1 }}" as="r" hint-placeholder-count="6">
+                  <div class="rr">
+                    <span class="rl"><span>{{ r.label }}</span><sc-if value="{{ r.attn }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Needs attention" class="dot"></span></sc-if></span>
+                    <div style="min-width:0">
+                      <div style="{{ r.valStyle }}">{{ r.val }}<sc-if value="{{ r.hasExtra }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">&#160;· {{ r.extra }}</span></sc-if></div>
+                      <sc-if value="{{ r.hasSub }}" hint-placeholder-val="{{ false }}"><div class="mu">{{ r.sub }}</div></sc-if>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="margin-top:24px;max-width:760px">
+                <sc-for list="{{ v.eventRows2 }}" as="r" hint-placeholder-count="4">
+                  <div class="rr">
+                    <span class="rl"><span>{{ r.label }}</span><sc-if value="{{ r.attn }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Needs attention" class="dot"></span></sc-if></span>
+                    <div style="min-width:0">
+                      <div style="{{ r.valStyle }}">{{ r.val }}<sc-if value="{{ r.hasExtra }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">&#160;· {{ r.extra }}</span></sc-if></div>
+                      <sc-if value="{{ r.hasSub }}" hint-placeholder-val="{{ false }}"><div class="mu">{{ r.sub }}</div></sc-if>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+          </sc-if>
+
+          <!-- FOOD & DRINKS (read) -->
+          <sc-if value="{{ v.isFood }}" hint-placeholder-val="{{ false }}">
+            <section aria-label="Food &amp; Drinks">
+              <div style="display:flex;align-items:center;gap:8px;height:48px">
+                <span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#2C78C2;flex:none"></span>
+                <h2 class="h2">Food &amp; Drinks</h2>
+                <a class="ob" href="C-Food.dc.html" aria-label="Edit Food and Drinks">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  <span>Edit</span>
+                </a>
+              </div>
+              <p class="mu" style="margin:0">{{ v.slipsLine }}</p>
+              <sc-if value="{{ v.hasAllergy }}" hint-placeholder-val="{{ true }}">
+                <div role="note" style="margin-top:24px;display:flex;align-items:flex-start;gap:8px;min-height:48px;box-sizing:border-box;padding:12px 16px;border-radius:8px;background:#FFF1EF">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#9B1B12;flex:none;margin-top:4px"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>
+                  <span style="font:600 16px/24px Inter,sans-serif;color:#7A1209">Allergy · {{ v.allergy }}</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ v.noAllergy }}" hint-placeholder-val="{{ false }}">
+                <div role="note" style="margin-top:24px;display:flex;align-items:flex-start;gap:8px;min-height:48px;box-sizing:border-box;padding:12px 16px;border-radius:8px;background:#F6F3EF">
+                  <span style="font:600 16px/24px Inter,sans-serif;color:#1D1D1B">No allergy recorded. Ask the family.</span>
+                </div>
+              </sc-if>
+              <div style="margin-top:24px;display:grid;grid-template-columns:500px 500px;column-gap:48px;align-items:start">
+                <div style="min-width:0">
+                  <sc-if value="{{ v.foodOn }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex;align-items:center;height:40px"><h3 class="h3">Kids' set menu</h3><span style="font:400 16px/24px Inter,sans-serif;color:#6B6259">{{ v.kidsTitleExtra }}</span></div>
+                    <div role="list">
+                      <sc-for list="{{ v.kidsRead }}" as="x" hint-placeholder-count="6">
+                        <div role="listitem" class="dr"><span class="dn">{{ x.name }}<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">&#160;· {{ x.note }}</span></sc-if></span><span class="dc">{{ x.times }}</span></div>
+                      </sc-for>
+                    </div>
+                    <div class="mu" style="display:flex;align-items:center;height:24px;margin-top:8px;font-weight:600">Always included</div>
+                    <div role="list">
+                      <sc-for list="{{ v.incRead }}" as="x" hint-placeholder-count="3">
+                        <div role="listitem" class="dr"><span class="dn">{{ x.name }}</span><span class="dc">{{ x.times }}</span></div>
+                      </sc-for>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px">
+                      <sc-if value="{{ v.portionBad }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Needs attention" class="dot"></span></sc-if>
+                      <span style="{{ v.portionStyle }}">{{ v.portionText }}</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ v.foodOff }}" hint-placeholder-val="{{ false }}">
+                    <p style="margin:0;font:400 16px/24px Inter,sans-serif;color:#6B6259">No food for this party. The kitchen gets no slip for it.</p>
+                  </sc-if>
+                  <div style="margin-top:24px">
+                    <div style="display:flex;align-items:center;height:40px"><h3 class="h3">Kitchen notes</h3></div>
+                    <p style="{{ v.kitchenStyle }}">{{ v.kitchenText }}</p>
+                  </div>
+                </div>
+                <div style="min-width:0">
+                  <sc-if value="{{ v.foodOn }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex;align-items:center;height:40px"><h3 class="h3">Adults' food</h3><span style="font:400 16px/24px Inter,sans-serif;color:#6B6259">{{ v.adultsTitleExtra }}</span></div>
+                    <sc-if value="{{ v.adultsOwn }}" hint-placeholder-val="{{ true }}">
+                      <div role="list">
+                        <sc-for list="{{ v.adultsRead }}" as="x" hint-placeholder-count="3">
+                          <div role="listitem" class="dr"><span class="dn">{{ x.name }}<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">&#160;· {{ x.note }}</span></sc-if></span><span class="dc">{{ x.times }}</span></div>
+                        </sc-for>
+                      </div>
+                      <p class="mu" style="margin:8px 0 0;text-align:right">{{ v.preLine }}</p>
+                    </sc-if>
+                    <sc-if value="{{ v.adultsNotOwn }}" hint-placeholder-val="{{ false }}">
+                      <p style="margin:0;font:400 16px/24px Inter,sans-serif;color:#6B6259">{{ v.adultsLine }}</p>
+                    </sc-if>
+                    <div style="display:flex;align-items:center;height:40px;margin-top:24px"><h3 class="h3">Bar</h3><span style="font:400 16px/24px Inter,sans-serif;color:#6B6259">{{ v.barTitleExtra }}</span></div>
+                    <div role="list">
+                      <sc-for list="{{ v.barRead }}" as="x" hint-placeholder-count="2">
+                        <div role="listitem" class="dr"><span class="dn">{{ x.name }}<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">&#160;· {{ x.note }}</span></sc-if></span><span class="dc">{{ x.times }}</span></div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <div style="{{ v.setupTitleStyle }}"><h3 class="h3">Setup &amp; table</h3><span style="font:400 16px/24px Inter,sans-serif;color:#6B6259">{{ v.setupTitleExtra }}</span></div>
+                  <div role="list">
+                    <sc-for list="{{ v.setupRows }}" as="r" hint-placeholder-count="3">
+                      <div role="listitem" style="display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:16px;align-items:center;min-height:32px">
+                        <span class="lb" style="display:flex;align-items:center;gap:8px"><span>{{ r.label }}</span><sc-if value="{{ r.attn }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Needs attention" class="dot"></span></sc-if></span>
+                        <span style="{{ r.style }}">{{ r.val }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div style="display:flex;align-items:center;height:40px;margin-top:24px"><h3 class="h3">Cake</h3><span style="font:400 16px/24px Inter,sans-serif;color:#6B6259">{{ v.cakeTitleExtra }}</span></div>
+                  <div style="display:flex;align-items:center;min-height:32px"><span style="{{ v.cakeLineStyle }}">{{ v.cakeLine }}</span></div>
+                </div>
+              </div>
+            </section>
+          </sc-if>
+
+          <!-- PROGRAMME (read) -->
+          <sc-if value="{{ v.isProgramme }}" hint-placeholder-val="{{ false }}">
+            <section aria-label="Programme">
+              <div style="display:flex;align-items:center;gap:8px;height:48px">
+                <span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#7A5CC8;flex:none"></span>
+                <h2 class="h2">Programme</h2>
+                <a class="ob" href="C-Programme.dc.html" aria-label="Edit Programme">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  <span>Edit</span>
+                </a>
+              </div>
+              <p class="mu" style="margin:0">{{ v.progSub }}</p>
+              <div style="margin-top:16px;max-width:900px">
+                <div aria-hidden="true" class="lb" style="display:grid;grid-template-columns:64px minmax(0,1fr) 224px;column-gap:16px;align-items:center;height:32px;border-bottom:1px solid #E6E0D9"><span>Time</span><span>Moment</span><span>Who runs it</span></div>
+                <div role="list" aria-label="Programme, in time order">
+                  <sc-for list="{{ v.progRead }}" as="r" hint-placeholder-count="9">
+                    <div role="listitem" aria-label="{{ r.aria }}" style="display:grid;grid-template-columns:64px minmax(0,1fr) 224px;column-gap:16px;align-items:start;padding:6px 0">
+                      <span style="{{ r.timeStyle }}">{{ r.time }}</span>
+                      <span style="min-width:0;display:flex;flex-direction:column"><span style="{{ r.nameStyle }}">{{ r.name }}</span><sc-if value="{{ r.hasSub }}" hint-placeholder-val="{{ false }}"><span class="mu">{{ r.sub }}</span></sc-if></span>
+                      <span style="font:400 16px/24px Inter,sans-serif;color:#1D1D1B">{{ r.who }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </section>
+          </sc-if>
+
+          <!-- NOTES (read) -->
+          <sc-if value="{{ v.isNotes }}" hint-placeholder-val="{{ false }}">
+            <section aria-label="Notes">
+              <div style="display:flex;align-items:center;gap:8px;height:48px">
+                <span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#A87800;flex:none"></span>
+                <h2 class="h2">Notes</h2>
+                <a class="ob" href="C-Overview.dc.html" aria-label="Edit Notes">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  <span>Edit</span>
+                </a>
+              </div>
+              <div style="margin-top:8px;max-width:760px">
+                <sc-for list="{{ v.notesRows }}" as="r" hint-placeholder-count="3">
+                  <div class="rr">
+                    <span class="rl">{{ r.label }}</span>
+                    <div style="min-width:0">
+                      <div style="{{ r.valStyle }}">{{ r.val }}</div>
+                      <sc-if value="{{ r.hasSub }}" hint-placeholder-val="{{ false }}"><div class="mu">{{ r.sub }}</div></sc-if>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+          </sc-if>
+
+          <!-- MONEY: one read-only part (D31). The two panels "From the till" and "Deposit from the family chat" are gone. -->
+          <sc-if value="{{ v.isMoney }}" hint-placeholder-val="{{ true }}">
+            <section aria-label="Money">
+              <div style="display:flex;align-items:center;gap:8px;height:48px">
+                <span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#4A433D;flex:none"></span>
+                <h2 class="h2" style="flex:none">Money</h2>
+                <span class="mu">from the POS · read-only</span>
+              </div>
+              <p style="margin:0;max-width:760px;font:400 16px/24px Inter,sans-serif;color:#4A433D">The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.</p>
+              <div style="margin-top:8px;max-width:760px">
+                <div style="display:grid;grid-template-columns:208px minmax(0,1fr) 120px;column-gap:16px;align-items:start;padding:8px 0">
+                  <span class="rl">Deposit</span>
+                  <span class="dn">Paid 23 Nov by payment link in the chat</span>
+                  <span class="dc">฿3,000</span>
+                </div>
+                <div style="display:grid;grid-template-columns:208px minmax(0,1fr) 120px;column-gap:16px;align-items:start;padding:8px 0">
+                  <span class="rl">Still to pay</span>
+                  <span class="dn">{{ v.stillNote }}</span>
+                  <span class="dc">{{ v.stillAmt }}</span>
+                </div>
+              </div>
+              <!-- D35: no "Open in POS" for now; the POS's breakdown shows here, in place -->
+              <div style="display:flex;align-items:center;gap:8px;margin:8px 0 0 -8px">
+                <button class="tb" onClick="{{ on.breakdown }}" aria-expanded="{{ v.breakdownExpanded }}">{{ v.breakdownLabel }}</button>
+                <button class="tb" onClick="{{ on.refresh }}">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                  <span>Refresh</span>
+                </button>
+              </div>
+              <sc-if value="{{ v.breakdown }}" hint-placeholder-val="{{ true }}">
+                <div role="list" aria-label="The POS breakdown" style="margin-top:8px;max-width:760px">
+                  <sc-for list="{{ v.bd }}" as="b" hint-placeholder-count="7">
+                    <div role="listitem" style="{{ b.style }}">
+                      <span style="{{ b.lStyle }}">{{ b.label }}<sc-if value="{{ b.hasNote }}" hint-placeholder-val="{{ false }}"><span style="font-weight:400;color:#6B6259">&#160;· {{ b.note }}</span></sc-if></span>
+                      <span style="{{ b.aStyle }}">{{ b.amt }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div aria-hidden="true" style="height:1px;max-width:760px;margin:24px 0;background:#E6E0D9"></div>
+              <!-- D32: a cash or bank deposit is taken at the POS as a party payment; the BEO only shows it -->
+              <p class="lb" style="margin:0">Deposit in cash or by bank transfer</p>
+              <p style="margin:8px 0 0;max-width:760px;font:400 16px/24px Inter,sans-serif;color:#1D1D1B">Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken.</p>
+              <div aria-hidden="true" style="height:1px;max-width:760px;margin:24px 0;background:#E6E0D9"></div>
+              <!-- D33: a second payment by link after the deposit -->
+              <p class="lb" style="margin:0">Managers only</p>
+              <div style="margin:8px 0 0 -8px"><button class="tb" onClick="{{ on.askLink }}">Ask for another payment by link</button></div>
+            </section>
+          </sc-if>
+
+          <!-- FAMILY LINKS (read-only) -->
+          <sc-if value="{{ v.isFamily }}" hint-placeholder-val="{{ false }}">
+            <section aria-label="Family links">
+              <div style="display:flex;align-items:center;height:48px"><h2 class="h2">Family links</h2></div>
+              <div style="margin-top:8px;max-width:760px">
+                <div class="rr"><span class="rl">Menu choices</span><span class="dn">In</span></div>
+                <div class="rr"><span class="rl">Message language</span><span class="dn">English</span></div>
+                <div class="rr"><span class="rl">RSVP</span><span class="dn">No replies yet</span></div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0 -8px">
+                <button class="tb" onClick="{{ on.copyWa }}">Copy the WhatsApp message</button>
+                <button class="tb" onClick="{{ on.menuLink }}">Send the menu link</button>
+                <button class="tb" onClick="{{ on.portal }}">Parent portal link</button>
+                <button class="tb" onClick="{{ on.rsvp }}">RSVP link</button>
+              </div>
+            </section>
+          </sc-if>
+        </div>
+      </div>
+
+      <!-- More (one tap deeper). No "Open in POS": D35, not now. -->
+      <sc-if value="{{ v.more }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ on.closeMore }}" style="position:absolute;inset:0;z-index:5"></div>
+        <div role="menu" aria-label="More" class="pop" style="position:absolute;top:78px;right:84px;z-index:6;width:320px;box-sizing:border-box">
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Fill from the chat (AI Fill)</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Open the chat · WhatsApp, 22 Nov</button>
+          <div role="separator" style="height:1px;margin:8px 0;background:#E6E0D9"></div>
+          <button class="mi" role="menuitem" onClick="{{ on.printKitchen }}">Print the kitchen sheet (large type)</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Download PDF</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Day-of view</button>
+          <div role="separator" style="height:1px;margin:8px 0;background:#E6E0D9"></div>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Rename</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Change park · OTO Central Floresta</button>
+          <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Archive…</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ v.hasToast }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="position:absolute;left:50%;bottom:32px;z-index:30;transform:translateX(-50%);padding:12px 16px;border-radius:8px;background:#1D1D1B;color:#FFFFFF;font:400 16px/24px Inter,sans-serif;white-space:nowrap;box-shadow:0 8px 24px -8px rgba(29,29,27,.18)">{{ v.toast }}</div>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  // The invented party: the only data on this board.
+  seed() {
+    const dish = (id, name, grp, n, set, price, aud) => ({ id: id, name: name, grp: grp, n: n, set: set, at: "", note: "", price: price || "", aud: aud || "all" });
+    return {
+      child: "ZZ TEST Mila", turns: "6", date: "Sat 12 Dec 2026", start: "14:00", end: "17:00",
+      room: "Party Room A", kids: 12, adults: 10, pkg: "ZZ TEST Gold Birthday",
+      host: "ZZ TEST Host A", host2: "ZZ TEST Host B", bookName: "ZZ TEST Family", phone: "+66 00 000 0000",
+      xKids: 2, xAdults: 3, socks: "guests", socksNote: "", extras: [],
+      allergy: "One child is allergic to peanuts. No nuts at the kids' table.",
+      kitchen: "Cut the grapes in half. No chilli in the kids' food.",
+      noFood: false, readyBy: "13:30", kidsTime: "14:45", adultsTime: "15:30", barTime: "14:30", cakeTime: "16:00",
+      kidsD: [
+        dish("k1", "Margherita", "Pizza", 2, true), dish("k2", "Hawaiian", "Pizza", 1, true),
+        dish("k3", "Chicken Fried Rice", "Mains", 3, true), dish("k4", "Fish Fingers", "Mains", 2, true),
+        dish("k5", "Chicken Schnitzel", "Mains", 2, true), dish("k6", "Mini Pancakes", "Sweets", 2, true)
+      ],
+      inc: [{ name: "French Fries", n: 3 }, { name: "Fruit Skewers", n: 2 }, { name: "Vegetable Sticks", n: 2 }],
+      adultsMode: "own",
+      adultsD: [dish("a1", "Pad Thai", "", 4, false, "180"), dish("a2", "Spring Rolls", "", 2, false, "120"), dish("a3", "Fruit Platter", "", 1, false, "230")],
+      drinks: [dish("d1", "Lemonade", "", 6, true, "", "kids"), dish("d2", "Orange Juice", "", 4, true, "", "adults")],
+      who: "", decoration: "20 blue and silver balloons", tasks: ["Balloon arch", "Table cloths"], setupNotes: "",
+      cake: "own", cakeNote: "Candles", cakeQty: 1,
+      acts: [
+        { id: "p1", time: "15:00", name: "Magician", kind: "outside", who: "Outside company", note: "", hidden: false, price: "" },
+        { id: "p2", time: "15:45", name: "ZZ TEST Bubble Show", kind: "pos", who: "", note: "", hidden: false, price: "1,500" }
+      ],
+      rowx: { start: { note: "photo zone, free play", who: "ZZ TEST Host A", hidden: false } },
+      notes: "The family asks for a photo with the magician.", reminders: "", finalMsg: ""
+    };
+  }
+
+  // This board opens on Money (a tap on either money cell), with the POS breakdown open. Money has no Edit.
+  defaults() {
+    return { open: true, sec: "money", data: null, savedAt: "15:42", more: false, toast: "", breakdown: true, ask: false };
+  }
+
+  S() {
+    const d = this.defaults();
+    const st = this.state || {};
+    const o = {};
+    Object.keys(d).forEach(k => { o[k] = st[k] !== undefined ? st[k] : d[k]; });
+    return o;
+  }
+
+  D() { return this.S().data || this.seed(); }
+  digits(v) { return +String(v || "").replace(/[^0-9]/g, "") || 0; }
+  baht(n) { return (n < 0 ? "−" : "") + "฿" + Math.abs(n).toLocaleString("en-US"); }
+
+  toMin(t) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim());
+    if (!m) return null;
+    const h = +m[1];
+    const mi = +m[2];
+    if (h > 23 || mi > 59) return null;
+    return h * 60 + mi;
+  }
+  fromMin(x) {
+    const y = ((x % 1440) + 1440) % 1440;
+    const h = Math.floor(y / 60);
+    const m = y % 60;
+    return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+  }
+  dur(a, b) {
+    const x = this.toMin(a);
+    const y = this.toMin(b);
+    if (x === null || y === null || y <= x) return "";
+    const h = Math.floor((y - x) / 60);
+    const m = (y - x) % 60;
+    return (h ? h + " h" : "") + (h && m ? " " : "") + (m ? m + " min" : "");
+  }
+
+  // The POS's answer, as the record shows it (these invented figures stand in for the POS's).
+  money(d) {
+    const self = this;
+    const xa = Math.max(0, (+d.adults || 0) - 4);
+    const xk = Math.max(0, (+d.kids || 0) - 12);
+    const lineSum = list => list.reduce((a, x) => a + (!x.set && x.price ? (+x.n || 0) * self.digits(x.price) : 0), 0);
+    const pre = !d.noFood && d.adultsMode === "own" ? lineSum(d.adultsD) : 0;
+    const other = d.noFood ? 0 : lineSum(d.kidsD) + lineSum(d.drinks);
+    const shows = d.acts.filter(a => a.kind === "pos").reduce((a, x) => a + self.digits(x.price), 0);
+    const extras = d.extras.reduce((a, x) => a + self.digits(x.price), 0);
+    const total = 8900 + xa * 210 + xk * 350 + pre + other + shows + extras;
+    return { xa: xa, xk: xk, pre: pre, other: other, shows: shows, extras: extras, total: total, still: total - 3000 };
+  }
+
+  unpriced(d) {
+    if (d.noFood) return 0;
+    const own = d.adultsMode === "own" ? d.adultsD : [];
+    return d.kidsD.concat(own, d.drinks).filter(x => !x.set && +x.n > 0 && !String(x.price || "").trim()).length;
+  }
+
+  prog(d) {
+    const rows = [];
+    const rx = k => (d.rowx && d.rowx[k]) || {};
+    const auto = (key, time, name, src, lock) => {
+      const x = rx(key);
+      rows.push({ id: key, key: key, auto: true, lock: !!lock, time: time, name: name, note: x.note || "", who: x.who || "", hidden: !!x.hidden, src: src });
+    };
+    const cn = String(d.cakeNote || "").trim().toLowerCase();
+    if (d.readyBy) auto("readyBy", d.readyBy, "Setup ready", "Ready-by time, in Food & Drinks");
+    auto("start", d.start, "Guests arrive", "The party's start, in Event", true);
+    if (!d.noFood && d.barTime && d.drinks.some(x => +x.n > 0)) auto("barTime", d.barTime, "Drinks", "Bar time, in Food & Drinks");
+    if (!d.noFood && d.kidsTime) auto("kidsTime", d.kidsTime, "Kids' menu served", "Kids' menu time, in Food & Drinks");
+    if (!d.noFood && d.adultsMode !== "none" && d.adultsTime) auto("adultsTime", d.adultsTime, "Adults' menu served", "Adults' menu time, in Food & Drinks");
+    if (d.cake !== "none" && d.cakeTime) auto("cakeTime", d.cakeTime, "Cake moment · " + (d.cake === "own" ? "own cake" : "our cake") + (cn ? ", " + cn : ""), "Cake time, in Food & Drinks");
+    auto("end", d.end, "Party ends", "The party's end, in Event", true);
+    d.acts.forEach(a => {
+      const kind = a.kind === "pos" ? "On the POS bill ฿" + a.price : a.kind === "outside" ? "Outside company · not on the POS bill" : "Added by hand · not charged";
+      rows.push({ id: "act:" + a.id, act: a.id, auto: false, time: a.time, name: a.name, note: a.note || "", who: a.who || "", hidden: !!a.hidden, kind: a.kind, src: kind });
+    });
+    const self = this;
+    return rows
+      .map((r, i) => ({ r: r, i: i, m: self.toMin(r.time) }))
+      .sort((a, b) => ((a.m === null ? 9999 : a.m) - (b.m === null ? 9999 : b.m)) || (a.i - b.i))
+      .map(x => x.r);
+  }
+
+  toast(t) {
+    const id = (this._toastId || 0) + 1;
+    this._toastId = id;
+    this.setState({ toast: t });
+    setTimeout(() => { if (this._toastId === id) this.setState({ toast: "" }); }, 4000);
+  }
+
+  cal() {
+    const self = this;
+    const cells = [];
+    const pills = { 5: "11:00 ZZ TEST Party B", 12: "14:00 ZZ TEST Mila turns 6", 13: "10:30 ZZ TEST Party C", 19: "14:00 ZZ TEST Party D", 20: "11:00 ZZ TEST Party E" };
+    for (let i = 0; i < 35; i += 1) {
+      let num = i;
+      let inMonth = true;
+      if (i === 0) { num = 30; inMonth = false; } else if (i > 31) { num = i - 31; inMonth = false; }
+      const mine = inMonth && num === 12;
+      const p = inMonth && pills[num] ? [{
+        text: pills[num],
+        label: mine ? "Open the BEO for ZZ TEST Mila turns 6" : pills[num],
+        go: mine ? () => self.setState({ open: true }) : () => {},
+        style: "display:block;width:100%;box-sizing:border-box;text-align:left;border:0;border-radius:6px;padding:3px 8px;font:600 12px/16px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;" + (mine ? "background:#FCEEF5;color:#7A1D4E" : "background:#EEF0F3;color:#4A433D")
+      }] : [];
+      cells.push({
+        num: num, pills: p,
+        style: "background:" + (inMonth ? "#FFFFFF" : "#F8F9FA") + ";padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;overflow:hidden",
+        numStyle: "font:600 13px/18px Inter,sans-serif;color:" + (inMonth ? (mine ? "#9E4011" : "#1D1D1B") : "#6B6259")
+      });
+    }
+    return cells;
+  }
+
+  // The record's read-only parts, the key facts and the part list (the same on every C board).
+  readVals(d, s) {
+    const self = this;
+    const INK = "#1D1D1B";
+    const INK2 = "#4A433D";
+    const MUTED = "#6B6259";
+    const blank = x => !String(x === undefined || x === null ? "" : x).trim();
+    const valStyle = e => "font:400 16px/24px Inter,sans-serif;color:" + (e ? MUTED : INK);
+    const sumN = list => list.reduce((a, x) => a + (+x.n || 0), 0);
+    const dur = this.dur(d.start, d.end);
+    const shortDate = String(d.date || "").replace(/\s+\d{4}$/, "");
+    const kidsP = sumN(d.kidsD);
+    const okP = kidsP === (+d.kids || 0);
+    const allergy = String(d.allergy || "").trim();
+    const hasAllergy = !!allergy;
+    const seedAllergy = allergy === this.seed().allergy;
+    const m = this.money(d);
+    const unp = this.unpriced(d);
+    const beyondOf = x => {
+      const a = Math.max(0, (+x.adults || 0) - 4);
+      const k = Math.max(0, (+x.kids || 0) - 12);
+      const p = [];
+      if (k) p.push(k + (k === 1 ? " kid" : " kids"));
+      if (a) p.push(a + (a === 1 ? " adult" : " adults"));
+      return p.length ? p.join(" and ") + " beyond the package" : "";
+    };
+    const beyond = beyondOf(d);
+    const socksOf = x => (x.socks === "parent" ? "parent pays" : x.socks === "guests" ? "guests pay at reception" : (String(x.socksNote || "").trim() || "other"));
+    const row = (label, val, o) => {
+      o = o || {};
+      const e = blank(val);
+      return { label: label, val: e ? (o.empty || "Not set") : val, valStyle: valStyle(e), hasExtra: !e && !!o.extra, extra: o.extra || "", hasSub: !!o.sub, sub: o.sub || "", attn: o.attn !== undefined ? !!o.attn : (!!o.req && e) };
+    };
+
+    const eventRows1 = [
+      row("Birthday child", blank(d.child) ? "" : d.child + (blank(d.turns) ? "" : ", turns " + d.turns), { req: true }),
+      row("When", blank(d.date) ? "" : d.date + ", " + d.start + "–" + d.end + (dur ? " (" + dur + ")" : ""), { req: true }),
+      row("Where", blank(d.room) ? "" : d.room + ", OTO Central Floresta", { req: true }),
+      row("Guests", (+d.kids || 0) + " kids, " + (+d.adults || 0) + " adults", { extra: beyond }),
+      row("Package", blank(d.pkg) ? "" : d.pkg + " · 12 kids + 4 adults included", { req: true, sub: blank(d.pkg) ? "" : "Included: play, programme, cake" }),
+      row("Add-ons and extras", d.extras.map(x => x.name + " ฿" + x.price).join(", "), { empty: "None in this package", sub: d.extras.length ? "Charged at the POS at these prices" : "" })
+    ];
+    const eventRows2 = [
+      row("Party host", d.host, { req: true }),
+      row("Second host", d.host2),
+      row("Family contact", [d.bookName, d.phone].filter(x => !blank(x)).join(" · "), { attn: blank(d.bookName) }),
+      row("On arrival at the POS", "+" + d.xKids + " kids, +" + d.xAdults + " adults expected · socks: " + socksOf(d), { sub: "Printed, not sent to the POS" })
+    ];
+    const eventOpen = eventRows1.concat(eventRows2).filter(r => r.attn).length;
+    const foodOpen = (blank(d.who) ? 1 : 0) + (hasAllergy ? 0 : 1) + (!d.noFood && !okP ? 1 : 0) + unp;
+    const progOpen = d.acts.filter(a => blank(a.time) || blank(a.name)).length;
+
+    const mk = (id, label, dot, open, marks) => {
+      const cur = s.sec === id;
+      return {
+        label: label,
+        go: () => self.setState({ sec: id, more: false }),
+        current: cur ? "true" : "false",
+        style: "display:flex;align-items:center;gap:12px;width:100%;height:48px;box-sizing:border-box;padding:0 12px;border:0;border-radius:8px;text-align:left;color:#1D1D1B;background:" + (cur ? "#F6F3EF" : "transparent"),
+        dot: "width:8px;height:8px;border-radius:50%;flex:none;background:" + (dot || "transparent"),
+        labelStyle: "font:" + (cur ? "600" : "400") + " 16px/24px Inter,sans-serif;white-space:nowrap",
+        done: marks && open === 0, open: marks && open > 0,
+        openText: open + " open",
+        aria: label + (marks ? (open > 0 ? ", " + open + (open === 1 ? " open item" : " open items") : ", complete") : "")
+      };
+    };
+
+    const readDish = (x, kind) => {
+      const n = [];
+      if (kind === "bar" && x.aud === "kids") n.push("for the kids");
+      if (kind === "bar" && x.aud === "adults") n.push("for the adults");
+      if (kind !== "adults" && !x.set) n.push("extra");
+      if (x.at) n.push("at " + x.at);
+      if (!blank(x.note)) n.push(x.note);
+      return { name: x.name, hasNote: n.length > 0, note: n.join(" · "), times: "× " + x.n, flag: !x.set && blank(x.price) };
+    };
+    const adultsLive = d.adultsD.filter(x => +x.n > 0);
+    const cakeNote = String(d.cakeNote || "").trim();
+    const setupRows = [
+      { label: "Who sets up", val: blank(d.who) ? "Not set" : d.who, style: valStyle(blank(d.who)), attn: blank(d.who) },
+      { label: "Decoration", val: blank(d.decoration) ? "None" : d.decoration, style: valStyle(blank(d.decoration)), attn: false },
+      { label: "Tasks", val: d.tasks.length ? d.tasks.join(", ") : "None", style: valStyle(!d.tasks.length), attn: false }
+    ].concat(blank(d.setupNotes) ? [] : [{ label: "Setup notes", val: d.setupNotes, style: valStyle(false), attn: false }]);
+
+    const pr = this.prog(d);
+    const shown = pr.filter(r => !r.hidden);
+    const mins = shown.map(r => self.toMin(r.time)).filter(x => x !== null);
+    const progRead = shown.map(r => {
+      const sub = r.auto ? [r.note, r.src].filter(x => !blank(x)).join(" · ") : [r.kind === "pos" ? "On the POS bill ฿" + (d.acts.filter(a => a.id === r.act)[0] || {}).price : r.kind === "outside" ? "Not on the POS bill" : "", r.note].filter(x => !blank(x)).join(" · ");
+      const col = r.auto ? INK2 : INK;
+      return {
+        time: blank(r.time) ? "–" : r.time, name: blank(r.name) ? "New moment" : r.name, hasSub: !!sub, sub: sub, who: r.who || "",
+        aria: (r.time || "No time") + ", " + (r.name || "new moment") + (r.who ? ", run by " + r.who : ""),
+        timeStyle: "font:600 16px/24px Inter,sans-serif;font-variant-numeric:tabular-nums;color:" + col,
+        nameStyle: "font:400 16px/24px Inter,sans-serif;color:" + col
+      };
+    });
+
+    const alText = hasAllergy ? (seedAllergy ? "Peanuts, one child" : allergy) : "Not recorded";
+    const alSubText = hasAllergy ? (seedAllergy ? "No nuts at the kids' table" : "See Food & Drinks") : "Ask the family";
+    const posAt = s.savedAt;
+    const bdRow = (label, note, amt, strong, top) => ({
+      label: label, hasNote: !!note, note: note || "", amt: amt,
+      style: "display:grid;grid-template-columns:minmax(0,1fr) 120px;column-gap:16px;align-items:center;min-height:40px" + (top ? ";margin-top:8px;border-top:1px solid #E6E0D9" : ""),
+      lStyle: "min-width:0;font:" + (strong ? "600" : "400") + " 16px/24px Inter,sans-serif;color:#1D1D1B",
+      aStyle: "text-align:right;font:600 16px/24px Inter,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B"
+    });
+    const bd = [bdRow(d.pkg || "Package", "12 kids + 4 adults included", "฿8,900")];
+    if (m.xk) bd.push(bdRow(m.xk + (m.xk === 1 ? " kid" : " kids") + " beyond the package", "at the package's extra price, ฿350 each", self.baht(m.xk * 350)));
+    if (m.xa) bd.push(bdRow(m.xa + (m.xa === 1 ? " adult" : " adults") + " beyond the package", "at the package's extra price, ฿210 each", self.baht(m.xa * 210)));
+    if (m.pre) bd.push(bdRow("Adults' preorder", adultsLive.map(x => x.name + " × " + x.n).join(", "), self.baht(m.pre)));
+    if (m.other) bd.push(bdRow("Other extras from Food & Drinks", "", self.baht(m.other)));
+    d.acts.filter(a => a.kind === "pos").forEach(a => bd.push(bdRow(a.name, "show", "฿" + a.price)));
+    d.extras.forEach(x => bd.push(bdRow(x.name, "extra", "฿" + x.price)));
+    bd.push(bdRow("On the POS bill", "", self.baht(m.total), true, true));
+    bd.push(bdRow("Deposit, paid 23 Nov", "", "−฿3,000"));
+    bd.push(bdRow("Still to pay", "POS figure at " + posAt, self.baht(m.still), true, true));
+
+    const cellA = (label, val, sub, sec, aria) => ({ label: label, val: val, sub: sub, aria: aria, go: () => self.setState({ sec: sec, more: false }) });
+
+    return {
+      open: !!s.open, closed: !s.open, calHidden: s.open ? "true" : "false", cells: this.cal(),
+      title: (blank(d.child) ? "Party" : d.child) + (blank(d.turns) ? "" : " turns " + d.turns),
+      when: d.date + ", " + d.start + "–" + d.end,
+      savedText: "Saved " + s.savedAt,
+      more: !!s.more, moreExpanded: s.more ? "true" : "false",
+
+      cellsA: [
+        cellA("When", shortDate + ", " + d.start + "–" + d.end, d.room + (dur ? " · " + dur : ""), "event", "When: " + shortDate + ", " + d.start + " to " + d.end + ", " + d.room + ". Open Event"),
+        cellA("Guests", (+d.kids || 0) + " kids · " + (+d.adults || 0) + " adults", blank(d.pkg) ? "No package" : d.pkg, "event", "Guests: " + (+d.kids || 0) + " kids, " + (+d.adults || 0) + " adults. Open Event")
+      ],
+      cellsB: [
+        cellA("Deposit", "฿3,000 paid", "23 Nov · payment link", "money", "Deposit: 3,000 baht paid 23 Nov by payment link. Open Money"),
+        cellA("Still to pay", self.baht(m.still), "From the POS at " + posAt, "money", "Still to pay: " + m.still.toLocaleString("en-US") + " baht, from the POS at " + posAt + ". Open Money")
+      ],
+      alInner: "flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 16px;border-radius:8px;background:" + (hasAllergy ? "#FFF1EF" : "#F6F3EF"),
+      alLabel: "display:flex;align-items:center;gap:8px;font:600 13px/18px Inter,sans-serif;white-space:nowrap;color:" + (hasAllergy ? "#7A1209" : INK2),
+      alIcon: "flex:none;color:" + (hasAllergy ? "#9B1B12" : INK2),
+      alVal: "max-width:100%;font:600 16px/24px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:" + (hasAllergy ? "#7A1209" : INK),
+      alSub: "max-width:100%;font:400 13px/18px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:" + (hasAllergy ? "#7A1209" : INK2),
+      alText: alText, alSubText: alSubText,
+      sumAllergyAria: "Allergy: " + alText + ". " + alSubText + ". Open Food and Drinks",
+
+      nav1: [
+        mk("event", "Event", "#C23E82", eventOpen, true),
+        mk("food", "Food & Drinks", "#2C78C2", foodOpen, true),
+        mk("programme", "Programme", "#7A5CC8", progOpen, true),
+        mk("notes", "Notes", "#A87800", 0, true)
+      ],
+      nav2: [mk("money", "Money", INK2, 0, false), mk("family", "Family links", "", 0, false)],
+      isEvent: s.sec === "event", isFood: s.sec === "food", isProgramme: s.sec === "programme",
+      isNotes: s.sec === "notes", isMoney: s.sec === "money", isFamily: s.sec === "family",
+
+      eventRows1: eventRows1, eventRows2: eventRows2,
+
+      slipsLine: d.noFood ? "No food for this party · no kitchen slips" : "Kitchen slips print at 11:00 · from the package",
+      hasAllergy: hasAllergy, noAllergy: !hasAllergy, allergy: allergy,
+      foodOn: !d.noFood, foodOff: !!d.noFood,
+      kidsTitleExtra: ", served " + d.kidsTime,
+      kidsRead: d.kidsD.filter(x => +x.n > 0).map(x => readDish(x, "kids")),
+      incRead: d.inc.map(x => ({ name: x.name, times: "× " + x.n })),
+      portionBad: !okP,
+      portionText: kidsP + " portions for " + (+d.kids || 0) + " kids" + (okP ? "" : " · check the count"),
+      portionStyle: okP ? "font:400 13px/18px Inter,sans-serif;color:#6B6259" : "font:600 13px/18px Inter,sans-serif;color:#9E4011",
+      kitchenText: blank(d.kitchen) ? "None" : d.kitchen,
+      kitchenStyle: "margin:0;" + valStyle(blank(d.kitchen)),
+      adultsTitleExtra: d.adultsMode === "own" ? ", own menu, served " + d.adultsTime : d.adultsMode === "same" ? ", same as kids, served " + d.adultsTime : "",
+      adultsOwn: d.adultsMode === "own", adultsNotOwn: d.adultsMode !== "own",
+      adultsLine: d.adultsMode === "same" ? "Adults eat the kids' menu. Nothing is copied into a second list." : "No food for the adults. The POS and the print say so.",
+      adultsRead: adultsLive.map(x => readDish(x, "adults")),
+      preLine: "Adults' preorder · " + adultsLive.length + (adultsLive.length === 1 ? " dish, " : " dishes, ") + sumN(adultsLive) + " portions · " + self.baht(m.pre) + " (POS prices)",
+      barTitleExtra: ", served " + d.barTime,
+      barRead: d.drinks.filter(x => +x.n > 0).map(x => readDish(x, "bar")),
+      setupTitleStyle: "display:flex;align-items:center;height:40px" + (d.noFood ? "" : ";margin-top:24px"),
+      setupTitleExtra: blank(d.readyBy) ? "" : ", ready by " + d.readyBy,
+      setupRows: setupRows,
+      cakeTitleExtra: d.cake === "none" ? "" : ", " + d.cakeTime,
+      cakeLine: d.cake === "none" ? "No cake" : d.cake === "own" ? "Own cake" + (cakeNote ? " · " + cakeNote.toLowerCase() : "") : "Our cake × " + d.cakeQty + (cakeNote ? " · " + cakeNote.toLowerCase() : ""),
+      cakeLineStyle: valStyle(d.cake === "none"),
+
+      progSub: shown.length + " moments" + (mins.length ? ", " + this.fromMin(Math.min.apply(null, mins)) + " to " + this.fromMin(Math.max.apply(null, mins)) : "") + " · in time order. Grey rows come from the BEO's own times.",
+      progRead: progRead,
+
+      notesRows: [
+        row("Notes for the team", d.notes, { empty: "None", sub: "Printed on the Staff BEO" }),
+        row("Reminders (not billed)", d.reminders, { empty: "None" }),
+        row("Final message to the family", d.finalMsg, { empty: "Not written yet", sub: "Not printed" })
+      ],
+
+      stillNote: "POS figure at " + posAt,
+      stillAmt: self.baht(m.still),
+      breakdown: !!s.breakdown,
+      breakdownLabel: s.breakdown ? "Hide the POS breakdown" : "See the POS breakdown",
+      breakdownExpanded: s.breakdown ? "true" : "false",
+      bd: bd,
+
+      hasToast: !!s.toast, toast: s.toast, ask: !!s.ask
+    };
+  }
+
+  renderVals() {
+    const self = this;
+    const s = this.S();
+    const d = this.D();
+    const v = this.readVals(d, s);
+    // While Money is chosen, its two cells on top read as the current place.
+    v.moneyCellStyle = "display:flex;flex-direction:column;justify-content:center;min-width:0;height:100%;box-sizing:border-box;padding:0 24px;border:0;text-align:left;color:#1D1D1B;background:" + (s.sec === "money" ? "#F6F3EF" : "#FFFFFF");
+    const on = {
+      print: () => self.toast("Printing the Staff BEO."),
+      more: () => self.setState({ more: !s.more }),
+      closeMore: () => self.setState({ more: false }),
+      printKitchen: () => { self.setState({ more: false }); self.toast("Printing the kitchen sheet, large type."); },
+      close: () => self.setState({ open: false, more: false }),
+      goFood: () => self.setState({ sec: "food" }),
+      breakdown: () => self.setState({ breakdown: !s.breakdown }),
+      refresh: () => self.toast("The POS figure is up to date."),
+      askLink: () => self.toast("A payment link goes to the family's chat once a manager confirms the amount."),
+      copyWa: () => self.toast("Copied the WhatsApp message."),
+      menuLink: () => self.toast("Copied the menu link."),
+      portal: () => self.toast("Copied the parent portal link."),
+      rsvp: () => self.toast("Copied the RSVP link.")
+    };
+    return { v: v, on: on };
+  }
+}
+</script>
+</body>
+</html>

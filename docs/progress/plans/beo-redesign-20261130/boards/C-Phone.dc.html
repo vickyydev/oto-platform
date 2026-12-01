@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BEO record C, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Prompt:wght@600&display=swap">
+<style>
+body{margin:0}
+a{color:#9E4011}a:hover{color:#84350E}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #C04F15;outline-offset:2px}
+input:focus-visible,textarea:focus-visible{outline:2px solid #C04F15;outline-offset:0}
+input::placeholder,textarea::placeholder{color:#6B6259;opacity:1}
+.bp{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border:0;border-radius:8px;background:#C04F15;color:#FFFFFF;font:600 16px/24px Inter,system-ui,sans-serif;white-space:nowrap}
+.bp:hover{background:#9E4011}.bp:active{background:#84350E}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:8px;background:transparent;color:#4A433D}
+.tb,.qb{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 8px;border:0;border-radius:8px;background:transparent;font:600 16px/24px Inter,system-ui,sans-serif;white-space:nowrap}
+.tb{color:#9E4011}.qb{color:#1D1D1B}
+.ib:hover,.tb:hover,.qb:hover,.bq:hover,.mi:hover{background:#F6F3EF !important}
+.in{box-sizing:border-box;padding:12px 16px;border:1px solid #8C8279;border-radius:8px;background:#FFFFFF;font:400 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B;display:block;width:100%;resize:none}
+.lb{font:600 13px/18px Inter,system-ui,sans-serif;color:#4A433D}
+.ht{font:400 13px/18px Inter,system-ui,sans-serif;color:#6B6259}
+.h2{margin:0;font:600 18px/26px Prompt,Inter,system-ui,sans-serif;color:#1D1D1B}
+.h3{margin:0;font:600 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B}
+.tx{font:400 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B}
+.num{text-align:right;font:600 16px/24px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.att{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:#C04F15}
+.pop{position:absolute;z-index:6;box-sizing:border-box;padding:8px 0;background:#FFFFFF;border:1px solid #E6E0D9;border-radius:8px;box-shadow:0 8px 24px -8px rgba(29,29,27,.18)}
+.mi{display:flex;align-items:center;width:100%;height:44px;box-sizing:border-box;padding:0 16px;border:0;background:transparent;text-align:left;font:400 16px/24px Inter,system-ui,sans-serif;color:#1D1D1B;white-space:nowrap}
+.sc{display:flex;flex-direction:column;justify-content:center;min-width:0;height:72px;box-sizing:border-box;padding:0 16px;border:0;background:#FFFFFF;text-align:left;color:#1D1D1B}
+.sl{font:600 13px/18px Inter,system-ui,sans-serif;color:#6B6259;white-space:nowrap}
+.sv{max-width:100%;font:600 16px/24px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1D1D1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss{max-width:100%;font:400 13px/18px Inter,system-ui,sans-serif;color:#6B6259;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{display:flex;align-items:center;gap:12px;width:100%;height:56px;box-sizing:border-box;padding:0 16px;border:0;background:transparent;text-align:left;color:#1D1D1B}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;overflow:hidden;box-sizing:border-box;font-family:Inter,'Noto Sans Thai',system-ui,sans-serif;color:#1D1D1B;background:#FFFFFF">
+
+  <!-- After Close: the day's events, to open the party again -->
+  <sc-if value="{{ v.closed }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F6F3EF">
+      <div style="height:56px;flex:none;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;background:#FFFFFF;border-bottom:1px solid #E6E0D9"><span style="font:600 18px/26px Prompt,Inter,sans-serif">Events · Sat 12 Dec</span></div>
+      <div style="padding:16px">
+        <button class="bq" onClick="{{ on.reopen }}" aria-label="Open the BEO for ZZ TEST Mila turns 6" style="display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:72px;box-sizing:border-box;padding:12px 16px;border:1px solid #E6E0D9;border-radius:8px;background:#FFFFFF;text-align:left;color:#1D1D1B">
+          <span style="font:600 16px/24px Inter;font-variant-numeric:tabular-nums">14:00–17:00 · ZZ TEST Mila turns 6</span>
+          <span class="ht">Party Room A · OTO Central Floresta</span>
+        </button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ v.open }}" hint-placeholder-val="{{ true }}">
+
+    <!-- OVERVIEW: the key facts, the allergy, the parts -->
+    <sc-if value="{{ v.isHome }}" hint-placeholder-val="{{ true }}">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column">
+        <div style="height:56px;flex:none;box-sizing:border-box;padding:0 4px;display:flex;align-items:center;gap:4px">
+          <button class="ib" onClick="{{ on.close }}" aria-label="Close the BEO"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          <h1 style="flex:1;min-width:0;margin:0;font:600 20px/28px Prompt,Inter,sans-serif;color:#1D1D1B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ v.title }}</h1>
+          <button class="ib" onClick="{{ on.more }}" aria-label="More" aria-haspopup="menu" aria-expanded="{{ v.moreExpanded }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+        </div>
+        <div style="flex:1;min-height:0;overflow:auto">
+          <div style="padding:0 16px 16px">
+            <p class="tx" style="margin:0;color:#4A433D;font-variant-numeric:tabular-nums">{{ v.when }}</p>
+            <p class="ht" style="margin:4px 0 0;color:#4A433D">Confirmed · Booked from WhatsApp, 22 Nov · <span style="color:#6B6259">{{ v.savedText }}</span></p>
+          </div>
+          <div role="group" aria-label="Key facts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#E6E0D9;border-top:1px solid #E6E0D9;border-bottom:1px solid #E6E0D9">
+            <button class="sc bq" onClick="{{ on.goEvent }}" aria-label="{{ v.sumWhenAria }}"><span class="sl">When</span><span class="sv">{{ v.sumWhen }}</span><span class="ss">{{ v.sumWhenSub }}</span></button>
+            <button class="sc bq" onClick="{{ on.goEvent }}" aria-label="{{ v.sumGuestsAria }}"><span class="sl">Guests</span><span class="sv">{{ v.sumGuests }}</span><span class="ss">ZZ TEST Gold Birthday</span></button>
+            <button class="sc bq" onClick="{{ on.goMoney }}" aria-label="Deposit ฿3,000 paid 23 Nov by payment link. Open Money"><span class="sl">Deposit</span><span class="sv">฿3,000 paid</span><span class="ss">23 Nov · payment link</span></button>
+            <button class="sc bq" onClick="{{ on.goMoney }}" aria-label="Still to pay ฿9,850, from the POS at 15:42. Open Money"><span class="sl">Still to pay</span><span class="sv">฿9,850</span><span class="ss">From the POS at 15:42</span></button>
+          </div>
+          <div style="padding:16px">
+            <sc-if value="{{ v.hasAllergy }}" hint-placeholder-val="{{ true }}">
+              <div role="note" style="display:flex;align-items:flex-start;gap:8px;box-sizing:border-box;padding:12px 4px 12px 16px;border-radius:8px;background:#FFF1EF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#9B1B12;flex:none;margin-top:4px"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>
+                <span style="flex:1;min-width:0;font:600 16px/24px Inter;color:#7A1209">Allergy · {{ v.allergy }}</span>
+                <button class="ib" onClick="{{ on.editAllergy }}" aria-label="Edit the allergy" style="margin-top:-10px;color:#7A1209"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ v.noAllergy }}" hint-placeholder-val="{{ false }}">
+              <div role="note" style="display:flex;align-items:flex-start;gap:8px;box-sizing:border-box;padding:12px 4px 12px 16px;border-radius:8px;background:#F6F3EF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none;margin-top:4px"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>
+                <span style="flex:1;min-width:0;font:600 16px/24px Inter;color:#1D1D1B">No allergy recorded. Ask the family.</span>
+                <button class="ib" onClick="{{ on.editAllergy }}" aria-label="Add the allergy" style="margin-top:-10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+              </div>
+            </sc-if>
+            <p class="ht" style="margin:12px 0 0">On a phone you can change the notes and the allergy. Menus and money are changed on a tablet or computer.</p>
+          </div>
+          <nav aria-label="Parts of the BEO" style="padding-bottom:16px">
+            <sc-for list="{{ v.parts1 }}" as="n" hint-placeholder-count="4">
+              <button class="pr bq" onClick="{{ n.go }}" aria-label="{{ n.aria }}">
+                <span aria-hidden="true" style="{{ n.dot }}"></span>
+                <span class="tx">{{ n.label }}</span>
+                <span style="flex:1"></span>
+                <sc-if value="{{ n.done }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#4A433D;flex:none"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+                <sc-if value="{{ n.open }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:8px;font:600 13px/18px Inter;color:#9E4011;white-space:nowrap"><span class="att"></span>{{ n.openText }}</span></sc-if>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#6B6259;flex:none;transform:rotate(-90deg)"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </sc-for>
+            <div aria-hidden="true" style="height:1px;margin:8px 16px;background:#E6E0D9"></div>
+            <sc-for list="{{ v.parts2 }}" as="n" hint-placeholder-count="2">
+              <button class="pr bq" onClick="{{ n.go }}" aria-label="{{ n.aria }}">
+                <span aria-hidden="true" style="{{ n.dot }}"></span>
+                <span class="tx">{{ n.label }}</span>
+                <span style="flex:1"></span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#6B6259;flex:none;transform:rotate(-90deg)"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </sc-for>
+          </nav>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- A PART: read on the phone; notes and the allergy change here -->
+    <sc-if value="{{ v.isPart }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column">
+        <div style="height:56px;flex:none;box-sizing:border-box;padding:0 8px 0 4px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #E6E0D9">
+          <button class="ib" onClick="{{ on.home }}" aria-label="Back to the overview"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(90deg)"><path d="m6 9 6 6 6-6"/></svg></button>
+          <span aria-hidden="true" style="{{ v.partDot }}"></span>
+          <h2 class="h2" style="flex:1;min-width:0">{{ v.partTitle }}</h2>
+          <sc-if value="{{ v.isNotes }}" hint-placeholder-val="{{ false }}"><button class="tb" onClick="{{ on.editNotes }}" aria-label="Edit the notes">Edit</button></sc-if>
+        </div>
+        <div style="flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:16px 16px 32px">
+
+          <!-- Event -->
+          <sc-if value="{{ v.isEvent }}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{ v.eventRows }}" as="r" hint-placeholder-count="11">
+              <div style="padding:8px 0">
+                <div class="lb">{{ r.label }}</div>
+                <div style="{{ r.valStyle }}">{{ r.val }}</div>
+                <sc-if value="{{ r.hasSub }}" hint-placeholder-val="{{ false }}"><div class="ht">{{ r.sub }}</div></sc-if>
+              </div>
+            </sc-for>
+            <p class="ht" style="margin:16px 0 0">Event is changed on a tablet or computer.</p>
+          </sc-if>
+
+          <!-- Food & Drinks -->
+          <sc-if value="{{ v.isFood }}" hint-placeholder-val="{{ false }}">
+            <p class="ht" style="margin:0">{{ v.slipsLine }}</p>
+            <sc-if value="{{ v.hasAllergy }}" hint-placeholder-val="{{ true }}">
+              <div role="note" style="margin-top:16px;display:flex;align-items:flex-start;gap:8px;box-sizing:border-box;padding:12px 4px 12px 16px;border-radius:8px;background:#FFF1EF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#9B1B12;flex:none;margin-top:4px"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>
+                <span style="flex:1;min-width:0;font:600 16px/24px Inter;color:#7A1209">Allergy · {{ v.allergy }}</span>
+                <button class="ib" onClick="{{ on.editAllergy }}" aria-label="Edit the allergy" style="margin-top:-10px;color:#7A1209"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ v.noAllergy }}" hint-placeholder-val="{{ false }}">
+              <div role="note" style="margin-top:16px;display:flex;align-items:flex-start;gap:8px;box-sizing:border-box;padding:12px 4px 12px 16px;border-radius:8px;background:#F6F3EF">
+                <span style="flex:1;min-width:0;font:600 16px/24px Inter;color:#1D1D1B">No allergy recorded. Ask the family.</span>
+                <button class="ib" onClick="{{ on.editAllergy }}" aria-label="Add the allergy" style="margin-top:-10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+              </div>
+            </sc-if>
+            <div style="margin-top:24px">
+              <div style="display:flex;align-items:center;gap:8px;min-height:44px"><h3 class="h3" style="flex:1">Kitchen notes</h3><button class="ib" onClick="{{ on.editKitchen }}" aria-label="Edit the kitchen notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button></div>
+              <p style="{{ v.kitchenStyle }}">{{ v.kitchenText }}</p>
+              <p class="ht" style="margin:4px 0 0">Printed at the top of the kitchen block</p>
+            </div>
+            <p class="ht" style="margin:24px 0 0;padding:12px 16px;border-radius:8px;background:#F6F3EF">Menus, the bar, setup and the cake are changed on a tablet or computer.</p>
+            <sc-for list="{{ v.foodBlocks }}" as="b" hint-placeholder-count="5">
+              <div style="margin-top:24px">
+                <div style="display:flex;align-items:center;flex-wrap:wrap;min-height:40px"><h3 class="h3">{{ b.title }}</h3><span style="font:400 16px/24px Inter;color:#6B6259">{{ b.extra }}</span></div>
+                <sc-if value="{{ b.hasText }}" hint-placeholder-val="{{ false }}"><p style="{{ b.textStyle }}">{{ b.text }}</p></sc-if>
+                <div role="list">
+                  <sc-for list="{{ b.rows }}" as="x" hint-placeholder-count="3">
+                    <div role="listitem" style="display:grid;grid-template-columns:minmax(0,1fr) 56px;column-gap:8px;align-items:center;min-height:32px">
+                      <span class="tx" style="min-width:0">{{ x.name }}<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ false }}"><span style="color:#6B6259">&#160;· {{ x.note }}</span></sc-if></span>
+                      <span class="num">{{ x.times }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+                <sc-if value="{{ b.hasInc }}" hint-placeholder-val="{{ false }}">
+                  <div class="lb" style="display:flex;align-items:center;height:32px;margin-top:8px;color:#6B6259">Always included</div>
+                  <sc-for list="{{ b.inc }}" as="x" hint-placeholder-count="3">
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) 56px;column-gap:8px;align-items:center;min-height:32px"><span class="tx">{{ x.name }}</span><span class="num">{{ x.times }}</span></div>
+                  </sc-for>
+                </sc-if>
+                <sc-for list="{{ b.lrows }}" as="r" hint-placeholder-count="0">
+                  <div style="padding:4px 0">
+                    <div class="lb" style="display:flex;align-items:center;gap:8px"><span>{{ r.label }}</span><sc-if value="{{ r.attn }}" hint-placeholder-val="{{ false }}"><span class="att" role="img" aria-label="Needs attention"></span></sc-if></div>
+                    <div style="{{ r.style }}">{{ r.val }}</div>
+                  </div>
+                </sc-for>
+                <sc-if value="{{ b.hasFoot }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><sc-if value="{{ b.footAttn }}" hint-placeholder-val="{{ false }}"><span class="att" role="img" aria-label="Needs attention"></span></sc-if><span style="{{ b.footStyle }}">{{ b.foot }}</span></div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </sc-if>
+
+          <!-- Programme -->
+          <sc-if value="{{ v.isProgramme }}" hint-placeholder-val="{{ false }}">
+            <p class="ht" style="margin:0">{{ v.progSub }}</p>
+            <div role="list" style="margin-top:8px">
+              <sc-for list="{{ v.progRead }}" as="r" hint-placeholder-count="9">
+                <div role="listitem" style="display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:8px;align-items:start;padding:8px 0">
+                  <span style="font:600 16px/24px Inter;font-variant-numeric:tabular-nums;color:#1D1D1B">{{ r.time }}</span>
+                  <span style="min-width:0"><span class="tx" style="display:block">{{ r.name }}</span><span class="ht" style="display:block">{{ r.sub }}</span></span>
+                </div>
+              </sc-for>
+            </div>
+            <p class="ht" style="margin:16px 0 0">The programme is changed on a tablet or computer.</p>
+          </sc-if>
+
+          <!-- Notes -->
+          <sc-if value="{{ v.isNotes }}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{ v.notesRows }}" as="r" hint-placeholder-count="3">
+              <div style="padding:8px 0 16px">
+                <div class="lb">{{ r.label }}</div>
+                <div style="{{ r.valStyle }}">{{ r.val }}</div>
+                <div class="ht">{{ r.sub }}</div>
+              </div>
+            </sc-for>
+            <div style="margin-left:-8px"><button class="tb" onClick="{{ on.editNotes }}">Edit the notes</button></div>
+          </sc-if>
+
+          <!-- Money -->
+          <sc-if value="{{ v.isMoney }}" hint-placeholder-val="{{ false }}">
+            <p class="ht" style="margin:0">From the POS, read-only</p>
+            <sc-for list="{{ v.moneyRows }}" as="r" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:start;padding:8px 0">
+                <span><span class="lb" style="display:block">{{ r.label }}</span><span class="tx" style="display:block">{{ r.text }}</span></span>
+                <span class="num" style="padding-top:18px">{{ r.val }}</span>
+              </div>
+            </sc-for>
+            <div style="margin:8px 0 0 -8px"><button class="tb" onClick="{{ on.askLink }}">Ask for another payment by link</button></div>
+            <p class="ht" style="margin:8px 0 0">Cash or bank deposit? Take it at the POS as a party payment. It shows here after.</p>
+          </sc-if>
+
+          <!-- Family links -->
+          <sc-if value="{{ v.isFamily }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:8px 0"><div class="lb">Menu choices</div><div class="tx">In, from the menu link on 24 Nov</div></div>
+            <div style="padding:8px 0"><div class="lb">Message language</div><div class="tx">English</div></div>
+            <div style="padding:8px 0"><div class="lb">RSVP</div><div class="tx">No replies yet</div></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-start;margin:8px 0 0 -8px">
+              <button class="tb" onClick="{{ on.copyWa }}">Copy the WhatsApp message</button>
+              <button class="tb" onClick="{{ on.menuLink }}">Send the menu link</button>
+              <button class="tb" onClick="{{ on.portal }}">Parent portal link</button>
+              <button class="tb" onClick="{{ on.rsvp }}">RSVP link</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- More (no "Open in POS", no AI Fill on a phone) -->
+    <sc-if value="{{ v.more }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ on.closeMore }}" style="position:absolute;inset:0;z-index:5"></div>
+      <div role="menu" aria-label="More" class="pop" style="top:52px;right:8px;width:280px">
+        <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Open the chat · WhatsApp, 22 Nov</button>
+        <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Day-of view</button>
+        <button class="mi" role="menuitem" onClick="{{ on.closeMore }}">Download PDF</button>
+      </div>
+    </sc-if>
+
+    <!-- The edit sheet: only notes and the allergy on a phone (D3) -->
+    <sc-if value="{{ v.sheetOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;z-index:10;background:rgba(29,29,27,.32)"></div>
+      <div role="dialog" aria-modal="true" aria-label="{{ v.sheetTitle }}" style="position:absolute;left:0;right:0;top:48px;bottom:0;z-index:11;background:#FFFFFF;border-radius:16px 16px 0 0;box-shadow:0 24px 64px -16px rgba(29,29,27,.35);display:flex;flex-direction:column;overflow:hidden">
+        <div style="flex:none;height:56px;box-sizing:border-box;padding:0 4px 0 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #E6E0D9">
+          <h2 class="h2" style="flex:1">{{ v.sheetTitle }}</h2>
+          <button class="ib" onClick="{{ on.cancel }}" aria-label="Cancel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div style="flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:24px">
+          <sc-if value="{{ v.isAllergySheet }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label style="display:flex;flex-direction:column;gap:8px">
+                <span style="display:inline-flex;align-items:center;gap:8px;font:600 13px/18px Inter;color:#7A1209"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#9B1B12;flex:none"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg><span>Allergy</span></span>
+                <textarea class="in" value="{{ dr.allergy }}" onChange="{{ f.allergy }}" placeholder="Ask the family. Write who and what, for example: one child, peanuts." style="height:128px;border-color:#9B1B12;background:#FFF1EF;font-weight:600;color:#7A1209"></textarea>
+              </label>
+              <span class="ht">The one place for allergies: the top of the BEO, the top of the kitchen block and the Day-of view all read it. Empty never means "all clear".</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ v.isKitchenSheet }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label style="display:flex;flex-direction:column;gap:8px"><span class="lb">Kitchen notes</span><textarea class="in" value="{{ dr.kitchen }}" onChange="{{ f.kitchen }}" placeholder="Food wishes, how to cut the fruit" style="height:128px"></textarea></label>
+              <span class="ht">Printed at the top of the kitchen block</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ v.isNotesSheet }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:8px"><label style="display:flex;flex-direction:column;gap:8px"><span class="lb">Notes for the team</span><textarea class="in" value="{{ dr.notes }}" onChange="{{ f.notes }}" placeholder="Anything the team should know" style="height:104px"></textarea></label><span class="ht">Printed on the Staff BEO</span>
+              <!-- B27 / R-10: an amount typed into a note, against D16. Drawn as waiting for the owner. -->
+              <sc-if value="{{ v.noteAmount }}" hint-placeholder-val="{{ false }}">
+                <div role="status" style="display:flex;align-items:flex-start;gap:8px;padding:12px 16px;border-radius:8px;background:#F6F3EF">
+                  <span class="att" style="margin-top:5px"></span>
+                  <span style="font:400 13px/18px Inter,system-ui,sans-serif;color:#1D1D1B">This note holds an amount. Whether an amount in a note prints on the Staff BEO is waiting for the owner's decision: the Staff BEO prints no money (D16), and on 19 Nov an agreed amount in a note was allowed.</span>
+                </div>
+              </sc-if>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px"><label style="display:flex;flex-direction:column;gap:8px"><span class="lb">Reminders (not billed)</span><textarea class="in" value="{{ dr.reminders }}" onChange="{{ f.reminders }}" placeholder="Anything to remember on the day" style="height:104px"></textarea></label><span class="ht">For the team. Nothing here goes on the POS bill</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px"><label style="display:flex;flex-direction:column;gap:8px"><span class="lb">Final message to the family</span><textarea class="in" value="{{ dr.finalMsg }}" onChange="{{ f.finalMsg }}" placeholder="A thank-you or a reminder for the family" style="height:104px"></textarea></label><span class="ht">For the family. Not printed</span></div>
+          </sc-if>
+        </div>
+        <div style="flex:none;height:72px;box-sizing:border-box;padding:0 16px;border-top:1px solid #E6E0D9;display:flex;align-items:center;justify-content:flex-end;gap:8px">
+          <button class="qb" onClick="{{ on.cancel }}">Cancel</button>
+          <button class="bp" onClick="{{ on.save }}">Save</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- The leave question -->
+    <sc-if value="{{ v.ask }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;z-index:20;background:rgba(29,29,27,.32)"></div>
+      <div role="alertdialog" aria-modal="true" aria-label="Leave with unsaved changes?" style="position:absolute;z-index:21;left:16px;right:16px;top:280px;box-sizing:border-box;padding:24px;background:#FFFFFF;border-radius:16px;box-shadow:0 24px 64px -16px rgba(29,29,27,.35)">
+        <h2 class="h2">Leave with unsaved changes?</h2>
+        <p class="tx" style="margin:8px 0 0;color:#4A433D">Your changes are kept on this phone until you save them or close without saving.</p>
+        <div style="margin-top:24px;display:flex;flex-direction:column;align-items:stretch;gap:8px">
+          <button class="bp" onClick="{{ on.save }}">Save and close</button>
+          <button class="qb" onClick="{{ on.discard }}" style="justify-content:center">Close without saving</button>
+          <button class="qb" onClick="{{ on.stay }}" style="justify-content:center">Stay</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ v.hasToast }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position:absolute;left:16px;right:16px;bottom:16px;z-index:30;box-sizing:border-box;padding:12px 16px;border-radius:8px;background:#1D1D1B;color:#FFFFFF;font:400 16px/24px Inter;box-shadow:0 8px 24px -8px rgba(29,29,27,.18)">{{ v.toast }}</div>
+    </sc-if>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  // The invented party, the same as on the tablet boards.
+  seed() {
+    const dish = (id, name, n, set, price, aud) => ({ id: id, name: name, n: n, set: set, price: price, aud: aud || "all" });
+    return {
+      child: "ZZ TEST Mila", turns: "6", date: "Sat 12 Dec 2026", start: "14:00", end: "17:00",
+      room: "Party Room A", kids: 12, adults: 10, pkg: "ZZ TEST Gold Birthday",
+      host: "ZZ TEST Host A", host2: "ZZ TEST Host B", bookName: "ZZ TEST Family", phone: "+66 00 000 0000",
+      xKids: 2, xAdults: 3, socks: "guests pay at reception",
+      allergy: "One child is allergic to peanuts. No nuts at the kids' table.",
+      kitchen: "Cut the grapes in half. No chilli in the kids' food.",
+      slips: "11:00", readyBy: "13:30", kidsTime: "14:45", adultsTime: "15:30", barTime: "14:30", cakeTime: "16:00",
+      kidsD: [dish("k1", "Margherita", 2, true), dish("k2", "Hawaiian", 1, true), dish("k3", "Chicken Fried Rice", 3, true), dish("k4", "Fish Fingers", 2, true), dish("k5", "Chicken Schnitzel", 2, true), dish("k6", "Mini Pancakes", 2, true)],
+      inc: [{ name: "French Fries", n: 3 }, { name: "Fruit Skewers", n: 2 }, { name: "Vegetable Sticks", n: 2 }],
+      adultsD: [dish("a1", "Pad Thai", 4, false, 180), dish("a2", "Spring Rolls", 2, false, 120), dish("a3", "Fruit Platter", 1, false, 230)],
+      drinks: [dish("d1", "Lemonade", 6, true, 0, "kids"), dish("d2", "Orange Juice", 4, true, 0, "adults")],
+      who: "", decoration: "20 blue and silver balloons", tasks: ["Balloon arch", "Table cloths"],
+      cakeLine: "Own cake · candles",
+      prog: [
+        ["13:30", "Setup ready", "From the setup time"],
+        ["14:00", "Guests arrive · photo zone, free play", "ZZ TEST Host A · the party's start"],
+        ["14:30", "Drinks", "From the bar time"],
+        ["14:45", "Kids' menu served", "From the kids' menu time"],
+        ["15:00", "Magician", "Outside company · not on the POS bill"],
+        ["15:30", "Adults' menu served", "From the adults' menu time"],
+        ["15:45", "ZZ TEST Bubble Show", "Who: not set · on the POS bill ฿1,500"],
+        ["16:00", "Cake moment · own cake, candles", "From the cake time"],
+        ["17:00", "Party ends", "The party's end"]
+      ],
+      notes: "The family asks for a photo with the magician.", reminders: "", finalMsg: ""
+    };
+  }
+
+  defaults() {
+    return { open: true, view: "home", sheet: null, draft: null, data: null, savedAt: "15:42", more: false, ask: false, toast: "" };
+  }
+
+  S() {
+    const d = this.defaults();
+    const st = this.state || {};
+    const o = {};
+    Object.keys(d).forEach(k => { o[k] = st[k] !== undefined ? st[k] : d[k]; });
+    return o;
+  }
+
+  clone(x) { return JSON.parse(JSON.stringify(x)); }
+  D() { return this.S().data || this.seed(); }
+  dr() { const s = this.S(); return s.draft ? s.draft : this.clone(this.D()); }
+  upd(p) { this.setState({ draft: Object.assign({}, this.dr(), p) }); }
+
+  dirty() {
+    const s = this.S();
+    return !!s.draft && JSON.stringify(s.draft) !== JSON.stringify(this.D());
+  }
+
+  toast(t) {
+    const id = (this._toastId || 0) + 1;
+    this._toastId = id;
+    this.setState({ toast: t });
+    setTimeout(() => { if (this._toastId === id) this.setState({ toast: "" }); }, 4000);
+  }
+
+  sheet(kind) { this.setState({ sheet: kind, draft: this.clone(this.D()), more: false, ask: false }); }
+
+  save() {
+    const s = this.S();
+    const kind = s.sheet;
+    if (this.dirty()) {
+      const m = /^(\d{2}):(\d{2})$/.exec(s.savedAt);
+      const t = m ? ((+m[1]) * 60 + (+m[2]) + 2) : 0;
+      const at = m ? (Math.floor(t / 60) < 10 ? "0" : "") + Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60) : s.savedAt;
+      this.setState({ data: s.draft, savedAt: at, sheet: null, draft: null, ask: false });
+      this.toast(kind === "allergy" ? "Saved. The kitchen print and the Day-of view use it now." : "Saved.");
+    } else {
+      this.setState({ sheet: null, draft: null, ask: false });
+    }
+  }
+
+  renderVals() {
+    const self = this;
+    const s = this.S();
+    const d = this.D();
+    const dr = s.sheet ? this.dr() : d;
+    const INK = "#1D1D1B";
+    const MUTED = "#6B6259";
+    const blank = x => !String(x === undefined || x === null ? "" : x).trim();
+    const valStyle = e => "font:400 16px/24px Inter;color:" + (e ? MUTED : INK);
+    const sumN = l => l.reduce((a, x) => a + (+x.n || 0), 0);
+    const allergy = String(d.allergy || "").trim();
+    const kidsP = sumN(d.kidsD);
+    const okP = kidsP === (+d.kids || 0);
+    const foodOpen = (blank(d.who) ? 1 : 0) + (allergy ? 0 : 1) + (okP ? 0 : 1);
+
+    const f = {};
+    ["allergy", "kitchen", "notes", "reminders", "finalMsg"].forEach(k => { f[k] = e => { const p = {}; p[k] = e.target.value; self.upd(p); }; });
+
+    const part = (id, label, dot, open, marks) => ({
+      label: label,
+      go: () => self.setState({ view: id, more: false }),
+      dot: "width:8px;height:8px;border-radius:50%;flex:none;background:" + (dot || "transparent"),
+      done: marks && open === 0, open: marks && open > 0, openText: open + " open",
+      aria: label + (marks ? (open > 0 ? ", " + open + (open === 1 ? " open item" : " open items") : ", complete") : "")
+    });
+    const DOT = { event: "#C23E82", food: "#2C78C2", programme: "#7A5CC8", notes: "#A87800", money: "#4A433D", family: "" };
+    const TITLE = { event: "Event", food: "Food & Drinks", programme: "Programme", notes: "Notes", money: "Money", family: "Family links" };
+
+    const row = (label, val, o) => {
+      o = o || {};
+      const e = blank(val);
+      return { label: label, val: e ? (o.empty || "Not set") : val, valStyle: valStyle(e), hasSub: !!o.sub, sub: o.sub || "" };
+    };
+    const readDish = (x, list) => {
+      const n = [];
+      if (list === "drinks" && x.aud !== "all") n.push(x.aud === "kids" ? "for the kids" : "for the adults");
+      return { name: x.name, hasNote: n.length > 0, note: n.join(" · "), times: "× " + x.n };
+    };
+    const tot = d.adultsD.reduce((a, x) => a + x.n * x.price, 0);
+    const blk = o => Object.assign({ title: "", extra: "", hasText: false, text: "", textStyle: "", rows: [], hasInc: false, inc: [], lrows: [], hasFoot: false, foot: "", footAttn: false, footStyle: "font:400 13px/18px Inter;color:#6B6259" }, o);
+    const foodBlocks = [
+      blk({ title: "Kids' set menu", extra: ", served " + d.kidsTime, rows: d.kidsD.map(x => readDish(x, "kidsD")), hasInc: true, inc: d.inc.map(x => ({ name: x.name, times: "× " + x.n })), hasFoot: true, foot: kidsP + " portions for " + d.kids + " kids" }),
+      blk({ title: "Adults' food", extra: ", own menu, served " + d.adultsTime, rows: d.adultsD.map(x => readDish(x, "adultsD")), hasFoot: true, foot: "Adults' preorder: " + d.adultsD.length + " dishes, " + sumN(d.adultsD) + " portions · ฿" + tot.toLocaleString("en-US") + " (POS prices)" }),
+      blk({ title: "Bar", extra: ", served " + d.barTime, rows: d.drinks.map(x => readDish(x, "drinks")) }),
+      blk({ title: "Setup & table", extra: ", ready by " + d.readyBy, lrows: [
+        { label: "Who sets up", val: blank(d.who) ? "Not set" : d.who, style: valStyle(blank(d.who)), attn: blank(d.who) },
+        { label: "Decoration", val: d.decoration, style: valStyle(false), attn: false },
+        { label: "Tasks", val: d.tasks.join(", "), style: valStyle(false), attn: false }
+      ] }),
+      blk({ title: "Cake", extra: ", " + d.cakeTime, hasText: true, text: d.cakeLine, textStyle: "margin:0;" + valStyle(false) })
+    ];
+
+    const on = {
+      close: () => self.setState({ open: false, more: false }),
+      reopen: () => self.setState({ open: true, view: "home" }),
+      home: () => self.setState({ view: "home", more: false }),
+      more: () => self.setState({ more: !s.more }),
+      closeMore: () => self.setState({ more: false }),
+      goEvent: () => self.setState({ view: "event" }),
+      goMoney: () => self.setState({ view: "money" }),
+      editAllergy: () => self.sheet("allergy"),
+      editKitchen: () => self.sheet("kitchen"),
+      editNotes: () => self.sheet("notes"),
+      cancel: () => { if (self.dirty()) self.setState({ ask: true }); else self.setState({ sheet: null, draft: null }); },
+      save: () => self.save(),
+      stay: () => self.setState({ ask: false }),
+      discard: () => self.setState({ ask: false, sheet: null, draft: null }),
+      askLink: () => self.toast("Payment link ready to send in the chat."),
+      copyWa: () => self.toast("Copied the WhatsApp message."),
+      menuLink: () => self.toast("Copied the menu link."),
+      portal: () => self.toast("Copied the parent portal link."),
+      rsvp: () => self.toast("Copied the RSVP link.")
+    };
+
+    const SHEET = { allergy: "Edit the allergy", kitchen: "Edit the kitchen notes", notes: "Edit the notes" };
+    const shortDate = String(d.date).replace(/\s+\d{4}$/, "");
+
+    const v = {
+      open: !!s.open, closed: !s.open,
+      title: d.child + " turns " + d.turns,
+      when: d.date + ", " + d.start + "–" + d.end,
+      savedText: "Saved " + s.savedAt,
+      more: !!s.more, moreExpanded: s.more ? "true" : "false",
+      sumWhen: d.start + "–" + d.end,
+      sumWhenSub: shortDate + " · " + d.room,
+      sumWhenAria: "When: " + shortDate + ", " + d.start + " to " + d.end + ", " + d.room + ". Open Event",
+      sumGuests: d.kids + " kids · " + d.adults + " adults",
+      sumGuestsAria: "Guests: " + d.kids + " kids, " + d.adults + " adults. Open Event",
+      hasAllergy: !!allergy, noAllergy: !allergy, allergy: allergy,
+      parts1: [part("event", "Event", DOT.event, 0, true), part("food", "Food & Drinks", DOT.food, foodOpen, true), part("programme", "Programme", DOT.programme, 0, true), part("notes", "Notes", DOT.notes, 0, true)],
+      parts2: [part("money", "Money", DOT.money, 0, false), part("family", "Family links", "", 0, false)],
+
+      isHome: s.view === "home", isPart: s.view !== "home",
+      partTitle: TITLE[s.view] || "",
+      partDot: "width:8px;height:8px;border-radius:50%;flex:none;background:" + (DOT[s.view] || "transparent"),
+      isEvent: s.view === "event", isFood: s.view === "food", isProgramme: s.view === "programme",
+      isNotes: s.view === "notes", isMoney: s.view === "money", isFamily: s.view === "family",
+
+      eventRows: [
+        row("Birthday child", d.child + ", turns " + d.turns),
+        row("When", d.date + ", " + d.start + "–" + d.end + " (3 h)"),
+        row("Where", d.room + ", OTO Central Floresta"),
+        row("Guests", d.kids + " kids, " + d.adults + " adults · 6 adults beyond the package"),
+        row("Package", d.pkg + " · 12 kids + 4 adults included", { sub: "Included: play, programme, cake" }),
+        row("Add-ons and extras", "", { empty: "None in this package" }),
+        row("Party host", d.host),
+        row("Second host", d.host2),
+        row("Booking name", d.bookName, { sub: "From the chat contact" }),
+        row("WhatsApp number", d.phone, { sub: "From the chat contact" }),
+        row("On arrival at the POS", "+" + d.xKids + " kids, +" + d.xAdults + " adults expected · socks: " + d.socks, { sub: "Printed, not sent to the POS" })
+      ],
+      slipsLine: "Kitchen slips print at " + d.slips + " · from the package",
+      kitchenText: blank(d.kitchen) ? "None" : d.kitchen,
+      kitchenStyle: "margin:0;" + valStyle(blank(d.kitchen)),
+      foodBlocks: foodBlocks,
+      progSub: d.prog.length + " moments, 13:30 to 17:00, in clock order",
+      progRead: d.prog.map(x => ({ time: x[0], name: x[1], sub: x[2] })),
+      notesRows: [
+        Object.assign(row("Notes for the team", d.notes, { empty: "None" }), { sub: "Printed on the Staff BEO" }),
+        Object.assign(row("Reminders (not billed)", d.reminders, { empty: "None" }), { sub: "Nothing here goes on the POS bill" }),
+        Object.assign(row("Final message to the family", d.finalMsg, { empty: "Not written yet" }), { sub: "Not printed" })
+      ],
+      moneyRows: [
+        { label: "Deposit", text: "Paid 23 Nov by payment link", val: "฿3,000" },
+        { label: "Still to pay", text: "POS figure at 15:42", val: "฿9,850" },
+        { label: "Adults' food", text: "3 dishes, 7 portions · POS prices", val: "฿" + tot.toLocaleString("en-US") },
+        { label: "Show on the POS bill", text: "ZZ TEST Bubble Show", val: "฿1,500" }
+      ],
+
+      sheetOpen: !!s.sheet, sheetTitle: SHEET[s.sheet] || "",
+      isAllergySheet: s.sheet === "allergy", isKitchenSheet: s.sheet === "kitchen", isNotesSheet: s.sheet === "notes",
+      noteAmount: s.sheet === "notes" && /฿\s?\d|\d[\d,.]*\s?(baht|thb)\b/i.test(String(dr.notes || "")),
+      ask: !!s.ask,
+      hasToast: !!s.toast, toast: s.toast
+    };
+
+    return { v: v, on: on, f: f, dr: dr };
+  }
+}
+</script>
+</body>
+</html>
