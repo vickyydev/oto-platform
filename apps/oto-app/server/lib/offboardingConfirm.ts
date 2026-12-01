@@ -26,8 +26,10 @@ import type { DbExecutor } from "../storage";
 export const CONFIRM_ACTION = "offboarding-confirm";
 export const CANCEL_ACTION = "offboarding-cancel";
 
-export const NOT_CONFIRMED = "Review the details and press Confirm offboarding.";
-export const END_NOW_NOT_CONFIRMED = "Ending the employment now needs confirming.";
+// What a screen older than SCRUM-1091 meets: it sent the write without the new
+// question, so it is told to reload, not pointed at a button it does not have.
+export const NOT_CONFIRMED = "This page is out of date. Reload it, then review the offboarding and confirm it.";
+export const LAST_DAY_NOT_CONFIRMED = "This page is out of date. Reload it, then change the last working day again and confirm it.";
 export const EDIT_REFUSED = "Offboarding is changed from the Offboarding section, not here.";
 export const ACTION_ID_REUSED = "This confirmation was already used for something else. Reload the profile and try again.";
 
@@ -42,15 +44,14 @@ export function isoDayOf(value: string | null | undefined): string | null {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day ? day : null;
 }
 
-/** What is wrong with an offboarding's dates, in words, or null. */
+/**
+ * What is wrong with an offboarding's dates, in words, or null. Only that each
+ * is a date: a notice given after the last day worked is a real case (a
+ * termination for absence, recorded after the fact), so it is not refused.
+ */
 export function offboardingDatesProblem(lastWorkingDay: string, noticeDate?: string | null): string | null {
-  const last = isoDayOf(lastWorkingDay);
-  if (!last) return "The last working day is not a date.";
-  if (noticeDate) {
-    const notice = isoDayOf(noticeDate);
-    if (!notice) return "The notice date is not a date.";
-    if (notice > last) return "The notice date can't be after the last working day.";
-  }
+  if (!isoDayOf(lastWorkingDay)) return "The last working day is not a date.";
+  if (noticeDate && !isoDayOf(noticeDate)) return "The notice date is not a date.";
   return null;
 }
 

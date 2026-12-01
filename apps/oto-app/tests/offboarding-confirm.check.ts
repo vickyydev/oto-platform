@@ -14,17 +14,21 @@
 //      `offboarding_started` row. The same action id again answers the same
 //      offboarding and writes nothing; two presses at once make one; another
 //      id is the "already exists" 409; the id on another body is refused.
-//   3. A last working day that is no date, and a notice date after the last
-//      working day, are refused and write nothing.
+//   3. A last working day or a notice date that is no date is refused and
+//      writes nothing; a notice date after the last working day (a departure
+//      recorded after the fact) is accepted.
 //   4. The general employee save cannot mark someone resigned or terminated,
 //      or move their last day; values sent back unchanged still save; a
 //      manager's termination there is still the right's 403.
-//   5. Moving the last working day to today or earlier (the employment ends
-//      now) needs `confirmed: true`.
+//   5. Any move of the last working day needs `confirmed: true` (an older
+//      page's save icon is told to reload); with it, a later day keeps the
+//      profile Leaving and a past one ends the employment.
 //   6. Cancel offboarding (started by mistake), refused in words and writing
 //      nothing: not confirmed; another park group's admin; a manager on a
-//      termination; a stale offboarding; an Onboard Again employment
-//      planned; a signed letter; no offboarding at all.
+//      termination; a manager without the employee's branch; a stale
+//      offboarding; an Onboard Again employment planned; a signed letter;
+//      an offboarding recorded, or a last day passed, more than 30 days ago;
+//      no offboarding at all. A manager cancels a resignation.
 //   7. Cancel puts the profile back exactly: the employee row as before the
 //      confirm, each property item's return date, the login; the checklist,
 //      the unsigned letter (its signing link then finds nothing), the change
@@ -74,8 +78,9 @@ const plus = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * DAY_
 /** 03:00 in Bangkok on a day, the night batch's hour, as an instant. */
 const threeAmBangkok = (day: string) => new Date(Date.parse(`${day}T03:00:00+07:00`)).toISOString();
 
-const NOT_CONFIRMED = "Review the details and press Confirm offboarding.";
-const END_NOW_NOT_CONFIRMED = "Ending the employment now needs confirming.";
+const NOT_CONFIRMED = "This page is out of date. Reload it, then review the offboarding and confirm it.";
+const LAST_DAY_NOT_CONFIRMED = "This page is out of date. Reload it, then change the last working day again and confirm it.";
+const TOO_OLD = "This offboarding is older than 30 days; use Onboard Again to keep them on.";
 const EDIT_REFUSED = "Offboarding is changed from the Offboarding section, not here.";
 const ACTION_ID_REUSED = "This confirmation was already used for something else. Reload the profile and try again.";
 
@@ -88,7 +93,7 @@ await q("insert into branches (id, tenant_id, name, address, timezone) values ($
 const DEPARTMENT = randomUUID();
 await q("insert into departments (id, tenant_id, name) values ($1, $2, $3)", [DEPARTMENT, TENANT, `ZZ TEST s1091 ${run}`]);
 
-async function user(role: string, label: string, opts: { tenant?: string; platform?: boolean } = {}) {
+async function user(role: string, label: string, opts: { tenant?: string; platform?: boolean; branch?: string } = {}) {
   const id = randomUUID();
   const email = `zz-s1091-${label}-${run}@example.com`;
   await q(
@@ -96,14 +101,19 @@ async function user(role: string, label: string, opts: { tenant?: string; platfo
      values ($1, $2, $3, $4, $5, true, false, $6)`,
     [id, email, hash(PASSWORD), `ZZ TEST s1091 ${label} ${run}`, role, opts.platform ? randomUUID() : null],
   );
-  const managerial = role !== "staff";
+  // A manager reaches every branch unless one is named; staff reach their own.
+  const allBranches = role !== "staff" && !opts.branch;
   await q("insert into user_branch_access (tenant_id, user_id, branch_id, access_scope) values ($1, $2, $3, $4)", [
-    opts.tenant ?? TENANT, id, managerial ? null : BRANCH, managerial ? "all_branches" : "selected_branches",
+    opts.tenant ?? TENANT, id, allBranches ? null : (opts.branch ?? BRANCH), allBranches ? "all_branches" : "selected_branches",
   ]);
   return { id, email };
 }
 const admin = await user("admin", "admin");
 const manager = await user("manager", "manager");
+// A manager of another branch of the same park group.
+const BRANCH_ELSEWHERE = randomUUID();
+await q("insert into branches (id, tenant_id, name, address, timezone) values ($1, $2, $3, 'ZZ TEST', 'Asia/Bangkok')", [BRANCH_ELSEWHERE, TENANT, `ZZ TEST s1091 elsewhere ${run}`]);
+const managerElsewhere = await user("manager", "manager-elsewhere", { branch: BRANCH_ELSEWHERE });
 const OTHER_TENANT = randomUUID();
 await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [OTHER_TENANT, `ZZ TEST s1091 other ${run}`, `zz-s1091-other-${run}`]);
 const otherAdmin = await user("admin", "other-admin", { tenant: OTHER_TENANT });
@@ -269,7 +279,10 @@ const check = async (title: string, fn: () => Promise<void>) => {
 
 try {
   ORIGIN = await serve();
-  const as = { admin: await signIn(admin.email), manager: await signIn(manager.email), other: await signIn(otherAdmin.email) };
+  const as = {
+    admin: await signIn(admin.email), manager: await signIn(manager.email), other: await signIn(otherAdmin.email),
+    elsewhere: await signIn(managerElsewhere.email),
+  };
   const resignation = (lastWorkingDay: string, extra: Record<string, unknown> = {}) => ({
     offboardingType: "resignation", reasonCode: "personal_reasons", reasonText: "ZZ TEST reason", noticeDate: plus(-1), lastWorkingDay, ...extra,
   });
@@ -345,13 +358,22 @@ try {
   });
 
   console.log("3. the dates are checked before anything is written:");
-  await check("a last working day that is no date, or a notice date after it: 400 in words, nothing written", async () => {
+  await check("a last working day or a notice date that is no date: 400 in words, nothing written", async () => {
     const before = await footprint(viewer);
     const notADay = await start(viewer.id, resignation("2026-13-45", { confirmed: true }));
     assert.deepEqual([notADay.status, notADay.body?.message], [400, "The last working day is not a date."], show(notADay));
-    const late = await start(viewer.id, resignation(plus(5), { confirmed: true, noticeDate: plus(6) }));
-    assert.deepEqual([late.status, late.body?.message], [400, "The notice date can't be after the last working day."], show(late));
+    const badNotice = await start(viewer.id, resignation(plus(5), { confirmed: true, noticeDate: "2026-02-30" }));
+    assert.deepEqual([badNotice.status, badNotice.body?.message], [400, "The notice date is not a date."], show(badNotice));
     assert.deepEqual(await footprint(viewer), before);
+  });
+  await check("a notice date after the last working day (a termination for absence, recorded after the fact): accepted", async () => {
+    const absent = await person("absent");
+    const res = await start(absent.id, {
+      offboardingType: "termination", reasonCode: "misconduct", noticeDate: today, lastWorkingDay: plus(-4), confirmed: true,
+    });
+    assert.equal(res.status, 201, show(res));
+    const after = await footprint(absent);
+    assert.deepEqual([after.employee!.status, after.employee!.employment_state, after.offboardings], ["terminated", "LEFT", 1]);
   });
 
   console.log("4. the general employee save:");
@@ -380,14 +402,25 @@ try {
     assert.equal(res.status, 403, show(res));
   });
 
-  console.log("5. moving the last working day so the employment ends now:");
-  await check("to a day already past: 400 without `confirmed`, nothing changed; with it, the employment ends", async () => {
+  console.log("5. moving the last working day:");
+  await check("any move without `confirmed` (an older page's save icon): 400, reload, nothing changed; with it, a later day keeps Leaving and a past one ends the employment", async () => {
+    const shiftAfter = await shift(leaver.id, plus(14));
     const before = await footprint(leaver);
-    const refused = await call("PATCH", `/api/employees/${leaver.id}/offboarding`, as.admin, { lastWorkingDay: plus(-1) });
-    assert.deepEqual([refused.status, refused.body?.message], [400, END_NOW_NOT_CONFIRMED], show(refused));
+    for (const day of [plus(-1), plus(11), plus(30)]) {
+      const refused = await call("PATCH", `/api/employees/${leaver.id}/offboarding`, as.admin, { lastWorkingDay: day });
+      assert.deepEqual([refused.status, refused.body?.message], [400, LAST_DAY_NOT_CONFIRMED], show(refused));
+      const unconfirmed = await call("PATCH", `/api/employees/${leaver.id}/offboarding`, as.admin, { lastWorkingDay: day, confirmed: false });
+      assert.deepEqual([unconfirmed.status, unconfirmed.body?.message], [400, LAST_DAY_NOT_CONFIRMED], show(unconfirmed));
+    }
     assert.deepEqual(await footprint(leaver), before);
-    const later = await call("PATCH", `/api/employees/${leaver.id}/offboarding`, as.admin, { lastWorkingDay: plus(11) });
-    assert.equal(later.status, 200, `a later day needs no confirming: ${show(later)}`);
+    assert.equal(await countOf("select count(*) as n from schedule_assignments where id = $1", [shiftAfter]), 1, "no shift removed unconfirmed");
+    const notes = await call("PATCH", `/api/employees/${leaver.id}/offboarding`, as.admin, { notes: "ZZ TEST note" });
+    assert.equal(notes.status, 200, `a note alone needs no confirming: ${show(notes)}`);
+    const later = await call("PATCH", `/api/employees/${leaver.id}/offboarding`, as.admin, { lastWorkingDay: plus(11), confirmed: true });
+    assert.equal(later.status, 200, show(later));
+    const leaving = await footprint(leaver);
+    assert.deepEqual([leaving.employee!.status, leaving.employee!.employment_state], ["active", "LEAVING"]);
+    assert.equal(await countOf("select count(*) as n from schedule_assignments where id = $1", [shiftAfter]), 0, "the shift after the new day removed, confirmed");
     const ended = await call("PATCH", `/api/employees/${leaver.id}/offboarding`, as.admin, { lastWorkingDay: plus(-1), confirmed: true });
     assert.equal(ended.status, 200, show(ended));
     assert.deepEqual(
@@ -431,7 +464,7 @@ try {
   console.log("6. Cancel offboarding is refused in words, and writes nothing:");
   const kept = await person("kept", { returnBy: plus(30) });
   const keptOffboarding = await confirmFor(kept, { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay: plus(9) });
-  await check("not confirmed, another park group, a manager on a termination, a stale offboarding, no reason, none at all: refused, nothing changed", async () => {
+  await check("not confirmed, another park group, a manager on a termination, a manager of another branch, a stale offboarding, no reason, none at all: refused, nothing changed", async () => {
     const before = await cancelFootprint(kept);
     const unconfirmed = await cancel(kept.id, { offboardingId: keptOffboarding, reason: "Started by mistake" });
     assert.equal(unconfirmed.status, 400, show(unconfirmed));
@@ -439,6 +472,8 @@ try {
     assert.deepEqual([foreign.status, foreign.body?.message], [404, "Employee not found"], show(foreign));
     const byManager = await cancel(kept.id, cancelBody(keptOffboarding), as.manager);
     assert.equal(byManager.status, 403, show(byManager));
+    const outOfBranch = await cancel(kept.id, cancelBody(keptOffboarding), as.elsewhere);
+    assert.deepEqual([outOfBranch.status, outOfBranch.body?.message], [404, "Employee not found"], show(outOfBranch));
     const stale = await cancel(kept.id, cancelBody(randomUUID()));
     assert.deepEqual([stale.status, stale.body?.message], [409, "This offboarding has changed. Reload the profile."], show(stale));
     const noReason = await cancel(kept.id, cancelBody(keptOffboarding, { reason: "  " }));
@@ -470,6 +505,35 @@ try {
       show(refused),
     );
     assert.deepEqual(await cancelFootprint(kept), before);
+  });
+
+  await check("a manager of another branch cannot cancel a resignation either: 404, nothing changed", async () => {
+    const theirs = await person("not-their-branch", { returnBy: plus(30) });
+    const offboarding = await confirmFor(theirs, resignation(plus(8)));
+    const before = await cancelFootprint(theirs);
+    const res = await cancel(theirs.id, cancelBody(offboarding), as.elsewhere);
+    assert.deepEqual([res.status, res.body?.message], [404, "Employee not found"], show(res));
+    assert.deepEqual(await cancelFootprint(theirs), before);
+  });
+  await check("recorded more than 30 days ago, or a last day more than 30 days past: refused in words, nothing changed; 30 days is still recent", async () => {
+    const old = await person("long-ago", { returnBy: plus(30) });
+    const offboarding = await confirmFor(old, resignation(plus(8)));
+    // As if it had been recorded 31 days ago.
+    await q("update employee_offboarding set created_at = created_at - interval '31 days' where id = $1", [offboarding]);
+    const before = await cancelFootprint(old);
+    const res = await cancel(old.id, cancelBody(offboarding));
+    assert.deepEqual([res.status, res.body?.message], [409, TOO_OLD], show(res));
+    assert.deepEqual(await cancelFootprint(old), before);
+    const gone = await person("gone-long-ago");
+    const departed = await confirmFor(gone, resignation(plus(-31), { noticeDate: plus(-40) }));
+    const beforeGone = await cancelFootprint(gone);
+    const refused = await cancel(gone.id, cancelBody(departed));
+    assert.deepEqual([refused.status, refused.body?.message], [409, TOO_OLD], show(refused));
+    assert.deepEqual(await cancelFootprint(gone), beforeGone);
+    const edge = await person("thirty-days");
+    const recent = await confirmFor(edge, resignation(plus(-30), { noticeDate: plus(-35) }));
+    const ok = await cancel(edge.id, cancelBody(recent));
+    assert.equal(ok.status, 200, show(ok));
   });
 
   console.log("7. Cancel puts the profile back:");
@@ -542,6 +606,19 @@ try {
     const again = await cancel(undo.id, cancelBody(undoOffboarding, { actionId: cancelAction }));
     assert.deepEqual([again.status, again.body], [200, undoAnswer!.body], show(again));
     assert.deepEqual(await cancelFootprint(undo), before);
+  });
+  await check("a manager (not an admin) cancels a resignation: 200, the profile as it was", async () => {
+    const mine = await person("manager-cancel", { returnBy: plus(25) });
+    const rowBefore = await employeeRow(mine.id);
+    const offboarding = await confirmFor(mine, resignation(plus(7)));
+    const res = await cancel(mine.id, cancelBody(offboarding), as.manager);
+    assert.equal(res.status, 200, show(res));
+    assert.deepEqual([res.body.status, res.body.employmentState], ["active", "ACTIVE"]);
+    assert.deepEqual(await employeeRow(mine.id), rowBefore);
+    const after = await cancelFootprint(mine);
+    assert.deepEqual([after.offboardings, after.checklist, after.changes, after.assetDue, after.cancelled], [0, 0, 0, plus(25), 1]);
+    const [row] = await q<{ created_by: string }>("select created_by from activity_log where employee_id = $1 and activity_type = 'offboarding_cancelled'", [mine.id]);
+    assert.equal(row!.created_by, manager.id);
   });
   await check("a new offboarding can be confirmed after it", async () => {
     const again = await start(undo.id, resignation(plus(15), { confirmed: true }));

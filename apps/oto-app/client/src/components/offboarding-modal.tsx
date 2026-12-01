@@ -83,12 +83,23 @@ const offboardingSchema = z.object({
   notes: z.string().optional(),
   generateLetter: z.boolean().default(true),
   templateId: z.string().optional(),
-}).refine((data) => !data.noticeDate || !data.lastWorkingDay || data.noticeDate.slice(0, 10) <= data.lastWorkingDay.slice(0, 10), {
-  message: "The notice date can't be after the last working day.",
-  path: ["noticeDate"],
 });
 
 type OffboardingFormData = z.infer<typeof offboardingSchema>;
+
+/** The letter to make, fixed when it is asked for: never read from the form afterwards. */
+interface LetterChoice {
+  letterType: "resignation" | "termination";
+  templateId?: string;
+}
+
+/** What one press of Confirm offboarding sends and then does, captured at the press. */
+interface ConfirmPress {
+  details: Omit<OffboardingFormData, "generateLetter" | "templateId">;
+  /** The letter to make after the confirm, or null for "No letter now". */
+  letter: LetterChoice | null;
+  actionId: string | null;
+}
 
 interface OffboardingModalProps {
   open: boolean;
@@ -109,7 +120,9 @@ type Step = "details" | "letter" | "review" | "complete";
  * SCRUM-1091: Offboard writes nothing until it is confirmed. Three steps —
  * Details, Letter, Check and confirm — then Done. Opening, reading or filling
  * them changes nothing; "Confirm offboarding", behind a tick box, is the one
- * write. Closing with anything filled in asks before discarding it.
+ * write. Closing with anything filled in asks before discarding it; while the
+ * confirm (or its letter) is on its way the dialog cannot be closed or stepped
+ * back, and the letter made after it is the one chosen at the press.
  */
 export function OffboardingModal({ open, onOpenChange, employee, onSuccess, letterFor }: OffboardingModalProps) {
   const { toast } = useToast();
@@ -128,6 +141,13 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
   const actionId = useRef<string | null>(null);
   /** Set on the first press, before React re-renders: a second press of the same click sends nothing. */
   const confirming = useRef(false);
+  /**
+   * A write is on its way (the confirm, or the letter after it): the dialog
+   * cannot be closed or stepped back until it answers, so nothing is reset
+   * under it and "Nothing has been saved" is never said while it may save.
+   * Set with the press, before React re-renders.
+   */
+  const sending = useRef(false);
 
   const { data: branch } = useQuery<Branch>({
     queryKey: ["/api/branches", employee.branchId],
@@ -177,6 +197,7 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
     setConfirmedDone(false);
     actionId.current = null;
     confirming.current = false;
+    sending.current = false;
   };
 
   const close = () => {
@@ -186,24 +207,18 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
     if (done) onSuccess?.();
   };
 
-  /** Closing (Cancel, X, Escape, a click outside): asks first when there is something to lose. */
-  const requestClose = () => {
-    if (!letterFor && !confirmedDone && step !== "complete" && (form.formState.isDirty || step !== "details")) {
-      setDiscardOpen(true);
-      return;
-    }
-    close();
-  };
-
   const createLetterMutation = useMutation({
-    mutationFn: async () => {
-      const letterType = offboardingType === "resignation" ? "resignation" : "termination";
-      const templateId = form.getValues("templateId");
+    // The letter's type and template come with the call, as chosen when it was
+    // asked for; the form is never read again here.
+    mutationFn: async (letter: LetterChoice) => {
       const res = await apiRequest("POST", `/api/employees/${employee.id}/letters`, {
-        letterType,
-        templateId: templateId || undefined,
+        letterType: letter.letterType,
+        templateId: letter.templateId || undefined,
       });
       return await res.json();
+    },
+    onSettled: () => {
+      sending.current = false;
     },
     onSuccess: (letter) => {
       queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id, "letters"] });
@@ -227,30 +242,32 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
   });
 
   const confirmOffboardingMutation = useMutation({
-    mutationFn: async () => {
-      const { generateLetter: _letter, templateId: _template, ...details } = form.getValues();
+    mutationFn: async (press: ConfirmPress) => {
       const res = await apiRequest("POST", `/api/employees/${employee.id}/offboarding`, {
-        ...details,
+        ...press.details,
         confirmed: true,
-        actionId: actionId.current ?? undefined,
+        actionId: press.actionId ?? undefined,
       });
       return await res.json();
     },
-    onSuccess: () => {
+    // Everything after the answer comes from the press, never from the form.
+    onSuccess: (_offboarding, press) => {
       setConfirmedDone(true);
       queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
       queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/employees", employee.id, "offboarding"] });
       queryClient.invalidateQueries({ queryKey: ["/api/activity"] });
-      if (form.getValues("generateLetter")) {
-        createLetterMutation.mutate();
+      if (press.letter) {
+        createLetterMutation.mutate(press.letter);
       } else {
+        sending.current = false;
         setStep("complete");
       }
     },
     onError: (error: Error) => {
       // The same action id is kept, so pressing again cannot start a second one.
       confirming.current = false;
+      sending.current = false;
       toast({
         title: "Not confirmed",
         description: error.message,
@@ -261,7 +278,35 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
   const confirmOffboarding = () => {
     if (confirming.current) return;
     confirming.current = true;
-    confirmOffboardingMutation.mutate();
+    sending.current = true;
+    // What is confirmed is what step 3 shows at the press: the details, and the letter chosen.
+    const { generateLetter: wantLetter, templateId: chosenTemplateId, ...details } = form.getValues();
+    confirmOffboardingMutation.mutate({
+      details,
+      letter: wantLetter ? { letterType: details.offboardingType, templateId: chosenTemplateId || undefined } : null,
+      actionId: actionId.current,
+    });
+  };
+  /** The profile's Generate Letter (the offboarding is already recorded). */
+  const generateLetterNow = () => {
+    if (sending.current) return;
+    sending.current = true;
+    createLetterMutation.mutate({ letterType: offboardingType, templateId: form.getValues("templateId") || undefined });
+  };
+
+  /** The confirm or its letter is on its way. */
+  const isSending = () => sending.current || confirmOffboardingMutation.isPending || createLetterMutation.isPending;
+  const busy = confirmOffboardingMutation.isPending || createLetterMutation.isPending;
+
+  /** Closing (Cancel, X, Escape, a click outside): asks first when there is something to lose. */
+  const requestClose = () => {
+    // While the confirm or its letter is on its way, closing waits for the answer.
+    if (isSending()) return;
+    if (!letterFor && !confirmedDone && step !== "complete" && (form.formState.isDirty || step !== "details")) {
+      setDiscardOpen(true);
+      return;
+    }
+    close();
   };
 
   const toLetter = () => setStep("letter");
@@ -363,6 +408,8 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
   ];
   const warnings = [
     ...(timing === "past" ? ["The last working day has already passed."] : []),
+    // Allowed (a notice can follow the last day worked, as for absence); said so it is not a typo.
+    ...(values.noticeDate && lastDay && values.noticeDate.slice(0, 10) > lastDay ? ["The notice date is after the last working day."] : []),
     ...(startDay && lastDay && lastDay < startDay ? [`The last working day is before the start date (${formatDate(startDay)}).`] : []),
   ];
 
@@ -702,12 +749,12 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
             <DialogFooter>
               {letterFor ? (
                 <>
-                  <Button type="button" variant="outline" onClick={close}>
+                  <Button type="button" variant="outline" disabled={busy} onClick={requestClose}>
                     Cancel
                   </Button>
                   <Button
-                    onClick={() => createLetterMutation.mutate()}
-                    disabled={createLetterMutation.isPending}
+                    onClick={generateLetterNow}
+                    disabled={busy}
                     data-testid="button-generate-letter"
                   >
                     {createLetterMutation.isPending && (
@@ -758,6 +805,7 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
                 <Checkbox
                   id="offboarding-checked"
                   checked={checked}
+                  disabled={confirmedDone || busy}
                   onCheckedChange={(value) => setChecked(value === true)}
                   data-testid="checkbox-offboarding-checked"
                 />
@@ -765,20 +813,25 @@ export function OffboardingModal({ open, onOpenChange, employee, onSuccess, lett
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={confirmedDone} onClick={() => setStep("letter")} data-testid="button-offboarding-review-back">
+              {/* Held while the confirm is on its way: the letter choice cannot change under it. */}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={confirmedDone || busy}
+                onClick={() => { if (!isSending()) setStep("letter"); }}
+                data-testid="button-offboarding-review-back"
+              >
                 Back
               </Button>
               {/* A plain button outside any form: Enter can never press it. */}
               <Button
                 type="button"
                 variant="destructive"
-                disabled={!checked || confirmOffboardingMutation.isPending || createLetterMutation.isPending}
+                disabled={!checked || busy}
                 onClick={confirmOffboarding}
                 data-testid="button-confirm-offboarding"
               >
-                {(confirmOffboardingMutation.isPending || createLetterMutation.isPending) && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
+                {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Confirm offboarding
               </Button>
             </DialogFooter>

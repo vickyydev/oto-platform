@@ -18,7 +18,8 @@ const bangkokToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ba
 /**
  * SCRUM-1091: the last working day's save asks first and says what the
  * change does — shifts after the new day removed, the employment ended now,
- * or the person working again — before it is sent (with `confirmed: true`).
+ * or a Left login opened again — before it is sent (with `confirmed: true`;
+ * the server refuses a move of the last day without it).
  */
 export function LastWorkingDayChangeDialog({ open, onOpenChange, employee, fromDay, toDay, pending, onConfirm }: {
   open: boolean;
@@ -33,13 +34,19 @@ export function LastWorkingDayChangeDialog({ open, onOpenChange, employee, fromD
 }) {
   const today = bangkokToday();
   const leaver = String(employee.offboardingType ?? "").toLowerCase().startsWith("termin") ? "Terminated" : "Resigned";
+  // A Left profile moved to a later day: the change opens the login again but
+  // leaves the status as it is (SCRUM-794's edit sets only Leaving), so the
+  // line says exactly that and promises no return to work.
+  const statusWord = employee.status === "terminated" ? "Terminated" : employee.status === "resigned" ? "Resigned" : leaver;
   const lines = [
     `Shifts after ${formatDate(toDay)} are removed (single shifts they are invited to stay).`,
     ...(toDay <= today && employee.status === "active"
       ? [`The employment ends now: ${leaver}. From tomorrow the login opens My pay only and the face no longer clocks in.`]
       : []),
-    ...(toDay >= today && employee.employmentState === "LEFT" && employee.userId
-      ? [`They work again until ${formatDate(toDay)}: the login opens the whole app again.`]
+    ...(toDay >= today && employee.employmentState === "LEFT"
+      ? [employee.userId
+        ? `The login opens the whole app again until ${formatDate(toDay)}; the status stays ${statusWord}.`
+        : `The status stays ${statusWord}.`]
       : []),
   ];
   return (

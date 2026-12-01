@@ -13,7 +13,7 @@ import { activityForReader, activityTypesWithheldFrom } from "./lib/activityPay"
 import { registerSingleShiftRoutes } from "./single-shift-routes";
 import { bangkokToday, dayBefore, leaverStatusOf } from "./lib/engagementDates";
 import {
-  ACTION_ID_REUSED, CONFIRM_ACTION, EDIT_REFUSED, END_NOW_NOT_CONFIRMED, NOT_CONFIRMED, changesOffboarding, checkActionReceipt,
+  ACTION_ID_REUSED, CONFIRM_ACTION, EDIT_REFUSED, LAST_DAY_NOT_CONFIRMED, NOT_CONFIRMED, changesOffboarding, checkActionReceipt,
   keepActionReceipt, offboardingDatesProblem, payloadHashOf, readOffboardingBefore, type OffboardingSnapshot,
 } from "./lib/offboardingConfirm";
 import { registerOffboardingCancelRoutes } from "./offboarding-cancel-routes";
@@ -8662,7 +8662,7 @@ OTO Company Limited`,
         reasonText: z.string().optional(),
         noticeDate: z.string().optional().nullable(),
         notes: z.string().optional(),
-        // SCRUM-1091: a move that ends the employment now is confirmed first.
+        // SCRUM-1091: any move of the last working day is confirmed first.
         confirmed: z.boolean().optional(),
       });
 
@@ -8670,10 +8670,10 @@ OTO Company Limited`,
       if (validated.lastWorkingDay !== undefined) {
         const datesProblem = offboardingDatesProblem(validated.lastWorkingDay);
         if (datesProblem) return res.status(400).json({ message: datesProblem });
-      }
-      if (validated.lastWorkingDay && employee.status === "active" && validated.confirmed !== true &&
-          validated.lastWorkingDay.split('T')[0] <= bangkokToday()) {
-        return res.status(400).json({ message: END_NOW_NOT_CONFIRMED });
+        // SCRUM-1091: a move of the last working day removes shifts, can end
+        // the employment now or open the login again, so it is never sent
+        // without its question (a page older than the question sends none).
+        if (validated.confirmed !== true) return res.status(400).json({ message: LAST_DAY_NOT_CONFIRMED });
       }
       const updates: any = {};
 

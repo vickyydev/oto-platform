@@ -20,10 +20,19 @@
 //      back; confirmed, the profile is Active again and the toast says so.
 //   5. A manager without hr.terminate_employee sees "Termination (needs an
 //      admin)", disabled.
-//   6. The last-day change asks first; "Keep" sends nothing.
+//   6. The last-day change asks first; "Keep" sends nothing. For a Left
+//      profile moved later it says the login opens again and the status
+//      stays as it is.
 //   7. The profile page: the general save sends no offboarding field, the
 //      last day's save opens the confirmation, the document bin asks, and the
-//      Offboarding section carries Cancel offboarding.
+//      Offboarding section carries Cancel offboarding and its Status badge.
+//   8. While the confirm is on its way (its answer held back): Escape and the
+//      X do nothing (no "Nothing has been saved" prompt), Back is disabled;
+//      once it answers, the letter made is the one chosen at the press (a
+//      termination letter, or none for "No letter now").
+//   9. The Offboarding section's Status reads "Leaving · Termination on
+//      <day>" while the person works out their notice, "Resigned" once left;
+//      an offboarding older than 30 days shows no Cancel offboarding.
 //
 // Usage, from apps/oto-app, with DATABASE_URL naming a database whose otoapp
 // schema the app's migrator has built (CI's OTO App job runs exactly this):
@@ -104,6 +113,7 @@ const built = buildSync({
       export { OffboardingModal } from './client/src/components/offboarding-modal';
       export { CancelOffboardingAction } from './client/src/components/offboarding-cancel-dialog';
       export { LastWorkingDayChangeDialog } from './client/src/components/offboarding-last-day-dialog';
+      export { OffboardingStatusBadge } from './client/src/components/offboarding-status-badge';
     `,
   },
 });
@@ -114,7 +124,7 @@ compiled.paths = nativeRequire.resolve.paths("react");
 compiled._compile(built.outputFiles[0].text, compiled.filename);
 const {
   React, act, createRoot, QueryClientProvider, queryClient, AuthProvider, ThemeProvider, I18nProvider, TooltipProvider, Toaster, toast,
-  OffboardingModal, CancelOffboardingAction, LastWorkingDayChangeDialog,
+  OffboardingModal, CancelOffboardingAction, LastWorkingDayChangeDialog, OffboardingStatusBadge,
 } = compiled.exports;
 
 // ─── Rows ────────────────────────────────────────────────────────────────────
@@ -236,6 +246,8 @@ const check = async (title: string, fn: () => void | Promise<void>) => {
 
 const realFetch = globalThis.fetch;
 const settle = async (ms = 20) => { await act(async () => { await new Promise((r) => setTimeout(r, ms)); }); };
+/** While set, a write whose path matches waits for `until` before it reaches the server (a slow reply). */
+let hold: { path: RegExp; until: Promise<void> } | null = null;
 /** Every write the screen sends, with its body and the server's answer to it. */
 const writes: Array<{ method: string; path: string; body: any; status: number; answer: unknown }> = []; // eslint-disable-line @typescript-eslint/no-explicit-any -- a JSON body read field by field below
 const page = () => (doc.body.textContent ?? "").replace(/\s+/g, " ");
@@ -340,6 +352,7 @@ try {
     const raw = input instanceof Request ? input.url : String(input);
     const url = new URL(raw, "http://localhost");
     const method = (init?.method ?? "GET").toUpperCase();
+    if (hold && method !== "GET" && hold.path.test(url.pathname)) await hold.until;
     const res = await realFetch(`${ORIGIN}${url.pathname}${url.search}`, {
       ...init,
       headers: { ...(init?.headers as Record<string, string> | undefined), cookie },
@@ -536,6 +549,20 @@ try {
     await waitFor("the question closed", () => !page().includes("Change the last working day?"));
     assert.deepEqual([writes, confirmed], [[], []]);
   });
+  await check("a Left profile moved to a later day: the login opens again, the status stays Resigned (no promise of work)", async () => {
+    const left = { ...(await api("GET", `/api/employees/${other.id}`)), status: "resigned", employmentState: "LEFT" };
+    function Host() {
+      const [open, setOpen] = React.useState(true);
+      return React.createElement(LastWorkingDayChangeDialog, {
+        open, onOpenChange: setOpen, employee: left, fromDay: plus(-2), toDay: plus(3), pending: false, onConfirm: () => undefined,
+      });
+    }
+    await mount(React.createElement(Host));
+    const said = (await waitFor("the lines", () => byTestId("list-last-day-change"))).textContent!.replace(/\s+/g, " ");
+    assert.ok(said.includes(`The login opens the whole app again until ${ddmmyyyy(plus(3))}; the status stays Resigned.`), said);
+    assert.equal(/work again/i.test(said), false, said);
+    assert.deepEqual(writes, []);
+  });
 
   console.log("7. the profile page:");
   await check("the general save sends no offboarding field; the last day's save, the document bin and Cancel offboarding are wired", () => {
@@ -550,9 +577,98 @@ try {
     assert.match(editor, /onConfirm=\{\(\) => updateOffboardingMutation\.mutate\(\{ lastWorkingDay: editLastDayValue, confirmed: true \}\)\}/);
     assert.match(editor, /onClick=\{\(\) => setDocumentToDelete\(\{ id: doc\.id, fileName: doc\.fileName \}\)\}/);
     assert.match(editor, /<CancelOffboardingAction employee=\{employee\} \/>/);
+    assert.match(editor, /<OffboardingStatusBadge employee=\{employee\} isResigning=\{!!isResigning\} \/>/);
     const modal = readFileSync(join(APP_DIR, "client", "src", "components", "offboarding-modal.tsx"), "utf8");
     assert.equal((modal.match(/apiRequest\("POST", `\/api\/employees\/\$\{employee\.id\}\/offboarding`/g) ?? []).length, 1, "one place starts an offboarding");
     assert.match(modal, /<form onSubmit=\{form\.handleSubmit\(toLetter\)\}/);
+  });
+
+  console.log("8. closing while the confirm is on its way:");
+  /** Fills a termination up to step 3 and ticks the box; `letter` chooses the letter step's option. */
+  const toConfirm = async (seen: unknown, letter: "make" | "none") => {
+    await mount(offboardDialog(seen));
+    await waitFor("the dialog's Next", () => button("button-offboarding-next"));
+    await choose("termination");
+    await choose("misconduct");
+    await pickDay("input-last-working-day", plus(7));
+    await press(button("button-offboarding-next")!);
+    await press(await waitFor(`the letter choice ${letter}`, () => byTestId(`radio-letter-${letter}`)));
+    await press(button("button-offboarding-letter-next")!);
+    await waitFor("step 3", () => byTestId("offboarding-summary"));
+    assert.match(byTestId("summary-type")!.textContent ?? "", /Termination/);
+    await press(byTestId("checkbox-offboarding-checked")!);
+    await waitFor("Confirm enabled", () => !button("button-confirm-offboarding")!.disabled);
+  };
+  /** Presses Confirm with the server's answer held back, then tries Escape, the X and Back. */
+  const confirmThenTryToLeave = async () => {
+    let release: () => void = () => undefined;
+    hold = { path: /\/offboarding$/, until: new Promise<void>((resolve) => { release = resolve; }) };
+    const closedBefore = closed.length;
+    await press(button("button-confirm-offboarding")!);
+    await waitFor("the confirm on its way", () => button("button-offboarding-review-back")?.disabled);
+    await key(doc, "Escape");
+    const x = [...doc.querySelectorAll('[role="dialog"] button')].find((b) => (b.textContent ?? "").trim() === "Close") as HTMLElement | undefined;
+    assert.ok(x, "the dialog's X");
+    await press(x);
+    await press(button("button-offboarding-review-back")!);
+    await settle(100);
+    assert.equal(page().includes("Discard this offboarding?"), false, "no discard prompt while it is on its way");
+    assert.equal(page().includes("Nothing has been saved"), false);
+    assert.equal(closed.length, closedBefore, "the dialog stayed open");
+    assert.ok(byTestId("offboarding-summary"), "still on step 3");
+    assert.equal(button("button-offboarding-review-back")!.disabled, true, "Back is held");
+    assert.equal(posts("/offboarding").length, 0, "the confirm is still held back");
+    hold = null;
+    release();
+    await waitFor("the Done screen", () => byTestId("badge-offboarding-confirmed"));
+  };
+  let held: { id: string; userId: string; asset: string } | null = null;
+  await check("a termination with No letter now: Escape, the X and Back do nothing until the answer; then confirmed, and no letter made", async () => {
+    held = await person("held");
+    await toConfirm(await api("GET", `/api/employees/${held.id}`), "none");
+    await confirmThenTryToLeave();
+    const sent = posts("/offboarding");
+    assert.equal(sent.length, 1, JSON.stringify(sent));
+    assert.deepEqual([sent[0]!.status, sent[0]!.body.offboardingType, sent[0]!.body.reasonCode], [201, "termination", "misconduct"]);
+    assert.equal(posts("/letters").length, 0, "No letter now: no letter");
+    assert.equal(byTestId("input-signing-link"), null);
+    const [row] = await q<{ offboarding_type: string; employment_state: string }>("select offboarding_type, employment_state from employees where id = $1", [held.id]);
+    assert.deepEqual(row, { offboarding_type: "TERMINATION", employment_state: "LEAVING" });
+    assert.equal(Number((await q<{ n: string }>("select count(*) as n from employee_letters where employee_id = $1", [held.id]))[0]!.n), 0);
+  });
+  await check("a termination with a letter: the same hold, then one termination letter, the type chosen at the press", async () => {
+    const withLetter = await person("held-letter");
+    await toConfirm(await api("GET", `/api/employees/${withLetter.id}`), "make");
+    await confirmThenTryToLeave();
+    await waitFor("the signing link", () => byTestId("input-signing-link"));
+    const letters = posts("/letters");
+    assert.equal(letters.length, 1, JSON.stringify(letters));
+    assert.deepEqual([letters[0]!.status, letters[0]!.body.letterType], [201, "termination"]);
+    const stored = await q<{ letter_type: string }>("select letter_type from employee_letters where employee_id = $1", [withLetter.id]);
+    assert.deepEqual(stored, [{ letter_type: "termination" }]);
+  });
+
+  console.log("9. the Offboarding section's Status, and an old offboarding:");
+  await check("working out the notice: Leaving · Termination on the last day; once left: Resigned", async () => {
+    const leavingNow = await api("GET", `/api/employees/${held!.id}`);
+    await mount(React.createElement(OffboardingStatusBadge, { employee: leavingNow, isResigning: false }));
+    assert.equal(byTestId("text-offboarding-status")!.textContent, `Leaving · Termination on ${ddmmyyyy(plus(7))}`);
+    await mount(React.createElement(OffboardingStatusBadge, {
+      employee: { ...leavingNow, status: "resigned", employmentState: "LEFT" }, isResigning: true,
+    }));
+    assert.equal(byTestId("text-offboarding-status")!.textContent, "Resigned");
+  });
+  await check("an offboarding recorded more than 30 days ago: no Cancel offboarding, the reason in words", async () => {
+    const longAgo = await person("long-ago");
+    const offboarded = await api("POST", `/api/employees/${longAgo.id}/offboarding`, {
+      offboardingType: "resignation", reasonCode: "personal_reasons", lastWorkingDay: plus(5), confirmed: true,
+    });
+    await q("update employee_offboarding set created_at = created_at - interval '31 days' where id = $1", [offboarded.id]);
+    await mount(React.createElement(CancelOffboardingAction, { employee: await api("GET", `/api/employees/${longAgo.id}`) }));
+    const line = await waitFor("the too-old line", () => byTestId("text-cancel-offboarding-too-old"));
+    assert.equal(line.textContent, "This offboarding is older than 30 days; use Onboard Again to keep them on.");
+    assert.equal(button("button-cancel-offboarding"), null);
+    assert.deepEqual(writes, []);
   });
 
   console.log(`offboarding-confirm-ui.check: ${checks} checks passed`);

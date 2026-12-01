@@ -10,6 +10,8 @@ import {
   employees,
   offboardingChecklist,
   payrollOffboarding,
+  CANCEL_OFFBOARDING_TOO_OLD,
+  CANCEL_OFFBOARDING_WITHIN_DAYS,
   type EmployeeOffboarding,
 } from "@shared/schema";
 import { storage, type DbExecutor } from "../storage";
@@ -34,8 +36,10 @@ import {
  * (`../offboarding-cancel-routes.ts`) and by the one-off revert job of the plan:
  *
  *  - refused, in words, while an Onboard Again employment is planned (cancel
- *    that first) and once the resignation or termination letter is signed
- *    (Onboard Again keeps them on instead);
+ *    that first), once the resignation or termination letter is signed, and
+ *    when the offboarding was recorded, or its last working day passed, more
+ *    than CANCEL_OFFBOARDING_WITHIN_DAYS days ago (Onboard Again keeps them
+ *    on instead);
  *  - the status, employment state, offboarding type, end reason, last working
  *    day and notice date put back from the confirm's snapshot; an offboarding
  *    confirmed before the snapshot existed goes back to a working profile
@@ -84,6 +88,11 @@ export type CancelOutcome =
   | { ok: false; status: number; message: string };
 
 const refuse = (status: number, message: string): CancelOutcome => ({ ok: false, status, message });
+const DAY_MS = 86_400_000;
+/** The Bangkok calendar day of an instant, `YYYY-MM-DD`. */
+const bangkokDayOf = (instant: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" }).format(instant);
+/** Whole days from one `YYYY-MM-DD` day to another (negative when `to` is earlier). */
+const daysFrom = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 const LEFT_STATUSES = new Set(["resigned", "terminated"]);
 const dateOrNull = (value: string | null | undefined) => (value ? new Date(value) : null);
 const letterWord = (type: string) => (type.toLowerCase().startsWith("termin") ? "Termination" : "Resignation");
@@ -111,6 +120,20 @@ export async function cancelOffboardingWithin(tx: DbExecutor, input: CancelInput
   const isTermination = String(offboarding.offboardingType).toLowerCase().startsWith("termin");
   if (isTermination && !input.canTerminate) {
     return refuse(403, "Terminating an employee needs the hr.terminate_employee right");
+  }
+  // Its last working day and the Bangkok day it was confirmed on, read in the
+  // database (the stored times have no zone; the database wrote them).
+  const [days] = await tx.select({
+    lastDay: sql<string>`to_char(${employeeOffboarding.lastWorkingDay}, 'YYYY-MM-DD')`,
+    confirmedOn: sql<string>`to_char(${employeeOffboarding.createdAt}::timestamptz at time zone 'Asia/Bangkok', 'YYYY-MM-DD')`,
+  }).from(employeeOffboarding).where(eq(employeeOffboarding.id, offboarding.id));
+  const lastDay = days!.lastDay;
+  // A recent mistake only: an old offboarding, or a departure long past, is not
+  // brought back from here (one confirmed before the snapshot existed would
+  // come back as a working profile with the whole app).
+  const today = bangkokDayOf(now);
+  if (daysFrom(days!.confirmedOn, today) > CANCEL_OFFBOARDING_WITHIN_DAYS || daysFrom(lastDay, today) > CANCEL_OFFBOARDING_WITHIN_DAYS) {
+    return refuse(409, CANCEL_OFFBOARDING_TOO_OLD);
   }
   const [planned] = await tx.select({ id: employeeEngagements.id }).from(employeeEngagements)
     .where(and(eq(employeeEngagements.employeeId, current.id), eq(employeeEngagements.status, "planned"))).limit(1);
@@ -157,13 +180,6 @@ export async function cancelOffboardingWithin(tx: DbExecutor, input: CancelInput
     .returning();
 
   // 2. Company property: the return dates the offboarding set (still its last day) put back.
-  // Its last working day and the Bangkok day it was confirmed on, read in the
-  // database (the stored times have no zone; the database wrote them).
-  const [days] = await tx.select({
-    lastDay: sql<string>`to_char(${employeeOffboarding.lastWorkingDay}, 'YYYY-MM-DD')`,
-    confirmedOn: sql<string>`to_char(${employeeOffboarding.createdAt}::timestamptz at time zone 'Asia/Bangkok', 'YYYY-MM-DD')`,
-  }).from(employeeOffboarding).where(eq(employeeOffboarding.id, offboarding.id));
-  const lastDay = days!.lastDay;
   const dueOnLastDay = await tx.select({ id: employeeAssets.id }).from(employeeAssets).where(and(
     eq(employeeAssets.employeeId, current.id),
     eq(employeeAssets.returnRequired, true),

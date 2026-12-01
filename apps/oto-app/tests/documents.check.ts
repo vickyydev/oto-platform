@@ -893,14 +893,14 @@ try {
     const before = await footprint(p);
     await injectAt("activity_log", `new.activity_type = 'offboarding_updated' and new.employee_id = '${p.id}'`);
     try {
-      const failed = await call("PATCH", `/api/employees/${p.id}/offboarding`, { cookie: cookie.a, body: { lastWorkingDay: day(25) } });
+      const failed = await call("PATCH", `/api/employees/${p.id}/offboarding`, { cookie: cookie.a, body: { lastWorkingDay: day(25), confirmed: true } });
       assert.equal(failed.status, 500, show(failed));
     } finally {
       await removeInjection("activity_log");
     }
     assert.deepEqual(await footprint(p), before);
     assert.equal(await count("select count(*) as n from employee_offboarding where employee_id = $1 and last_working_day::date = $2::date", [p.id, day(20)]), 1);
-    const ok = await call("PATCH", `/api/employees/${p.id}/offboarding`, { cookie: cookie.a, body: { lastWorkingDay: day(25) } });
+    const ok = await call("PATCH", `/api/employees/${p.id}/offboarding`, { cookie: cookie.a, body: { lastWorkingDay: day(25), confirmed: true } });
     assert.equal(ok.status, 200, show(ok));
   });
 
@@ -1233,7 +1233,7 @@ try {
     "PATCH /api/employees/:employeeId/changes/:changeId": { contractGenerated: true },
     "POST /api/employees/:employeeId/transfer": { effectiveDate: day(1), newBranchId: B.x },
     "POST /api/employees/:employeeId/offboarding": { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay: day(-2), confirmed: true },
-    "PATCH /api/employees/:employeeId/offboarding": { lastWorkingDay: day(5) },
+    "PATCH /api/employees/:employeeId/offboarding": { lastWorkingDay: day(5), confirmed: true },
     "POST /api/employees/:employeeId/warnings": { reasonCode: "x", severity: "x", incidentDate: day(0), description: "x" },
     "POST /api/employees/:employeeId/letters": { letterType: "warning" },
     "POST /api/employees/:employeeId/assets": { assetNameSnapshot: "ZZ hijack" },

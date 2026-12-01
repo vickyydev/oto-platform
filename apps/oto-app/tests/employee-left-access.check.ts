@@ -593,7 +593,7 @@ try {
   // ── 6. A last working day moved later ─────────────────────────────────────
   console.log("6. a last working day moved later, after the batch:");
   await check("the offboarding's edit gives the whole app back at once, and withdraws the restriction still waiting", async () => {
-    const res = await call(night, "PATCH", `/api/employees/${extended}/offboarding`, adminNight, { lastWorkingDay: plus(5) });
+    const res = await call(night, "PATCH", `/api/employees/${extended}/offboarding`, adminNight, { lastWorkingDay: plus(5), confirmed: true });
     assert.equal(res.status, 200, show(res));
     assert.deepEqual(await login(extendedLogin.id), { is_active: true, access_mode: "full" });
     assert.deepEqual(await lifecycle(extendedLogin.id), ["restrict:superseded"]);

@@ -58,6 +58,7 @@ import { UpdateTermsModal } from "@/components/update-terms-modal";
 import { OffboardingModal } from "@/components/offboarding-modal";
 import { CancelOffboardingAction } from "@/components/offboarding-cancel-dialog";
 import { LastWorkingDayChangeDialog } from "@/components/offboarding-last-day-dialog";
+import { OffboardingStatusBadge } from "@/components/offboarding-status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -4846,13 +4847,7 @@ export default function EmployeeEditorPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground">Status</p>
-                <Badge 
-                  variant="secondary"
-                  className={isResigning ? "bg-amber-600" : "bg-red-600"}
-                  data-testid="text-offboarding-status"
-                >
-                  {isResigning ? "Resigned" : "Terminated"}
-                </Badge>
+                <OffboardingStatusBadge employee={employee} isResigning={!!isResigning} />
               </div>
               {employee.endReason && (
                 <div className="space-y-1">
