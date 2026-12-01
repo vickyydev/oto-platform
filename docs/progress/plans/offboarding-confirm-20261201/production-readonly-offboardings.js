@@ -1,7 +1,12 @@
 // SCRUM-1091, PLAN 11.4 step P0: the offboardings recorded since a moment,
 // read only. A one-off job on the HR app service as it runs today, passed as
 // base64:
-//   S1091_SINCE=2026-11-30T17:00:00Z node -e "eval(Buffer.from('<base64 of this file>','base64').toString())"
+//   [S1091_SINCE=<instant>] [S1091_EMPLOYEE_ID=<id>] node -e "eval(Buffer.from('<base64 of this file>','base64').toString())"
+// S1091_SINCE defaults to seven days before now (the click may be older than
+// the report). With S1091_EMPLOYEE_ID, that employee's open offboardings are
+// listed whatever day they were recorded on, and S1091_SINCE is not used.
+// Each row prints `recordedOn`, the Bangkok day it was recorded on: the
+// revert job's S1091_CREATED_DAY is taken from it.
 // A stored time (a timestamp without zone, written by the database's now())
 // is read in the database's own zone, as it was written. One READ ONLY
 // transaction; nothing is written. Prints record ids, counts,
@@ -10,8 +15,12 @@
 (async () => {
   const TAG = '[s1091-readonly]';
   const pg = require('pg');
-  const since = process.env.S1091_SINCE || '2026-11-30T17:00:00Z';
+  const since = process.env.S1091_SINCE || new Date(Date.now() - 7 * 86400000).toISOString();
+  const employeeId = process.env.S1091_EMPLOYEE_ID || '';
   if (Number.isNaN(Date.parse(since))) { console.log(TAG, 'stopped: S1091_SINCE is not an instant'); process.exitCode = 2; return; }
+  if (employeeId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(employeeId)) {
+    console.log(TAG, 'stopped: S1091_EMPLOYEE_ID is not an id'); process.exitCode = 2; return;
+  }
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date());
   const dayMs = (d) => Date.parse(`${d}T00:00:00Z`);
   const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
@@ -22,6 +31,7 @@
     const { rows } = await c.query(`
       select o.id, o.employee_id, lower(o.offboarding_type) as type, o.reonboarded_at is not null as reonboarded,
              to_char(o.created_at::timestamptz at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at,
+             to_char(o.created_at::timestamptz at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as recorded_on,
              to_char(o.last_working_day, 'YYYY-MM-DD') as last_day,
              e.status, e.employment_state, e.tenant_id,
              u.access_mode as login_mode, u.is_active as login_on, e.user_id is not null as has_login,
@@ -47,15 +57,18 @@
         from employee_offboarding o
         join employees e on e.id = o.employee_id
         left join users u on u.id = e.user_id
-       where o.created_at::timestamptz >= $1::timestamptz
-       order by o.created_at`, [since]);
+       where case when $2::text = '' then o.created_at::timestamptz >= $1::timestamptz
+                  else o.employee_id::text = $2::text and o.reonboarded_at is null end
+       order by o.created_at`, [since, employeeId.toLowerCase()]);
     await c.query('commit');
-    console.log(TAG, `offboardings since ${since}: ${rows.length}; Bangkok today ${today}`);
+    console.log(TAG, employeeId
+      ? `open offboardings of employee ${employeeId}: ${rows.length}; Bangkok today ${today}`
+      : `offboardings since ${since}: ${rows.length}; Bangkok today ${today}`);
     for (const r of rows) {
       const offset = r.last_day ? Math.round((dayMs(r.last_day) - dayMs(today)) / 86400000) : null;
       const when = offset === null ? 'none' : offset > 0 ? `future+${offset}` : offset === 0 ? 'today' : `past${offset}`;
-      const { id, employee_id, tenant_id, last_day, ...rest } = r;
-      console.log(TAG, JSON.stringify({ offboarding: id, employee: employee_id, lastDay: when, ...rest }));
+      const { id, employee_id, tenant_id, last_day, recorded_on, ...rest } = r;
+      console.log(TAG, JSON.stringify({ offboarding: id, employee: employee_id, recordedOn: recorded_on, lastDay: when, ...rest }));
     }
   } finally {
     await c.end();

@@ -114,7 +114,7 @@ offboarding. Onboard Again plans a new contract; it is not an undo.
 | Door | Today | After this lane |
 |---|---|---|
 | `POST /api/employees/:employeeId/offboarding` | the dialog's Continue or Enter | **the only door that starts an offboarding**: needs `confirmed: true`, takes an `actionId`, idempotent, snapshot kept (4.1) |
-| `PATCH /api/employees/:employeeId/offboarding` | the last-day save icon, no question | asks first in the UI; `confirmed: true` required when the change ends the employment now (4.2) |
+| `PATCH /api/employees/:employeeId/offboarding` | the last-day save icon, no question | asks first in the UI; `confirmed: true` required for any move of the last working day (4.2) |
 | `PATCH /api/employees/:id` | the general Save, sends status and offboarding fields | client stops sending them; server refuses an offboarding change here (4.3) |
 | `POST /api/employees/:employeeId/letters` | Generate Letter | unchanged door; the dialog says what it makes (3.6) |
 | `DELETE .../documents/:docId` (offboarding documents) | the bin, no question | asks first (3.8) |
@@ -146,8 +146,9 @@ without `hr.terminate_employee`, the Type list shows
 everything and get a 403 at the end.
 
 Checks on Next (client, then again on the server): reason chosen; a real
-last working day; notice date not after the last working day ("The notice
-date can't be after the last working day.").
+last working day; a real notice date when one is given. A notice date after
+the last working day is allowed (a termination for absence is often
+recorded after the last day worked); step 3 warns about it.
 
 Buttons: **Cancel** · **Next**. The form's submit is Next: Enter moves to
 step 2 after the checks and never writes.
@@ -185,8 +186,8 @@ and the profile:
 | Letter | "A {termination} letter with a signing link ({template name or 'basic letter'})." / "No letter now." |
 
 Warnings (amber, above the button) when they apply: "The last working day
-has already passed." · "The last working day is before the start date
-({date})."
+has already passed." · "The notice date is after the last working day." ·
+"The last working day is before the start date ({date})."
 
 A tick box, unticked: **"I have checked these details."** The red button
 **Confirm offboarding** is disabled until it is ticked and while the request
@@ -198,7 +199,10 @@ button outside any form, so Enter can never press it.
 Closing with anything filled in (Cancel, X, Escape, a click outside) asks
 first (`alert-dialog`): **"Discard this offboarding?"** / "Nothing has been
 saved. {name}'s profile is unchanged." Buttons **Keep editing** ·
-**Discard**. An untouched dialog just closes.
+**Discard**. An untouched dialog just closes. While the confirm (or the
+letter after it) is on its way, closing and Back do nothing until it
+answers; the letter made after the confirm is the one chosen at the press
+(type and template captured then, never read again from the form).
 
 ### 3.5 Done
 
@@ -225,9 +229,14 @@ The save icon opens **"Change the last working day?"** with "From {old} to
 {new}." and only the lines that apply: "Shifts after {new} are removed
 (single shifts they are invited to stay)." · "The employment ends now:
 {Resigned/Terminated}. From tomorrow the login opens My pay only and the
-face no longer clocks in." · "They work again until {new}: the login opens
-the whole app again." Buttons **Keep {old}** · **Change last day** (sends
-`confirmed: true`).
+face no longer clocks in." · a Left profile moved to today or later: "The
+login opens the whole app again until {new}; the status stays
+{Resigned/Terminated}." (no login: "The status stays {Resigned/Terminated}.")
+Buttons **Keep {old}** · **Change last day** (sends `confirmed: true`).
+
+The Offboarding section's Status reads "Leaving · {Resignation/Termination}
+on {last day}" while the person works out their notice (Leaving, status
+still active); "Resigned" or "Terminated" only once the status is that.
 
 ### 3.8 Deleting an offboarding document
 
@@ -242,7 +251,10 @@ Shown when the profile has an open offboarding (`GET .../offboarding`
 answers one) to a user who may edit it (managers; a termination needs
 `hr.terminate_employee`, as editing one does). With an Onboard Again
 employment planned it is disabled, with the hint "Cancel the planned Onboard
-Again employment first."
+Again employment first." For an offboarding recorded, or whose last working
+day passed, more than 30 days ago, the button is replaced by the line "This
+offboarding is older than 30 days; use Onboard Again to keep them on." (the
+server refuses it in the same words).
 
 The dialog: **"Cancel this offboarding?"** / "Use this when it was started
 by mistake. {name}'s profile goes back to how it was before:" then the lines
@@ -277,14 +289,15 @@ its single transaction stay as they are (the H16 pins in
 `apps/api/test/s217b-r6.test.ts` and the order list in
 `s217b-r6-review.test.ts` keep holding).
 
-- Body gains `confirmed: z.literal(true)`. Without it: **400** "Review the
-  details and press Confirm offboarding." and nothing written. An old
-  browser tab still on today's bundle gets this answer on Continue: the
-  intended outcome.
+- Body gains `confirmed: z.literal(true)`. Without it: **400** "This page
+  is out of date. Reload it, then review the offboarding and confirm it."
+  and nothing written. An old browser tab still on today's bundle gets this
+  answer on Continue: the intended outcome.
 - Body gains `actionId` (uuid, optional for scripts; the dialog mints one
   when step 3 opens and keeps it for retries).
 - New checks before any write: a real ISO last working day (today an
-  invalid date reaches the database); notice date not after the last day.
+  invalid date reaches the database) and a real notice date when one is
+  sent. A notice after the last day is accepted (review round 1).
 - **Idempotent.** Inside the transaction, after the per-employee advisory
   lock, when an open offboarding exists: if the newest `offboarding_started`
   activity rows of this employee (read and `JSON.parse`d in a try, so an old
@@ -304,10 +317,14 @@ its single transaction stay as they are (the H16 pins in
 
 ### 4.2 `PATCH /api/employees/:employeeId/offboarding`
 
-Unchanged, except: when the new last day is today or earlier for a profile
-still active (the move that sets the status now, `routes.ts:8646`), the body
-must carry `confirmed: true`, else **400** "Ending the employment now needs
-confirming." The dialog of 3.7 always sends it.
+Unchanged, except: any body carrying `lastWorkingDay` must also carry
+`confirmed: true` (a move removes shifts, can end the employment now or
+open a Left login again), else **400** "This page is out of date. Reload
+it, then change the last working day again and confirm it." The dialog of
+3.7 always sends it; a tab on the old bundle (save icon, no question) gets
+the 400. The 404 for an employee or offboarding out of reach still comes
+first (the census order). Reason, notes and notice date alone need no
+confirming.
 
 ### 4.3 `PATCH /api/employees/:id` (the general Save)
 
@@ -358,8 +375,12 @@ needs `hr.terminate_employee`.
    404 "No offboarding to cancel."
 3. `offboardingId` is not the open one: 409 "This offboarding has changed.
    Reload the profile."
-4. Refusals, in words: an Onboard Again employment planned (409 "Cancel the
-   planned Onboard Again employment first."); a **signed** resignation or
+4. Refusals, in words: recorded, or its last working day passed, more than
+   30 days ago (409 "This offboarding is older than 30 days; use Onboard
+   Again to keep them on."; review round 1: an old offboarding has no
+   snapshot and would come back as a working profile); an Onboard Again
+   employment planned (409 "Cancel the planned Onboard Again employment
+   first."); a **signed** resignation or
    termination letter on this offboarding (409 "{Resignation} letter already
    signed, so this offboarding can't be cancelled. Use Onboard Again to keep
    them on.").
@@ -641,9 +662,13 @@ rows remain readable on the old code as unlabelled types).
 - **P0, read only, today** (section 0): a one-off job on
   `oto-app-production` (`node C:/oto-data/golive/scripts/job.mjs
   oto-app-production "node -e ..."` with the script as base64; `set
-  search_path to otoapp`; `begin read only`). For every offboarding created
-  since 30 Nov 17:00 UTC it prints **ids and counts only**: offboarding and
-  employee ids, type, created at, the last working day as past / today /
+  search_path to otoapp`; `begin read only`). For every offboarding recorded
+  in the last seven days (`S1091_SINCE` reaches further back), or, with
+  `S1091_EMPLOYEE_ID`, every open offboarding of that employee whatever day
+  it was recorded on (the click may be older than the 1 December report),
+  it prints **ids and counts only**: offboarding and employee ids, type,
+  created at, `recordedOn` (the Bangkok day it was recorded on), the last
+  working day as past / today /
   future + days, the employee's status and state, the login's access mode,
   letters on it (signed / unsigned), checklist items, open Attention items,
   assets whose return date equals the last day, planned Onboard Again
@@ -660,8 +685,10 @@ rows remain readable on the old code as unlabelled types).
   production runs now, which carries the same steps as
   `lib/offboardingCancel.ts` written out in SQL for that one offboarding id:
   dry run first (prints what it would change, ids and counts), then
-  `--write`, one transaction, refusing unless the id matches, was created on
-  1 Dec, is still open, has no signed letter and no planned Onboard Again;
+  `--write`, one transaction, refusing unless the id matches, was recorded
+  on the day given as `S1091_CREATED_DAY` (no default: take it from P0's
+  `recordedOn` for that row), is still open, has no signed letter and no
+  planned Onboard Again;
   it writes the same `offboarding_cancelled` activity row with "SCRUM-1091
   revert" as the reason. The build lane writes it as
   `production-offboarding-revert.js` beside this plan and proves it on a
@@ -747,12 +774,15 @@ holds them (not pushed, no migration in the set).
 ### 13.2 The production jobs of 11.4 (written, proven locally, not run)
 
 - `production-readonly-offboardings.js` (P0): every offboarding since
-  `S1091_SINCE` (default `2026-11-30T17:00:00Z`), ids, counts, states and
-  the last day as past/today/future only. Stored times are read in the
+  `S1091_SINCE` (default: seven days before the run), or with
+  `S1091_EMPLOYEE_ID` that employee's open offboardings whatever their day;
+  ids, counts, states, `recordedOn` (the Bangkok day it was recorded on)
+  and the last day as past/today/future only. Stored times are read in the
   database's own zone.
 - `production-offboarding-revert.js` (P2): the no-snapshot cancel of one
   offboarding in SQL. Env: `S1091_OFFBOARDING_ID`, `S1091_EMPLOYEE_ID`,
-  `S1091_CREATED_DAY` (default `2026-12-01`), optional `S1091_ACTOR_ID`,
+  `S1091_CREATED_DAY` (required, no default: P0's `recordedOn` for that
+  row), optional `S1091_ACTOR_ID`,
   and `S1091_WRITE=1` to write (otherwise a dry run that rolls back). It
   refuses (exit 3, nothing written) unless the id is that employee's open
   offboarding recorded on that Bangkok day, with no signed resignation or
@@ -796,3 +826,59 @@ At `fb8136fb7`, on a disposable embedded Postgres (no Docker), `TZ=UTC`:
   main.
 - The Playwright specs changed (`departed-deactivation`,
   `bug-template-apply-stale-assignments`) were not run (not in CI).
+
+### 13.4 Review round 1 (1 December 2026)
+
+One commit on the lane fixes the review's items; it joins the production
+set (cherry-pick it after the five when the production branch is
+prepared, on his word).
+
+- **Closing while the confirm is on its way (the must).** Escape, the X,
+  a click outside and Back do nothing until the confirm (and the letter
+  after it) answers; Back and the tick box are disabled meanwhile. The
+  details and the letter choice (type, template, or none) are captured at
+  the press and passed to the requests, so the letter is never read from a
+  reset form. The UI check holds the confirm's request back, presses
+  Escape, the X and Back, and proves no discard prompt, the dialog still on
+  step 3, then no letter for "No letter now" and a termination letter for a
+  termination. Run against the previous dialog, the same check fails.
+- **Notice date after the last day:** accepted again (client and server);
+  step 3 warns "The notice date is after the last working day." Only "is a
+  date" is refused.
+- **The last-day PATCH:** any `lastWorkingDay` needs `confirmed: true`
+  (after the 404s, census order kept). The two stale-screen answers now say
+  the page is out of date and to reload, review and confirm.
+- **Cancel age:** refused (409) and not offered when the offboarding was
+  recorded, or its last working day passed, more than 30 days ago
+  (`CANCEL_OFFBOARDING_WITHIN_DAYS` in `shared/schema.ts`); 30 days exactly
+  still cancels.
+- **Wording:** the last-day question for a Left profile says "The login
+  opens the whole app again until {day}; the status stays {Resigned}." The
+  Offboarding section's Status is its own component
+  (`offboarding-status-badge.tsx`): "Leaving · {Termination} on {day}"
+  while the notice is worked out.
+- **Checks added:** a manager cancels a resignation (200, the row as
+  before, the activity row theirs); a manager of another branch gets 404
+  and nothing changes; the 30-day refusal on both clocks; the UI checks of
+  the hold, the Status badge, the too-old line and the Left-profile line.
+- **Production jobs:** P0 looks back seven days by default, or lists one
+  employee's open offboardings whatever their day, and prints `recordedOn`;
+  P2's `S1091_CREATED_DAY` has no default (take P0's `recordedOn`). Both
+  dry-run on the disposable database: P0 in both modes, P2 refusing without
+  a day.
+
+Gates of the round (local, unpiped, a disposable embedded Postgres, `TZ=UTC`):
+
+- `apps/oto-app`: `npm run check:ratchet` exit 0 (410/411, the same note
+  on main's `checklist-run.tsx`); `npm run build` exit 0.
+- `offboarding-confirm.check.ts` 27 passed; `offboarding-confirm-ui.check.ts`
+  12 passed (the new hold check fails against the previous dialog).
+- `named-rights` 16, `attention` 25, `employee-fold` 29,
+  `employee-left-access` 34, `employee-left-access-ui` 8,
+  `employee-onboard-again` 46, `employee-onboard-again-ui` 4,
+  `signed-documents-routes` 18, `documents` 43: all passed.
+- `apps/api`: eslint on `test/s217b-r6-review.test.ts` clean; vitest on
+  `s217b-r6.test.ts` and the `test/*review*.test.ts` files that read the
+  oto-app sources (60 files): 59 passed, 989 tests; the one failure is the
+  known payroll route census in `s217b-r7-payroll-cross-review` (68 routes
+  against 65), as on main, not touched here.

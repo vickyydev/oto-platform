@@ -3,10 +3,12 @@
 // owner's word. The steps of server/lib/offboardingCancel.ts for an
 // offboarding with no snapshot (every offboarding confirmed before this
 // lane), written out in SQL. Passed as base64:
-//   S1091_OFFBOARDING_ID=<id> S1091_EMPLOYEE_ID=<id> [S1091_CREATED_DAY=2026-12-01] [S1091_ACTOR_ID=<user id>] \
+//   S1091_OFFBOARDING_ID=<id> S1091_EMPLOYEE_ID=<id> S1091_CREATED_DAY=<YYYY-MM-DD> [S1091_ACTOR_ID=<user id>] \
 //     [S1091_WRITE=1] node -e "eval(Buffer.from('<base64 of this file>','base64').toString())"
 // Without S1091_WRITE=1 it is a dry run: the same reads and checks, then a
-// ROLLBACK, printing what it would change. With it, one transaction that
+// ROLLBACK, printing what it would change. S1091_CREATED_DAY has no default:
+// it is the `recordedOn` day the read-only job (P0) printed for that row.
+// With S1091_WRITE=1, one transaction that
 // refuses unless the id names that employee's open offboarding, recorded on
 // that Bangkok day, with no signed resignation or termination letter and no
 // Onboard Again planned. Prints record ids and counts only: never a name,
@@ -17,12 +19,12 @@
   const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const offboardingId = process.env.S1091_OFFBOARDING_ID || '';
   const employeeId = process.env.S1091_EMPLOYEE_ID || '';
-  const createdDay = process.env.S1091_CREATED_DAY || '2026-12-01';
+  const createdDay = process.env.S1091_CREATED_DAY || '';
   const actorId = process.env.S1091_ACTOR_ID || null;
   const write = process.env.S1091_WRITE === '1';
   const reason = 'SCRUM-1091 revert';
   if (!ID.test(offboardingId) || !ID.test(employeeId) || !/^\d{4}-\d{2}-\d{2}$/.test(createdDay) || (actorId && !ID.test(actorId))) {
-    console.log(TAG, 'stopped: S1091_OFFBOARDING_ID and S1091_EMPLOYEE_ID must be ids, S1091_CREATED_DAY a day, S1091_ACTOR_ID an id or unset');
+    console.log(TAG, 'stopped: S1091_OFFBOARDING_ID and S1091_EMPLOYEE_ID must be ids, S1091_CREATED_DAY the recordedOn day the read-only job printed, S1091_ACTOR_ID an id or unset');
     process.exitCode = 2;
     return;
   }
