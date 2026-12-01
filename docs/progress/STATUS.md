@@ -1,3 +1,7 @@
+## 2 December 2026, BEO editor stops making duplicate timeline rows, on staging (SCRUM-1092)
+
+Story 0 of the BEO redesign (`plans/beo-redesign-20261130/BUILD_PLAN.md`) landed on main (d6b771509, 56e2d7a17, 4f99db169, e1b8434e5) and runs on oto-app-staging at e1b8434e5. In today's side-sheet editor a step added with Enter is stored once and a later change edits that row; Load into Editor posts no step the party already holds, nothing on a second Load and each step once on a double press. Proved in a browser on staging on the invented party "ZZ TEST Mila turns 6" (made for the proof, kept for the next stories); the test rows were removed afterwards. Gates: the app's typecheck ceiling held (410 of 411), 22 screen checks and 20 database checks of the BEO area passed, two platform pins passed (73 tests). Jira SCRUM-1092 is Deployed with seven staging pictures. Not on the live HR app (gate G3). Open: the Day-of view's own Add row has the same posted-once gap, for story D. [Proof](../qa/proof-2026-12-02/SCRUM-1092/staging/README.md)
+
 ## 1 December 2026, HR temporary passwords and user directory live (SCRUM-1106, SCRUM-1107)
 
 Staging verified initial and replacement sign-in, old-password refusal, combined directory filters and page navigation. Production HR and the launcher serve the approved isolated releases. Four staging screenshots are on Jira. The shared workflow runs separately. [Verification](../qa/proof-2026-12-01/SCRUM-1106/verification.md)
