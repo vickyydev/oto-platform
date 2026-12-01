@@ -1181,6 +1181,16 @@ jobs:
       - name: The app's one BEO timeline check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-timeline.check.ts
+      # SCRUM-1092: today's side-sheet editor makes no duplicate timeline
+      # rows — Enter on a new step stores it once and a change to it changes
+      # that row; the blur after Enter stores nothing more; Load into Editor
+      # posts no step the party holds or the answer repeats, nothing on a
+      # second Load, and each new step once on a double press.
+      - name: The app's BEO timeline duplicates screens check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-timeline-stopgap-ui.check.ts
       # SCRUM-1027: the stored automatic timeline rows on the next Save — a
       # row staff ticked done is kept with its tick when the timeline no
       # longer makes its step, an unticked one is removed, the end time
