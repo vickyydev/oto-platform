@@ -86,6 +86,11 @@ Nothing in box code changed on main after `0a1bf8fc6`, so no fresh pack is neede
 
 ## 6. Today
 
+**Newest checkpoint: `docs/progress/plans/park-live-test/PARK_CHECKPOINT_2026-12-01.md`** (1 December:
+both counter tills on their own Pi boxes, the shared printer network, the park's kitchen and bar
+printers at `192.168.88.205` and `192.168.88.203`, the traps found, and the open list). Where this
+page and that file differ on the counter set-up, that file is newer.
+
 The step-by-step plan for 30 November is `docs/progress/plans/park-live-test/PARK_DAY_2026-11-30.md`.
 Test sources it reuses: `docs/qa/proof-2026-11-23/SCRUM-68/gate-visit.md` (ten gate checks),
 `docs/ops/PLAYTEST_GUIDE.md`, `docs/ops/COUNTER_VOUCHERS.md`, `docs/ops/BOX_QUICKSTART.md`.
