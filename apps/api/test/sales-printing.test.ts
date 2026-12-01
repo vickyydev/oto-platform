@@ -297,7 +297,8 @@ describe('a finalised ticket sale prints its receipt and its signed bands', () =
       },
     ]);
 
-    // A kids band: the signed code for the QR, the short code under it, the allergy line.
+    // A kids band: the signed code for the QR, the short code under it, the
+    // allergy line — and no name (SCRUM-1109, the owner, 1 December 2026).
     const kidJob = (done.printing.jobs as { id: string; kind: string; subjectId: string }[]).find(
       (j) => j.kind === 'kids_wristband',
     )!;
@@ -308,7 +309,8 @@ describe('a finalised ticket sale prints its receipt and its signed bands', () =
       data: { bandCode: kidBand.code, shortCode: bandShortCode(kidBand.code) },
     });
     const holder = maliChildren.find((c) => c.id === kidBand.childId)!;
-    expect(kid.job.data.holderName).toBe(holder.name);
+    expect(kid.job.data).not.toHaveProperty('holderName');
+    expect(JSON.stringify(kid.job.data)).not.toContain(holder.name);
     if (holder.allergies) expect(kid.job.data.allergy).toContain(holder.allergies);
     expect(kid.job.data.duration).toMatch(/valid until \d{2}:\d{2}$/);
   });
@@ -826,48 +828,50 @@ describe('a sale carries its membership visit', () => {
   });
 });
 
-// --- SCRUM-762: the number of the adult who stays, on the child's band --------
+// --- SCRUM-762: the family's number on the sale, never on a band (SCRUM-1109) ----
 
-describe('SCRUM-762 — the family’s number on the sale and on the child’s band', () => {
+describe('SCRUM-762 — the family’s number on the sale; no band prints it since SCRUM-1109', () => {
   const jobsOf = (done: { printing: { jobs: { id: string; kind: string }[] } }, kind: string) =>
     done.printing.jobs.filter((j) => j.kind === kind);
 
-  it('a walk-in’s number, typed in the Thai way, is kept normalised and printed on the kids band only', async () => {
+  it('a walk-in’s number, typed in the Thai way, is kept normalised and is on no band', async () => {
     const { saleId } = await commit({
       customerPhone: '081 234 5678',
       lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }],
     });
     expect((await saleRow(saleId)).customerPhone).toBe('+66812345678');
     const done = await finalise(saleId);
-    const [kidJob] = jobsOf(done, 'kids_wristband');
-    const [adultJob] = jobsOf(done, 'adult_wristband');
-    const kid = (await documentOf(kidJob!.id)).json();
-    expect(kid.job.kind).toBe('kids_wristband');
-    expect(kid.job.data.guardianPhone).toBe('+66 81 234 5678');
-    const adult = (await documentOf(adultJob!.id)).json();
-    expect(adult.job.data.guardianPhone).toBeUndefined();
+    for (const kind of ['kids_wristband', 'adult_wristband']) {
+      const [job] = jobsOf(done, kind);
+      const doc = (await documentOf(job!.id)).json();
+      expect(doc.job.kind).toBe(kind);
+      // The owner took the number off every band on 1 December 2026.
+      expect(doc.job.data).not.toHaveProperty('guardianPhone');
+      expect(JSON.stringify(doc.job.data)).not.toContain('234 5678');
+    }
   });
 
-  it('a member’s sale with no number typed prints the member’s own', async () => {
+  it('a member’s sale prints neither the member’s number nor their name on a band', async () => {
     const { saleId } = await commit({
       memberId: jamesId,
       lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }],
     });
     expect((await saleRow(saleId)).customerPhone).toBeNull();
     const done = await finalise(saleId);
-    const kid = (await documentOf(jobsOf(done, 'kids_wristband')[0]!.id)).json();
-    expect(kid.job.data.guardianPhone).toBe('+66 82 222 2222');
+    for (const kind of ['kids_wristband', 'adult_wristband']) {
+      const doc = (await documentOf(jobsOf(done, kind)[0]!.id)).json();
+      expect(doc.job.data).not.toHaveProperty('guardianPhone');
+      expect(doc.job.data).not.toHaveProperty('holderName');
+      expect(JSON.stringify(doc.job.data)).not.toContain('222 2222');
+    }
   });
 
-  it('a value that is not a number is kept as none, and nothing is printed', async () => {
+  it('a value that is not a number is kept as none', async () => {
     const { saleId } = await commit({
       customerPhone: 'not a number',
       lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }],
     });
     expect((await saleRow(saleId)).customerPhone).toBeNull();
-    const done = await finalise(saleId);
-    const kid = (await documentOf(jobsOf(done, 'kids_wristband')[0]!.id)).json();
-    expect(kid.job.data.guardianPhone).toBeUndefined();
   });
 });
 
@@ -892,18 +896,20 @@ describe('SCRUM-1109 — what the platform hands the box for a band', () => {
       // The window's end is the old duration's "valid until".
       const until = doc.job.data.timeRange.split(' – ')[1];
       expect(doc.job.data.duration).toMatch(new RegExp(`valid until ${until}$`));
-      expect(doc.job.data.reference).toBe(row.receiptNumber);
+      // No name and no receipt number in a name's place: the short code
+      // under the QR is the band's only reference.
+      expect(doc.job.data).not.toHaveProperty('holderName');
+      expect(doc.job.data).not.toHaveProperty('reference');
+      expect(JSON.stringify(doc.job.data)).not.toContain(row.receiptNumber);
     }
-    // The member's name on the adult band, which now prints it.
-    const adult = (await documentOf(jobsOf(done, 'adult_wristband')[0]!.id)).json();
-    expect(adult.job.data.holderName).toBeTruthy();
   });
 
-  it('a walk-in adult band carries no name and the receipt number to print in its place', async () => {
+  it('a walk-in adult band carries no name and no receipt number either', async () => {
     const { saleId } = await commit({ lines: [{ id: newId(), packageId: twoHoursId, kids: 0, adults: 1 }] });
     const done = await finalise(saleId);
     const adult = (await documentOf(jobsOf(done, 'adult_wristband')[0]!.id)).json();
-    expect(adult.job.data.holderName).toBeUndefined();
-    expect(adult.job.data.reference).toBe((await saleRow(saleId)).receiptNumber);
+    expect(adult.job.data).not.toHaveProperty('holderName');
+    expect(adult.job.data).not.toHaveProperty('reference');
+    expect(adult.job.data.shortCode).toMatch(/-/);
   });
 });

@@ -891,10 +891,10 @@ export async function queueExtensionBandReprints(
 /**
  * S2-20 E3 — what an event band's paper says (`eventBandDocument` in
  * `@oto/shared`, the composer a box with no internet prints from too): the
- * event's title, the day and its times, the child — and on the kid band their
- * allergy and diet lines — or the parent on the parent band. Read from the
- * check-in, which froze what the roster showed when the child arrived. Null
- * when the band is not an event band.
+ * event's title, the day and its times, and on the kid band the child's
+ * allergy and diet lines. No name since 1 December 2026 (SCRUM-1109). Read
+ * from the check-in, which froze what the roster showed when the child
+ * arrived. Null when the band is not an event band.
  */
 export async function eventBandDocumentOf(
   db: Exec,
@@ -1373,7 +1373,8 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
       medicalNotes: child.medicalNotes,
       dietary: child.dietary,
       // S2-13 — a supervised child's band: the stay it was issued for, and
-      // the nanny assigned (R-50, the badge and the name now print).
+      // the nanny assigned (R-50: the badge prints; the nanny's name printed
+      // until 1 December 2026, when no band prints a name — SCRUM-1109).
       stay: {
         service: checkin.service,
         childName: checkin.childName,

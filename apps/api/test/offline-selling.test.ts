@@ -324,7 +324,7 @@ describe('a forced-offline virtual station sells, prints from the box queue, and
     expect((await agent.outbox()!.depth()).queued).toBe(depth);
   });
 
-  it('SCRUM-762: the number typed at the counter lands with the sale, and both ends print it on the kids bands', async () => {
+  it('SCRUM-762: the number typed at the counter lands with the sale; since SCRUM-1109 neither end prints it on a band', async () => {
     const cart = { ...familyCart(), customerPhone: '081 234 5678' };
     const total = await platformTotal(familyCart());
     await goOffline();
@@ -340,7 +340,9 @@ describe('a forced-offline virtual station sells, prints from the box queue, and
       const boxBand = logged!.snapshot!.bands.find((x) => x.id === b.id)!;
       const document = saleBandDocument(platform, b);
       expect(document).toEqual(saleBandDocument(logged!.snapshot!, boxBand));
-      expect(document.guardianPhone).toBe(b.kind === 'kid' ? '+66 81 234 5678' : undefined);
+      // The owner took the number off every band on 1 December 2026.
+      expect(document).not.toHaveProperty('guardianPhone');
+      expect(JSON.stringify(document)).not.toContain('234 5678');
     }
   });
 

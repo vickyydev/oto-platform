@@ -4,11 +4,14 @@ import { renderJob, seedPrintTemplates } from '@oto/print';
 import { PROFILES } from '@oto/print/fixtures';
 
 /**
- * S2-13 round 1 — the supervision badge and the nanny's name REALLY PRINT
- * (R-50). The prototype configured both fields on the kids band template and
- * never put them on paper; here the sale composer's band document for a
- * supervised child goes through the seeded template and the renderer, and
- * the words are on the printout.
+ * S2-13 round 1 — the supervision badge REALLY PRINTS (R-50). The prototype
+ * configured it on the kids band template and never put it on paper; here the
+ * sale composer's band document for a supervised child goes through the
+ * seeded template and the renderer, and the badge is on the printout.
+ *
+ * The nanny's name printed beside it until 1 December 2026, when the owner
+ * took the name, the nanny's name and the phone number off every band
+ * (SCRUM-1109): the badge stays, the names are gone.
  */
 
 const tspl400 = PROFILES.tspl400!;
@@ -69,12 +72,13 @@ describe('a supervised child’s kids band', () => {
     // drop-off child has one only because the snapshot passed it; the platform
     // never does (`salePrintSnapshotOf`).
     const text = textOf(renderJob({ kind: 'kids_wristband', data }, { device: tspl400, templates: kidsTemplates })).join('\n');
-    expect(text).toContain('Dao');
     expect(text).toContain('DROP-OFF');
     expect(text).toContain('Peanuts');
+    // SCRUM-1109 — no child's name on a band.
+    expect(text).not.toContain('Dao');
   });
 
-  it("prints NANNY and the nanny's name for a nanny child", () => {
+  it("prints NANNY for a nanny child, and not the nanny's name (SCRUM-1109)", () => {
     const data = saleBandDocument(snapshot, {
       id: 'b2',
       kind: 'kid',
@@ -89,7 +93,9 @@ describe('a supervised child’s kids band', () => {
     });
     const text = textOf(renderJob({ kind: 'kids_wristband', data }, { device: tspl400, templates: kidsTemplates })).join('\n');
     expect(text).toContain('NANNY');
-    expect(text).toContain('Nanny: Pim');
+    expect(text).not.toContain('Nanny:');
+    expect(text).not.toContain('Pim');
+    expect(text).not.toContain('Kai');
   });
 
   it('prints neither on an unsupervised child’s band', () => {
@@ -104,7 +110,7 @@ describe('a supervised child’s kids band', () => {
       dietary: null,
     });
     expect(data.supervisionMode).toBeUndefined();
-    expect(data.assignedNannyName).toBeUndefined();
+    expect(data).not.toHaveProperty('assignedNannyName');
     const text = textOf(renderJob({ kind: 'kids_wristband', data }, { device: tspl400, templates: kidsTemplates })).join('\n');
     expect(text).not.toContain('DROP-OFF');
     expect(text).not.toContain('Nanny:');

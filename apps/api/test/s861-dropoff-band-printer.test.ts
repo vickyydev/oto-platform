@@ -175,7 +175,9 @@ describe('where a band prints', () => {
     const mintJob = printJobs.find((j) => j.subjectId === mintBand)!;
     const doc = await documentOf(mintJob.id);
     expect(doc.kind).toBe('kids_wristband');
-    expect(doc.data).toMatchObject({ holderName: 'Mint', supervisionMode: 'DROP-OFF', allergy: 'Peanuts' });
+    expect(doc.data).toMatchObject({ supervisionMode: 'DROP-OFF', allergy: 'Peanuts' });
+    // SCRUM-1109 — no name on a band (the owner, 1 December 2026).
+    expect(doc.data).not.toHaveProperty('holderName');
     expect(await commandOfJob(mintJob.id)).toMatchObject({ kind: 'kids_wristband', role: 'kids_band', deviceId: kidsPrinterId, stationId, document: 'platform', subjectType: 'band', saleId });
   });
 
@@ -209,7 +211,8 @@ describe('where a band prints', () => {
     await unassignDropoffPrinter();
     const unassigned = await documentOf(mintJob.id);
     expect(assigned).toEqual(unassigned);
-    expect(assigned.data).toMatchObject({ holderName: 'Mint', supervisionMode: 'DROP-OFF' });
+    expect(assigned.data).toMatchObject({ supervisionMode: 'DROP-OFF' });
+    expect(assigned.data).not.toHaveProperty('holderName');
   });
 
   it('a drop-off band printer that is assigned but not answering still takes the job — queued for the box to retry, as for any printer, never redirected', async () => {
@@ -253,7 +256,10 @@ describe('a reprint picks each band’s printer by what the band is now', () => 
     const second = await reprint();
     const mintAgain = second.find((j) => j.subjectId === mintBand)!;
     expect([mintAgain.role, mintAgain.deviceId]).toEqual(['kids_band', kidsPrinterId]);
-    expect((await documentOf(mintAgain.id)).data).toMatchObject({ supervisionMode: 'NANNY', assignedNannyName: 'Pim' });
+    const again = (await documentOf(mintAgain.id)).data;
+    expect(again).toMatchObject({ supervisionMode: 'NANNY' });
+    // SCRUM-1109 — the badge, never the nanny's name.
+    expect(again).not.toHaveProperty('assignedNannyName');
   });
 });
 
@@ -358,7 +364,8 @@ describe('an Add time prints the extended bands again, with the new leave time',
       ['dropoff_band', dropoffPrinterId, 'Extra time added (+120 min)'],
     ]);
     const latest = await documentOf(jobs[2]!.id);
-    expect(latest.data).toMatchObject({ holderName: 'Mint', supervisionMode: 'DROP-OFF' });
+    expect(latest.data).toMatchObject({ supervisionMode: 'DROP-OFF' });
+    expect(latest.data).not.toHaveProperty('holderName');
     expect(latest.data.duration).toMatch(new RegExp(` \\+ 3 hours · valid until ${plusMinutes(validUntil, 180)}$`));
   });
 

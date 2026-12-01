@@ -102,9 +102,9 @@ describe("the event band's paper (`eventBraceletPrintJobs`)", () => {
     dietary: 'Vegetarian',
   };
 
-  it('the kid band: the child, the event, the day and its times, the allergy and diet lines', () => {
+  it('the kid band: the event, the day and its times, the allergy and diet lines — no name', () => {
+    // SCRUM-1109 — no band prints a name since 1 December 2026.
     expect(eventBandDocument({ ...facts, kind: 'kid', code: 'not-a-code' })).toEqual({
-      holderName: 'Lin',
       startEndTime: '09:00 – 15:00',
       duration: '2026-11-04',
       partyName: 'Ocean camp',
@@ -119,9 +119,12 @@ describe("the event band's paper (`eventBraceletPrintJobs`)", () => {
     });
   });
 
-  it('the parent band: the parent, the event and the day — never the child’s allergy or diet', () => {
+  it('the parent band: the event and the day — never a name, nor the child’s allergy or diet', () => {
     const doc = eventBandDocument({ ...facts, kind: 'adult', code: 'x' });
-    expect(doc).toMatchObject({ holderName: 'May', partyName: 'Ocean camp', duration: '2026-11-04' });
+    expect(doc).toMatchObject({ partyName: 'Ocean camp', duration: '2026-11-04' });
+    expect(doc).not.toHaveProperty('holderName');
+    expect(JSON.stringify(doc)).not.toContain('May');
+    expect(JSON.stringify(doc)).not.toContain('Lin');
     expect(doc.allergy).toBeUndefined();
     expect(doc.dietaryRequirement).toBeUndefined();
   });

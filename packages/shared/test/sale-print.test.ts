@@ -195,28 +195,47 @@ describe('the receipt', () => {
 });
 
 describe('the bands, the prep ticket and the voucher', () => {
-  it('a kids band names the child, the allergy line and how long the band admits', () => {
+  it('a kids band carries the allergy line and how long the band admits, and no name', () => {
     const s = snapshot();
     const kid = saleBandDocument(s, s.bands[0]!);
     expect(kid).toEqual({
-      holderName: 'Ploy',
       duration: '2 Hours · valid until 16:05',
       // SCRUM-1109 — the band's own lines, beside the old `duration`.
       plan: '2 Hours',
       date: '30 Sep',
       timeRange: '14:05 – 16:05',
-      reference: 'T1-000043',
       dietaryRequirement: 'No dairy',
       allergy: 'Peanuts; Inhaler',
       bandCode: s.bands[0]!.code,
       shortCode: expect.stringMatching(/^T1-/),
     });
     const adult = saleBandDocument(s, s.bands[1]!);
-    expect(adult.holderName).toBe('Mali');
     expect(adult.allergy).toBeUndefined();
   });
 
-  describe('SCRUM-1109 — the plan, the day, the window and the reference', () => {
+  it('SCRUM-1109 — no band carries a name, the nanny’s name, the adult’s number or the receipt number', () => {
+    // The owner, 1 December 2026: "remove the name and nanny name an tel number".
+    // Not sent, so a box whose renderer still draws them prints none either.
+    const s = snapshot({ customerPhone: '+66812345678' });
+    const nanny = { ...s.bands[0]!, supervisionBadge: 'NANNY' as const, nannyName: 'Fon' };
+    const bands = [s.bands[0]!, nanny, s.bands[1]!];
+    for (const band of bands) {
+      const doc = saleBandDocument({ ...s, bands }, band) as Record<string, unknown>;
+      for (const key of ['holderName', 'assignedNannyName', 'guardianPhone', 'reference']) {
+        expect(doc, `${band.kind} band: ${key}`).not.toHaveProperty(key);
+      }
+      const words = JSON.stringify(doc);
+      for (const gone of ['Ploy', 'Mali', 'Fon', '+66', 'T1-000043']) expect(words).not.toContain(gone);
+    }
+    // The care badge stays.
+    expect(saleBandDocument({ ...s, bands }, nanny).supervisionMode).toBe('NANNY');
+    // The document the box and the platform both print from carries none of them either.
+    const printed = salePrintDocumentOf(s, { kind: 'kids_wristband', subjectType: 'band', subjectId: s.bands[0]!.id });
+    expect(printed?.data).not.toHaveProperty('guardianPhone');
+    expect(printed?.data).not.toHaveProperty('holderName');
+  });
+
+  describe('SCRUM-1109 — the plan, the day and the window', () => {
     const withPackage = (over: Partial<SalePrintSnapshot> = {}) => {
       const s = snapshot(over);
       return { ...s, lines: s.lines.map((l) => (l.ticket && l.stayHours ? { ...l, packageName: '2 Hours Play' } : l)) };
@@ -238,16 +257,6 @@ describe('the bands, the prep ticket and the voucher', () => {
       expect(doc.duration).toBe('2 Hours + 1 hour · valid until 17:05');
     });
 
-    it('a walk-in adult band has no name and carries the receipt number to print in its place', () => {
-      const s = snapshot({ memberNickname: null });
-      const adult = saleBandDocument(s, s.bands[1]!);
-      expect(adult.holderName).toBeUndefined();
-      expect(adult.reference).toBe('T1-000043');
-      // No receipt number yet: nothing to refer to.
-      const none = snapshot({ memberNickname: null, receiptNumber: null });
-      expect(saleBandDocument(none, none.bands[1]!).reference).toBeUndefined();
-    });
-
     it('a ticket with no stay hours prints the time it started from', () => {
       const s = snapshot();
       const lines = s.lines.map((l) => (l.id === 'l-kids' ? { ...l, stayHours: null, stayDurationLabel: 'Day pass' } : l));
@@ -264,29 +273,6 @@ describe('the bands, the prep ticket and the voucher', () => {
       expect(bandDayLabel('2027-01-31')).toBe('31 Jan');
       expect(bandDayLabel('not a date')).toBe('not a date');
     });
-  });
-
-  it('SCRUM-762: the kids band carries the number of the adult who stays, and only then', () => {
-    // "If an adult stays with the child, the number is printed on the wristband."
-    const s = snapshot({ customerPhone: '+66812345678' });
-    expect(saleBandDocument(s, s.bands[0]!).guardianPhone).toBe('+66 81 234 5678');
-    // The adult's own band does not carry it.
-    expect(saleBandDocument(s, s.bands[1]!).guardianPhone).toBeUndefined();
-    // A dropped-off or nanny child: the adult has left, and the badge is on the band instead.
-    const dropOff = { ...s, bands: [{ ...s.bands[0]!, supervisionBadge: 'DROP-OFF' as const }, s.bands[1]!] };
-    expect(saleBandDocument(dropOff, dropOff.bands[0]!).guardianPhone).toBeUndefined();
-    // No adult on the sale: nobody stays.
-    const alone = { ...s, bands: [s.bands[0]!] };
-    expect(saleBandDocument(alone, alone.bands[0]!).guardianPhone).toBeUndefined();
-    // No number given, or a snapshot written before the number was kept: nothing printed.
-    expect(saleBandDocument(snapshot(), snapshot().bands[0]!).guardianPhone).toBeUndefined();
-    expect(saleBandDocument(snapshot({ customerPhone: null }), snapshot().bands[0]!).guardianPhone).toBeUndefined();
-    // A visitor's number from abroad reads as it was given.
-    const abroad = snapshot({ customerPhone: '+447700900123' });
-    expect(saleBandDocument(abroad, abroad.bands[0]!).guardianPhone).toBe('+44 7700 900123');
-    // The document the box and the platform both print from carries it.
-    expect(salePrintDocumentOf(s, { kind: 'kids_wristband', subjectType: 'band', subjectId: s.bands[0]!.id }))
-      .toMatchObject({ kind: 'kids_wristband', data: { guardianPhone: '+66 81 234 5678' } });
   });
 
   it('asks for the receipt, the kids bands, the adult bands, the vouchers, then each prep station — in that order', () => {

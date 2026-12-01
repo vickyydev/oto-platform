@@ -372,7 +372,6 @@ describe('check 4 — a camp child checked in: a kid band and a parent band, ref
     expect(kidDoc).toMatchObject({
       kind: 'kids_wristband',
       data: {
-        holderName: 'Lin',
         partyName: 'Ocean camp',
         duration: T,
         startEndTime: '09:00 – 15:00',
@@ -384,8 +383,12 @@ describe('check 4 — a camp child checked in: a kid band and a parent band, ref
     const parentDoc = await docOf(parentBand!.printedJobId!);
     expect(parentDoc).toMatchObject({
       kind: 'adult_wristband',
-      data: { holderName: 'May', partyName: 'Ocean camp', duration: T, bandCode: parentBand!.code },
+      data: { partyName: 'Ocean camp', duration: T, bandCode: parentBand!.code },
     });
+    // SCRUM-1109 — no name on either band (the owner, 1 December 2026).
+    for (const doc of [kidDoc, parentDoc]) {
+      expect((doc as unknown as { data: Record<string, unknown> }).data).not.toHaveProperty('holderName');
+    }
     // The allergy and diet lines are the kid band's alone.
     expect((parentDoc as unknown as { data: Record<string, unknown> }).data.allergy).toBeUndefined();
     expect((parentDoc as unknown as { data: Record<string, unknown> }).data.dietaryRequirement).toBeUndefined();
@@ -519,7 +522,8 @@ describe('a one-off event and a party', () => {
     expect(res.body.checkin.parentBand).toBeNull();
     const [kidBand] = await bandsOfCheckin(res.body.checkin.id);
     const doc = await buildPrintDocument(ctx.db, { boxId: tillBox, operatorId }, kidBand!.printedJobId!);
-    expect(doc.job).toMatchObject({ data: { holderName: 'Wren', partyName: 'Slime workshop', dietaryRequirement: 'No pork' } });
+    expect(doc.job).toMatchObject({ data: { partyName: 'Slime workshop', dietaryRequirement: 'No pork' } });
+    expect((doc.job as unknown as { data: Record<string, unknown> }).data).not.toHaveProperty('holderName');
     expect(await appDay(ev.workshop, workshopKid, T)).toMatchObject({ status: 'checked_in', checkin_ref: res.body.checkin.id });
   });
 
@@ -665,7 +669,8 @@ describe('a walk-up the OTO App does not have yet is checked in, and the app is 
     // The kid band carries the allergy the till captured.
     const [kidBand] = await bandsOfCheckin(checkinId);
     const doc = await buildPrintDocument(ctx.db, { boxId: tillBox, operatorId }, kidBand!.printedJobId!);
-    expect(doc.job).toMatchObject({ data: { holderName: 'Late Leo', allergy: 'Egg' } });
+    expect(doc.job).toMatchObject({ data: { allergy: 'Egg' } });
+    expect((doc.job as unknown as { data: Record<string, unknown> }).data).not.toHaveProperty('holderName');
 
     const [run] = await ctx.db
       .select()

@@ -606,7 +606,9 @@ describe('2. the band: verified at the gate and at the food counter, reprinted t
     });
     // The reprinted kid band still carries the allergy line.
     const doc = await buildPrintDocument(ctx.db, { boxId: tillBox, operatorId }, first.body.printJobs[0]!.id);
-    expect(doc.job).toMatchObject({ data: { holderName: 'Banda', allergy: 'Sesame', dietaryRequirement: 'Halal', bandCode: kidBand.code } });
+    expect(doc.job).toMatchObject({ data: { allergy: 'Sesame', dietaryRequirement: 'Halal', bandCode: kidBand.code } });
+    // SCRUM-1109 — no name on a band (the owner, 1 December 2026).
+    expect((doc.job as unknown as { data: Record<string, unknown> }).data).not.toHaveProperty('holderName');
   });
 
   it('once the child is checked out the food counter finds nobody behind the band, and a reprint is refused', async () => {
@@ -757,7 +759,8 @@ describe('4. a returning camp child sold a day pass at the till: the band carrie
   it('the kid band prints the allergy line, and the food counter reads it', async () => {
     const [kb] = await bandsOf(answer.checkin.id);
     const doc = await buildPrintDocument(ctx.db, { boxId: tillBox, operatorId }, kb!.printedJobId!);
-    expect(doc.job).toMatchObject({ data: { holderName: 'Mia', allergy: 'Peanuts' } });
+    expect(doc.job).toMatchObject({ data: { allergy: 'Peanuts' } });
+    expect((doc.job as unknown as { data: Record<string, unknown> }).data).not.toHaveProperty('holderName');
     const scan = await get<{ stay: Record<string, unknown> | null }>(
       reception,
       `/wallets/scan?branchId=${central}&key=${encodeURIComponent(kb!.code)}`,

@@ -439,8 +439,10 @@ describe('POST /checkin/check-in-now', () => {
     expect(jobs.map((j) => j.kind)).toEqual(['kids_wristband']);
 
     const doc = await bandDocument(saleId, row.bandId!);
-    expect(doc).toMatchObject({ holderName: 'Dao', supervisionMode: 'DROP-OFF', allergy: 'Peanuts' });
-    expect(doc.assignedNannyName).toBeUndefined();
+    expect(doc).toMatchObject({ supervisionMode: 'DROP-OFF', allergy: 'Peanuts' });
+    // SCRUM-1109 — no name and no nanny's name on a band (the owner, 1 December 2026).
+    expect(doc).not.toHaveProperty('holderName');
+    expect(doc).not.toHaveProperty('assignedNannyName');
 
     const audits = await auditOf('checkin', stayId);
     expect(audits.map((a) => a.action)).toEqual(expect.arrayContaining(['checkin.create', 'checkin.update']));
@@ -452,7 +454,7 @@ describe('POST /checkin/check-in-now', () => {
     expect(await ctx.db.select().from(band).where(eq(band.saleId, saleId))).toHaveLength(1);
   });
 
-  it("a nanny child needs a nanny, and her band carries NANNY and the nanny's name", async () => {
+  it("a nanny child needs a nanny, and her band carries NANNY — not the nanny's name (SCRUM-1109)", async () => {
     const reg = (await register([childBody({ name: 'Kai', ageYears: 3, service: 'nanny' })])).json();
     const stayId = reg.children[0].id as string;
     const saleId = await paidSaleFor([{ checkinId: stayId, feeSatang: 66_000, label: 'Nanny (2h)' }]);
@@ -466,10 +468,13 @@ describe('POST /checkin/check-in-now', () => {
     const row = await stay(stayId);
     expect(row.nannyId).toBe(pim!.id);
     const doc = await bandDocument(saleId, row.bandId!);
-    expect(doc).toMatchObject({ supervisionMode: 'NANNY', assignedNannyName: 'Pim', holderName: 'Kai' });
+    expect(doc).toMatchObject({ supervisionMode: 'NANNY' });
+    expect(doc).not.toHaveProperty('assignedNannyName');
+    expect(doc).not.toHaveProperty('holderName');
+    expect(JSON.stringify(doc)).not.toContain('Pim');
   });
 
-  it("a saved child's band is named for the child and keeps the allergy line", async () => {
+  it("a saved child's band keeps the allergy line, and since SCRUM-1109 carries no name", async () => {
     const reg = (
       await register([childBody({ childId: maliChild.id, name: maliChild.name, ageYears: 6, allergies: maliChild.allergies })], { memberId: maliId })
     ).json();
@@ -480,7 +485,8 @@ describe('POST /checkin/check-in-now', () => {
     const [b] = await ctx.db.select().from(band).where(eq(band.id, res.json().bands[0].id));
     expect(b!.childId).toBe(maliChild.id);
     const doc = await bandDocument(saleId, b!.id);
-    expect(doc.holderName).toBe(maliChild.name);
+    expect(doc).not.toHaveProperty('holderName');
+    expect(JSON.stringify(doc)).not.toContain(maliChild.name);
     if (maliChild.allergies) expect(String(doc.allergy)).toContain(maliChild.allergies);
   });
 

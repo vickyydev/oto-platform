@@ -2,7 +2,7 @@ import { bandShortCode } from './band-code';
 import { wallClockMinutesInTz } from './business-date';
 import { isoDateInTz } from './dates';
 import { formatTHB } from './money';
-import { formatDisplayPhone, nameIsPhoneNumber } from './phone';
+import { nameIsPhoneNumber } from './phone';
 import { groupPrepTickets, type PrintKind } from './print';
 import { summarizeTax, type TaxBreakdown } from './tax';
 
@@ -116,9 +116,11 @@ export interface SalePrintBand {
   /**
    * S2-13 — the supervision badge of a dropped-off or nanny-supervised child,
    * and the nanny assigned. Configured on the kids band template since the
-   * prototype and never printed by it (R-50); printed now. Absent on every
-   * band that is not a supervised child's, and on a box's offline snapshot
-   * until round 4 carries it.
+   * prototype and never printed by it (R-50); the badge prints. The nanny's
+   * name printed too until 1 December 2026, when the owner took it off every
+   * band (SCRUM-1109); it is still carried, and read by nothing on paper.
+   * Absent on every band that is not a supervised child's, and on a box's
+   * offline snapshot until round 4 carries it.
    */
   supervisionBadge?: 'DROP-OFF' | 'NANNY' | null;
   nannyName?: string | null;
@@ -153,9 +155,11 @@ export interface SalePrintSnapshot {
   memberNickname: string | null;
   /**
    * SCRUM-762 — the number the family gave at the counter (else the member's
-   * own), E.164. Printed on a child's band when an adult stays with the child
-   * (`saleBandDocument`). Optional so a snapshot written before it existed (a
-   * box's stored printout) prints exactly as it did.
+   * own), E.164. It was printed on a child's band when an adult stayed with
+   * the child; since 1 December 2026 no band prints a number (SCRUM-1109, the
+   * owner's word), and nothing on paper reads it. Still carried, so a box and
+   * the platform keep writing the same snapshot. Optional so a snapshot
+   * written before it existed (a box's stored printout) reads as it did.
    */
   customerPhone?: string | null;
   lines: SalePrintLine[];
@@ -328,8 +332,15 @@ export interface SalePrepDocument {
   orderNote?: string;
 }
 
+/**
+ * One band's paper. NO NAME AND NO NUMBER since 1 December 2026 (SCRUM-1109,
+ * the owner: "remove the name and nanny name an tel number"): no holder name,
+ * no nanny's name and no adult's phone are sent, so a box that has not been
+ * updated, whose renderer still draws them when a document carries them,
+ * prints none of them either. The short code under the QR is the band's only
+ * reference.
+ */
 export interface SaleBandDocument {
-  holderName?: string;
   /**
    * What a renderer from before SCRUM-1109 prints: "2 hours · valid until
    * 16:05". Still sent, unchanged, so a box that has not been updated prints
@@ -343,15 +354,10 @@ export interface SaleBandDocument {
   date?: string;
   /** SCRUM-1109 — the play window, "14:05 – 16:05"; "From 14:05" for a ticket with no stay hours. */
   timeRange?: string;
-  /** SCRUM-1109 — the sale's receipt number: what a band with no name prints in the name's place. */
-  reference?: string;
   dietaryRequirement?: string;
   allergy?: string;
   /** S2-13 — the badge on a supervised child's kids band. The template's own field names (`BandData`). */
   supervisionMode?: 'DROP-OFF' | 'NANNY';
-  assignedNannyName?: string;
-  /** SCRUM-762 — the number of the adult staying with the child, formatted to read. Kids bands only. */
-  guardianPhone?: string;
   bandCode?: string;
   shortCode?: string;
 }
@@ -656,12 +662,16 @@ export function bandDayLabel(isoDate: string): string {
 }
 
 /**
- * One band's paper: who wears it, for how long, what the gate reads.
+ * One band's paper: for how long, what about the child needs care, what the
+ * gate reads. Never who wears it.
  *
  * SCRUM-1109 — the band the owner asked for on 1 December prints the plan, the
- * day and the play window as lines of their own, and the receipt number where
- * there is no name. They are sent beside `duration`, which keeps exactly what
- * it said before for a box whose renderer has not been updated.
+ * day and the play window as lines of their own. They are sent beside
+ * `duration`, which keeps exactly what it said before for a box whose renderer
+ * has not been updated. The same evening he took the name, the nanny's name
+ * and the phone number off every band, so none of them is sent: not the
+ * child's or the member's name, not the nanny's, and not the adult's number
+ * SCRUM-762 printed on a kids band (reversed on his word).
  */
 export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBand): SaleBandDocument {
   const line = band.saleLineId ? snapshot.lines.find((l) => l.id === band.saleLineId) : undefined;
@@ -683,47 +693,22 @@ export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBan
           .filter((v): v is string => !!v)
           .join('; ') || undefined
       : undefined;
-  const guardianPhone = guardianPhoneFor(snapshot, band);
   const stay =
     line?.stayDurationLabel ?? (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : undefined);
   const planName = line?.packageName?.trim() || stay;
   const plan = planName ? `${planName}${extraMinutes > 0 ? ` + ${extraPlayLabel(extraMinutes)}` : ''}` : undefined;
   const from = hhmm(start, snapshot.timezone);
   return {
-    holderName:
-      band.kind === 'kid' ? (band.childName ?? undefined) : printedMemberName(snapshot),
     duration,
     ...(plan ? { plan } : {}),
     date: bandDayLabel(isoDateInTz(start, snapshot.timezone)),
     timeRange: until ? `${from} – ${hhmm(until, snapshot.timezone)}` : `From ${from}`,
-    ...(snapshot.receiptNumber ? { reference: snapshot.receiptNumber } : {}),
     dietaryRequirement: band.kind === 'kid' ? band.dietary?.trim() || undefined : undefined,
     allergy,
     ...(band.kind === 'kid' && band.supervisionBadge ? { supervisionMode: band.supervisionBadge } : {}),
-    ...(band.kind === 'kid' && band.supervisionBadge && band.nannyName?.trim()
-      ? { assignedNannyName: band.nannyName.trim() }
-      : {}),
-    ...(guardianPhone ? { guardianPhone } : {}),
     bandCode: band.code,
     shortCode: bandShortCode(band.code) ?? undefined,
   };
-}
-
-/**
- * SCRUM-762 — "IF AN ADULT STAYS WITH THE CHILD, THE NUMBER IS PRINTED ON THE
- * WRISTBAND" (agreed by the park on 30 October).
- *
- * An adult stays when the sale issued an adult band and the child is not left
- * in the park's care: a dropped-off or nanny-supervised child's band carries
- * the badge instead, and the guardian's number is on their registration. The
- * number is the one the family gave at the counter, else the member's own;
- * nothing prints when there is none.
- */
-function guardianPhoneFor(snapshot: SalePrintSnapshot, band: SalePrintBand): string | null {
-  if (band.kind !== 'kid' || band.supervisionBadge) return null;
-  if (!snapshot.bands.some((b) => b.kind === 'adult')) return null;
-  const phone = snapshot.customerPhone?.trim();
-  return phone ? formatDisplayPhone(phone) : null;
 }
 
 /** An item voucher: the label and how many of it the sale owes. */

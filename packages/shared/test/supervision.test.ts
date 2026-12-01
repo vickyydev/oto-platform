@@ -302,17 +302,18 @@ describe('the kids band prints the badge and the nanny (R-50)', () => {
     dietary: null,
   };
 
-  it('a nanny child: badge NANNY and the nanny’s name, beside the allergy', () => {
+  it('a nanny child: badge NANNY beside the allergy, and no nanny’s name (SCRUM-1109)', () => {
     const doc = saleBandDocument(snapshot, { ...base, supervisionBadge: 'NANNY', nannyName: 'Fon' });
     expect(doc.supervisionMode).toBe('NANNY');
-    expect(doc.assignedNannyName).toBe('Fon');
+    expect(doc).not.toHaveProperty('assignedNannyName');
+    expect(JSON.stringify(doc)).not.toContain('Fon');
     expect(doc.allergy).toBe('Peanuts');
   });
 
   it('a drop-off child: badge DROP-OFF and no nanny', () => {
     const doc = saleBandDocument(snapshot, { ...base, supervisionBadge: 'DROP-OFF', nannyName: null });
     expect(doc.supervisionMode).toBe('DROP-OFF');
-    expect(doc.assignedNannyName).toBeUndefined();
+    expect(doc).not.toHaveProperty('assignedNannyName');
   });
 
   it('an ordinary kids band and an adult band carry neither', () => {

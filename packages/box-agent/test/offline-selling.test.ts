@@ -433,7 +433,7 @@ test('SCRUM-717: changing routing never abandons an uncertain terminal payment o
   } finally { box.close(); }
 });
 
-test('SCRUM-762: the number typed at the counter is the one the box keeps, prints on a child’s band and carries up', async () => {
+test('SCRUM-762: the number typed at the counter is the one the box keeps and carries up; since SCRUM-1109 no band prints it', async () => {
   const box = await openSellingBox();
   try {
     const { body } = await ticketSale(box);
@@ -442,7 +442,9 @@ test('SCRUM-762: the number typed at the counter is the one the box keeps, print
     const logged = await box.agent.sales()!.recorded(body.saleId);
     assert.equal(logged!.snapshot!.customerPhone, '+66812345678');
     const kid = logged!.snapshot!.bands.find((b) => b.kind === 'kid')!;
-    assert.equal(saleBandDocument(logged!.snapshot!, kid).guardianPhone, '+66 81 234 5678');
+    // The owner took the number off every band on 1 December 2026 (SCRUM-1109).
+    assert.equal('guardianPhone' in saleBandDocument(logged!.snapshot!, kid), false);
+    assert.equal(JSON.stringify(saleBandDocument(logged!.snapshot!, kid)).includes('234 5678'), false);
     // The fact carries the till's cart as sent, so the platform keeps the number too.
     const batch = await box.harness.store.takeBatch(BOX_ID, { maxEvents: 10, maxBytes: 1_000_000, now: new Date().toISOString() });
     assert.equal((batch.events[0]!.payload as { cart: { customerPhone?: string } }).cart.customerPhone, '081 234 5678');
@@ -545,12 +547,16 @@ test('cash on the box lane: numbered from the mark, banded with the park key, pr
     assert.equal(receipt.bandCodes?.length, 3);
     assert.ok(receipt.tenders?.some((t) => t.label === 'Change'));
 
-    // SCRUM-762 — an adult stays with these children, so their bands carry the
-    // number: the member's own, as the cart named no other. The adult's does not.
+    // SCRUM-762 — the box keeps the member's own number, as the cart named no
+    // other; since SCRUM-1109 (the owner, 1 December 2026) no band prints it.
     assert.equal(logged!.snapshot!.customerPhone, '+66811111111');
     const [kidBand, , adultBand] = logged!.snapshot!.bands;
-    assert.equal(saleBandDocument(logged!.snapshot!, kidBand!).guardianPhone, '+66 81 111 1111');
-    assert.equal(saleBandDocument(logged!.snapshot!, adultBand!).guardianPhone, undefined);
+    for (const band of [kidBand!, adultBand!]) {
+      const doc = saleBandDocument(logged!.snapshot!, band);
+      assert.equal('guardianPhone' in doc, false);
+      assert.equal('holderName' in doc, false);
+      assert.equal(JSON.stringify(doc).includes('111 1111'), false);
+    }
   } finally {
     box.close();
   }

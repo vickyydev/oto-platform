@@ -115,10 +115,11 @@ describe('paper never prints the number in a name’s place', () => {
     expect(saleReceiptDocument(named).memberNickname).toBe('ZZ TEST Mali');
   });
 
-  it('an adult’s band prints no holder name for them', () => {
-    expect(adultBand(held).holderName).toBeUndefined();
+  it('an adult’s band prints no holder name for them — nor, since SCRUM-1109, for anybody', () => {
+    expect(adultBand(held)).not.toHaveProperty('holderName');
     expect(JSON.stringify(adultBand(held))).not.toContain('919 1101');
-    expect(adultBand(named).holderName).toBe('ZZ TEST Mali');
+    expect(adultBand(named)).not.toHaveProperty('holderName');
+    expect(JSON.stringify(adultBand(named))).not.toContain('ZZ TEST Mali');
   });
 
   it('a kitchen or bar slip with no band holder prints no name for them', () => {
@@ -128,6 +129,6 @@ describe('paper never prints the number in a name’s place', () => {
 
   it('a sale with no member prints as it did', () => {
     expect(saleReceiptDocument(snapshot(null)).memberNickname).toBeUndefined();
-    expect(adultBand(snapshot(null)).holderName).toBeUndefined();
+    expect(adultBand(snapshot(null))).not.toHaveProperty('holderName');
   });
 });

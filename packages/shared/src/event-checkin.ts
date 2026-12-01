@@ -232,13 +232,17 @@ export type EventCheckinAnswer = z.infer<typeof EventCheckinAnswerSchema>;
 /**
  * What an event band prints (`eventBraceletPrintJobs`, lib/printRouting.tsx;
  * `dispatchEventBracelets`, lib/eventPass.ts): the event's title, its date and
- * its times, the child's name, and — on the kid band only, and only when there
- * is any — the diet and the allergy line; the parent's name on the parent band.
- * The band template's own field names (`BandData` in `@oto/print`), so the
- * platform and a box with no internet print the same paper.
+ * its times, and — on the kid band only, and only when there is any — the diet
+ * and the allergy line. The band template's own field names (`BandData` in
+ * `@oto/print`), so the platform and a box with no internet print the same
+ * paper.
+ *
+ * No name since 1 December 2026 (SCRUM-1109, the owner: "remove the name and
+ * nanny name an tel number"): neither the child's on the kid band nor the
+ * parent's on the parent band. The facts below still carry both, because the
+ * check-in froze them; the paper leaves them out.
  */
 export interface EventBandDocument {
-  holderName?: string;
   /** e.g. "09:00 – 15:00". */
   startEndTime?: string;
   /** The day the band is for, `yyyy-mm-dd`, as the prototype's label printed it. */
@@ -277,9 +281,7 @@ export function eventBandDocument(f: EventBandFacts): EventBandDocument {
   const end = f.endTime?.trim() || '';
   const timeLine = start && end ? `${start} – ${end}` : start;
   const kid = f.kind === 'kid';
-  const holder = kid ? f.childName.trim() : f.parentName?.trim() || `${f.childName.trim()} (parent)`;
   return {
-    holderName: holder || undefined,
     startEndTime: timeLine || undefined,
     duration: f.date,
     partyName: f.eventTitle.trim() || undefined,
