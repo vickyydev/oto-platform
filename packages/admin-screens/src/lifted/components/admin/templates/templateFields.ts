@@ -26,14 +26,17 @@ export const FIELD_META: Record<
     hint: 'Summarize credit grants and item entitlements issued by this sale.',
     icon: Gift,
   },
+  // SCRUM-1109 — the band's new lines ride these three toggles (the box reads
+  // templates strictly, so they got no keys of their own): the words say what
+  // each now prints, so the preview and the paper match the list.
   holderName: {
     label: 'Holder name',
-    hint: 'Print the child / guest name on the band or ticket.',
+    hint: 'Print the child / guest name on the band or ticket. A band with no name prints the receipt number.',
     icon: UserRound,
   },
   durationTime: {
-    label: 'Play duration / valid-until',
-    hint: 'Show how long the band is valid.',
+    label: 'Ticket plan / duration',
+    hint: 'The ticket plan as sold, e.g. "2 Hours Play".',
     icon: Hourglass,
   },
   qr: { label: 'Barcode', hint: 'Scannable barcode for entry / re-entry.', icon: QrCode },
@@ -43,8 +46,8 @@ export const FIELD_META: Record<
     icon: TriangleAlert,
   },
   startEndTime: {
-    label: 'Start–end time',
-    hint: 'Play window printed on the band, e.g. "10:00 – 11:00".',
+    label: 'Date and start–end time',
+    hint: 'The day and the play window on a line of its own, e.g. "1 Dec" and "10:00 – 11:00".',
     icon: Clock,
   },
   partyName: {
