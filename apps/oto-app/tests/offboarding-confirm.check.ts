@@ -21,13 +21,29 @@
 //      manager's termination there is still the right's 403.
 //   5. Moving the last working day to today or earlier (the employment ends
 //      now) needs `confirmed: true`.
+//   6. Cancel offboarding (started by mistake), refused in words and writing
+//      nothing: not confirmed; another park group's admin; a manager on a
+//      termination; a stale offboarding; an Onboard Again employment
+//      planned; a signed letter; no offboarding at all.
+//   7. Cancel puts the profile back exactly: the employee row as before the
+//      confirm, each property item's return date, the login; the checklist,
+//      the unsigned letter (its signing link then finds nothing), the change
+//      record and the offboarding gone, the coverage alert resolved, both
+//      activity rows kept; the same action id answers once; a new confirm
+//      then works.
+//   8. A last day already past: the login out of My pay only, the platform's
+//      roles named when it had taken them back. An offboarding confirmed
+//      before the snapshot existed (the reported shape) goes back to a
+//      working profile; one the night batch has ended is cancelled too, and
+//      the answer says the removed shifts stay removed; a failure part way
+//      changes nothing.
 //
 // Usage, from apps/oto-app, with DATABASE_URL naming a database whose otoapp
 // schema the app's migrator has built (CI's OTO App job runs exactly this):
 //   npx tsx tests/offboarding-confirm.check.ts
 import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { randomBytes, randomUUID, scryptSync } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -55,6 +71,8 @@ const DAY_MS = 86_400_000;
 /** Bangkok's calendar day, as the offboarding route compares days. */
 const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" }).format(new Date());
 const plus = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+/** 03:00 in Bangkok on a day, the night batch's hour, as an instant. */
+const threeAmBangkok = (day: string) => new Date(Date.parse(`${day}T03:00:00+07:00`)).toISOString();
 
 const NOT_CONFIRMED = "Review the details and press Confirm offboarding.";
 const END_NOW_NOT_CONFIRMED = "Ending the employment now needs confirming.";
@@ -109,6 +127,38 @@ async function person(label: string, opts: { returnBy?: string | null } = {}) {
   return { id, userId: login.id, email: login.email, asset };
 }
 
+// ─── A rota row, for shifts after a last day ─────────────────────────────────
+
+const GROUP = randomUUID();
+await q("insert into shift_groups (id, tenant_id, branch_id, name) values ($1, $2, $3, 'ZZ TEST')", [GROUP, TENANT, BRANCH]);
+const WEEK = (() => {
+  const d = new Date(`${today}T00:00:00Z`);
+  return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * DAY_MS).toISOString().slice(0, 10);
+})();
+const PLAN = randomUUID();
+await q("insert into schedule_week_plans (id, tenant_id, branch_id, week_start_date) values ($1, $2, $3, $4)", [PLAN, TENANT, BRANCH, WEEK]);
+const ROW = randomUUID();
+await q(
+  `insert into schedule_shift_rows (id, tenant_id, branch_id, department_id, shift_group_id, week_plan_id, start_time, end_time)
+   values ($1, $2, $3, $4, $5, $6, '09:00', '17:00')`,
+  [ROW, TENANT, BRANCH, DEPARTMENT, GROUP, PLAN],
+);
+async function shift(employeeId: string, date: string): Promise<string> {
+  const id = randomUUID();
+  await q(
+    `insert into schedule_assignments (id, tenant_id, week_plan_id, shift_row_id, shift_date, assignee_type, employee_id)
+     values ($1, $2, $3, $4, $5, 'employee', $6)`,
+    [id, TENANT, PLAN, ROW, date, employeeId],
+  );
+  return id;
+}
+
+// A directory key for the night batch, as script/directory-client.mjs issues them.
+const JOBS_KEY = "odk_" + randomBytes(32).toString("base64url");
+await q("insert into directory_clients (tenant_id, name, key_hash, scopes) values ($1, $2, $3, $4)", [
+  TENANT, `ZZ TEST s1091 ${run}`, createHash("sha256").update(JOBS_KEY).digest("hex"), ["jobs:run"],
+]);
+
 /** Everything a start writes, for one person. */
 const footprint = async (p: { id: string; userId: string; asset: string }) => ({
   employee: (await q("select status, employment_state, offboarding_type, end_reason, last_working_day, notice_date from employees where id = $1", [p.id]))[0],
@@ -125,12 +175,13 @@ const footprint = async (p: { id: string; userId: string; asset: string }) => ({
 // ─── The server ──────────────────────────────────────────────────────────────
 
 const children: ChildProcess[] = [];
-async function serve(): Promise<string> {
+async function serve(fakeNow?: string): Promise<string> {
   const tsx = join(APP_DIR, "node_modules", "tsx", "dist", "cli.mjs");
   const child = spawn(process.execPath, [tsx, "tests/harness/serve-routes.ts"], {
     cwd: APP_DIR,
     env: {
       ...process.env,
+      ...(fakeNow ? { HARNESS_FAKE_NOW: fakeNow } : {}),
       NODE_ENV: "test",
       APP_ENV: "dev",
       STORAGE_ENV_PREFIX: "zz-test",
@@ -195,6 +246,18 @@ async function signIn(email: string): Promise<string> {
   });
   assert.equal(res.status, 200, `sign-in: ${res.status} ${await res.text()}`);
   return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+/** The night batch for this park group, as the platform's runner asks for it, on the server named. */
+async function reconcileAt(origin: string) {
+  const res = await fetch(`${origin}/api/directory/jobs/reconcile/run`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${JOBS_KEY}` },
+    body: JSON.stringify({ tenantId: TENANT }),
+  });
+  const body = await res.json() as { ok: boolean };
+  assert.equal(res.status, 200, JSON.stringify(body));
+  assert.equal(body.ok, true, JSON.stringify(body));
 }
 
 let checks = 0;
@@ -337,6 +400,211 @@ try {
     const res = await start(viewer.id, resignation(plus(10), { confirmed: true }), as.other);
     assert.equal(res.status, 404, show(res));
     assert.deepEqual(await footprint(viewer), before);
+  });
+
+  // ─── Cancel offboarding (started by mistake) ──────────────────────────────
+
+  const cancel = (employeeId: string, body: Record<string, unknown>, cookie = as.admin) =>
+    call("POST", `/api/employees/${employeeId}/offboarding/cancel`, cookie, body);
+  const cancelBody = (offboardingId: string, extra: Record<string, unknown> = {}) =>
+    ({ confirmed: true, offboardingId, reason: "Started by mistake", ...extra });
+  /** The employee row as it is, but for the columns any write moves. */
+  const employeeRow = async (id: string) => {
+    const [row] = await q("select * from employees where id = $1", [id]);
+    const { updated_at: _at, updated_by: _by, version: _version, ...rest } = row as Record<string, unknown>;
+    return rest;
+  };
+  /** Everything a cancel touches, for one person. */
+  const cancelFootprint = async (p: { id: string; userId: string; asset: string }) => ({
+    ...(await footprint(p)),
+    row: await employeeRow(p.id),
+    letters: await q("select id, status from employee_letters where employee_id = $1 order by created_at", [p.id]),
+    openAlerts: await countOf("select count(*) as n from attention_items where employee_id = $1 and type = 'SHIFT_NEEDS_COVERAGE' and status = 'open'", [p.id]),
+    cancelled: await countOf("select count(*) as n from activity_log where employee_id = $1 and activity_type = 'offboarding_cancelled'", [p.id]),
+  });
+  const confirmFor = async (p: { id: string }, body: Record<string, unknown>) => {
+    const res = await start(p.id, { ...body, confirmed: true });
+    assert.equal(res.status, 201, show(res));
+    return res.body.id as string;
+  };
+
+  console.log("6. Cancel offboarding is refused in words, and writes nothing:");
+  const kept = await person("kept", { returnBy: plus(30) });
+  const keptOffboarding = await confirmFor(kept, { offboardingType: "termination", reasonCode: "misconduct", lastWorkingDay: plus(9) });
+  await check("not confirmed, another park group, a manager on a termination, a stale offboarding, no reason, none at all: refused, nothing changed", async () => {
+    const before = await cancelFootprint(kept);
+    const unconfirmed = await cancel(kept.id, { offboardingId: keptOffboarding, reason: "Started by mistake" });
+    assert.equal(unconfirmed.status, 400, show(unconfirmed));
+    const foreign = await cancel(kept.id, cancelBody(keptOffboarding), as.other);
+    assert.deepEqual([foreign.status, foreign.body?.message], [404, "Employee not found"], show(foreign));
+    const byManager = await cancel(kept.id, cancelBody(keptOffboarding), as.manager);
+    assert.equal(byManager.status, 403, show(byManager));
+    const stale = await cancel(kept.id, cancelBody(randomUUID()));
+    assert.deepEqual([stale.status, stale.body?.message], [409, "This offboarding has changed. Reload the profile."], show(stale));
+    const noReason = await cancel(kept.id, cancelBody(keptOffboarding, { reason: "  " }));
+    assert.equal(noReason.status, 400, show(noReason));
+    const none = await cancel(viewer.id, cancelBody(randomUUID()));
+    assert.deepEqual([none.status, none.body?.message], [404, "No offboarding to cancel."], show(none));
+    assert.deepEqual(await cancelFootprint(kept), before);
+  });
+  await check("an Onboard Again employment planned: cancel that first", async () => {
+    const before = await cancelFootprint(kept);
+    const [plan] = await q<{ id: string }>(
+      `insert into employee_engagements (tenant_id, employee_id, start_date, department_id, branch_id, offboarding_id, status, created_by)
+       values ($1, $2, $3, $4, $5, $6, 'planned', $7) returning id`,
+      [TENANT, kept.id, plus(20), DEPARTMENT, BRANCH, keptOffboarding, admin.id]);
+    const refused = await cancel(kept.id, cancelBody(keptOffboarding));
+    assert.deepEqual([refused.status, refused.body?.message], [409, "Cancel the planned Onboard Again employment first."], show(refused));
+    await q("delete from employee_engagements where id = $1", [plan!.id]);
+    assert.deepEqual(await cancelFootprint(kept), before);
+  });
+  await check("a signed termination letter: refused, Onboard Again keeps them on instead", async () => {
+    const letter = await call("POST", `/api/employees/${kept.id}/letters`, as.admin, { letterType: "termination" });
+    assert.equal(letter.status, 201, show(letter));
+    await q("update employee_letters set status = 'signed', signed_at = now() where id = $1", [letter.body.id]);
+    const before = await cancelFootprint(kept);
+    const refused = await cancel(kept.id, cancelBody(keptOffboarding));
+    assert.deepEqual(
+      [refused.status, refused.body?.message],
+      [409, "Termination letter already signed, so this offboarding can't be cancelled. Use Onboard Again to keep them on."],
+      show(refused),
+    );
+    assert.deepEqual(await cancelFootprint(kept), before);
+  });
+
+  console.log("7. Cancel puts the profile back:");
+  const undo = await person("undo", { returnBy: plus(40) });
+  const plainAsset = randomUUID();
+  await q(
+    `insert into employee_assets (id, employee_id, branch_id, asset_name_snapshot, quantity, assigned_by, return_required)
+     values ($1, $2, $3, 'ZZ TEST card', 1, $4, true)`,
+    [plainAsset, undo.id, BRANCH, admin.id],
+  );
+  await shift(undo.id, plus(12));
+  const undoBefore = await employeeRow(undo.id);
+  const undoOffboarding = await confirmFor(undo, resignation(plus(10)));
+  const undoLetter = await call("POST", `/api/employees/${undo.id}/letters`, as.admin, { letterType: "resignation" });
+  assert.equal(undoLetter.status, 201, show(undoLetter));
+  const undoChange = (await q<{ id: string }>("select id from employee_changes where employee_id = $1", [undo.id]))[0]!.id;
+  await check("the confirm made its offboarding: Leaving, a coverage alert for the shift after the last day, a letter to sign", async () => {
+    const after = await cancelFootprint(undo);
+    assert.equal((after.row as { employment_state: string }).employment_state, "LEAVING");
+    assert.deepEqual([after.checklist, after.openAlerts, after.letters.length], [6, 1, 1]);
+  });
+  let undoAnswer: Answer | null = null;
+  const cancelAction = randomUUID();
+  await check("cancelled: the employee row exactly as before the confirm, the return dates back, the login untouched", async () => {
+    undoAnswer = await cancel(undo.id, cancelBody(undoOffboarding, { actionId: cancelAction }));
+    assert.equal(undoAnswer.status, 200, show(undoAnswer));
+    assert.deepEqual(undoAnswer.body, {
+      cancelled: true, status: "active", employmentState: "ACTIVE", loginLifted: false,
+      platformRolesTakenBack: false, shiftsNotRestored: false, payrollExitRecorded: false,
+    });
+    assert.deepEqual(await employeeRow(undo.id), undoBefore);
+    const dates = await q<{ id: string; d: string | null }>(
+      "select id, to_char(expected_return_by, 'YYYY-MM-DD') as d from employee_assets where employee_id = $1", [undo.id]);
+    assert.deepEqual(Object.fromEntries(dates.map((r) => [r.id, r.d])), { [undo.asset]: plus(40), [plainAsset]: null });
+    assert.deepEqual((await footprint(undo)).login, { is_active: true, access_mode: "full" });
+  });
+  await check("what it made is gone: the checklist, the unsigned letter and its signing link, the change record, the offboarding; the alert resolved", async () => {
+    const after = await cancelFootprint(undo);
+    assert.deepEqual([after.checklist, after.offboardings, after.letters.length, after.openAlerts], [0, 0, 0, 0]);
+    assert.equal(await countOf("select count(*) as n from employee_changes where id = $1", [undoChange]), 0);
+    const signing = await fetch(`${ORIGIN}/api/letter-sign/${undoLetter.body.signingToken}`);
+    assert.equal(signing.status, 404);
+    const [resolved] = await q<{ status: string; resolved_by: string }>(
+      "select status, resolved_by from attention_items where employee_id = $1 and type = 'SHIFT_NEEDS_COVERAGE'", [undo.id]);
+    assert.deepEqual(resolved, { status: "resolved", resolved_by: admin.id });
+    const read = await call("GET", `/api/employees/${undo.id}/offboarding`, as.admin);
+    assert.deepEqual([read.status, read.body], [200, null], show(read));
+    assert.equal(await countOf("select count(*) as n from schedule_assignments where employee_id = $1", [undo.id]), 1, "the shift stays");
+  });
+  await check("the activity log keeps both: the start, and the cancel with its reason and what it removed", async () => {
+    const rows = await q<{ activity_type: string; summary_text: string; metadata_json: string | null; created_by: string }>(
+      "select activity_type, summary_text, metadata_json, created_by from activity_log where employee_id = $1 order by created_at, activity_type", [undo.id]);
+    const types = rows.map((r) => r.activity_type);
+    assert.ok(types.includes("offboarding_started"), types.join());
+    const cancelled = rows.filter((r) => r.activity_type === "offboarding_cancelled");
+    assert.equal(cancelled.length, 1);
+    assert.match(cancelled[0]!.summary_text, /offboarding was cancelled: Started by mistake$/);
+    assert.equal(cancelled[0]!.created_by, admin.id);
+    const meta = JSON.parse(cancelled[0]!.metadata_json!);
+    assert.equal(meta.actionId, cancelAction);
+    assert.equal(meta.offboarding.id, undoOffboarding);
+    assert.equal(meta.snapshotUsed, true);
+    assert.deepEqual(meta.removed.letterIds, [undoLetter.body.id]);
+    assert.deepEqual(meta.removed.changeIds, [undoChange]);
+    assert.equal(meta.removed.checklist, 6);
+    assert.ok(rows.some((r) => r.activity_type === "employment_state_changed" && /from LEAVING to ACTIVE$/.test(r.summary_text)));
+  });
+  await check("the same action id again: the same answer, nothing written twice", async () => {
+    const before = await cancelFootprint(undo);
+    const again = await cancel(undo.id, cancelBody(undoOffboarding, { actionId: cancelAction }));
+    assert.deepEqual([again.status, again.body], [200, undoAnswer!.body], show(again));
+    assert.deepEqual(await cancelFootprint(undo), before);
+  });
+  await check("a new offboarding can be confirmed after it", async () => {
+    const again = await start(undo.id, resignation(plus(15), { confirmed: true }));
+    assert.equal(again.status, 201, show(again));
+  });
+
+  console.log("8. what else a cancel meets:");
+  await check("a last day already past: the login out of My pay only, and the answer names the roles the platform took back", async () => {
+    const past = await person("past");
+    const offboarding = await confirmFor(past, resignation(plus(-3), { noticeDate: plus(-10) }));
+    assert.deepEqual((await footprint(past)).login, { is_active: true, access_mode: "pay_only" });
+    // What the platform's consumer marks once it has had the restriction (the harness runs no transport).
+    await q("update login_lifecycle_events set state = 'delivered', settled_at = now() where user_id = $1 and state = 'pending'", [past.userId]);
+    const res = await cancel(past.id, cancelBody(offboarding));
+    assert.equal(res.status, 200, show(res));
+    assert.deepEqual([res.body.status, res.body.employmentState, res.body.loginLifted, res.body.platformRolesTakenBack], ["active", "ACTIVE", true, true]);
+    assert.deepEqual((await footprint(past)).login, { is_active: true, access_mode: "full" });
+  });
+  await check("an offboarding confirmed before the snapshot existed (the reported shape): back to a working profile", async () => {
+    const old = await person("old", { returnBy: plus(30) });
+    await shift(old.id, plus(9));
+    const offboarding = await confirmFor(old, resignation(plus(5)));
+    await q("update activity_log set metadata_json = null where employee_id = $1 and activity_type = 'offboarding_started'", [old.id]);
+    const res = await cancel(old.id, cancelBody(offboarding));
+    assert.equal(res.status, 200, show(res));
+    const after = await cancelFootprint(old);
+    assert.deepEqual(after.employee, { status: "active", employment_state: "ACTIVE", offboarding_type: null, end_reason: null, last_working_day: null, notice_date: null });
+    assert.deepEqual([after.offboardings, after.changes, after.checklist, after.openAlerts], [0, 0, 0, 0]);
+    assert.equal(after.assetDue, null, "without a snapshot the date the offboarding set is cleared");
+    const [meta] = await q<{ metadata_json: string }>("select metadata_json from activity_log where employee_id = $1 and activity_type = 'offboarding_cancelled'", [old.id]);
+    assert.equal(JSON.parse(meta!.metadata_json).snapshotUsed, false);
+  });
+  await check("after the night batch has ended the employment: cancelled, and the answer says the removed shifts stay removed", async () => {
+    const ended = await person("ended");
+    const later = await shift(ended.id, plus(4));
+    const offboarding = await confirmFor(ended, resignation(plus(1)));
+    await reconcileAt(await serve(threeAmBangkok(plus(2))));
+    const night = await footprint(ended);
+    assert.deepEqual([night.employee!.status, night.employee!.employment_state, night.login], ["resigned", "LEFT", { is_active: true, access_mode: "pay_only" }]);
+    assert.equal(await countOf("select count(*) as n from schedule_assignments where id = $1", [later]), 0, "the night batch removed the shift");
+    const res = await cancel(ended.id, cancelBody(offboarding));
+    assert.equal(res.status, 200, show(res));
+    assert.deepEqual([res.body.status, res.body.employmentState, res.body.shiftsNotRestored, res.body.loginLifted], ["active", "ACTIVE", true, true]);
+    const [state] = await q<{ summary_text: string }>(
+      "select summary_text from activity_log where employee_id = $1 and activity_type = 'employment_state_changed' order by created_at desc limit 1", [ended.id]);
+    assert.match(state!.summary_text, /from LEFT to ACTIVE$/);
+  });
+  await check("a failure part way (at the offboarding row's delete) changes nothing; the same request then cancels", async () => {
+    const failing = await person("failing", { returnBy: plus(30) });
+    const offboarding = await confirmFor(failing, resignation(plus(6)));
+    const before = await cancelFootprint(failing);
+    await q("create or replace function zz_s1091_inject() returns trigger language plpgsql as $$ begin raise exception 'zz injected failure (SCRUM-1091)'; end $$");
+    await q(`create trigger zz_s1091_inject before delete on employee_offboarding for each row when (old.employee_id = '${failing.id}') execute function zz_s1091_inject()`);
+    try {
+      const failed = await cancel(failing.id, cancelBody(offboarding));
+      assert.equal(failed.status, 500, show(failed));
+    } finally {
+      await q("drop trigger if exists zz_s1091_inject on employee_offboarding");
+    }
+    assert.deepEqual(await cancelFootprint(failing), before);
+    const ok = await cancel(failing.id, cancelBody(offboarding));
+    assert.equal(ok.status, 200, show(ok));
+    assert.equal((await footprint(failing)).offboardings, 0);
   });
 
   console.log(`offboarding-confirm.check: ${checks} checks passed`);
