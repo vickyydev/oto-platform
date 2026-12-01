@@ -1159,6 +1159,9 @@ export function offlineLedgerLines(
         : null,
       stayHours: pkg?.hours ?? null,
       stayDurationLabel: pkg?.durationLabel ?? null,
+      // SCRUM-1109 — the ticket's name, the plan its bands print, as the
+      // platform's snapshot reads it from the package.
+      packageName: pkg?.name ?? null,
       // SCRUM-765 — a ticket add-on's product code, as the platform's
       // snapshot reads it, so socks picked from the add-ons print on the
       // receipt only at an offline counter too.

@@ -25,6 +25,7 @@ import {
   saleExtensionBand,
   saleLine,
   station,
+  ticketPackage,
   visitChild,
 } from '@oto/db';
 import {
@@ -1327,6 +1328,19 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
         ).map((row) => [row.id, row.code] as const)
       : [],
   );
+  // SCRUM-1109 — the ticket package each line sold, by name: the plan its
+  // bands print ("2 Hours Play"). Read as the box asks, like the rest.
+  const packageIds = [...new Set(lines.map((l) => l.ticketPackageId).filter((id): id is string => !!id))];
+  const packageNames = new Map(
+    packageIds.length > 0
+      ? (
+          await db
+            .select({ id: ticketPackage.id, name: ticketPackage.name })
+            .from(ticketPackage)
+            .where(inArray(ticketPackage.id, packageIds))
+        ).map((row) => [row.id, row.name] as const)
+      : [],
+  );
   const [names] = await db
     .select({ operatorName: operator.name, branchName: branch.name })
     .from(branch)
@@ -1456,6 +1470,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
         payload: (l.payload ?? null) as SalePrintSnapshot['lines'][number]['payload'],
         stayHours: l.stayHours,
         stayDurationLabel: l.stayDurationLabel,
+        packageName: l.ticketPackageId ? (packageNames.get(l.ticketPackageId) ?? null) : null,
         productCode: l.productId ? (productCodes.get(l.productId) ?? null) : null,
         ...(voucherCodes ? { voucherCodes } : {}),
         ...(creditBand ? { creditBand } : {}),

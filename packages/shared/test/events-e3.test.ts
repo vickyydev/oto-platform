@@ -108,6 +108,10 @@ describe("the event band's paper (`eventBraceletPrintJobs`)", () => {
       startEndTime: '09:00 – 15:00',
       duration: '2026-11-04',
       partyName: 'Ocean camp',
+      // SCRUM-1109 — the band's own lines: the event as the plan, the day, the window.
+      plan: 'Ocean camp',
+      date: '4 Nov',
+      timeRange: '09:00 – 15:00',
       dietaryRequirement: 'Vegetarian',
       allergy: 'Peanuts',
       bandCode: 'not-a-code',

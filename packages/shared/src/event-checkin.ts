@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { bandShortCode } from './band-code';
+import { bandDayLabel } from './sale-print';
 import type { EventsCacheItem } from './events';
 
 /**
@@ -244,6 +245,14 @@ export interface EventBandDocument {
   duration?: string;
   /** The event's title, on the band's party-name line. */
   partyName?: string;
+  /**
+   * SCRUM-1109 — the band's own lines (`SaleBandDocument`): the event's title
+   * as the plan, the day as "1 Dec" and the window on its own line. The old
+   * fields above still go, unchanged, for a box that has not been updated.
+   */
+  plan?: string;
+  date?: string;
+  timeRange?: string;
   dietaryRequirement?: string;
   allergy?: string;
   bandCode?: string;
@@ -274,6 +283,9 @@ export function eventBandDocument(f: EventBandFacts): EventBandDocument {
     startEndTime: timeLine || undefined,
     duration: f.date,
     partyName: f.eventTitle.trim() || undefined,
+    ...(f.eventTitle.trim() ? { plan: f.eventTitle.trim() } : {}),
+    date: bandDayLabel(f.date),
+    ...(timeLine ? { timeRange: timeLine } : {}),
     ...(kid && f.dietary?.trim() ? { dietaryRequirement: f.dietary.trim() } : {}),
     ...(kid && f.allergy?.trim() ? { allergy: f.allergy.trim() } : {}),
     bandCode: f.code,

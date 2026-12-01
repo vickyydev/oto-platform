@@ -870,3 +870,40 @@ describe('SCRUM-762 — the family’s number on the sale and on the child’s b
     expect(kid.job.data.guardianPhone).toBeUndefined();
   });
 });
+
+// --- SCRUM-1109: the band's own lines, from the ledger ---------------------------
+
+describe('SCRUM-1109 — what the platform hands the box for a band', () => {
+  const jobsOf = (done: { printing: { jobs: { id: string; kind: string }[] } }, kind: string) =>
+    done.printing.jobs.filter((j) => j.kind === kind);
+
+  it('the ticket as sold, the day and the window, beside the old duration an old box still prints', async () => {
+    const { saleId } = await commit({
+      memberId: jamesId,
+      lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }],
+    });
+    const done = await finalise(saleId);
+    const row = await saleRow(saleId);
+    for (const kind of ['kids_wristband', 'adult_wristband']) {
+      const doc = (await documentOf(jobsOf(done, kind)[0]!.id)).json();
+      expect(doc.job.data.plan).toBe('2 Hours Play');
+      expect(doc.job.data.date).toMatch(/^\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/);
+      expect(doc.job.data.timeRange).toMatch(/^\d{2}:\d{2} – \d{2}:\d{2}$/);
+      // The window's end is the old duration's "valid until".
+      const until = doc.job.data.timeRange.split(' – ')[1];
+      expect(doc.job.data.duration).toMatch(new RegExp(`valid until ${until}$`));
+      expect(doc.job.data.reference).toBe(row.receiptNumber);
+    }
+    // The member's name on the adult band, which now prints it.
+    const adult = (await documentOf(jobsOf(done, 'adult_wristband')[0]!.id)).json();
+    expect(adult.job.data.holderName).toBeTruthy();
+  });
+
+  it('a walk-in adult band carries no name and the receipt number to print in its place', async () => {
+    const { saleId } = await commit({ lines: [{ id: newId(), packageId: twoHoursId, kids: 0, adults: 1 }] });
+    const done = await finalise(saleId);
+    const adult = (await documentOf(jobsOf(done, 'adult_wristband')[0]!.id)).json();
+    expect(adult.job.data.holderName).toBeUndefined();
+    expect(adult.job.data.reference).toBe((await saleRow(saleId)).receiptNumber);
+  });
+});

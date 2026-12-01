@@ -65,6 +65,13 @@ export interface SalePrintLine {
   stayHours: number | null;
   stayDurationLabel: string | null;
   /**
+   * SCRUM-1109 — the name of the ticket package the line sold ("2 Hours
+   * Play"), the plan its bands print. Absent on a line sold from no package,
+   * and on a snapshot written before it was carried, whose bands then print
+   * the stay label as their plan.
+   */
+  packageName?: string | null;
+  /**
    * SCRUM-765 — the catalogue code of the product the line sold, when it sold
    * one: `AO-SOCKS` names socks picked from a ticket's add-ons. Absent on a
    * snapshot written before it was carried, which then prints as it did.
@@ -323,7 +330,21 @@ export interface SalePrepDocument {
 
 export interface SaleBandDocument {
   holderName?: string;
+  /**
+   * What a renderer from before SCRUM-1109 prints: "2 hours · valid until
+   * 16:05". Still sent, unchanged, so a box that has not been updated prints
+   * the band it always printed; the current renderer prints `plan`, `date`
+   * and `timeRange` instead.
+   */
   duration?: string;
+  /** SCRUM-1109 — the ticket plan as sold, "2 Hours Play" ("+ 1 hour" after an Add time). */
+  plan?: string;
+  /** SCRUM-1109 — the day the band is for, "1 Dec", in the branch's zone. */
+  date?: string;
+  /** SCRUM-1109 — the play window, "14:05 – 16:05"; "From 14:05" for a ticket with no stay hours. */
+  timeRange?: string;
+  /** SCRUM-1109 — the sale's receipt number: what a band with no name prints in the name's place. */
+  reference?: string;
   dietaryRequirement?: string;
   allergy?: string;
   /** S2-13 — the badge on a supervised child's kids band. The template's own field names (`BandData`). */
@@ -620,7 +641,28 @@ export function bandValidUntil(
   return new Date(start.getTime() + stayHours * 3_600_000 + extra * 60_000);
 }
 
-/** One band's paper: who wears it, for how long, what the gate reads. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * SCRUM-1109 — a day as a band prints it: `2026-12-01` is "1 Dec". Written
+ * out rather than asked of `Intl`, so the Pi and the cloud print the same
+ * letters whatever locale data either has. Anything that is not an ISO date
+ * comes back as it was given.
+ */
+export function bandDayLabel(isoDate: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim());
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  return m && month ? `${Number(m[3])} ${month}` : isoDate;
+}
+
+/**
+ * One band's paper: who wears it, for how long, what the gate reads.
+ *
+ * SCRUM-1109 — the band the owner asked for on 1 December prints the plan, the
+ * day and the play window as lines of their own, and the receipt number where
+ * there is no name. They are sent beside `duration`, which keeps exactly what
+ * it said before for a box whose renderer has not been updated.
+ */
 export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBand): SaleBandDocument {
   const line = band.saleLineId ? snapshot.lines.find((l) => l.id === band.saleLineId) : undefined;
   const start = new Date(snapshot.at);
@@ -642,10 +684,19 @@ export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBan
           .join('; ') || undefined
       : undefined;
   const guardianPhone = guardianPhoneFor(snapshot, band);
+  const stay =
+    line?.stayDurationLabel ?? (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : undefined);
+  const planName = line?.packageName?.trim() || stay;
+  const plan = planName ? `${planName}${extraMinutes > 0 ? ` + ${extraPlayLabel(extraMinutes)}` : ''}` : undefined;
+  const from = hhmm(start, snapshot.timezone);
   return {
     holderName:
       band.kind === 'kid' ? (band.childName ?? undefined) : printedMemberName(snapshot),
     duration,
+    ...(plan ? { plan } : {}),
+    date: bandDayLabel(isoDateInTz(start, snapshot.timezone)),
+    timeRange: until ? `${from} – ${hhmm(until, snapshot.timezone)}` : `From ${from}`,
+    ...(snapshot.receiptNumber ? { reference: snapshot.receiptNumber } : {}),
     dietaryRequirement: band.kind === 'kid' ? band.dietary?.trim() || undefined : undefined,
     allergy,
     ...(band.kind === 'kid' && band.supervisionBadge ? { supervisionMode: band.supervisionBadge } : {}),

@@ -2660,6 +2660,7 @@ export class StationBridge {
           payload: line.payload,
           stayHours: line.stayHours,
           stayDurationLabel: line.stayDurationLabel,
+          packageName: line.packageName ?? null,
           productCode: line.productCode ?? null,
         })),
         subtotalSatang: pricing.quote.totals.subtotalSatang,

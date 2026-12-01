@@ -9,6 +9,7 @@ import {
   SOCKS_PRODUCT_CODES,
   salePrintDocumentOf,
   salePrintRequests,
+  bandDayLabel,
   saleBandDocument,
   saleReceiptDocument,
   splitLedgerUnitMoney,
@@ -200,6 +201,11 @@ describe('the bands, the prep ticket and the voucher', () => {
     expect(kid).toEqual({
       holderName: 'Ploy',
       duration: '2 Hours · valid until 16:05',
+      // SCRUM-1109 — the band's own lines, beside the old `duration`.
+      plan: '2 Hours',
+      date: '30 Sep',
+      timeRange: '14:05 – 16:05',
+      reference: 'T1-000043',
       dietaryRequirement: 'No dairy',
       allergy: 'Peanuts; Inhaler',
       bandCode: s.bands[0]!.code,
@@ -208,6 +214,56 @@ describe('the bands, the prep ticket and the voucher', () => {
     const adult = saleBandDocument(s, s.bands[1]!);
     expect(adult.holderName).toBe('Mali');
     expect(adult.allergy).toBeUndefined();
+  });
+
+  describe('SCRUM-1109 — the plan, the day, the window and the reference', () => {
+    const withPackage = (over: Partial<SalePrintSnapshot> = {}) => {
+      const s = snapshot(over);
+      return { ...s, lines: s.lines.map((l) => (l.ticket && l.stayHours ? { ...l, packageName: '2 Hours Play' } : l)) };
+    };
+
+    it('the plan is the ticket package as sold, else the stay label', () => {
+      const s = withPackage();
+      expect(saleBandDocument(s, s.bands[0]!).plan).toBe('2 Hours Play');
+      expect(saleBandDocument(s, s.bands[1]!).plan).toBe('2 Hours Play');
+      expect(saleBandDocument(snapshot(), snapshot().bands[0]!).plan).toBe('2 Hours');
+    });
+
+    it('an Add time moves the window and says so on the plan; the old duration still reads as it did', () => {
+      const s = withPackage();
+      const band = { ...s.bands[0]!, extraMinutes: 60 };
+      const doc = saleBandDocument({ ...s, bands: [band, s.bands[1]!] }, band);
+      expect(doc.plan).toBe('2 Hours Play + 1 hour');
+      expect(doc.timeRange).toBe('14:05 – 17:05');
+      expect(doc.duration).toBe('2 Hours + 1 hour · valid until 17:05');
+    });
+
+    it('a walk-in adult band has no name and carries the receipt number to print in its place', () => {
+      const s = snapshot({ memberNickname: null });
+      const adult = saleBandDocument(s, s.bands[1]!);
+      expect(adult.holderName).toBeUndefined();
+      expect(adult.reference).toBe('T1-000043');
+      // No receipt number yet: nothing to refer to.
+      const none = snapshot({ memberNickname: null, receiptNumber: null });
+      expect(saleBandDocument(none, none.bands[1]!).reference).toBeUndefined();
+    });
+
+    it('a ticket with no stay hours prints the time it started from', () => {
+      const s = snapshot();
+      const lines = s.lines.map((l) => (l.id === 'l-kids' ? { ...l, stayHours: null, stayDurationLabel: 'Day pass' } : l));
+      const doc = saleBandDocument({ ...s, lines }, s.bands[0]!);
+      expect(doc.timeRange).toBe('From 14:05');
+      expect(doc.plan).toBe('Day pass');
+    });
+
+    it('the day is the sale’s day in the branch’s zone, written the same on any machine', () => {
+      // 17:30 UTC on the 30th is 00:30 on 1 October in Bangkok.
+      const s = snapshot({ at: '2026-09-30T17:30:00.000Z' });
+      expect(saleBandDocument(s, s.bands[0]!).date).toBe('1 Oct');
+      expect(bandDayLabel('2026-12-01')).toBe('1 Dec');
+      expect(bandDayLabel('2027-01-31')).toBe('31 Jan');
+      expect(bandDayLabel('not a date')).toBe('not a date');
+    });
   });
 
   it('SCRUM-762: the kids band carries the number of the adult who stays, and only then', () => {
