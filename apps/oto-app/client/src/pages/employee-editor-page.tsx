@@ -56,6 +56,18 @@ import { Switch } from "@/components/ui/switch";
 import { EmployeeDocument } from "@shared/schema";
 import { UpdateTermsModal } from "@/components/update-terms-modal";
 import { OffboardingModal } from "@/components/offboarding-modal";
+import { CancelOffboardingAction } from "@/components/offboarding-cancel-dialog";
+import { LastWorkingDayChangeDialog } from "@/components/offboarding-last-day-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { FoldIntoAction, OnboardAgainAction, PlannedEmploymentCard, usePlannedEmployment } from "@/components/employee-onboard-again-actions";
 import { IssueWarningModal } from "@/components/issue-warning-modal";
 import { EmployeeOnboardingStepper } from "@/components/employee-onboarding-stepper";
@@ -2582,6 +2594,9 @@ export default function EmployeeEditorPage() {
   const [offboardingLetterOpen, setOffboardingLetterOpen] = useState(false);
   const [editingLastDay, setEditingLastDay] = useState(false);
   const [editLastDayValue, setEditLastDayValue] = useState("");
+  // SCRUM-1091: the last day's save and an offboarding document's bin ask first.
+  const [lastDayConfirmOpen, setLastDayConfirmOpen] = useState(false);
+  const [documentToDelete, setDocumentToDelete] = useState<{ id: string; fileName: string } | null>(null);
   const [warningOpen, setWarningOpen] = useState(false);
   const [contractSectionOpen, setContractSectionOpen] = useState(false);
   const [forceOpenAccessSection, setForceOpenAccessSection] = useState(false);
@@ -3050,14 +3065,16 @@ export default function EmployeeEditorPage() {
   };
 
   const updateOffboardingMutation = useMutation({
-    mutationFn: async (data: { lastWorkingDay?: string; reasonCode?: string; reasonText?: string; noticeDate?: string | null; notes?: string }) => {
+    mutationFn: async (data: { lastWorkingDay?: string; reasonCode?: string; reasonText?: string; noticeDate?: string | null; notes?: string; confirmed?: boolean }) => {
       const res = await apiRequest("PATCH", `/api/employees/${id}/offboarding`, data);
       return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/employees", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/employees"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/employees", id, "offboarding"] });
       setEditingLastDay(false);
+      setLastDayConfirmOpen(false);
       toast({
         title: "Offboarding updated",
         description: "Last working day has been updated. Any schedule assignments after the new date have been removed.",
@@ -4860,7 +4877,7 @@ export default function EmployeeEditorPage() {
                         variant="default"
                         size="sm"
                         disabled={updateOffboardingMutation.isPending || !editLastDayValue}
-                        onClick={() => updateOffboardingMutation.mutate({ lastWorkingDay: editLastDayValue })}
+                        onClick={() => setLastDayConfirmOpen(true)}
                         data-testid="button-save-last-working-day"
                       >
                         {updateOffboardingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -5094,7 +5111,7 @@ export default function EmployeeEditorPage() {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              onClick={() => deleteDocumentMutation.mutate(doc.id)}
+                              onClick={() => setDocumentToDelete({ id: doc.id, fileName: doc.fileName })}
                               disabled={deleteDocumentMutation.isPending}
                               data-testid={`button-delete-offboard-doc-${doc.id}`}
                             >
@@ -5109,8 +5126,43 @@ export default function EmployeeEditorPage() {
                 <p className="text-sm text-muted-foreground">No offboarding documents uploaded yet.</p>
               )}
             </div>
+
+            {canEdit && (
+              <>
+                <Separator />
+                <CancelOffboardingAction employee={employee} />
+              </>
+            )}
           </div>
         </CollapsibleSection>
+        {employee.lastWorkingDay && editLastDayValue && (
+          <LastWorkingDayChangeDialog
+            open={lastDayConfirmOpen}
+            onOpenChange={setLastDayConfirmOpen}
+            employee={employee}
+            fromDay={new Date(employee.lastWorkingDay).toISOString().split('T')[0]}
+            toDay={editLastDayValue}
+            pending={updateOffboardingMutation.isPending}
+            onConfirm={() => updateOffboardingMutation.mutate({ lastWorkingDay: editLastDayValue, confirmed: true })}
+          />
+        )}
+        <AlertDialog open={!!documentToDelete} onOpenChange={(next) => { if (!next) setDocumentToDelete(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete {documentToDelete?.fileName}?</AlertDialogTitle>
+              <AlertDialogDescription>It can't be brought back.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-testid="button-keep-offboard-doc">Keep</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => { if (documentToDelete) deleteDocumentMutation.mutate(documentToDelete.id); setDocumentToDelete(null); }}
+                data-testid="button-confirm-delete-offboard-doc"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         </div>
       )}
 

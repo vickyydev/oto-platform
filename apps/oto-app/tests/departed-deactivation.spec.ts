@@ -75,8 +75,12 @@ async function offboardEmployee(page: Page, lastWorkingDay: Date) {
     .first()
     .click();
 
-  await page.getByTestId("button-submit-offboarding").click();
-  await page.getByRole("button", { name: "Skip Letter" }).click({ timeout: 10000 });
+  // SCRUM-1091: Details, Letter, Check and confirm; only the confirm writes.
+  await page.getByTestId("button-offboarding-next").click();
+  await page.getByTestId("radio-letter-none").click({ timeout: 10000 });
+  await page.getByTestId("button-offboarding-letter-next").click();
+  await page.getByTestId("checkbox-offboarding-checked").click({ timeout: 10000 });
+  await page.getByTestId("button-confirm-offboarding").click();
   await page.getByTestId("button-done").click({ timeout: 10000 });
 }
 

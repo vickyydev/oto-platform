@@ -684,6 +684,17 @@ jobs:
       - name: The app's offboarding confirmation checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/offboarding-confirm.check.ts
+      # SCRUM-1091: the Offboard dialog, Cancel offboarding and the last-day
+      # change under jsdom against the real routes. Filling the dialog and
+      # pressing Enter sends nothing; step 3 says what will happen; Escape
+      # asks before discarding; Confirm offboarding waits for the tick and two
+      # presses send one confirm; the cancel puts the profile back; a manager
+      # sees Termination as an admin's; the last-day change asks first.
+      - name: The app's offboarding confirmation screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/offboarding-confirm-ui.check.ts
       # SCRUM-794: the fold of a duplicate that is the one working, in the
       # shape of the staging case — a Left original with the login, a face
       # and an old contract; an active duplicate with a signed contract, a
