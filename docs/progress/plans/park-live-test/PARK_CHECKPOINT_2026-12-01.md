@@ -80,12 +80,18 @@ both on box build `0.1.0-20261126-f19b5c496`, both reachable remotely.
    to be set back to the supplier's program for the park's daily operation. To test: point each
    reader at `http://192.168.88.12:8790/`, scan the adult band of a fresh sale (entrance opens,
    second scan refused, exit opens; a kids band is refused at both by design), then **set the
-   readers back**. The build with the Console's gate wording and the guest's language
-   (`0.1.0-20261126-0a1bf8fc6`, SCRUM-1078 and SCRUM-1077) is still not installed: it needs the
-   owner's yes, then one install on Till 1's box.
-2. **New band design** (SCRUM-1109: K or A mark, name, ticket plan, date and times on one line,
-   QR unchanged). Built in a background run on 1 Dec; when it lands it needs a new box release
-   installed on **both** Pis before a real band shows it.
+   readers back**. The Console's gate wording and the guest's language (SCRUM-1078 and
+   SCRUM-1077) are not on the boxes yet; the band design release in item 2 contains them, so one
+   install covers both.
+2. **New band design** (SCRUM-1109). Landed on main `b1382f708` and live on staging the same
+   evening. The band shows a large K or A, the ticket plan, the date, the start and end time on
+   one line, then on kids bands the care badge, allergy, party and diet, then the QR and its short
+   code. It carries **no name, no nanny's name and no phone number** (the owner's word after the
+   first previews). The box draws the band, so the new look prints only after box release
+   `0.1.0-20261201-b1382f708` is installed on **both** Pis, on the owner's yes; until then the
+   printers keep the old layout, already without those three lines. Then print one kids and one
+   adults band per printer, photograph them and attach the photos to the ticket. Previews:
+   `docs/qa/proof-2026-12-01/SCRUM-1109/`.
 3. **Proper USB-A network adapter for Till 1**, then its bands and receipts go network-only and the
    two USB band cables come out.
 4. **Router reservations** for the two band printers, if not finished.
