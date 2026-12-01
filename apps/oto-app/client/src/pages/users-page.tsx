@@ -41,7 +41,8 @@ import {
 import { Plus, MoreHorizontal, Pencil, UserX, UserCheck, KeyRound, Search, LogIn } from "lucide-react";
 import { formatDate } from "@/lib/format-utils";
 import { useLegacyLoginOff } from "@/lib/sign-in-options";
-import { LauncherPasswordNote, SuiteSignInDialog } from "@/components/suite-sign-in";
+import { useAuth } from "@/hooks/use-auth";
+import { LauncherPasswordNote, SuiteSignInDialog, SuiteSignInResult, type ProvisionAnswer } from "@/components/suite-sign-in";
 import { useAdminManagement, type ManagedTarget } from "@/hooks/use-admin-management";
 import { ManagedInAdminNotice } from "@/components/managed-in-admin-notice";
 
@@ -60,11 +61,20 @@ type UserFormData = {
 export default function UsersPage() {
   const { toast } = useToast();
   const management = useAdminManagement();
+  const { user: actor } = useAuth();
+  const actorScope = JSON.stringify([actor?.id, actor?.tenantId, actor?.operatorId, actor?.role]);
+  const [receipt, setReceipt] = useState<{ answer: ProvisionAnswer; name: string; targetId: string; scope: string } | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserWithBranchAccess | null>(null);
   const [resetPasswordUser, setResetPasswordUser] = useState<UserWithBranchAccess | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [branchFilter, setBranchFilter] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
+  const [pageSize, setPageSize] = useState(25);
+  const [page, setPage] = useState(1);
   // SCRUM-539: with this app's own sign-in closed, passwords typed here open
   // nothing; people get a suite sign-in instead and manage it at the launcher.
   const { off: legacyOff, launcherUrl } = useLegacyLoginOff();
@@ -94,6 +104,19 @@ export default function UsersPage() {
     ["/api/users"], user => user.id === id, user => user.managedInAdmin,
   );
   const canManageUser = (id: string) => usersReady && management.canWrite(userManaged(id));
+  // A successful secret response belongs to this administrator. A list refresh
+  // can suspend new writes without discarding that completed response.
+  const receiptUser = receipt && users.find(user => user.id === receipt.targetId);
+  const receiptRevoked = !!receipt && (receipt.scope !== actorScope || usersError
+    || (!management.checking && !management.ready) || management.actorManaged === true || (usersReady && receiptUser?.managedInAdmin !== false));
+  useEffect(() => {
+    if (receiptRevoked) setReceipt(null);
+  }, [receiptRevoked]);
+  useEffect(() => {
+    const clear = () => setReceipt(null);
+    window.addEventListener("pagehide", clear);
+    return () => window.removeEventListener("pagehide", clear);
+  }, []);
   const canEdit = !!editingUser && canManageUser(editingUser.id);
   const canResetPassword = !!resetPasswordUser && canManageUser(resetPasswordUser.id);
   const canProvision = !!suiteSignInUser && canManageUser(suiteSignInUser.id);
@@ -240,16 +263,38 @@ export default function UsersPage() {
     }
   };
 
-  // Filter users based on search query
-  const filteredUsers = users.filter((user) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      user.fullName.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query) ||
-      user.role.toLowerCase().includes(query)
-    );
+  const query = searchQuery.trim().toLocaleLowerCase();
+  const digits = /^[+\d()\s.-]+$/.test(query) ? query.replace(/\D/g, "") : "";
+  const filteredUsers = users.filter(user => {
+    if (roleFilter && user.role !== roleFilter) return false;
+    if (statusFilter && user.isActive !== (statusFilter === "active")) return false;
+    if (branchFilter === "all-access" && !user.hasAllBranchesAccess) return false;
+    if (branchFilter && branchFilter !== "all-access" && !user.hasAllBranchesAccess && !user.allowedBranchIds?.includes(branchFilter)) return false;
+    if (!query) return true;
+    const matchesText = [user.fullName, user.email, user.role, user.phoneNumber, user.phoneE164]
+      .some(value => value?.toLocaleLowerCase().includes(query));
+    const matchesPhone = !!digits && [user.phoneNumber, user.phoneE164]
+      .some(value => value?.replace(/\D/g, "").includes(digits));
+    return matchesText || matchesPhone;
   });
+  const nameOrder = (a: ManagedUser, b: ManagedUser) => a.fullName.localeCompare(b.fullName) || a.id.localeCompare(b.id);
+  filteredUsers.sort((a, b) => {
+    if (sortOrder === "name") return nameOrder(a, b);
+    if (sortOrder === "name-desc") return nameOrder(b, a);
+    const left = sortOrder === "login" ? a.lastLoginAt : a.createdAt;
+    const right = sortOrder === "login" ? b.lastLoginAt : b.createdAt;
+    return (right ? new Date(right).getTime() : 0) - (left ? new Date(left).getTime() : 0) || nameOrder(a, b);
+  });
+  const pages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const visiblePage = Math.min(page, pages);
+  const start = (visiblePage - 1) * pageSize;
+  const visibleUsers = filteredUsers.slice(start, start + pageSize);
+  const hasFilters = !!(query || roleFilter || statusFilter || branchFilter);
+  const selectClass = "min-h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
+  const roles = [...new Set(users.map(user => user.role))].sort();
+  function clearFilters() {
+    setSearchQuery(""); setRoleFilter(""); setStatusFilter(""); setBranchFilter(""); setPage(1);
+  }
 
   if (usersLoading) {
     return (
@@ -286,14 +331,41 @@ export default function UsersPage() {
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by name, email, or role..."
+                aria-label="Search users"
+                placeholder="Search name, email, role or phone"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
                 className="pl-9"
                 data-testid="input-search-users"
               />
             </div>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="grid gap-1 text-sm">Role
+              <select className={selectClass} value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}>
+                <option value="">All roles</option>
+                {roles.map(role => <option key={role} value={role}>{role.replace(/_/g, " ")}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm">Status
+              <select className={selectClass} value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}>
+                <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm">Branch access
+              <select className={selectClass} value={branchFilter} onChange={e => { setBranchFilter(e.target.value); setPage(1); }}>
+                <option value="">Any branch</option><option value="all-access">All-branches access only</option>
+                {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm">Sort by
+              <select className={selectClass} value={sortOrder} onChange={e => { setSortOrder(e.target.value); setPage(1); }}>
+                <option value="newest">Newest account</option><option value="name">Name (A to Z)</option>
+                <option value="name-desc">Name (Z to A)</option><option value="login">Most recent login</option>
+              </select>
+            </label>
+          </div>
+          {hasFilters && <Button variant="ghost" className="self-start" onClick={clearFilters}>Clear filters</Button>}
         </CardHeader>
         <CardContent>
           <Table className="min-w-[760px]">
@@ -312,10 +384,10 @@ export default function UsersPage() {
               {filteredUsers.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                    {searchQuery ? "No users found matching your search" : "No users found"}
+                    {hasFilters ? "No users match these filters" : "No users found"}
                   </TableCell>
                 </TableRow>
-              ) : filteredUsers.map((user) => (
+              ) : visibleUsers.map((user) => (
                 <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-medium">{user.fullName}</TableCell>
                   <TableCell>{user.email}</TableCell>
@@ -369,6 +441,14 @@ export default function UsersPage() {
                             Provision suite sign-in
                           </DropdownMenuItem>
                         )}
+                        {legacyOff && launcherUrl && user.platformUserId && user.isActive && actor?.platformUserId && (
+                          <DropdownMenuItem asChild>
+                            <a href={new URL(`account/temporary-password/${encodeURIComponent(user.platformUserId)}?actor=${encodeURIComponent(actor.platformUserId)}`, launcherUrl.replace(/\/?$/, "/")).href}
+                              target="_blank" rel="noopener noreferrer" data-testid={`button-replace-password-${user.id}`}>
+                              <KeyRound className="h-4 w-4 mr-2" />Issue replacement temporary password
+                            </a>
+                          </DropdownMenuItem>
+                        )}
                         {legacyOff ? (
                           <DropdownMenuItem onClick={() => setPasswordNoteUser(user)} data-testid={`button-password-launcher-${user.id}`}>
                             <KeyRound className="h-4 w-4 mr-2" />
@@ -400,6 +480,19 @@ export default function UsersPage() {
               ))}
             </TableBody>
           </Table>
+          <nav aria-label="User directory pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span aria-live="polite">{filteredUsers.length ? start + 1 : 0}{"\u2013"}{start + visibleUsers.length} of {filteredUsers.length} users</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2">Rows per page
+                <select className={selectClass} value={pageSize} onChange={e => { setPageSize(Number(e.target.value)); setPage(1); }}>
+                  {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
+                </select>
+              </label>
+              <Button size="sm" variant="outline" disabled={visiblePage === 1} onClick={() => setPage(visiblePage - 1)}>Previous</Button>
+              <span>Page {visiblePage} of {pages}</span>
+              <Button size="sm" variant="outline" disabled={visiblePage >= pages} onClick={() => setPage(visiblePage + 1)}>Next</Button>
+            </div>
+          </nav>
           <p className="mt-2 text-xs text-muted-foreground lg:hidden">Scroll sideways to view status and actions.</p>
         </CardContent>
       </Card>
@@ -565,13 +658,26 @@ export default function UsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {receipt && !receiptRevoked && <Dialog open onOpenChange={open => { if (!open) setReceipt(null); }}>
+        <DialogContent onPointerDownOutside={event => event.preventDefault()}>
+          <DialogHeader><DialogTitle>Suite sign-in for {receipt.name}</DialogTitle></DialogHeader>
+          <SuiteSignInResult answer={receipt.answer} />
+          <DialogFooter><Button data-testid="button-suite-signin-done" onClick={() => setReceipt(null)}>Done</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>}
+
       {canProvision && <SuiteSignInDialog
         open={!!suiteSignInUser}
         onOpenChange={(open) => { if (!open) setSuiteSignInUser(null); }}
         personName={suiteSignInUser?.fullName ?? ""}
         initialPhone={suiteSignInUser?.phoneNumber ?? suiteSignInUser?.phoneE164 ?? null}
         endpoint={`/api/users/${suiteSignInUser?.id}/suite-sign-in`}
-        onProvisioned={() => queryClient.invalidateQueries({ queryKey: ["/api/users"] })}
+        onProvisioned={answer => {
+          if (!suiteSignInUser) return;
+          setReceipt({ answer, name: suiteSignInUser.fullName, targetId: suiteSignInUser.id, scope: actorScope });
+          setSuiteSignInUser(null);
+          void queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+        }}
         beforeProvision={() => management.assertWritable(() => suiteSignInUser ? userManaged(suiteSignInUser.id) : undefined)}
         onProvisionError={management.handleError}
       />}

@@ -15,20 +15,47 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * SCRUM-539 — "Provision suite sign-in", shared by Setup > Users and an
+ * SCRUM-539 â€” "Provision suite sign-in", shared by Setup > Users and an
  * advisor's Core Account tab. One press: the platform makes the person a
  * phone account and this dialog shows the temporary password ONCE (the
- * booth-PIN pattern). Nothing keeps it — not this page, not the app's server —
+ * booth-PIN pattern). Nothing keeps it â€” not this page, not the app's server â€”
  * so it is written down now or reset at the launcher later.
  *
  * The action id is minted when the dialog opens and reused if the press is
  * retried, so a lost answer can never make a second account.
  */
 
-interface ProvisionAnswer {
+export interface ProvisionAnswer {
   phone: string;
   temporaryPassword: string | null;
   replayed: boolean;
+}
+
+export function SuiteSignInResult({ answer }: { answer: ProvisionAnswer }) {
+  return (
+    <div className="space-y-4 py-2" data-testid="suite-signin-result">
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">Phone (their sign-in)</p>
+        <p className="font-mono font-medium" data-testid="text-suite-signin-phone">{answer.phone}</p>
+      </div>
+      {answer.temporaryPassword ? (
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">Temporary password â€” shown once</p>
+          <p className="font-mono text-2xl tracking-widest" data-testid="text-suite-signin-password">
+            {answer.temporaryPassword}
+          </p>
+          <p className="text-sm">
+            Write it down and give it to them now; it is not shown again. They change it at their first sign-in.
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm" data-testid="text-suite-signin-replayed">
+          This sign-in already exists. Ask a suite administrator for a replacement temporary password if the first one was
+          lost.
+        </p>
+      )}
+    </div>
+  );
 }
 
 function newActionId(): string {
@@ -57,7 +84,7 @@ export function SuiteSignInDialog({
   initialPhone: string | null;
   /** `/api/users/:id/suite-sign-in` or `/api/people/:id/suite-sign-in`. */
   endpoint: string;
-  onProvisioned: () => void;
+  onProvisioned: (answer: ProvisionAnswer) => void;
   beforeProvision?: () => void;
   onProvisionError?: (error: Error) => void;
 }) {
@@ -74,14 +101,11 @@ export function SuiteSignInDialog({
   }, [open, initialPhone]);
 
   const provision = useMutation({
+    gcTime: 0,
     mutationFn: async () => {
       beforeProvision?.();
       const res = await apiRequest("POST", endpoint, { actionId, ...(phone.trim() ? { phone: phone.trim() } : {}) });
       return (await res.json()) as ProvisionAnswer;
-    },
-    onSuccess: (data) => {
-      setAnswer(data);
-      onProvisioned();
     },
     onError: onProvisionError,
   });
@@ -106,28 +130,7 @@ export function SuiteSignInDialog({
         </DialogHeader>
 
         {answer ? (
-          <div className="space-y-4 py-2" data-testid="suite-signin-result">
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Phone (their sign-in)</p>
-              <p className="font-mono font-medium" data-testid="text-suite-signin-phone">{answer.phone}</p>
-            </div>
-            {answer.temporaryPassword ? (
-              <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Temporary password — shown once</p>
-                <p className="font-mono text-2xl tracking-widest" data-testid="text-suite-signin-password">
-                  {answer.temporaryPassword}
-                </p>
-                <p className="text-sm">
-                  Write it down and give it to them now; it is not shown again. They change it at their first sign-in.
-                </p>
-              </div>
-            ) : (
-              <p className="text-sm" data-testid="text-suite-signin-replayed">
-                This sign-in was already made by this same press, and its temporary password was shown then. If it was
-                not written down, they can use "Forgot password" on the launcher.
-              </p>
-            )}
-          </div>
+          <SuiteSignInResult answer={answer} />
         ) : (
           <div className="space-y-4 py-2">
             <div className="space-y-2">
@@ -157,7 +160,10 @@ export function SuiteSignInDialog({
             <>
               <Button variant="outline" onClick={() => close(false)}>Cancel</Button>
               <Button
-                onClick={() => provision.mutate()}
+                onClick={() => provision.mutate(undefined, { onSuccess: data => {
+                  setAnswer(data);
+                  onProvisioned(data);
+                } })}
                 disabled={provision.isPending || !phone.trim()}
                 data-testid="button-suite-signin-provision"
               >
