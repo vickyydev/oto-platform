@@ -15,10 +15,10 @@ import {
 } from "@/components/ui/dialog";
 
 /**
- * SCRUM-539 â€” "Provision suite sign-in", shared by Setup > Users and an
+ * SCRUM-539 — "Provision suite sign-in", shared by Setup > Users and an
  * advisor's Core Account tab. One press: the platform makes the person a
  * phone account and this dialog shows the temporary password ONCE (the
- * booth-PIN pattern). Nothing keeps it â€” not this page, not the app's server â€”
+ * booth-PIN pattern). Nothing keeps it — not this page, not the app's server —
  * so it is written down now or reset at the launcher later.
  *
  * The action id is minted when the dialog opens and reused if the press is
@@ -40,7 +40,7 @@ export function SuiteSignInResult({ answer }: { answer: ProvisionAnswer }) {
       </div>
       {answer.temporaryPassword ? (
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">Temporary password â€” shown once</p>
+          <p className="text-sm text-muted-foreground">Temporary password (shown once)</p>
           <p className="font-mono text-2xl tracking-widest" data-testid="text-suite-signin-password">
             {answer.temporaryPassword}
           </p>

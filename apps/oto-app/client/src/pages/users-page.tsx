@@ -342,24 +342,24 @@ export default function UsersPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="grid gap-1 text-sm">Role
-              <select className={selectClass} value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}>
+              <select aria-label="Role" className={selectClass} value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}>
                 <option value="">All roles</option>
                 {roles.map(role => <option key={role} value={role}>{role.replace(/_/g, " ")}</option>)}
               </select>
             </label>
             <label className="grid gap-1 text-sm">Status
-              <select className={selectClass} value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}>
+              <select aria-label="Status" className={selectClass} value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}>
                 <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
               </select>
             </label>
             <label className="grid gap-1 text-sm">Branch access
-              <select className={selectClass} value={branchFilter} onChange={e => { setBranchFilter(e.target.value); setPage(1); }}>
+              <select aria-label="Branch access" className={selectClass} value={branchFilter} onChange={e => { setBranchFilter(e.target.value); setPage(1); }}>
                 <option value="">Any branch</option><option value="all-access">All-branches access only</option>
                 {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
               </select>
             </label>
             <label className="grid gap-1 text-sm">Sort by
-              <select className={selectClass} value={sortOrder} onChange={e => { setSortOrder(e.target.value); setPage(1); }}>
+              <select aria-label="Sort by" className={selectClass} value={sortOrder} onChange={e => { setSortOrder(e.target.value); setPage(1); }}>
                 <option value="newest">Newest account</option><option value="name">Name (A to Z)</option>
                 <option value="name-desc">Name (Z to A)</option><option value="login">Most recent login</option>
               </select>
@@ -481,10 +481,10 @@ export default function UsersPage() {
             </TableBody>
           </Table>
           <nav aria-label="User directory pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span aria-live="polite">{filteredUsers.length ? start + 1 : 0}{"\u2013"}{start + visibleUsers.length} of {filteredUsers.length} users</span>
+            <span aria-live="polite">{filteredUsers.length ? start + 1 : 0}{"\u2013"}{start + visibleUsers.length} of {filteredUsers.length} {filteredUsers.length === 1 ? "user" : "users"}</span>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2">Rows per page
-                <select className={selectClass} value={pageSize} onChange={e => { setPageSize(Number(e.target.value)); setPage(1); }}>
+                <select aria-label="Rows per page" className={selectClass} value={pageSize} onChange={e => { setPageSize(Number(e.target.value)); setPage(1); }}>
                   {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
                 </select>
               </label>
