@@ -110,6 +110,18 @@ await check("the Kitchen notes before the dishes; the serving times of the kids'
   assert.deepEqual([...body.matchAll(/<div class="sheet-time" data-time="(\w+)">/g)].map(([, key]) => key), ["kids", "adults", "cake"]);
   assert.equal(textOf(body.slice(body.indexOf("data-sheet-times"), body.lastIndexOf("<", body.indexOf('data-menu="kids"')))).replace(/^.*?> /, ""), "Kids' menu 14:45 12 kids Adults' menu 15:30 Own menu · 7 portions Cake 16:00 Own cake · candles");
   assert.equal(/data-time="bar"|Drinks/.test(body), false, "the drinks are the bar's, not the kitchen's (the board)");
+  // The cake is on the sheet only in the times strip: with its count, as the Staff BEO's Cake block and
+  // the kitchen slip say it, and still there, last, when it has no time of its own.
+  const strip = (html: string) => textOf(html.slice(html.indexOf('<div class="sheet-times"'), html.lastIndexOf("<table", html.indexOf('data-menu="kids"'))));
+  const twoCakes = await beoKitchenSheetHtml({ ...milaParty, kitchenPlan: { ...milaParty.kitchenPlan!, cakeMode: "INTERNAL", cakeQuantity: 2 } });
+  assert.ok(strip(twoCakes).includes("Cake 16:00 Our cake · × 2 · candles"), strip(twoCakes));
+  const untimed = bodyOf(await beoKitchenSheetHtml({ ...milaParty, kitchenPlan: { ...milaParty.kitchenPlan!, cakeTime: undefined, cakeQuantity: 2 } }));
+  assert.deepEqual([...untimed.matchAll(/<div class="sheet-time" data-time="(\w+)">/g)].map(([, key]) => key), ["kids", "adults", "cake"]);
+  assert.ok(strip(untimed).endsWith("Cake No time set Own cake · × 2 · candles"), strip(untimed));
+  // A kitchen plan with a cake and nothing else never says there is nothing for the kitchen.
+  const cakeOnly = bodyOf(await beoKitchenSheetHtml(kitchenWith({ kids: [], adults: [], adultsDiffer: false }, { notes: undefined, cakeMode: "INTERNAL", cakeQuantity: 1, cakeTime: "15:00", cakeNotes: undefined })));
+  assert.equal(cakeOnly.includes("data-no-plan"), false, textOf(cakeOnly));
+  assert.ok(textOf(cakeOnly).includes("Cake 15:00 Our cake"), textOf(cakeOnly));
 });
 
 await check("the board's menus: dish × count only, the same lines as the Staff BEO's Kitchen (one builder); each heading with its guests and time", async () => {

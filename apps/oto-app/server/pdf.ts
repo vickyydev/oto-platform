@@ -11,6 +11,7 @@ import type { BeoProgramme } from "@shared/beoProgramme";
 import {
   NO_FOOD_FOR_PARTY,
   beoKitchenBlockOf,
+  kitchenCakeWords,
   kitchenCountWords,
   kitchenNoteWords,
   kitchenTimeWords,
@@ -1085,7 +1086,7 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
     <section class="block part box" data-part="cake" style="--tint: var(--tint-cake);">
       ${band('Cake', cake?.time ?? '')}
       <div class="block-body lines">
-        ${cake ? `<p data-cake>${s([cake.words, cake.quantity > 1 ? kitchenCountWords(cake.quantity) : '', cake.notes ?? ''].filter(Boolean).join(' · '))}</p>` : ''}
+        ${cake ? `<p data-cake>${s(kitchenCakeWords(cake))}</p>` : ''}
         ${eventCakeNotes ? `<p class="notes"><span class="note-label">Cake notes:</span> ${s(eventCakeNotes)}</p>` : ''}
       </div>
     </section>
@@ -1366,10 +1367,16 @@ export async function beoKitchenSheetHtml(data: BeoPdfData): Promise<string> {
       ? menuTable(adults.menu, 'data-menu="adults" data-adults="own"')
       : `<p class="sheet-line${adults.bold ? ' bold' : ''}" data-adults="${adults.mode}">${s(adults.line)}${adults.servedAt ? ` · served ${s(adults.servedAt)}` : ''}</p>`;
   // The board's three serving times (kids, adults, cake), in clock order; the drinks are not the kitchen's.
-  const times = kitchen.times.filter((t) => t.key !== 'bar');
+  // The cake is on this sheet only here, so a cake with no time of its own is still listed, last, "No time
+  // set", with its count (the kitchen slip prints it either way); it is never given a time.
+  const cake = kitchen.cake;
+  const times: { key: string; label: string; time: string | null; detail: string | null }[] = [
+    ...kitchen.times.filter((t) => t.key !== 'bar'),
+    ...(cake && !cake.time ? [{ key: 'cake', label: 'Cake', time: null, detail: kitchenCakeWords(cake) }] : []),
+  ];
   const timesHtml = times.length ? `
     <div class="sheet-times" data-sheet-times style="grid-template-columns: repeat(${times.length}, minmax(0, 1fr));">
-      ${times.map((t) => `<div class="sheet-time" data-time="${t.key}"><div class="sheet-time-label">${s(t.label)}</div><div class="sheet-time-at">${s(t.time)}</div>${t.detail ? `<div class="sheet-time-detail">${s(t.detail)}</div>` : ''}</div>`).join('')}
+      ${times.map((t) => `<div class="sheet-time" data-time="${t.key}"><div class="sheet-time-label">${s(t.label)}</div>${t.time ? `<div class="sheet-time-at">${s(t.time)}</div>` : '<div class="sheet-time-at none">No time set</div>'}${t.detail ? `<div class="sheet-time-detail">${s(t.detail)}</div>` : ''}</div>`).join('')}
     </div>` : '';
   const kitchenNotesHtml = kitchen.kitchenNotes ? `
     <section class="sheet-notes" data-kitchen-notes>
@@ -1378,7 +1385,7 @@ export async function beoKitchenSheetHtml(data: BeoPdfData): Promise<string> {
     </section>` : '';
   const nothing = kitchen.food === 'not_needed'
     ? `<p class="sheet-line bold" data-no-food>${s(NO_FOOD_FOR_PARTY)}</p>`
-    : kitchen.food === 'no_plan' || (!kitchen.kids && !adults && !kitchen.kitchenNotes)
+    : kitchen.food === 'no_plan' || (!kitchen.kids && !adults && !kitchen.kitchenNotes && !cake)
       ? `<p class="sheet-line" data-no-plan>${s(KITCHEN_SHEET_NO_PLAN)}</p>`
       : '';
 
@@ -1425,6 +1432,7 @@ export async function beoKitchenSheetHtml(data: BeoPdfData): Promise<string> {
     .sheet-time { border: 2px solid var(--ink); border-radius: 8px; padding: 6px 14px; }
     .sheet-time-label { font-size: 15px; font-weight: 700; }
     .sheet-time-at { font-size: 32px; font-weight: 700; line-height: 1.2; }
+    .sheet-time-at.none { font-size: 20px; line-height: 1.9; color: var(--muted); }
     .sheet-time-detail { font-size: 14px; }
     .sheet-menu { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; border: 2px solid var(--ink); border-radius: 8px; }
     .sheet-menu th { padding: 0; text-align: left; font-weight: normal; }

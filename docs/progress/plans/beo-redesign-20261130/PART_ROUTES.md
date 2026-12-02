@@ -1068,7 +1068,7 @@ the cake's four fields), `barPlan`. It answers:
 | `adults` | `{ mode: "own", menu }` (facts start "own menu"; `emptyWords` "No dishes listed for the adults." with no dish), or `{ mode: "same", line: "Adults eat the kids' menu: the quantities above are for 12 kids and 10 adults", servedAt }` (only under a kids' menu), `{ mode: "none", line: "No adults' food" }`, `{ mode: "unset", line: "Adults' food not chosen yet: ask the birthday manager", bold: true }`, by `adultsModeOf` |
 | `bar` | The bar's lines by the same rules (no "Adult Waffles", a count in a name only on a set-menu drink), `servedAt`; the Staff BEO's Bar prints from it (F2) |
 | `cake` | `{ kind: "own" or "ours", words: "Own cake" or "Our cake", quantity, time, notes }`, with the kitchen needed and a cake |
-| `times` | The Kitchen sheet's strip in clock order: Drinks, Kids' menu ("12 kids"), Adults' menu ("Own menu · 7 portions" or "Same as kids"), Cake ("Own cake · candles") |
+| `times` | The Kitchen sheet's strip in clock order: Drinks, Kids' menu ("12 kids"), Adults' menu ("Own menu · 7 portions" or "Same as kids"), Cake ("Own cake · candles", with its count when more than one: "Our cake · × 2 · candles", `kitchenCakeWords`, the Staff BEO's Cake block's words too) |
 | `setMenu` | `{ kitchenNames: "complete" or "missing" or "no_set_menu" }` when a set menu is in play, else null |
 | `printsKitchen` | Whether the Kitchen block has anything to print (a plan with nothing on it prints none, as before) |
 
@@ -1191,10 +1191,12 @@ large type, per `boards/Print-KitchenSheet.dc.html`: "Kitchen sheet", the party'
 2026 · <room> · 14:00–17:00", the planned guests ("12 kids · 10 adults") and "+2 children · +3 adults
 may come"; then a frame whose head is the allergy (22 px label, 20 px text, 4 px border; on every page);
 the Kitchen notes (20 px); the serving times of the kids' menu, the adults' menu and the cake in clock
-order (the builder's `times` without the drinks); the kids' and the adults' menus in bordered tables
+order (the builder's `times` without the drinks; the cake with its count, and a cake with no time of its
+own still listed, last, "No time set", since the strip is the cake's only place on the sheet and the
+kitchen slip prints it either way); the kids' and the adults' menus in bordered tables
 whose heads are their bands (title, guests, "served 14:45"), dish 22 px and "× n" 26 px; the adults' line
 in their mode (bold "not chosen yet"); "No food for this party" (Not Needed) or "Nothing for the kitchen
-on this BEO yet." (no plan). The foot: "Kitchen sheet · <title> · printed 12 Dec 2026, 09:00", the
+on this BEO yet." (no plan, or a plan with no menu, kitchen note or cake). The foot: "Kitchen sheet · <title> · printed 12 Dec 2026, 09:00", the
 colours' note, "Page n of m". The lines are the Staff BEO Kitchen's, line for line (checked on five
 parties).
 

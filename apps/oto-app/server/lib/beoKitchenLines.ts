@@ -171,7 +171,7 @@ export interface KitchenTime {
   key: "bar" | "kids" | "adults" | "cake";
   label: string;
   time: string;
-  /** "12 kids", "Own menu · 7 portions", "Own cake · candles". */
+  /** "12 kids", "Own menu · 7 portions", "Own cake · candles" ("Our cake · × 2 · candles" for two). */
   detail: string | null;
 }
 
@@ -532,7 +532,7 @@ export function beoKitchenBlockOf(source: BeoKitchenSource): BeoKitchenBlock {
   } else if (adults?.mode === "same" && adults.servedAt) {
     times.push({ key: "adults", label: "Adults' menu", time: adults.servedAt, detail: "Same as kids" });
   }
-  if (cake?.time) times.push({ key: "cake", label: "Cake", time: cake.time, detail: [cake.words, cake.notes].filter(Boolean).join(" · ") });
+  if (cake?.time) times.push({ key: "cake", label: "Cake", time: cake.time, detail: kitchenCakeWords(cake) });
   times.sort((a, b) => (beoClockOf(a.time)?.minute ?? 0) - (beoClockOf(b.time)?.minute ?? 0));
 
   const kitchenNotes = needed ? textOf(kp?.notes) || null : null;
@@ -544,6 +544,13 @@ export function beoKitchenBlockOf(source: BeoKitchenSource): BeoKitchenBlock {
 
 /** "× 2": how a count prints beside its dish. */
 export const kitchenCountWords = (count: number): string => `× ${count}`;
+
+/**
+ * The cake as both papers say it: "Own cake · candles", with its count when there is more than one
+ * ("Our cake · × 2 · candles"), the count the kitchen slip prints for it.
+ */
+export const kitchenCakeWords = (cake: KitchenCake): string =>
+  [cake.words, cake.quantity > 1 ? kitchenCountWords(cake.quantity) : null, cake.notes].filter(Boolean).join(" · ");
 
 /** A dish's note as printed under it: "3 of them: no chilli", or the note alone for all of them. */
 export const kitchenNoteWords = (note: KitchenNote): string => (note.count === null ? note.text : `${note.count} of them: ${note.text}`);

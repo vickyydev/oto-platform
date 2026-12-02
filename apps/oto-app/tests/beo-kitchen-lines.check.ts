@@ -117,6 +117,11 @@ await check("the bar: drink × count, no price, served at its time; the Kitchen 
     "Drinks 14:30", "Kids' menu 14:45 · 12 kids", "Adults' menu 15:30 · Own menu · 7 portions", "Cake 16:00 · Own cake · candles",
   ]);
   assert.deepEqual(board.cake, { kind: "own", words: "Own cake", quantity: 1, time: "16:00", notes: "candles" });
+  // The cake's count in the strip, as the Staff BEO's Cake block says it (one set of words for both papers).
+  const twoCakes = K.beoKitchenBlockOf(mila({ kitchenPlan: { ...milaParty.kitchenPlan!, cakeQuantity: 2 } }));
+  assert.equal(twoCakes.times.at(-1)?.detail, "Own cake · × 2 · candles");
+  assert.equal(K.kitchenCakeWords(twoCakes.cake!), "Own cake · × 2 · candles");
+  assert.equal(K.kitchenCakeWords(board.cake!), "Own cake · candles");
 });
 
 await check("the allergy is the party's one value, in full; with none, 'No allergy recorded. Ask the family.', never 'all clear'", () => {
