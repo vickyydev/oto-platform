@@ -105,7 +105,7 @@ const readsOf = (beo: BeoRead, over: Partial<RecordReads> = {}): RecordReads => 
 check("a party whose steps are open opens in Steps for a manager; older and finished parties, other events and other people open the record", () => {
   assert.equal(opensInSteps(fresh(), true), true, "made by New Event or the inbox, steps open");
   assert.equal(opensInSteps(fresh({ eventType: "private_event" }), true), true, "a private event has a BEO too");
-  assert.equal(opensInSteps(fresh({ beoStepsDoneAt: "2026-12-01T00:00:00.000Z" }), true), false, "an older party (stamped by 0064 or 0065)");
+  assert.equal(opensInSteps(fresh({ beoStepsDoneAt: "2026-12-01T00:00:00.000Z" }), true), false, "an older party (stamped by 0064 or 0066)");
   assert.equal(opensInSteps(fresh({ beoStepsDoneAt: "2026-12-02T09:00:00.000Z" }), true), false, "finished before");
   const oldServer = fresh();
   delete (oldServer as Partial<BeoRead>).beoStepsDoneAt;

@@ -13,7 +13,7 @@ import { recordBeoActivity } from "./lib/beoActivity";
 import { bodyRefusal } from "./lib/beoPartBodies";
 
 /**
- * SCRUM-1101 (BEO redesign story I, I2; BUILD_PLAN.md 4.7, R2; PART_ROUTES.md 7, 9 and 22): THE
+ * SCRUM-1101 (BEO redesign story I, I2; BUILD_PLAN.md 4.7, R2; PART_ROUTES.md 7, 9 and 23): THE
  * NEW PARTY'S STEPS, on the server.
  *
  *   GET  /api/events/:eventId/beo/steps         where a new party's steps stand: still open (its

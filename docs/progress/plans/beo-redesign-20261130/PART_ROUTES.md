@@ -23,7 +23,7 @@ to `apps/oto-app/`.
 | The edit windows' frame, the Event window and moving the whole plan, the Food & Drinks window, the Notes window, "Save first?" and More's Rename, Change park and Archive (story C, SCRUM-1095); how the Programme window mounts (D4) | section 16 |
 | The Programme part reading the one list and the Programme window (story D's D4, SCRUM-1096) | section 20 |
 | The Day-of view, Party Details, the calendar preview and the side sheet's preview reading the one list; the Activities box and the POS Name's readers (story D's D5, SCRUM-1096); the review of D4 and D5, and what the record's switch does not hold | section 21 (21.7) |
-| A new party's steps: New Event, the steps frame on the record's windows, where the steps stand, Finish, the Inbox's party (story I, SCRUM-1101) | section 22 |
+| A new party's steps: New Event, the steps frame on the record's windows, where the steps stand, Finish, the Inbox's party (story I, SCRUM-1101) | section 23 |
 
 ---
 
@@ -2644,7 +2644,7 @@ printed "adults only".
 
 ---
 
-## 22. A new party's steps (story I, I1 to I3; SCRUM-1101)
+## 23. A new party's steps (story I, I1 to I3; SCRUM-1101)
 
 2 December 2026. B "Steps" for a new party (BUILD_PLAN.md 4.7, R2, D37; board `B-NewParty`): New Event
 asks the start time and opens the steps; the steps are the record's own windows drawn in the page;
@@ -2655,29 +2655,29 @@ Review, then Finish, then the record. Paths are relative to `apps/oto-app/` unle
 |---|---|
 | Who opens in Steps, the order, where a person comes back (pure, server and screen) | `shared/beoSteps.ts` (`opensInSteps`, `STEP_SEQUENCE`, `stepsDoneOf`, `resumeStepOf`, `stepsSavedPartsOf`) |
 | Where the steps stand, and Finish | `server/beo-steps-routes.ts`, registered right after the programme's routes |
-| The release's stamp of the parties made before it | `migrations/0065_beo_steps_release.sql` (data only; its snapshot is 0064's) |
+| The release's stamp of the parties made before it | `migrations/0066_beo_steps_release.sql` (data only; its snapshot is 0065's, story E's view) |
 | What the steps say (pure) | `client/src/components/beo/record/steps/stepsModel.ts` |
 | The steps frame (stepper, step, summary, Review, Finish) | `steps/BeoSteps.tsx`, its look `steps/stepsStyles.ts` |
 | A window drawn as a step | `steps/StepHost.tsx` (`useStepHost`), `steps/StepWindowFrame.tsx`, `windows/PartWindow.tsx` (the step branch), `windows/WindowBanners.tsx` |
 | Where the record shows Steps | `record/BeoRecord.tsx` (`inSteps`, More's items, the Inbox's start, `recordOnly` for the checks) |
 | New Event (D37) | `client/src/pages/studio/events.tsx` (the Start time box, the presets by park, Create opening the steps) |
-| The checks | `tests/beo-steps.check.ts` (pure, 8), `tests/beo-steps-routes.check.ts` (real routes, database, 7), `tests/beo-steps-ui.check.ts` (jsdom, 8); the house review `apps/api/test/s1101-beo-steps-review.test.ts` |
+| The checks | `tests/beo-steps.check.ts` (pure, 10), `tests/beo-steps-routes.check.ts` (real routes, database, 7), `tests/beo-steps-ui.check.ts` (jsdom, 11); the house review `apps/api/test/s1101-beo-steps-review.test.ts` |
 
-### 22.1 Who opens in Steps (R2)
+### 23.1 Who opens in Steps (R2)
 
 A party opens in its steps when its read answers `beoStepsDoneAt: null`, it is a birthday or a private
 event, the person changes BEOs (the manager roles), and the screen is a tablet or a computer. Everyone
-and everything else opens the record: an older party (stamped by app migration 0064 or 0065), a party
+and everything else opens the record: an older party (stamped by app migration 0064 or 0066), a party
 whose steps were finished, a read with no word of the steps, staff, a phone (D3), a park whose
 `beo_record_view` switch is off (the side sheet, as before).
 
-**App migration 0065** stamps every party whose steps are open when it runs (the two cases section 7
+**App migration 0066** stamps every party whose steps are open when it runs (the two cases section 7
 names for story I): a party made between 0064 and this release opens as the record, as R2 asks
 ("every party that exists at the release opens in the record"). On staging this stamps the test parties
 made since 0064, the ZZ TEST Mila party among them if it was one, so later stories' proofs keep the
 record.
 
-### 22.2 New Event (I1, D37)
+### 23.2 New Event (I1, D37)
 
 Where the park chosen in New Event opens the record: a **Start time** box, required, empty; no preset
 10 children and 5 adults (both empty); Create without a start says the server's own words ("A party
@@ -2686,9 +2686,9 @@ and opens its record, which shows the steps. Changing the park in the dialog mov
 holding the other park's start values. Where the park is off: exactly as before (no start box, 14:00,
 10 and 5, the toast, nothing opens). With no park chosen (all parks in the park picker), New Event asks as
 a park that opens the record wherever any park does (`newEventRecordOn` in `stepsModel.ts`): the server
-then makes the party at the person's first park, which may be one (22.9, point 2).
+then makes the party at the person's first park, which may be one (23.9, point 2).
 
-### 22.3 The steps (I2)
+### 23.3 The steps (I2)
 
 The record's frame and header (no Print: boards/B-NewParty), then three columns at 1440 (the board's):
 the stepper 280 (Event, Food & Drinks with its five parts while it is shown, Programme, Notes, Review;
@@ -2696,7 +2696,7 @@ each with its line and its ✓ or "1 open" from the record's own marks; "N of 4 
 (its fields 640 wide, the footer under it), the summary 288 (When, Guests, Allergy, the deposit and the
 still to pay as the POS reads them). A landscape tablet: 256 and 240 at the sides. An upright tablet:
 the steps a strip under the header, the facts a row under it. The money tile names its first figure
-"Deposit" inside it, as the second says "Still to pay" (the board's "Deposit: none yet"; 22.9, point 3).
+"Deposit" inside it, as the second says "Still to pay" (the board's "Deposit: none yet"; 23.9, point 3).
 
 - **Each step is the part's own window** (`RECORD_WINDOWS`), drawn by `PartWindow` as a step when a
   `StepHost` is above it: the step's heading ("Step 2 of 4 · Food & Drinks, part 1 of 5", its title, the
@@ -2727,7 +2727,7 @@ the steps a strip under the header, the facts a row under it. The money tile nam
   board's) is not built: it would delete or archive a party, which the plan does not cover (it waits for
   the owner).
 
-### 22.4 The routes
+### 23.4 The routes
 
 `GET /api/events/:eventId/beo/steps` and `POST /api/events/:eventId/beo/steps/finish`: signed in,
 `requireManager`, the party of the caller's park group at a park they may open (SCRUM-1115's assigned
@@ -2746,7 +2746,7 @@ parks, through `canUserAccessBranch`), else 404 `{ "error": "Event not found" }`
   `adultsModeStored` only when the mode was stored (so a Food & Drinks window refused over it names who
   finished). Answers `{ finished, beoStepsDoneAt, partVersions, adultsModeStored }`.
 
-### 22.5 The Inbox's party (I3)
+### 23.5 The Inbox's party (I3)
 
 A link `?beo=<id>&fill=inbox` on a party in its steps: today's editor opens over the steps and runs AI
 Fill as before (R3); no step is drawn under it ("AI Fill is reading the chat. The steps go on with its
@@ -2754,7 +2754,7 @@ values when its review closes."). When it closes the party is read again and the
 with what the review stored, whatever this device had passed before, so the chat's values are checked
 step by step (story J later ticks them in place). With the switch off the Inbox's link is as before.
 
-### 22.6 Decisions taken while building (where the plan left room)
+### 23.6 Decisions taken while building (where the plan left room)
 
 1. **Each step saves its own part through its own route** (the task's "saving its part as it goes"),
    not one `PUT /beo` at Review as BUILD_PLAN 4.7 first wrote: the part routes are one transaction each
@@ -2765,14 +2765,14 @@ step by step (story J later ticks them in place). With the switch off the Inbox'
    record."). The header keeps the record's status line ("Saved 15:42"), not "Draft kept on this device".
 3. **The summary's money is the POS's own reading** (the party exists), with the POS's reason in place of
    the record's "Why: see Money" (the steps have no Money part).
-4. **App migration 0065 stamps the parties made between 0064 and the release** (section 7's two cases).
-5. **Coming back reads the device first and the server second**, part by part (22.3).
+4. **App migration 0066 stamps the parties made between 0064 and the release** (section 7's two cases).
+5. **Coming back reads the device first and the server second**, part by part (23.3).
 6. **A phone and staff open the record**, never the steps (D3; the steps save as they go).
 7. **The record's own checks of a new party's data mount the record itself** (`recordOnly`), as a phone or
    staff see it; no screen passes it.
-8. **"Discard this new party…" is not built** (22.3).
+8. **"Discard this new party…" is not built** (23.3).
 
-### 22.7 Looked at
+### 23.7 Looked at
 
 The steps built for the browser with every answer local and invented (the record's own fonts), in Chrome
 at 1440 × 1000 (every step and Review), 1180 × 820, 820 × 1180 and 390 × 844, beside `B-NewParty`.
@@ -2783,7 +2783,7 @@ Seen and left as built: the Event step is the Event window's body in one column 
 and Package side by side); the summary's facts are the record's tinted tiles (SCRUM-1116), where the
 board draws plain When and Guests; the board's "AI" values to confirm are story J's.
 
-### 22.8 What stands (findings)
+### 23.8 What stands (findings)
 
 - **LOW, story E:** a party finished with no kitchen plan stores no adults' mode (Finish makes no plan,
   so nothing the POS reads changes); a plan written later for it reads Same as kids, not "not chosen".
@@ -2799,7 +2799,7 @@ board draws plain When and Guests; the board's "AI" values to confirm are story 
 - **Standing from section 12 (LOW, the side sheet):** the steps do not use the editor's Save (`PUT /beo`),
   so its record written after its writes stays as section 12 says, for the side sheet until K4.
 
-### 22.9 The independent review of story I (one pass)
+### 23.9 The independent review of story I (one pass)
 
 3 December 2026. The lane's diff read against BUILD_PLAN 4.7, 4.4, 4.8, 1.2, row I and `boards/B-NewParty`.
 Each finding has a check that failed before its fix:
@@ -2819,7 +2819,7 @@ Each finding has a check that failed before its fix:
    from the POS" alone ("No quote from the POS" said nothing of the deposit); it is labelled "Deposit" in
    its tile. `tests/beo-steps-ui.check.ts` 2, `tests/beo-steps.check.ts` (summary).
 
-Read and found as the plan says: older parties (0064, 0065), parties finished before, staff, a phone and a
+Read and found as the plan says: older parties (0064, 0066), parties finished before, staff, a phone and a
 park with the switch off never open in the steps; each step is the window's own body (one set of fields:
 `PartWindow` draws the step, Food & Drinks hides the other four parts), Review the record's own panes;
 New Event asks the start with no presets where the park opens the record and is unchanged elsewhere;
@@ -2831,4 +2831,4 @@ check, a picture or this file.
 
 Seen and left: More's AI Fill in the steps unmounts a step with typing (it is offered back on that step
 when the review closes, as story C's draft does); a Food & Drinks Save from another device counts all
-five of its parts done on this one (22.6, decision 5).
+five of its parts done on this one (23.6, decision 5).

@@ -1413,7 +1413,7 @@ jobs:
         run: npx tsx tests/beo-steps.check.ts
       # SCRUM-1101: where the steps stand (the parts each step's Save
       # stored) and Finish (the adults' mode kept, the stamp, one record),
-      # refusals; app migration 0065's stamp. On the migrated database.
+      # refusals; app migration 0066's stamp. On the migrated database.
       - name: The app's BEO new-party steps routes check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-steps-routes.check.ts

@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each with its
  * severity and the prescribed fix (the contract: docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md
- * section 22). The lane's checks run in the HR app: tests/beo-steps.check.ts (pure),
+ * section 23). The lane's checks run in the HR app: tests/beo-steps.check.ts (pure),
  * tests/beo-steps-routes.check.ts (the routes against a private database) and
  * tests/beo-steps-ui.check.ts (New Event, the steps and the record under jsdom).
  */
@@ -39,7 +39,7 @@ const shared = code(source('shared/beoSteps.ts'));
 const routes = code(source('server/beo-steps-routes.ts'));
 const appRoutes = code(source('server/routes.ts'));
 const events = code(source('client/src/pages/studio/events.tsx'));
-const migration = source('migrations/0065_beo_steps_release.sql');
+const migration = source('migrations/0066_beo_steps_release.sql');
 const ci = readFileSync(REPO('.github/workflows/ci.yml'), 'utf8');
 
 /** The text of a function or a handler, from its opening to the next marker. */
@@ -60,12 +60,12 @@ describe('SCRUM-1101 review: who opens in the steps (R2)', () => {
     expect(frame).toContain('const canEdit = MANAGER_ROLES.includes(user?.role ?? "");');
   });
 
-  it('pin: app migration 0065 is data only, one statement, and stamps only the parties whose steps are open', () => {
+  it('pin: app migration 0066 is data only, one statement, and stamps only the parties whose steps are open', () => {
     const statements = migration.split('\n').filter((line) => line.trim() && !line.trim().startsWith('--'));
     expect(statements).toEqual(['UPDATE "core_events" SET "beo_steps_done_at" = now() WHERE "beo_steps_done_at" IS NULL;']);
     expect(migration).not.toMatch(/\b(DROP|RENAME|ALTER|DELETE|TRUNCATE|CREATE)\b/);
     const journal = JSON.parse(source('migrations/meta/_journal.json')) as { entries: { idx: number; tag: string }[] };
-    expect(journal.entries.find((e) => e.idx === 65)?.tag).toBe('0065_beo_steps_release');
+    expect(journal.entries.find((e) => e.idx === 66)?.tag).toBe('0066_beo_steps_release');
   });
 });
 

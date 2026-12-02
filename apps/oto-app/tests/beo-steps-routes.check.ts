@@ -1,8 +1,8 @@
 // seed: its own: two park groups of ZZ TEST rows, made here. Not a Playwright file. Boots
 // the app's real routes (tests/harness/serve-routes.ts) and a stand-in platform, and needs
-// a database whose otoapp schema the app's migrator has built (0065 included).
+// a database whose otoapp schema the app's migrator has built (0066 included).
 //
-// SCRUM-1101 (BEO redesign story I, I2; BUILD_PLAN.md 4.7, R2; PART_ROUTES.md 7, 9, 22): a new
+// SCRUM-1101 (BEO redesign story I, I2; BUILD_PLAN.md 4.7, R2; PART_ROUTES.md 7, 9, 23): a new
 // party's steps on the server, through the real routes.
 //
 //   - GET /beo/steps: a party made now is open with nothing saved; each step's own part route
@@ -15,7 +15,7 @@
 //     only when the mode was stored there;
 //   - Finish again (a second press) and Finish on an older party write nothing and record
 //     nothing; a body it does not take, staff and another park group are refused, nothing written;
-//   - app migration 0065 stamps every party whose steps are open when it runs, and only those.
+//   - app migration 0066 stamps every party whose steps are open when it runs, and only those.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/beo-steps-routes.check.ts
@@ -325,8 +325,8 @@ try {
     assert.deepEqual((await stepsOf(b)).body.saved, ["notes"]);
   });
 
-  await check("app migration 0065 stamps every party whose steps are open when it runs, and only those", async () => {
-    const sql = readFileSync(join(APP_DIR, "migrations", "0065_beo_steps_release.sql"), "utf8");
+  await check("app migration 0066 stamps every party whose steps are open when it runs, and only those", async () => {
+    const sql = readFileSync(join(APP_DIR, "migrations", "0066_beo_steps_release.sql"), "utf8");
     const statements = sql.split("\n").filter((line) => line.trim() && !line.trim().startsWith("--"));
     assert.deepEqual(statements, ['UPDATE "core_events" SET "beo_steps_done_at" = now() WHERE "beo_steps_done_at" IS NULL;'], "data only, one statement");
     assert.doesNotMatch(sql, /\b(DROP|RENAME|ALTER|DELETE|TRUNCATE)\b/);
