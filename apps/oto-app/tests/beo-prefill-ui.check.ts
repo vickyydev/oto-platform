@@ -49,7 +49,8 @@ import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 import { JSDOM } from "jsdom";
 import type { BeoAiApproveBody, BeoAiReview } from "../shared/beoAiFill";
-import { buildBeoTimeline, type BeoTimelineSource } from "../shared/beoTimeline";
+import type { BeoTimelineSource } from "../shared/beoTimeline";
+import { buildBeoProgramme } from "../shared/beoProgramme";
 
 const APP = fileURLToPath(new URL("../", import.meta.url));
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/studio/events", pretendToBeVisual: true });
@@ -328,11 +329,12 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const beo = /^\/api\/events\/([^/]+)\/beo$/.exec(url.pathname);
   if (beo && method === "GET") return json({ ...beos.get(beo[1]!)!, timeline: timelines.get(beo[1]!) ?? [] });
   if (beo && method === "PUT") return json({ ok: true });
-  // SCRUM-1027: the party's one timeline, made from the BEO as the server's route makes it (shared/beoTimeline.ts).
-  const madeTimeline = /^\/api\/events\/([^/]+)\/beo\/timeline\/built$/.exec(url.pathname);
+  // SCRUM-1027: the party's one timeline, made from the BEO as the server's route makes it. SCRUM-1096
+  // (D5): the side sheet's preview reads the programme, the one list (shared/beoProgramme.ts).
+  const madeTimeline = /^\/api\/events\/([^/]+)\/beo\/programme$/.exec(url.pathname);
   if (madeTimeline && method === "GET") {
     const held = beos.get(madeTimeline[1]!)! as BeoTimelineSource;
-    return json(buildBeoTimeline({ startTime: held.startTime, endTime: held.endTime, setupPlan: held.setupPlan, kitchenPlan: held.kitchenPlan, barPlan: held.barPlan, activities: activities.get(madeTimeline[1]!) ?? [], rows: timelines.get(madeTimeline[1]!) ?? [] }));
+    return json({ programme: buildBeoProgramme({ startTime: held.startTime, endTime: held.endTime, setupPlan: held.setupPlan, kitchenPlan: held.kitchenPlan, barPlan: held.barPlan, activities: activities.get(madeTimeline[1]!) ?? [], rows: timelines.get(madeTimeline[1]!) ?? [] }) });
   }
   const acts = /^\/api\/events\/([^/]+)\/beo\/entertainment-items$/.exec(url.pathname);
   if (acts && method === "GET") return json(activities.get(acts[1]!) ?? []);
