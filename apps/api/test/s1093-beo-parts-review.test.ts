@@ -185,8 +185,10 @@ describe('SCRUM-1093 review: what still stands after story A', () => {
     expect(save).not.toContain('.catch((error: unknown) => log().warn(');
   });
 
-  it.fails('FINDING (LOW, story D): rows typed by hand through the old timeline routes, and an activity changed through the old activity routes, move the Programme version with no record, so a Programme window refused over them reads "Changed elsewhere"; prescribed fix: the Programme window\'s PUT /beo/programme writes beo_programme_changed (BUILD_PLAN 2.2, 2.8) and the old routes retire with the old editor', () => {
-    expect(beoRoutes).toContain('type: "beo_programme_changed"');
+  it('pin (was FINDING LOW, story D; SCRUM-1096): the Programme window\'s PUT /beo/programme writes beo_programme_changed in its own transaction (BUILD_PLAN 2.2, 2.8); the old timeline and activity routes still write none until they retire with the old editor, which s1096-beo-programme-review.test.ts keeps as its own finding', () => {
+    const programme = source('server/beo-programme-routes.ts');
+    expect(programme).toContain('type: "beo_programme_changed"');
+    expect(beoRoutes).not.toContain('type: "beo_programme_changed"');
   });
 
   it.fails('FINDING (LOW, story E): the POS\'s kitchen edit records its change (beo_kitchen_plan_till_edit) with no part versions, so a Food & Drinks window refused over it reads "Changed elsewhere", not who changed it on the POS; prescribed fix: that row carries part "food" and the versions it left, its type joins BEO_PART_ROW_TYPES, and the refusal names the POS user from its metadata', () => {

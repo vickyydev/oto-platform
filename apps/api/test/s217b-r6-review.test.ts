@@ -644,7 +644,12 @@ describe('A. fences and seams', () => {
       // added; where the BEO's documents live is unchanged.
       // SCRUM-1093 (review): the BEO's read takes the part versions after its own access check and before
       // the rows it answers; no door is added.
-      'beo-routes.ts': 'f23f705874e4b0684c5179b69cfedb98485ba2cfb62027c097eed6cc1de4b977',
+      // SCRUM-1096: the timeline generator keys a dish's own serving time by its group or line and moves
+      // a stored row and a hidden key of before to that key (moveHiddenStepKeys, server/lib/beoTimelineRead.ts);
+      // the programme's routes are their own file (server/beo-programme-routes.ts, a manager's for every
+      // write, after the party's own access check); no PDF, file, bucket or public-folder door is added;
+      // where the BEO's documents live is unchanged.
+      'beo-routes.ts': '59a5fcfe553bb533535a47d78058a6a68f2dd87d7400f95cb74fa1f1137832ca',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);
