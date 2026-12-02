@@ -2784,3 +2784,10 @@ board draws plain When and Guests; the board's "AI" values to confirm are story 
 - **Noted:** every birthday or private party made after the release by any path (New Event, the
   Inbox's Book the date, the platform's event writes in `server/directory/eventWrites.ts`) opens in its
   steps for a manager, as R2 reads ("every party created after the release").
+- **LOW, owner (at go-live, park by park):** a party made after the release at a park whose record switch
+  is off is planned in the side sheet, which never finishes the steps; when that park's switch is turned on,
+  each such upcoming party opens in its steps once for a manager (Review, then Finish, or More's "Open as a
+  record"). Prescribed fix, if the owner prefers: turning a park's switch on stamps its upcoming parties'
+  steps done (one transaction with the switch), or the side sheet's Save stamps them.
+- **Standing from section 12 (LOW, the side sheet):** the steps do not use the editor's Save (`PUT /beo`),
+  so its record written after its writes stays as section 12 says, for the side sheet until K4.
