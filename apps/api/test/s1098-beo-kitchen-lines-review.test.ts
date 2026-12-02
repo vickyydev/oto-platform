@@ -88,7 +88,7 @@ describe('SCRUM-1098 review: one kitchen builder for both papers (F1)', () => {
     expect(reader).toContain('setMenuItems: pdfSetMenuItems,');
     expect(reader).toContain('dietaryNotes: kitchenPlan.dietaryNotes || undefined,');
     expect(reader).toContain('beoStepsDoneAt: event.beoStepsDoneAt ?? null,');
-    for (const [path, maker] of [['/api/events/:eventId/beo/pdf', 'generateBeoPdf(pdfData)'], ['/api/events/:eventId/beo/kitchen-pdf', 'generateBeoKitchenPdf(pdfData)']]) {
+    for (const [path, maker] of [['/api/events/:eventId/beo/pdf', 'generateBeoPdf(pdfData)'], ['/api/events/:eventId/beo/kitchen-pdf', 'generateBeoKitchenPdf(pdfData)']] as const) {
       const route = between(code(beoRoutes), `app.get("${path}", requireAuth, async (req, res, next) => {`, maker);
       expect(route.indexOf('verifyEventAccess(eventId, req.userWithAccess)'), path).toBeGreaterThan(-1);
       expect(route.indexOf('verifyEventAccess(eventId, req.userWithAccess)'), path).toBeLessThan(route.indexOf('const pdfData = await beoPrintDataOf(event);'));
