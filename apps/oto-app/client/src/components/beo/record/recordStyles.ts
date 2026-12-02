@@ -296,6 +296,47 @@ ${FONTS}
 .beo-rec .br-alert-line{display:flex;align-items:center;gap:8px;font:400 13px/18px var(--br-font);color:var(--br-ink)}
 .beo-rec .br-alert-line svg{flex:none;color:var(--br-accent)}
 .beo-rec .br-in.br-wrong{border:2px solid var(--br-accent);padding-left:11px;padding-right:11px}
+/* SCRUM-1095 (C2, boards/C-Food): the Food & Drinks window. The Allergy box in the allergy's red;
+   a section's title with its serving time on the right; a dish row (its name and the words under
+   it open its details, a typed count with − and +); the details one tap deeper on the subtle fill;
+   + Add a dish's matches, each a tap to choose; the ⋯ options under the window's header. */
+.beo-rec .br-fw-allergy-label{color:var(--br-allergy-text)}
+.beo-rec .br-fw-allergy-label svg{flex:none;color:var(--br-allergy)}
+.beo-rec .br-ta.br-fw-allergy{border-color:var(--br-allergy);background:var(--br-allergy-fill);color:var(--br-allergy-text);font-weight:600}
+.beo-rec .br-ta.br-fw-allergy::placeholder{color:var(--br-allergy-text);font-weight:400;opacity:.8}
+.beo-rec .br-fw-elsewhere{display:flex;flex-direction:column;gap:4px}
+.beo-rec .br-fw-head{display:flex;align-items:center;gap:8px;min-height:44px}
+.beo-rec .br-fw-head .br-h3{flex:1;min-width:0;display:inline-flex;align-items:center;gap:8px}
+.beo-rec .br-fw-served{display:inline-flex;align-items:center;gap:8px}
+.beo-rec .br-fw-rows{display:flex;flex-direction:column}
+.beo-rec .br-fw-row{border-bottom:1px solid var(--br-line)}
+.beo-rec .br-fw-line{display:flex;align-items:center;gap:8px;min-height:56px}
+.beo-rec .br-fw-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:4px 0;border:0;background:transparent;text-align:left;color:var(--br-ink);cursor:pointer}
+.beo-rec .br-fw-name-words{flex:1;min-width:0;display:flex;flex-direction:column}
+.beo-rec .br-fw-sub{font:400 13px/18px var(--br-font);color:var(--br-muted);overflow-wrap:anywhere}
+.beo-rec .br-fw-sub.br-fw-flag{font-weight:600;color:var(--br-accent-text)}
+.beo-rec .br-fw-chev{flex:none;color:var(--br-muted);transition:transform .15s}
+.beo-rec .br-fw-row.br-open .br-fw-chev{transform:rotate(180deg)}
+.beo-rec .br-fw-count{display:inline-flex;align-items:center;gap:4px;flex:none}
+.beo-rec .br-fw-step:disabled{color:var(--br-disabled);background:transparent}
+.beo-rec .br-fw-details{display:flex;flex-direction:column;gap:16px;margin:0 0 12px;padding:16px;border-radius:8px;background:var(--br-subtle)}
+.beo-rec .br-fw-details .br-fld-row{flex-wrap:wrap}
+.beo-rec .br-fw-details .br-seg{background:var(--br-surface);border:1px solid var(--br-line)}
+.beo-rec .br-fw-included{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;column-gap:16px;align-items:center;min-height:40px}
+.beo-rec .br-fw-open{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:56px}
+.beo-rec .br-fw-open .br-pick{flex:1 1 200px}
+.beo-rec .br-fw-unpriced{display:flex;align-items:center;gap:8px;margin:0;font:600 13px/18px var(--br-font);color:var(--br-accent-text)}
+.beo-rec .br-fw-add{display:flex;flex-direction:column;gap:8px}
+.beo-rec .br-fw-found{display:flex;flex-direction:column;border:1px solid var(--br-line);border-radius:8px;overflow:hidden}
+.beo-rec .br-fw-pick{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:0 16px;border:0;border-bottom:1px solid var(--br-line);background:var(--br-surface);text-align:left;color:var(--br-ink)}
+.beo-rec .br-fw-pick:last-child{border-bottom:0}
+.beo-rec .br-fw-pick:hover{background:var(--br-subtle)}
+.beo-rec .br-fw-task{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--br-line)}
+.beo-rec .br-fw-task .br-dn{flex:1}
+.beo-rec .br-fw-opts-wrap{position:relative;display:inline-flex}
+.beo-rec .br-fw-opts{position:absolute;right:0;top:48px;z-index:3;width:320px;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--br-line);border-radius:12px;background:var(--br-surface);box-shadow:var(--br-shadow-pop)}
+.beo-rec .br-fw-opt{display:flex;align-items:center;gap:12px;min-height:44px;font:400 16px/24px var(--br-font);color:var(--br-ink)}
+.beo-rec .br-fw-opt input[type="checkbox"]{width:20px;height:20px;margin:0;accent-color:var(--br-accent)}
 @media (max-width: 1279px){
   .beo-rec.br-win{left:24px;right:24px;top:calc(var(--br-vvt,0px) + 24px);transform:none;width:auto;max-height:calc(var(--br-vvh,100vh) - 48px)}
   .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 48px)}

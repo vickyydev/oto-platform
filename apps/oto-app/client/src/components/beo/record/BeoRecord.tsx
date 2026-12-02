@@ -16,7 +16,7 @@ import { useRecordLayout } from "./useRecordLayout";
 import { useRecordReads } from "./useRecordReads";
 import { attentionOf, firstPartOf, headerOf, markersOf, summaryOf, type RecordPart } from "./recordModel";
 import { RecordContext, beoRecordReadKey, type RecordContextValue, type RecordDraft } from "./RecordContext";
-import { RECORD_WINDOWS, windowOpensOn } from "./windows";
+import { RECORD_WINDOWS, windowOpensOn, type RecordWindowFocus } from "./windows";
 import { hasStoredDraft } from "./useWindowDraft";
 
 /**
@@ -181,11 +181,13 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
 
   // ─── Story C: each part's edit window (windows/index.tsx), one open at a time ───
   const [openWindow, setOpenWindow] = useState<RecordPart | null>(null);
+  const [windowFocus, setWindowFocus] = useState<RecordWindowFocus | null>(null);
   const edit = useCallback(
-    (part: RecordPart) => {
+    (part: RecordPart, focus?: RecordWindowFocus) => {
       if (!canEdit) return;
       if (windowOpensOn(part, layout)) {
         setOpenWindow(part);
+        setWindowFocus(focus ?? null);
         return;
       }
       // A part with no window yet: today's editor, over the record (R9).
@@ -327,7 +329,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                   </>
                 )}
                 {toastWords ? <div role="status" className="br-toast">{toastWords}</div> : null}
-                {OpenWindow ? <OpenWindow key={openWindow} onClose={closeWindow} /> : null}
+                {OpenWindow ? <OpenWindow key={openWindow} onClose={closeWindow} focus={windowFocus} /> : null}
               </RecordContext.Provider>
             )}
           </DialogPrimitive.Content>

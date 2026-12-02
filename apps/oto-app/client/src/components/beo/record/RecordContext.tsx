@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { AttentionItem, BeoRead, RecordPart, RecordReads } from "./recordModel";
 import type { RecordLayout } from "./useRecordLayout";
+import type { RecordWindowFocus } from "./windows";
 
 /**
  * SCRUM-1094 (BEO redesign story B): what every part of the record reads, and the ways the
@@ -42,9 +43,10 @@ export interface RecordContextValue {
   /**
    * The way into a part's edit window: the pane's outline "Edit" button calls it. It opens the
    * part's window (windows/index.tsx, story C) and, for a part with no window yet, today's
-   * side-sheet editor over the record (R9).
+   * side-sheet editor over the record (R9). `focus` names the field a way in asked for (on a phone the
+   * kitchen notes' pencil opens their own sheet, boards/C-Phone).
    */
-  edit: (part: RecordPart) => void;
+  edit: (part: RecordPart, focus?: RecordWindowFocus) => void;
   /** Show another part in the pane (the summary cells and the list do this). */
   goTo: (part: RecordPart) => void;
   /** A window reports its unsaved draft (or null once saved or cancelled): the list says "Changed", closing asks first. */

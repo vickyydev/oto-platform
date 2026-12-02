@@ -32,7 +32,7 @@ export function FoodPane() {
         <div className="br-ph-group">
           <h3 className="br-h3">Kitchen notes</h3>
           {canEdit ? (
-            <button type="button" className="br-ib" onClick={() => edit("food")} aria-label="Edit the kitchen notes" data-testid="beo-record-kitchen-notes-edit">
+            <button type="button" className="br-ib" onClick={() => edit("food", "kitchenNotes")} aria-label="Edit the kitchen notes" data-testid="beo-record-kitchen-notes-edit">
               <Pencil size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
           ) : null}
