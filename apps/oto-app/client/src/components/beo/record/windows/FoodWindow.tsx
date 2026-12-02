@@ -581,7 +581,8 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
             <section className="br-fld" data-testid="fw-adults" data-mode={draft.adultsMode}>
               <div className="br-fw-head">
                 {inSteps ? (
-                  <span className="br-h3">{draft.adultsMode === "unset" ? <AttentionDot /> : null}</span>
+                  // The step's title names it, and its stepper and the line under the choice say it is not chosen.
+                  <span className="br-h3" />
                 ) : (
                   <h3 className="br-h3">
                     Adults&apos; food

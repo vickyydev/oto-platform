@@ -147,7 +147,7 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
   const context: RecordContextValue = useMemo(() => ({ ...record, mode: "steps", edit: (part) => edit(part), goTo: (part) => edit(part) }), [record, edit]);
 
   // ─── The stepper, the progress, the summary ───
-  const programmeList = useQuery<{ programme?: unknown }>({ queryKey: programmeReadKey(eventId), staleTime: 0, retry: false, enabled: done.has("programme") });
+  const programmeList = useQuery<{ programme?: unknown }>({ queryKey: programmeReadKey(eventId), staleTime: 0, retry: false, enabled: done.has("programme") || step === "programme" });
   const moments = useMemo(() => {
     const list = programmeList.data?.programme;
     if (!isProgramme(list)) return null;
@@ -225,7 +225,9 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
             <section className="br-step" aria-label="Step: Review" data-testid="beo-steps-review">
               <div className="br-step-scroll">
                 <div className="br-step-inner">
-                  <StepHeadingView host={{ heading: stepHeadingOf("review") }} />
+                  <div className="br-step-review-head">
+                    <StepHeadingView host={{ heading: stepHeadingOf("review") }} />
+                  </div>
                   {(["event", "food", "programme", "notes"] as const).map((p, index) => {
                     const Pane = RECORD_PANES[p];
                     return (

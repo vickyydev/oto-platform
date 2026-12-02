@@ -296,6 +296,7 @@ function SameMoment({ label, time, onWords, onKeep, testId }: { label: string; t
 
 function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onClose: () => void }) {
   const { eventId, layout, reads, edit } = useRecord();
+  const inSteps = useStepHost() !== null;
   const till = reads.till;
   // The list the window shows its rows from: the read it opened on, or the newest one "Load the newest" read.
   const [base, setBase] = useState(answer);
@@ -558,7 +559,10 @@ function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onC
               afterGone={() => setSel(null)}
             />
           ) : (
-            <p className="br-pw-none" data-testid="pw-none">Choose a moment on the left to say who runs it, add a note, or hide it.</p>
+            <p className="br-pw-none" data-testid="pw-none">
+              {/* SCRUM-1101: in a new party's steps the list is above, not on the left. */}
+              {inSteps ? "Choose a moment above to say who runs it, add a note, or hide it." : "Choose a moment on the left to say who runs it, add a note, or hide it."}
+            </p>
           )}
           <div aria-hidden="true" className="br-rule br-pw-rule" />
           <div className="br-pw-notes">

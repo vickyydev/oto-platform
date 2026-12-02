@@ -16,13 +16,13 @@ export const STEPS_CSS = `
 .beo-rec .br-steps-bar{margin-top:8px;width:224px;max-width:100%;height:4px;border-radius:2px;background:var(--br-line);overflow:hidden}
 .beo-rec .br-steps-bar span{display:block;height:4px;border-radius:2px;background:var(--br-ink)}
 .beo-rec .br-steps-list{position:relative;margin:24px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-.beo-rec .br-steps-list::before{content:"";position:absolute;left:15.5px;top:23px;bottom:41px;width:1px;background:var(--br-line);pointer-events:none}
+.beo-rec .br-steps-list::before{content:"";position:absolute;z-index:1;left:15.5px;top:23px;bottom:41px;width:1px;background:var(--br-line);pointer-events:none}
 .beo-rec .br-steps-entry{display:flex;flex-direction:column;gap:4px}
 .beo-rec .br-steps-item{position:relative;display:grid;grid-template-columns:8px minmax(0,1fr);column-gap:12px;align-items:start;width:100%;min-height:64px;padding:11px 12px;border:0;border-radius:8px;background:var(--br-surface);text-align:left;color:var(--br-ink)}
 .beo-rec .br-steps-item:hover,.beo-rec .br-steps-sub:hover{background:var(--br-subtle)}
 .beo-rec .br-steps-item.br-on{background:var(--br-subtle)}
 .beo-rec .br-steps-item:disabled,.beo-rec .br-steps-sub:disabled{cursor:default}
-.beo-rec .br-steps-dot{position:relative;z-index:1;margin-top:8px}
+.beo-rec .br-steps-dot{position:relative;z-index:2;margin-top:8px}
 .beo-rec .br-steps-words{display:flex;flex-direction:column;min-width:0}
 .beo-rec .br-steps-labelrow{display:flex;align-items:center;gap:8px}
 .beo-rec .br-steps-label{flex:1;min-width:0;font:400 16px/24px var(--br-font);color:var(--br-ink)}
@@ -32,7 +32,8 @@ export const STEPS_CSS = `
 .beo-rec .br-steps-subs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
 .beo-rec .br-steps-sub{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px 0 8px;border:0;border-radius:8px;background:var(--br-surface);text-align:left}
 .beo-rec .br-steps-sub.br-on{background:var(--br-subtle)}
-.beo-rec .br-steps-submark{position:relative;z-index:1;width:16px;height:16px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--br-ink-2)}
+.beo-rec .br-steps-submark{position:relative;z-index:2;width:16px;height:16px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--br-ink-2)}
+.beo-rec .br-steps-submark svg{background:var(--br-surface);border-radius:50%}
 .beo-rec .br-steps-sublabel{flex:1;min-width:0;font:400 16px/24px var(--br-font);color:var(--br-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .beo-rec .br-steps-sub.br-on .br-steps-sublabel{color:var(--br-ink)}
 
@@ -57,6 +58,7 @@ export const STEPS_CSS = `
 .beo-rec .br-step-foot-inner{width:640px;max-width:calc(100% - 48px);height:79px;margin:0 auto;display:flex;align-items:center;gap:16px}
 .beo-rec .br-step-back{margin-left:-8px}
 .beo-rec .br-step-hint{flex:1;min-width:0;text-align:right}
+.beo-rec .br-step-review-head{margin-bottom:24px}
 .beo-rec .br-step-review-part{max-width:none}
 .beo-rec .br-step-review-part.br-ruled{margin-top:24px;padding-top:24px;border-top:1px solid var(--br-line)}
 .beo-rec .br-step-review-part .br-cols{flex-direction:column;flex-wrap:nowrap}
@@ -75,9 +77,9 @@ export const STEPS_CSS = `
 
 /* A landscape tablet (1180, the record fills the screen): the sides narrower, the step 640 at most. */
 @media (max-width: 1279px){
-  .beo-rec .br-steps-nav{width:240px;padding:24px 12px}
-  .beo-rec .br-steps-bar{width:200px}
-  .beo-rec .br-steps-aside{width:256px;padding:24px 20px}
+  .beo-rec .br-steps-nav{width:256px;padding:24px 12px}
+  .beo-rec .br-steps-bar{width:208px}
+  .beo-rec .br-steps-aside{width:240px;padding:24px 16px}
   .beo-rec .br-step-inner{padding:32px 0 40px}
 }
 /* An upright tablet (820): the steps a strip under the header, the facts a row under it, the step in one column. */
@@ -97,7 +99,7 @@ export const STEPS_CSS = `
   .beo-rec .br-steps-fact{flex:1 1 0;min-width:150px;gap:4px}
   .beo-rec .br-steps-fact-tile{padding:8px 10px}
   .beo-rec .br-steps-fact-tile+.br-steps-fact-tile{display:none}
-  .beo-rec .br-steps-fact-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .beo-rec .br-steps-fact-value,.beo-rec .br-steps-fact-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .beo-rec .br-steps-main{order:2;flex:1;min-height:0}
   .beo-rec .br-step-inner{max-width:calc(100% - 32px);padding:24px 0 32px}
   .beo-rec .br-step-foot-inner{max-width:calc(100% - 32px)}

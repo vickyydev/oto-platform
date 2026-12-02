@@ -175,6 +175,8 @@ export function partPassed(part: StepPart, passed: ReadonlySet<StepKey>): boolea
 export function stepperOf({ reads, attention, current, passed, programme }: StepperInput): StepperItem[] {
   const { beo } = reads;
   const openOf = (part: StepPart) => attention.filter((item) => item.part === part).length;
+  // A part is begun once a step of it is passed, or while it is the one shown (as the board marks a step seen).
+  const begun = (part: StepPart) => partOfStep(current) === part || stepsOfPart(part).some((step) => passed.has(step));
   const lineOf = (part: StepPart): string => {
     if (part === "event") {
       const day = partyDayOf(beo.eventDate, false);
@@ -185,17 +187,17 @@ export function stepperOf({ reads, attention, current, passed, programme }: Step
     if (part === "food") {
       const first = attention.find((item) => item.part === "food");
       if (first) return first.key === "allergy" ? "Allergy not asked yet" : first.key === "adultsMode" ? "Adults' food not chosen yet" : first.words;
-      if (!stepsOfPart("food").some((step) => passed.has(step))) return "Not started";
+      if (!begun("food")) return "Not started";
       const menus = beo.kitchenPlan?.menus && typeof beo.kitchenPlan.menus === "object" ? (beo.kitchenPlan.menus as Record<string, unknown>) : {};
       const kidsAt = clockOf(menus.kidsFoodTime);
       return beo.kitchenPlan?.foodRequired === false ? "No food for this party" : kidsAt ? `Kids' menu at ${kidsAt}` : "Checked";
     }
     if (part === "programme") {
-      if (!passed.has("programme")) return "Not started";
+      if (!begun("programme")) return "Not started";
       if (!programme || programme.count === 0) return "No moments yet";
       return programme.first && programme.last ? `${plural(programme.count, "moment", "moments")}, ${programme.first} to ${programme.last}` : plural(programme.count, "moment", "moments");
     }
-    if (!passed.has("notes")) return "Not started";
+    if (!begun("notes")) return "Not started";
     const said = (beo as { specialRequests?: unknown }).specialRequests;
     const requests = typeof said === "string" ? said.trim() : "";
     return requests ? "A note for the team" : "No notes yet";
