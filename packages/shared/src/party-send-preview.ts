@@ -107,3 +107,29 @@ export function handleEndingOf(handle: string | null | undefined): string | null
   if (!h) return null;
   return [...h].slice(-4).join('');
 }
+
+/** A run of digits written the ways a phone number is written (spaces, dots, dashes, brackets, a leading +). */
+const NUMBER_RUN = /\(?\+?\d[\d\s().-]*\d/g;
+/** An address in a name ("someone@mail"): never shown. */
+const ADDRESS = /[^\s@]+@[^\s@]+/g;
+
+/**
+ * The chat's shown name as the window may print it. An Inbox name is often the
+ * number itself (a WhatsApp chat with no profile name, a name staff typed), so
+ * a run of seven digits or more is cut to its last four ("…8201") and an
+ * address to "…"; a name with no letters left is no name (the "To" line then
+ * says "The family's chat", the handle's end beside it).
+ */
+export function recipientNameOf(name: string | null | undefined): string | null {
+  const said = (name ?? '').trim();
+  if (!said) return null;
+  const shown = said
+    .replace(ADDRESS, '…')
+    .replace(NUMBER_RUN, (run) => {
+      const digits = run.replace(/\D/g, '');
+      return digits.length >= 7 ? `…${digits.slice(-4)}` : run;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /\p{L}/u.test(shown) ? shown : null;
+}

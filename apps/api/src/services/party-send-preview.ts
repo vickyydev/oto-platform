@@ -6,6 +6,7 @@ import {
   PARTY_SEND_CHANNEL_NAMES,
   PARTY_SEND_PLACEHOLDERS,
   handleEndingOf,
+  recipientNameOf,
   type PartySendAction,
   type PartySendMessage,
   type PartySendPreview,
@@ -57,7 +58,10 @@ const VALID_UNTIL = '{{validUntil}}';
 /** The words a person reads in place of the payment link the send mints. */
 export const PAYMENT_LINK_PLACEHOLDER_WORDS = 'Payment link · made when you press Send';
 
-/** The thread's contact as the window names it: shown name, channel, the handle's last four. */
+/**
+ * The thread's contact as the window names it: shown name (a number or an
+ * address in it cut to its end, `recipientNameOf`), channel, the handle's last four.
+ */
 async function recipientOf(exec: Exec, operatorId: string, conv: ConversationRow): Promise<PartySendRecipient & { contactId: string; handle: string | null }> {
   const [row] = await exec
     .select({
@@ -78,7 +82,7 @@ async function recipientOf(exec: Exec, operatorId: string, conv: ConversationRow
   const handle = erased ? null : (row?.handle ?? null);
   return {
     conversationId: conv.id,
-    name: erased ? null : (row?.displayName?.trim() || null),
+    name: erased ? null : recipientNameOf(row?.displayName),
     channel,
     channelName: PARTY_SEND_CHANNEL_NAMES[channel] ?? channel,
     handleEnding: handleEndingOf(handle),

@@ -260,6 +260,23 @@ describe('each preview is what its send then posts, and writes nothing', () => {
     expect(lines[0]!.bodyLanguage).toBe(preview.message!.language);
   });
 
+  it('a chat whose shown name is the number itself: the window gets no name and never the number, only its last four', async () => {
+    const { eventId, thread } = await party();
+    const [row] = await ctx.db.select({ contactId: s.conversation.contactId }).from(s.conversation).where(eq(s.conversation.id, thread!.conversationId)).limit(1);
+    const spaced = `+${thread!.from.slice(0, 2)} ${thread!.from.slice(2, 4)} ${thread!.from.slice(4, 7)} ${thread!.from.slice(7)}`;
+    await ctx.db.update(s.contact).set({ displayName: spaced }).where(eq(s.contact.id, row!.contactId));
+    const asNumber = ok(await previewMenu(eventId, 'https://app.zz-test.example/menu-select/zz-token-1116-n'));
+    expect(asNumber.recipient.name).toBeNull();
+    expect(asNumber.recipient.handleEnding).toBe(thread!.from.slice(-4));
+    expect(JSON.stringify(asNumber)).not.toContain(thread!.from.slice(0, -4));
+    expect(JSON.stringify(asNumber)).not.toContain(spaced.slice(0, -4));
+    await ctx.db.update(s.contact).set({ displayName: `ZZ TEST Family ${spaced}` }).where(eq(s.contact.id, row!.contactId));
+    const withNumber = ok(await previewMenu(eventId, 'https://app.zz-test.example/menu-select/zz-token-1116-n'));
+    expect(withNumber.recipient.name).toBe(`ZZ TEST Family …${thread!.from.slice(-4)}`);
+    // The recipient's words changed, not who it is: the fingerprint stands.
+    expect(withNumber.fingerprint).toBe(asNumber.fingerprint);
+  });
+
   it('a deposit asked: the line the send posts, the link and its end marked; nothing minted by the preview', async () => {
     const { eventId, thread } = await party();
     const before = await written(eventId, thread!.conversationId);
