@@ -6,7 +6,7 @@
 //   node tools/data/beo-older-parties.mjs repeats           K2: the owner's list, changes nothing
 //   node tools/data/beo-older-parties.mjs apply             K1 and the keys: moves, prints the run id
 //   node tools/data/beo-older-parties.mjs verify <run id>   changes nothing: the run's lines still in Allergies
-//   node tools/data/beo-older-parties.mjs undo <run id>     puts that run back
+//   node tools/data/beo-older-parties.mjs undo <run id>     puts that run back (--party <id>: that party of it only)
 //   node tools/data/beo-older-parties.mjs runs              the runs in the job's table
 //
 // Options: --service <name> (default oto-api-staging, which reaches the HR app's otoapp schema with
@@ -106,7 +106,7 @@ async function launch(argv) {
   const { render } = await import('../../scripts/agent/render.mjs');
   const [mode, ...rest] = argv;
   if (!['dry-run', 'apply', 'verify', 'undo', 'runs', 'repeats'].includes(mode)) {
-    console.log('modes: dry-run | repeats | apply | verify <run id> | undo <run id> | runs   [--service <name>] [--db <Render database>] [--tenant <slug>] [--out <folder>] [--today YYYY-MM-DD] [--production]');
+    console.log('modes: dry-run | repeats | apply | verify <run id> | undo <run id> [--party <id>] | runs   [--service <name>] [--db <Render database>] [--tenant <slug>] [--out <folder>] [--today YYYY-MM-DD] [--production]');
     process.exit(2);
   }
   const flag = (name) => {
@@ -118,8 +118,11 @@ async function launch(argv) {
   const tenant = flag('--tenant');
   const outDir = mode === 'repeats' ? outFolder(flag('--out') ?? 'C:/oto-data/beo-k') : null;
   const today = flag('--today');
-  const run = mode === 'undo' || mode === 'verify' ? rest.find((a) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a)) : undefined;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const run = mode === 'undo' || mode === 'verify' ? rest.find((a, i) => UUID.test(a) && rest[i - 1] !== '--party') : undefined;
   if ((mode === 'undo' || mode === 'verify') && !run) throw new Error(`${mode} needs the run id`);
+  const party = flag('--party');
+  if (party !== undefined && (mode !== 'undo' || !UUID.test(party))) throw new Error('--party is an undo\'s one party, by its id');
   if (!/-staging$/.test(service) || !/-staging$/.test(dbName)) {
     if (!rest.includes('--production') || process.env.BEO_K_PRODUCTION_GO !== bangkokToday()) {
       throw new Error(`${service} on ${dbName} is not staging: it takes --production and BEO_K_PRODUCTION_GO set to today's date (${bangkokToday()}), after the owner's go (K_RUNBOOK.md)`);
@@ -141,6 +144,7 @@ async function launch(argv) {
     database: pgdb.databaseName,
     ...(tenant ? { tenant } : {}),
     ...(run ? { run } : {}),
+    ...(party ? { party } : {}),
     ...(today ? { today } : {}),
     ...(mode === 'apply' ? { run: randomUUID() } : {}),
     ...(keys ? { publicKey: keys.publicKey } : {}),

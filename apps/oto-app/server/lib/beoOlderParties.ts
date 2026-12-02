@@ -826,14 +826,16 @@ export interface UndoCounts {
  * Puts back every field a run moved, exactly as it was before, party by party in a transaction of
  * its own under the same locks; a party any of whose fields changed since the run is left as it is
  * and counted (an edit made after the move is never written over). Twice-safe: a party put back is
- * not put back again.
+ * not put back again. With `eventId`, only that party of the run is put back (a proof on one invented
+ * party, or one party a person found wrong); the run's other parties stay moved.
  */
-export async function undoOlderPartiesMove(client: BeoKClient, opts: { runId: string; undoRunId: string }): Promise<UndoCounts> {
+export async function undoOlderPartiesMove(client: BeoKClient, opts: { runId: string; undoRunId: string; eventId?: string }): Promise<UndoCounts> {
   const counts: UndoCounts = { partiesRestored: 0, fields: 0, changedSince: 0, changedSinceIds: [], alreadyUndone: 0 };
   await ensureMovesTable(client);
   const { rows: events } = await client.query(
-    `select event_id, bool_and(undone_at is not null) as undone from ${MOVES_TABLE} where run_id = $1 group by event_id order by min(id)`,
-    [opts.runId],
+    `select event_id, bool_and(undone_at is not null) as undone from ${MOVES_TABLE}
+      where run_id = $1 and ($2::uuid is null or event_id = $2::uuid) group by event_id order by min(id)`,
+    [opts.runId, opts.eventId ?? null],
   );
   for (const ev of events) {
     const eventId = String(ev.event_id);

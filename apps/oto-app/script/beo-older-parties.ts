@@ -7,7 +7,8 @@
  *                   prints its run id, the undo's key
  *   verify <run id> changes nothing: whether the Allergies box still says every line that run took
  *                   (a Save from a page opened before the move can write the box without them)
- *   undo <run id>   puts back exactly what that run moved, party by party
+ *   undo <run id>   puts back exactly what that run moved, party by party (`--party <id>`: that
+ *                   party of the run only)
  *   runs            the runs in the job's table (counts)
  *   repeats         K2: the owner's list of typed timeline rows that look like a repeat of a row the
  *                   BEO makes; changes nothing; prints the count, and the list only into a folder
@@ -55,6 +56,8 @@ export interface BeoKJobOptions {
   tenant?: string;
   /** apply: the run's id (else a new one); verify, undo: the run to read or put back. */
   run?: string;
+  /** undo: only this party of the run (its id); the run's other parties stay moved. */
+  party?: string;
   /** repeats: the launcher's public key (PEM); the list is printed sealed for it, nothing else can read it. */
   publicKey?: string;
   /** repeats, run locally: the folder the list is written to. */
@@ -102,6 +105,7 @@ export async function main(opts: BeoKJobOptions): Promise<void> {
   if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error("the schema is a plain name");
   if (opts.today !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(opts.today)) throw new Error("today is YYYY-MM-DD");
   if ((opts.mode === "undo" || opts.mode === "verify") && !RUN_ID.test(opts.run ?? "")) throw new Error(`${opts.mode} needs the run id`);
+  if (opts.party !== undefined && (opts.mode !== "undo" || !RUN_ID.test(opts.party))) throw new Error("party is an undo's one party, by its id");
   if (opts.mode === "repeats" && !opts.publicKey && opts.outDir && insideCheckout(opts.outDir)) throw new Error("the list is never written inside a git checkout: --out a folder outside it");
   const client = new pg.Client({ connectionString: url, application_name: "oto-beo-k" });
   await client.connect();
@@ -131,7 +135,7 @@ export async function main(opts: BeoKJobOptions): Promise<void> {
       say("verify", { run: opts.run, ...(await verifyOlderPartiesMove(db, { runId: opts.run! })) });
     } else if (opts.mode === "undo") {
       const undoRun = randomUUID();
-      say("undo", { run: opts.run, undoRun, ...(await undoOlderPartiesMove(db, { runId: opts.run!, undoRunId: undoRun })) });
+      say("undo", { run: opts.run, undoRun, ...(opts.party ? { party: opts.party } : {}), ...(await undoOlderPartiesMove(db, { runId: opts.run!, undoRunId: undoRun, eventId: opts.party })) });
     } else if (opts.mode === "runs") {
       say("runs", await moveRuns(db));
     } else if (opts.mode === "repeats") {
@@ -164,8 +168,8 @@ if (/beo-older-parties\.ts$/.test(process.argv[1] ?? "")) {
     const at = rest.indexOf(name);
     return at >= 0 ? rest[at + 1] : undefined;
   };
-  const run = mode === "undo" || mode === "verify" ? rest.find((a) => RUN_ID.test(a)) : flag("--run");
-  main({ mode: mode as BeoKMode, run, database: flag("--database"), tenant: flag("--tenant"), outDir: flag("--out"), today: flag("--today") }).catch((error: unknown) => {
+  const run = mode === "undo" || mode === "verify" ? rest.find((a, i) => RUN_ID.test(a) && rest[i - 1] !== "--party") : flag("--run");
+  main({ mode: mode as BeoKMode, run, party: flag("--party"), database: flag("--database"), tenant: flag("--tenant"), outDir: flag("--out"), today: flag("--today") }).catch((error: unknown) => {
     say("error", String(error instanceof Error ? error.message : error).slice(0, 300));
     process.exitCode = 1;
   });

@@ -109,6 +109,7 @@ node tools/data/beo-older-parties.mjs repeats                 # K2: the list int
 node tools/data/beo-older-parties.mjs apply                   # K1 and the keys; prints the run id
 node tools/data/beo-older-parties.mjs verify <run id>         # changes nothing: the run's lines still in Allergies
 node tools/data/beo-older-parties.mjs undo <run id>           # puts that run back
+node tools/data/beo-older-parties.mjs undo <run id> --party <party id>   # puts back that one party of the run
 node tools/data/beo-older-parties.mjs runs                    # the runs in the job's table
 ```
 
@@ -225,7 +226,8 @@ reads a row.
 oto-app-production --db oto-db-production --production`. Every field the run moved is put back
 exactly, party by party; a party edited since the move is left as edited and named by id in
 `changedSinceIds` (look at those by hand). Each party put back gets a logbook row "one-time move put
-back".
+back". `--party <party id>` puts back that one party of the run only (a party a person found wrong);
+the run's other parties stay moved, and a later `apply` moves that party again.
 
 **After:**
 
@@ -285,6 +287,12 @@ Decisions of the lane's review (one pass, 2 December 2026):
     `current_database()`) and, where a database holds several, the operator.
 17. **`verify`** after every apply, for the two older writers that save the Allergies box whole.
 18. **K2's folder is never inside a git checkout** (the launcher and the job both refuse one).
+
+Decision of the landing (2 December 2026):
+
+19. **The undo takes one party of a run** (`undo <run id> --party <party id>`): a party found wrong
+    is put back alone, the run's other parties stay moved. The staging proof puts back its invented
+    party this way, not the run's other party.
 
 ## 6. Not in this part
 

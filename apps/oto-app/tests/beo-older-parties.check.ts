@@ -402,11 +402,24 @@ try {
     await q("update core_events set allergies_notes = $2 where id = $1", [moving, box]);
   });
 
+  await check("the undo of one party of a run (--party) puts back that party only, exactly; the run's other parties stay moved", async () => {
+    const one = await withClient((c) => undoOlderPartiesMove(c, { runId, undoRunId: randomUUID(), eventId: oldKeys }));
+    assert.deepEqual([one.partiesRestored, one.changedSince, one.alreadyUndone], [1, 0, 0]);
+    const now = await snapshot(ours);
+    for (const part of ["events", "kitchen", "rows", "words"] as const) {
+      const of = (snap: typeof now) => snap[part].filter((r) => (part === "events" ? r.id : r.event_id) === oldKeys);
+      assert.deepEqual(of(now), of(before), `the one party put back exactly (${part})`);
+    }
+    for (const id of [moving, doubled]) assert.deepEqual(now.events.find((e) => e.id === id), afterMove.events.find((e) => e.id === id), "the run's other parties stay moved");
+    const dry = await withClient((c) => runOlderPartiesMove(c, { mode: "dry", ...scope }));
+    assert.deepEqual([dry.partiesMoved, dry.partiesWithOldKeys], [1, 1], "a run again would move that party again");
+  });
+
   await check("the undo restores every field exactly, its tick and keys too; a party edited since the move is left as edited; a second undo puts nothing back twice", async () => {
     await q("update core_events set special_requests = 'ZZ TEST typed after the move' where id = $1", [doubled]);
     const edited = (await snapshot([doubled])).events[0];
     const undo = await withClient((c) => undoOlderPartiesMove(c, { runId, undoRunId: randomUUID() }));
-    assert.deepEqual([undo.partiesRestored, undo.changedSince, undo.alreadyUndone], [2, 1, 0]);
+    assert.deepEqual([undo.partiesRestored, undo.changedSince, undo.alreadyUndone], [1, 1, 1], "the party put back alone before is not put back twice");
     assert.deepEqual(undo.changedSinceIds, [doubled], "the party edited since, by its id only");
     const now = await snapshot(ours);
     const restored = (id: string) => ({
@@ -549,4 +562,4 @@ try {
   if (readerMade) await q(`drop owned by ${reader}`).then(() => q(`drop role ${reader}`)).catch(() => console.log(`  (the role ${reader} could not be dropped)`));
   await pool.end();
 }
-process.exit(checks === 17 ? 0 : 1);
+process.exit(checks === 18 ? 0 : 1);
