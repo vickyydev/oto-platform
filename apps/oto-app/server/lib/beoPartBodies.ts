@@ -25,16 +25,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLOCK = /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-const version = z.string({ required_error: "the version this window opened with is missing", invalid_type_error: "the version is text" }).min(1, "the version this window opened with is missing").max(200, "the version is not one this app gives");
-const uuidOf = (what: string) => z.string({ invalid_type_error: `${what} is not one of the app's records` }).regex(UUID, `${what} is not one of the app's records`);
+export const version = z.string({ required_error: "the version this window opened with is missing", invalid_type_error: "the version is text" }).min(1, "the version this window opened with is missing").max(200, "the version is not one this app gives");
+export const uuidOf = (what: string) => z.string({ invalid_type_error: `${what} is not one of the app's records` }).regex(UUID, `${what} is not one of the app's records`);
 /** Text, or none ("" and blanks are none). */
-const textOrNone = (what: string, max: number) =>
+export const textOrNone = (what: string, max: number) =>
   z
     .string({ invalid_type_error: `${what} is text` })
     .max(max, `${what} is at most ${max.toLocaleString("en-US")} characters`)
     .nullable()
     .transform((v) => (v === null || v.trim() === "" ? null : v));
-const clockOrNone = (what: string) =>
+export const clockOrNone = (what: string) =>
   z
     .string({ invalid_type_error: `${what} is a time such as 14:00, or empty` })
     .refine((v) => v.trim() === "" || CLOCK.test(v.trim()), `${what} is a time such as 14:00, or empty`)

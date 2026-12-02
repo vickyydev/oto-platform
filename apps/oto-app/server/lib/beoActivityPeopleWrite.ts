@@ -35,62 +35,78 @@ export async function writeActivityPeople(
   eventId: string,
   itemId: string,
   entries: readonly ActivityPersonEntry[],
-): Promise<{ ok: true; item: StoredItem } | { ok: false; status: number; reason: string }> {
-  return db.transaction(async (tx) => {
-    const [item] = await tx.select().from(beoEntertainmentItems)
-      .where(and(
-        eq(beoEntertainmentItems.id, itemId),
-        eq(beoEntertainmentItems.eventId, eventId),
-        eq(beoEntertainmentItems.tenantId, scope.tenantId),
-      ))
-      .for("update");
-    if (!item) return { ok: false, status: 404, reason: "Entertainment item not found" };
+): Promise<ActivityPeopleWritten> {
+  return db.transaction(async (tx) => writeActivityPeopleIn(tx, scope, eventId, itemId, entries));
+}
 
-    const keep = entries.some((e) => e.type === "kept" && e.id === item.assignmentTargetId);
-    if (entries.some((e) => e.type === "kept" && e.id !== item.assignmentTargetId)) {
-      return { ok: false, status: 400, reason: "The activity no longer names that person; open the BEO again." };
-    }
-    const named = entries.filter((e): e is Extract<ActivityPersonEntry, { type: ActivityPersonType }> => e.type !== "kept");
-    const idsOf = (type: ActivityPersonType) => [...new Set(named.filter((e) => e.type === type).map((e) => e.id))];
-    const found = async (type: ActivityPersonType, ids: string[]): Promise<Set<string>> => {
-      if (ids.length === 0) return new Set();
-      const rows = type === "employee"
-        ? await tx.select({ id: employees.id }).from(employees).where(and(inArray(employees.id, ids), eq(employees.tenantId, scope.tenantId)))
-        : type === "role"
-          ? await tx.select({ id: roles.id }).from(roles).where(and(inArray(roles.id, ids), eq(roles.tenantId, scope.tenantId)))
-          : type === "department"
-            ? await tx.select({ id: departments.id }).from(departments).where(and(inArray(departments.id, ids), eq(departments.tenantId, scope.tenantId)))
-            : scope.operatorId
-              ? await tx.select({ id: users.id }).from(users).where(and(inArray(users.id, ids), eq(users.operatorId, scope.operatorId)))
-              : [];
-      return new Set(rows.map((r) => r.id));
-    };
-    for (const type of ["employee", "user", "role", "department"] as const) {
-      const ids = idsOf(type);
-      const known = await found(type, ids);
-      if (ids.some((id) => !known.has(id))) {
-        return { ok: false, status: 400, reason: "Someone on this activity is not on the park's staff list." };
-      }
-    }
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type ActivityPeopleWritten = { ok: true; item: StoredItem } | { ok: false; status: number; reason: string };
 
-    await tx.delete(beoAssignmentTargets).where(eq(beoAssignmentTargets.entertainmentItemId, item.id));
-    if (named.length > 0) {
-      await tx.insert(beoAssignmentTargets).values(named.map((e, at) => ({
-        tenantId: item.tenantId,
-        targetType: TARGET_TYPE_OF[e.type],
-        employeeId: e.type === "employee" ? e.id : null,
-        userId: e.type === "user" ? e.id : null,
-        roleId: e.type === "role" ? e.id : null,
-        departmentId: e.type === "department" ? e.id : null,
-        headCount: e.type === "role" ? (e.count ?? null) : null,
-        entertainmentItemId: item.id,
-        sortOrder: at,
-      })));
+/**
+ * The same write inside the caller's transaction (SCRUM-1096: the Programme window's one Save,
+ * server/beo-programme-routes.ts, writes an activity and its people together). Same checks, same
+ * rows; a refusal writes nothing of the people and the caller decides about the rest.
+ */
+export async function writeActivityPeopleIn(
+  tx: Tx,
+  scope: ActivityPeopleScope,
+  eventId: string,
+  itemId: string,
+  entries: readonly ActivityPersonEntry[],
+): Promise<ActivityPeopleWritten> {
+  const [item] = await tx.select().from(beoEntertainmentItems)
+    .where(and(
+      eq(beoEntertainmentItems.id, itemId),
+      eq(beoEntertainmentItems.eventId, eventId),
+      eq(beoEntertainmentItems.tenantId, scope.tenantId),
+    ))
+    .for("update");
+  if (!item) return { ok: false, status: 404, reason: "Entertainment item not found" };
+
+  const keep = entries.some((e) => e.type === "kept" && e.id === item.assignmentTargetId);
+  if (entries.some((e) => e.type === "kept" && e.id !== item.assignmentTargetId)) {
+    return { ok: false, status: 400, reason: "The activity no longer names that person; open the BEO again." };
+  }
+  const named = entries.filter((e): e is Extract<ActivityPersonEntry, { type: ActivityPersonType }> => e.type !== "kept");
+  const idsOf = (type: ActivityPersonType) => [...new Set(named.filter((e) => e.type === type).map((e) => e.id))];
+  const found = async (type: ActivityPersonType, ids: string[]): Promise<Set<string>> => {
+    if (ids.length === 0) return new Set();
+    const rows = type === "employee"
+      ? await tx.select({ id: employees.id }).from(employees).where(and(inArray(employees.id, ids), eq(employees.tenantId, scope.tenantId)))
+      : type === "role"
+        ? await tx.select({ id: roles.id }).from(roles).where(and(inArray(roles.id, ids), eq(roles.tenantId, scope.tenantId)))
+        : type === "department"
+          ? await tx.select({ id: departments.id }).from(departments).where(and(inArray(departments.id, ids), eq(departments.tenantId, scope.tenantId)))
+          : scope.operatorId
+            ? await tx.select({ id: users.id }).from(users).where(and(inArray(users.id, ids), eq(users.operatorId, scope.operatorId)))
+            : [];
+    return new Set(rows.map((r) => r.id));
+  };
+  for (const type of ["employee", "user", "role", "department"] as const) {
+    const ids = idsOf(type);
+    const known = await found(type, ids);
+    if (ids.some((id) => !known.has(id))) {
+      return { ok: false, status: 400, reason: "Someone on this activity is not on the park's staff list." };
     }
-    const [updated] = await tx.update(beoEntertainmentItems)
-      .set({ ...(keep ? {} : { assignmentTargetId: null }), updatedAt: new Date() })
-      .where(eq(beoEntertainmentItems.id, item.id))
-      .returning();
-    return { ok: true, item: updated ?? item };
-  });
+  }
+
+  await tx.delete(beoAssignmentTargets).where(eq(beoAssignmentTargets.entertainmentItemId, item.id));
+  if (named.length > 0) {
+    await tx.insert(beoAssignmentTargets).values(named.map((e, at) => ({
+      tenantId: item.tenantId,
+      targetType: TARGET_TYPE_OF[e.type],
+      employeeId: e.type === "employee" ? e.id : null,
+      userId: e.type === "user" ? e.id : null,
+      roleId: e.type === "role" ? e.id : null,
+      departmentId: e.type === "department" ? e.id : null,
+      headCount: e.type === "role" ? (e.count ?? null) : null,
+      entertainmentItemId: item.id,
+      sortOrder: at,
+    })));
+  }
+  const [updated] = await tx.update(beoEntertainmentItems)
+    .set({ ...(keep ? {} : { assignmentTargetId: null }), updatedAt: new Date() })
+    .where(eq(beoEntertainmentItems.id, item.id))
+    .returning();
+  return { ok: true, item: updated ?? item };
 }

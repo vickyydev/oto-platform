@@ -30,8 +30,9 @@ import {
  *                            and the editor's Save (`PUT /api/events/:eventId/beo`)
  *   beo_timeline_row_hidden  a row the BEO makes hidden from the timeline
  *   beo_timeline_row_shown   hidden rows shown again ("Restore auto items")
- *   beo_plan_moved, beo_programme_changed, beo_steps_finished
- *                            written by the routes of stories C, D and I with
+ *   beo_programme_changed    the Programme window saved (server/beo-programme-routes.ts)
+ *   beo_plan_moved, beo_steps_finished
+ *                            written by the routes of stories C and I with
  *                            `recordBeoActivity`, in the same shape.
  *
  * The contract: docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md.
@@ -85,7 +86,8 @@ const FIELD_WORDS: Record<string, string> = {
   typedRows: "older timeline rows",
   hiddenRows: "hidden timeline rows",
 };
-const fieldWords = (fields: string[]): string => fields.map((field) => FIELD_WORDS[field] ?? field).join(", ");
+/** The fields a row names, in the logbook's words: "activities, words on the timeline". */
+export const fieldWords = (fields: string[]): string => fields.map((field) => FIELD_WORDS[field] ?? field).join(", ");
 
 const recordOf = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
