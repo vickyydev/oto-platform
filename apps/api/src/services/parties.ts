@@ -898,7 +898,6 @@ const TEXT_FIELDS = new Set<keyof PartyEditFields>([
   'parentName',
   'whatsapp',
   'decoration',
-  'activities',
 ]);
 
 /**

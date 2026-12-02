@@ -621,6 +621,8 @@ export interface SeamEventPackage {
   settlement: unknown;
   /** SCRUM-906: the whole kitchen plan (app migration 0050); null from a view without it. */
   kitchenPlan: unknown;
+  /** SCRUM-1100 (H3): the programme rows (app migration 0065); null from a view without them. */
+  programme?: unknown;
 }
 
 /**
@@ -650,13 +652,16 @@ export async function getEventPackage(
     kitchen: unknown;
     settlement: unknown;
     kitchen_plan: unknown;
+    programme: unknown;
   }>(sql`
     select event_id::text as event_id, core_branch_id::text as branch_id, party_date::text as party_date,
            start_time::text as start_time, end_time::text as end_time, package, counts, add_ons,
            entertainment, set_menu, bar_items, kitchen, settlement,
            -- SCRUM-906: the whole kitchen plan of app migration 0050; null on a view of before, so the api
            -- may go out before or after the app.
-           to_jsonb(ep) -> 'kitchen_plan' as kitchen_plan
+           to_jsonb(ep) -> 'kitchen_plan' as kitchen_plan,
+           -- SCRUM-1100 (H3): the programme rows of app migration 0065; null on a view of before.
+           to_jsonb(ep) -> 'programme' as programme
       from otoapp_v.event_packages ep
      where core_branch_id = ${q.branchId}::uuid and lower(event_id::text) = ${q.eventId.toLowerCase()}
      limit 1`);
@@ -679,6 +684,7 @@ export async function getEventPackage(
       kitchen: r.kitchen,
       settlement: r.settlement,
       kitchenPlan: r.kitchen_plan,
+      programme: r.programme,
     },
   };
 }
@@ -713,13 +719,16 @@ export async function listEventPackagesOn(
     kitchen: unknown;
     settlement: unknown;
     kitchen_plan: unknown;
+    programme: unknown;
   }>(sql`
     select event_id::text as event_id, core_branch_id::text as branch_id, party_date::text as party_date,
            start_time::text as start_time, end_time::text as end_time, package, counts, add_ons,
            entertainment, set_menu, bar_items, kitchen, settlement,
            -- SCRUM-906: the whole kitchen plan of app migration 0050; null on a view of before, so the api
            -- may go out before or after the app.
-           to_jsonb(ep) -> 'kitchen_plan' as kitchen_plan
+           to_jsonb(ep) -> 'kitchen_plan' as kitchen_plan,
+           -- SCRUM-1100 (H3): the programme rows of app migration 0065; null on a view of before.
+           to_jsonb(ep) -> 'programme' as programme
       from otoapp_v.event_packages ep
      where core_branch_id = ${q.branchId}::uuid and party_date = ${q.date}::date
      order by start_time nulls last, event_id`);
@@ -738,5 +747,6 @@ export async function listEventPackagesOn(
     kitchen: r.kitchen,
     settlement: r.settlement,
     kitchenPlan: r.kitchen_plan,
+    programme: r.programme,
   }));
 }

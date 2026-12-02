@@ -674,7 +674,8 @@ describe('3 — PATCH /parties/:id: protected fields, one write-back under repla
 
   it('an Idempotency-Key replay is the stored answer: one edit, one call to the app; the key with another body is refused', async () => {
     const editId = newId();
-    const body = { editId, activities: 'Bubbles' };
+    // SCRUM-1100 (H3): activities is no till field any more (D36 A); the decoration stands in for it.
+    const body = { editId, decoration: 'Bubbles' };
     const key = { 'idempotency-key': `party-edit:${editId}` };
     const calls = callsFor(ev.edit);
     const first = await patch(ev.edit, body, reception, key);
@@ -685,10 +686,10 @@ describe('3 — PATCH /parties/:id: protected fields, one write-back under repla
     expect(again.headers['x-oto-replay']).toBe('true');
     expect(callsFor(ev.edit) - calls).toBe(1);
     expect(await ctx.db.select().from(partyEdit).where(eq(partyEdit.id, editId))).toHaveLength(1);
-    const mismatch = await patch(ev.edit, { ...body, activities: 'Magic' }, reception, key);
+    const mismatch = await patch(ev.edit, { ...body, decoration: 'Magic' }, reception, key);
     expect(mismatch.status).toBe(409);
     expect(errorCode(mismatch.body)).toBe('IDEMPOTENCY_MISMATCH');
-    expect((await appRow(ev.edit)).activities).toBe('Bubbles');
+    expect((await appRow(ev.edit)).decoration).toBe('Bubbles');
   });
 
   it('the app took it but its answer was lost: the replay of the same edit is the app’s replay — written once, then synced', async () => {
@@ -723,7 +724,8 @@ describe('3 — PATCH /parties/:id: protected fields, one write-back under repla
     editPlan.push('unreachable', 'unreachable', 'unreachable');
     const x1 = await patch(ev.editX, { decoration: 'Pirates' });
     const y1 = await patch(ev.editY, { decoration: 'Space' });
-    const x2 = await patch(ev.editX, { decoration: 'Dinosaurs', activities: 'Slime' });
+    // SCRUM-1100 (H3): activities is no till field any more (D36 A); the room stands in for it.
+    const x2 = await patch(ev.editX, { decoration: 'Dinosaurs', location: 'Slime room' });
     for (const r of [x1, y1, x2]) expect(r.body.edit!.syncState).toBe('pending');
     // While waiting, the party shows as the till last edited it, marked.
     expect((await getParty(ev.editX)).body.event.party).toMatchObject({ decoration: 'Dinosaurs', editSync: { state: 'pending' } });
@@ -759,7 +761,7 @@ describe('3 — PATCH /parties/:id: protected fields, one write-back under repla
     expect(retried.body).toMatchObject({ outcome: 'ok', waiting: 0 });
     for (const r of [x1, y1, x2]) expect(await editOf(r.body.edit!.id)).toMatchObject({ syncState: 'synced' });
     // Each party's edits reached the app in the order they were made: X ends as its last edit said.
-    expect(await appRow(ev.editX)).toMatchObject({ decoration: 'Dinosaurs', activities: 'Slime' });
+    expect(await appRow(ev.editX)).toMatchObject({ decoration: 'Dinosaurs', location_text: 'Slime room' });
     expect(await appRow(ev.editY)).toMatchObject({ decoration: 'Space' });
     const sent = editCalls.slice(calls);
     expect(sent.length).toBeLessThanOrEqual(3);

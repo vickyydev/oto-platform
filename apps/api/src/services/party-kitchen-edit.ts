@@ -54,7 +54,8 @@ export async function partyDetailWithPlan(
   const slips = kitchenPlan
     ? await partySlipsView(db, { operatorId: q.operatorId, branchId: q.branchId, eventId: answer.event.id, plan: kitchenPlan })
     : null;
-  return { ...answer, plan, planStatus: read.status, kitchenPlan, slips };
+  // SCRUM-1100 (H3, R7): the programme rows the view publishes, where it does.
+  return { ...answer, plan, planStatus: read.status, kitchenPlan, slips, ...(read.programme ? { programme: read.programme } : {}) };
 }
 
 /** How a role is named in the BEO's activity: the most senior one that carries the permission at the park. */

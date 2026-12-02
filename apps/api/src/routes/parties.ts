@@ -102,7 +102,10 @@ export async function partyRoutes(app: App): Promise<void> {
           'station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan ' +
           '(`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether ' +
           'the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, ' +
-          'null when the OTO App has none; a party with a kitchen plan and no package has its slips too.',
+          'null when the OTO App has none; a party with a kitchen plan and no package has its slips too. ' +
+          'SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO\'s programme not ' +
+          'hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by ' +
+          'minute, then the rest), `[]` with none, absent where the OTO App\'s view does not publish them.',
         params: PartyParams,
         querystring: PartyQuerySchema,
         response: { 200: PartyDetailWithSlipsAnswerSchema },
@@ -252,7 +255,7 @@ export async function partyRoutes(app: App): Promise<void> {
       schema: {
         description:
           "Edit a party's own fields (`updateParty`) — those the OTO App's record holds: title, status, date, times, " +
-          'room, headcount, child, parent and WhatsApp, decoration, activities, base price, deposit and its date. Its ' +
+          'room, headcount, child, parent and WhatsApp, decoration, base price, deposit and its date. Its ' +
           'id, its branch, its charges and its payments are protected and never change here: a body carrying them, or ' +
           'a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit ' +
           'is stamped with who and when, committed, then written back to the OTO App under the till\'s `editId` ' +
@@ -261,7 +264,9 @@ export async function partyRoutes(app: App): Promise<void> {
           'pos:party:deposit_update at the branch (a branch manager, an administrator): without it an edit naming any ' +
           'of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited. A deposit ' +
           'below what was already paid (taken at the POS, or paid by link) is refused 409 PARTY_DEPOSIT_BELOW_PAID ' +
-          'in words naming the floor, and nothing is saved or sent.',
+          'in words naming the floor, and nothing is saved or sent. SCRUM-1100 (H3, D36 A) — `activities` is no ' +
+          "longer a till's field (the programme is planned in the BEO): a body naming it has it named back in " +
+          '`edit.ignored`, unsaved; naming nothing else it is refused 400 PARTY_EDIT_EMPTY.',
         params: PartyParams,
         body: PartyPatchBodySchema,
         response: { 200: PartyWriteAnswerSchema },

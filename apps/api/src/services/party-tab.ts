@@ -25,6 +25,7 @@ import {
   type PartyChargeView,
   type PartyEditFields,
   type PartyEditState,
+  type PartyStoredEditFields,
   type PartyPaymentView,
   type PartySettlementState,
   type PartySettlementView,
@@ -296,15 +297,18 @@ export function partyFieldsOf(e: SeamEvent): Required<PartyEditFields> {
     parentName: e.parentName,
     whatsapp: e.parentPhone,
     decoration: e.decoration,
-    activities: e.activities,
     basePriceSatang: e.totalValueSatang ?? 0,
     depositSatang: e.depositSatang ?? 0,
     depositDate: e.depositDate,
   };
 }
 
-/** One till edit, laid over the event as the OTO App will hold it once it takes it. */
-export function applyPartyFields(e: SeamEvent, f: PartyEditFields): SeamEvent {
+/**
+ * One till edit, laid over the event as the OTO App will hold it once it takes it.
+ * SCRUM-1100 (H3): an edit stored before the Activities box left the till may
+ * still name it (`PartyStoredEditFields`); no new one does.
+ */
+export function applyPartyFields(e: SeamEvent, f: PartyEditFields & Pick<PartyStoredEditFields, 'activities'>): SeamEvent {
   const out: SeamEvent = { ...e };
   if (f.title !== undefined) out.title = f.title;
   if (f.status !== undefined) out.status = f.status;
@@ -423,7 +427,7 @@ export function overlayPartyEdits(e: SeamEvent, edits: readonly EditRow[]): Seam
       }
       continue;
     }
-    if (editStillShown(edit, e)) out = applyPartyFields(out, edit.fields as PartyEditFields);
+    if (editStillShown(edit, e)) out = applyPartyFields(out, edit.fields as PartyStoredEditFields);
   }
   return out;
 }

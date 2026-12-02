@@ -4,6 +4,7 @@ import {
   PARTY_PLAN_LINE_QTY_MAX,
   PartyKitchenPlanSchema,
   PartyPlanSchema,
+  PartyProgrammeRowSchema,
   clockMinutes,
   isPartyAdultsMode,
   isPartyMenuCode,
@@ -14,6 +15,7 @@ import {
   type PartyPlanCake,
   type PartyPlanMenuItem,
   type PartyPlanStatus,
+  type PartyProgrammeRow,
 } from '@oto/shared';
 import { getEventPackage, type SeamEventPackage } from './otoapp-events';
 import type { Exec } from './tx';
@@ -329,6 +331,31 @@ export function partyKitchenOfRow(
   return parsed.success ? parsed.data : null;
 }
 
+/**
+ * SCRUM-1100 (H3, R7, D36 A) — the party's programme rows as the view publishes
+ * them (app migration 0065, `programme`), in its order. Undefined from a view
+ * before it (no such column: the party page reads as before); `[]` with none.
+ * Read as every seam field is: a row that is not one is left out, a time that
+ * is no clock time is none, a blank name is the BEO's word.
+ */
+export function partyProgrammeOfRow(row: Pick<SeamEventPackage, 'programme'>): PartyProgrammeRow[] | undefined {
+  if (!Array.isArray(row.programme)) return undefined;
+  const rows: PartyProgrammeRow[] = [];
+  row.programme.forEach((v, i) => {
+    const r = rec(v);
+    if (!r) return;
+    const time = text(r.time);
+    const parsed = PartyProgrammeRowSchema.safeParse({
+      id: text(r.id) ?? `programme-${i + 1}`,
+      time: time && /^\d{2}:\d{2}$/.test(time) && clockMinutes(time) !== null ? time : null,
+      name: (text(r.name) ?? 'Entertainment').slice(0, 300),
+      outsideCompany: r.outside_company === true,
+    });
+    if (parsed.success) rows.push(parsed.data);
+  });
+  return rows;
+}
+
 export interface PartyPlanRead {
   /** A real view row supplied its source; absence is not the legacy format. */
   rowPresent: boolean;
@@ -339,6 +366,8 @@ export interface PartyPlanRead {
   status: PartyPlanStatus;
   /** The shape the OTO App published the menu in (the slips' composer epoch reads it, SCRUM-906). */
   source: PartyPlanSource;
+  /** SCRUM-1100 (H3): the programme rows; undefined where the view publishes none. */
+  programme?: PartyProgrammeRow[];
 }
 
 /** The party's plan and why it has none, read through the seam. */
@@ -348,7 +377,15 @@ export async function readPartyPlan(db: Exec, q: { branchId: string; eventId: st
   if (seam === 'not_granted') return { plan: null, kitchen: null, status: 'seam_not_granted', source: 'legacy', rowPresent: false };
   const plan = row ? partyPlanOfRow(row) : null;
   const kitchen = row ? partyKitchenOfRow(row, plan) : null;
-  return { plan, kitchen, status: plan ? 'ready' : 'no_package', source: row ? partyPlanSourceOf(row) : 'legacy', rowPresent: row !== null };
+  const programme = row ? partyProgrammeOfRow(row) : undefined;
+  return {
+    plan,
+    kitchen,
+    status: plan ? 'ready' : 'no_package',
+    source: row ? partyPlanSourceOf(row) : 'legacy',
+    rowPresent: row !== null,
+    ...(programme === undefined ? {} : { programme }),
+  };
 }
 
 /**

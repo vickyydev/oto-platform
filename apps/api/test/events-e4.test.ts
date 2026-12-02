@@ -842,7 +842,8 @@ describe('the write-back when the OTO App does not answer, and Failures', () => 
 
   it('Failures offers Retry for it, and the Retry sends the waiting edits', async () => {
     editPlan.push('unreachable');
-    const first = await patch(ev.edited, { activities: 'Bubbles' });
+    // SCRUM-1100 (H3): activities is no till field any more (D36 A); the decoration stands in for it.
+    const first = await patch(ev.edited, { decoration: 'Bubbles' });
     expect(first.body.edit!.syncState).toBe('pending');
     const page = await call<{ groups: Array<{ name: string; retryable: boolean; lastRunId: string }> }>(
       'GET',
@@ -905,10 +906,11 @@ describe('the write-back when the OTO App does not answer, and Failures', () => 
 
   it('a refusal of another kind is failed and left out of the outage’s Retry', async () => {
     editPlan.push('refused');
-    const res = await patch(ev.party, { activities: 'Magic show' });
+    // SCRUM-1100 (H3): activities is no till field any more (D36 A); the decoration stands in for it.
+    const res = await patch(ev.party, { decoration: 'Magic show' });
     expect(res.body.edit).toMatchObject({ syncState: 'failed' });
     expect(res.body.edit!.syncError).toMatch(/OTOAPP_VALIDATION_ERROR/);
-    expect(res.body.party.party!.activities).toBeNull();
+    expect(res.body.party.party!.decoration).toBe('Ocean');
   });
 });
 
