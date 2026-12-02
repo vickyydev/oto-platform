@@ -56,7 +56,8 @@ function refusal(status: number, body: unknown, what: string): PlatformRefusal {
   return { ok: false, status: status >= 500 ? 502 : status, code, message: said };
 }
 
-async function callPlatform(
+/** One call to the platform's party doors with this app's key: its body, or its refusal in words (SCRUM-1116's previews call it too). */
+export async function callPlatform(
   config: SuiteProvisionConfig,
   method: "GET" | "POST",
   path: string,

@@ -48,10 +48,10 @@ import { TILL_NOT_A_PARTY, TILL_PARK_NOT_LINKED, TILL_UNCONFIGURED } from "./par
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type EventRow = { id: string; tenantId: string; branchId: string | null; eventType: string; inboxConversationId: string | null; eventDate: string };
+export type EventRow = { id: string; tenantId: string; branchId: string | null; eventType: string; inboxConversationId: string | null; eventDate: string };
 
 /** The event as the BEO's own routes read it: the caller's park group, a park they may open; null otherwise. */
-async function eventFor(req: Request): Promise<EventRow | null> {
+export async function eventFor(req: Request): Promise<EventRow | null> {
   const tenantId = (req.user as { tenantId?: string } | undefined)?.tenantId;
   const eventId = req.params.eventId ?? "";
   if (!tenantId || !UUID.test(eventId)) return null;
@@ -71,7 +71,7 @@ async function eventFor(req: Request): Promise<EventRow | null> {
 }
 
 /** Whether the party's park is linked to the till, and this deployment holds the key: the same three reasons as the till's money. */
-async function platformFor(event: Pick<EventRow, "tenantId" | "branchId" | "eventType">): Promise<
+export async function platformFor(event: Pick<EventRow, "tenantId" | "branchId" | "eventType">): Promise<
   { ok: true; config: ReturnType<typeof suiteProvisionConfig> & object } | { ok: false; reading: Exclude<PartyDepositReading, { status: "ok" }> }
 > {
   if (!isTillPartyEventType(event.eventType)) return { ok: false, reading: { status: "not_a_party", message: TILL_NOT_A_PARTY } };
@@ -112,7 +112,7 @@ export async function gatewayDepositFloor(
 /** A refusal as the screen reads it: the platform's words, its status. */
 const refused = (res: Response, r: PlatformRefusal) => res.status(r.status).json({ code: r.code, message: r.message });
 /** A deployment or a park that cannot ask the platform: 409 for a press, said in words. */
-const cannotAsk = (res: Response, reading: Exclude<PartyDepositReading, { status: "ok" }>) =>
+export const cannotAsk = (res: Response, reading: Exclude<PartyDepositReading, { status: "ok" }>) =>
   res.status(reading.status === "unconfigured" ? 503 : 409).json({ code: reading.status.toUpperCase(), message: reading.message });
 
 const PressSchema = z.object({ actionId: z.string().uuid() }).strict();
@@ -128,6 +128,28 @@ export function menuLinkOf(req: Request, token: string): string {
   const protocol = req.get("x-forwarded-proto") || req.protocol;
   const own = `${protocol}://${req.get("host") ?? ""}`;
   return `${configured || own}/menu-select/${encodeURIComponent(token)}`;
+}
+
+/**
+ * The parent's menu link the send posts, or why there is none: no selection
+ * link yet, or the family already chose on it. The send and its preview
+ * (SCRUM-1116, party-send-preview-routes.ts) read it here, so both say the same.
+ */
+export async function menuLinkForParty(
+  req: Request,
+  eventId: string,
+): Promise<{ ok: true; link: string } | { ok: false; code: "NO_MENU_LINK" | "MENU_ALREADY_CHOSEN"; message: string }> {
+  const [selection] = await db
+    .select({ token: beoSetMenuSelections.token, isSubmitted: beoSetMenuSelections.isSubmitted })
+    .from(beoSetMenuSelections)
+    .where(eq(beoSetMenuSelections.eventId, eventId));
+  if (!selection) {
+    return { ok: false, code: "NO_MENU_LINK", message: "This party has no menu choice link yet. Generate the parent link in the BEO's set menu first." };
+  }
+  if (selection.isSubmitted) {
+    return { ok: false, code: "MENU_ALREADY_CHOSEN", message: "The family has already sent their menu choices on this link." };
+  }
+  return { ok: true, link: menuLinkOf(req, selection.token) };
 }
 
 export function registerPartyDepositRoutes(app: Express): void {
@@ -203,17 +225,9 @@ export function registerPartyDepositRoutes(app: Express): void {
       const platform = await platformFor(event);
       if (!platform.ok) return cannotAsk(res, platform.reading);
       if (!event.inboxConversationId) return res.status(409).json({ code: "PARTY_NO_CONVERSATION", message: NO_CONVERSATION_WORDS });
-      const [selection] = await db
-        .select({ token: beoSetMenuSelections.token, isSubmitted: beoSetMenuSelections.isSubmitted })
-        .from(beoSetMenuSelections)
-        .where(eq(beoSetMenuSelections.eventId, event.id));
-      if (!selection) {
-        return res.status(409).json({ code: "NO_MENU_LINK", message: "This party has no menu choice link yet. Generate the parent link in the BEO's set menu first." });
-      }
-      if (selection.isSubmitted) {
-        return res.status(409).json({ code: "MENU_ALREADY_CHOSEN", message: "The family has already sent their menu choices on this link." });
-      }
-      const link = menuLinkOf(req, selection.token);
+      const menu = await menuLinkForParty(req, event.id);
+      if (!menu.ok) return res.status(409).json({ code: menu.code, message: menu.message });
+      const link = menu.link;
       const posted = await postPartyMenuLink(platform.config, event.id, { actionId: parsed.data.actionId, link, actorAppUserId: userId }, req.requestId);
       if (!posted.ok) return refused(res, posted);
       log().info({ eventId: event.id, userId, replayed: posted.answer.replayed }, "the parent's menu link was posted from the BEO");

@@ -174,6 +174,7 @@ import { registerBeoRecordViewRoutes } from "./beo-record-view-routes";
 import { registerTillMenuRoutes } from "./till-menu-routes";
 import { registerPartyBillingRoutes } from "./party-billing-routes";
 import { registerPartyDepositRoutes, registerPartyMenuSubmissionHook } from "./party-deposit-routes";
+import { registerPartySendGuards, registerPartySendPreviewRoutes } from "./party-send-preview-routes";
 import dataAdminRouter from "./data-admin/router";
 import { registerBirthdayPackageRoutes } from "./birthday-package-routes";
 import { registerAuthOtpRoutes } from "./auth-otp-routes";
@@ -979,6 +980,10 @@ export async function registerRoutes(
   registerTillMenuRoutes(app);
   // SCRUM-822: a party's money in the BEO, read from the till; and its Quote PDF.
   registerPartyBillingRoutes(app);
+  // SCRUM-1116: who receives a send to a family and its exact words, before it is sent; and, before
+  // the sends on the same paths, the check that a press still sends what its window showed.
+  registerPartySendPreviewRoutes(app);
+  registerPartySendGuards(app);
   // SCRUM-825: a party's deposit asked from the BEO through the platform, and the parent's menu link.
   registerPartyDepositRoutes(app);
 
