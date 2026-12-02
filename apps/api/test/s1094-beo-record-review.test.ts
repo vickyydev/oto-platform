@@ -9,13 +9,15 @@ import { describe, expect, it } from 'vitest';
  * SCRUM-1094 house review: the BEO record, read-only (BEO redesign story B: B7 the switch
  * `beo_record_view` and the way in; B1 the frame, its address, history, leave question and
  * not-yours state; B2 the header and More; B3 the key facts, the part list and its markers;
- * B6's tokens and fonts).
+ * B6's tokens and fonts, then its tablet and phone layouts and the phone rule D3; B7's second
+ * half, the same parts read-only on the Party Details page).
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each
  * with its severity and the prescribed fix (the contract:
  * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 13). The record's own
  * checks: tests/beo-record-view.check.ts (pure), tests/beo-record-ui.check.ts (the Events page
- * and the record under jsdom) and tests/beo-record-view-db.check.ts (the switch's routes).
+ * and the record under jsdom), tests/beo-record-layouts-ui.check.ts (the four widths and the Party
+ * Details page under jsdom) and tests/beo-record-view-db.check.ts (the switch's routes).
  */
 
 const APP = (path: string) => fileURLToPath(new URL(`../../oto-app/${path}`, import.meta.url));
@@ -130,8 +132,12 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
     expect(line).toContain('if (!allergy || allergy.state !== "recorded" || !allergy.text || !allergy.text.trim()) {');
     expect(line).toContain('return { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null };');
     expect(between(paneModel, 'export function foodPaneOf(', '\n}\n')).toContain('allergy: allergyLineOf(beo.allergy),');
-    const drawers = recordFiles.filter((file) => code(record(file)).includes('<AllergyLineView'));
-    expect(drawers).toEqual(['panes/FoodPane.tsx']);
+    // Food & Drinks draws the full line; a phone's overview draws it in place of the summary bar's cell (B6, C-Phone).
+    const drawers = recordFiles.filter((file) => code(record(file)).includes('<AllergyLineView')).sort();
+    expect(drawers).toEqual(['PhoneRecord.tsx', 'panes/FoodPane.tsx']);
+    const phone = code(record('PhoneRecord.tsx'));
+    expect(phone).toContain('const facts = cells.filter((cell) => cell.id !== "allergy");');
+    expect(phone).toContain('allergy={allergyLineOf(beo.allergy)}');
   });
 
   it('pin: the money cells are the POS\'s figures, and "POS not reachable" rather than a figure of the app\'s own', () => {
@@ -150,9 +156,10 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
   });
 
   it('pin: a party that cannot be read says "This party is not available to you" with Back (the server\'s 404, and 403 read the same)', () => {
-    const frame = record('BeoRecord.tsx');
-    expect(frame).toContain('if (!res.ok) throw new BeoReadError(res.status === 403 ? 404 : res.status);');
-    expect(frame).toContain('<h2 className="br-h2">This party is not available to you</h2>');
+    // The one read of the record (B1) and of the Party Details page (B7): useRecordReads.ts.
+    expect(record('useRecordReads.ts')).toContain('if (!res.ok) throw new BeoReadError(res.status === 403 ? 404 : res.status);');
+    expect(code(record('BeoRecord.tsx'))).toContain('const { beoRead, reads, activitiesSettled } = useRecordReads(eventId);');
+    expect(record('BeoRecord.tsx')).toContain('<h2 className="br-h2">This party is not available to you</h2>');
   });
 
   it('pin: no "Open in POS" in the record (D35); no Save in its header: the windows save', () => {
@@ -237,11 +244,56 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
   });
 });
 
-describe('SCRUM-1094 review: what still stands after B1 to B5 and B7', () => {
-
-  it.fails('FINDING (LOW, B6, this story): a phone shows the tablet frame narrowed, not its own overview (the allergy as a line, the parts as a list, "Edit on a tablet or computer" for Event, Food & Drinks and Money: D3, boards/C-Phone); prescribed fix: the phone layout of B6', () => {
-    expect(code(record('BeoRecord.tsx'))).toMatch(/useIsMobile|Edit on a tablet or computer/);
+describe('SCRUM-1094 review: the tablets, the phone and the Party Details page (B6, B7)', () => {
+  it('pin (was FINDING LOW, B6): a phone has its own overview and part pages, not the tablet frame narrowed; the layout follows the style sheet\'s breakpoints', () => {
+    const frame = code(record('BeoRecord.tsx'));
+    expect(frame).toContain('const layout = useRecordLayout();');
+    expect(frame).toMatch(/\{phone \? \(\n\s*<PhoneRecord /);
+    const layouts = record('useRecordLayout.ts');
+    for (const query of ['["phone", "(max-width: 639px)"]', '["upright", "(max-width: 1023px)"]', '["tablet", "(max-width: 1279px)"]']) expect(layouts).toContain(query);
+    for (const media of ['@media (max-width: 1279px)', '@media (max-width: 1023px)', '@media (max-width: 639px)']) expect(styles).toContain(media);
   });
+
+  it('pin: the phone rule D3: Event, the menus, the programme and money say they are changed on a tablet or computer; only the notes and the allergy carry a way in; no older form from a phone\'s More', () => {
+    expect(code(record('panes/EventPane.tsx'))).toContain('Event is changed on a tablet or computer.');
+    expect(code(record('panes/FoodPane.tsx'))).toContain('Menus, the bar, setup and the cake are changed on a tablet or computer.');
+    expect(code(record('panes/ProgrammePane.tsx'))).toContain('The programme is changed on a tablet or computer.');
+    expect(code(moneyPane)).toContain('A deposit paid in cash or by bank transfer is recorded on a tablet or computer.');
+    expect(code(record('PhoneRecord.tsx'))).toContain('On a phone you can change the notes and the allergy. Menus and money are changed on a tablet or computer.');
+    // The typed deposit (R4) is not offered on a phone; the payment link stays (C-Phone).
+    expect(code(moneyPane)).toMatch(/\{details \? null : phone \? \(/);
+    // Every way in on a phone is the record's one edit(part), so story C swaps the windows in one place.
+    const phoneEdits = ['PhoneRecord.tsx', 'panes/FoodPane.tsx', 'panes/NotesPane.tsx']
+      .flatMap((file) => [...code(record(file)).matchAll(/edit\("(\w+)"\)/g)].map((m) => m[1]));
+    expect([...new Set(phoneEdits)].sort()).toEqual(['food', 'notes']);
+    const more = between(record('BeoRecord.tsx'), 'const moreItems: MoreItem[] = !beo', '];\n');
+    expect(between(more, ': phone', ': [\n          ...(canEdit')).not.toContain('older-form');
+  });
+
+  it('pin: an upright tablet writes the key facts on two short lines from the same figures; a tablet puts the kitchen notes first (C-Tablet, C-TabletUpright)', () => {
+    expect(code(record('SummaryBar.tsx'))).toContain('layout === "upright" && cell.upright ? cell.upright : { value: cell.value, sub: cell.sub }');
+    const money = between(model, 'function moneyCellsOf(', '\nconst paidAt');
+    expect(money).toContain('upright: { value: depositValue, sub: depositShort }');
+    expect(money).toContain('upright: { value: stillValue, sub: stillShort }');
+    expect(code(record('panes/FoodPane.tsx'))).toContain('const kitchenFirst = layout !== "wide";');
+  });
+
+  it('pin (B7): the Party Details page shows the record\'s own parts read-only where the park opens the record: the same reads, no Edit, no money action, no family link', () => {
+    const details = source('client/src/pages/core/event-detail.tsx');
+    expect(between(details, 'const showBeoRecordParts =', ';\n')).toContain('recordView.on(event.branchId)');
+    expect(details).toContain('{showBeoRecordParts && (');
+    expect(details).toContain('<BeoRecordReadOnly eventId={event.id} />');
+    const readOnly = code(record('BeoRecordReadOnly.tsx'));
+    expect(readOnly).toContain('const { beoRead, reads } = useRecordReads(eventId);');
+    expect(readOnly).toContain('canEdit: false, layout: "phone", mode: "details", edit: nothing');
+    expect(readOnly).toContain('export const DETAILS_PARTS: readonly RecordPart[] = ["event", "food", "programme", "notes", "money"];');
+    expect(readOnly).not.toMatch(/apiRequest|method: "(POST|PUT|PATCH|DELETE)"/);
+    expect(code(record('PartHeading.tsx'))).toContain('const editable = info.marked && canEdit && mode === "record";');
+    expect(code(moneyPane)).toContain('<PaymentLink pane={pane} canEdit={canEdit && !details}');
+  });
+});
+
+describe('SCRUM-1094 review: what still stands after B1 to B7', () => {
 
   it.fails('FINDING (LOW, story C): Print and the menu link do not ask "Save first?" while a window holds unsaved changes (MINIMAL_BRIEF 2.7); prescribed fix: C4 asks before printing or sending', () => {
     expect(code(record('BeoRecord.tsx'))).toContain('Save first?');
@@ -267,7 +319,7 @@ it.skipIf(!existsSync(runner))(
   async () => {
     const pure = spawnSync(process.execPath, [runner, 'tests/beo-record-view.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(pure.status, pure.stderr || pure.stdout).toBe(0);
-    expect(pure.stdout).toContain('beo-record-view.check: 16 checks passed');
+    expect(pure.stdout).toContain('beo-record-view.check: 17 checks passed');
     const { url, drop } = await createTestDatabase({ otoapp: true });
     try {
       const result = spawnSync(process.execPath, [runner, 'tests/beo-record-view-db.check.ts'], {
