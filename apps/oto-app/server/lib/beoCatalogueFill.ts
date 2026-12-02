@@ -1597,13 +1597,17 @@ const STEP_TIME_AT_EDGE =
   /^\s*\d{1,2}[:.]\d{2}(?:\s*(?:-|–|—|to|до|ถึง)\s*\d{1,2}[:.]\d{2})?(?:\s*(?:น\.|นาฬิกา|ч\.?))?|\d{1,2}[:.]\d{2}(?:\s*(?:-|–|—|to|до|ถึง)\s*\d{1,2}[:.]\d{2})?(?:\s*(?:น\.|นาฬิกา|ч\.?))?\s*$/gu;
 
 /**
- * The words of a step left once the moment it names is taken out ("guests arrive, photos at the
- * photo zone" is "photos at the photo zone"; "cake and candles (park cake)" is "candles (park
- * cake)"); null when nothing of its own is left ("drinks served", "Kids' lunch").
+ * The words of a step left once the moments it names are taken out (`named`: where each stands, as
+ * `momentWordsIn` finds them): "guests arrive, photos at the photo zone" is "photos at the photo
+ * zone"; "cake and candles (park cake)" is "candles (park cake)"; null when nothing of its own is
+ * left ("drinks served", "Kids' lunch").
  */
-export function stepWordsBeside(label: string, named: { start: number; end: number } | null): string | null {
+export function stepWordsBeside(label: string, named: ReadonlyArray<{ start: number; end: number }>): string | null {
   const text = label.normalize("NFC");
-  let rest = named ? `${text.slice(0, named.start)} ${text.slice(named.end)}` : text;
+  let rest = text;
+  for (const m of [...named].sort((a, b) => b.start - a.start)) {
+    if (m.end > m.start) rest = `${rest.slice(0, m.start)} ${rest.slice(m.end)}`;
+  }
   rest = rest.trim().replace(STEP_TIME_AT_EDGE, " ").replace(/\s+/g, " ");
   // Joining words and marks at both ends, then a whole pair of brackets around what is left.
   for (let i = 0; i < 6; i += 1) {
@@ -1767,20 +1771,26 @@ export function placeStep(step: { time: string; label: string }, from: BeoAiFrom
     named = [{ key: ADULT_WORDS.test(step.label) && !KID_WORDS.test(step.label) ? "adults_food" : "kids_food", start: 0, end: 0 }];
   }
   const text = step.label.normalize("NFC");
-  const wordsOf = (m: { start: number; end: number }) => (m.end > m.start ? stepWordsBeside(text, m) : null);
-  const same = named.find((m) => momentTimeOf(p, m.key, held) === step.time);
-  if (same) {
-    const words = wordsOf(same);
-    if (words) addStepWords(p, same.key, step.time, words, from);
-    return { to: "moment", key: same.key, moved: false, words };
-  }
+  const wordsOf = (...ms: Array<{ start: number; end: number }>) => (ms.some((m) => m.end > m.start) ? stepWordsBeside(text, ms) : null);
+  const onMoment = (key: BeoAiStepKey, moved: boolean, words: string | null): StepPlaced => {
+    if (words) addStepWords(p, key, step.time, words, from);
+    return { to: "moment", key, moved, words };
+  };
+  // At the party's end, a step naming the end is the end's ("17:00 Party ends / bar closes"): what
+  // closes then is no service time.
+  const ending = named.find((m) => m.key === "party_end" && momentTimeOf(p, m.key, held) === step.time);
+  if (ending) return onMoment(ending.key, false, wordsOf(ending));
+  // An empty field of Food & Drinks the step names takes its time (D29: "15:00 welcome drinks" is the
+  // drinks at 15:00); the words of another moment at that minute are not its words.
   const empty = named.find((m) => MOVABLE_MOMENTS.has(m.key) && momentTimeOf(p, m.key, held) === null);
   if (empty) {
+    const atMinute = named.filter((m) => m !== empty && momentTimeOf(p, m.key, held) === step.time);
     moveIntoMoment(p, empty.key, step.time, from);
-    const words = wordsOf(empty);
-    if (words) addStepWords(p, empty.key, step.time, words, from);
-    return { to: "moment", key: empty.key, moved: true, words };
+    return onMoment(empty.key, true, wordsOf(empty, ...atMinute));
   }
+  // A moment at the step's own time: its other words go on it.
+  const same = named.find((m) => momentTimeOf(p, m.key, held) === step.time);
+  if (same) return onMoment(same.key, false, wordsOf(same));
 
   // A moment of its own: an activity of the programme, proposed (D22).
   addActivity(p, step, from);
