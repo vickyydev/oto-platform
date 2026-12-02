@@ -6,6 +6,7 @@ import { account, employee, partyAdditionalBill, partyCharge, partyEdit, partyPa
 import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PartyChargeItemSchema,
+  isPartyDepositFact,
   partyBillOf,
   partySettlementLive,
   type PartyBill,
@@ -48,6 +49,12 @@ export interface PartyLedgers {
   depositHistory?: PartyDepositHistory;
   charges: PartyChargeView[];
   payments: PartyPaymentView[];
+  /**
+   * SCRUM-1100 (H1) — the deposits taken at the POS, oldest first: part of the
+   * party's one deposit (laid over the app's figure by their write-back's fact),
+   * never tab money, so never in `payments`.
+   */
+  deposits: PartyPaymentView[];
   /** Every edit a till made, oldest first, whatever the OTO App made of it. */
   edits: PartyEditWithStaff[];
   /** SCRUM-804 — the party's settlement sale, the one not taken over by a later one; null when none. */
@@ -91,7 +98,7 @@ export async function partyLedgersOf(
   q: { branchId: string; eventIds: readonly string[] },
 ): Promise<Map<string, PartyLedgers>> {
   const out = new Map<string, PartyLedgers>();
-  for (const id of q.eventIds) out.set(id, { charges: [], payments: [], edits: [], settlement: null });
+  for (const id of q.eventIds) out.set(id, { charges: [], payments: [], deposits: [], edits: [], settlement: null });
   if (q.eventIds.length === 0) return out;
   const ids = [...q.eventIds];
 
@@ -126,9 +133,13 @@ export async function partyLedgersOf(
       createdAt: paymentAttempt.createdAt,
       name: employee.name,
       nickname: employee.nickname,
+      // SCRUM-1100 (H1) — a deposit's write-back to the OTO App, as it stands.
+      writeBackState: partyEdit.syncState,
+      writeBackError: partyEdit.syncError,
     })
     .from(partyPayment)
     .innerJoin(paymentAttempt, eq(paymentAttempt.id, partyPayment.paymentAttemptId))
+    .leftJoin(partyEdit, eq(partyEdit.id, partyPayment.writeBackEditId))
     .leftJoin(account, eq(account.id, partyPayment.accountId))
     .leftJoin(employee, eq(employee.id, account.employeeId))
     .where(
@@ -142,7 +153,9 @@ export async function partyLedgersOf(
     )
     .orderBy(asc(partyPayment.createdAt), asc(partyPayment.id));
   for (const p of payments) {
-    out.get(p.row.otoappEventId)?.payments.push({
+    const entry = out.get(p.row.otoappEventId);
+    if (!entry) continue;
+    const view: PartyPaymentView = {
       id: p.row.id,
       additionalBillId: p.row.additionalBillId,
       amountSatang: p.amountSatang,
@@ -153,7 +166,17 @@ export async function partyLedgersOf(
       takenAt: (p.paidAt ?? p.createdAt).toISOString(),
       businessDate: p.businessDate,
       attemptId: p.row.paymentAttemptId,
-    });
+    };
+    if (p.row.kind === 'deposit') {
+      entry.deposits.push({
+        ...view,
+        writeBack: p.row.writeBackEditId && p.writeBackState
+          ? { editId: p.row.writeBackEditId, syncState: p.writeBackState, syncError: p.writeBackError ?? null }
+          : null,
+      });
+    } else {
+      entry.payments.push(view);
+    }
   }
 
   const edits = await db
@@ -299,10 +322,50 @@ export function editStillShown(edit: Pick<EditRow, 'syncState' | 'createdAt'>, e
   return !e.updatedAt || edit.createdAt.getTime() >= e.updatedAt.getTime();
 }
 
+/**
+ * SCRUM-1100 (H1) — A DEPOSIT FACT THE OTO APP HAS NOT CONFIRMED: the platform
+ * took or confirmed the money (a deposit at the POS, a link paid through the
+ * gateway) and the new figure waits to be written back, or the app refused it.
+ * The app writes such a fact whatever it changed since, and never lowers a
+ * deposit for a POS one; until it confirms, the figure stands here as never
+ * less than the fact says, so the money is never dropped from the bill or the
+ * settlement while its write-back waits (or sits on the Failures page).
+ */
+const depositFactWaiting = (edit: Pick<EditRow, 'syncState' | 'fields'>): number | null =>
+  edit.syncState !== 'synced' && isPartyDepositFact(edit.fields) ? edit.fields.depositSatang : null;
+
+/** The deposit facts of one party the OTO App has not confirmed: what `depositWithFacts` lays over. */
+export async function waitingDepositFactsOf(db: Exec, eventId: string): Promise<Pick<EditRow, 'syncState' | 'fields'>[]> {
+  const rows = await db
+    .select({ syncState: partyEdit.syncState, fields: partyEdit.fields })
+    .from(partyEdit)
+    .where(and(eq(partyEdit.otoappEventId, eventId), sql`${partyEdit.syncState} <> 'synced'`, sql`${partyEdit.fields} ? 'fact'`));
+  return rows.filter((row) => depositFactWaiting(row) !== null);
+}
+
+/** A deposit figure with every unconfirmed deposit fact laid over it: never less than the newest says. */
+export function depositWithFacts(recordedSatang: number, edits: readonly Pick<EditRow, 'syncState' | 'fields'>[]): number {
+  let out = recordedSatang;
+  for (const edit of edits) {
+    const fact = depositFactWaiting(edit);
+    if (fact !== null && fact > out) out = fact;
+  }
+  return out;
+}
+
 /** The event with every till edit the OTO App has not taken yet laid over it, oldest first. */
 export function overlayPartyEdits(e: SeamEvent, edits: readonly EditRow[]): SeamEvent {
   let out = e;
   for (const edit of edits) {
+    const fact = depositFactWaiting(edit);
+    if (fact !== null) {
+      // Laid over whatever the app changed since (see `depositFactWaiting`).
+      if (fact > (out.depositSatang ?? 0)) {
+        const f = edit.fields as PartyEditFields;
+        out = { ...out, depositSatang: fact, ...(f.depositDate !== undefined ? { depositDate: f.depositDate } : {}) };
+      }
+      continue;
+    }
     if (editStillShown(edit, e)) out = applyPartyFields(out, edit.fields as PartyEditFields);
   }
   return out;

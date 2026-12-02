@@ -159,7 +159,7 @@ export async function stationAt(db: Exec, operatorId: string, branchId: string, 
  * `confirmed` is the party as the OTO App holds it, without the till's edits
  * it has not taken: what a record that outlives a refused edit is keyed by.
  */
-async function liveBill(tx: Exec, branchId: string, partyId: string) {
+export async function liveBill(tx: Exec, branchId: string, partyId: string) {
   const confirmed = await partyOf(tx, branchId, partyId);
   const ledgers = (await partyLedgersOf(tx, { branchId, eventIds: [confirmed.id] })).get(confirmed.id)!;
   if (ledgers.depositHistory) assertPartyDepositHistory(ledgers.depositHistory);
@@ -297,7 +297,7 @@ export async function chargeParty(
  * on the terminal. Not on the bill, because it has not been taken, and not
  * available to take again, because it may be. Read under the party's lock.
  */
-async function waitingOn(tx: Exec, branchId: string, eventId: string) {
+export async function waitingOn(tx: Exec, branchId: string, eventId: string) {
   const attempts = await tx
     .select({
       attemptId: paymentAttempt.id,
@@ -1098,6 +1098,29 @@ async function sendPartyEdit(
 
   // SCRUM-825 — a fact goes alone (see above); anything else carries what waits before it.
   const fact = (row.fields as PartyStoredEditFields).fact ?? null;
+  if (fact) {
+    // SCRUM-1100 (H1) — deposit facts reach the app in the order the money was
+    // taken: each names the deposit's figure after it, so an older one landing
+    // after a newer one would put a smaller figure back. An older fact still
+    // waiting goes first, each alone; while one does not land, this one waits.
+    const olderFacts = await db
+      .select({ id: partyEdit.id })
+      .from(partyEdit)
+      .where(
+        and(
+          eq(partyEdit.operatorId, row.operatorId),
+          eq(partyEdit.otoappEventId, row.otoappEventId),
+          eq(partyEdit.syncState, 'pending'),
+          sql`${partyEdit.fields} ? 'fact'`,
+          sql`(${partyEdit.createdAt}, ${partyEdit.id}) < (${row.createdAt}, ${row.id})`,
+        ),
+      )
+      .orderBy(asc(partyEdit.createdAt), asc(partyEdit.id));
+    for (const older of olderFacts) {
+      const sent = await sendPartyEdit(deps, older.id, meta);
+      if (sent.row.syncState !== 'synced') return { row, outcome: sent.outcome };
+    }
+  }
   const older = fact
     ? []
     : await db

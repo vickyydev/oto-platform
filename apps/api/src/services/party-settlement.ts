@@ -43,7 +43,7 @@ import { eventPackagesNotGranted, type SeamEvent } from './otoapp-events';
 import { readPartyPlan } from './party-plan';
 import type { OtoAppDirectory } from './otoapp-directory';
 import { branchClockOf, partyOf, pushPartyEdit, stationAt } from './parties';
-import { lockParty, partyLedgersOf, partySettlementStateOf } from './party-tab';
+import { depositWithFacts, lockParty, partyLedgersOf, partySettlementStateOf, waitingDepositFactsOf } from './party-tab';
 import { openAttempt, settleAttempt } from './payments/attempt';
 import {
   SALE_KIDS_WITHOUT_REGISTRATION,
@@ -626,7 +626,9 @@ export async function quotePartySettlement(
   });
   // Answered, not refused: the form shows the walk-ups and why Confirm is off.
   const walkUps = await walkUpsOnTab(db, branchId, event.id);
-  built.plan = { ...built.plan, settlement: { ...built.plan.settlement, depositSatang: await availablePartyDeposit(db, { branchId, eventId: event.id, recordedSatang: built.plan.settlement.depositSatang }) } };
+  // SCRUM-1100 (H1): a deposit taken at the POS (or paid by link) whose write-back waits is the deposit already.
+  const recordedSatang = depositWithFacts(built.plan.settlement.depositSatang, await waitingDepositFactsOf(db, event.id));
+  built.plan = { ...built.plan, settlement: { ...built.plan.settlement, depositSatang: await availablePartyDeposit(db, { branchId, eventId: event.id, recordedSatang }) } };
   return quoteOf(built, priced.lines, priced.money.grossSatang, walkUps);
 }
 
@@ -813,7 +815,10 @@ export async function settleParty(
     // Reread after the party lock; a deposit notification may have completed since preview.
     const current = await readPartyPlan(tx, { branchId, eventId: event.id });
     if (!current.plan) throw errors.conflict('PARTY_PLAN_CHANGED', 'Reload the party before settling it.');
-    built.plan = { ...built.plan, settlement: { ...built.plan.settlement, depositSatang: await availablePartyDeposit(tx, { branchId, eventId: event.id, recordedSatang: current.plan.settlement.depositSatang }) } };
+    // SCRUM-1100 (H1): the deposit as recorded, with every deposit the platform took or confirmed
+    // that the OTO App has not confirmed yet — "Deposit (paid in advance)", never tab money.
+    const recordedSatang = depositWithFacts(current.plan.settlement.depositSatang, ledgers.edits);
+    built.plan = { ...built.plan, settlement: { ...built.plan.settlement, depositSatang: await availablePartyDeposit(tx, { branchId, eventId: event.id, recordedSatang }) } };
     const quote = quoteOf(built, committed.lines, gross, walkUps);
 
     let depositAttemptId: string | null = null;

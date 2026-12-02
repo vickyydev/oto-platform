@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import {
   branch,
@@ -7,6 +7,7 @@ import {
   message,
   partyDepositRequest,
   partyEdit,
+  partyPayment,
   paymentAttempt,
   team,
   type Db,
@@ -16,6 +17,7 @@ import {
   PARTY_DEPOSIT_CLOSE_PARTY_REMOVED,
   PARTY_DEPOSIT_REFUSALS,
   PARTY_LINE_STATUSES,
+  PAYMENT_ATTEMPT_TAKEN_STATUSES,
   businessDate,
   deriveId,
   isoDateInTz,
@@ -25,6 +27,7 @@ import {
   type PartyDepositRequestView,
   type PartyLineStatus,
   type PartyMessageAnswer,
+  type PartyPosDepositView,
   type PartyStoredEditFields,
 } from '@oto/shared';
 import type { Env } from '../env';
@@ -48,7 +51,7 @@ import type { OtoAppDirectory } from './otoapp-directory';
 import { getEventAtBranches, type SeamEvent } from './otoapp-events';
 import { pushPartyEdit, seamRead } from './parties';
 import { actorAccountOf } from './party-menu';
-import { lockParty } from './party-tab';
+import { depositWithFacts, lockParty, waitingDepositFactsOf } from './party-tab';
 import { attemptChildMerchant, failAttempt, openAttempt, type AttemptRow } from './payments/attempt';
 import { gatewayFor, gatewayProviderOf, mintWebInvoiceNo, requestHostedPayment } from './payments/gateway';
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
@@ -279,7 +282,50 @@ export async function partyDepositOf(db: Db, q: { operatorId: string; eventId: s
     hasConversation: (await conversationOfParty(db, q.operatorId, party.id)) !== null,
     current,
     history,
+    posDeposits: await posDepositsOf(db, q.operatorId, party.id),
   };
+}
+
+/**
+ * SCRUM-1100 (H1) — the deposits taken at the POS for a party, oldest first:
+ * the money that was taken (a tender reversed one day stops counting), with
+ * its write-back to the app. Part of the one deposit beside what was paid by link.
+ */
+async function posDepositsOf(db: Exec, operatorId: string, eventId: string): Promise<PartyPosDepositView[]> {
+  const rows = await db
+    .select({
+      id: partyPayment.id,
+      amountSatang: paymentAttempt.amountSatang,
+      method: paymentAttempt.method,
+      methodCode: paymentAttempt.methodCode,
+      businessDate: paymentAttempt.businessDate,
+      paidAt: paymentAttempt.paidAt,
+      createdAt: partyPayment.createdAt,
+      editId: partyEdit.id,
+      syncState: partyEdit.syncState,
+      syncError: partyEdit.syncError,
+    })
+    .from(partyPayment)
+    .innerJoin(paymentAttempt, eq(paymentAttempt.id, partyPayment.paymentAttemptId))
+    .leftJoin(partyEdit, eq(partyEdit.id, partyPayment.writeBackEditId))
+    .where(
+      and(
+        eq(partyPayment.operatorId, operatorId),
+        eq(partyPayment.otoappEventId, eventId),
+        eq(partyPayment.kind, 'deposit'),
+        inArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TAKEN_STATUSES]),
+      ),
+    )
+    .orderBy(asc(partyPayment.createdAt), asc(partyPayment.id));
+  return rows.map((r) => ({
+    id: r.id,
+    amountSatang: r.amountSatang,
+    methodCode: r.methodCode ?? r.method,
+    kind: r.method,
+    takenAt: (r.paidAt ?? r.createdAt).toISOString(),
+    businessDate: r.businessDate,
+    writeBack: r.editId && r.syncState ? { editId: r.editId, syncState: r.syncState, syncError: r.syncError } : null,
+  }));
 }
 
 /** The newest request of a party, for the inbox's event chip; null when none. */
@@ -981,6 +1027,9 @@ export async function confirmPartyDepositPaid(
     return { ...base, confirmed: false, late: false, editId: row.writeBackEditId, messageIds: [], partyDate: '' };
   }
   const late = row.state !== 'requested';
+  // SCRUM-1100 (H1) — one deposit write at a time per party: a deposit taken at
+  // the POS in the same moment is laid into the figure below, or waits for this.
+  await lockParty(tx, row.otoappEventId);
   const clock = await clockOf(tx, row.operatorId, row.branchId);
   // The deposit as the app holds it NOW, wherever the party is: a figure that
   // cannot be read is not zero. The throw rolls the whole settlement back —
@@ -995,7 +1044,10 @@ export async function confirmPartyDepositPaid(
       { requestId: row.id, eventId: row.otoappEventId },
     );
   }
-  const before = party.depositSatang ?? 0;
+  // SCRUM-1100 (H1) — with every deposit the platform took or confirmed that the
+  // app has not confirmed yet (a deposit at the POS whose write-back waits): the
+  // fact names the deposit after this money, never a figure that leaves one out.
+  const before = depositWithFacts(party.depositSatang ?? 0, await waitingDepositFactsOf(tx, row.otoappEventId));
   const after = before + row.amountSatang;
   const paidDay = isoDateInTz(now, clock.timezone);
   const editId = deriveId(row.id, 'party-deposit:write-back');

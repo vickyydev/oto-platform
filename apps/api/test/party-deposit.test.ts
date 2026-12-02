@@ -468,7 +468,8 @@ describe('the doors are the OTO App server’s, by its key', () => {
     expect(res.json().error.code).toBe('PARTY_NO_CONVERSATION');
     expect(await ctx.db.select().from(partyDepositRequest).where(eq(partyDepositRequest.otoappEventId, eventId))).toHaveLength(0);
     const read = PartyDepositAnswerSchema.parse((await readDeposit(eventId)).json());
-    expect(read).toEqual({ eventId, hasConversation: false, current: null, history: [] });
+    // SCRUM-1100 (H1): and no deposit taken at the POS.
+    expect(read).toEqual({ eventId, hasConversation: false, current: null, history: [], posDeposits: [] });
 
     const linked = await party();
     const wrong = await request(linked.eventId, { amountSatang: THB_3000, actorAppUserId: presser, conversationId: newId() });

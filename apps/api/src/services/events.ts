@@ -332,6 +332,8 @@ function eventView(
               ? {
                   charges: tab.charges,
                   payments: tab.payments,
+                  // SCRUM-1100 (H1) — deposits taken at the POS: inside `depositSatang`, never `payments`.
+                  deposits: tab.deposits,
                   lastEdited: lastEditedOf(tab.edits),
                   editSync: editSyncOf(tab.edits),
                   bill: billOfParty(

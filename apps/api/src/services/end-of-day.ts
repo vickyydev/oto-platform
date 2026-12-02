@@ -146,6 +146,8 @@ export interface ExpectedInputs {
    * when the day is read. Their attempts are on no other line. Absent is ฿0,
    * the line's value before parties were on the platform. SCRUM-1002: an
    * additional bill's payments are not among them; they are in `attempts`.
+   * SCRUM-1100: with the deposits taken at the POS this day, whatever day
+   * their party is held.
    */
   partyPrepaySatang?: number;
 }
@@ -359,6 +361,8 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
       partyEventId: partyPayment.otoappEventId,
       /** SCRUM-1002 — set when that party payment paid an additional bill. */
       additionalBillId: partyPayment.additionalBillId,
+      /** SCRUM-1100 (H1) — `deposit` when it was a deposit taken at the POS. */
+      partyPaymentKind: partyPayment.kind,
     })
     .from(paymentAttempt)
     .leftJoin(partyPayment, eq(partyPayment.paymentAttemptId, paymentAttempt.id))
@@ -397,13 +401,25 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
    */
   const ownTender = (a: (typeof taken)[number]) => a.partyEventId === null || a.additionalBillId !== null;
   const attempts = taken.filter((a) => ownTender(a) && countsAsTillTakings(a));
+  /**
+   * SCRUM-1100 (H1, D32 A) — A DEPOSIT TAKEN AT THE POS is party money on the
+   * `party_prepay` line ON THE DAY IT IS TAKEN, whatever day the party is held:
+   * the cash went into this day's drawer. It is counted here once and only
+   * here: the settlement records it as "Deposit (paid in advance)" on a tender
+   * with no counter, which no line of any day counts, and a refund of the
+   * settlement keeps it with the party.
+   */
+  const isDeposit = (a: (typeof taken)[number]) => a.partyPaymentKind === 'deposit';
+  const depositsTakenSatang = taken
+    .filter((a) => a.partyEventId && !ownTender(a) && isDeposit(a))
+    .reduce((sum, a) => sum + a.amountSatang, 0);
   const paidParties = taken.flatMap((a) =>
-    a.partyEventId && !ownTender(a) ? [{ eventId: a.partyEventId, amountSatang: a.amountSatang }] : [],
+    a.partyEventId && !ownTender(a) && !isDeposit(a) ? [{ eventId: a.partyEventId, amountSatang: a.amountSatang }] : [],
   );
   const partyDay = await partyDaysOf(db, branchId, paidParties.map((p) => p.eventId));
-  const partyPrepaySatang = paidParties
-    .filter((p) => partyDay.get(p.eventId) === date)
-    .reduce((sum, p) => sum + p.amountSatang, 0);
+  const partyPrepaySatang =
+    paidParties.filter((p) => partyDay.get(p.eventId) === date).reduce((sum, p) => sum + p.amountSatang, 0) +
+    depositsTakenSatang;
 
   const refunds = await db
     .select({ allocation: refund.tenderAllocation })

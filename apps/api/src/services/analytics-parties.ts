@@ -36,6 +36,10 @@ export async function partyFactsOf(
       // with the day's sales once the bill is paid; counting it here too would
       // count it twice.
       isNull(partyPayment.additionalBillId),
+      // SCRUM-1100 (H1) — a deposit taken at the POS is the app's recorded
+      // deposit, which the settlement sale carries as paid in advance: it is
+      // not further party takings here.
+      eq(partyPayment.kind, 'payment'),
       eq(paymentAttempt.businessDate, date),
       inArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TAKEN_STATUSES]),
     ));

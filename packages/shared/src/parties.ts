@@ -99,8 +99,27 @@ export const PARTY_EDITABLE_FIELDS = Object.keys(PartyEditFieldsSchema.shape) as
  * superseded, the way SCRUM-803's settlement sale is taken), so the marker is
  * only ever set by the platform's own writers, never from a PATCH.
  */
-export const PARTY_EDIT_FACTS = ['gateway_deposit'] as const;
+export const PARTY_EDIT_FACTS = ['gateway_deposit', 'pos_deposit'] as const;
 export type PartyEditFact = (typeof PARTY_EDIT_FACTS)[number];
+
+/**
+ * SCRUM-1100 (H1) — whether a stored edit reports a deposit the platform took
+ * or confirmed (a link paid through the gateway, a deposit taken at the POS):
+ * a fact naming the deposit's new figure. Until the OTO App has it, the figure
+ * is laid over the app's deposit as never less than it said, whatever the app
+ * changed since, so money taken is never dropped from the deposit while its
+ * write-back waits.
+ */
+export function isPartyDepositFact(fields: unknown): fields is PartyStoredEditFields & { depositSatang: number } {
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return false;
+  const f = fields as { fact?: unknown; depositSatang?: unknown };
+  return (
+    typeof f.fact === 'string' &&
+    (PARTY_EDIT_FACTS as readonly string[]).includes(f.fact) &&
+    typeof f.depositSatang === 'number' &&
+    Number.isSafeInteger(f.depositSatang)
+  );
+}
 
 /**
  * SCRUM-804 — what a stored edit may carry beyond a till's own fields: the
@@ -222,6 +241,63 @@ export const PARTY_PAYMENT_NOT_TAKEN = {
   message: 'That payment has not been taken, so nothing was recorded',
 } as const;
 
+/**
+ * SCRUM-1100 (H1, decision D32 A) — `POST /parties/:id/deposits`: a deposit
+ * taken at the POS before the party is settled, in cash or by bank transfer
+ * (a configured "Other" tender), at a counter. Recorded as a real tender (cash
+ * opens the drawer), counted by End of Day on the party prepayments line on
+ * the day it is taken, and added to the party's ONE deposit in the OTO App
+ * (written back as a `pos_deposit` fact), so the settlement records it as
+ * "Deposit (paid in advance)" and never as money on the tab.
+ *
+ * The amount is checked by the platform and refused in words, never trimmed:
+ * whole baht, at least ฿1, at most what is still to pay.
+ */
+export const PartyDepositBodySchema = z.object({
+  branchId: z.string().uuid(),
+  /** The deposit's id, minted by the till: the same id again is the same deposit. */
+  paymentId: z.string().uuid(),
+  /** A deposit is taken at a counter. */
+  stationId: z.string().uuid(),
+  /** Satang; refused in words unless whole baht and at least ฿1 (the platform says why). */
+  amountSatang: z.number().int().min(-10_000_000_000).max(10_000_000_000),
+  tender: z.object({
+    /** The payment method's token: cash, or a configured "Other" tender such as a bank transfer. */
+    method: z.string().min(1).max(40),
+    kind: z.string().max(20).optional(),
+    /** Cash only: what was handed over. */
+    tenderedSatang: z.number().int().min(0).optional(),
+    /** A bank transfer's reference, as staff read it. */
+    reference: z.string().trim().max(120).optional(),
+  }),
+  /**
+   * The deposit the till showed when staff typed the amount. Compared, never
+   * charged: a deposit that moved under the till (a link paid, another counter)
+   * is refused with nothing taken.
+   */
+  expectedDepositSatang: z.number().int().min(0).optional(),
+  actionId: z.string().min(1).max(200).optional(),
+});
+export type PartyDepositBody = z.infer<typeof PartyDepositBodySchema>;
+
+/** The refusals of `POST /parties/:id/deposits`, each in the words the till shows. */
+export const PARTY_DEPOSIT_TAKE_REFUSALS = {
+  AMOUNT: { code: 'PARTY_DEPOSIT_AMOUNT', message: 'A deposit is whole baht, at least ฿1. Nothing was taken.' },
+  TOO_MUCH: { code: 'PARTY_DEPOSIT_TOO_MUCH', message: 'That deposit is more than what is still to pay on this party. Nothing was taken.' },
+  NOTHING_OWED: { code: 'PARTY_DEPOSIT_NOTHING_OWED', message: 'Nothing is left to pay on this party, so no deposit can be taken. Nothing was taken.' },
+  SETTLED: {
+    code: 'PARTY_DEPOSIT_SETTLED',
+    message: 'This party is already settled at the POS, so its money is taken on its bill (Take balance), not as a deposit. Nothing was taken.',
+  },
+  CANCELLED: { code: 'PARTY_DEPOSIT_CANCELLED', message: 'This party is cancelled, so no deposit is taken for it. Nothing was taken.' },
+  TENDER: {
+    code: 'PARTY_DEPOSIT_TENDER',
+    message: 'A deposit at the POS is taken in cash or by bank transfer. A card or QR deposit is paid through the payment link. Nothing was taken.',
+  },
+  CHANGED: { code: 'PARTY_DEPOSIT_CHANGED', message: 'The deposit changed since it was shown. Nothing was taken: check it and take the deposit again.' },
+  ID_IN_USE: { code: 'PAYMENT_ID_IN_USE', message: 'That deposit id already belongs to another payment' },
+} as const;
+
 export const PartyEditSyncStates = ['synced', 'pending', 'failed'] as const;
 
 /** What a party write is answered with: the party as it now stands, and what this request made. */
@@ -232,6 +308,8 @@ export const PartyWriteAnswerSchema = z.object({
   party: EventViewSchema,
   charge: PartyChargeViewSchema.optional(),
   payment: PartyPaymentViewSchema.optional(),
+  /** SCRUM-1100 (H1) — the deposit this request took at the POS, and its write-back. */
+  deposit: PartyPaymentViewSchema.optional(),
   /**
    * SCRUM-1002 — a payment that paid an additional bill off: what its receipt's
    * printing noted ("Receipt not printed — …"), or why no receipt was issued.

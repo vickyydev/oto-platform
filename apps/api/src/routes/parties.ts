@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
 import {
   PartyChargeBodySchema,
+  PartyDepositBodySchema,
   PartyDetailWithSlipsAnswerSchema,
   PartyKitchenChoicesAnswerSchema,
   PartyKitchenChoicesQuerySchema,
@@ -23,6 +24,7 @@ import {
 } from '@oto/shared';
 import type { App } from '../app';
 import { chargeParty, getParty, payParty, startPartyTender, updateParty } from '../services/parties';
+import { takePartyDeposit } from '../services/party-counter-deposit';
 import { editPartyKitchenPlan, partyDetailWithPlan, partyKitchenChoices } from '../services/party-kitchen-edit';
 import { previewPartySettlement, settleParty } from '../services/party-settlement';
 import { printPartySlipsNow } from '../services/party-slips';
@@ -42,6 +44,7 @@ import { opCtx } from '../services/tx';
  *   PATCH /parties/:id            edit its own fields — written back to the OTO App
  *   POST  /parties/:id/charges    extra tickets or F&B on the tab — a ledger entry, not a sale
  *   POST  /parties/:id/payments   money against the balance — a real tender, not a sale of goods
+ *   POST  /parties/:id/deposits   a deposit taken at the counter, part of the one deposit (SCRUM-1100)
  *   POST  /parties/:id/slips/print  its kitchen and bar slips, now (SCRUM-805)
  *   GET   /parties/:id/kitchen-plan/choices  the set menu's choice groups (SCRUM-907)
  *   PUT   /parties/:id/kitchen-plan  a manager's change of the kitchen plan, written to the BEO (SCRUM-907)
@@ -334,6 +337,46 @@ export async function partyRoutes(app: App): Promise<void> {
         actionId: actionIdOf(req, req.body.actionId),
       });
       // Cash in the till opens the till, once the money is committed (S2-10a O-4).
+      if (drawerKick) await queueDrawerKick(app.db, opCtx(req), actor, drawerKick);
+      if (answer.replayed) reply.header('x-oto-replay', 'true');
+      return answer;
+    },
+  );
+
+  app.post(
+    '/:id/deposits',
+    {
+      config: {
+        permission: 'pos:party:payment',
+        target: { branchId: 'body.branchId' },
+        stationTrading: true,
+      },
+      schema: {
+        description:
+          "SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured \"Other\" " +
+          'tender such as the park\'s bank transfer, at a counter. A real tender with no sale behind it (cash opens the ' +
+          'drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. ' +
+          "It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party " +
+          'edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so ' +
+          'the bill, the settle quote and the BEO read the same figure, the settlement records it as "Deposit (paid in ' +
+          'advance)" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with ' +
+          'nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is ' +
+          'still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a card or a QR: the payment link takes those), ' +
+          'PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, ' +
+          'PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, ' +
+          'and takes nothing. Needs pos:party:payment at the branch.',
+        params: PartyParams,
+        body: PartyDepositBodySchema,
+        response: { 200: PartyWriteAnswerSchema },
+      },
+    },
+    async (req, reply) => {
+      const actor = actorOf(req, 'pos:party:payment');
+      const { answer, drawerKick } = await takePartyDeposit(deps(req), opCtx(req), actor, req.params.id, {
+        ...req.body,
+        actionId: actionIdOf(req, req.body.actionId),
+      });
+      // Cash in the till opens the till, once the money is committed.
       if (drawerKick) await queueDrawerKick(app.db, opCtx(req), actor, drawerKick);
       if (answer.replayed) reply.header('x-oto-replay', 'true');
       return answer;

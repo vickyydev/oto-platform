@@ -150,9 +150,11 @@ export interface DirectoryEventEditBody {
    * family paid through the gateway (`prepaymentAmountThb` and
    * `prepaymentDate` only). The app records it whatever it changed since,
    * the way it takes SCRUM-803's settlement sale, instead of refusing it as
-   * `edit_superseded` after a BEO save.
+   * `edit_superseded` after a BEO save. SCRUM-1100 (H1): `pos_deposit`, a
+   * deposit taken at the POS, is recorded the same way and never lowers the
+   * deposit the app holds.
    */
-  fact?: 'gateway_deposit';
+  fact?: 'gateway_deposit' | 'pos_deposit';
 }
 
 /** What the app answers with (`EventEditResult`, the app's eventWrites.ts). */

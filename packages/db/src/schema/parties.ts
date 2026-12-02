@@ -35,6 +35,15 @@ import { paymentAttempt, sale } from './sales';
 export const PARTY_CHARGE_KIND_VALUES = ['ticket', 'fnb'] as const;
 export type PartyChargeKindValue = (typeof PARTY_CHARGE_KIND_VALUES)[number];
 
+/**
+ * SCRUM-1100 (H1) — what a party payment is: money against the tab's balance
+ * (`payment`, `addPartyPayment`), or a DEPOSIT taken at the counter before
+ * the party is settled (`deposit`): part of the party's one deposit, written
+ * back to the OTO App, never tab money.
+ */
+export const PARTY_PAYMENT_KIND_VALUES = ['payment', 'deposit'] as const;
+export type PartyPaymentKindValue = (typeof PARTY_PAYMENT_KIND_VALUES)[number];
+
 /** Whether the OTO App has taken a till's edit (`event_attendee_link.sync_state`'s words). */
 export const PARTY_EDIT_SYNC_STATES = ['synced', 'pending', 'failed'] as const;
 export type PartyEditSyncState = (typeof PARTY_EDIT_SYNC_STATES)[number];
@@ -115,6 +124,15 @@ export const partyPayment = pos.table(
       .notNull()
       .references(() => paymentAttempt.id, { onDelete: 'restrict' }),
     partyDate: date('party_date', { mode: 'string' }).notNull(),
+    /**
+     * SCRUM-1100 (H1) — `deposit` for money taken at the counter as the
+     * party's deposit: End of Day counts it on `party_prepay` on the day it is
+     * taken, the bill and the settlement count it as the deposit (never as tab
+     * money), and `write_back_edit_id` carries it to the OTO App's one deposit.
+     */
+    kind: text('kind').$type<PartyPaymentKindValue>().notNull().default('payment'),
+    /** The party edit (a `pos_deposit` fact) that adds a deposit to the OTO App's figure. */
+    writeBackEditId: uuid('write_back_edit_id').references(() => partyEdit.id, { onDelete: 'restrict' }),
     /** Who took it. */
     accountId: uuid('account_id').references(() => account.id, { onDelete: 'restrict' }),
     stationId: uuid('station_id').references(() => station.id, { onDelete: 'restrict' }),
@@ -124,6 +142,13 @@ export const partyPayment = pos.table(
   },
   (t) => [
     uniqueIndex('party_payment_attempt_unique').on(t.paymentAttemptId),
+    index('party_payment_write_back_idx').on(t.writeBackEditId),
+    check('party_payment_kind_check', sql`${t.kind} in ('payment','deposit')`),
+    /** A deposit is the party's own, never an additional bill's, and always written back. */
+    check(
+      'party_payment_deposit_check',
+      sql`${t.kind} <> 'deposit' or (${t.additionalBillId} is null and ${t.writeBackEditId} is not null)`,
+    ),
     index('party_payment_operator_idx').on(t.operatorId),
     /** A branch's party payments by the party's day when they were taken (migration 0072). */
     index('party_payment_branch_day_idx').on(t.branchId, t.partyDate),

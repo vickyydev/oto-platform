@@ -115,6 +115,25 @@ export const PartyDepositRequestViewSchema = z.object({
 });
 export type PartyDepositRequestView = z.infer<typeof PartyDepositRequestViewSchema>;
 
+/**
+ * SCRUM-1100 (H1) — one deposit taken at the POS (cash or bank transfer), part
+ * of the party's one deposit beside what was paid by link: the BEO says "at
+ * the POS" from it, and a Save never lowers the deposit below what was paid by
+ * link and at the POS together (SCRUM-840).
+ */
+export const PartyPosDepositViewSchema = z.object({
+  id: z.string().uuid(),
+  amountSatang: z.number().int(),
+  /** The tender's token (`cash`, the park's bank transfer method) and its ledger word. */
+  methodCode: z.string(),
+  kind: z.string(),
+  takenAt: z.string(),
+  /** The POS's trading day it was taken on: End of Day counts it there, once. */
+  businessDate: z.string(),
+  writeBack: PartyDepositWriteBackSchema.nullable(),
+});
+export type PartyPosDepositView = z.infer<typeof PartyPosDepositViewSchema>;
+
 /** `GET /otoapp/parties/:eventId/deposit-request` — the open request, else the newest, and every one. */
 export const PartyDepositAnswerSchema = z.object({
   eventId: z.string().uuid(),
@@ -122,6 +141,8 @@ export const PartyDepositAnswerSchema = z.object({
   hasConversation: z.boolean(),
   current: PartyDepositRequestViewSchema.nullable(),
   history: z.array(PartyDepositRequestViewSchema),
+  /** SCRUM-1100 (H1) — the deposits taken at the POS, oldest first. Optional for an answer from before it. */
+  posDeposits: z.array(PartyPosDepositViewSchema).optional(),
 });
 export type PartyDepositAnswer = z.infer<typeof PartyDepositAnswerSchema>;
 

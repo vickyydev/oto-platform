@@ -407,6 +407,14 @@ export const PartyPaymentViewSchema = z.object({
    */
   businessDate: IsoDate,
   attemptId: z.string(),
+  /**
+   * SCRUM-1100 (H1) — on a deposit taken at the POS (`EventPartyView.deposits`):
+   * whether the OTO App has the new deposit figure yet. Absent on tab payments.
+   */
+  writeBack: z
+    .object({ editId: z.string(), syncState: z.enum(['synced', 'pending', 'failed']), syncError: z.string().nullable() })
+    .nullable()
+    .optional(),
 });
 export type PartyPaymentView = z.infer<typeof PartyPaymentViewSchema>;
 
@@ -528,6 +536,12 @@ export const EventPartyViewSchema = z.object({
    */
   charges: z.array(PartyChargeViewSchema).optional(),
   payments: z.array(PartyPaymentViewSchema).optional(),
+  /**
+   * SCRUM-1100 (H1) — the deposits taken at the POS, oldest first. They are
+   * part of `depositSatang` above (the party's one deposit), never of
+   * `payments`: the bill subtracts each once, as deposit.
+   */
+  deposits: z.array(PartyPaymentViewSchema).optional(),
   lastEdited: PartyLastEditedSchema.nullable().optional(),
   editSync: PartyEditStateSchema.nullable().optional(),
   bill: PartyBillSchema.optional(),
