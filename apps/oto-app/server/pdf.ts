@@ -578,7 +578,20 @@ export interface BeoPdfData {
     cakePrice?: number;
     cakeIncluded?: boolean;
     notes?: string;
+    /** SCRUM-1098: the Day-of view's "Dietary Notes", one of the places the one allergy is read from (D8). */
+    dietaryNotes?: string;
   };
+  /**
+   * SCRUM-1098 (F1): the items of the party's set menu as Settings stores them, so the kitchen
+   * lines take their group's label by group id, the kitchen's names and portions (D14 C). Absent:
+   * the set menu prints as before, by the stored lines alone.
+   */
+  setMenuItems?: readonly unknown[] | null;
+  /**
+   * SCRUM-1098 (F1): the party's `beo_steps_done_at`, when the route knows it: a party made since
+   * the release whose steps are not finished reads its adults' food "not chosen yet" (D6).
+   */
+  beoStepsDoneAt?: Date | string | null;
   barPlan?: {
     serviceTime?: string;
     // SCRUM-949: an EXTRA drink's price for each item, as the kitchen's lines carry theirs.

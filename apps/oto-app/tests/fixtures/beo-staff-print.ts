@@ -7,7 +7,7 @@ import { beoPdfTimelineOf, type BeoPdfData } from "../../server/pdf";
 /** The print's own type of the menus wants a count on every line; a stored line may have none (it prints as 1). */
 type Menus = NonNullable<NonNullable<BeoPdfData["kitchenPlan"]>["menus"]>;
 /** A line as the BEO stores it. */
-type Line = { id: string; itemName: string; quantity?: number; notes?: string; price?: number; included?: boolean; source?: string; productCode?: string; groupId?: string };
+type Line = { id: string; itemName: string; quantity?: number; notes?: string; price?: number; included?: boolean; source?: string; productCode?: string; groupId?: string; serviceTime?: string; serviceGroup?: string };
 let n = 0;
 const id = () => `zz-1028-${++n}`;
 export const set = (itemName: string, group: string, quantity?: number): Line => ({ id: id(), itemName, notes: `(${group})`, source: "set_menu", included: true, price: 0, groupId: `g-${group}`, ...(quantity === undefined ? {} : { quantity }) });
@@ -143,6 +143,138 @@ export function longParty(): BeoPdfData {
     }),
   };
 }
+
+// ── SCRUM-1098: the ZZ TEST Mila party of the approved boards (boards/Print-Staff, Print-KitchenSheet) ──
+//
+// Its set menu as Settings stores it (beo_set_menu_templates.items) with the kitchen's names and
+// portions filled (D14 C, Q18 placeholders: invented here, never the park's own), and its kids'
+// list as the parent's link writes it (server/lib/setMenuResolve.ts: a choice's note is its
+// group's label, an item always included its own name), so the print reads the boards' list:
+// Margherita × 2, Hawaiian × 1, Chicken Fried Rice × 3, Fish Fingers × 2, Chicken Schnitzel × 2,
+// Mini Pancakes × 2, French Fries × 3, Fruit Skewers × 2, Vegetable Sticks × 2.
+type TemplateItem = Record<string, unknown> & { id: string; type: "always_included" | "choice_group"; label: string };
+const pizzaOptions = ["Margherita", "Hawaiian", "Pepperoni"];
+const pizza = (id: string, label: string): TemplateItem => ({
+  id, type: "choice_group", label, options: pizzaOptions, allowMultiple: false,
+  optionKitchenNames: { Margherita: "Margherita", Hawaiian: "Hawaiian", Pepperoni: "Pepperoni" },
+  optionPortions: { Margherita: 1, Hawaiian: 1, Pepperoni: 1 },
+});
+const mains = (id: string, label: string): TemplateItem => ({
+  id, type: "choice_group", label, options: ["Fish Fingers (Sea Bass)", "Chicken schnitzel"], allowMultiple: false,
+  optionKitchenNames: { "Fish Fingers (Sea Bass)": "Fish Fingers", "Chicken schnitzel": "Chicken Schnitzel" },
+  optionPortions: { "Fish Fingers (Sea Bass)": 2, "Chicken schnitzel": 2 },
+});
+const always = (id: string, label: string, kitchenName: string, portions: number): TemplateItem => ({ id, type: "always_included", label, kitchenName, portions });
+
+/** The Mila party's set menu, every choice with its kitchen name and portions. */
+export const milaSetMenu: TemplateItem[] = [
+  pizza("zz_mila_pizza1", "Pizza 1"),
+  pizza("zz_mila_pizza2", "Pizza 2"),
+  pizza("zz_mila_pizza3", "Pizza 3"),
+  {
+    id: "zz_mila_rice", type: "choice_group", label: "Fried Rice", options: ["Chicken", "Pork"], allowMultiple: false,
+    optionProductCodes: { Chicken: "ZZ-CFR" },
+    optionKitchenNames: { Chicken: "Chicken Fried Rice", Pork: "Pork Fried Rice" },
+    optionPortions: { Chicken: 3, Pork: 3 },
+  },
+  mains("zz_mila_mains1", "Mains 1"),
+  mains("zz_mila_mains2", "Mains 2"),
+  {
+    id: "zz_mila_sweets", type: "choice_group", label: "Sweets x2", options: ["Mini Pancakes", "Mini Waffles"], allowMultiple: true,
+    optionKitchenNames: { "Mini Pancakes": "Mini Pancakes", "Mini Waffles": "Mini Waffles" },
+    optionPortions: { "Mini Pancakes": 2, "Mini Waffles": 2 },
+  },
+  always("zz_mila_fries", "French fries x3", "French Fries", 3),
+  always("zz_mila_skewers", "Fruit skewers x2", "Fruit Skewers", 2),
+  always("zz_mila_sticks", "Vegetable sticks x2", "Vegetable Sticks", 2),
+];
+
+/** The same set menu before the operations lead names it (R6): no kitchen names, no portions. */
+export const milaSetMenuUnnamed: TemplateItem[] = milaSetMenu.map((item) => {
+  const { optionKitchenNames: _n, optionPortions: _p, kitchenName: _k, portions: _q, ...rest } = item;
+  return rest as TemplateItem;
+});
+
+/** A choice as the parent's link writes it, and an item always included. */
+export const chosenLine = (groupId: string, option: string, label: string, over: Partial<Line> = {}): Line =>
+  ({ id: `set_${groupId}_${option.replace(/\s+/g, "_")}`, itemName: option, quantity: 1, notes: `(${label})`, included: true, price: 0, source: "set_menu", groupId, ...over });
+export const alwaysLine = (groupId: string, label: string, over: Partial<Line> = {}): Line =>
+  ({ id: `set_${groupId}`, itemName: label, quantity: 1, notes: "", included: true, price: 0, source: "set_menu", groupId, ...over });
+
+export const milaKids: Line[] = [
+  chosenLine("zz_mila_pizza1", "Margherita", "Pizza 1"),
+  chosenLine("zz_mila_pizza2", "Hawaiian", "Pizza 2"),
+  chosenLine("zz_mila_pizza3", "Margherita", "Pizza 3"),
+  chosenLine("zz_mila_rice", "Chicken", "Fried Rice"),
+  chosenLine("zz_mila_mains1", "Fish Fingers (Sea Bass)", "Mains 1"),
+  chosenLine("zz_mila_mains2", "Chicken schnitzel", "Mains 2"),
+  chosenLine("zz_mila_sweets", "Mini Pancakes", "Sweets x2"),
+  alwaysLine("zz_mila_fries", "French fries x3"),
+  alwaysLine("zz_mila_skewers", "Fruit skewers x2"),
+  alwaysLine("zz_mila_sticks", "Vegetable sticks x2"),
+];
+export const milaAdults: Line[] = [
+  dish("Pad Thai", 4, { price: 180 }),
+  dish("Spring Rolls", 2, { price: 120 }),
+  dish("Fruit Platter", 1, { price: 230 }),
+];
+const milaMenus = { kids: milaKids, adults: milaAdults, adultsDiffer: true, adultsMode: "own", kidsFoodTime: "14:45", adultsFoodTime: "15:30" };
+const milaBar = { serviceTime: "14:30", items: [dish("Lemonade", 6), dish("Orange Juice", 4)] };
+const milaActs = [
+  { id: "zz-mila-act-1", customName: "Magician", startTime: "15:00", person: "Outside company" },
+  { id: "zz-mila-act-2", customName: "ZZ TEST Bubble Show", startTime: "15:45", person: null },
+];
+
+/** The ZZ TEST Mila party: Sat 12 Dec 2026, 14:00 to 17:00, as the approved print boards draw it. */
+export const milaParty: BeoPdfData = {
+  eventTitle: "ZZ TEST Mila turns 6",
+  eventDate: "2026-12-12",
+  startTime: "14:00",
+  endTime: "17:00",
+  status: "confirmed",
+  childName: "ZZ TEST Mila",
+  kidTurningAge: 6,
+  bookingName: "ZZ TEST Family",
+  whatsappPhone: "ZZ TEST WhatsApp",
+  numChildren: 12,
+  numAdults: 10,
+  expectedExtraKids: 2,
+  expectedExtraAdults: 3,
+  socksArrangement: "guests",
+  decoration: "ZZ TEST 20 blue and silver balloons",
+  locationText: "ZZ TEST Party Room A",
+  allergiesNotes: "One child is allergic to peanuts. No nuts at the kids' table.",
+  specialRequests: "The family asks for a photo with the magician.",
+  partyHost: { assignedName: "ZZ TEST Host A", backupName: "ZZ TEST Host B" },
+  setupPlan: { readyBy: "13:30", tasks: [{ itemLabel: "Balloon arch" }, { itemLabel: "Table cloths" }] },
+  kitchenPlan: {
+    required: true,
+    menus: milaMenus as unknown as Menus,
+    setMenuEnabled: true,
+    setMenuTemplateName: "ZZ TEST Set Central",
+    setMenuSelectionStatus: { isSubmitted: true, submittedAt: "2026-11-23T05:00:00.000Z" },
+    cakeMode: "EXTERNAL",
+    cakeQuantity: 1,
+    cakeTime: "16:00",
+    cakeNotes: "candles",
+    notes: "Cut the grapes in half. No chilli in the kids' food.",
+  },
+  setMenuItems: milaSetMenu,
+  barPlan: milaBar,
+  till: { status: "not_reachable", message: "ZZ TEST no till here" },
+  packageSnapshot: { packageName: "ZZ TEST Gold Birthday", kidsIncluded: 12, adultsIncluded: 4, includedSummary: "play, programme, cake" },
+  entertainmentActs: milaActs,
+  branchName: "OTO Central Floresta",
+  parkTimeZone: "Asia/Bangkok",
+  ...timelineOf({
+    startTime: "14:00",
+    endTime: "17:00",
+    setupPlan: { setupRequired: true, setupTasks: { readyBy: "13:30", simplifiedTasks: [{ itemLabel: "Balloon arch" }, { itemLabel: "Table cloths" }] } },
+    kitchenPlan: { foodRequired: true, menus: milaMenus, cakeMode: "EXTERNAL", cakeTime: "16:00", cakeNotes: "candles", cakeQuantity: 1, serviceSchedule: [] },
+    barPlan: milaBar,
+    activities: milaActs,
+  }),
+};
 
 /** Thai and English side by side: names, dishes, an activity and notes. */
 const thaiMenus = { kids: [dish("ข้าวผัดไก่", 4, { notes: "ไม่เผ็ด" }), dish("French fries", 2)], adults: [], adultsDiffer: false, kidsFoodTime: "11:30" };
