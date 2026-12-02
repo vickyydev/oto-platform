@@ -1367,8 +1367,12 @@ jobs:
       # timeline's keys of before moved with their ticks, by the generator's
       # rule; a dry run that changes nothing, a second run that moves 0, an
       # undo that restores every field exactly, a failure that leaves a party
-      # whole; K2's list of likely repeats as the Programme part marks them;
-      # the bundle tools/data/beo-older-parties.mjs sends, its list sealed.
+      # whole; "none" lines, questions, archived and another operator's
+      # parties left as they are; the job's table its owner's alone; verify
+      # naming a box a later Save wrote without a moved line; K2's list of
+      # likely repeats as the Programme part marks them; the bundle
+      # tools/data/beo-older-parties.mjs sends, its list sealed, refusing a
+      # database it was not told by name.
       - name: The app's BEO one-time moves check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-older-parties.check.ts

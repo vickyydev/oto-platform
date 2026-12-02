@@ -1,3 +1,4 @@
+import { saysNoAllergy } from "@shared/beoAllergy";
 import { beoTimedMadeSteps, type BeoTimelineSource } from "@shared/beoTimeline";
 import { buildBeoProgramme, type BeoProgrammeSource } from "@shared/beoProgramme";
 
@@ -23,7 +24,12 @@ import { buildBeoProgramme, type BeoProgrammeSource } from "@shared/beoProgramme
  *     before it when it is the last line); a place left empty is emptied (null);
  *   - a line that is only a label ("Allergies:" over a list) stays where it is, as does a line that
  *     only mentions an allergy further on ("cake with no nuts, allergy"): neither is a line the
- *     Allergies value reads.
+ *     Allergies value reads;
+ *   - a line that says there is no allergy ("Allergy: none", "No allergies", Thai and Russian,
+ *     `saysNoAllergy`) and a question ("Allergy: nuts?") are no allergy recorded (D8): they stay
+ *     where they were typed and are counted (`noneLeft`, `questionsLeft`), so the record's Allergy
+ *     cell never shows "none" in red and a question is asked, not recorded;
+ *   - an archived party is not touched (counted: `archivedWithLine`, `archivedWithOldKeys`).
  *
  * The keys of before (PART_ROUTES.md 13.5). Story D keyed a dish's own serving time by its group or
  * line ("kids_food::grp:dessert") instead of its time ("kids_food::13:00"), and moves a party's
@@ -43,7 +49,9 @@ import { buildBeoProgramme, type BeoProgrammeSource } from "@shared/beoProgramme
  * every changed field in the job's own table (`job_beo_k_moves`), so `undoOlderPartiesMove` restores
  * it exactly; one Activity Logbook row per moved party (`beo_data_moved`: what kind of line moved
  * from where, counts only); a second run finds nothing to move. Past parties are never read for a
- * move. The party's saved time (`updated_at`) is left as it is: the move is not an edit.
+ * move, archived ones are counted and never moved, and a run reads one operator's parties (the job
+ * names it). The party's saved time (`updated_at`) is left as it is: the move is not an edit. After
+ * a move, `verifyOlderPartiesMove` names any party whose box a later Save wrote without a moved line.
  *
  * No text of a party ever leaves this module but into the database it came from, and K2's list into
  * the hands of the caller: the counts are what is printed.
@@ -57,7 +65,7 @@ export interface BeoKClient {
 // ─── K1: the allergy lines (pure) ───────────────────────────────────────────────
 
 /** The labels a line of Special Requests begins with when it is an allergy line, in the park's three languages. */
-const ALLERGY_LABEL = "(?:food[ \\t]+allerg(?:y|ies)|allerg(?:y|ies|ic|ens?)|อาการแพ้|ภูมิแพ้|แพ้อาหาร|แพ้|(?:пищевая[ \\t]+)?аллерг(?:ия|ии|ены|ен))";
+const ALLERGY_LABEL = "(?:food[ \\t]+allerg(?:y|ies)|allergic[ \\t]+to|allerg(?:y|ies|ic|ens?)|อาการแพ้|ภูมิแพ้|แพ้อาหาร|แพ้|(?:пищевая[ \\t]+)?аллерг(?:ия|ии|ены|ен))";
 /** An optional bullet, the label, a colon (or a full-width one) or a dash with a space after it, then the allergy. */
 const ALLERGY_LINE = new RegExp(`^[ \\t]*(?:[-•*·][ \\t]+)?${ALLERGY_LABEL}[ \\t]*(?:[:：]|[-–—](?=[ \\t]))[ \\t]*(.*?)[ \\t]*$`, "iu");
 
@@ -66,6 +74,9 @@ export function allergyOfLine(line: string): string | null {
   const m = ALLERGY_LINE.exec(line);
   return m ? m[1] ?? "" : null;
 }
+
+/** A question ("Allergy: nuts?"): something to ask the family, not an allergy recorded. */
+export const isQuestion = (text: string): boolean => /[?？][ \t]*$/.test(text);
 
 /** A line's words as two lines are compared: its label aside, then case, spacing and punctuation aside. */
 export function allergyWordsKey(line: string): string {
@@ -127,8 +138,12 @@ export interface AllergyMove {
   alreadyThere: number;
   /** Lines added to the box. */
   added: number;
-  /** Lines of Special Requests that are only an allergy label, left where they are. */
+  /** Lines that are only an allergy label ("Allergies:" over a list), left where they are. */
   labelsLeft: number;
+  /** Lines that say there is no allergy ("Allergy: none", `saysNoAllergy`), left where they are (D8). */
+  noneLeft: number;
+  /** Lines that ask ("Allergy: nuts?"), left where they are: a question is not an allergy recorded. */
+  questionsLeft: number;
 }
 
 const textOf = (value: unknown): string | null => (typeof value === "string" ? value : null);
@@ -147,6 +162,20 @@ export function allergyMoveOf(places: AllergyPlaces): AllergyMove {
   const moved: Record<AllergySource, number> = { special_requests: 0, day_of_dietary_notes: 0 };
   let alreadyThere = 0;
   let labelsLeft = 0;
+  let noneLeft = 0;
+  let questionsLeft = 0;
+  /** A line that names no allergy (D8) or asks one stays where it is: true when it does, counted. */
+  const stays = (words: string): boolean => {
+    if (saysNoAllergy(words)) {
+      noneLeft += 1;
+      return true;
+    }
+    if (isQuestion(words)) {
+      questionsLeft += 1;
+      return true;
+    }
+    return false;
+  };
   /** The box holds these words once the move is written: added now, or there already. */
   const take = (words: string) => {
     const key = allergyWordsKey(words);
@@ -160,7 +189,7 @@ export function allergyMoveOf(places: AllergyPlaces): AllergyMove {
 
   // The Day-of view's "Dietary Notes": every line of it is the party's dietary or allergy note (D8 A:
   // the box merges into Allergies), a label in front taken off. A line with no word at all (a row of
-  // dashes) says nothing to move and stays.
+  // dashes) says nothing to move and stays, as do a label alone, a "none" and a question.
   let dietaryAfter = dietary;
   if (dietary) {
     const drop = new Set<number>();
@@ -168,7 +197,12 @@ export function allergyMoveOf(places: AllergyPlaces): AllergyMove {
       const line = part.line.trim();
       if (!/[\p{L}\p{N}]/u.test(line)) return;
       const named = allergyOfLine(line);
-      const words = named && allergyWordsKey(named) ? named : line;
+      if (named !== null && !allergyWordsKey(named)) {
+        labelsLeft += 1;
+        return;
+      }
+      const words = named ?? line;
+      if (stays(words)) return;
       drop.add(i);
       moved.day_of_dietary_notes += 1;
       take(words);
@@ -187,6 +221,7 @@ export function allergyMoveOf(places: AllergyPlaces): AllergyMove {
         labelsLeft += 1;
         return;
       }
+      if (stays(named)) return;
       drop.add(i);
       moved.special_requests += 1;
       take(named);
@@ -207,6 +242,8 @@ export function allergyMoveOf(places: AllergyPlaces): AllergyMove {
     alreadyThere,
     added: add.length,
     labelsLeft,
+    noneLeft,
+    questionsLeft,
   };
 }
 
@@ -501,6 +538,18 @@ export async function ensureMovesTable(client: BeoKClient): Promise<void> {
   )`);
   await client.query(`create index if not exists ${MOVES_TABLE}_run on ${MOVES_TABLE} (run_id)`);
   await client.query(`create index if not exists ${MOVES_TABLE}_event on ${MOVES_TABLE} (event_id)`);
+  // SCRUM-1103 review: the before-images hold the notes' own words (a child's allergy among them),
+  // so the table is its owner's alone, the login that reads and writes those notes: whatever the
+  // schema's default privileges give a new table (a reporting or read-only role) is taken back, on
+  // every run, before a word is written into it.
+  await client.query(`revoke all on table ${MOVES_TABLE} from public`);
+  const { rows } = await client.query(
+    `select distinct a.grantee::regrole::text as grantee
+       from pg_class c cross join lateral aclexplode(c.relacl) a
+      where c.oid = to_regclass($1) and a.grantee <> 0 and a.grantee <> c.relowner`,
+    [MOVES_TABLE],
+  );
+  for (const row of rows) await client.query(`revoke all on table ${MOVES_TABLE} from ${String(row.grantee)}`);
 }
 
 /** The fields the moves write, and the only ones the undo restores. */
@@ -572,8 +621,12 @@ async function logbookRow(client: BeoKClient, party: { id: string; tenantId: str
 export interface MoveCounts {
   /** Upcoming birthday parties read. */
   looked: number;
-  /** Of those, archived. */
+  /** Of those, archived: read for the counts below, never moved. */
   archived: number;
+  /** Archived parties holding an allergy line a move would take (left as they are). */
+  archivedWithLine: number;
+  /** Archived parties holding a key of before (left as they are). */
+  archivedWithOldKeys: number;
   /** Parties with an allergy line to move. */
   partiesWithLine: number;
   /** Lines by where they are (or were) kept. */
@@ -582,8 +635,12 @@ export interface MoveCounts {
   alreadyInAllergies: number;
   /** Lines added to the box. */
   added: number;
-  /** "Allergies:" lines with nothing after them, left in Requests. */
+  /** "Allergies:" lines with nothing after them, left where they are. */
   labelsLeft: number;
+  /** Lines that say there is no allergy, left where they are (D8): never in the box, never red. */
+  noneLeft: number;
+  /** Lines that ask ("Allergy: nuts?"), left where they are: for a person to ask the family. */
+  questionsLeft: number;
   /** Allergy lines in other notes (kitchen notes, the final message, cake notes, the older POS notes): counted, never moved. */
   labelledElsewhere: Record<string, number>;
   /** Parties with a key of before to move. */
@@ -598,11 +655,15 @@ export interface MoveCounts {
 const emptyCounts = (): MoveCounts => ({
   looked: 0,
   archived: 0,
+  archivedWithLine: 0,
+  archivedWithOldKeys: 0,
   partiesWithLine: 0,
   lines: { special_requests: 0, day_of_dietary_notes: 0 },
   alreadyInAllergies: 0,
   added: 0,
   labelsLeft: 0,
+  noneLeft: 0,
+  questionsLeft: 0,
   labelledElsewhere: {},
   partiesWithOldKeys: 0,
   keys: { rows: 0, ticked: 0, hidden: 0, words: 0, left: 0 },
@@ -611,8 +672,18 @@ const emptyCounts = (): MoveCounts => ({
 });
 
 function addCounts(c: MoveCounts, party: OlderParty, allergy: AllergyMove, keys: KeyMove): void {
+  c.looked += 1;
+  if (party.isArchived) {
+    // SCRUM-1103 review: an archived party is never moved; what it holds is counted for the owner.
+    c.archived += 1;
+    if (allergy.changed) c.archivedWithLine += 1;
+    if (keys.changed) c.archivedWithOldKeys += 1;
+    return;
+  }
   for (const [field, n] of Object.entries(party.labelledElsewhere)) c.labelledElsewhere[field] = (c.labelledElsewhere[field] ?? 0) + n;
   c.labelsLeft += allergy.labelsLeft;
+  c.noneLeft += allergy.noneLeft;
+  c.questionsLeft += allergy.questionsLeft;
   c.keys.left += keys.left;
   if (allergy.changed) {
     c.partiesWithLine += 1;
@@ -645,7 +716,8 @@ export interface MoveOptions {
 }
 
 /**
- * K1 and the move of keys over every upcoming birthday party. A dry run reads in one read-only
+ * K1 and the move of keys over every upcoming birthday party that is not archived (an archived one
+ * is read for its counts only). A dry run reads in one read-only
  * transaction and writes nothing (not even the job's table). An apply moves each party in its own
  * transaction: the BEO's write lock, the party's row lock, the writes, their before-images, the
  * logbook row, then commit; a failure rolls that party back whole and stops the run (a run again
@@ -660,8 +732,6 @@ export async function runOlderPartiesMove(client: BeoKClient, opts: MoveOptions)
       for (const id of await upcomingPartyIds(client, opts)) {
         const party = await readOlderParty(client, id, { lock: false, stepWords: counts.keysRead });
         if (!party) continue;
-        counts.looked += 1;
-        if (party.isArchived) counts.archived += 1;
         const { allergy, keys } = olderPartyMoveOf(party);
         addCounts(counts, party, allergy, counts.keysRead ? keys : noKeys());
       }
@@ -683,12 +753,11 @@ export async function runOlderPartiesMove(client: BeoKClient, opts: MoveOptions)
         await client.query("rollback");
         continue;
       }
-      counts.looked += 1;
-      if (party.isArchived) counts.archived += 1;
       const moves = olderPartyMoveOf(party);
       const allergy = moves.allergy;
       const keys = counts.keysRead ? moves.keys : noKeys();
-      if (!allergy.changed && !keys.changed) {
+      // An archived party is counted, never moved (SCRUM-1103 review).
+      if (party.isArchived || (!allergy.changed && !keys.changed)) {
         addCounts(counts, party, allergy, keys);
         await client.query("rollback");
         continue;
@@ -815,6 +884,75 @@ export async function undoOlderPartiesMove(client: BeoKClient, opts: { runId: st
       await client.query("rollback");
       throw error;
     }
+  }
+  return counts;
+}
+
+export interface VerifyCounts {
+  /** Parties of the run whose allergy lines moved (and not put back). */
+  parties: number;
+  /** Lines the run took from Requests or the Day-of notes. */
+  linesTaken: number;
+  /** Parties whose Allergies box no longer says one of them. */
+  partiesMissing: number;
+  /** Lines taken that the box no longer says. */
+  linesMissing: number;
+  /** Their ids, for a person to look at (ids only; the lines are in the job's table). */
+  missingIds: string[];
+}
+
+/** The lines of `before` that are not in `after`, each line once for each time it went (by its text). */
+function linesTaken(before: Stored, after: Stored): string[] {
+  const left = new Map<string, number>();
+  for (const p of linesWithBreaks(typeof after === "string" ? after : "")) left.set(p.line, (left.get(p.line) ?? 0) + 1);
+  const taken: string[] = [];
+  for (const p of linesWithBreaks(typeof before === "string" ? before : "")) {
+    const n = left.get(p.line) ?? 0;
+    if (n > 0) left.set(p.line, n - 1);
+    else taken.push(p.line);
+  }
+  return taken;
+}
+
+/**
+ * SCRUM-1103 review (a person's Save while the job runs): changes nothing. For every party a run
+ * moved allergy lines on, whether the Allergies box still says every line the run took from
+ * Requests and the Day-of notes. The Day-of view's Allergies box and the side-sheet editor write
+ * the box whole with no part version, so one opened before the move and saved after it can write
+ * the box without the moved lines; the lines are kept in the job's table, and this names the
+ * parties (ids only) for a person to put them back. Run after every apply.
+ */
+export async function verifyOlderPartiesMove(client: BeoKClient, opts: { runId: string }): Promise<VerifyCounts> {
+  const counts: VerifyCounts = { parties: 0, linesTaken: 0, partiesMissing: 0, linesMissing: 0, missingIds: [] };
+  const { rows: present } = await client.query(`select to_regclass($1) is not null as present`, [MOVES_TABLE]);
+  if (present[0]?.present !== true) return counts;
+  await client.query("begin transaction read only");
+  try {
+    const { rows: images } = await client.query(
+      `select event_id, column_name, before_value, after_value from ${MOVES_TABLE}
+        where run_id = $1 and move = 'allergy_lines' and undone_at is null and column_name in ('special_requests', 'dietary_notes')
+        order by id`,
+      [opts.runId],
+    );
+    const byEvent = new Map<string, string[]>();
+    for (const image of images) {
+      const keys = linesTaken(image.before_value as Stored, image.after_value as Stored).map(allergyWordsKey).filter(Boolean);
+      byEvent.set(String(image.event_id), [...(byEvent.get(String(image.event_id)) ?? []), ...keys]);
+    }
+    for (const [eventId, taken] of byEvent) {
+      counts.parties += 1;
+      counts.linesTaken += taken.length;
+      const [event] = (await client.query(`select allergies_notes from core_events where id = $1`, [eventId])).rows;
+      const box = new Set(linesWithBreaks(textOf(event?.allergies_notes) ?? "").map((p) => allergyWordsKey(p.line)).filter(Boolean));
+      const missing = taken.filter((key) => !box.has(key)).length;
+      if (missing > 0) {
+        counts.partiesMissing += 1;
+        counts.linesMissing += missing;
+        counts.missingIds.push(eventId);
+      }
+    }
+  } finally {
+    await client.query("rollback");
   }
   return counts;
 }

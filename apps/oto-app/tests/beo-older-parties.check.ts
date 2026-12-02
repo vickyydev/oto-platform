@@ -10,10 +10,15 @@
 //     says is not added again; the box keeps what it held, character for character;
 //   - nothing else of a note changes by one character; a line that only mentions an allergy, or is
 //     only a label, stays;
-//   - a party with nothing to move is untouched, its saved time too; a past party is never touched;
+//   - a party with nothing to move is untouched, its saved time too; a past party and an archived
+//     party are never touched (the archived one counted);
+//   - a line that says there is no allergy ("Allergy: none", Thai, Russian) and a question stay
+//     where they were typed (D8: never red with the word none, never "all clear"); every line the
+//     Allergies value showed before the move it still shows after;
 //   - the dry run changes nothing and says counts only; a second run moves 0;
-//   - every changed field has its before-image in the job's own table, and the undo restores every
-//     field exactly; a party edited since the move is not put back over the edit;
+//   - every changed field has its before-image in the job's own table, which only its owner can
+//     read; the undo restores every field exactly; a party edited since the move is not put back
+//     over the edit; verify names (by id) a party whose box lost a moved line to a later Save;
 //   - a failure in the middle of a party leaves that party whole;
 //   - each moved party has one Activity Logbook row, counts and places only, no allergy's words;
 //   the keys of before (story D's alias, PART_ROUTES.md 13.5):
@@ -26,19 +31,24 @@
 //     is not; archived, cancelled and past parties are not read;
 //   the job as the launcher sends it:
 //   - the bundle (tools/data/beo-older-parties.mjs) runs on node with only pg beside it, prints
-//     counts, and seals K2's list for the launcher's key: opened, it is the list.
+//     counts, and seals K2's list for the launcher's key: opened, it is the list;
+//   - it refuses a database it was not told by name, and a database of several operators unless
+//     one is named (then only that one's parties are read); K2's folder is never inside a checkout.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/beo-older-parties.check.ts
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import pg from "pg";
+import { insideCheckout } from "../script/beo-older-parties";
 import {
   allergyMoveOf,
   allergyOfLine,
+  ensureMovesTable,
   hiddenKeysMoved,
   keyMoveOf,
   linesWithBreaks,
@@ -49,9 +59,11 @@ import {
   stepKeysOf,
   typedRepeatsOf,
   undoOlderPartiesMove,
+  verifyOlderPartiesMove,
   withoutLines,
   type BeoKClient,
 } from "../server/lib/beoOlderParties";
+import { beoAllergyOf } from "../shared/beoAllergy";
 import { buildBeoProgramme } from "../shared/beoProgramme";
 import { activityTypes } from "../shared/schema";
 
@@ -83,16 +95,33 @@ const TODAY = "2099-01-01";
 const UPCOMING = "2099-12-12";
 const PAST = "2098-12-31";
 
-await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [tenant, `ZZ TEST 1103 ${run}`, `zz-1103-${run}`]);
+const slug = `zz-1103-${run}`;
+await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [tenant, `ZZ TEST 1103 ${run}`, slug]);
 await q("insert into branches (id, tenant_id, name, address, core_branch_id) values ($1, $2, $3, 'ZZ TEST', $4)", [branch, tenant, `ZZ TEST 1103 park ${run}`, randomUUID()]);
+// Another operator, with an upcoming party of its own holding an allergy line: never read unless named.
+const otherTenant = randomUUID();
+const otherBranch = randomUUID();
+await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [otherTenant, `ZZ TEST 1103 other ${run}`, `zz-1103-other-${run}`]);
+await q("insert into branches (id, tenant_id, name, address, core_branch_id) values ($1, $2, $3, 'ZZ TEST', $4)", [otherBranch, otherTenant, `ZZ TEST 1103 other park ${run}`, randomUUID()]);
+const DATABASE = String((await q("select current_database() as name"))[0]!.name);
+// A role the schema's default privileges give every new table: the job's table must not be readable by it.
+const reader = `zz_k_reader_${run}`;
+let readerMade = false;
+try {
+  await q(`create role ${reader} nologin`);
+  await q(`alter default privileges in schema otoapp grant select on tables to ${reader}`);
+  readerMade = true;
+} catch {
+  console.log("  (this login may not make roles: the job's table is checked against PUBLIC only)");
+}
 
 /** An invented party: 14:00 to 17:00, kids 14:45, drinks 14:30, cake 16:00. */
-async function party(title: string, opts: { date?: string; requests?: string | null; allergies?: string | null; dietary?: string | null; archived?: boolean; status?: string } = {}) {
+async function party(title: string, opts: { date?: string; requests?: string | null; allergies?: string | null; dietary?: string | null; archived?: boolean; status?: string; other?: boolean } = {}) {
   const id = randomUUID();
   await q(
     `insert into core_events (id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time, status, is_archived, special_requests, allergies_notes, updated_at, beo_steps_done_at)
      values ($1, $2, $3, 'birthday', $4, $5, '14:00', '17:00', $6, $7, $8, $9, '2001-02-03 04:05:06', now())`,
-    [id, tenant, branch, `ZZ TEST Mila ${title} ${run}`, opts.date ?? UPCOMING, opts.status ?? "upcoming", !!opts.archived, opts.requests ?? null, opts.allergies ?? null],
+    [id, opts.other ? otherTenant : tenant, opts.other ? otherBranch : branch, `ZZ TEST Mila ${title} ${run}`, opts.date ?? UPCOMING, opts.status ?? "upcoming", !!opts.archived, opts.requests ?? null, opts.allergies ?? null],
   );
   await q("insert into beo_kitchen_plans (event_id, food_required, cake_mode, cake_time, menus, dietary_notes, updated_at) values ($1, true, 'EXTERNAL', '16:00', $2::jsonb, $3, '2001-02-03 04:05:06')", [
     id,
@@ -143,6 +172,7 @@ try {
       ["  - Allergy: ZZ prawns", "ZZ prawns"],
       ["Food allergy: ZZ oat", "ZZ oat"],
       ["Allergic: ZZ soy", "ZZ soy"],
+      ["Allergic to: ZZ soy", "ZZ soy"],
       ["แพ้: ZZ กุ้ง", "ZZ กุ้ง"],
       ["แพ้อาหาร: ZZ กุ้ง", "ZZ กุ้ง"],
       ["อาการแพ้ - ZZ กุ้ง", "ZZ กุ้ง"],
@@ -184,6 +214,20 @@ try {
     assert.deepEqual(nothing.after, { allergiesNotes: "ZZ oat", specialRequests: "ZZ TEST photo, no allergy talk", dietaryNotes: null });
   });
 
+  await check("D8: a line that says there is no allergy (English, Thai, Russian) and a question stay where they were typed, counted; the box never gains 'none'; an allergy beside them still moves", () => {
+    const requests = "Allergy: none\nAllergies: No allergies.\nAllergy: ไม่มี\nАллергия: нет\nAllergy: N/A\nAllergy: ZZ nuts?\nAllergic to: ZZ kiwi";
+    const move = allergyMoveOf({ allergiesNotes: null, specialRequests: requests, dietaryNotes: "None\nAllergy:\nZZ mango\nAsk about ZZ sesame？" });
+    assert.equal(move.after.allergiesNotes, "ZZ mango\nZZ kiwi", "the two allergies, and nothing that says none");
+    assert.equal(move.after.specialRequests, "Allergy: none\nAllergies: No allergies.\nAllergy: ไม่มี\nАллергия: нет\nAllergy: N/A\nAllergy: ZZ nuts?", "the none lines and the question stay, as typed");
+    assert.equal(move.after.dietaryNotes, "None\nAllergy:\nAsk about ZZ sesame？");
+    assert.deepEqual(move.moved, { special_requests: 1, day_of_dietary_notes: 1 });
+    assert.deepEqual([move.noneLeft, move.questionsLeft, move.labelsLeft], [6, 2, 1]);
+    const onlyNone = allergyMoveOf({ allergiesNotes: null, specialRequests: "ZZ TEST cake at 16:00\nAllergy: none", dietaryNotes: "No allergies" });
+    assert.equal(onlyNone.changed, false, "nothing to move: the party is not touched");
+    // What the record's cell reads for it (shared/beoAllergy.ts): nothing recorded, never "none" in red, never "all clear".
+    assert.equal(beoAllergyOf({ specialRequests: "ZZ TEST cake at 16:00\nAllergy: none", dietaryNotes: "No allergies" }).state, "none_recorded");
+  });
+
   // ─── K1 and the keys, on the database ──────────────────────────────────────
 
   const moving = await party("moving", { requests: "ZZ TEST balloons, blue\r\nAllergy: ZZ peanuts\r\nZZ TEST photo at 15:00", allergies: "ZZ sesame", dietary: "ZZ kiwi\nZZ sesame" });
@@ -191,7 +235,10 @@ try {
   const untouched = await party("untouched", { requests: "ZZ TEST photo, cake with no nuts (allergy)", allergies: "ZZ mango" });
   const past = await party("past", { date: PAST, requests: "Allergy: ZZ prawns", dietary: "ZZ prawns" });
   const archived = await party("archived", { archived: true, status: "tentative", requests: "Аллергия: ZZ ПЕЧЕНЬЕ" });
-  const ours = [moving, doubled, untouched, past, archived];
+  const saysNone = await party("says none", { requests: "ZZ TEST cake at 16:00\r\nAllergy: none\r\nAllergies: No allergies.", dietary: "None" });
+  const asks = await party("asks", { requests: "Allergy: ZZ nuts?" });
+  const otherOperator = await party("other operator", { other: true, requests: "Allergy: ZZ prawns" });
+  const ours = [moving, doubled, untouched, past, archived, saysNone, asks, otherOperator];
 
   // A party stored the old way (story D's keys of before): the dessert ticked under its time's key, the coffee hidden under its, words under the fries' old key.
   const oldKeys = await party("old keys");
@@ -230,14 +277,15 @@ try {
     assert.deepEqual(await snapshot(ours), before, "every field of every party as it was");
     assert.equal(await tableThere(), tableBefore, "the job's table neither made nor dropped");
     for (const id of ours) assert.equal((await logbook(id)).length, 0, "no logbook row");
-    assert.equal(counts.looked, 6, "six upcoming parties: the past one is not read");
-    assert.equal(counts.archived, 1);
-    assert.equal(counts.partiesWithLine, 3, "the moving, the doubled and the archived party");
-    assert.deepEqual(counts.lines, { special_requests: 3, day_of_dietary_notes: 2 });
+    assert.equal(counts.looked, 8, "eight upcoming parties of this operator: the past one and the other operator's are not read");
+    assert.deepEqual([counts.archived, counts.archivedWithLine, counts.archivedWithOldKeys], [1, 1, 0], "the archived party is counted with its line, never moved");
+    assert.equal(counts.partiesWithLine, 2, "the moving and the doubled party");
+    assert.deepEqual(counts.lines, { special_requests: 2, day_of_dietary_notes: 2 });
     assert.equal(counts.alreadyInAllergies, 2, "the doubled party's oat, the moving party's sesame");
-    assert.equal(counts.added, 3);
+    assert.equal(counts.added, 2);
+    assert.deepEqual([counts.noneLeft, counts.questionsLeft, counts.labelsLeft], [3, 1, 0], "the 'none' lines and the question stay where they were typed");
     assert.deepEqual([counts.partiesWithOldKeys, counts.keys.rows, counts.keys.ticked, counts.keys.hidden, counts.keys.words, counts.keys.left], [1, 1, 1, 1, 1, 1]);
-    assert.equal(counts.partiesMoved, 4);
+    assert.equal(counts.partiesMoved, 3);
     assert.ok(!SECRET_WORDS.test(JSON.stringify(counts)), "counts only");
   });
 
@@ -250,10 +298,22 @@ try {
     }
   });
 
+  const canRead = async (role: string) => (await q(`select has_table_privilege($1, $2, 'select') as can`, [role, `otoapp.${MOVES_TABLE}`]))[0]!.can === true;
+  await check("the job's table (the before-images: the notes' own words) is its owner's alone: not PUBLIC's, not a role the schema's default privileges give a new table; a grant made since is taken back at the next run", async () => {
+    assert.equal(await tableThere(), true, "made by the first apply");
+    assert.equal(await canRead("public"), false);
+    if (readerMade) assert.equal(await canRead(reader), false, "the default privilege taken back");
+    await q(`grant select on ${MOVES_TABLE} to public`);
+    if (readerMade) await q(`grant select on ${MOVES_TABLE} to ${reader}`);
+    await withClient((c) => ensureMovesTable(c));
+    assert.equal(await canRead("public"), false);
+    if (readerMade) assert.equal(await canRead(reader), false);
+  });
+
   const runId = randomUUID();
-  await check("the move: each line once in Allergies, the box kept, nothing else of a note changed by one character; a party with nothing to move untouched (its saved time too); a past party untouched", async () => {
+  await check("the move: each line once in Allergies, the box kept, nothing else of a note changed by one character; a party with nothing to move untouched (its saved time too); a past, an archived and another operator's party untouched; a 'none' line and a question left as typed; every line the Allergies value showed, it still shows", async () => {
     const counts = await withClient((c) => runOlderPartiesMove(c, { mode: "apply", runId, ...scope }));
-    assert.equal(counts.partiesMoved, 4);
+    assert.equal(counts.partiesMoved, 3);
     const after = await snapshot(ours);
     const ev = (id: string) => after.events.find((e) => e.id === id)!;
     const was = (id: string) => before.events.find((e) => e.id === id)!;
@@ -262,14 +322,24 @@ try {
     assert.equal(after.kitchen.find((k) => k.event_id === moving)!.dietary_notes, null, "the Day-of box emptied: all of it is in Allergies");
     assert.equal(ev(doubled).allergies_notes, "zz oat", "a double is not added");
     assert.equal(ev(doubled).special_requests, null, "and its line leaves Requests: Allergies says it");
-    assert.equal(ev(archived).allergies_notes, "ZZ ПЕЧЕНЬЕ", "an archived upcoming party moves too");
-    for (const id of [moving, doubled, archived]) {
+    for (const id of [moving, doubled]) {
       assert.deepEqual(ev(id).updated_at, was(id).updated_at, "the move is not an edit: the saved time stays");
       const { allergies_notes: _a, special_requests: _s, ...rest } = ev(id);
       const { allergies_notes: _b, special_requests: _t, ...restBefore } = was(id);
       assert.deepEqual(rest, restBefore, "no other field of the party changed");
     }
-    for (const id of [untouched, past, both]) {
+    // What the record's cell, the prints and the Day-of view read (shared/beoAllergy.ts): nothing lost, nothing red that says none.
+    const readOf = (snap: typeof after, id: string) => {
+      const e = snap.events.find((x) => x.id === id)!;
+      return beoAllergyOf({ allergiesNotes: e.allergies_notes, dietaryNotes: snap.kitchen.find((k) => k.event_id === id)?.dietary_notes, specialRequests: e.special_requests });
+    };
+    const key = (line: string) => line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    for (const id of ours) {
+      const shown = new Set((readOf(after, id).text ?? "").split("\n").map(key));
+      for (const line of (readOf(before, id).text ?? "").split("\n").filter(Boolean)) assert.ok(shown.has(key(line)), `a line the Allergies value showed is still shown (${id})`);
+    }
+    assert.equal(readOf(after, saysNone).state, "none_recorded", "'Allergy: none' is no allergy: 'No allergy recorded. Ask the family.', never 'none' in red");
+    for (const id of [untouched, past, both, archived, saysNone, asks, otherOperator]) {
       assert.deepEqual(after.events.find((e) => e.id === id), was(id), "untouched, its saved time too");
       assert.deepEqual(after.kitchen.find((k) => k.event_id === id), before.kitchen.find((k) => k.event_id === id));
     }
@@ -293,7 +363,7 @@ try {
     assert.deepEqual((await images(moving)).map((i) => `${i.table_name}.${i.column_name}`), ["core_events.allergies_notes", "core_events.special_requests", "beo_kitchen_plans.dietary_notes"]);
     assert.equal((await images(moving))[1]!.before_value, "ZZ TEST balloons, blue\r\nAllergy: ZZ peanuts\r\nZZ TEST photo at 15:00", "the before-image exactly");
     assert.deepEqual((await images(oldKeys)).map((i) => `${i.table_name}.${i.column_name}`), ["core_events.suppressed_timeline_sources", "beo_timeline_items.source_key", "beo_timeline_step_words.source_key"]);
-    for (const id of [untouched, past, both]) assert.equal((await images(id)).length, 0);
+    for (const id of [untouched, past, both, archived, saysNone, asks, otherOperator]) assert.equal((await images(id)).length, 0);
     const [row] = await logbook(moving);
     assert.equal(row!.summary_text, `BEO "ZZ TEST Mila moving ${run}": one-time move: 3 allergy lines moved into Allergies (1 from Requests, 2 from the Day-of dietary notes; 1 already there)`);
     assert.deepEqual(row!.meta, { eventId: moving, job: "beo-k", run: runId, moved: { special_requests: 1, day_of_dietary_notes: 2, alreadyThere: 1, added: 2 } });
@@ -303,7 +373,7 @@ try {
     const [keys] = await logbook(oldKeys);
     assert.equal(keys!.summary_text, `BEO "ZZ TEST Mila old keys ${run}": one-time move: 1 timeline row, 1 hidden row, 1 row of words kept under the timeline's new keys`);
     for (const id of ours) for (const r of await logbook(id)) assert.ok(!SECRET_WORDS.test(`${r.summary_text} ${r.metadata_json}`), "no allergy's words in a logbook row");
-    for (const id of [untouched, past, both]) assert.equal((await logbook(id)).length, 0);
+    for (const id of [untouched, past, both, archived, saysNone, asks, otherOperator]) assert.equal((await logbook(id)).length, 0);
     assert.ok((activityTypes as readonly string[]).includes("beo_data_moved"), "the app knows the row's type");
   });
 
@@ -321,11 +391,22 @@ try {
     assert.equal(dry.partiesMoved, 0, "and a dry run after it finds nothing either");
   });
 
+  await check("verify: every line the run took is still in the Allergies box; a Save from a page read before the move (the Day-of view's box, no part version) that writes the box without them is named by id, nothing changed", async () => {
+    const fine = await withClient((c) => verifyOlderPartiesMove(c, { runId }));
+    assert.deepEqual(fine, { parties: 2, linesTaken: 4, partiesMissing: 0, linesMissing: 0, missingIds: [] });
+    const box = afterMove.events.find((e) => e.id === moving)!.allergies_notes;
+    await q("update core_events set allergies_notes = 'ZZ sesame' where id = $1", [moving]);
+    const lost = await withClient((c) => verifyOlderPartiesMove(c, { runId }));
+    assert.deepEqual(lost, { parties: 2, linesTaken: 4, partiesMissing: 1, linesMissing: 2, missingIds: [moving] }, "the kiwi and the peanuts, by count; the party by id");
+    assert.ok(!SECRET_WORDS.test(JSON.stringify(lost)));
+    await q("update core_events set allergies_notes = $2 where id = $1", [moving, box]);
+  });
+
   await check("the undo restores every field exactly, its tick and keys too; a party edited since the move is left as edited; a second undo puts nothing back twice", async () => {
     await q("update core_events set special_requests = 'ZZ TEST typed after the move' where id = $1", [doubled]);
     const edited = (await snapshot([doubled])).events[0];
     const undo = await withClient((c) => undoOlderPartiesMove(c, { runId, undoRunId: randomUUID() }));
-    assert.deepEqual([undo.partiesRestored, undo.changedSince, undo.alreadyUndone], [3, 1, 0]);
+    assert.deepEqual([undo.partiesRestored, undo.changedSince, undo.alreadyUndone], [2, 1, 0]);
     assert.deepEqual(undo.changedSinceIds, [doubled], "the party edited since, by its id only");
     const now = await snapshot(ours);
     const restored = (id: string) => ({
@@ -334,7 +415,7 @@ try {
       rows: now.rows.filter((r) => r.event_id === id),
       words: now.words.filter((w) => w.event_id === id),
     });
-    for (const id of [moving, archived, oldKeys]) {
+    for (const id of [moving, oldKeys]) {
       assert.deepEqual(restored(id), {
         events: before.events.filter((e) => e.id === id),
         kitchen: before.kitchen.filter((k) => k.event_id === id),
@@ -347,7 +428,7 @@ try {
     assert.equal(put!.meta.undo, true);
     assert.ok(!SECRET_WORDS.test(`${put!.summary_text} ${put!.metadata_json}`));
     const again = await withClient((c) => undoOlderPartiesMove(c, { runId, undoRunId: randomUUID() }));
-    assert.deepEqual([again.partiesRestored, again.alreadyUndone, again.changedSince], [0, 3, 1]);
+    assert.deepEqual([again.partiesRestored, again.alreadyUndone, again.changedSince], [0, 2, 1]);
   });
 
   // ─── K2, the owner's list ──────────────────────────────────────────────────
@@ -391,18 +472,26 @@ try {
     const launcher = await import(pathToFileURL(join(APP_DIR, "..", "..", "tools", "data", "beo-older-parties.mjs")).href);
     const bundle: string = await launcher.bundleJob();
     const keys = launcher.listKeys();
-    const runJob = (options: Record<string, unknown>) => {
+    const jobRun = (options: Record<string, unknown>) => {
       const command: string = launcher.jobCommand(launcher.jobScript(bundle, options), "oto-app-staging");
       const code = /^node -e "(.*)"$/.exec(command)![1]!;
       // The job's own line, read from stdin here (a Windows command line holds 32 KB; Render's runs it with -e).
       const out = spawnSync(process.execPath, ["-"], { cwd: APP_DIR, env: { ...process.env, DATABASE_URL }, input: code, encoding: "utf8", timeout: 120_000 });
-      assert.equal(out.status, 0, out.stderr);
-      return out.stdout.split(/\r?\n/).filter(Boolean);
+      return { status: out.status, stderr: out.stderr, lines: out.stdout.split(/\r?\n/).filter(Boolean) };
     };
-    const dry = runJob({ mode: "dry-run", today: TODAY });
+    const runJob = (options: Record<string, unknown>) => {
+      const out = jobRun(options);
+      assert.equal(out.status, 0, out.stderr);
+      return out.lines;
+    };
+    const named = { database: DATABASE, tenant: slug };
+    const dry = runJob({ mode: "dry-run", today: TODAY, ...named });
     assert.ok(dry.every((l) => l.startsWith("BEO-K ")), "every line is the job's own");
     assert.ok(dry.some((l) => l.startsWith("BEO-K dry-run {")) && dry.some((l) => l.startsWith("BEO-K done ")));
-    const lines = runJob({ mode: "repeats", today: TODAY, publicKey: keys.publicKey });
+    const dryCounts = JSON.parse(dry.find((l) => l.startsWith("BEO-K dry-run "))!.slice("BEO-K dry-run ".length));
+    const scoped = await withClient((c) => runOlderPartiesMove(c, { mode: "dry", today: TODAY, tenantId: tenant }));
+    assert.equal(dryCounts.looked, scoped.looked, "only the named operator's parties are read");
+    const lines = runJob({ mode: "repeats", today: TODAY, publicKey: keys.publicKey, ...named });
     const printed = lines.filter((l) => !l.startsWith("BEO-K-LIST "));
     assert.ok(!printed.some((l) => /ZZ TEST/.test(l)), "no title and no row in the printed lines");
     assert.ok(!lines.some((l) => /ZZ TEST|Birthday cake/.test(l)), "nor in the sealed ones");
@@ -417,6 +506,27 @@ try {
     assert.throws(() => launcher.openList(parts.slice(1), keys.privateKey), /incomplete/);
     assert.throws(() => launcher.openList(printed, keys.privateKey), /no list/);
     assert.throws(() => launcher.openList(lines, launcher.listKeys().privateKey), "another key cannot open it");
+
+    // Never a database it was not told by name, never another operator's parties, never the list inside a checkout.
+    const was = await snapshot(ours);
+    const imagesWere = (await q(`select count(*)::int as n from ${MOVES_TABLE}`))[0]!.n;
+    for (const [options, refusal] of [
+      [{ mode: "apply", run: randomUUID(), tenant: slug }, /runs only on a database named to it/],
+      [{ mode: "apply", run: randomUUID(), tenant: slug, database: "zz_not_this_database" }, /refused: this database is not zz_not_this_database/],
+      [{ mode: "dry-run", today: TODAY, database: DATABASE }, /operators: name one/],
+      [{ mode: "apply", run: randomUUID(), today: TODAY, database: DATABASE, tenant: "zz-no-such-operator" }, /no single operator named/],
+      [{ mode: "repeats", today: TODAY, ...named, outDir: APP_DIR }, /never written inside a git checkout/],
+    ] as const) {
+      const out = jobRun(options);
+      assert.equal(out.status, 1, JSON.stringify(options));
+      assert.ok(out.lines.length === 1 && out.lines[0]!.startsWith("BEO-K error ") && refusal.test(out.lines[0]!), `${out.lines.join(" | ")} for ${JSON.stringify(options)}`);
+    }
+    assert.deepEqual(await snapshot(ours), was, "a refused job changes nothing");
+    assert.equal((await q(`select count(*)::int as n from ${MOVES_TABLE}`))[0]!.n, imagesWere);
+    assert.throws(() => launcher.outFolder(APP_DIR), /never written inside a git checkout/);
+    assert.equal(insideCheckout(APP_DIR), true);
+    assert.equal(insideCheckout(tmpdir()), false);
+    assert.equal(typeof launcher.outFolder(tmpdir()), "string");
   });
 
   await check("the keys move's pure rule: no step for a key of before, or its stable key already held, leaves it; a ticked row keeps its tick", () => {
@@ -436,6 +546,7 @@ try {
 
   console.log(`beo-older-parties.check: ${checks} checks passed`);
 } finally {
+  if (readerMade) await q(`drop owned by ${reader}`).then(() => q(`drop role ${reader}`)).catch(() => console.log(`  (the role ${reader} could not be dropped)`));
   await pool.end();
 }
-process.exit(checks === 14 ? 0 : 1);
+process.exit(checks === 17 ? 0 : 1);

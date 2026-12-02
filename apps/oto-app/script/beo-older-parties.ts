@@ -5,15 +5,22 @@
  *   dry-run         reads every upcoming birthday party and says what a move would do: counts only
  *   apply           moves (K1: allergy lines into the Allergies box; the timeline's keys of before);
  *                   prints its run id, the undo's key
+ *   verify <run id> changes nothing: whether the Allergies box still says every line that run took
+ *                   (a Save from a page opened before the move can write the box without them)
  *   undo <run id>   puts back exactly what that run moved, party by party
  *   runs            the runs in the job's table (counts)
  *   repeats         K2: the owner's list of typed timeline rows that look like a repeat of a row the
  *                   BEO makes; changes nothing; prints the count, and the list only into a folder
- *                   (`--out`) or sealed for the launcher's key (never in a log as text)
+ *                   (`--out`, never inside a git checkout) or sealed for the launcher's key (never in
+ *                   a log as text)
+ *
+ * It refuses a database it was not told by name (`--database`, checked against current_database()),
+ * and a database holding several operators unless one is named (`--tenant <slug>`): only that
+ * operator's parties are read.
  *
  * Against a database you can reach (DATABASE_URL in the environment), from apps/oto-app:
- *   npx tsx script/beo-older-parties.ts dry-run
- *   npx tsx script/beo-older-parties.ts repeats --out C:/oto-data/beo-k
+ *   npx tsx script/beo-older-parties.ts dry-run --database <its name>
+ *   npx tsx script/beo-older-parties.ts repeats --database <its name> --out C:/oto-data/beo-k
  * On staging or the live HR app, tools/data/beo-older-parties.mjs bundles this file and starts it as
  * a one-off job on the service, with the database login the service has; the steps for the live app
  * are docs/progress/plans/beo-redesign-20261130/K_RUNBOOK.md (they wait for the owner's go).
@@ -22,8 +29,8 @@
  * a name, a note or an allergy.
  */
 import { constants, createCipheriv, createPublicKey, publicEncrypt, randomBytes, randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import pg from "pg";
 import {
   moveRuns,
@@ -31,14 +38,22 @@ import {
   repeatsCsv,
   runOlderPartiesMove,
   undoOlderPartiesMove,
+  verifyOlderPartiesMove,
   type BeoKClient,
 } from "../server/lib/beoOlderParties";
 
-export type BeoKMode = "dry-run" | "apply" | "undo" | "runs" | "repeats";
+export type BeoKMode = "dry-run" | "apply" | "verify" | "undo" | "runs" | "repeats";
 
 export interface BeoKJobOptions {
   mode: BeoKMode;
-  /** apply: the run's id (else a new one); undo: the run to put back. */
+  /**
+   * The database the job is told to run on, by name: it refuses any other (current_database()).
+   * The launcher takes it from the Render database it is given by name (oto-db-staging by default).
+   */
+  database?: string;
+  /** The operator (park group) by its slug; may be left out only where the database holds one. */
+  tenant?: string;
+  /** apply: the run's id (else a new one); verify, undo: the run to read or put back. */
   run?: string;
   /** repeats: the launcher's public key (PEM); the list is printed sealed for it, nothing else can read it. */
   publicKey?: string;
@@ -68,34 +83,59 @@ export function sealList(text: string, publicKeyPem: string): string {
   return Buffer.from(JSON.stringify({ v: 1, key: wrapped.toString("base64"), iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), body: body.toString("base64") }), "utf8").toString("base64");
 }
 
+/** Whether a folder is inside a git checkout (a `.git` in it or above it): K2's list never goes there. */
+export function insideCheckout(dir: string): boolean {
+  for (let at = resolve(dir); ; at = dirname(at)) {
+    if (existsSync(join(at, ".git"))) return true;
+    if (dirname(at) === at) return false;
+  }
+}
+
+const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function main(opts: BeoKJobOptions): Promise<void> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
+  // SCRUM-1103 review: never a database the job was not told by name (a service's DATABASE_URL can point anywhere).
+  if (!opts.database || !/^[A-Za-z0-9_-]+$/.test(opts.database)) throw new Error("the job runs only on a database named to it (database)");
   const schema = opts.schema ?? "otoapp";
   if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error("the schema is a plain name");
   if (opts.today !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(opts.today)) throw new Error("today is YYYY-MM-DD");
+  if ((opts.mode === "undo" || opts.mode === "verify") && !RUN_ID.test(opts.run ?? "")) throw new Error(`${opts.mode} needs the run id`);
+  if (opts.mode === "repeats" && !opts.publicKey && opts.outDir && insideCheckout(opts.outDir)) throw new Error("the list is never written inside a git checkout: --out a folder outside it");
   const client = new pg.Client({ connectionString: url, application_name: "oto-beo-k" });
   await client.connect();
   const db = client as unknown as BeoKClient;
   try {
+    const named = (await client.query("select current_database() as name")).rows[0] as { name: string } | undefined;
+    if (named?.name !== opts.database) throw new Error(`refused: this database is not ${opts.database}`);
     // The role's own search path does not apply in a one-off job: the schema is named first, then proved.
     await client.query(`set search_path to ${schema}`);
     const where = (await client.query("select current_schema() as schema")).rows[0] as { schema: string | null } | undefined;
     if (where?.schema !== schema) throw new Error(`the schema ${schema} is not there`);
+    /** The operator the run reads: the one named, else the database's only one (SCRUM-1103 review: never another's party). */
+    const operator = async (): Promise<string> => {
+      const { rows } = await client.query(`select id, slug from tenants${opts.tenant ? " where slug = $1" : ""}`, opts.tenant ? [opts.tenant] : []);
+      if (rows.length !== 1) throw new Error(opts.tenant ? `no single operator named ${opts.tenant}` : `the database holds ${rows.length} operators: name one (--tenant <slug>)`);
+      say("scope", { database: opts.database, operator: String(rows[0]!.slug) });
+      return String(rows[0]!.id);
+    };
     if (opts.mode === "dry-run") {
-      say("dry-run", await runOlderPartiesMove(db, { mode: "dry", today: opts.today }));
+      say("dry-run", await runOlderPartiesMove(db, { mode: "dry", today: opts.today, tenantId: await operator() }));
     } else if (opts.mode === "apply") {
+      const tenantId = await operator();
       const run = opts.run ?? randomUUID();
       say("run", { run });
-      say("applied", await runOlderPartiesMove(db, { mode: "apply", runId: run, today: opts.today }));
+      say("applied", await runOlderPartiesMove(db, { mode: "apply", runId: run, today: opts.today, tenantId }));
+    } else if (opts.mode === "verify") {
+      say("verify", { run: opts.run, ...(await verifyOlderPartiesMove(db, { runId: opts.run! })) });
     } else if (opts.mode === "undo") {
-      if (!opts.run) throw new Error("undo needs the run id");
       const undoRun = randomUUID();
-      say("undo", { run: opts.run, undoRun, ...(await undoOlderPartiesMove(db, { runId: opts.run, undoRunId: undoRun })) });
+      say("undo", { run: opts.run, undoRun, ...(await undoOlderPartiesMove(db, { runId: opts.run!, undoRunId: undoRun })) });
     } else if (opts.mode === "runs") {
       say("runs", await moveRuns(db));
     } else if (opts.mode === "repeats") {
-      const { looked, parties, list } = await olderPartiesRepeats(db, { today: opts.today });
+      const { looked, parties, list } = await olderPartiesRepeats(db, { today: opts.today, tenantId: await operator() });
       say("repeats", { looked, parties, rows: list.length });
       const csv = repeatsCsv(list);
       if (opts.publicKey) {
@@ -124,8 +164,8 @@ if (/beo-older-parties\.ts$/.test(process.argv[1] ?? "")) {
     const at = rest.indexOf(name);
     return at >= 0 ? rest[at + 1] : undefined;
   };
-  const run = mode === "undo" ? rest.find((a) => !a.startsWith("--")) : flag("--run");
-  main({ mode: mode as BeoKMode, run, outDir: flag("--out"), today: flag("--today") }).catch((error: unknown) => {
+  const run = mode === "undo" || mode === "verify" ? rest.find((a) => RUN_ID.test(a)) : flag("--run");
+  main({ mode: mode as BeoKMode, run, database: flag("--database"), tenant: flag("--tenant"), outDir: flag("--out"), today: flag("--today") }).catch((error: unknown) => {
     say("error", String(error instanceof Error ? error.message : error).slice(0, 300));
     process.exitCode = 1;
   });

@@ -5,14 +5,18 @@
 //   node tools/data/beo-older-parties.mjs dry-run           counts only, changes nothing
 //   node tools/data/beo-older-parties.mjs repeats           K2: the owner's list, changes nothing
 //   node tools/data/beo-older-parties.mjs apply             K1 and the keys: moves, prints the run id
+//   node tools/data/beo-older-parties.mjs verify <run id>   changes nothing: the run's lines still in Allergies
 //   node tools/data/beo-older-parties.mjs undo <run id>     puts that run back
 //   node tools/data/beo-older-parties.mjs runs              the runs in the job's table
 //
 // Options: --service <name> (default oto-api-staging, which reaches the HR app's otoapp schema with
-// the same login), --out <folder> for K2's list (default C:/oto-data/beo-k), --today YYYY-MM-DD.
+// the same login), --db <Render database name> (default oto-db-staging: the job refuses any
+// database but the one of that name), --tenant <operator slug> (needed only where the database
+// holds several), --out <folder> for K2's list (default C:/oto-data/beo-k; never inside a git
+// checkout), --today YYYY-MM-DD.
 //
-// STAGING by default. A service that is not "-staging" (the live HR app) is refused unless
-// --production is given AND BEO_K_PRODUCTION_GO holds today's date (Bangkok): the runbook,
+// STAGING by default. A service or a database that is not "-staging" (the live HR app) is refused
+// unless --production is given AND BEO_K_PRODUCTION_GO holds today's date (Bangkok): the runbook,
 // docs/progress/plans/beo-redesign-20261130/K_RUNBOOK.md, says when (after the owner's go).
 //
 // Privacy: the job prints counts only. K2's list (a party's title holds a child's name) leaves the
@@ -21,7 +25,7 @@
 // repo-root .env (scripts/agent/env.mjs) and never printed; a worktree without its own .env runs
 // this with `node --env-file=<the checkout's .env> tools/data/beo-older-parties.mjs …`.
 import { createDecipheriv, generateKeyPairSync, privateDecrypt, constants, randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,14 +91,22 @@ export function openList(lines, privateKey) {
   return Buffer.concat([decipher.update(Buffer.from(sealed.body, 'base64')), decipher.final()]).toString('utf8');
 }
 
+/** K2's folder, refused inside a git checkout (a `.git` in it or above it): a list of children's parties is never committed. */
+export function outFolder(dir) {
+  for (let at = resolve(dir); ; at = dirname(at)) {
+    if (existsSync(join(at, '.git'))) throw new Error('the list is never written inside a git checkout: --out a folder outside it');
+    if (dirname(at) === at) return resolve(dir);
+  }
+}
+
 /** Today's date at the park (Bangkok), YYYY-MM-DD. */
 const bangkokToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 async function launch(argv) {
   const { render } = await import('../../scripts/agent/render.mjs');
   const [mode, ...rest] = argv;
-  if (!['dry-run', 'apply', 'undo', 'runs', 'repeats'].includes(mode)) {
-    console.log('modes: dry-run | repeats | apply | undo <run id> | runs   [--service <name>] [--out <folder>] [--today YYYY-MM-DD] [--production]');
+  if (!['dry-run', 'apply', 'verify', 'undo', 'runs', 'repeats'].includes(mode)) {
+    console.log('modes: dry-run | repeats | apply | verify <run id> | undo <run id> | runs   [--service <name>] [--db <Render database>] [--tenant <slug>] [--out <folder>] [--today YYYY-MM-DD] [--production]');
     process.exit(2);
   }
   const flag = (name) => {
@@ -102,24 +114,39 @@ async function launch(argv) {
     return at >= 0 ? rest[at + 1] : undefined;
   };
   const service = flag('--service') ?? 'oto-api-staging';
-  const outDir = flag('--out') ?? 'C:/oto-data/beo-k';
+  const dbName = flag('--db') ?? 'oto-db-staging';
+  const tenant = flag('--tenant');
+  const outDir = mode === 'repeats' ? outFolder(flag('--out') ?? 'C:/oto-data/beo-k') : null;
   const today = flag('--today');
-  const run = mode === 'undo' ? rest.find((a) => /^[0-9a-f-]{36}$/i.test(a)) : undefined;
-  if (mode === 'undo' && !run) throw new Error('undo needs the run id');
-  if (!/-staging$/.test(service)) {
+  const run = mode === 'undo' || mode === 'verify' ? rest.find((a) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a)) : undefined;
+  if ((mode === 'undo' || mode === 'verify') && !run) throw new Error(`${mode} needs the run id`);
+  if (!/-staging$/.test(service) || !/-staging$/.test(dbName)) {
     if (!rest.includes('--production') || process.env.BEO_K_PRODUCTION_GO !== bangkokToday()) {
-      throw new Error(`${service} is not a staging service: it takes --production and BEO_K_PRODUCTION_GO set to today's date (${bangkokToday()}), after the owner's go (K_RUNBOOK.md)`);
+      throw new Error(`${service} on ${dbName} is not staging: it takes --production and BEO_K_PRODUCTION_GO set to today's date (${bangkokToday()}), after the owner's go (K_RUNBOOK.md)`);
     }
   }
 
   const found = await render('GET', `/services?name=${encodeURIComponent(service)}&limit=20`);
   const svc = (Array.isArray(found) ? found : []).map((row) => row.service ?? row).find((s) => s.name === service);
   if (!svc) throw new Error(`no service named ${service}`);
+  // The job is told its database BY NAME (the Render database's own), and refuses any other: a
+  // service whose login points elsewhere (the live database) stops before it reads a row.
+  const dbs = await render('GET', `/postgres?name=${encodeURIComponent(dbName)}&limit=20`);
+  const pgdb = (Array.isArray(dbs) ? dbs : []).map((row) => row.postgres ?? row).find((d) => d.name === dbName);
+  if (!pgdb?.databaseName) throw new Error(`no Render database named ${dbName}`);
 
   const keys = mode === 'repeats' ? listKeys() : null;
-  const options = { mode, ...(run ? { run } : {}), ...(today ? { today } : {}), ...(mode === 'apply' ? { run: randomUUID() } : {}), ...(keys ? { publicKey: keys.publicKey } : {}) };
+  const options = {
+    mode,
+    database: pgdb.databaseName,
+    ...(tenant ? { tenant } : {}),
+    ...(run ? { run } : {}),
+    ...(today ? { today } : {}),
+    ...(mode === 'apply' ? { run: randomUUID() } : {}),
+    ...(keys ? { publicKey: keys.publicKey } : {}),
+  };
   const command = jobCommand(jobScript(await bundleJob(), options), service);
-  console.log(`starting ${mode} on ${service} (command ${Math.round(command.length / 1024)} KB)`);
+  console.log(`starting ${mode} on ${service}, told the database of ${dbName} (command ${Math.round(command.length / 1024)} KB)`);
   if (options.run && mode === 'apply') console.log(`run id ${options.run} (the undo's key)`);
 
   const job = await render('POST', `/services/${svc.id}/jobs`, { startCommand: command });
@@ -150,7 +177,7 @@ async function launch(argv) {
     await new Promise((r) => setTimeout(r, 5000));
   }
   for (const line of lines) if (!line.startsWith('BEO-K-LIST')) console.log(line);
-  if (keys) {
+  if (keys && outDir) {
     const csv = openList(lines, keys.privateKey);
     mkdirSync(outDir, { recursive: true });
     const file = join(outDir, `${service}-repeats-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.csv`);
