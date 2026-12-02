@@ -1149,6 +1149,17 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/beo-fill-guests-socks.check.ts
+      # SCRUM-1099 (BEO redesign story G, its reads): the form read has a
+      # place for the food and drinks times, the allergies, the shows and the
+      # adults' food, named in the required-fields block under a saved
+      # format too; a plain time and a range's start are read; an outside
+      # company's show is never the park's line; every timed step goes into
+      # its own empty field, its words onto the moment, or becomes an
+      # activity proposal, never a typed row; an unanswered question moves
+      # nothing. No database.
+      - name: The app's AI fill times and outside shows check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-fill-times.check.ts
       # SCRUM-978: what the read-fix lane's staging proof and the last two
       # BEO lanes' reviews left — the BEO PDF prints the adults' own extra
       # at its own price and no empty heading; the editor's Save writes the
