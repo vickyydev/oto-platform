@@ -1201,14 +1201,15 @@ jobs:
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-timeline-rows.check.ts
       # SCRUM-1028: the Staff BEO print rebuilt on today's stored BEO — the
-      # header with the package box, the one timeline (no order repeated on
-      # it), Kitchen on the left (set-menu choices by name, the adults' own
+      # header, Kitchen on the left (set-menu choices by name, the adults' own
       # list when they eat differently, "Not Needed" as before), Setup, Bar,
       # Entertainment, Cake and Notes on the right, a dish with no count as
       # 1, long orders running onto more pages with every page's foot naming
-      # the party, Thai beside English. SCRUM-1098: the Kitchen from the one
-      # kitchen builder, "dish x count" with no badge or price, the party's
-      # allergy at its top and again on every page it runs onto, the Mila
+      # the party, Thai beside English. SCRUM-1098: the Kitchen and the Bar
+      # from the one kitchen builder, "dish x count" with no badge or price,
+      # the party's allergy under its facts, at the Kitchen's top and again on
+      # every page it runs onto; no money anywhere; the Programme from the one
+      # list; coloured blocks with placeholder colours in one place; the Mila
       # party of the approved boards. No database.
       - name: The app's Staff BEO print check
         if: steps.changes.outputs.app == 'true'
@@ -1401,6 +1402,14 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/set-menu-kitchen-names-ui.check.ts
+      # SCRUM-1098 (F3): the Kitchen sheet, A4 in large type for the pass,
+      # from the same kitchen builder as the Staff BEO's Kitchen: the allergy
+      # first and on every page, the kitchen notes, the serving times, the
+      # kids' and adults' menus "dish x count" only, no money, the same lines
+      # as the Staff BEO; its route and the button beside Print. No database.
+      - name: The app's Kitchen sheet check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-kitchen-sheet.check.ts
       # SCRUM-827: the BEO pre-filled in one pass, the form under jsdom: Create
       # BEO's review opens with every section proposed and marked (the chat's
       # lines, the park's default for the title), a value the form holds kept
