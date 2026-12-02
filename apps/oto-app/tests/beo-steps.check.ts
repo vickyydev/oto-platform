@@ -19,7 +19,9 @@
 //   - what the device keeps: the steps passed, per person and party, and nothing that breaks when
 //     the browser's storage throws;
 //   - New Event (D37): no preset start and no preset 10 children and 5 adults where the park opens
-//     the record, exactly as before elsewhere; the start asked in the server's own words.
+//     the record, exactly as before elsewhere; the start asked in the server's own words;
+//   - the review of the lane: a part whose typing this device kept unsaved is where a person comes
+//     back (its step offers it back).
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-steps.check.ts
@@ -276,5 +278,17 @@ check("New Event: where the park opens the record, no preset start and no preset
   assert.equal(newEventStartRefusal(false, ""), null, "where the record is off, today's dialog asks nothing more");
 });
 
+// ─── The review of the lane (one pass) ───────────────────────────────────────
+
+check("review: a part whose typing this device kept unsaved is where a person comes back, before any step left to do", () => {
+  const all = STEP_SEQUENCE.filter((step) => step !== "review");
+  assert.equal(resumeStepOf(all, [], ["notes"]), "notes", "every step passed, the notes typed and not saved: back at Notes, never Review");
+  assert.equal(resumeStepOf(["event"], [], ["programme"]), "programme", "the typing kept wins over the first step left to do");
+  assert.equal(resumeStepOf(["event", "food.allergy"], [], ["food"]), "food.kids", "Food & Drinks: its first part not passed");
+  assert.equal(resumeStepOf(all, [], ["food"]), "food.allergy", "Food & Drinks all passed: its first part");
+  assert.equal(resumeStepOf(all, [], ["event", "notes"]), "event", "the first part in the steps' order");
+  assert.equal(resumeStepOf(["event"], [], []), "food.allergy", "nothing kept: as before");
+});
+
 console.log(`beo-steps.check: ${checks} checks passed`);
-process.exit(checks === 8 ? 0 : 1);
+process.exit(checks === 9 ? 0 : 1);

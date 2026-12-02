@@ -104,6 +104,26 @@ describe('SCRUM-1101 review: the steps are the record\'s windows, each saving on
     expect(done).toContain('if (steps.some((step) => here.has(step))) continue;');
     expect(between(shared, 'export function resumeStepOf(', '\n}\n')).toContain('const done = stepsDoneOf(passed, saved);');
   });
+
+  it('pin (review): leaving a step through the stepper saves its typing first through the window\'s own Save, as Next does; nothing typed, it goes at once', () => {
+    const leave = between(steps, 'const leaveTo = useCallback(', '\n  );');
+    expect(leave).toContain('const held = heldDraft?.() ?? null;');
+    expect(leave).toContain('goNow(to, false);');
+    expect(leave).toContain('aimed.current = { to, fromReview: false };');
+    expect(leave).toContain('void held.save();');
+    expect(leave).not.toContain('fetch(');
+    expect(steps).toContain('onGo={leaveTo}');
+    expect(steps).not.toContain('onGo={(to) => goNow(to, false)}');
+    expect(frame).toContain('heldDraft={() => Object.values(draftsRef.current).find((draft): draft is RecordDraft => !!draft) ?? null}');
+  });
+
+  it('pin (review): a reload comes back at the step whose typing this device kept (it offers it back), never past it to Review', () => {
+    const resume = between(shared, 'export function resumeStepOf(', '\n}\n');
+    expect(resume).toContain('const typed = STEP_PARTS.find((part) => kept.has(part));');
+    expect(resume.indexOf('if (typed) {')).toBeLessThan(resume.indexOf('STEP_SEQUENCE.find('));
+    expect(steps).toContain('const held = STEP_PARTS.filter((p) => hasStoredDraft(user?.id, eventId, p));');
+    expect(steps).toContain('setStep(resumeStepOf(passed, stepsRead.data?.saved ?? [], held));');
+  });
 });
 
 describe('SCRUM-1101 review: the routes', () => {
@@ -180,7 +200,7 @@ it.skipIf(!existsSync(runner))(
   async () => {
     const pure = spawnSync(process.execPath, [runner, 'tests/beo-steps.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(pure.status, pure.stderr || pure.stdout).toBe(0);
-    expect(pure.stdout).toContain('beo-steps.check: 8 checks passed');
+    expect(pure.stdout).toContain('beo-steps.check: 9 checks passed');
     const { url, drop } = await createTestDatabase({ otoapp: true });
     try {
       const result = spawnSync(process.execPath, [runner, 'tests/beo-steps-routes.check.ts'], {
@@ -205,7 +225,7 @@ it.skipIf(!existsSync(runner))(
       cwd: APP(''), env: { ...process.env, TZ: 'UTC', TSX_TSCONFIG_PATH: 'tests/tsconfig.jsx.json' }, encoding: 'utf8', timeout: 240_000,
     });
     expect(ui.status, `${ui.stdout}\n${ui.stderr}`.slice(-4000)).toBe(0);
-    expect(ui.stdout).toContain('beo-steps-ui.check: 8 checks passed');
+    expect(ui.stdout).toContain('beo-steps-ui.check: 10 checks passed');
   },
   300_000,
 );

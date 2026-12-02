@@ -69,9 +69,20 @@ export function stepsDoneOf(passed: Iterable<StepKey>, saved: Iterable<StepPart>
   return done;
 }
 
-/** Where a person comes back to: the first step not done (`stepsDoneOf`), Review when every step is. */
-export function resumeStepOf(passed: Iterable<StepKey>, saved: Iterable<StepPart> = []): StepKey {
+/**
+ * Where a person comes back to: the step of a part whose typing this device kept unsaved (`held`, the
+ * window's device draft: that step offers it back, so a reload never passes it by to Review), else the
+ * first step not done (`stepsDoneOf`), Review when every step is. Food & Drinks held: its first part not
+ * done, else its first part (its one draft holds all five, and Restore brings all of it back).
+ */
+export function resumeStepOf(passed: Iterable<StepKey>, saved: Iterable<StepPart> = [], held: Iterable<StepPart> = []): StepKey {
   const done = stepsDoneOf(passed, saved);
+  const kept = new Set(held);
+  const typed = STEP_PARTS.find((part) => kept.has(part));
+  if (typed) {
+    const steps = stepsOfPart(typed);
+    return steps.find((step) => !done.has(step)) ?? steps[0]!;
+  }
   return STEP_SEQUENCE.find((step) => step !== "review" && !done.has(step)) ?? "review";
 }
 

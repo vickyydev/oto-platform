@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/lib/queryClient";
-import { foodSubOf, partOfStep, resumeStepOf, stepsDoneOf, stepsOfPart, type StepPart } from "@shared/beoSteps";
-import { RecordContext, programmeReadKey, useRecord, type RecordContextValue } from "../RecordContext";
+import { STEP_PARTS, foodSubOf, partOfStep, resumeStepOf, stepsDoneOf, stepsOfPart, type StepPart } from "@shared/beoSteps";
+import { RecordContext, programmeReadKey, useRecord, type RecordContextValue, type RecordDraft } from "../RecordContext";
+import { hasStoredDraft } from "../useWindowDraft";
 import { RECORD_PANES } from "../panes";
 import { RECORD_WINDOWS } from "../windows";
 import type { RecordPart } from "../recordModel";
@@ -54,6 +55,11 @@ export interface BeoStepsProps {
   startAt?: StepKey | null;
   /** The steps were finished: the record opens (BeoRecord reads the party again). */
   onFinished: () => void;
+  /**
+   * The step's unsaved typing, as the record holds it (its window's `setDraft`), or null. Leaving the step
+   * through the stepper saves it first, exactly as Next does (the review of the lane).
+   */
+  heldDraft?: () => RecordDraft | null;
 }
 
 interface StepsRead {
@@ -64,7 +70,7 @@ interface StepsRead {
 
 const stepsReadKey = (eventId: string) => ["/api/events", eventId, "beo", "steps"] as const;
 
-export function BeoSteps({ paused, generation, startAt = null, onFinished }: BeoStepsProps) {
+export function BeoSteps({ paused, generation, startAt = null, onFinished, heldDraft }: BeoStepsProps) {
   const record = useRecord();
   const { eventId, reads, attention, refresh, toast } = record;
   const { user } = useAuth();
@@ -79,9 +85,11 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
   stepRef.current = step;
   useEffect(() => {
     if (step !== null || (!stepsRead.isSuccess && !stepsRead.isError)) return;
-    // Coming back: the first step neither passed here nor saved on the server; a read that failed counts this device only.
-    setStep(resumeStepOf(passed, stepsRead.data?.saved ?? []));
-  }, [step, stepsRead.isSuccess, stepsRead.isError, stepsRead.data, passed]);
+    // Coming back: the step whose typing this device kept unsaved (it offers it back), else the first step neither
+    // passed here nor saved on the server; a read that failed counts this device only.
+    const held = STEP_PARTS.filter((p) => hasStoredDraft(user?.id, eventId, p));
+    setStep(resumeStepOf(passed, stepsRead.data?.saved ?? [], held));
+  }, [step, stepsRead.isSuccess, stepsRead.isError, stepsRead.data, passed, user?.id, eventId]);
   // The steps done: this device's, and the parts a Save stored from any device that this device knows nothing of.
   const done = useMemo(() => stepsDoneOf(passed, stepsRead.data?.saved ?? []), [passed, stepsRead.data]);
 
@@ -100,7 +108,8 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
   // ─── Moving between steps: the party read again before the next step's window opens ───
   const [moving, setMoving] = useState(false);
   const moves = useRef(0);
-  const aimed = useRef<StepKey | null>(null);
+  /** Where the step's Save goes on to: Back, Next or a stepper entry (`fromReview` false), or keep the Review return (null). */
+  const aimed = useRef<{ to: StepKey; fromReview: boolean | null } | null>(null);
   const goNow = useCallback((to: StepKey, back: boolean) => {
     moves.current += 1;
     aimed.current = null;
@@ -109,7 +118,7 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
     setStep(to);
   }, []);
   const moveTo = useCallback(
-    async (to: StepKey) => {
+    async (to: StepKey, fromReviewNow: boolean | null = null) => {
       const mine = ++moves.current;
       setMoving(true);
       try {
@@ -117,7 +126,7 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
       } finally {
         if (moves.current === mine) {
           setMoving(false);
-          setFromReview((was) => (to === "review" ? false : was));
+          setFromReview((was) => (to === "review" ? false : fromReviewNow ?? was));
           setStep(to);
         }
       }
@@ -130,10 +139,26 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
     if (!here) return;
     markPassed(here);
     const footer = stepFooterOf(here, false);
-    const to = aimed.current ?? footer.to ?? "review";
+    const target = aimed.current ?? { to: footer.to ?? "review", fromReview: null };
     aimed.current = null;
-    void moveTo(to);
+    void moveTo(target.to, target.fromReview);
   }, [markPassed, moveTo]);
+  /**
+   * A stepper entry: with the step's typing unsaved, its own Save first, as Next does (only what changed, with
+   * the version the step opened on); a refusal or a question keeps the step and its typing. Nothing typed: there.
+   */
+  const leaveTo = useCallback(
+    (to: StepKey) => {
+      const held = heldDraft?.() ?? null;
+      if (!held) {
+        goNow(to, false);
+        return;
+      }
+      aimed.current = { to, fromReview: false };
+      void held.save();
+    },
+    [heldDraft, goNow],
+  );
 
   // ─── The record's way into a part, in the steps: that part's step (Review's Change links come back to Review) ───
   const edit = useCallback(
@@ -189,7 +214,7 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
             heading: stepHeadingOf(step),
             footer: stepFooterOf(step, fromReview),
             aim: (to: StepKey) => {
-              aimed.current = to;
+              aimed.current = { to, fromReview: null };
             },
             moving,
           }
@@ -211,7 +236,7 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished }: Beo
           </div>
           <ol className="br-steps-list">
             {items.map((item) => (
-              <StepperEntry key={item.part} item={item} onGo={(to) => goNow(to, false)} disabled={moving || paused} />
+              <StepperEntry key={item.part} item={item} onGo={leaveTo} disabled={moving || paused} />
             ))}
           </ol>
         </nav>

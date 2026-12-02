@@ -20,7 +20,10 @@
 //   7. an older party, a party finished before and a person who does not change BEOs open the
 //      record, never the steps;
 //   8. a party booked from the inbox (fill=inbox): today's AI Fill review runs over the steps first;
-//      when it closes, the steps open on Event with the values it stored.
+//      when it closes, the steps open on Event with the values it stored;
+//   9. and 10., the review of the lane: leaving a step through the stepper saves what it holds first,
+//      as Next does (a refusal stays on the step); a reload comes back at the step whose typing this
+//      device kept, which offers it back.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-steps-ui.check.ts
@@ -519,6 +522,74 @@ await check("8. booked from the inbox (fill=inbox): today's AI Fill review runs 
   assert.deepEqual(writes().map((a) => [a.path, a.body]), [[`/api/events/${BOOKED}/beo/parts/event`, { version: approvedEvent, event: { bookingName: "ZZ TEST Family" } }]]);
 });
 
+// ─── 9 and 10. The review of the lane (one pass) ────────────────────────────
+
+await check("9. review: leaving a step through the stepper saves what it holds first, as Next does; a refusal keeps the typing and the step", async () => {
+  const id = NEW_ID(91);
+  newParty(id, { title: "ZZ TEST stepper" });
+  await mount(`/studio/events/kanban?beo=${id}`, [PARK]);
+  await waitFor("the steps", () => !!steps());
+  await atStep("event");
+  await press("beo-steps-next");
+  await atStep("food.allergy");
+  const versionBefore = parties.get(id)!.partVersions.food;
+  await type("fw-allergy", "ZZ TEST sesame, from the stepper");
+  asked.length = 0;
+  await press("beo-steps-item-programme");
+  await atStep("programme");
+  assert.deepEqual(writes().map((a) => [a.method, a.path, a.body]), [["PUT", `/api/events/${id}/beo/parts/food`, { version: versionBefore, allergies: "ZZ TEST sesame, from the stepper" }]], "the step's own Save, before the step changed");
+  assert.equal(parties.get(id)!.allergiesNotes, "ZZ TEST sesame, from the stepper");
+  // Refused (another person changed the part meanwhile): the step and its typing stay, in the server's words.
+  await waitFor("the programme list", () => !!byTestId("pw-rows"));
+  await press("beo-steps-next");
+  await atStep("notes");
+  await type("nw-requests", "ZZ TEST refused request");
+  const realFetch = g.fetch;
+  g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
+    if (url.pathname === `/api/events/${id}/beo/parts/notes`) {
+      asked.push({ method: init?.method ?? "GET", path: url.pathname, body: JSON.parse(String(init?.body)) });
+      return json({ error: "Changed by ZZ TEST Host A at 15:40", code: "BEO_PART_CHANGED", part: "notes" }, 409);
+    }
+    return realFetch(input, init);
+  };
+  try {
+    asked.length = 0;
+    await press("beo-steps-item-event");
+    await waitFor("the refusal", () => byTestId("beo-window-banner")?.getAttribute("data-kind") === "refused");
+    assert.equal(stepNow(), "notes", "the step stays");
+    assert.equal((byTestId("nw-requests") as HTMLTextAreaElement).value, "ZZ TEST refused request", "the typing stays");
+    assert.deepEqual(writes().map((a) => a.path), [`/api/events/${id}/beo/parts/notes`]);
+  } finally {
+    g.fetch = realFetch;
+  }
+});
+
+await check("10. review: a reload comes back at the step whose typing this device kept (it offers it back), never past it to Review", async () => {
+  const id = NEW_ID(92);
+  newParty(id, { title: "ZZ TEST kept typing" });
+  await mount(`/studio/events/kanban?beo=${id}`, [PARK]);
+  const passed = ["event", "food.allergy", "food.kids", "food.adults", "food.barcake", "food.setup", "programme", "notes"];
+  dom.window.localStorage.setItem(`beo-steps:v1:${MANAGER.id}:${id}`, JSON.stringify({ v: 1, passed, at: new Date().toISOString() }));
+  await mount(`/studio/events/kanban?beo=${id}`, [PARK], { keepDevice: true });
+  await waitFor("the steps", () => !!steps());
+  await atStep("review");
+  await press("beo-steps-change-notes");
+  await atStep("notes");
+  await type("nw-requests", "ZZ TEST typed, then the page reloaded");
+  asked.length = 0;
+  // The page reloads before Back to Review: nothing was saved, the device kept the typing.
+  await mount(`/studio/events/kanban?beo=${id}`, [PARK], { keepDevice: true });
+  await waitFor("the steps", () => !!steps());
+  await atStep("notes");
+  await waitFor("the offer", () => !!byTestId("beo-window-restore"));
+  await press("beo-window-restore-yes");
+  assert.equal((byTestId("nw-requests") as HTMLTextAreaElement).value, "ZZ TEST typed, then the page reloaded");
+  await press("beo-steps-next");
+  await atStep("review");
+  assert.deepEqual(writes().map((a) => [a.path, a.body.requests]), [[`/api/events/${id}/beo/parts/notes`, "ZZ TEST typed, then the page reloaded"]]);
+});
+
 await act(async () => { root?.unmount(); });
 console.log(`beo-steps-ui.check: ${checks} checks passed`);
-process.exit(checks === 8 ? 0 : 1);
+process.exit(checks === 10 ? 0 : 1);

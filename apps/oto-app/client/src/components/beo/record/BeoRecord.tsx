@@ -504,6 +504,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                       generation={stepsGeneration}
                       startAt={stepsStartAt.current}
                       onFinished={() => setPart(null)}
+                      heldDraft={() => Object.values(draftsRef.current).find((draft): draft is RecordDraft => !!draft) ?? null}
                     />
                   </>
                 ) : (
