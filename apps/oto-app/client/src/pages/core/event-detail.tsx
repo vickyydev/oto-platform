@@ -45,6 +45,7 @@ import { Link } from "wouter";
 import { format, parseISO, isToday } from "date-fns";
 import type { Event, Department } from "@shared/schema";
 import { BeoDayOfView } from "@/components/beo";
+import { BeoRecordReadOnly } from "@/components/beo/record/BeoRecordReadOnly";
 import { useBeoRecordView } from "@/lib/beo-record-view";
 import { withBeoParam } from "@/lib/beo-deep-link";
 
@@ -361,6 +362,10 @@ export default function EventDetailPage() {
     ["global_admin", "operator_admin", "admin", "manager"].includes(user?.role ?? "") &&
     (event.eventType === "birthday" || event.eventType === "private_event") &&
     recordView.on(event.branchId);
+  // SCRUM-1094 (B7, BUILD_PLAN.md 4.8): where the park opens the record, this page shows the same
+  // parts read-only (the allergy line, an outside company's mark), for everyone who opens it.
+  const showBeoRecordParts =
+    !!event && (event.eventType === "birthday" || event.eventType === "private_event") && recordView.on(event.branchId);
 
   if (isLoading) {
     return (
@@ -499,6 +504,20 @@ export default function EventDetailPage() {
                 <BeoDayOfView eventId={event.id} />
               </AccordionContent>
             </AccordionItem>
+
+            {showBeoRecordParts && (
+              <AccordionItem value="beo-record" className="border rounded-lg px-4">
+                <AccordionTrigger className="hover:no-underline py-3" data-testid="accordion-beo-record">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    <span className="font-medium">BEO</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="pb-4">
+                  <BeoRecordReadOnly eventId={event.id} />
+                </AccordionContent>
+              </AccordionItem>
+            )}
 
 {/* Hide Event Details for birthday events since DOE section shows the same info */}
             {event.eventType !== "birthday" && (
