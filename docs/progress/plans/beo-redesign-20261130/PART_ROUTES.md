@@ -2789,6 +2789,14 @@ Seen and left as built: the Event step is the Event window's body in one column 
 and Package side by side); the summary's facts are the record's tinted tiles (SCRUM-1116), where the
 board draws plain When and Guests; the board's "AI" values to confirm are story J's.
 
+On staging (3 December, oto-app-staging at 2f1e8d5f3, app migration 0066 applied in its release;
+`docs/qa/proof-2026-12-03/SCRUM-1101/staging/`): New Event at Central Floresta asked the start and opened
+the steps; each Next one PUT of its part; leaving half way came back at the first step not done; a
+reload offered the typing back; the stepper saved Notes before it moved; Review, Finish, the record; the
+inbox's link opened today's AI Fill window over the steps, then the steps on Event; Robinson Chalong
+(switch off) as before. Booking from a chat was not driven: the inbox's Book the date now needs a paid
+gateway deposit (SCRUM-987), so check 8 of `tests/beo-steps-ui.check.ts` holds that path.
+
 ### 23.8 What stands (findings)
 
 - **LOW, story E:** a party finished with no kitchen plan stores no adults' mode (Finish makes no plan,
@@ -2804,6 +2812,12 @@ board draws plain When and Guests; the board's "AI" values to confirm are story 
   steps done (one transaction with the switch), or the side sheet's Save stamps them.
 - **Standing from section 12 (LOW, the side sheet):** the steps do not use the editor's Save (`PUT /beo`),
   so its record written after its writes stays as section 12 says, for the side sheet until K4.
+- **Noted on staging, for the owner (existing rules, not changed):** a setup with decoration and setup
+  notes but no task and no Ready by time is stored with `setupRequired: false` (the part route's rule, as
+  today's editor's: `server/beo-part-routes.ts`, `beo-event-editor.tsx`), so the record says "No setup for
+  this party" although the notes are stored; a Ready by time shows them. And Review's Change link keeps
+  "Back to Review" only on the step it opened; moving with the stepper to another of Food & Drinks' parts
+  shows that step's own Next.
 
 ### 23.9 The independent review of story I (one pass)
 
