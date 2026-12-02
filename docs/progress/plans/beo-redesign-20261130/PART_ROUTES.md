@@ -2186,6 +2186,11 @@ counts the list's `hidden`. The older Activities box stays read-only under "From
    so a chip does not change its words after the Save.
 7. **A refusal's banner spans the window**: the look item of 16.16's lane (the Money part's `.br-refused`
    narrowed it to 760 on a wide screen) is fixed in the frame's style, for every window.
+8. **A stored activity is checked only in what the Save sends of it** (the D5 review): the side sheet's
+   "Add Act" stores an activity with no name at once, and an older party may keep one. The window says it
+   as every reader does ("Entertainment") and never refuses a Save that does not touch it ("An activity has
+   no name" blocked every Save of such a party, words on Guests arrive included). A name typed or emptied
+   here, and a new activity, are checked as before. The frame hands `refusalOf` the window's seed.
 
 ### 20.4 Looked at
 

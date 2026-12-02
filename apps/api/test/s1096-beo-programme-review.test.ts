@@ -231,6 +231,13 @@ describe('SCRUM-1096 review: the Programme part and its window (D4)', () => {
     expect(win).toContain('onOutside={r.billed ? null : (on) =>');
     expect(between(code(progModel), 'export function programmeBodyOf(', '\n}\n')).not.toMatch(/price|amount|deposit|billable/i);
   });
+
+  it('pin (the D5 review): the window checks a stored activity only in what its Save sends, so an older activity stored with no name (the side sheet\'s Add Act) never blocks a Save that does not touch it; the frame hands the window its seed', () => {
+    expect(code(progWindow)).toContain('refusalOf: (draft, seed) => programmeRefusalOf(draft, keyLabels.current, seed),');
+    expect(code(partWindow)).toContain('const refused = s.refusalOf?.(draft, seed) ?? null;');
+    const refusal = between(code(progModel), 'export function programmeRefusalOf(', '\n}\n');
+    expect(refusal).toContain('if (sent("name") && !name) return "An activity has no name: type what happens, or remove it.";');
+  });
 });
 
 describe('SCRUM-1096 review: the Day-of view, the print and the calendar preview read the one list (D5)', () => {
@@ -341,7 +348,7 @@ it.skipIf(!existsSync(runner))(
   () => {
     const pure = spawnSync(process.execPath, [runner, 'tests/beo-programme-window.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(pure.status, pure.stderr || pure.stdout).toBe(0);
-    expect(pure.stdout).toContain('beo-programme-window.check: 10 checks passed');
+    expect(pure.stdout).toContain('beo-programme-window.check: 11 checks passed');
     const ui = spawnSync(process.execPath, [runner, 'tests/beo-programme-window-ui.check.ts'], {
       cwd: APP(''), env: { ...process.env, TZ: 'UTC', TSX_TSCONFIG_PATH: 'tests/tsconfig.jsx.json' }, encoding: 'utf8', timeout: 240_000,
     });
@@ -356,7 +363,7 @@ it.skipIf(!existsSync(runner))(
   () => {
     const pure = spawnSync(process.execPath, [runner, 'tests/beo-programme-readers.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 120_000 });
     expect(pure.status, `${pure.stdout}\n${pure.stderr}`.slice(-4000)).toBe(0);
-    expect(pure.stdout).toContain('beo-programme-readers.check: 9 checks passed');
+    expect(pure.stdout).toContain('beo-programme-readers.check: 10 checks passed');
     for (const [check, words] of [['tests/beo-day-of-programme-ui.check.ts', 'beo-day-of-programme-ui.check: 12 checks passed'], ['tests/beo-day-of-tick-ui.check.ts', 'beo-day-of-tick-ui.check: 3 checks passed']] as const) {
       const ui = spawnSync(process.execPath, [runner, check], {
         cwd: APP(''), env: { ...process.env, TZ: 'UTC', TSX_TSCONFIG_PATH: 'tests/tsconfig.jsx.json' }, encoding: 'utf8', timeout: 240_000,

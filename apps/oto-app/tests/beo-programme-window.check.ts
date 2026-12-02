@@ -314,6 +314,31 @@ check("10. a draft restored or loaded again: an activity the list no longer hold
   assert.deepEqual(bodyOf(draft, withoutMagic)!.activities, [{ id: MAGIC, name: "Magician", time: "15:00", note: "Photo after the show", outsideCompany: true }]);
 });
 
+check("11. an older activity stored with no name (the side sheet's Add Act stores one at once) is named as every reader names it and never blocks a Save that does not send it; named or emptied here, it is checked", () => {
+  const NAMELESS = "e5e5e5e5-0000-4000-8000-000000001096";
+  const src = sourceOf();
+  const answer = answerOf({ ...src, activities: [...(src.activities ?? []), { id: NAMELESS, customName: "", startTime: "16:30", notes: null, outsideCompany: false, people: [], peopleEntries: [] }] });
+  const seed = programmeDraftOf(answer);
+  const row = windowRowsOf(answer, seed).find((r) => r.activityId === NAMELESS)!;
+  assert.equal(row.label, answer.programme.rows.find((r) => r.activity?.id === NAMELESS)!.label, "the list's own word for it, as the record and the Day-of view say it");
+  assert.notEqual(row.label, "New moment");
+  // Named nothing, it is no twin of a new "Entertainment" at its minute (the route compares names).
+  assert.equal(addMoment({ draft: seed, rows: windowRowsOf(answer, seed), id: NEW_ID, time: "16:30", name: row.label, who: "", names }).kind, "added");
+  // Words on Guests arrive: nothing of the nameless activity is sent, so nothing of it is refused.
+  const words = withWords(seed, "guests_arrive", "photo zone first");
+  assert.equal(programmeRefusalOf(words, undefined, seed), null);
+  assert.deepEqual(bodyOf(words, seed), { version: V.programme, words: [{ key: "guests_arrive", words: "photo zone first" }] });
+  // Its time changed alone: sent without a name, which the route does not ask of a stored activity.
+  const moved = withActivity(seed, NAMELESS, { time: "16:45" });
+  assert.equal(programmeRefusalOf(moved, undefined, seed), null);
+  assert.deepEqual(bodyOf(moved, seed)!.activities, [{ id: NAMELESS, time: "16:45" }]);
+  // A name typed is checked; a stored name emptied here, and a new activity with none, are still refused.
+  assert.equal(programmeRefusalOf(withActivity(seed, NAMELESS, { name: "x".repeat(201) }), undefined, seed), `"${"x".repeat(40)}…" is longer than 200 characters.`);
+  assert.equal(programmeRefusalOf(withActivity(seed, MAGIC, { name: " " }), undefined, seed), "An activity has no name: type what happens, or remove it.");
+  const added = (addMoment({ draft: seed, rows: windowRowsOf(answer, seed), id: NEW_ID, time: "16:30", name: "Disco", who: "", names }) as { draft: ProgrammeDraft }).draft;
+  assert.equal(programmeRefusalOf(withActivity(added, NEW_ID, { name: "" }), undefined, seed), "An activity has no name: type what happens, or remove it.");
+});
+
 console.log(`beo-programme-window.check: ${checks} checks passed`);
 if (failed.length) console.log(`FAILED: ${failed.join(" | ")}`);
-process.exit(failed.length === 0 && checks === 10 ? 0 : 1);
+process.exit(failed.length === 0 && checks === 11 ? 0 : 1);

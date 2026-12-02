@@ -276,7 +276,7 @@ function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onC
       return { seed: programmeDraftOf(newest), versions: versionsOfAnswer(newest) };
     },
     path: `/api/events/${encodeURIComponent(eventId)}/beo/programme`,
-    refusalOf: (draft) => programmeRefusalOf(draft, keyLabels.current),
+    refusalOf: (draft, seed) => programmeRefusalOf(draft, keyLabels.current, seed),
     bodyOf: programmeBodyOf,
     onRefused: (sent, status) => {
       const refusal = programmeRefusalOfAnswer(sent, status);

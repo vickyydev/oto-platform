@@ -300,10 +300,12 @@ function activityRow(a: ActivityDraft, read: BeoProgrammeRow | null, draft: Prog
     : null;
   const hidden = !!draft.hidden[key];
   const who = activityPeopleWords(a.people) || (a.outsideCompany ? "Outside company" : "");
+  // An activity stored with no name (the side sheet's Add Act stores one at once) is said as every reader says it.
+  const unnamed = read && !text(read.activity?.name) ? read.label : "New moment";
   return {
     key, keys: [key], origin: "activity", activityId: a.id, typedRowId: null,
     time: a.time, minute: text(a.time) ? minuteOfTyped(a.time) ?? read?.minuteOfDay ?? null : null, timeEdit: true, locked: null,
-    label: text(a.name) || "New moment", detail: null,
+    label: text(a.name) || unnamed, detail: null,
     sub: [hidden ? "Hidden from the print" : null, activityMark(billed, a.outsideCompany), text(a.note) || null].filter(Boolean).join(" · "),
     who, hidden, made: false, source: null, billed, outsideCompany: a.outsideCompany, repeatOf: null, members: [], isNew: false,
   };
@@ -341,11 +343,16 @@ export function sameMomentInRows(rows: readonly WindowRow[], name: string, minut
   return { key: hit.key, label, time: hit.row.time };
 }
 
-/** An activity named like another at its minute (case, spacing and punctuation aside). */
-export function alreadyInPlan(rows: readonly WindowRow[], name: string, minute: number | null, except?: string): WindowRow | null {
+/**
+ * An activity named like another at its minute (case, spacing and punctuation aside), by the
+ * activity's own name as the route compares it (an activity stored with no name is said
+ * "Entertainment" but named nothing, so it is never a twin).
+ */
+export function alreadyInPlan(rows: readonly WindowRow[], name: string, minute: number | null, except?: string, draft?: ProgrammeDraft): WindowRow | null {
   if (minute === null) return null;
   const folded = foldStepWords(name);
-  return rows.find((r) => r.activityId && r.activityId !== except && r.minute === minute && foldStepWords(r.label) === folded) ?? null;
+  const nameOf = (r: WindowRow) => (draft && r.activityId && draft.activities[r.activityId] ? draft.activities[r.activityId]!.name : r.label);
+  return rows.find((r) => r.activityId && r.activityId !== except && r.minute === minute && foldStepWords(nameOf(r)) === folded) ?? null;
 }
 
 /** The people and the outside-company mark a picked "who" gives a new moment. */
@@ -379,7 +386,7 @@ export function addMoment(args: {
   if (!name) return { kind: "error", words: "Type what happens." };
   if (name.length > PROGRAMME_NAME_MAX) return { kind: "error", words: `What happens is at most ${PROGRAMME_NAME_MAX} characters.` };
   const minute = minuteOfTyped(clock);
-  const twin = alreadyInPlan(args.rows, name, minute, args.id);
+  const twin = alreadyInPlan(args.rows, name, minute, args.id, args.draft);
   if (twin) return { kind: "already", words: `Already in the plan: ${typedClockOf(twin.time) ?? twin.time} ${twin.label}. Nothing was added.` };
   if (!args.keep) {
     const same = sameMomentInRows(args.rows, name, minute);
@@ -527,17 +534,30 @@ export function programmeBodyOf({ draft, seed, versions }: { draft: ProgrammeDra
   return Object.keys(body).length > 1 ? body : null;
 }
 
-/** The window's own refusal before anything is sent, in words; null when it may be sent. */
-export function programmeRefusalOf(draft: ProgrammeDraft, labels: (key: string) => string = (key) => key): string | null {
+/**
+ * The window's own refusal before anything is sent, in words; null when it may be sent. With the
+ * `seed` the window opened on, a stored activity is checked only in what the Save sends of it
+ * (`programmeBodyOf`): an older activity stored with no name (the side sheet's Add Act stores one at
+ * once), or a note longer than today's box, never blocks a Save that does not touch it, as the route
+ * asks nothing of a field not sent.
+ */
+export function programmeRefusalOf(draft: ProgrammeDraft, labels: (key: string) => string = (key) => key, seed?: ProgrammeDraft): string | null {
   for (const a of Object.values(draft.activities)) {
     if (draft.removed[a.id]) continue;
+    const was = seed?.activities[a.id];
+    const sent = (field: "name" | "time" | "note" | "people") =>
+      !was || (field === "name" ? a.name.trim() !== was.name.trim()
+        : field === "time" ? (typedClockOf(a.time) ?? text(a.time)) !== (typedClockOf(was.time) ?? text(was.time))
+          : field === "note" ? text(a.note) !== text(was.note)
+            : !samePeople(a.people, was.people));
     const name = a.name.trim();
-    if (!name) return "An activity has no name: type what happens, or remove it.";
-    if (name.length > PROGRAMME_NAME_MAX) return `"${name.slice(0, 40)}…" is longer than ${PROGRAMME_NAME_MAX} characters.`;
-    if (text(a.time) && !typedClockOf(a.time)) return `The time of "${name}" is not a time such as 15:00.`;
-    if (a.isNew && !text(a.time)) return `"${name}" needs its time, for example 15:00.`;
-    if (text(a.note).length > ACTIVITY_NOTE_MAX) return `The note for "${name}" is longer than ${ACTIVITY_NOTE_MAX} characters.`;
-    if (a.people.length > ACTIVITY_PEOPLE_MAX) return `"${name}" names more than ${ACTIVITY_PEOPLE_MAX} people.`;
+    const said = name || "this activity";
+    if (sent("name") && !name) return "An activity has no name: type what happens, or remove it.";
+    if (sent("name") && name.length > PROGRAMME_NAME_MAX) return `"${name.slice(0, 40)}…" is longer than ${PROGRAMME_NAME_MAX} characters.`;
+    if (sent("time") && text(a.time) && !typedClockOf(a.time)) return `The time of "${said}" is not a time such as 15:00.`;
+    if (a.isNew && !text(a.time)) return `"${said}" needs its time, for example 15:00.`;
+    if (sent("note") && text(a.note).length > ACTIVITY_NOTE_MAX) return `The note for "${said}" is longer than ${ACTIVITY_NOTE_MAX} characters.`;
+    if (sent("people") && a.people.length > ACTIVITY_PEOPLE_MAX) return `"${said}" names more than ${ACTIVITY_PEOPLE_MAX} people.`;
   }
   for (const [key, time] of Object.entries(draft.times)) {
     if (text(time) && !typedClockOf(time)) return `The time of "${labels(key)}" is not a time such as 15:00.`;

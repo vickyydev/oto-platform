@@ -43,8 +43,8 @@ export interface PartWindowSpec<D extends object> {
   seedOf: (beo: BeoRead & Record<string, unknown>) => D;
   /** The Save's body from the draft (with the versions it opened with); null when there is nothing to send. */
   bodyOf: (args: { draft: D; seed: D; versions: PartVersions }) => Record<string, unknown> | null;
-  /** The window's own refusal in words, before anything is sent; null when it may be sent. */
-  refusalOf?: (draft: D) => string | null;
+  /** The window's own refusal in words, before anything is sent; null when it may be sent. `seed`: what the window opened on (or loaded). */
+  refusalOf?: (draft: D, seed: D) => string | null;
   /** The part's route (PUT). */
   path: string;
   /** The toast after a Save ("Saved.", "Saved. The POS uses this plan now."). */
@@ -162,7 +162,7 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
       close();
       return true;
     }
-    const refused = s.refusalOf?.(draft) ?? null;
+    const refused = s.refusalOf?.(draft, seed) ?? null;
     if (refused) {
       setBanner({ kind: "error", words: refused });
       return false;
