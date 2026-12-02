@@ -26,7 +26,8 @@ try {
   assert.equal(received.body.amountPaid, 100);
   const path = "/api/bookings/" + received.body.id;
   assert.equal((await api(group, "manager", "PATCH", path, { amountPaid: 500 })).status, 200);
-  assert.equal((await api(group, "manager", "PATCH", path, { paymentMethod: "" })).status, 400);
+  const invalid = await api(group, "manager", "PATCH", path, { paymentMethod: "" });
+  assert.equal(invalid.status, 400, invalid.body.message);
   assert.equal((await api(group, "manager", "PATCH", path, { arrived: true })).status, 200);
   console.log("Passed workshop booking checks for free entry, deposit, full payment and arrival.");
 } finally {

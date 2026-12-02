@@ -439,7 +439,9 @@ export async function quoteBooking(
       const row = id && UUID.test(id) ? catalogue.byId.get(id) : code ? catalogue.byCode.get(code) : undefined;
       if (!row) throw errors.badRequest('A selected extra is no longer available online');
       const size = sized?.itemsByProduct.get(row.id)?.find(item => item.id === sizeId && item.variantId);
-      if (sizeId !== undefined && (!size || rest.length)) throw errors.badRequest('That size is no longer available at this park.');
+      if (sizeId !== undefined && (!size || rest.length)) {
+        throw errors.conflict('STOCK_SIZE_REQUIRED', 'That size is no longer available at this park. Choose another size before paying.');
+      }
       const unit = priceAt(row);
       const area: TaxableCategory | undefined = areas.get(row.id) ?? row.taxCategoryOverride ?? undefined;
       addOns.push({
@@ -901,7 +903,7 @@ export async function openBookingCheckout(
           .where(eq(paymentAttempt.id, row.paymentAttemptId))
           .limit(1);
         if (!existing) throw new Error('the booking names a payment attempt that is not there');
-        if (holdIsOpen(row, now) && ['created', 'pending'].includes(existing.status)) {
+        if (holdIsOpen(row, now) && existing.status === 'created') {
           await reserveBookingExtras(tx, br, row, lines, now);
         }
         return { row, attempt: existing, replay: true };

@@ -85,7 +85,7 @@ for (const ending of ['paid', 'cancelled-then-cash'] as const) {
   });
 }
 
-for (const ending of ['paid', 'cancelled'] as const) {
+for (const ending of ['paid', 'cancelled', 'terminal timeout'] as const) {
   test(`SCRUM-1123 shop reload returns to the original QR, ${ending}, one receipt`, async ({ page, baseURL }, testInfo) => {
     if (!process.env.POS_E2E_DATABASE_URL || process.env.PAYMENTS_SIMULATOR !== 'on' || !baseURL
       || !['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname)) throw new Error('Requires the local simulator');
@@ -102,7 +102,19 @@ for (const ending of ['paid', 'cancelled'] as const) {
       await page.getByRole('button', { name: /Reception Till 1/ }).click();
       await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
       const link = await (await page.request.get('/api/me/station/link')).json();
-      expect((await admin.patch('/api/stations/' + link.stationId, { data: { paymentRouting: { card: 'manual', qr: 'gateway' } },
+      const terminalTimeout = ending === 'terminal timeout';
+      if (terminalTimeout) {
+        test.setTimeout(150_000);
+        const { devices } = await (await admin.get('/api/boxes/' + link.boxId + '/devices')).json();
+        const terminal = devices.find((device: { label: string }) => device.label === 'EDC 3');
+        expect(terminal).toBeTruthy();
+        const outcome = await admin.post('/api/payments/terminal-simulator', { data: {
+          action: 'terminal.outcome', deviceId: terminal.id, outcome: 'timeout',
+        }, headers: { 'Idempotency-Key': crypto.randomUUID() } });
+        expect(outcome.status(), await outcome.text()).toBe(200);
+      }
+      const qr = terminalTimeout ? 'qr_terminal' : 'gateway';
+      expect((await admin.patch('/api/stations/' + link.stationId, { data: { paymentRouting: { card: 'manual', qr } },
         headers: { 'Idempotency-Key': crypto.randomUUID() } })).status()).toBe(200);
       await page.goto('/merch-station');
       await page.getByRole('button', { name: /No wristband.*continue as guest/ }).click();
@@ -114,18 +126,30 @@ for (const ending of ['paid', 'cancelled'] as const) {
       await page.getByRole('button', { name: 'Show payment QR', exact: true }).click();
       const { attempt } = await (await response).json();
       await page.reload();
-      await expect(page.getByRole('button', { name: 'Cancel payment QR', exact: true })).toBeVisible({ timeout: 20_000 });
+      if (terminalTimeout) {
+        await expect(page.getByTestId('payment-stage')).toBeVisible();
+        await expect.poll(async () => {
+          const detail = await (await page.request.get('/api/sales/' + attempt.saleId)).json();
+          return detail.attempts.find((item: { id: string }) => item.id === attempt.id)?.status;
+        }, { timeout: 90_000 }).toBe('not_found');
+        await expect(page.getByRole('button', { name: /^Cash / })).toBeEnabled({ timeout: 15_000 });
+        const terminalAnswer = testInfo.outputPath('local-shop-terminal-answer.png');
+        await page.getByTestId('payment-stage').screenshot({ path: terminalAnswer });
+        await testInfo.attach('terminal answer on the recovered sale', { path: terminalAnswer, contentType: 'image/png' });
+      } else {
+        await expect(page.getByRole('button', { name: 'Cancel payment QR', exact: true })).toBeVisible({ timeout: 20_000 });
+      }
       if (ending === 'paid') {
         expect((await admin.post('/api/webhooks/2c2p/simulator', { data: { attemptId: attempt.id, event: 'paid' },
           headers: { 'Idempotency-Key': crypto.randomUUID() } })).status()).toBe(200);
       } else {
-        await page.getByRole('button', { name: 'Cancel payment QR', exact: true }).click();
+        if (ending === 'cancelled') await page.getByRole('button', { name: 'Cancel payment QR', exact: true }).click();
         await page.getByRole('button', { name: /^Cash / }).click();
         await page.getByRole('button', { name: 'Record cash', exact: true }).click();
       }
       const confirmed = page.getByRole('status').filter({ has: page.getByRole('heading', { name: 'Shop payment confirmed' }) });
       await expect(confirmed).toBeVisible({ timeout: 30_000 });
-      const proof = testInfo.outputPath('local-shop-' + ending + '-receipt.png');
+      const proof = testInfo.outputPath('local-shop-' + ending.replace(' ', '-') + '-receipt.png');
       await confirmed.screenshot({ path: proof });
       await testInfo.attach('shop receipt', { path: proof, contentType: 'image/png' });
       expect([...committed]).toEqual([attempt.saleId]);

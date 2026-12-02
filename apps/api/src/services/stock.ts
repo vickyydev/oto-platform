@@ -817,7 +817,8 @@ export async function assertCartStock(
     for (const s of resolved.shares) demand.set(s.stockItemId, (demand.get(s.stockItemId) ?? 0) + s.quantity);
   }
   if (sizeProblems.length > 0) {
-    throw errors.conflict('STOCK_SIZE_REQUIRED', `${sizeProblems.join('. ')}. Nothing was saved.`, {
+    const nextStep = bookingScope.excludeBookingId ? 'Review the extras before paying.' : 'Nothing was saved.';
+    throw errors.conflict('STOCK_SIZE_REQUIRED', `${sizeProblems.join('. ')}. ${nextStep}`, {
       problems: sizeProblems,
     });
   }
@@ -833,7 +834,7 @@ export async function assertCartStock(
   if (shortages.length > 0) {
     throw errors.conflict(
       'STOCK_SHORT',
-      `${shortages.map((s) => stockShortMessage(s.name, s.available)).join('. ')}. Nothing was saved.`,
+      `${shortages.map((s) => stockShortMessage(s.name, s.available)).join('. ')}. ${bookingScope.excludeBookingId ? 'Review the extras before paying.' : 'Nothing was saved.'}`,
       { shortages },
     );
   }

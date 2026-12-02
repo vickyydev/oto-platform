@@ -21466,6 +21466,10 @@ OTO Company Limited`,
       }
       
       const booking = await storage.updateStudioEventBooking(bookingId, updates);
+      if (booking === "not_found") return res.status(404).json({ message: "Booking not found" });
+      if (booking === "payment_method_required") {
+        return res.status(400).json({ message: "Choose a payment method for the amount received." });
+      }
       res.json(booking);
     } catch (error) {
       next(error);

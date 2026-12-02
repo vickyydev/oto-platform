@@ -358,7 +358,7 @@ describe('the server quotes the booking itself', () => {
     const options = await offered(CENTRAL_BRANCH_CODE);
     expect(options.map((o: {name: string}) => o.name)).toEqual(['ZZ TEST sized extra (Medium)']);
     expect(await offered(CHALONG_BRANCH_CODE)).toEqual([]);
-    const add = (id: string) => book({ lines: [{ packageId: oneHourId, kids: 1, adults: 0, addOns: [{ id, quantity: 1 }] }] });
+    const add = (id: string) => book({ visitDate: today(), lines: [{ packageId: oneHourId, kids: 1, adults: 0, addOns: [{ id, quantity: 1 }] }] });
     expect((await add(productId + ':' + large)).statusCode).toBe(409);
     const chosen = await add(options[0].id);
     expect(chosen.statusCode, chosen.body).toBe(200);
@@ -366,6 +366,17 @@ describe('the server quotes the booking itself', () => {
     const cart = cartLinesOfBooking(linesOf(row!));
     expect(cart[0]!.addOns?.[0]).toMatchObject({ id: productId, quantity: 1,
       variantBreakdown: [{ variantId: 'm', variantLabel: 'Medium', quantity: 1 }] });
+    expect(await offered(CENTRAL_BRANCH_CODE)).toEqual([]);
+    const payment = await checkoutOk(row!.id);
+    await press(payment.attemptId, 'pay');
+    const [till] = await ctx.db.select().from(station).where(eq(station.name, 'Reception Till 1'));
+    const stood = await ctx.app.inject({ method: 'PUT', url: '/me/session/station',
+      headers: { cookie: reception }, payload: { stationId: till!.id } });
+    expect(stood.statusCode, stood.body).toBe(200);
+    const redeemed = await redeem(row!.id);
+    expect(redeemed.statusCode, redeemed.body).toBe(200);
+    const remaining = await ctx.db.select().from(stockLevel).where(eq(stockLevel.stockItemId, medium));
+    expect(remaining.reduce((sum, place) => sum + place.quantity, 0)).toBe(0);
     expect(await offered(CENTRAL_BRANCH_CODE)).toEqual([]);
   });
 
