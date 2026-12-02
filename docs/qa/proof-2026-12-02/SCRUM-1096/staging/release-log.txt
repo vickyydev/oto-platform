@@ -1,0 +1,15 @@
+oto-app-staging deploy dep-dc7pjlrm8hqs73d7k560 at f64f345a287322c9bac0899be8bea1a97f00fd6d (the head of main at the push), polled every 30 s (Render API), then the service's log lines that mention migrations over the deploy's window.
+
+dep-dc7pjlrm8hqs73d7k560 build_in_progress f64f345a 2026-12-02T04:08:55.621202Z
+dep-dc7pjlrm8hqs73d7k560 build_in_progress f64f345a 2026-12-02T04:08:55.621202Z
+dep-dc7pjlrm8hqs73d7k560 build_in_progress f64f345a 2026-12-02T04:08:55.621202Z
+dep-dc7pjlrm8hqs73d7k560 build_in_progress f64f345a 2026-12-02T04:08:55.621202Z
+dep-dc7pjlrm8hqs73d7k560 update_in_progress f64f345a 2026-12-02T04:08:55.621202Z
+dep-dc7pjlrm8hqs73d7k560 live           f64f345a 2026-12-02T04:11:14.170946Z
+{"id":"dep-dc7pjlrm8hqs73d7k560","status":"live","commit":"f64f345a287322c9bac0899be8bea1a97f00fd6d","createdAt":"2026-12-02T04:08:55.621202Z","finishedAt":"2026-12-02T04:11:14.170946Z"}
+LOG 2026-12-02T04:10:40.36661587Z #20 [runtime  6/11] COPY migrations/ ./migrations/
+LOG 2026-12-02T04:10:40.591492053Z #21 [runtime  7/11] COPY script/migrate.mjs ./script/migrate.mjs
+LOG 2026-12-02T04:10:47.723934875Z ==> Starting pre-deploy: npm run db:migrate
+LOG 2026-12-02T04:10:53.233919285Z > rest-express@1.0.0 db:migrate
+LOG 2026-12-02T04:10:53.233925325Z > node script/migrate.mjs
+LOG 2026-12-02T04:10:53.827381121Z migrate: otoapp is up to date — 63 migration(s) already applied.

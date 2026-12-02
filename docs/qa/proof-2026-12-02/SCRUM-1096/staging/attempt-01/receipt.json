@@ -1,0 +1,948 @@
+{
+  "unit": "SCRUM-1096",
+  "startedAt": "2026-12-02T04:11:58.909Z",
+  "mustContain": "f64f345a287322c9bac0899be8bea1a97f00fd6d",
+  "phase": "ready",
+  "sessions": {
+    "A": {
+      "ok": true,
+      "role": "global_admin",
+      "credential": "STAGING_ADMIN",
+      "signedInAt": "2026-12-02T04:12:01.485Z"
+    }
+  },
+  "results": [],
+  "images": [
+    {
+      "name": "p1-programme-before.png",
+      "at": "2026-12-02T04:12:12.184Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p1b-setup-food-and-cake.png",
+      "at": "2026-12-02T04:13:37.154Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p2-magician-added.png",
+      "at": "2026-12-02T04:13:43.111Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p3-resend-stored-once.png",
+      "at": "2026-12-02T04:13:47.948Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p4-cake-guard-409.png",
+      "at": "2026-12-02T04:13:52.903Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p5-words-on-guests-arrive.png",
+      "at": "2026-12-02T04:13:57.070Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p6-one-row-per-moment.png",
+      "at": "2026-12-02T04:14:01.264Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p6b-hide-show-one-key.png",
+      "at": "2026-12-02T04:14:06.385Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p7-old-version-refused-409.png",
+      "at": "2026-12-02T04:14:10.796Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p8a-old-editor-acts.png",
+      "at": "2026-12-02T04:14:44.582Z",
+      "masked": "the signed-in account name, the account menu, every party card in a list behind"
+    },
+    {
+      "name": "p8b-old-editor-sheet.png",
+      "at": "2026-12-02T04:14:45.676Z",
+      "masked": "the signed-in account name, the account menu, every party card in a list behind"
+    },
+    {
+      "name": "p9a-day-of-timeline.png",
+      "at": "2026-12-02T04:14:54.173Z",
+      "masked": "the signed-in account name, the account menu, every party card in a list behind"
+    },
+    {
+      "name": "p9b-day-of-page.png",
+      "at": "2026-12-02T04:14:55.027Z",
+      "masked": "the signed-in account name, the account menu, every party card in a list behind"
+    },
+    {
+      "name": "p10-programme-put-back.png",
+      "at": "2026-12-02T04:15:01.617Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p10b-left-as-found.png",
+      "at": "2026-12-02T04:15:07.071Z",
+      "masked": "the signed-in account name wherever it is in the panel"
+    },
+    {
+      "name": "p11-logbook.png",
+      "at": "2026-12-02T04:15:24.020Z",
+      "masked": "the signed-in account name, the account menu, every party card in a list behind"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T04:13:37.002Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "mark": "setup-food"
+    },
+    {
+      "at": "2026-12-02T04:13:43.056Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "mark": "magician"
+    },
+    {
+      "at": "2026-12-02T04:13:47.716Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "mark": "resend"
+    },
+    {
+      "at": "2026-12-02T04:13:52.728Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 409,
+      "mark": "cake-guard"
+    },
+    {
+      "at": "2026-12-02T04:13:57.017Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "mark": "words"
+    },
+    {
+      "at": "2026-12-02T04:14:06.066Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/timeline/hidden",
+      "status": 200,
+      "mark": "hide-show"
+    },
+    {
+      "at": "2026-12-02T04:14:06.326Z",
+      "method": "DELETE",
+      "path": "/api/events/:id/beo/timeline/hidden/bar_service",
+      "status": 200,
+      "mark": "hide-show"
+    },
+    {
+      "at": "2026-12-02T04:14:10.532Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 409,
+      "mark": "stale-version"
+    },
+    {
+      "at": "2026-12-02T04:15:01.418Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "mark": "cleanup"
+    },
+    {
+      "at": "2026-12-02T04:15:06.849Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "mark": "restore-food"
+    }
+  ],
+  "failures": [
+    {
+      "name": "AssertionError",
+      "message": "the editor lists the activity",
+      "phase": "ready",
+      "at": "2026-12-02T04:14:22.207Z"
+    }
+  ],
+  "runtimeAtAuth": "f64f345a287322c9bac0899be8bea1a97f00fd6d",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "mark": "logbook",
+  "party": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "startTime": "14:00",
+    "endTime": "17:00",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+  },
+  "before": {
+    "readAt": "2026-12-02T04:12:12.060Z",
+    "version": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca",
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "rows": [
+      {
+        "time": "14:00",
+        "label": "Guests arrive",
+        "detail": null,
+        "words": null,
+        "origin": "beo",
+        "kind": "party",
+        "key": "guests_arrive",
+        "keys": [
+          "guests_arrive"
+        ],
+        "members": [
+          {
+            "key": "guests_arrive",
+            "label": "Guests arrive",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 1,
+        "activityId": null
+      },
+      {
+        "time": "17:00",
+        "label": "Party ends",
+        "detail": null,
+        "words": null,
+        "origin": "beo",
+        "kind": "party",
+        "key": "party_end",
+        "keys": [
+          "party_end"
+        ],
+        "members": [
+          {
+            "key": "party_end",
+            "label": "Party ends",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 0,
+        "activityId": null
+      }
+    ],
+    "hidden": [],
+    "untimed": [],
+    "stepWords": {
+      "guests_arrive": null,
+      "party_end": null
+    }
+  },
+  "foodBefore": {
+    "kitchenPlanExists": true,
+    "foodRequired": true,
+    "kidsFoodTime": null,
+    "adultsFoodTime": null,
+    "kidsLines": 0,
+    "cakeMode": "NONE",
+    "cakeQuantity": 1,
+    "cakeTime": null,
+    "cakeNotes": null,
+    "barPlanExists": true,
+    "barServiceTime": null,
+    "barItems": 0,
+    "foodVersion": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05"
+  },
+  "setupFood": {
+    "at": "2026-12-02T04:13:37.003Z",
+    "sent": {
+      "version": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "foodRequired": true,
+      "kids": {
+        "foodTime": "14:45"
+      },
+      "bar": {
+        "serviceTime": "14:45"
+      },
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00",
+        "notes": "ZZ TEST candles"
+      }
+    },
+    "status": 200,
+    "changed": [
+      "kitchenPlan",
+      "barPlan"
+    ],
+    "error": null,
+    "paidLinesKept": []
+  },
+  "setup": {
+    "readAt": "2026-12-02T04:13:37.101Z",
+    "version": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca",
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "5c9560b48c39eddaad98075aa721e4d101d9b770fb2cc32ec783fd8092453221",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "rows": [
+      {
+        "time": "14:00",
+        "label": "Guests arrive",
+        "detail": null,
+        "words": null,
+        "origin": "beo",
+        "kind": "party",
+        "key": "guests_arrive",
+        "keys": [
+          "guests_arrive"
+        ],
+        "members": [
+          {
+            "key": "guests_arrive",
+            "label": "Guests arrive",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 1,
+        "activityId": null
+      },
+      {
+        "time": "14:45",
+        "label": "Food and drinks: kids' menu, bar",
+        "detail": null,
+        "words": null,
+        "origin": "beo",
+        "kind": "food",
+        "key": "kids_food",
+        "keys": [
+          "kids_food",
+          "bar_service"
+        ],
+        "members": [
+          {
+            "key": "kids_food",
+            "label": "Kids' menu served",
+            "words": null
+          },
+          {
+            "key": "bar_service",
+            "label": "Drinks",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 2,
+        "activityId": null
+      },
+      {
+        "time": "16:00",
+        "label": "Cake moment",
+        "detail": "Own cake: ZZ TEST candles",
+        "words": null,
+        "origin": "beo",
+        "kind": "food",
+        "key": "cake",
+        "keys": [
+          "cake"
+        ],
+        "members": [
+          {
+            "key": "cake",
+            "label": "Cake moment",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 1,
+        "activityId": null
+      },
+      {
+        "time": "17:00",
+        "label": "Party ends",
+        "detail": null,
+        "words": null,
+        "origin": "beo",
+        "kind": "party",
+        "key": "party_end",
+        "keys": [
+          "party_end"
+        ],
+        "members": [
+          {
+            "key": "party_end",
+            "label": "Party ends",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 0,
+        "activityId": null
+      }
+    ],
+    "hidden": [],
+    "untimed": [],
+    "stepWords": {
+      "guests_arrive": null,
+      "kids_food": null,
+      "bar_service": null,
+      "cake": null,
+      "party_end": null
+    }
+  },
+  "magician": {
+    "at": "2026-12-02T04:13:43.057Z",
+    "activityId": "291085a6-c67c-4353-8051-68c2b3487765",
+    "role": {
+      "id": "3535f46d-8853-4aa7-98d9-3c6e074db5d2",
+      "name": "Party Host"
+    },
+    "sent": {
+      "version": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca",
+      "activities": [
+        {
+          "id": "291085a6-c67c-4353-8051-68c2b3487765",
+          "name": "ZZ TEST Magician",
+          "time": "15:00",
+          "note": "ZZ TEST photo after the show",
+          "outsideCompany": true,
+          "people": [
+            {
+              "type": "role",
+              "id": "3535f46d-8853-4aa7-98d9-3c6e074db5d2",
+              "count": 2
+            }
+          ]
+        }
+      ]
+    },
+    "status": 200,
+    "changed": [
+      "activities"
+    ],
+    "version": "259c557d557d4a5e29faaf43022f7f1a2ec268ab7a3d8356836b177ac38838b8",
+    "error": null,
+    "row": {
+      "time": "15:00",
+      "label": "ZZ TEST Magician",
+      "detail": null,
+      "words": "ZZ TEST photo after the show",
+      "origin": "activity",
+      "kind": "activity",
+      "key": "entertainment::291085a6-c67c-4353-8051-68c2b3487765",
+      "keys": [
+        "entertainment::291085a6-c67c-4353-8051-68c2b3487765"
+      ],
+      "members": [
+        {
+          "key": "entertainment::291085a6-c67c-4353-8051-68c2b3487765",
+          "label": "ZZ TEST Magician",
+          "words": "ZZ TEST photo after the show"
+        }
+      ],
+      "outsideCompany": true,
+      "repeatOf": null,
+      "ticks": 1,
+      "activityId": "291085a6-c67c-4353-8051-68c2b3487765"
+    },
+    "people": [
+      "2 × Party Host"
+    ],
+    "person": "2 × Party Host"
+  },
+  "resend": {
+    "at": "2026-12-02T04:13:47.893Z",
+    "status": 200,
+    "changed": [],
+    "version": "259c557d557d4a5e29faaf43022f7f1a2ec268ab7a3d8356836b177ac38838b8",
+    "error": null,
+    "storedActivities": 1,
+    "storedIds": [
+      "291085a6-c67c-4353-8051-68c2b3487765"
+    ],
+    "programmeRows": 1,
+    "itemsStatus": 200
+  },
+  "cakeGuard": {
+    "at": "2026-12-02T04:13:52.850Z",
+    "cakeRowTime": "16:00",
+    "sent": {
+      "version": "259c557d557d4a5e29faaf43022f7f1a2ec268ab7a3d8356836b177ac38838b8",
+      "activities": [
+        {
+          "id": "983f3df2-4786-47ee-8d6c-b595cae5e8d3",
+          "name": "Birthday cake",
+          "time": "16:00"
+        }
+      ]
+    },
+    "status": 409,
+    "body": {
+      "error": "This is already \"Cake moment\" at 16:00.",
+      "code": "BEO_PROGRAMME_SAME_MOMENT",
+      "activityId": "983f3df2-4786-47ee-8d6c-b595cae5e8d3",
+      "key": "cake",
+      "rowKey": "cake",
+      "label": "Cake moment",
+      "time": "16:00",
+      "words": "Birthday cake"
+    },
+    "versionUnchanged": true,
+    "addedRows": 0
+  },
+  "words": {
+    "at": "2026-12-02T04:13:57.018Z",
+    "before": null,
+    "sent": {
+      "version": "259c557d557d4a5e29faaf43022f7f1a2ec268ab7a3d8356836b177ac38838b8",
+      "words": [
+        {
+          "key": "guests_arrive",
+          "words": "ZZ TEST photo zone, free play"
+        }
+      ]
+    },
+    "status": 200,
+    "changed": [
+      "stepWords"
+    ],
+    "error": null,
+    "row": {
+      "time": "14:00",
+      "label": "Guests arrive",
+      "words": "ZZ TEST photo zone, free play"
+    }
+  },
+  "oneRow": {
+    "at": "2026-12-02T04:14:01.221Z",
+    "rows": [
+      {
+        "time": "14:00",
+        "label": "Guests arrive",
+        "detail": null,
+        "words": "ZZ TEST photo zone, free play",
+        "origin": "beo",
+        "kind": "party",
+        "key": "guests_arrive",
+        "keys": [
+          "guests_arrive"
+        ],
+        "members": [
+          {
+            "key": "guests_arrive",
+            "label": "Guests arrive",
+            "words": "ZZ TEST photo zone, free play"
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 1,
+        "activityId": null
+      },
+      {
+        "time": "14:45",
+        "label": "Food and drinks: kids' menu, bar",
+        "detail": null,
+        "words": null,
+        "origin": "beo",
+        "kind": "food",
+        "key": "kids_food",
+        "keys": [
+          "kids_food",
+          "bar_service"
+        ],
+        "members": [
+          {
+            "key": "kids_food",
+            "label": "Kids' menu served",
+            "words": null
+          },
+          {
+            "key": "bar_service",
+            "label": "Drinks",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 2,
+        "activityId": null
+      },
+      {
+        "time": "15:00",
+        "label": "ZZ TEST Magician",
+        "detail": null,
+        "words": "ZZ TEST photo after the show",
+        "origin": "activity",
+        "kind": "activity",
+        "key": "entertainment::291085a6-c67c-4353-8051-68c2b3487765",
+        "keys": [
+          "entertainment::291085a6-c67c-4353-8051-68c2b3487765"
+        ],
+        "members": [
+          {
+            "key": "entertainment::291085a6-c67c-4353-8051-68c2b3487765",
+            "label": "ZZ TEST Magician",
+            "words": "ZZ TEST photo after the show"
+          }
+        ],
+        "outsideCompany": true,
+        "repeatOf": null,
+        "ticks": 1,
+        "activityId": "291085a6-c67c-4353-8051-68c2b3487765"
+      },
+      {
+        "time": "16:00",
+        "label": "Cake moment",
+        "detail": "Own cake: ZZ TEST candles",
+        "words": null,
+        "origin": "beo",
+        "kind": "food",
+        "key": "cake",
+        "keys": [
+          "cake"
+        ],
+        "members": [
+          {
+            "key": "cake",
+            "label": "Cake moment",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 1,
+        "activityId": null
+      },
+      {
+        "time": "17:00",
+        "label": "Party ends",
+        "detail": null,
+        "words": null,
+        "origin": "beo",
+        "kind": "party",
+        "key": "party_end",
+        "keys": [
+          "party_end"
+        ],
+        "members": [
+          {
+            "key": "party_end",
+            "label": "Party ends",
+            "words": null
+          }
+        ],
+        "outsideCompany": false,
+        "repeatOf": null,
+        "ticks": 0,
+        "activityId": null
+      }
+    ],
+    "sameWordsSameMinute": [],
+    "foodRowsAtOneMinute": [],
+    "joinedRows": [
+      {
+        "time": "14:45",
+        "label": "Food and drinks: kids' menu, bar",
+        "keys": [
+          "kids_food",
+          "bar_service"
+        ],
+        "ticks": 2
+      }
+    ],
+    "builtSteps": [
+      {
+        "time": "14:00",
+        "label": "Guests arrive",
+        "key": "guests_arrive",
+        "detail": null,
+        "person": null
+      },
+      {
+        "time": "14:45",
+        "label": "Kids' menu served",
+        "key": "kids_food",
+        "detail": null,
+        "person": null
+      },
+      {
+        "time": "14:45",
+        "label": "Drinks Service",
+        "key": "bar_service",
+        "detail": null,
+        "person": null
+      },
+      {
+        "time": "15:00",
+        "label": "ZZ TEST Magician",
+        "key": "entertainment::291085a6-c67c-4353-8051-68c2b3487765",
+        "detail": null,
+        "person": "2 × Party Host"
+      },
+      {
+        "time": "16:00",
+        "label": "Cake moment",
+        "key": "cake",
+        "detail": "Own cake: ZZ TEST candles",
+        "person": null
+      }
+    ]
+  },
+  "hideShow": {
+    "at": "2026-12-02T04:14:06.328Z",
+    "joined": {
+      "time": "14:45",
+      "label": "Food and drinks: kids' menu, bar",
+      "keys": [
+        "kids_food",
+        "bar_service"
+      ]
+    },
+    "member": {
+      "key": "bar_service",
+      "label": "Drinks"
+    },
+    "hide": {
+      "status": 200,
+      "hidden": true,
+      "inHiddenList": true,
+      "ticksKept": 1
+    },
+    "record": {
+      "summary": "BEO \"ZZ TEST Mila turns 6\": \"Drinks\" hidden from the timeline",
+      "createdAt": "2026-12-02T04:14:05.997Z"
+    },
+    "show": {
+      "status": 200,
+      "shown": true,
+      "backInRow": {
+        "time": "14:45",
+        "label": "Food and drinks: kids' menu, bar",
+        "keys": [
+          "kids_food",
+          "bar_service"
+        ],
+        "ticks": 2
+      }
+    },
+    "hiddenAfter": []
+  },
+  "stale": {
+    "at": "2026-12-02T04:14:10.730Z",
+    "status": 409,
+    "code": "BEO_PART_CHANGED",
+    "part": "programme",
+    "errorWords": "Changed by [signed-in account name] at 11:14",
+    "namesTheAccount": true,
+    "versionNowBefore": "4a1ebca9d8471e353db6451a9ca939594390d7b1513dcf844e49061bd2512b34",
+    "versionAfter": "4a1ebca9d8471e353db6451a9ca939594390d7b1513dcf844e49061bd2512b34",
+    "unchanged": true,
+    "cakeWordsAfter": null
+  },
+  "peopleMasked": 0,
+  "oldEditor": {
+    "at": "2026-12-02T04:14:44.502Z",
+    "actsText": "ENTERTAINMENT ACTS Add Act ZZ TEST Magician 2 × Party Host ZZ TEST photo after the show An act with a time is on the Timeline. Changes to an act are saved as you make them. Activities e.g., Games, Face Painting Entertainment Host (Optional)",
+    "actTimes": [
+      "15:00"
+    ],
+    "magicianShown": true,
+    "otherStepsText": "Other timed steps 0 steps The timeline is made by the system from this BEO's times: start and end, setup, food, bar, cake and activities. Add here only a timed step that is none of those. No other timed steps. Click to add one. Restore auto items The timeline as saved 14:00 Guests arrive 14:45 Kids' menu served 14:45 Drinks Service 15:00 ZZ TEST Magician · 2 × Party Host 16:00 Cake moment Own cake: ZZ TEST candles"
+  },
+  "dayOf": {
+    "at": "2026-12-02T04:14:54.131Z",
+    "steps": 5,
+    "magicianShown": true,
+    "items": [
+      "2:00 PM Guests arrive Party Host · auto",
+      "2:45 PM Kids' menu served Kitchen · auto",
+      "2:45 PM Drinks Service Party Host · auto",
+      "3:00 PM ZZ TEST Magician 2 × Party Host Party Host · auto",
+      "4:00 PM Cake moment Own cake: ZZ TEST candles Party Host · auto"
+    ],
+    "peopleMasked": 0
+  },
+  "cleanup": {
+    "at": "2026-12-02T04:15:01.577Z",
+    "status": 200,
+    "changed": [
+      "activities",
+      "stepWords"
+    ],
+    "magicianLeft": 0,
+    "sameRows": true,
+    "sameHidden": true,
+    "sameUntimed": true,
+    "versionAsStep1b": true,
+    "partVersionsNow": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "5c9560b48c39eddaad98075aa721e4d101d9b770fb2cc32ec783fd8092453221",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "rowDiff": {
+      "was": [],
+      "is": []
+    }
+  },
+  "restoreFood": {
+    "at": "2026-12-02T04:15:07.031Z",
+    "sent": {
+      "version": "5c9560b48c39eddaad98075aa721e4d101d9b770fb2cc32ec783fd8092453221",
+      "foodRequired": true,
+      "kids": {
+        "foodTime": null
+      },
+      "bar": {
+        "serviceTime": null
+      },
+      "cake": {
+        "mode": "NONE",
+        "time": null,
+        "notes": null
+      }
+    },
+    "status": 200,
+    "changed": [
+      "kitchenPlan",
+      "barPlan"
+    ],
+    "fieldsNow": {
+      "foodRequired": true,
+      "kidsFoodTime": null,
+      "cakeMode": "NONE",
+      "cakeTime": null,
+      "cakeNotes": null,
+      "barServiceTime": null
+    },
+    "fieldsAsFound": {
+      "foodRequired": true,
+      "kidsFoodTime": true,
+      "cakeMode": true,
+      "cakeTime": true,
+      "cakeNotes": true,
+      "barServiceTime": true
+    },
+    "sameRowsAsStep1": true,
+    "sameHiddenAsStep1": true,
+    "sameUntimedAsStep1": true,
+    "versionsNow": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "versionsAtStep1": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "rowDiff": {
+      "was": [],
+      "is": []
+    }
+  },
+  "storedRowsAfter": {
+    "at": "2026-12-02T04:15:16.463Z",
+    "rows": [
+      {
+        "label": "Guests arrive",
+        "sourceKey": "guests_arrive",
+        "system": true,
+        "offset": 0,
+        "done": false
+      }
+    ],
+    "activities": 0
+  },
+  "logbook": {
+    "at": "2026-12-02T04:15:19.874Z",
+    "total": 3,
+    "rowsOfThisProof": [
+      {
+        "createdAt": "2026-12-02T04:15:01.488Z",
+        "summary": "BEO \"ZZ TEST Mila turns 6\": Programme saved (activities, words on the timeline)",
+        "part": "programme",
+        "parts": null,
+        "fields": [
+          "activities",
+          "stepWords"
+        ],
+        "counts": {
+          "activitiesAdded": 0,
+          "activitiesRemoved": 1,
+          "wordsSet": 0,
+          "wordsCleared": 1
+        }
+      },
+      {
+        "createdAt": "2026-12-02T04:13:57.088Z",
+        "summary": "BEO \"ZZ TEST Mila turns 6\": Programme saved (words on the timeline)",
+        "part": "programme",
+        "parts": null,
+        "fields": [
+          "stepWords"
+        ],
+        "counts": {
+          "activitiesAdded": 0,
+          "activitiesRemoved": 0,
+          "wordsSet": 1,
+          "wordsCleared": 0
+        }
+      },
+      {
+        "createdAt": "2026-12-02T04:13:43.103Z",
+        "summary": "BEO \"ZZ TEST Mila turns 6\": Programme saved (activities)",
+        "part": "programme",
+        "parts": null,
+        "fields": [
+          "activities"
+        ],
+        "counts": {
+          "activitiesAdded": 1,
+          "activitiesRemoved": 0,
+          "wordsSet": 0,
+          "wordsCleared": 0
+        }
+      }
+    ],
+    "onScreen": [
+      "BEO Part Saved Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (kitchen plan, bar) 02-12-2026 less than a minute ago",
+      "BEO Programme Changed Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Programme saved (activities, words on the timeline) 02-12-2026 less than a minute ago",
+      "BEO Timeline Rows Shown Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": 1 hidden timeline row shown again 02-12-2026 1 minute ago",
+      "BEO Timeline Row Hidden Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": \"Drinks\" hidden from the timeline 02-12-2026 1 minute ago",
+      "BEO Programme Changed Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Programme saved (words on the timeline) 02-12-2026 1 minute ago",
+      "BEO Programme Changed Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Programme saved (activities) 02-12-2026 2 minutes ago",
+      "BEO Part Saved Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (kitchen plan, bar) 02-12-2026 2 minutes ago",
+      "BEO Part Saved Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies) 02-12-2026 about 2 hours ago"
+    ]
+  },
+  "signout": {
+    "app": 200,
+    "launcher": 200,
+    "appReadback": 401,
+    "at": "2026-12-02T04:15:35.347Z"
+  },
+  "browserClosedAt": "2026-12-02T04:15:35.594Z"
+}
