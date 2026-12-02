@@ -1886,3 +1886,85 @@ scoped, each state's tone from the models); the record's screen checks read the 
 (`beo-record-ui`, `beo-record-layouts-ui`, `beo-record-panes-ui`, `beo-send-window-ui`), and
 `beo-record-view` and `beo-record-panes` hold the models' new fields; `apps/api/test/s1094-beo-record-review.test.ts`
 pins the allergy line's amber.
+
+---
+
+## 16. AI Fill's reads: times and outside shows in their place (story G, G1 and G2; SCRUM-1099)
+
+2 December 2026. What story G's reads (G1, the form read; G2, the resolver) give the review and
+the approval, for G3 (approval) and G4 (the review and Fetch from chat). The plan is
+`BUILD_PLAN.md` 2.5 (D6, D8, D22, D23, D28, D29), 2.3 and 2.2; the ten check chats and today's
+answers to them are `AI_FILL_TEN_CHATS.md`. Nothing is written by a read: the review shows the
+proposal and the approval writes it, as before.
+
+| What | Where |
+|---|---|
+| The chat's clock: a plain time, a range's start (its end apart), Thai and Russian ranges, 12-hour where asked | `shared/beoClock.ts` `chatClockOf` |
+| The form read's new fields and their required-fields lines | `server/lib/aiFill.ts` `BeoFillSchema` (`event.kidsFoodTime`, `event.adultsFoodTime`, `event.barServiceTime`, `event.allergies`, `kitchenPlan.adultsMode`, `shows[]`) |
+| Where a moment's words stand in a step (the same-moment word list, EN, TH, RU) | `shared/beoSameMoment.ts` `momentWordsIn` |
+| Each timed step put in its place | `server/lib/beoCatalogueFill.ts` `placeStep`, `stepWordsBeside`, `joinWords` |
+| The proposal's new keys | `shared/beoAiFill.ts` (`BeoAiProposal`, `BeoAiDetails`) |
+| The checks | `tests/beo-fill-times.check.ts` (no database) |
+
+### 16.1 The proposal's new keys
+
+| Key | What it holds | For |
+|---|---|---|
+| `details.activities[]` | `{ name, time, from }`: a moment of the chat's own that no field holds (a piñata, goody bags, a show's step at another time with words of its own), the chat's words as its name (200 characters at most) | G3 writes each as an activity of the programme (an id minted per proposal row, as `PUT …/beo/programme` takes them), never a typed timeline row; G4 shows them as activity rows to keep or leave out |
+| `details.stepWords[]` | `{ key, time, words, from }`: the chat's words on a moment the BEO makes, by the programme's key (`setup_ready`, `guests_arrive`, `bar_service`, `kids_food`, `adults_food`, `cake`, `party_end`), one entry per key, 500 characters at most | G3 writes them to `beo_timeline_step_words` (the programme's `words[]`), on a key whose words are empty or with the person's tick; G4 shows them on their moment |
+| `details.timeline[]` | **Always empty now** (D22: no new typed rows); kept so a review opened before the release still reads | G3 and G4 retire the typed-row path, Load into Editor's direct posting included (`beo-event-editor.tsx:2202-2224`) |
+| `entertainment[].outsideCompany` | `true` when the chat says an outside company runs the show or the family books it; such a show is never matched to the park's list (`templateId` null, `notInCatalogue` true), so it never reaches the POS bill | G3: every `notInCatalogue` show becomes an activity marked Outside company (D28), never Special Requests text; G4: "Add as an activity · Outside company" |
+| `entertainment[].note` | The chat's other words about the show, and "until 16:15" for a range's end or a step saying the show ends | G3: the activity's note (500 characters) |
+| `entertainment[].timeFrom` | The line of the step that gave a show with no time its time (absent when the show gave its own) | The question rule leaves that time out on its own |
+| `cake.timeFrom` | The same for the cake's time | as above |
+| `adultsMode` | `{ value: "own" \| "same" \| "none", said, from }` only when the chat says so (D6); absent is **not chosen**, never "Same as kids" | G3 stores the mode asked (`withAdultsModeStored`), and with none leaves the stored mode (a new party's `unset`); G4 shows it, empty when absent |
+
+The activity row's counts gain `activities`, `stepWords` and `outsideCompany` (each only when not
+zero); `timeline` stays, and is now 0.
+
+### 16.2 The rules of `placeStep`, in order
+
+1. A setup task before the party is the setup plan's: nothing more (SCRUM-946).
+2. A step naming a show of the proposal (its name or the chat's words, accents aside: "Piñata" is
+   "Pinata") is that show's: a show with no time takes the step's time (`timeFrom`); at the show's
+   time, or naming nothing but the show, it adds nothing; saying the show ends after it, it adds
+   "until HH:MM" to the show's note. A step that names no moment of the BEO, calls itself a show
+   (show, magician, animator, face painting, โชว์, มายากล, аниматор, фокусник, …) or shares a word
+   with one, is the one show at its minute (the ten chats: the model wrote "15:00 Magician
+   performance" beside "A magician from an outside company", and a Thai show's step in English).
+3. The party's start or end said alone at its time ("Party starts", "Event ends"): nothing more.
+4. A step naming a moment the BEO makes (`momentWordsIn`; "Lunch for the adults" is the adults'
+   food; a step saying nothing but a dish of the menus is the kids' food): at that moment's time its
+   other words go on the moment ("guests arrive, photos at the photo zone" gives Guests arrive
+   "photos at the photo zone"); when the field has no time yet and is one of Food & Drinks (setup
+   ready, drinks, kids' or adults' food, cake; never the party's start or end), the step's time goes
+   in it, with the step's line, and its other words on the moment. A cake the party has none of
+   ("NONE") is no moment.
+5. Anything else is an activity proposal. A field holding another time keeps it: the step is a
+   moment of its own ("16:00 Drinks" beside drinks at 14:15).
+
+`detailsFromFill` places the conversation's activity proposals once more against what the BEO
+holds (at the BEO's own start, "Welcome and photos" is words on Guests arrive), and the ruling
+message's own steps only when the conversation's read gave none, as before. The form read's food
+and drinks times, the time of a show the conversation named without one, the adults' food and the
+allergies fill only what the conversation's read left empty; the form read's shows are never added
+as shows of their own (only the conversation's read matches the park's list). An Activities wish
+that only names the shows and activities proposed ("Treasure hunt at 16:15") is dropped as their
+repeat. The question rule (SCRUM-1035) runs over every new key: a step the team only asked about
+moves no time, proposes no activity and puts no words.
+
+### 16.3 Decisions taken while building (where the plan left room)
+
+1. **An outside company is read from the chat's words**, not only from a show missing from the
+   park's list: the "before" run matched "Face painting 15:00-16:00 by an outside company" to the
+   park's own Face painting (C10), which approval would have put on the POS bill. The read's
+   `outsideCompany` overrides a match; staff still see the show and decide in the review.
+2. **A new field of the form read that is no time is left out**, never fatal; the old fields keep
+   SCRUM-660's strictness ("2pm" still makes the read unreadable), so an answer that read before
+   reads the same.
+3. **The pinned SCRUM-829 sentence stays** ("The adults eat what the kids eat unless the message
+   says otherwise"): it shapes the lists; a new sentence beside it asks the mode, "same" only when
+   said (D6). The model is never told to assume the mode.
+4. **Words on a moment are what is left of the step** once the moment's own words, joining words and
+   its time at either end are taken out; nothing left, no words. Two steps on one moment join theirs.
+5. **A show's end goes in its note** ("until 16:15"): an activity holds one time.
