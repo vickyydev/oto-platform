@@ -20,6 +20,7 @@ import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/
 import { withPartyKitchen } from '@/api/events';
 import { usePartyPlanReadState } from '@/hooks/usePartyPlanRead';
 import { partyCakeLabel } from '@/lib/partyKitchen';
+import { partyProgrammeLinesOf, partyProgrammeWords } from '@/lib/partyProgramme';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -126,6 +127,8 @@ export function MobilePartyDetail({
   const planRead = usePartyPlanReadState(given);
   const kitchenPlan = planRead?.kitchenPlan ?? planRead?.plan ?? null;
   const party = withPartyKitchen(given, kitchenPlan);
+  // SCRUM-1100 (H3, R7) — the programme rows the BEO's view publishes, where the Activities box was.
+  const programme = partyProgrammeLinesOf(planRead?.programme);
   // SCRUM-936 — a party not settled yet owes its package: the platform's price
   // of Settle party on the plan's counts, as the counter's page reads it.
   const plannedQuote = usePlannedSettleQuote(given, planRead, stationId);
@@ -278,6 +281,14 @@ export function MobilePartyDetail({
               />
               {party.decoration && <InfoRow label="Decoration" value={party.decoration} />}
               {party.activities && <InfoRow label="Activities" value={party.activities} />}
+              {programme.length > 0 && (
+                <div className="border-t mt-1 pt-1.5" data-testid="party-programme">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground pb-0.5">Programme</div>
+                  {programme.map((line) => (
+                    <InfoRow key={line.key} icon={Clock} label={line.time} value={partyProgrammeWords(line)} />
+                  ))}
+                </div>
+              )}
               {(party.partyHost || party.entertainmentHost) && (
                 <div className="border-t mt-1 pt-1.5">
                   {party.partyHost && (

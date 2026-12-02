@@ -360,9 +360,14 @@ export function PartyEditForm({
               <Field label="Decoration">
                 <Input value={draft.decoration ?? ''} onChange={(e) => set('decoration', e.target.value || undefined)} />
               </Field>
-              <Field label="Activities">
-                <Input value={draft.activities ?? ''} onChange={(e) => set('activities', e.target.value || undefined)} />
-              </Field>
+              {/* SCRUM-1100 (H3, D36 A): the programme is planned in the BEO, one list. An older
+                  Activities text stays readable here and is never typed over from the till. */}
+              {party.activities && (
+                <Field label="Activities (older box)">
+                  <Input value={party.activities} readOnly disabled data-testid="party-edit-activities-older" />
+                  <p className="text-xs text-muted-foreground">The programme is planned in the BEO. The party page lists it.</p>
+                </Field>
+              )}
               <Grid2>
                 <Field label="Party host">
                   <Input value={draft.partyHost ?? ''} onChange={(e) => set('partyHost', e.target.value || undefined)} />

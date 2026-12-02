@@ -33,6 +33,7 @@ import {
   type PartyKitchenPlan,
   type PartyPlan,
   type PartyPlanStatus,
+  type PartyProgrammeRow,
   type PartySettleAnswer,
   type PartySettleBody,
   type PartySettlePreviewBody,
@@ -520,7 +521,8 @@ export function partyEditOf(
   put('parentName', original.parentName, patch.parentName, text(patch.parentName));
   put('whatsapp', original.whatsapp, patch.whatsapp, text(patch.whatsapp));
   put('decoration', original.decoration, patch.decoration, text(patch.decoration));
-  put('activities', original.activities, patch.activities, text(patch.activities));
+  // SCRUM-1100 (H3, D36 A): no `activities`. The programme is planned in the BEO, one
+  // list; an older text stays readable on the party page and is never typed over from here.
   put('basePriceSatang', original.basePrice, patch.basePrice, satang(patch.basePrice));
   put('depositSatang', original.deposit, patch.deposit, satang(patch.deposit));
   put('depositDate', original.depositDate, patch.depositDate, text(patch.depositDate));
@@ -625,6 +627,11 @@ export interface PartyPlanRead {
    * every line, the cake, the bar. Absent from a platform that predates it.
    */
   kitchenPlan?: PartyKitchenPlan | null;
+  /**
+   * SCRUM-1100 (H3, R7) — the party's programme rows, as the HR app's view
+   * publishes them. Absent from a platform or a view before it.
+   */
+  programme?: PartyProgrammeRow[];
 }
 
 /**
@@ -643,6 +650,7 @@ export async function readPartyPlanOnPlatform(party: Pick<PartyBooking, 'id' | '
       plan: answer.plan ?? null,
       status: answer.planStatus,
       ...(answer.kitchenPlan !== undefined ? { kitchenPlan: answer.kitchenPlan } : {}),
+      ...(Array.isArray(answer.programme) ? { programme: answer.programme } : {}),
     };
   } catch {
     return null;

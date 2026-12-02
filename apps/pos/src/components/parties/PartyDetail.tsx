@@ -52,6 +52,7 @@ import { toast } from '@/hooks/use-toast';
 import { usePartyPlanReadState } from '@/hooks/usePartyPlanRead';
 import { partyAdultsFoodOf, partyBarLineLabel, partyCakeLabel, partyCakeOf, partyMenuLineLabel } from '@/lib/partyKitchen';
 import { kitchenReadAgainSaid } from '@/lib/partyKitchenEdit';
+import { partyProgrammeLinesOf, partyProgrammeWords } from '@/lib/partyProgramme';
 import { PartyBalanceModal } from './PartyBalanceModal';
 import { PartyDepositModal, type PartyDepositConfirmation } from './PartyDepositModal';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
@@ -203,6 +204,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   const plan = planRead?.plan ?? null;
   // SCRUM-906 — the whole kitchen plan, with or without a package; a platform before it gives the plan's own.
   const kitchenPlan = planRead?.kitchenPlan ?? plan;
+  // SCRUM-1100 (H3, R7) — the programme rows the BEO's view publishes, where the Activities box was.
+  const programme = partyProgrammeLinesOf(planRead?.programme);
   const settlement = party.settlement ?? null;
   const settlementLine = partySettlementLine(settlement);
 
@@ -658,6 +661,14 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
         />
         {party.decoration && <InfoRow label="Decoration" value={party.decoration} />}
         {party.activities && <InfoRow label="Activities" value={party.activities} />}
+        {programme.length > 0 && (
+          <div className="border-t mt-2 pt-2" data-testid="party-programme">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pb-1">Programme</div>
+            {programme.map((line) => (
+              <InfoRow key={line.key} icon={Clock} label={line.time} value={partyProgrammeWords(line)} />
+            ))}
+          </div>
+        )}
         {(party.partyHost || party.entertainmentHost) && (
           <div className="border-t mt-2 pt-2">
             {party.partyHost && <InfoRow icon={Mic2} label="Party host" value={party.partyHost} />}
