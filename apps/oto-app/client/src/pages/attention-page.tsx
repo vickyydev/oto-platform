@@ -1,3 +1,5 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -224,6 +226,14 @@ function getFixAction(item: AttentionItem): { label: string; href: string } | nu
   }
 }
 
+function EmployeeLabel({ employee, manager }: { employee: Employee; manager: boolean }) {
+  const label = <span className="flex items-center gap-2">
+    <EmployeeAvatar employeeId={employee.id} fullName={employee.fullName} profilePhotoPath={employee.profilePhotoPath} size="sm" />
+    <span>{employee.nickname || employee.fullName}</span>
+  </span>;
+  return manager ? label : <Link href={`/employees/${employee.id}`} className="hover:underline">{label}</Link>;
+}
+
 function AttentionItemCard({
   item,
   employees,
@@ -245,7 +255,9 @@ function AttentionItemCard({
   const config = typeConfigs[item.type] || { ...typeConfigs.CONTRACT_NOT_SENT, label: item.type.toLowerCase().replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase()) };
   const Icon = config.icon;
   const employee = employees.find(e => e.id === item.employeeId);
-  const fixAction = getFixAction(item);
+  const manager = hasManagerHrRestrictions(useAuth().user);
+  const action = getFixAction(item);
+  const fixAction = manager && !action?.href.startsWith("/timekeeping-review/") ? null : action;
   const [showWarning, setShowWarning] = useState(false);
   const [warningReason, setWarningReason] = useState<string | null>(null);
   const [checkingCondition, setCheckingCondition] = useState(false);
@@ -304,17 +316,7 @@ function AttentionItemCard({
               <div className="flex items-center justify-between gap-4 mt-3 flex-wrap">
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   {employee && (
-                    <Link href={`/employees/${employee.id}`}>
-                      <div className="flex items-center gap-2 hover:underline cursor-pointer">
-                        <EmployeeAvatar
-                          employeeId={employee.id}
-                          fullName={employee.fullName}
-                          profilePhotoPath={employee.profilePhotoPath}
-                          size="sm"
-                        />
-                        <span>{employee.nickname || employee.fullName}</span>
-                      </div>
-                    </Link>
+                    <EmployeeLabel employee={employee} manager={manager} />
                   )}
                   {item.dueDate && (
                     <span className="flex items-center gap-1">

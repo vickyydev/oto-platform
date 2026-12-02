@@ -38,6 +38,7 @@
 // The platform's suite runs it the same way against a fresh test database
 // when the app's node_modules are present (apps/api/test/s217b-r5.test.ts).
 import assert from "node:assert/strict";
+import { hasManagerHrRestrictions } from "../shared/manager-hr-access";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -291,6 +292,30 @@ try {
     aLimited: await signIn(A.limited.email),
     b: await signIn(B.admin.email),
   };
+
+  await check("manager HR sections are denied and assigned branches stay read-only", async () => {
+    assert.equal(hasManagerHrRestrictions({ role: "manager" }), true);
+    for (const role of ["staff", "admin", "operator_admin", "global_admin", "advisor"]) {
+      assert.equal(hasManagerHrRestrictions({ role }), false);
+    }
+    assert.equal(hasManagerHrRestrictions({ role: "manager", advisorAccount: true }), false);
+    for (const path of ["/api/contracts", "/api/activity-logs", "/api/payroll/me/payslips", "/api/org-chart",
+      "/api/users", "/api/people", "/api/roles/unknown", "/api/employees/unknown/documents"]) {
+      const response = await call("GET", path, { cookie: cookie.aLimited });
+      assert.equal(response.status, 403, path);
+    }
+    const branchList = await call("GET", "/api/branches", { cookie: cookie.aLimited });
+    assert.equal(branchList.status, 200);
+    assert.deepEqual(branchList.body.map((b: { id: string }) => b.id), [A.x]);
+    assert.equal((await call("PATCH", `/api/branches/${A.x}`, { cookie: cookie.aLimited, body: {} })).status, 403);
+    const roster = await call("GET", "/api/employees", { cookie: cookie.aLimited });
+    assert.equal(roster.status, 200);
+    for (const member of roster.body) {
+      assert.equal(member.branchId, A.x);
+      for (const field of ["salary", "phone", "defaultMergeData", "bankAccountNumber"]) assert.ok(!(field in member), field);
+    }
+    assert.equal((await call("GET", "/api/contracts", { cookie: cookie.a })).status, 200);
+  });
 
   // ── 1. Leave approval restored (Q1, H14) ────────────────────────────────────
   console.log("1. leave approval, as the app does it (Q1, H14):");
@@ -750,8 +775,9 @@ try {
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
   let tablet: { token: string; deviceSecret: string; device: { id: string; branchId: string } } | undefined;
 
-  await check("a manager makes a code for their branch; the tablet exchanges it once for its session and device secret", async () => {
-    const code = await call("POST", `/api/branches/${A.x}/kiosk-code`, { cookie: cookie.aLimited });
+  await check("an administrator makes a code for the branch; the tablet exchanges it once for its session and device secret", async () => {
+    assert.equal((await call("POST", `/api/branches/${A.x}/kiosk-code`, { cookie: cookie.aLimited })).status, 403);
+    const code = await call("POST", `/api/branches/${A.x}/kiosk-code`, { cookie: cookie.a });
     assert.equal(code.status, 200, show(code));
     assert.ok(typeof code.body.code === "string" && code.body.setupUrl.includes("/kiosk/reception?code="));
     const exchanged = await call("POST", "/api/kiosk/exchange", { body: { code: code.body.code } });
@@ -793,7 +819,7 @@ try {
   await check("no session, a made-up one, and a revoked tablet are refused", async () => {
     assert.equal((await call("GET", "/api/core/checkins")).status, 401);
     assert.equal((await call("GET", "/api/kiosk-reception/session", { headers: bearer("zz-not-a-token") })).status, 401);
-    const revoked = await call("DELETE", `/api/kiosk-devices/${tablet!.device.id}/revoke`, { cookie: cookie.aLimited });
+    const revoked = await call("DELETE", `/api/kiosk-devices/${tablet!.device.id}/revoke`, { cookie: cookie.a });
     assert.equal(revoked.status, 200, show(revoked));
     assert.equal((await call("GET", "/api/core/checkins", { headers: bearer(tablet!.token) })).status, 401);
     assert.equal((await call("PATCH", `/api/core/checkins/${cx}/status`, { headers: bearer(tablet!.token), body: { status: "checked_out" } })).status, 401);
@@ -827,25 +853,21 @@ try {
     assert.equal(action.status, 404, show(action));
     assert.equal(await statusOf(cz), "registered");
   });
-  await check("FINDING Q41: a manager limited to one branch can activate a reception tablet on another branch of their park group (the app has no branch rule there)", async () => {
+  await check("a manager cannot activate a reception tablet on another branch", async () => {
     const res = await call("POST", `/api/branches/${A.y}/kiosk-code`, { cookie: cookie.aLimited });
-    assert.equal(res.status, 200, show(res));
+    assert.equal(res.status, 403, show(res));
   });
-  // Q46's record (round 5's review): the reach as it stands, the app's
-  // default until the owner answers. Another park group's tablets are fenced
-  // (section 4 of the plan); this is the same park group's other branch.
-  await check("FINDING Q46 (reception tablets): a manager limited to one branch lists and revokes another branch's reception tablet in their park group (the app has no branch rule there)", async () => {
+  await check("a manager cannot list or revoke another branch's tablet", async () => {
     const code = await call("POST", `/api/branches/${A.y}/kiosk-code`, { cookie: cookie.a });
     assert.equal(code.status, 200, show(code));
     const exchanged = await call("POST", "/api/kiosk/exchange", { body: { code: code.body.code } });
     assert.equal(exchanged.status, 200, show(exchanged));
     const yDevice = exchanged.body.device.id as string;
     const listed = await call("GET", `/api/branches/${A.y}/kiosk-devices`, { cookie: cookie.aLimited });
-    assert.equal(listed.status, 200, show(listed));
-    assert.ok((listed.body as { id: string }[]).some((d) => d.id === yDevice), JSON.stringify(listed.body));
+    assert.equal(listed.status, 403, show(listed));
     const revoked = await call("DELETE", `/api/kiosk-devices/${yDevice}/revoke`, { cookie: cookie.aLimited });
-    assert.equal(revoked.status, 200, show(revoked));
-    assert.deepEqual(await q("select is_active from kiosk_devices where id = $1", [yDevice]), [{ is_active: false }]);
+    assert.equal(revoked.status, 403, show(revoked));
+    assert.deepEqual(await q("select is_active from kiosk_devices where id = $1", [yDevice]), [{ is_active: true }]);
   });
 
   // ── 6. Restricted-branch proof ──────────────────────────────────────────────

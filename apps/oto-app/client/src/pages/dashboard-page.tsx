@@ -1,3 +1,4 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,7 +56,7 @@ function DashboardCard({
   description?: string;
   icon: React.ElementType;
   loading?: boolean;
-  href: string;
+  href?: string;
   priority?: boolean;
   severity?: "high" | "medium" | "low";
 }) {
@@ -73,8 +74,7 @@ function DashboardCard({
   const borderClass = severity ? severityColors[severity] : priority ? "border-primary/50" : "";
   const textClass = severity ? severityTextColors[severity] : "";
 
-  return (
-    <Link href={href}>
+  const card = (
       <Card 
         className={`hover-elevate cursor-pointer transition-colors h-full ${borderClass}`} 
         data-testid={`card-${title.toLowerCase().replace(/\s+/g, "-")}`}
@@ -94,8 +94,8 @@ function DashboardCard({
           )}
         </CardContent>
       </Card>
-    </Link>
   );
+  return href ? <Link href={href}>{card}</Link> : card;
 }
 
 export default function DashboardPage() {
@@ -109,6 +109,7 @@ export default function DashboardPage() {
 
   const { data: contracts, isLoading: contractsLoading } = useQuery<ContractInstance[]>({
     queryKey: ["/api/contracts"],
+    enabled: !hasManagerHrRestrictions(user),
   });
 
   const attentionCountsUrl = isAllBranches
@@ -127,9 +128,10 @@ export default function DashboardPage() {
     queryKey: [summaryUrl],
   });
 
+  const activityPath = hasManagerHrRestrictions(user) ? "/api/dashboard/recent-updates" : "/api/activity-logs";
   const recentUpdatesUrl = isAllBranches
-    ? "/api/activity-logs?limit=8"
-    : `/api/activity-logs?branchId=${selectedBranchId}&limit=8`;
+    ? `${activityPath}?limit=8`
+    : `${activityPath}?branchId=${selectedBranchId}&limit=8`;
 
   const { data: recentUpdates, isLoading: recentUpdatesLoading } = useQuery<{ logs: ActivityLog[]; totalCount: number }>({
     queryKey: [recentUpdatesUrl],
@@ -321,7 +323,7 @@ export default function DashboardPage() {
           description="Currently active"
           icon={Users}
           loading={employeesLoading}
-          href="/employees?status=active"
+          href={hasManagerHrRestrictions(user) ? undefined : "/employees?status=active"}
         />
         {/* 5. Staff Movements - last 30 days activity */}
         <DashboardCard
@@ -330,7 +332,7 @@ export default function DashboardPage() {
           description="Last 30 days"
           icon={TrendingUp}
           loading={summaryLoading}
-          href="/staff-movements"
+          href={hasManagerHrRestrictions(user) ? undefined : "/staff-movements"}
         />
       </div>
 
@@ -380,7 +382,7 @@ export default function DashboardPage() {
               </Link>
             )}
             {/* Manager and Admin - can create */}
-            {user?.role !== "staff" && !isAllBranches && (
+            {user?.role !== "staff" && !hasManagerHrRestrictions(user) && !isAllBranches && (
               <Link href="/contracts/new">
                 <Button className="w-full justify-start" data-testid="button-new-contract">
                   <Plus className="mr-2 h-4 w-4" />
@@ -389,7 +391,7 @@ export default function DashboardPage() {
                 </Button>
               </Link>
             )}
-            {user?.role !== "staff" && (
+            {user?.role !== "staff" && !hasManagerHrRestrictions(user) && (
               <Link href="/employees/new">
                 <Button variant="outline" className="w-full justify-start" data-testid="button-new-employee">
                   <Users className="mr-2 h-4 w-4" />
@@ -442,12 +444,12 @@ export default function DashboardPage() {
               </CardTitle>
               <CardDescription>Latest activity across the system</CardDescription>
             </div>
-            <Link href="/activity-logbook">
+            {!hasManagerHrRestrictions(user) && <Link href="/activity-logbook">
               <Button variant="ghost" size="sm" data-testid="button-view-all-activity">
                 View All
                 <ArrowRight className="ml-1 h-4 w-4" />
               </Button>
-            </Link>
+            </Link>}
           </CardHeader>
           <CardContent>
             {recentUpdatesLoading ? (
@@ -488,7 +490,7 @@ export default function DashboardPage() {
                     return null;
                   };
                   
-                  const link = getActivityLink();
+                  const link = hasManagerHrRestrictions(user) ? null : getActivityLink();
                   // Sanitize display text to replace any "undefined" with "Unknown"
                   const displayText = (log.summaryText || "")
                     .replace(/undefined undefined/g, "Unknown")
