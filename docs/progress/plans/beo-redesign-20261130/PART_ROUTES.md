@@ -14,7 +14,7 @@ to `apps/oto-app/`.
 | The one Allergies value (A5) | `shared/beoAllergy.ts` (`beoAllergyOf`, `NO_ALLERGY_RECORDED`) |
 | The old timeline routes' bodies (A6) | `server/lib/beoTimelineBodies.ts` |
 | The adults' mode (M5) | `shared/kitchenAdults.ts` (`adultsModeOf`, `adultsModeToStore`, `withAdultsModeStored`), `server/lib/beoAdultsMode.ts` |
-| The adults' menu of their own, no copy, and the POS's view of it (story E, E1 and E2, SCRUM-1097) | section 22 |
+| The adults' menu of their own, no copy, the POS's view of it, and what the POS reads and prices (story E, E1 to E4, SCRUM-1097) | section 22 |
 | Migration M1 to M4 | `migrations/0064_beo_parts_data.sql` |
 | The checks | `tests/beo-part-routes.check.ts` (database, real routes), `tests/beo-adults-mode.check.ts` and `tests/beo-allergy.check.ts` (pure); the house review `apps/api/test/s1093-beo-parts-review.test.ts` |
 | The programme as one list, its Save, hide and show (story D's server part, SCRUM-1096) | section 13 |
@@ -910,9 +910,10 @@ board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes
    outside the set menu or the package reads "extra" in the kids' list and the bar, **never in the
    adults' own menu** (the boards' `kind !== "adults"`: that list is the adults' preorder, D6; 14.10).
 9. **"Adults' preorder · 3 dishes, 7 portions · priced at the POS"** carries no figure: the POS's total
-   for it needs the billing answer's line sources (story H4, plan E4).
+   for it needs the billing answer's line sources (story H4, plan E4). Done in story E: the POS's
+   figure when it gives one (22.5).
 10. **"No adults' food"** reads "No food for the adults." only: the POS reads the mode from story E on,
-    so "the POS and the print say so" (the board's words) would not be true yet.
+    so "the POS and the print say so" (the board's words) would not be true yet. Done in story E (22.6, 7).
 11. **An extra with neither a price nor a POS code** reads "No price yet · not charged" (R24, the
     editor's mark, `beoExtraChargeOf`), with no attention dot: it is not among the marks of BUILD_PLAN 4.2.
 12. **A bar with drinks shows on a party with no food**, so no drink is hidden.
@@ -2375,12 +2376,12 @@ The side sheet's fields and saves are unchanged; only its preview reads the one 
 
 ---
 
-## 22. The adults' menu of their own (story E, E1 and E2; SCRUM-1097)
+## 22. The adults' menu of their own (story E, E1 to E4; SCRUM-1097)
 
-2 December 2026. What E1 and E2 built in the HR app, for E3 and E4 (the platform and the POS) and
-for H3 (the POS's party page showing the programme rows). The plan is `BUILD_PLAN.md` 2.4, 1.1 M7,
-1.2 and 3.1 (D6, D36, R7); where this section is more specific it records a decision taken while
-building (22.4).
+2 December 2026. What E1 and E2 built in the HR app (22.1 to 22.4), with what H3 reads (the POS's
+party page showing the programme rows), and what E3 and E4 built on the platform, the POS and the
+record (22.5 to 22.7). The plan is `BUILD_PLAN.md` 2.4, 2.6, 1.1 M7, 1.2, 3.1 and 3.4 (D6, D7, D36,
+R7); where this section is more specific it records a decision taken while building (22.4, 22.6).
 
 | What | Where |
 |---|---|
@@ -2389,6 +2390,7 @@ building (22.4).
 | Readers moved to `adultsModeOf` | `shared/beoPaidLines.ts`, `shared/beoTimeline.ts` (No adults' food has no adults' row), `server/party-menu-routes.ts`, `server/ai-routes.ts` (the review's saved switch), the Day-of view, the side-sheet editor, the read-only Party Details page |
 | Words | `shared/kitchenAdults.ts`: `ADULTS_SAME_AS_KIDS` "Same as the kids' menu", `ADULTS_NO_FOOD` "No food for the adults.", `ADULTS_NOT_CHOSEN` "Adults' food not chosen yet" |
 | Checks | `tests/beo-adults-own-menu.check.ts` (real routes, database, 8), `tests/beo-adults-view.check.ts` (the view, database, 3), `tests/beo-adults-mode.check.ts` (pure, 13), and the checks of before that pinned the copies, changed with it |
+| The platform and the POS (E3, E4) | 22.5 |
 
 ### 22.1 What the POS's view publishes (E2), for E3, E4 and H3
 
@@ -2458,3 +2460,54 @@ source with audience adults (story H's H4), and its counts are the record's own 
    planned items): it is what the POS's view reads, and every writer keeps it on exactly when the
    food is Own.
 6. **No adults' food has no adults' row** on the timeline and the programme, whatever time is stored.
+
+### 22.5 What the platform and the POS read (E3, E4)
+
+| What | Where |
+|---|---|
+| The mode on the plan | `packages/shared/src/party-settlement.ts` `PARTY_ADULTS_MODES`, `PartyPlan.adultsMode` and `PartyKitchenPlan.adultsMode` (optional); `apps/api/src/services/party-plan.ts` reads `kitchen_plan.adults_mode` (absent from a view before 0065, or a value it does not know: no key, the party reads as before) |
+| The words | `packages/shared/src/party-slips.ts`: `PARTY_ADULTS_NOT_CHOSEN` "Adults' food not chosen yet: ask the birthday manager", `PARTY_NO_ADULTS_FOOD` "No adults' food" (the Kitchen sheet's word), `partyAdultsFoodSaid(mode)` |
+| The kitchen slip | `composePartySlips`: Not chosen adds the warning under the kitchen slip's details (Room, Children), never on the bar slip; the lines are the view's, so None and Not chosen print no adults' food and Own and Same print as before. `PARTY_SLIP_COMPOSER` is 6 |
+| A release is not a change | `apps/api/src/services/party-slips.ts` `printPartySlipChanges`: a station's snapshot recorded before the plan named the mode (an earlier composer, or this one from a view before 0065) is normalized once with the mode the plan names now (`withAdultsModeSince`, `adultsModeNewSince`), audited `party.slips_rebase` with reason `semantic_snapshot`; nothing prints for the warning alone; the next real change does |
+| The POS's party page | `apps/pos/src/components/parties/PartyDetail.tsx` (the Kitchen plan card): Not chosen is an amber note `party-adults-food-not-chosen` where the adults' food time was; None is the row "Adults' food · No adults' food"; Own and Same as before (the adults' time row, the lines' "adults" and "kids only" marks) |
+| The phone page | `apps/pos/src/api/events.ts` `withPartyKitchen`: the prototype's "Adults menu" row carries the warning or "No adults' food" |
+| The edit form's kitchen card | `apps/pos/src/components/parties/PartyKitchenPlanEditor.tsx`: the same words under the food items (`kitchen-adults-food`), for managers and reception alike; the choice is made in the BEO |
+| The adults' preorder (E4, D7) | `packages/shared/src/party-billing.ts` `partyAdultsPreorderOf` and `PartyBillingAnswer.adultsPreorder` `{ lines, portions, totalSatang }` (null when the bill charges nothing for the adults' own menu; absent from a platform before), read off the quote's lines before settlement and the sale's after (`apps/api/src/services/party-billing.ts`) |
+| The record's preorder line | `apps/oto-app/shared/tillBilling.ts` (the answer's `adultsPreorder`), `client/src/components/beo/record/paneModel.ts` `foodPaneOf(…, till)`: "Adults' preorder · 3 dishes, 7 portions · ฿1,190 (POS prices)"; "· priced at the POS" while the POS gives no figure (none charged, a platform before, the POS not reachable); never a sum of the app's |
+| Checks | `packages/shared/test/s1097-adults-food.test.ts` (12), `apps/api/test/s1097-adults-food.test.ts` (11, through the view 0065), `apps/pos/test/s1097-adults-food.test.ts` (7), `apps/oto-app/tests/beo-record-panes.check.ts` (2 added, 25) |
+
+### 22.6 Decisions taken while building E3 and E4 (where the plan left room)
+
+1. **The warning rides on the kitchen slip's details**, under Room and Children, not as a line: a
+   line that went once someone picks would send the kitchen a VOID slip of a sentence. The bar slip
+   does not carry it.
+2. **None prints nothing for the adults on the slip; the party page says "No adults' food"** (the
+   Kitchen sheet's word) where the adults' food time was, so reception can answer the family. The
+   adults' food time is not shown for None or Not chosen.
+3. **The composer is raised to 6, and a snapshot from before the mode takes the mode named now**
+   (BUILD_PLAN 9's risk row for E): the platform's release, or the HR app's view arriving after it,
+   sends the kitchen nothing for the warning alone. A real change of the mode afterwards is one.
+4. **No line is filtered by the mode on the platform.** The view gives an adults' line, an adults'
+   note or an adults' serving only with the switch on, and the switch is on exactly when the mode is
+   Own; filtering on the POS would let the slip and the bill disagree on data that cannot occur.
+5. **The adults' preorder figure is the POS's**: the adults' lines a charge covers (`beo_line`,
+   food, audience adults), each charge's total shared by count when the kids' and the adults' lines
+   of one dish at one price are one charge, rounded to the satang once per charge. Set-menu lines
+   are in the package and never a charge; a dish the view folds into the kids' line (same name,
+   count and till code, 0048) is charged once, as the kids' line, and is not the adults' figure.
+6. **The record keeps its own count of the adults' dishes** ("3 dishes, 7 portions") beside the
+   POS's figure, as the board draws it; the Food & Drinks window's footer names no figure (its
+   dishes are a draft the POS has not priced).
+7. **"No food for the adults. The POS and the print say so."** on the record and in the window, as
+   the boards word it, now that the POS reads the mode (14.7, point 10).
+
+### 22.7 Still open after E3 and E4
+
+- **The 0048 fold stands** (BUILD_PLAN 1.2, "own and same read as today"): with Own, an adults' dish
+  of the same name, count and till code as a kids' dish prints as one line and is charged once.
+  Before story E that adults' line was a copy; now it may be an order of its own. Changing it
+  changes money, so it is the owner's question.
+- **The Money part's breakdown** has no "Adults' preorder" row of its own (the boards draw one); the
+  POS breakdown lists each charge, and the Food & Drinks part carries the POS's figure.
+- **An adults' dish added after settlement** is billed on an additional bill, which the preorder
+  figure (the main sale's lines) does not include.
