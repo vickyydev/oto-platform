@@ -3,7 +3,7 @@
 // react-query and Radix as the app builds them.
 //
 // SCRUM-1095 (BEO redesign story C, C2: the Food & Drinks window; BUILD_PLAN.md 4.4, 2.1, 2.3, 2.4,
-// D3, D6, D8, D12, D16, R1; PART_ROUTES.md 5 and 15; boards/C-Food, C-Phone):
+// D3, D6, D8, D12, D16, R1; PART_ROUTES.md 5 and 16; boards/C-Food, C-Phone):
 //
 //   1. Food & Drinks' Edit opens its window (never today's side sheet), seeded from the read: the
 //      Allergy box with the box's own words and the older places named, the kitchen notes, the

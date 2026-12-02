@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each
  * with its severity and the prescribed fix (the contract:
- * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md sections 4, 9, 14 and 15). The
+ * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md sections 4, 9, 14 and 16). The
  * lane's checks run in the HR app: tests/beo-move-plan.check.ts and
  * tests/beo-event-window.check.ts (pure), tests/beo-event-window-routes.check.ts (the route
  * against a private database), tests/beo-event-window-ui.check.ts (the record and the window
@@ -250,7 +250,8 @@ describe('SCRUM-1095 review: what still stands after this lane', () => {
   });
 
   it.fails('FINDING (LOW, owner, B20): a drink\'s "Who drinks it" (Everyone, Kids, Adults) is kept on the drink as the approved board draws it, but no print or POS reads it until the owner rules; prescribed fix: the owner rules; yes, the Staff BEO and the Kitchen sheet print it on the bar line (story F or L); no, the control goes and the key is left unread', () => {
-    expect(source('server/pdf.ts')).toMatch(/audience/);
+    // The two papers print the bar from the one kitchen builder (story F): it would read the drink's own key.
+    expect(code(source('server/lib/beoKitchenLines.ts')) + code(source('server/pdf.ts'))).toMatch(/\b(line|item|drink)\.audience\b/);
   });
 
   it.fails('FINDING (LOW, pre-existing, SCRUM-1002): the server keeps a paid line from being lowered or removed but not from being put in the set (its SET mark), so a client other than this window (today\'s editor\'s SET badge) can take a paid extra off the bill\'s approved lines; the window refuses it; prescribed fix: keepPaidBeoLines (shared/beoPaidLines.ts) keeps a held line\'s source too', () => {
