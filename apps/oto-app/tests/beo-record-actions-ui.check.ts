@@ -428,7 +428,7 @@ await check("5. More (a manager): Rename, Change park · the park and Archive…
   reset();
   await mountRecord();
   await openMore();
-  assert.deepEqual(moreItems(), ["Edit in the older BEO form", "Print the kitchen sheet", "Download PDF", "Day-of view", "Rename", "Change park · ZZ TEST park", "Archive…"]);
+  assert.deepEqual(moreItems(), ["AI Fill", "Edit in the older BEO form", "Print the kitchen sheet", "Download PDF", "Day-of view", "Rename", "Change park · ZZ TEST park", "Archive…"]);
   await act(async () => { byTestId("beo-record-more-rename")!.click(); });
   await settle();
   await waitFor("Rename", () => !!byTestId("beo-window-rename"));

@@ -128,13 +128,15 @@ const EVENTS = [
 ];
 /** A party saved elsewhere meanwhile: what the server answers for it from then on. */
 const savedElsewhere: Record<string, Record<string, unknown>> = {};
+/** Whether the BEO names the inbox chat it was booked from (More's AI Fill reads that chat). */
+let chatOnRecord = true;
 const beoOf = (id: string) => {
   const e = { ...EVENTS.find((x) => x.id === id)!, ...(savedElsewhere[id] ?? {}) };
   const bare = id === BARE;
   return {
     ...e,
     kidTurningAge: 6, locationId: "loc-a", locationText: null, location: { name: "Party Room A" }, branch: { name: "ZZ TEST park", timezone: "Asia/Bangkok" },
-    inboxConversationId: "conv-1", beoStepsDoneAt: "2099-11-30T00:00:00.000Z",
+    inboxConversationId: chatOnRecord ? "conv-1" : null, beoStepsDoneAt: "2099-11-30T00:00:00.000Z",
     partyHost: bare ? null : { assignedEmployeeId: "emp-a", updatedAt: "2099-11-30T00:00:00.000Z" },
     kitchenPlan: { foodRequired: true, menus: { adultsMode: "own", adultsDiffer: true, kids: [], adults: [] }, setMenuEnabled: false, updatedAt: "2099-12-01T08:42:00.000Z" },
     setupPlan: { setupRequired: true, setupResponsibleUserId: "user-a" },
@@ -447,6 +449,54 @@ await check("today's side-sheet editor opens over the record from More (R9), eve
   assert.equal(record(), null);
 });
 
+await check("More's AI Fill (story G; PART_ROUTES 19.7): a party booked from the inbox opens today's editor over the record and reads the chat; any other opens the editor's paste box; nothing is saved", async () => {
+  const pressAiFill = async () => {
+    const trigger = byTestId("beo-record-more")!;
+    await act(async () => {
+      trigger.dispatchEvent(new PointerEventStub("pointerdown", { bubbles: true, button: 0 }));
+      trigger.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    });
+    await settle();
+    await waitFor("More's AI Fill", () => !!byTestId("beo-record-more-ai-fill"));
+    await act(async () => { byTestId("beo-record-more-ai-fill")!.click(); });
+    await settle();
+    await waitFor("today's editor over the record", () => !!byTestId("beo-record-older-form"));
+  };
+  const writes = () => asked.filter((a) => a.method !== "GET").map((a) => `${a.method} ${a.path}`);
+  const closeAll = async () => {
+    for (let i = 0; i < 3 && (byTestId("beo-record-older-form") || record()); i++) {
+      await act(async () => { doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+      await settle();
+    }
+    if (record()) {
+      await act(async () => { byTestId("beo-record-close")!.click(); });
+      await settle();
+    }
+  };
+  await pressCard(MILA);
+  await waitFor("the record", recordRead);
+  asked.length = 0;
+  await pressAiFill();
+  await waitFor("AI Fill reading the chat", () => writes().includes(`POST /api/events/${MILA}/beo/ai-fill/inbox`));
+  assert.ok(record(), "the record stays underneath");
+  assert.deepEqual(writes(), [`POST /api/events/${MILA}/beo/ai-fill/inbox`], "only the chat's reading; nothing saved");
+  await closeAll();
+  chatOnRecord = false;
+  try {
+    queryClient.clear();
+    await pressCard(MILA);
+    await waitFor("the record", recordRead);
+    asked.length = 0;
+    await pressAiFill();
+    await waitFor("AI Fill's paste box", () => !!byTestId("textarea-ai-fill-beo"));
+    assert.deepEqual(writes(), [], "no chat to read; nothing saved");
+    await closeAll();
+  } finally {
+    chatOnRecord = true;
+    queryClient.clear();
+  }
+});
+
 await check("today's editor over the record keeps what is typed: the BEO is not read again under it when the window comes back; the record reads it afresh once the sheet closes", async () => {
   // Today's editor reads the BEO under the record's own key and fills its whole form again from
   // every new read (beo-event-editor.tsx). The record reads afresh when the window comes back; under
@@ -509,7 +559,7 @@ await check("the More menu reaches today's editor, the kitchen sheet, the PDF an
   await settle();
   await waitFor("the More menu", () => !!byTestId("beo-record-more-menu"));
   // SCRUM-1095 (story C): Rename, Change park and Archive… close the menu for a manager (beo-record-actions-ui.check.ts holds them).
-  assert.deepEqual([...byTestId("beo-record-more-menu")!.querySelectorAll('[role="menuitem"]')].map((el) => textOf(el)), ["Edit in the older BEO form", "Print the kitchen sheet", "Download PDF", "Day-of view", "Rename", "Change park · ZZ TEST park", "Archive…"]);
+  assert.deepEqual([...byTestId("beo-record-more-menu")!.querySelectorAll('[role="menuitem"]')].map((el) => textOf(el)), ["AI Fill", "Edit in the older BEO form", "Print the kitchen sheet", "Download PDF", "Day-of view", "Rename", "Change park · ZZ TEST park", "Archive…"]);
   assert.doesNotMatch(byTestId("beo-record-more-menu")!.textContent ?? "", /Open in POS/);
   // SCRUM-1098 (F3): the kitchen sheet opens in a new tab, as Print opens the Staff BEO.
   opened.length = 0;
@@ -647,4 +697,4 @@ await check("the leave question: a window's unsaved draft reads 'Changed'; ×, E
 
 if (root) await act(async () => { root!.unmount(); });
 console.log(`beo-record-ui.check: ${checks} checks passed`);
-process.exit(checks === 14 ? 0 : 1);
+process.exit(checks === 15 ? 0 : 1);

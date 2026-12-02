@@ -72,7 +72,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
 
   // ─── Today's side-sheet editor and Day-of view, over the record (R9) ───
   // The inbox's AI Fill is asked once: taken here as the record opens, so a later record never runs it again.
-  const [olderForm, setOlderForm] = useState<{ autoFill: "inbox" | null } | null>(autoFill ? { autoFill } : null);
+  const [olderForm, setOlderForm] = useState<{ autoFill: "inbox" | "paste" | null } | null>(autoFill ? { autoFill } : null);
   const [dayOf, setDayOf] = useState(false);
 
   const layout = useRecordLayout();
@@ -334,8 +334,10 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
-  // The More menu (MINIMAL_BRIEF.md 2.7, boards/C-Overview): AI Fill and "Open the chat" come with
-  // story G; the kitchen sheet is F's (SCRUM-1098), first of its group as the brief orders it; Rename,
+  // The More menu (MINIMAL_BRIEF.md 2.7, boards/C-Overview): AI Fill (story G, SCRUM-1099; PART_ROUTES
+  // 19.7) opens today's editor with AI Fill: on a party booked from the inbox it reads the chat as the
+  // inbox's Create BEO does, else the editor's paste box opens; "Open the chat" waits; the kitchen sheet is
+  // F's (SCRUM-1098), first of its group as the brief orders it; Rename,
   // Change park and Archive… are story C's (managers), last. "Open in POS" is left out (D35). A
   // phone's More (boards/C-Phone) holds the Day-of view and the PDF: the older form changes menus
   // and money, which a phone does not (D3).
@@ -348,7 +350,12 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
           { id: "download", label: "Download PDF", group: 2, onSelect: () => void download() },
         ]
       : [
-          ...(canEdit ? [{ id: "older-form", label: "Edit in the older BEO form", group: 1, onSelect: () => setOlderForm({ autoFill: null }) }] : []),
+          ...(canEdit
+            ? [
+                { id: "ai-fill", label: "AI Fill", group: 1, onSelect: () => setOlderForm({ autoFill: beo.inboxConversationId ? "inbox" : "paste" }) },
+                { id: "older-form", label: "Edit in the older BEO form", group: 1, onSelect: () => setOlderForm({ autoFill: null }) },
+              ]
+            : []),
           { id: "kitchen-sheet", label: "Print the kitchen sheet", group: 2, onSelect: printKitchen },
           { id: "download", label: "Download PDF", group: 2, onSelect: () => void download() },
           { id: "day-of", label: "Day-of view", group: 2, onSelect: () => setDayOf(true) },

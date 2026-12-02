@@ -145,8 +145,10 @@ interface BeoEventEditorProps {
    * runs once on the conversation's confirmation message as it opens, into
    * the same preview a pasted message gets. Load into Editor writes only the
    * answer's timeline lines at once, as AI Fill always has; the rest waits for Save.
+   * SCRUM-1096: "paste" when the record's More asked for AI Fill on a party with no
+   * chat: the form opens with AI Fill's paste box, as its own AI Fill button opens it.
    */
-  autoFill?: "inbox" | null;
+  autoFill?: "inbox" | "paste" | null;
   /** Told once the form has taken the auto fill, so it never runs twice. */
   onAutoFillTaken?: () => void;
 }
@@ -2046,10 +2048,22 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   };
 
   // SCRUM-660: once the form holds the event (the effect above filled it), Create BEO's AI Fill runs once.
+  // SCRUM-1096: the record's More asks for AI Fill too: on a party booked from the inbox it runs on the
+  // chat as Create BEO's does; on any other, the paste box opens, as the form's own AI Fill button opens it.
   useEffect(() => {
-    if (autoFill !== "inbox" || readOnly || autoFillTaken.current || !beoData) return;
+    if (!autoFill || readOnly || autoFillTaken.current || !beoData) return;
     autoFillTaken.current = true;
     onAutoFillTaken?.();
+    if (autoFill === "paste") {
+      setAiFillStep("paste");
+      setAiFillText("");
+      setAiFillParsed(null);
+      setAiFillError(null);
+      setAiFillAccepted(new Set());
+      setAiFillSource(null);
+      setShowAiFill(true);
+      return;
+    }
     setAutoFillReady(true);
   }, [autoFill, readOnly, beoData, onAutoFillTaken]);
 
