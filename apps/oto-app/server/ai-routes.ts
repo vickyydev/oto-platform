@@ -1,4 +1,4 @@
-import { adultsDifferOf } from "@shared/kitchenAdults";
+import { adultsModeOf } from "@shared/kitchenAdults";
 import { Express, Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { legacyDepositFieldsOf } from "@shared/beoLegacyDeposit";
@@ -599,10 +599,10 @@ export async function runBeoFill(
   return { run, proposals, proposal };
 }
 
-/** The approval preserves this saved switch; the review must describe that same state. */
+/** The approval preserves this saved switch; the review must describe that same state. SCRUM-1097 (D6): on exactly when the adults' food is Own. */
 async function savedAdultsDifferOf(eventId: string): Promise<boolean> {
   const [plan] = await db.select({ menus: beoKitchenPlans.menus }).from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, eventId));
-  return adultsDifferOf(plan?.menus);
+  return adultsModeOf(plan?.menus) === "own";
 }
 
 export function registerAIRoutes(app: Express, requireAuth: any, overrides: Partial<AiRouteDeps> = {}) {

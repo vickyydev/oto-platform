@@ -667,7 +667,8 @@ try {
     };
     const on = await approve(ev.on, repeat);
     assert.equal(on.ok, true, JSON.stringify(on));
-    assert.deepEqual(await adultsOf(ev.on), { differ: true, lines: ["SET Margherita x1", "SET French fries x1", "EXTRA ZZ Caesar salad x4 @180"] }, "on: the set menu's dish as SET, never an EXTRA beside it");
+    // SCRUM-1097 (D6): the dish the chat named, as the kids' set line's twin; the rest of the kids' set menu is not copied.
+    assert.deepEqual(await adultsOf(ev.on), { differ: true, lines: ["SET Margherita x1", "EXTRA ZZ Caesar salad x4 @180"] }, "on: the set menu's dish as SET, never an EXTRA beside it");
     if (on.ok) assert.deepEqual([on.written.adultsLinesFolded, on.written.adultsMenuOwn], [1, true], "the toast says the fold");
     const off = await approve(ev.off, repeat);
     assert.equal(off.ok, true, JSON.stringify(off));
@@ -677,7 +678,8 @@ try {
     assert.equal(more.ok, true, JSON.stringify(more));
     const moreLines = (await adultsOf(ev.more)).lines;
     assert.ok(moreLines.some((l: string) => /^EXTRA Margherita x3/.test(l)), JSON.stringify(moreLines));
-    assert.ok(moreLines.includes("SET Margherita x1"), "beside the set menu's own");
+    // SCRUM-1097 (D6): the set menu is the kids'; it is not copied beside the adults' order.
+    assert.ok(!moreLines.some((l: string) => l.startsWith("SET ")), JSON.stringify(moreLines));
     const viewed = ((await viewOf(ev.on))?.lines ?? []).filter((l: Record<string, unknown>) => l.source === "extra" && l.name === "Margherita");
     assert.deepEqual(viewed, [], "the till charges no Margherita extra on the switch-on party");
 
@@ -693,7 +695,7 @@ try {
     assert.equal(onExtra.ok, true, JSON.stringify(onExtra));
     assert.deepEqual(
       await adultsOf(ev.onExtra),
-      { differ: true, lines: ["SET Margherita x1", "SET French fries x1", "EXTRA ZZ Caesar salad x4 @180", "EXTRA ZZ Nuggets x12 @100"] },
+      { differ: true, lines: ["EXTRA ZZ Caesar salad x4 @180", "EXTRA ZZ Nuggets x12 @100"] },
       "on: the kids' Nuggets line on the adults' own menu, as it is",
     );
     if (onExtra.ok) {
@@ -774,7 +776,7 @@ try {
     await kitchenPlan(ev.submitCopy983,{kids:[set("Veggie",RICE)],adults:[{...set("Chicken",RICE),quantity:4}],adultsDiffer:true});
     const copyToken="zz983"+randomUUID().replace(/-/g,"");await q("insert into beo_set_menu_selections (event_id,template_id,token,is_submitted) values ($1,$2,$3,false)",[ev.submitCopy983,setMenuId,copyToken]);
     const copied=await send("POST",`/api/beo/set-menu-selections/public/${copyToken}/submit`,{selections:[{groupId:PIZZA,chosenOptions:["Hawaiian"]},{groupId:RICE,chosenOptions:["Veggie"]}]},{});assert.equal(copied.status,200,JSON.stringify(copied.body));
-    const own=await planOf(ev.submitCopy983);assert.equal(own.menus.adultsDiffer,true);assert.deepEqual(own.menus.adults.map((l:Line)=>[l.itemName,l.quantity,l.productCode]),[["Hawaiian",1,undefined],["French fries",1,undefined],["Chicken",4,"CF-43"]],"existing copies and adults own dish/count/code stay intact");
+    const own=await planOf(ev.submitCopy983);assert.equal(own.menus.adultsDiffer,true);assert.deepEqual(own.menus.adults.map((l:Line)=>[l.itemName,l.quantity,l.productCode]),[["Chicken",4,"CF-43"]],"SCRUM-1097 (D6): the adults' own dish, count and code stay intact; the family's choices are not copied for them");
   });
 
   await check("HIGH 983: first day-of save codes only the supplied enabled-menu adult line, without inventing switches or copies",async()=>{

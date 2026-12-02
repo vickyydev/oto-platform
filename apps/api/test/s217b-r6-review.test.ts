@@ -671,7 +671,11 @@ describe('A. fences and seams', () => {
       // till menu); one door is added, GET /api/events/:eventId/beo/kitchen-pdf, the Staff BEO's twin: the
       // same access check, its PDF kept in the same beo-pdfs folder under "<event id>-kitchen.pdf" and
       // handed out by the same five-minute signed link; no file, bucket or public folder is added.
-      'beo-routes.ts': '9a41fdd5ac359d860a20e4f93a8a624b7cc6e5c5ccc31d63630c9a2f3fb6ffe3',
+      // SCRUM-1097 (E1, D6): the family's set-menu answer and a Save made before it write the kids' menu
+      // only (nothing is copied into the adults' own list; the adults' food is stored as it was), and
+      // the parent link's planned items say why they read the saved switch; no PDF, file, bucket or
+      // public-folder door is added; where the BEO's documents live is unchanged.
+      'beo-routes.ts': 'e3164937957b739b3ef45fc6937101fbd298c98cd0b49ee5a0029e94379d0d9f',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

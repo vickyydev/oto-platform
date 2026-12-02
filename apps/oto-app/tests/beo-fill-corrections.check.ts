@@ -286,9 +286,8 @@ try {
     const plan = await kitchenOf(ev.extra);
     assert.equal(plan.menus.adultsDiffer, true, "the adults' own order: the switch on");
     const adults = (plan.menus.adults as any[]).map((l) => [l.itemName, l.quantity, l.source]);
-    assert.deepEqual(adults, [
-      ["Margherita", 1, "set_menu"], ["French fries", 1, "set_menu"], ["Veggie sticks", 1, "set_menu"], ["Margherita", 3, "additional"],
-    ], "the set menu's copies, then the 3 the review showed");
+    // SCRUM-1097 (D6): the kids' set menu is no longer copied into the adults' own list.
+    assert.deepEqual(adults, [["Margherita", 3, "additional"]], "the 3 the review showed, and nothing of the kids' set menu copied");
     assert.deepEqual((plan.menus.kids as any[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity]), [["Margherita", 2]]);
     // The till's plan: the kids' 2 and the adults' 3, the adults' marked as theirs.
     const lines = (await viewLinesOf(ev.extra)).filter((l) => l.source === "extra");

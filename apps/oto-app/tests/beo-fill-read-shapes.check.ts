@@ -406,7 +406,9 @@ try {
       assert.deepEqual([adultsFoldNoticeOf(review, again), again.menuLines], [adultsFoldedWords(1), []], "folded again");
       // Approve: the toast ends with the sentence; the adults' list stays empty, the switch off.
       const body = approveBodyOf(review, state, ids(review));
-      assert.equal(body.adultsFolded, 1);
+      // SCRUM-1097 (D6): the fold that names the kids' choice goes as the adults' SET line of it; still said as folded.
+      assert.equal(body.adultsFolded, undefined);
+      assert.deepEqual(body.menuLines.map((l) => [l.menu, l.itemName, l.setMenuItemId ?? null, l.option ?? null]), [["adults", "Margherita", PIZZA, "Margherita"]]);
       const ok = await approve("G", shape, body);
       assert.equal(ok.status, 200, JSON.stringify(ok.body));
       assert.equal(ok.body.written.adultsLinesFolded, 1);

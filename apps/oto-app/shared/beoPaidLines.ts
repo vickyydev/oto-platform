@@ -1,6 +1,6 @@
 import { approvedBeoBillingSources } from "./beoBillingSource";
 import { beoQuantityOf } from "./beoQuantity";
-import { adultsDifferOf } from "./kitchenAdults";
+import { adultsModeOf } from "./kitchenAdults";
 
 /**
  * A BILLED AND PAID BEO ITEM STAYS (SCRUM-1002, the owner's ruling 3 of
@@ -53,7 +53,8 @@ export class TillVerificationUnavailable extends Error {
 function financialLines(menus: unknown, barItems: unknown): string {
   const food = record(menus);
   const lines: string[] = [];
-  for (const [area, items] of [["kids", food.kids], ["adults", adultsDifferOf(food) ? food.adults : []], ["bar", barItems]] as const) {
+  // SCRUM-1097 (D6): the adults' list is theirs, and billed, only while their food is Own.
+  for (const [area, items] of [["kids", food.kids], ["adults", adultsModeOf(food) === "own" ? food.adults : []], ["bar", barItems]] as const) {
     for (const line of records(items)) {
       lines.push(JSON.stringify([area, line.id, line.productCode ?? "", line.itemName, beoQuantityOf(line.quantity),
         Number(line.price ?? 0), line.included === true, line.chargeApproved === true, line.source ?? ""]));
@@ -93,6 +94,9 @@ export function mayHoldPaidLines(menus: unknown, barItems: unknown): boolean {
  * deletes is put back where it stood, one it takes below its paid count is
  * written as stored. Turning "Different for adults" off would drop the adults'
  * own list with a paid line in it: the switch and that list stay as stored.
+ * SCRUM-1097 (D6): so does moving their food from Own menu to Same as kids or
+ * No adults' food: the Own menu stays (the mode with the switch, as every
+ * writer keeps them), with its list, and the answer names the paid dish.
  * A list the Save does not write (`undefined`) is left alone.
  */
 export function keepPaidBeoLines(
@@ -133,9 +137,9 @@ export function keepPaidBeoLines(
   if (menus) {
     const kids = keepIn("kids", records(menus.kids));
     const adultsHeld = storedLists.adults.filter((line) => held.has(String(line.id)));
-    if (adultsHeld.length > 0 && !adultsDifferOf(menus)) {
+    if (adultsHeld.length > 0 && adultsModeOf(menus) !== "own") {
       for (const line of adultsHeld) said("adults", line, held.get(String(line.id))!);
-      menus = { ...menus, kids, adults: storedLists.adults, adultsDiffer: true };
+      menus = { ...menus, kids, adults: storedLists.adults, adultsDiffer: true, adultsMode: "own" };
     } else {
       menus = { ...menus, kids, adults: keepIn("adults", records(menus.adults)) };
     }

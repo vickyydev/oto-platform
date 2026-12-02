@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { z } from "zod";
 import { and, eq, like } from "drizzle-orm";
 import { activityLog, beoBarPlans, beoKitchenPlans, beoSetMenuSelections, beoSetMenuTemplates, coreEvents } from "@shared/schema";
-import { adultsCopiesOf, adultsDifferOf, kitchenLinesOf, sameKitchenDish } from "@shared/kitchenAdults";
+import { adultsDifferOf, adultsModeOf, kitchenLinesOf, sameKitchenDish } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, paidLinesKeptWords, type BeoPaidLineKept } from "@shared/beoPaidLines";
 
 /**
@@ -25,11 +25,11 @@ import { keepPaidBeoLines, paidLinesKeptWords, type BeoPaidLineKept } from "@sha
  *               code or a typed name; never a price;
  *   - `choose`  a set-menu choice within its group, an option of the
  *               template's own, on the line that holds it or as the line the
- *               parent's submit would make for an open group; the adults' own
- *               copy follows it, as the parent's submit keeps it (SCRUM-829),
- *               and a dish of the adults' own in the group (another option,
- *               SCRUM-958) stays as it is, never doubled by a copy;
- *               the dish keeps its count and takes the template's till code;
+ *               parent's submit would make for an open group; the kids'
+ *               choice only (SCRUM-1097, D6): nothing of the adults' own list
+ *               follows it or is copied from it, as the parent's submit
+ *               writes it; the dish keeps its count and takes the template's
+ *               till code;
  *   - `cake`    the cake's time and note, when the BEO has a cake.
  *
  * ONE TILL LINE IS EVERY BEO LINE IT SHOWS. With "Different for adults" saved
@@ -37,7 +37,7 @@ import { keepPaidBeoLines, paidLinesKeptWords, type BeoPaidLineKept } from "@sha
  * dish (`sameKitchenDish`: name, count and till code) as ONE line, so `set`
  * and `remove` on that kids' line carry those adults' copies with it: a count
  * moves them, a note moves the ones that had the kids' note, a removal
- * removes them (as `choose` carries the adults' copy of a choice). On a BEO
+ * removes them. On a BEO
  * whose adults eat the kids' list (the switch off; an adults' list from
  * before the switch repeating the kids'), a change of an adults' line makes
  * that list the adults' own — the switch written on, as the editor reads two
@@ -147,7 +147,8 @@ const ofGroup = (l: Line, group: { id: string; label: string }): boolean =>
 export function planTillKitchenEdit(state: KitchenState, changes: readonly TillKitchenChange[]): TillKitchenPlanned {
   const kp: Record<string, any> = state.kitchen ? { ...state.kitchen } : {};
   const menus: Record<string, any> = kp.menus && typeof kp.menus === "object" && !Array.isArray(kp.menus) ? { ...kp.menus } : {};
-  const adultsDiffer = adultsDifferOf(menus);
+  // SCRUM-1097 (D6): the adults' list is their own exactly when their food is Own (`adultsModeOf`).
+  const adultsDiffer = adultsModeOf(menus) === "own";
   // The plan view folds the adults' copies into the kids' line only with the switch SAVED on
   // (0048, 0050: `adultsDiffer` true), so only then is a kids' line on the till its copies too.
   const viewFoldsAdults = menus.adultsDiffer === true;
@@ -280,16 +281,8 @@ export function planTillKitchenEdit(state: KitchenState, changes: readonly TillK
         // The dish takes the option's name and keeps its count; its till code is the template's (no code on the line).
         const { productCode: _code, ...rest } = was;
         bucket[at] = { ...rest, itemName: option, groupId: group.id };
-        // The adults' own copy follows it, as the parent's submit keeps it (SCRUM-829).
-        if (bucket === kids && adultsDiffer) {
-          for (let i = 0; i < adults.length; i += 1) {
-            const a = adults[i]!;
-            if (text(a.id) === `${text(was.id)}_adults` || (ofGroup(a, group) && text(a.itemName).trim() === oldName)) {
-              const { productCode: _a, ...restA } = a;
-              adults[i] = { ...restA, itemName: option, groupId: group.id };
-            }
-          }
-        }
+        // SCRUM-1097 (D6): the kids' choice only. The adults' own list is theirs: a line of it (a copy of
+        // before among them) no longer follows the kids' choice (SCRUM-829 moved it with the kids').
         touch(bucket === kids ? "kids" : "adults");
         said.push(`${group.label}: ${oldName || "—"} → ${option}`);
         continue;
@@ -310,9 +303,7 @@ export function planTillKitchenEdit(state: KitchenState, changes: readonly TillK
         groupId: group.id,
       };
       bucket.unshift(line);
-      // SCRUM-958: no copy for the adults when their own list holds a dish of their own in this
-      // group (an AI fill's "chicken fried rice for the adults"): it stays, never doubled.
-      if (bucket === kids && adultsDiffer && !adults.some((a) => ofGroup(a, group))) adults.unshift(...adultsCopiesOf([line]));
+      // SCRUM-1097 (D6): the kids' choice only; nothing is copied into the adults' own list.
       touch(bucket === kids ? "kids" : "adults");
       said.push(`${group.label}: ${option}`);
       continue;

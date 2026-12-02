@@ -15,7 +15,10 @@
 //     the one stored), turns a stored Own into Same as kids, and starts a new party's plan
 //     "not chosen";
 //   - withAdultsModeStored puts the two together, so `adultsDiffer === (adultsMode === "own")`
-//     holds on every plan a writer stores.
+//     holds on every plan a writer stores;
+//   - SCRUM-1097 (story E, D6): the timeline the BEO makes reads the mode: No adults' food has no
+//     adults' row; Own, and an adults' time of its own, are as before; a paid adults' dish kept
+//     when the mode moves off Own keeps the Own menu (mode and switch together).
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-adults-mode.check.ts
@@ -28,6 +31,8 @@ import {
   withAdultsModeStored,
   type AdultsMode,
 } from "../shared/kitchenAdults";
+import { beoMadeSteps } from "../shared/beoTimeline";
+import { keepPaidBeoLines } from "../shared/beoPaidLines";
 
 let checks = 0;
 const check = (title: string, fn: () => void) => {
@@ -180,6 +185,30 @@ check("withAdultsModeStored keeps the switch the writer computed and puts the ag
   const kept = withAdultsModeStored({ kids, adults: [], adultsDiffer: false, kidsFoodTime: "14:45", cakePrice: 0 }, null, older);
   assert.equal(kept.kidsFoodTime, "14:45");
   assert.equal(kept.cakePrice, 0);
+});
+
+check("SCRUM-1097: the timeline reads the adults' food: No adults' food makes no adults' row; Own and an adults' time of its own as before", () => {
+  const adultsRows = (menus: Record<string, unknown>) =>
+    beoMadeSteps({ startTime: "14:00", kitchenPlan: { foodRequired: true, menus } }).filter((s) => s.key.startsWith("adults_food")).map((s) => [s.key, s.clock?.time ?? null]);
+  const times = { kidsFoodTime: "14:45", adultsFoodTime: "15:30" };
+  assert.deepEqual(adultsRows({ kids, adults: own, adultsDiffer: true, adultsMode: "own", ...times }), [["adults_food", "15:30"]], "Own");
+  assert.deepEqual(adultsRows({ kids, adults: [], adultsDiffer: false, adultsMode: "same", ...times }), [["adults_food", "15:30"]], "Same as kids at a time of its own");
+  assert.deepEqual(adultsRows({ kids, adults: [], adultsDiffer: false, adultsMode: "same", kidsFoodTime: "14:45", adultsFoodTime: "14:45" }), [], "Same as kids served with the kids");
+  assert.deepEqual(adultsRows({ kids, adults: [], adultsDiffer: false, adultsMode: "none", ...times }), [], "No adults' food: no adults' row, whatever time is stored");
+  assert.deepEqual(adultsRows({ kids, adults: [], adultsDiffer: false, adultsMode: "unset", ...times }), [["adults_food", "15:30"]], "not chosen yet: the time stored, as before");
+  assert.deepEqual(adultsRows({ kids, adults: own, ...times }), [["adults_food", "15:30"]], "a plan of before with their own list");
+});
+
+check("SCRUM-1097: a paid adults' dish kept when the mode moves off Own keeps the Own menu, the switch and the mode together", () => {
+  const paidDish = { id: "zz-a1", itemName: "Pad Thai", quantity: 4, chargeApproved: true, included: false, price: 180, source: "additional" };
+  const stored = { menus: { kids, adults: [paidDish], adultsDiffer: true, adultsMode: "own" }, barItems: [] };
+  for (const mode of ["same", "none"] as const) {
+    const held = keepPaidBeoLines(stored, { menus: { kids, adults: [], adultsDiffer: false, adultsMode: mode } }, new Map([["zz-a1", 4]]));
+    assert.deepEqual(held.kept.map((l) => [l.id, l.list, l.paidQuantity]), [["zz-a1", "adults", 4]], mode);
+    assert.deepEqual([held.menus!.adultsDiffer, held.menus!.adultsMode], [true, "own"], mode);
+    assert.deepEqual(held.menus!.adults, [paidDish]);
+    assert.equal(adultsModeOf(held.menus), "own");
+  }
 });
 
 console.log(`beo-adults-mode.check: ${checks} checks passed`);

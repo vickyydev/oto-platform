@@ -13,7 +13,12 @@ export function billingSyncAfterAttempt(line: Record<string, unknown>, area: "fo
 
 const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" ? value as Record<string, unknown> : {};
 const records = (value: unknown): Record<string, unknown>[] => Array.isArray(value) ? value.filter((line) => line && typeof line === "object") : [];
-/** The exact eligible set is shared by request capture and delayed-response acceptance. */
+/**
+ * The exact eligible set is shared by request capture and delayed-response acceptance.
+ * SCRUM-1097 (D6): the adults' lines are billed only while the switch is saved on, as the POS's view
+ * reads it (app migration 0065 keeps that reading); every writer keeps the switch on exactly when the
+ * adults' food is Own (`withAdultsModeStored`), so this is the Own menu's list.
+ */
 export function approvedBeoBillingSources(value: unknown, barItems: unknown): Record<string, unknown>[] {
   const menus = record(value);
   const kids = records(menus.kids);

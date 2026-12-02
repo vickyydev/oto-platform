@@ -1,5 +1,5 @@
 import { beoQuantityOf } from "./beoQuantity";
-import { adultsDifferOf, kitchenLinesOf, type KitchenLineLike } from "./kitchenAdults";
+import { adultsModeOf, kitchenLinesOf, type KitchenLineLike } from "./kitchenAdults";
 import { beoClockOf, clockAtMinute } from "./beoClock";
 import { lineServingOf, servingTimesOf } from "./beoServingTimes";
 
@@ -338,8 +338,10 @@ export function beoMadeSteps(src: BeoTimelineSource): MadeStep[] {
     // SCRUM-1033: a dish or a group of the kids' menu served at a time of its own.
     made.push(...servingSteps("kids_food", STEP_KIDS_MENU, kids, menus.kidsFoodTime, "kitchen"));
     const adultsAt = beoClockOf(menus.adultsFoodTime);
-    const differ = adultsDifferOf({ ...menus, kids });
-    if (differ || (adultsAt && adultsAt.minute !== kidsAt?.minute)) {
+    // SCRUM-1097 (D6): the adults' food as the BEO holds it; with No adults' food there is no adults' row.
+    const mode = adultsModeOf({ ...menus, kids });
+    const differ = mode === "own";
+    if (mode !== "none" && (differ || (adultsAt && adultsAt.minute !== kidsAt?.minute))) {
       // The adults' own list, or the kids' menu at a time of their own.
       made.push({ key: "adults_food", kind: "food", label: STEP_ADULTS_MENU, detail: null, person: null, people: [], assignedToType: "KITCHEN_RESPONSIBLE", clock: adultsAt, home: "kitchen" });
     }

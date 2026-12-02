@@ -1743,6 +1743,23 @@ jobs:
         env:
           DB_SCHEMA: otoapp
         run: npx tsx tests/s945-kitchen-view.check.ts
+      # SCRUM-1097 (BEO redesign E2, app migration 0065): the POS's view
+      # publishes the adults' food (kitchen_plan.adults_mode) exactly as the
+      # BEO reads it for every stored shape, older parties as today, and the
+      # programme rows (time, name, outside company, a hidden row left out);
+      # every other column and key reads as 0060 gave it.
+      - name: The app's adults' food and programme view checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-adults-view.check.ts
+      # SCRUM-1097 (BEO redesign E1, D6): the kids' menu is never copied into
+      # the adults' own list: the family's set-menu answer, a Save made before
+      # it, an AI approval and the POS's kitchen edit each leave the adults'
+      # list and food as they were; a new party starts "not chosen" and nothing
+      # blocks; an adults' dish makes it Own; Own to Same or None keeps a paid
+      # dish in today's words; the switch on exactly when the food is Own.
+      - name: The app's adults' own menu checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-adults-own-menu.check.ts
       # SCRUM-907: the till's door into a party's kitchen plan — only the
       # platform's events:write key, fenced to the park group; a count, a
       # note, an extra added or removed, a set-menu choice, the cake's time

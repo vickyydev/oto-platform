@@ -1404,7 +1404,14 @@ export function approveBodyOf(
       };
     });
   // SCRUM-958: the adults' lines the read folded before the review, counted for the toast.
-  const foldedBefore = foldedBeforeReviewOf(review, state).length;
+  // SCRUM-1097 (D6): one that names the kids' set-menu choice goes as the adults' SET line of that
+  // choice, so an adults' Own menu holds it (the kids' set menu is no longer copied into theirs); the
+  // approval counts it as folded all the same. The rest is a count, as before.
+  const foldedLines = foldedBeforeReviewOf(review, state);
+  for (const f of foldedLines) {
+    if (f.itemId && f.option) menuLines.push({ menu: "adults", itemName: f.dish, quantity: 1, productCode: null, notes: null, setMenuItemId: f.itemId, option: f.option });
+  }
+  const foldedBefore = foldedLines.filter((f) => !(f.itemId && f.option)).length;
 
   const entertainment = state.entertainment
     .filter((e) => !e.notInCatalogue || e.decision === "keep")

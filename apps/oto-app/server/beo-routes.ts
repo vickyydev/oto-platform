@@ -66,8 +66,8 @@ import { uploadToObjectStorage } from "./file-storage";
 import { s3PresignedGet } from "./storage/s3Storage";
 import { onStaff } from "./lib/payOnlyAccess";
 import { resolveSetMenuLines, setMenuChoicesOfKitchenPlan } from "./lib/setMenuResolve";
-import { adultsCopiesOf, adultsDifferOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, foldDishName, isAdultsMode } from "@shared/kitchenAdults";
-import { menusWithAdultsMode } from "./lib/beoAdultsMode";
+import { adultsDifferOf, adultsModeOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, isAdultsMode } from "@shared/kitchenAdults";
+import { adultsModePartyOf, menusWithAdultsMode } from "./lib/beoAdultsMode";
 import { BEO_PARTS, EVENT_PART_COLUMNS, partVersionsOf, type BeoPart } from "./lib/beoPartVersions";
 import { beoClockNow, readBeoParts, recordBeoActivity, recordEditorSave, timelineRowWords } from "./lib/beoActivity";
 import { timelineRowChangeSchema, timelineRowCreateSchema, timelineRowRefusal } from "./lib/beoTimelineBodies";
@@ -113,56 +113,37 @@ function replaceSetMenuItems(
   };
 }
 
-/** A set-menu line's group, as lines written since groupId carry it; "" on a line of before. */
-const setMenuGroupIdOf = (line: KitchenMenuLine): string => (typeof line.groupId === "string" ? line.groupId.trim() : "");
-
-/**
- * SCRUM-958: the set menu's groups the adults' own list holds a dish of THEIR
- * own in: an adults' set-menu line whose option the kids' list does not hold
- * for that group — "chicken fried rice for the adults" written by an AI fill's
- * approval (server/lib/beoAiApprove.ts), or staff changing the adults' dish
- * with "Different for adults" on. An adults' set-menu line the kids' list
- * holds too is the copy of the kids' line.
- */
-function adultsOwnSetMenuGroups(menus: KitchenMenuCollection): Set<string> {
-  const kids = asMenuItems(menus.kids).filter((item) => item.source === "set_menu");
-  const own = new Set<string>();
-  for (const line of asMenuItems(menus.adults)) {
-    const groupId = setMenuGroupIdOf(line);
-    if (line.source !== "set_menu" || !groupId) continue;
-    const copied = kids.some((kid) => setMenuGroupIdOf(kid) === groupId && foldDishName(kid.itemName) === foldDishName(line.itemName));
-    if (!copied) own.add(groupId);
-  }
-  return own;
-}
-
 /**
  * The parent's resolved set-menu lines written into the plan: the kids'
  * bucket (or the adults', on a plan of before that holds only an adults'
- * list), and — SCRUM-829 — when the adults' list is their own ("Different
- * for adults" on, shared/kitchenAdults.ts) copies of the same lines in place
- * of the adults' set-menu lines, so a choice made or changed after the switch
- * never leaves the adults' set menu stale or missing. SCRUM-958: but a group
- * the adults hold a dish of their own in keeps it, whatever the parent now
- * chooses for the kids in it; only the copies follow the parent's choice.
+ * list). SCRUM-1097 (D6, the sales team's "the kids' menu must not copy into
+ * the adults'"): the family's choice is the kids' menu, and only that. A
+ * choice made or changed for the kids no longer copies its lines into the
+ * adults' own list (SCRUM-829's mirror); their dishes, a copy of before among
+ * them, stay. SCRUM-970, as every writer keeps it (`withAdultsDiffer`): an
+ * adults' set line the kids now hold as the same dish carries no till code of
+ * its own, as the kids' line carries none, so the till reads the two as one.
  */
 function writeResolvedSetMenu(
   value: unknown,
   bucket: KitchenMenuBucket,
   resolvedItems: KitchenMenuLine[],
-  adultsOwn: boolean,
 ): KitchenMenuCollection {
   const next = replaceSetMenuItems(value, bucket, resolvedItems);
-  if (bucket !== "kids" || !adultsOwn) return next;
-  const menus = asMenuCollection(value);
-  const ownGroups = adultsOwnSetMenuGroups(menus);
-  const ownLines = asMenuItems(menus.adults).filter((item) => item.source === "set_menu" && ownGroups.has(setMenuGroupIdOf(item)));
-  const copies = adultsCopiesOf(resolvedItems.filter((item) => !ownGroups.has(setMenuGroupIdOf(item))));
-  // SCRUM-970: the adults' own dish keeps its till code; one the parent now chooses for the kids too
-  // is the kids' dish, uncoded as the kids' line is, so the till reads the two as one.
-  return replaceSetMenuItems(next, "adults", adultsSetCopiesUncoded(resolvedItems, [...copies, ...ownLines]));
+  if (bucket !== "kids" || !Array.isArray(next.adults)) return next;
+  return { ...next, adults: adultsSetCopiesUncoded(resolvedItems, asMenuItems(next.adults)) };
 }
 
+/**
+ * A Save made with a form opened before the family answered the set-menu link
+ * (`isStaleSetMenuSubmission`): the family's lines stand over the form's in
+ * the list the set menu is kept in (the kids', or the adults' on a plan of
+ * before that holds only theirs), with the form's other lines. SCRUM-1097
+ * (D6): the other list is the form's as sent. The family's answer never
+ * touches the adults' own list, so a form that changed it is not stale there,
+ * and the kids' set menu is never copied into it (SCRUM-829 copied it when
+ * the form's adults' list held set lines and the stored one none).
+ */
 function preserveServerSetMenuItems(
   staffValue: unknown,
   persistedValue: unknown,
@@ -174,21 +155,15 @@ function preserveServerSetMenuItems(
   const persistedMenus = asMenuCollection(persistedValue);
   const mergeBucket = (bucket: KitchenMenuBucket) => {
     const staffItems = asMenuItems(staffMenus[bucket]);
-    let persistedSetItems = asMenuItems(persistedMenus[bucket])
+    const persistedSetItems = asMenuItems(persistedMenus[bucket])
       .filter((item) => item.source === "set_menu");
-    // SCRUM-829: the staff's adults' list holds its own copies of the set menu (the switch
-    // turned on before the parent chose) and the persisted adults' bucket none: the adults'
-    // set menu follows the parent's choice as the kids' does, not the staff's stale copies.
-    if (bucket === "adults" && persistedSetItems.length === 0 && staffItems.some((item) => item.source === "set_menu")) {
-      persistedSetItems = adultsCopiesOf(asMenuItems(persistedMenus.kids).filter((item) => item.source === "set_menu"));
-    }
     return [...persistedSetItems, ...staffItems.filter((item) => item.source !== "set_menu")];
   };
 
   return {
     ...staffMenus,
     kids: mergeBucket("kids"),
-    adults: mergeBucket("adults"),
+    adults: resolveSetMenuBucket(persistedMenus) === "adults" ? mergeBucket("adults") : asMenuItems(staffMenus.adults),
   };
 }
 
@@ -3335,7 +3310,9 @@ export function registerBeoRoutes(app: Express) {
       const [savedKitchen] = await db.select({ menus: beoKitchenPlans.menus }).from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, sel.eventId));
       const [savedBar] = await db.select({ items: beoBarPlans.items }).from(beoBarPlans).where(eq(beoBarPlans.eventId, sel.eventId));
       const savedMenus = savedKitchen?.menus as Record<string, unknown> | null;
-      const plannedItems = ([['Kids kitchen', savedMenus?.kids], ['Adults kitchen', savedMenus?.adultsDiffer === true ? savedMenus?.adults : []], ['Bar', savedBar?.items]] as const).flatMap(([area, rows]) => (Array.isArray(rows) ? rows : []).flatMap((raw: Record<string, unknown>) => {
+      // SCRUM-1097 (D6): the adults' dishes as the POS bills them: their own list while the switch is saved on,
+      // which every writer keeps on exactly when the adults' food is Own (the POS's view reads the same switch).
+      const plannedItems =([['Kids kitchen', savedMenus?.kids], ['Adults kitchen', savedMenus?.adultsDiffer === true ? savedMenus?.adults : []], ['Bar', savedBar?.items]] as const).flatMap(([area, rows]) => (Array.isArray(rows) ? rows : []).flatMap((raw: Record<string, unknown>) => {
         if (typeof raw.itemName !== 'string' || !raw.itemName.trim()) return [];
         const included = raw.included === true || raw.source === 'set_menu';
         return [{ area, name: raw.itemName, quantity: typeof raw.quantity === 'number' && raw.quantity > 0 ? raw.quantity : 1, included,
@@ -3445,19 +3422,19 @@ export function registerBeoRoutes(app: Express) {
 
         if (kitchenPlan) {
           const bucket = resolveSetMenuBucket(kitchenPlan.menus);
-          // SCRUM-829: the adults' own list (the switch on) takes copies of the same lines.
-          const adultsOwn = adultsDifferOf(kitchenPlan.menus);
+          // SCRUM-1097 (D6): the adults' food stays what it was (`adultsModeOf`), stored with the switch
+          // that agrees with it (SCRUM-1093, M5); the family's answer is the kids' menu, never copied.
+          const adultsMode = adultsModeOf(kitchenPlan.menus, await adultsModePartyOf(tx, sel.eventId));
           const setMenu = { enabled: kitchenPlan.setMenuEnabled, templateId: kitchenPlan.setMenuTemplateId };
-          // SCRUM-1093 (M5): the adults' mode stored beside the switch.
           const menus = await withAdultsSetCodes(tx, sel.eventId, setMenu, await menusWithAdultsMode(tx, sel.eventId, {
-            ...writeResolvedSetMenu(kitchenPlan.menus, bucket, resolvedItems, adultsOwn),
-            adultsDiffer: adultsOwn,
+            ...writeResolvedSetMenu(kitchenPlan.menus, bucket, resolvedItems),
+            adultsDiffer: adultsMode === "own",
+            adultsMode,
           }, kitchenPlan.menus));
           const simplifiedMenus = await withAdultsSetCodes(tx, sel.eventId, setMenu, writeResolvedSetMenu(
             kitchenPlan.simplifiedMenus ?? kitchenPlan.menus,
             bucket,
             resolvedItems,
-            adultsOwn,
           ));
           const [updatedKitchenPlan] = await tx.update(beoKitchenPlans)
             .set({ menus, simplifiedMenus, updatedAt: new Date() })

@@ -85,7 +85,8 @@ describe('SCRUM-1099 review: the approval writes each value in its place (G3)', 
 
   it('pin: the adults\' mode is stored only as asked; not asked, the stored mode stays (D6)', () => {
     expect(approval).toContain('...(modeAsked ? { adultsMode: modeAsked } : {}),');
-    expect(approval).toContain('(modeAsked === undefined && adultsDifferOf(menus))');
+    // SCRUM-1097 (D6): not asked, the adults' food the BEO holds (`adultsModeOf`) decides it.
+    expect(approval).toContain('(modeAsked === undefined && adultsModeOf(menus, { beoStepsDoneAt: ev?.beoStepsDoneAt ?? null }) === "own")');
     expect(shared).toContain('adultsMode: z.enum(BEO_AI_ADULTS_MODES).optional(),');
   });
 

@@ -1,7 +1,7 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { beoBarPlans, beoKitchenPlans, branches, coreEvents } from "@shared/schema";
-import { adultsDifferOf } from "@shared/kitchenAdults";
+import { adultsDifferOf, adultsModeOf } from "@shared/kitchenAdults";
 import {
   PartyMenuItemBodySchema,
   partyMenuItemProblem,
@@ -136,7 +136,7 @@ export function registerPartyMenuRoutes(app: Express): void {
         // SCRUM-998: "Different for adults" turned on in the editor and not saved yet: its copy of the
         // kids' dishes is on screen only, so the adults' list is written as the screen shows it, with
         // the new item. Once the switch is saved on, the stored list is the one added to.
-        const fromScreen = body.menu === "adults" && body.adultsShown && !adultsDifferOf(menus);
+        const fromScreen = body.menu === "adults" && body.adultsShown && adultsModeOf(menus) !== "own";
         const held = fromScreen ? asLines(body.adultsShown).filter((l) => l.id !== fresh.id) : asLines(menus[body.menu]);
         const at = held.findIndex((l) => l.id === fresh.id);
         // A retry of the same press finds its line and gives it the code again; nothing is added twice.

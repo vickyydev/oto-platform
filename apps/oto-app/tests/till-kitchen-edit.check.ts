@@ -16,9 +16,10 @@
 //     view (otoapp_v.event_packages, 0050) as the till will read it;
 //   - the rules of the BEO's Save hold: a set-menu dish is not removed from
 //     the till, an option outside its group is refused, a choice of the kids'
-//     set menu carries the adults' own copy with it (SCRUM-829), the adults'
-//     switch is kept, nothing is priced; a dish of the adults' own in a
-//     group (an AI fill's, SCRUM-958) stays, never doubled by a copy;
+//     set menu is the kids' only (SCRUM-1097, D6: the adults' own list, a
+//     copy of before among it, no longer follows it, and nothing is copied
+//     into it), the adults' switch is kept, nothing is priced; a dish of the
+//     adults' own in a group (an AI fill's, SCRUM-958) stays;
 //   - one till line is every BEO line it shows: with "Different for adults"
 //     saved on, a count, a note or a removal of a kids' line carries the
 //     adults' copies the view folds into it (a note of the adults' own
@@ -363,18 +364,19 @@ try {
     assert.equal((await send("GET", `/api/directory/events/${ev.open}/kitchen-plan/choices`)).status, 401);
   });
 
-  await check("SCRUM-829: with the adults' own list, a kids' choice carries the adults' copy; the switch is kept", async () => {
+  await check("SCRUM-1097: with the adults' own list, a kids' choice is the kids' only; the adults' list and the switch are kept", async () => {
     const kids = resolved("Veggie", "Margherita");
     await kitchenPlan(ev.adults, { kids, adults: [line(`set_${RICE}_Veggie_adults`, "Veggie", 3, { notes: "(Fried rice)", source: "set_menu", groupId: RICE }), line("a1", "Steak", 4, { source: "additional" })], adultsDiffer: true });
     const res = await edit(ev.adults, [{ op: "choose", choiceGroup: "Fried rice", lineId: `set_${RICE}_Veggie`, option: "Shrimp" }, { op: "set", lineId: "a1", qty: 5 }]);
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const menus = await menusOf(ev.adults);
     assert.equal(menus!.adultsDiffer, true);
-    assert.deepEqual(menus!.adults.map((l) => [l.id, l.itemName, l.quantity]), [[`set_${RICE}_Veggie_adults`, "Shrimp", 3], ["a1", "Steak", 5]]);
+    assert.deepEqual(menus!.adults.map((l) => [l.id, l.itemName, l.quantity]), [[`set_${RICE}_Veggie_adults`, "Veggie", 3], ["a1", "Steak", 5]], "the adults' Veggie stays theirs; their Steak's count as changed");
+    assert.equal(menus!.adultsMode, "own");
     assert.equal(menus!.kids.find((l) => l.groupId === RICE)!.itemName, "Shrimp");
   });
 
-  await check("SCRUM-958: a dish of the adults' own in a set-menu group stays: a kids' choice moves only its copy, an open group adds none", async () => {
+  await check("SCRUM-958: a dish of the adults' own in a set-menu group stays: a kids' choice moves nothing of theirs (SCRUM-1097), an open group adds none", async () => {
     // As an AI fill's approval writes "chicken fried rice for the adults" beside the kids' Margherita,
     // the kids' Fried rice not chosen yet: the kids' set menu copied for the adults, and their own Chicken.
     const kidsPizza = line(`set_${PIZZA}_Margherita`, "Margherita", 2, { notes: "(Pizza)", source: "set_menu", groupId: PIZZA });
@@ -398,11 +400,11 @@ try {
     menus = await menusOf(ev.ownAdults);
     assert.deepEqual(riceOf(menus!.kids), [[`set_${RICE}_Veggie`, "Shrimp"]]);
     assert.deepEqual(riceOf(menus!.adults), [[`set_${RICE}_Chicken_adults`, "Chicken"]]);
-    // The kids' pizza changed: its adults' copy follows, as before (SCRUM-829).
+    // SCRUM-1097 (D6): the kids' pizza changed: the adults' copy of before stays theirs, Margherita.
     const pizza = await edit(ev.ownAdults, [{ op: "choose", choiceGroup: "Pizza", lineId: kidsPizza.id, option: "Hawaiian" }]);
     assert.equal(pizza.status, 200, JSON.stringify(pizza.body));
     menus = await menusOf(ev.ownAdults);
-    assert.deepEqual(menus!.adults.map((l) => l.itemName), ["Hawaiian", "French fries", "Chicken"]);
+    assert.deepEqual(menus!.adults.map((l) => l.itemName), ["Margherita", "French fries", "Chicken"]);
     assert.equal(menus!.adultsDiffer, true);
     // The till: the kids' Shrimp is the kids' only, the adults' Chicken theirs; one Fried rice each.
     const rice = ((await rowOf(ev.ownAdults))!.kitchen_plan.lines as Record<string, unknown>[])

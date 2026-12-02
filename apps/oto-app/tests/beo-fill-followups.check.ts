@@ -20,7 +20,8 @@
 //      adults" is written exactly as SCRUM-946 proved it. The family's
 //      set-menu link submitted after the approval keeps the adults' own
 //      SET line, even where it changes the kids' choice of that group (a
-//      choice made on the till first); the adults' copies follow it.
+//      choice made on the till first); nothing of the kids' is copied for
+//      the adults (SCRUM-1097, D6).
 //   3. thread G, "The adults will eat the same as the kids, the Margherita
 //      pizza for them too.": the fold is said, in the review (with the chat's
 //      words) and in the toast after Approve; when staff change the kids'
@@ -330,15 +331,11 @@ try {
     assert.equal(plan.menus.adultsDiffer, true, "Different for adults on, as staff switching it on");
     const line = (l: any) => [l.itemName, l.source ?? null, l.groupId ?? null, l.notes, l.price, l.included];
     assert.deepEqual((plan.menus.kids as any[]).filter((l) => l.groupId === RICE), [], "nothing chosen for the kids' Fried rice");
+    // SCRUM-1097 (D6): the kids' set menu is no longer copied into the adults' own list.
     assert.deepEqual(
       (plan.menus.adults as any[]).map(line),
-      [
-        ["Hawaiian", "set_menu", PIZZA, "(Pizza) · no pineapple on half", 0, true],
-        ["French fries", "set_menu", FRIES, "", 0, true],
-        ["Veggie sticks", "set_menu", STICKS, "", 0, true],
-        ["Chicken", "set_menu", RICE, "(Fried rice)", 0, true],
-      ],
-      "the kids' set menu copied, then the adults' Fried rice: Chicken as a SET line",
+      [["Chicken", "set_menu", RICE, "(Fried rice)", 0, true]],
+      "the adults' Fried rice: Chicken as a SET line, and nothing of the kids' set menu copied",
     );
     assert.equal((plan.menus.adults as any[]).at(-1).id, `set_${RICE}_Chicken_adults`, "the adults' copy's id");
     assert.deepEqual((await selectionOf(ev.A) as any[]).map((s) => s.groupId), [PIZZA], "the recorded choices: the kids' pizza alone");
@@ -490,10 +487,11 @@ try {
       [["Margherita", PIZZA], ["Fish fingers", HOT], ["French fries", FRIES], ["Veggie", RICE], ["Veggie sticks", STICKS]],
       "the family's choices for the kids",
     );
+    // SCRUM-1097 (D6): the family's choices are the kids'; nothing is copied for the adults.
     assert.deepEqual(
       setLines(plan.menus.adults),
-      [["Margherita", PIZZA], ["Fish fingers", HOT], ["French fries", FRIES], ["Veggie sticks", STICKS], ["Shrimp", RICE]],
-      "the adults' copies follow the family's choices; their own Fried rice: Shrimp stays",
+      [["Shrimp", RICE]],
+      "the adults' own Fried rice: Shrimp stays; the family's choices are not copied for them",
     );
     assert.equal(plan.menus.adultsDiffer, true);
     assert.deepEqual((await viewLinesOf(ev.B)).filter((l) => l.source === "extra"), [], "nothing charged");
@@ -515,7 +513,7 @@ try {
     await submit(ev.B2, { [PIZZA]: "Hawaiian", [HOT]: "Chicken schnitzel", [RICE]: "Chicken" });
     plan = await kitchenOf(ev.B2);
     assert.deepEqual([riceOf(plan.menus.kids), riceOf(plan.menus.adults)], [["Chicken"], ["Shrimp"]], "the kids' Fried rice is the family's Chicken; the adults' own Shrimp stays");
-    assert.deepEqual(setLines(plan.menus.adults).map(([name]) => name), ["Hawaiian", "Chicken schnitzel", "French fries", "Veggie sticks", "Shrimp"]);
+    assert.deepEqual(setLines(plan.menus.adults).map(([name]) => name), ["Shrimp"], "SCRUM-1097 (D6): the family's choices are not copied for the adults");
   });
 
   await check("anAdultsSetLinesCountIsTheSetMenusOwn", async () => {
@@ -625,7 +623,13 @@ try {
     assert.ok(note.startsWith(`data-testid="text-ai-review-adults-folded">${esc(adultsFoldedWords(1))}`), "the note under the Kitchen Plan");
     assert.ok(note.includes("The chat says “the Margherita pizza for them too”"), "with the chat's words as its reason");
     const body = approveBodyOf(review, state, { conversationId: review.conversationId ?? null, messageId: null });
-    assert.equal(body.adultsFolded, 1, "a count, never the chat's words");
+    // SCRUM-1097 (D6): a fold that names the kids' set-menu choice goes as the adults' SET line of that
+    // choice (the dish, never the chat's words), so an adults' Own menu holds it; it is still said as folded.
+    assert.equal(body.adultsFolded, undefined);
+    assert.deepEqual(
+      body.menuLines.map((l) => [l.menu, l.itemName, l.setMenuItemId ?? null, l.option ?? null, l.notes]),
+      [["adults", "Margherita", PIZZA, "Margherita", null]],
+    );
     const ok = await approve(ev.G, body);
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     assert.equal(ok.body.written.adultsLinesFolded, 1);
@@ -642,6 +646,9 @@ try {
     const onState=initialReviewState(onReview,{});assert.equal(adultsFoldNoticeOf(onReview,onState),adultsFoldedOnOwnMenuWords(1));
     const onApproved=await approve(ev.G,approveBodyOf(onReview,onState,ids));assert.equal(onApproved.status,200,JSON.stringify(onApproved.body));
     assert.equal((await kitchenOf(ev.G)).menus.adultsDiffer,true,"approval preserves the switch described before the press");
+    // SCRUM-1097 (D6): with the adults' Own menu, the folded Margherita is on it as the kids' choice's twin (no code of its own), never an extra.
+    assert.deepEqual(((await kitchenOf(ev.G)).menus.adults as any[]).map((l)=>[l.itemName,l.source,l.groupId,l.productCode??null]),[["Margherita","set_menu",PIZZA,null]]);
+    assert.equal(onApproved.body.written.adultsLinesFolded,1,"said as folded all the same");
   });
 
   await check("threadG_aFoldGoesWhenTheKidsChoiceLeavesIt", async () => {
@@ -688,7 +695,8 @@ try {
   });
 
   await check("aFoldBesideTheAdultsOwnLineIsSaidSo", async () => {
-    // Thread G's words with an adults' dish of their own: the folded Margherita is on their menu from the set menu.
+    // Thread G's words with an adults' dish of their own: the folded Margherita is on their menu from the set menu
+    // (SCRUM-1097, D6: as the adults' SET line of that choice; the rest of the kids' set menu is not copied).
     const review: BeoAiReview = (await fill(ev.Gown)).body.review;
     review.proposal = {
       ...review.proposal,
@@ -703,8 +711,8 @@ try {
     const plan = await kitchenOf(ev.Gown);
     assert.deepEqual(
       (plan.menus.adults as any[]).map((l) => [l.itemName, l.source]),
-      [["Margherita", "set_menu"], ["French fries", "set_menu"], ["Veggie sticks", "set_menu"], ["Caesar salad", "additional"]],
-      "the Margherita from the set menu, never as an extra",
+      [["Margherita", "set_menu"], ["Caesar salad", "additional"]],
+      "the Margherita from the set menu, never as an extra; nothing else of the kids' set menu copied",
     );
   });
 

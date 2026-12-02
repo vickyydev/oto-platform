@@ -24,7 +24,7 @@ import { beoClockOf } from "@shared/beoClock";
 import { buildBeoProgramme, programmeMomentRows, programmeWordKeys } from "@shared/beoProgramme";
 import { momentOfKey, sameMomentOf, SAME_MOMENT_KEYS } from "@shared/beoSameMoment";
 import { programmeSourceOf } from "./beoProgrammeRead";
-import { adultsCopiesOf, adultsDifferOf, adultsModeOf, foldDishName } from "@shared/kitchenAdults";
+import { adultsCopiesOf, adultsModeOf, adultsSetCopiesUncoded, foldDishName } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import type { DepositSaveReason } from "@shared/partyDeposit";
 import { isTillPartyEventType } from "@shared/tillBilling";
@@ -788,7 +788,12 @@ export async function approveBeoAiFill(
           return said ? { ...line, notes: [line.notes, said.notes!.trim()].filter(Boolean).join(" · ") } : line;
         });
         kids = [...resolved, ...kids.filter((l) => l.source !== "set_menu")];
-        adults = adults.filter((l) => l.source !== "set_menu");
+        // SCRUM-1097 (D6): the set menu is the kids' menu. The adults' own list keeps its set-menu dishes
+        // (they are theirs, never the kids' copied), except those of a set menu this approval replaces.
+        if (plan?.setMenuTemplateId !== menu.id) {
+          const groups = new Set(menu.items.map((item) => item.id));
+          adults = adults.filter((l) => l.source !== "set_menu" || groups.has(String(l.groupId ?? "")));
+        }
         written.setMenu = true;
         written.choices = approved.length;
         if (kept.length > 0) written.parentChoicesKept = kept.length;
@@ -860,10 +865,9 @@ export async function approveBeoAiFill(
       // "adults" lines are everything the adults eat beyond the set menu (the prompts ask for
       // the whole of it when it differs), so they are the adults' own list and the BEO opens
       // with "Different for adults" on; with none, the switch stays as the BEO holds it,
-      // recorded as its readers resolve it (shared/kitchenAdults.ts). While the adults' list
-      // is their own, the set menu's lines in it are copies of the kids' — the parent's choice
-      // as it now stands — so a choice made or changed here never leaves the adults' set menu
-      // stale or missing. "Adults" lines that only name the kids' dishes again (a model told
+      // recorded as its readers resolve it (shared/kitchenAdults.ts). SCRUM-1097 (D6): the kids'
+      // set menu is no longer copied into the adults' own list; the adults' set-menu dishes are
+      // the ones the chat names for them (below). "Adults" lines that only name the kids' dishes again (a model told
       // "the adults eat the same" still marking them, as the free-text fill did) are the kids'
       // list in other words: they are not the adults' own, and the switch stays as the BEO holds it.
       // SCRUM-946: decided line by line, never by the dish names alone (`adultsLinesRepeatKids`):
@@ -893,7 +897,10 @@ export async function approveBeoAiFill(
       // switch stays as the BEO holds it, as before.
       const modeAsked = body.adultsMode;
       const adultsOwn =
-        adultsSaid || adultsSetOwn.length > 0 || modeAsked === "own" || (modeAsked === undefined && adultsDifferOf(menus));
+        adultsSaid ||
+        adultsSetOwn.length > 0 ||
+        modeAsked === "own" ||
+        (modeAsked === undefined && adultsModeOf(menus, { beoStepsDoneAt: ev?.beoStepsDoneAt ?? null }) === "own");
       // What was written, counted as written: an adults' line folded into the kids' menu is not.
       // SCRUM-978 (SCRUM-968 point 4): the same rule whether "Different for adults" was on or off
       // before the fill (or another line of theirs makes their menu their own): adults' lines that
@@ -916,6 +923,10 @@ export async function approveBeoAiFill(
         kids.filter((k) => k.source !== "set_menu" && kidsLineRepeats.includes(foldDishName(k.itemName))
           && !adults.some((a) => a.source !== "set_menu" && foldDishName(a.itemName) === foldDishName(k.itemName))),
       );
+      // SCRUM-1097 (D6): a repeat of a kids' set-menu dish ("Margherita for the adults too") is the
+      // adults' set-menu line of that dish, the kids' line's twin: the dish the chat named, never the
+      // kids' whole set menu (which SCRUM-829 copied in and so covered it).
+      const setRepeatCopies = adultsCopiesOf(kids.filter((k) => k.source === "set_menu" && repeatNames.includes(foldDishName(k.itemName))));
       written.kitchenLines = kidsExtra.length + adultsWritten.length + adultsSetOwn.length;
       written.freeKitchenLines = [...kidsSaid, ...adultsWritten].filter((l) => !l.productCode).length;
       // SCRUM-958 (the proof read 3 for 4 coded lines): every line written with a till code, a code a
@@ -939,13 +950,17 @@ export async function approveBeoAiFill(
       } else {
         if (adultsExtra.length > 0 && !adultsRepeat) adults = mergeReviewedLines(adults, adultsExtra);
         if (kidsLineCopies.length > 0) adults = [...adults, ...kidsLineCopies];
-        if (body.setMenu || adultsExtra.length > 0 || adultsSetOwn.length > 0) {
-          // SCRUM-958: the kids' set menu copied for the adults, but for a group the adults have a
-          // dish of their own in: their SET line stands in its place (both choices stand).
-          const ownGroups = new Set(adultsSetOwn.map((l) => l.groupId));
+        if (adultsSet.length > 0 || setRepeatCopies.length > 0) {
+          // SCRUM-1097 (D6): the adults' set-menu dishes are the ones the chat names for them, one per
+          // group, in place of the adults' own line of that group (SCRUM-958: both choices stand); the
+          // kids' set menu is never copied in. A dish the kids' set menu holds too is written as the
+          // kids' line's twin, with no till code of its own (SCRUM-970), so the POS reads one dish and
+          // the review's words ("the adults' menu has it from the set menu") hold.
+          const named = adultsSetCopiesUncoded(kids, [...adultsSet, ...setRepeatCopies.filter((c) => !adultsSet.some((a) => a.groupId === c.groupId))]);
+          const groups = new Set(named.map((l) => String(l.groupId ?? "")));
           adults = [
-            ...adultsCopiesOf(kids.filter((l) => l.source === "set_menu" && !ownGroups.has(l.groupId))),
-            ...adultsSetOwn,
+            ...adults.filter((l) => l.source === "set_menu" && !groups.has(String(l.groupId ?? ""))),
+            ...named,
             ...adults.filter((l) => l.source !== "set_menu"),
           ];
         }

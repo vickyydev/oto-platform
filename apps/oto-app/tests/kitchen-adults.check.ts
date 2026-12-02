@@ -34,10 +34,12 @@
 //     not) and an uncoded kids' line the adults get in another count is
 //     emitted beside it, and a set-menu line never written into the kids'
 //     list is left unmarked;
-//   - the set menu's lines stay in step for the adults' own list: the parent
-//     link's submit after the switch writes the same resolved lines into it,
-//     a Save with a stale submission takes the parent's lines for the adults
-//     too, and an approval with a set menu copies the lines for the adults;
+//   - SCRUM-1097 (D6, the sales team's "the kids' menu must not copy into the
+//     adults'"): the set menu's lines are the kids' menu only: the parent
+//     link's submit after the switch leaves the adults' own list as it was
+//     (a copy of before stays theirs), a Save with a stale submission keeps
+//     the form's adults' list as sent, and an approval with a set menu writes
+//     only the adults' own lines it names (SCRUM-829 copied all three);
 //   - the BEO PDF: "Adults: same as the kids' menu" with the switch off; with
 //     it on, since SCRUM-1028 (the owner's answer of 19 November), the adults'
 //     own list under its own heading with their own counts, a copy of a kids'
@@ -442,7 +444,7 @@ try {
     assert.deepEqual((await viewOf(ev.setMenu))!.map((r) => [r.name, r.audience ?? null]), [["Pizza", null], ["French fries", null], ["Pasta", "adults"]]);
   });
 
-  await check("the set menu stays in step for the adults' own list: the parent's submit after the switch, and a Save with a stale submission", async () => {
+  await check("SCRUM-1097: the set menu is the kids' menu only: the parent's submit after the switch, and a Save with a stale submission, leave the adults' own list as it was", async () => {
     const stale = [
       line("set_pizza", "Margherita", 3, { notes: "(Pizza)", source: "set_menu", groupId: PIZZA }),
       line("set_fries", "French fries", 2, { source: "set_menu", groupId: FRIES }),
@@ -463,13 +465,14 @@ try {
     let plan = await kitchenOf(ev.submit);
     assert.deepEqual((plan!.menus.kids as Line[]).map((l) => [l.itemName, l.source ?? null]), [["Hawaiian", "set_menu"], ["French fries", "set_menu"], ["Fruit skewers", "additional"]]);
     assert.deepEqual((plan!.menus.adults as Line[]).map((l) => [l.id, l.itemName, l.quantity]), [
-      [`set_${PIZZA}_Hawaiian_adults`, "Hawaiian", 3], [`set_${FRIES}_adults`, "French fries", 2], ["a3", "Fruit skewers", 4],
-    ], "the adults' set menu is the family's choice as it now stands; their own skewers stay");
+      ["c_set_pizza", "Margherita", 3], ["c_set_fries", "French fries", 2], ["a3", "Fruit skewers", 4],
+    ], "the adults' own list as it was: the family's Hawaiian is the kids', nothing follows it");
     assert.equal(plan!.menus.adultsDiffer, true);
-    assert.deepEqual((plan!.simplified_menus!.adults as Line[]).map((l) => l.itemName), ["Hawaiian", "French fries", "Fruit skewers"]);
+    assert.equal(plan!.menus.adultsMode, "own");
+    assert.deepEqual((plan!.simplified_menus!.adults as Line[]).map((l) => l.itemName), ["Margherita", "French fries", "Fruit skewers"]);
     assert.deepEqual((await viewOf(ev.submit))!.map((r) => [r.chosen_option ?? r.name, r.qty, r.audience ?? null]), [
-      ["Hawaiian", 3, null], ["French fries", 2, null], ["Fruit skewers", 2, null], ["Fruit skewers", 4, "adults"],
-    ], "no set-menu line is the kids' only; the skewers in both counts");
+      ["Hawaiian", 3, "kids"], ["French fries", 2, null], ["Fruit skewers", 2, null], ["Margherita", 3, "adults"], ["Fruit skewers", 4, "adults"],
+    ], "the family's Hawaiian the kids' only; the adults' Margherita theirs; the fries both eat; the skewers in both counts");
     // Staff who turned the switch on in the open editor before the family chose now Save with the
     // submission they knew (none): the family's lines win for the kids, and for the adults too.
     await q("insert into beo_set_menu_selections (id, event_id, template_id, token, is_submitted, submitted_at, selections) values ($1, $2, $3, $4, true, now(), $5)", [
@@ -488,7 +491,7 @@ try {
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     plan = await kitchenOf(ev.submitOff);
     assert.deepEqual((plan!.menus.kids as Line[]).map((l) => l.itemName), ["Hawaiian", "French fries", "Fruit skewers"]);
-    assert.deepEqual((plan!.menus.adults as Line[]).map((l) => [l.id, l.itemName]), [[`set_${PIZZA}_Hawaiian_adults`, "Hawaiian"], [`set_${FRIES}_adults`, "French fries"], ["a3", "Fruit skewers"]], "the family's lines for the adults, not the staff's stale copies");
+    assert.deepEqual((plan!.menus.adults as Line[]).map((l) => [l.id, l.itemName]), [["c_set_pizza", "Margherita"], ["c_set_fries", "French fries"], ["a3", "Fruit skewers"]], "the form's adults' list as sent: nothing of the family's answer copied in");
     assert.equal(plan!.menus.adultsDiffer, true);
   });
 
@@ -538,7 +541,7 @@ try {
     assert.deepEqual(plan!.menus.adults, []);
     assert.deepEqual((plan!.menus.kids as Line[]).map((l) => l.itemName), ["Fruit skewers", "Juice"]);
     assert.deepEqual((await viewOf(ev.approveSame))!.map((r) => [r.name, r.audience ?? null]), [], "no coded line, nothing for the till; no adults' mark");
-    // An approval with a set menu and an adults' line: the adults' list takes copies of the set menu's lines.
+    // SCRUM-1097 (D6): an approval with a set menu and an adults' line: the set menu is the kids'; the adults' list is their own line only.
     const withSet = await send("POST", `/api/events/${ev.approveSet}/beo/ai-fill/approve`, {
       ...body([{ menu: "adults", itemName: "Pasta", quantity: 4, productCode: null, notes: null }]),
       setMenu: { templateId: setMenuId, choices: [{ itemId: PIZZA, options: ["Margherita"] }] },
@@ -546,10 +549,8 @@ try {
     assert.equal(withSet.status, 200, JSON.stringify(withSet.body));
     plan = await kitchenOf(ev.approveSet);
     assert.deepEqual((plan!.menus.kids as Line[]).map((l) => [l.itemName, l.source]), [["Margherita", "set_menu"], ["French fries", "set_menu"]]);
-    assert.deepEqual((plan!.menus.adults as Line[]).map((l) => [l.id, l.itemName, l.source]), [
-      [`set_${PIZZA}_Margherita_adults`, "Margherita", "set_menu"], [`set_${FRIES}_adults`, "French fries", "set_menu"], [(plan!.menus.adults as Line[])[2]!.id, "Pasta", "additional"],
-    ]);
-    assert.deepEqual((await viewOf(ev.approveSet))!.map((r) => [r.chosen_option ?? r.name, r.audience ?? null]), [["Margherita", null], ["French fries", null], ["Pasta", "adults"]], "the set menu is not the kids' only");
+    assert.deepEqual((plan!.menus.adults as Line[]).map((l) => [l.itemName, l.source]), [["Pasta", "additional"]], "no copy of the kids' set menu");
+    assert.deepEqual((await viewOf(ev.approveSet))!.map((r) => [r.chosen_option ?? r.name, r.audience ?? null]), [["Margherita", "kids"], ["French fries", "kids"], ["Pasta", "adults"]], "the set menu is the kids' only; the Pasta the adults'");
   });
 
   await check("AI Fill on a pasted message: the prompt carries the rule; one list when the message names no food of the adults' own, their dish when it does", async () => {

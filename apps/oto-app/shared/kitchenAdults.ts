@@ -31,6 +31,12 @@ import { beoQuantityOf } from "./beoQuantity";
  * PDF prints these; the till's kitchen slip prints the same words from what
  * the plan view hands it (migration 0048, packages/shared/src/party-slips.ts).
  *
+ * SCRUM-1097 (D6, BEO redesign story E): the adults' menu is their own choice
+ * (`adultsModeOf` below: Own menu, Same as kids, No adults' food, not chosen
+ * yet), and nothing copies the kids' list into theirs any more: the switch on
+ * starts their own list empty, and a kids' choice (the family's link, an AI
+ * approval, the POS) is the kids' only. A list copied before stays theirs.
+ *
  * The till's charges do not move: a coded line copied for the adults is the
  * same dish whatever its note (`sameKitchenDish`: name, count and till code),
  * so the plan view emits it once and carries the adults' note on that one
@@ -51,6 +57,9 @@ export interface KitchenLineLike {
 
 /** What the adults' section says while the switch is off. */
 export const ADULTS_SAME_AS_KIDS = "Same as the kids' menu";
+/** SCRUM-1097 (D6): what it says when the adults have no food, and when it is not chosen yet. */
+export const ADULTS_NO_FOOD = "No food for the adults.";
+export const ADULTS_NOT_CHOSEN = "Adults' food not chosen yet";
 /** The marks on the one food list. The till's slip uses the same words. */
 export const KIDS_ONLY_MARK = "kids only";
 export const ADULTS_ONLY_MARK = "adults only";
@@ -175,10 +184,11 @@ export function kitchenAdultsMarks(
 }
 
 /**
- * The kids' lines copied for the adults' own list, each with an id of its
- * own (a list's rows are keyed by id). The server copies the set menu's
- * resolved lines this way so the adults' set menu stays in step with the
- * kids' when the parent chooses or an approval writes it.
+ * Lines written for the adults' own list under ids of their own (a list's
+ * rows are keyed by id): an AI approval's adults' set-menu dish, and a kids'
+ * dish the chat names for the adults (server/lib/beoAiApprove.ts).
+ * SCRUM-1097 (D6): never the kids' list copied wholesale; the family's
+ * set-menu answer, the POS's kitchen edit and the switches no longer copy.
  */
 export function adultsCopiesOf<T extends KitchenLineLike>(lines: T[]): T[] {
   return lines.map((line) => ({ ...line, id: `${typeof line.id === "string" && line.id ? line.id : "line"}_adults` }));
