@@ -14,6 +14,7 @@ to `apps/oto-app/`.
 | The one Allergies value (A5) | `shared/beoAllergy.ts` (`beoAllergyOf`, `NO_ALLERGY_RECORDED`) |
 | The old timeline routes' bodies (A6) | `server/lib/beoTimelineBodies.ts` |
 | The adults' mode (M5) | `shared/kitchenAdults.ts` (`adultsModeOf`, `adultsModeToStore`, `withAdultsModeStored`), `server/lib/beoAdultsMode.ts` |
+| The adults' menu of their own, no copy, and the POS's view of it (story E, E1 and E2, SCRUM-1097) | section 22 |
 | Migration M1 to M4 | `migrations/0064_beo_parts_data.sql` |
 | The checks | `tests/beo-part-routes.check.ts` (database, real routes), `tests/beo-adults-mode.check.ts` and `tests/beo-allergy.check.ts` (pure); the house review `apps/api/test/s1093-beo-parts-review.test.ts` |
 | The programme as one list, its Save, hide and show (story D's server part, SCRUM-1096) | section 13 |
@@ -265,7 +266,7 @@ door (`PUT …/kitchen-plan`, which also refuses a mode that is no mode), the pa
 answer, AI approval, a new dish added from the BEO (party menu routes), and the Food & Drinks
 route (mode first: it sets the switch from the mode).
 
-**For story E:** the four copy points still copy (E1). The POS's view in M7 should publish the
+**For story E:** done, section 22 (E1: nothing copies the kids' list into the adults' any more; E2: the view publishes the mode and the programme rows; the two cases below decided in 22.4, 1 and 2). Before: the four copy points still copied (E1). The POS's view in M7 should publish the
 mode by the same rule, in SQL: `menus->>'adultsMode'` when it is one of the four (with the
 switch winning as above), else `own` when `adultsDiffer` is true or the adults' list differs,
 else `unset` when `core_events.beo_steps_done_at IS NULL`, else `same`. One case to decide in
@@ -2371,3 +2372,89 @@ longer marks it). The Staff BEO has read the one list for every park since story
 reading (2.2: every reader through one builder; 4.8; row D's D5 names no switch), but it means these
 screens change in every park at once when the release goes live, not park by park (section 8, point 4).
 The side sheet's fields and saves are unchanged; only its preview reads the one list.
+
+---
+
+## 22. The adults' menu of their own (story E, E1 and E2; SCRUM-1097)
+
+2 December 2026. What E1 and E2 built in the HR app, for E3 and E4 (the platform and the POS) and
+for H3 (the POS's party page showing the programme rows). The plan is `BUILD_PLAN.md` 2.4, 1.1 M7,
+1.2 and 3.1 (D6, D36, R7); where this section is more specific it records a decision taken while
+building (22.4).
+
+| What | Where |
+|---|---|
+| The view (M7, E2) | app migration `0065_otoapp_v_event_packages_adults_mode` (`CREATE OR REPLACE VIEW otoapp_v.event_packages` from 0060 plus two things) |
+| No copy (E1) | the family's set-menu answer and a Save made before it (`server/beo-routes.ts` `writeResolvedSetMenu`, `preserveServerSetMenuItems`), AI approval (`server/lib/beoAiApprove.ts`), the POS's kitchen edit (`server/lib/tillKitchenEdit.ts`, `choose`), the Day-of switch (`beo-day-of-view.tsx`) and the side-sheet editor's switch (`beo-event-editor.tsx`) |
+| Readers moved to `adultsModeOf` | `shared/beoPaidLines.ts`, `shared/beoTimeline.ts` (No adults' food has no adults' row), `server/party-menu-routes.ts`, `server/ai-routes.ts` (the review's saved switch), the Day-of view, the side-sheet editor, the read-only Party Details page |
+| Words | `shared/kitchenAdults.ts`: `ADULTS_SAME_AS_KIDS` "Same as the kids' menu", `ADULTS_NO_FOOD` "No food for the adults.", `ADULTS_NOT_CHOSEN` "Adults' food not chosen yet" |
+| Checks | `tests/beo-adults-own-menu.check.ts` (real routes, database, 8), `tests/beo-adults-view.check.ts` (the view, database, 3), `tests/beo-adults-mode.check.ts` (pure, 13), and the checks of before that pinned the copies, changed with it |
+
+### 22.1 What the POS's view publishes (E2), for E3, E4 and H3
+
+Read the view as the platform already reads `kitchen_plan` (`to_jsonb(ep) -> 'programme'`), so a
+view without the new keys reads the party as before. **The HR app deploys first.**
+
+| Key | Shape | Rule |
+|---|---|---|
+| `kitchen_plan.adults_mode` | `"own"` \| `"same"` \| `"none"` \| `"unset"` | Exactly `adultsModeOf` on the lists the record reads (the plan's own, else its older copy `simplified_menus`): a stored mode, unless a writer of before flipped the switch alone (on is Own, off over a stored Own is Same); with no mode stored, an adults' list of their own (or the switch saved on) is Own, a party whose new-party steps are not finished (`core_events.beo_steps_done_at` empty, made since the release) is `unset`, every other `same`. An older party never reads `unset` unless that was stored. A party with no kitchen plan reads `same` (older) or `unset` (new). Absent on a view before 0065: read the party as today |
+| `programme` (a new column, the last) | `[{ "id": "<activity uuid>", "time": "HH:MM" \| null, "name": "...", "outside_company": true \| false }]` | Each activity of the programme (`beo_entertainment_items`, the party's own park group) not hidden from the timeline (`entertainment::<id>` in `core_events.suppressed_timeline_sources`); `time` as the BEO reads a clock (`H:MM`, `HH:MM` or with seconds, trimmed; past 23:59 or no time is `null`); `name` the activity's own, trimmed, else "Entertainment" (the BEO list's word); timed rows by minute, then the rest, each in the BEO's own order. `[]` with none. The rows the BEO makes from its own fields (setup, guests arrive, food, drinks, cake, party ends) are not in it: the view's other columns carry those times |
+
+Nothing else the view publishes moves: every other column and key is 0060's, value for value
+(`tests/beo-adults-view.check.ts` 3 compares the two views over every party of the check).
+
+**How E3 reads the mode** (BUILD_PLAN 3.1): `unset` says "Adults' food not chosen yet: ask the
+birthday manager"; `none` prints nothing for the adults; `own` and `same` read the lines as today.
+For `none` and `unset` the adults' list is empty, so `kitchen_plan.lines` carries no adults' line
+and no `audience` mark (the switch is off); for `same` likewise (the adults eat the kids' list).
+For `own`, as since 0048: the adults' own lines carry `audience: "adults"`; an adults' line that is
+the same dish as a kids' line (name, count and till code) is folded into the kids' line (its note as
+`adults_note`, its own serving time as `adult_serving`), so it is one line on the slip.
+
+**E4 (D7)** reads no new view key: the adults' preorder line is the billing answer's lines by
+source with audience adults (story H's H4), and its counts are the record's own adults' list.
+
+### 22.2 What no longer copies (E1)
+
+| Writer | Before | Now |
+|---|---|---|
+| The family's set-menu answer | with the adults' menu Own, the resolved kids' lines copied into it (`*_adults`), replacing its set lines but a group of the adults' own | the kids' menu only; the adults' list and food are stored as they were (a copy of before stays theirs; a set line of it with no till code may take its group's code, SCRUM-978) |
+| A Save made before the family answered | the family's kids' set lines copied for the adults when the form's adults' list held set lines and the stored one none; else the stored adults' set lines over the form's | the family's lines over the form's in the list the set menu is kept in (the kids'; the adults' only on a plan of before that holds the set menu there); the other list is the form's as sent |
+| AI approval | the adults' set lines dropped and the kids' set menu copied in whenever a set menu, an adults' extra or an adults' set line was written | the adults' list as it was; the adults' dishes the chat names written into it: an adults' set-menu line of their own (one per group, in place of their line of that group), a repeat of a kids' set dish as that kids' line's twin (no till code: the POS reads one dish), a repeat of a kids' extra as its twin (SCRUM-978, as before); a set menu the approval replaces drops the adults' set lines of the set menu before |
+| The POS's kitchen edit (`choose`) | the adults' copy of the kids' line followed the choice; an open group chosen added an adults' copy | the kids' choice only (`set` and `remove` still carry the adults' line the POS shows folded into the kids' one: one POS line is both) |
+| The Day-of switch, the side-sheet editor's switch | on: the kids' list copied into the adults' | on: the adults' own list starts empty |
+
+### 22.3 What a person sees in the older screens
+
+- **The Day-of view** (Adults Menu tab, switch off): Same as kids shows the kids' lines as today;
+  No adults' food says "No food for the adults." with no lines and a count of 0; not chosen says
+  "Adults' food not chosen yet" with **Same as kids** and **No adults' food**, each written at once
+  (as the switch is). Switching off is Same as kids.
+- **The side-sheet editor** (kept behind the setting, R9): the same three states and buttons (Same
+  as kids also offers **No adults' food**), and its Save sends the adults' food as the screen shows
+  it: `own` with the switch on, else the state shown. A party not chosen stays not chosen through a
+  Save until someone picks.
+- **The read-only Party Details page**: "Adults' Menu: same as the kids' menu", "Adults' Menu: no
+  food for the adults." or "Adults' food not chosen yet".
+
+### 22.4 Decisions taken while building (where the plan left room)
+
+1. **PART_ROUTES 7's first case, a paid adults' dish when the food moves off Own:** the Own menu
+   stays, mode and switch together, with its list (SCRUM-1002, today's words: the window refuses
+   with "Already billed and paid: … 4 billed and paid at the POS.", the route answers `paidLinesKept`,
+   "Kept as billed: … (4 paid). Everything else was saved."). `keepPaidBeoLines` now stores the mode
+   Own with the switch, so no plan holds a paid adults' list under Same or None.
+2. **PART_ROUTES 7's second case, the side-sheet editor on a party made since the release:** it
+   does **not** store Same as kids for a switch left off. It shows "Adults' food not chosen yet" and
+   lets the person pick (D6: the POS warns until someone picks); its switch off has always said Same
+   as kids, and it still does once picked or when the party was planned that way.
+3. **The programme rows are the activities**, not the rows the BEO makes from its fields: the view
+   cannot run the programme builder, the Activities box they replace held activities (D36), and the
+   times of the BEO's own rows are already in the view's columns.
+4. **A fold the read made before the review** that names the kids' set-menu choice goes in the
+   approval's body as the adults' set line of that choice (`approveBodyOf`), so an Own menu holds
+   the dish the review says it has "from the set menu"; the rest is a count, as before.
+5. **The bill keeps reading the saved switch** (`approvedBeoBillingSources`, the parent link's
+   planned items): it is what the POS's view reads, and every writer keeps it on exactly when the
+   food is Own.
+6. **No adults' food has no adults' row** on the timeline and the programme, whatever time is stored.
