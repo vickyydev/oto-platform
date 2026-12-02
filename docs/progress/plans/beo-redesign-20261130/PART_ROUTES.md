@@ -2142,6 +2142,53 @@ as `fill=inbox` does now (`setOlderForm({ autoFill: "inbox" })` for a party book
 else the editor's AI Fill paste box). On close, the record's own `refresh` already reads the party
 again (programme, allergy, food times).
 
+### 19.8 The wording guards (SCRUM-1127)
+
+3 December 2026. The staging proof of story G placed every value in its place and left three points
+of wording (`AI_FILL_TEN_CHATS.md` section 4, "What reads oddly"). The instruction asks the model for
+them (the form read's `shows[].name` and `note`, the Shows rule of the built-in advice; the
+conversation read's new `entertainment[].name`, a show's short name beside `said`, which stays the
+chat's own words and its quote); whatever the model or a park's saved format does, the guards hold
+them after the answer, in `server/lib/beoFillWording.ts` (`withProgrammeWording`), run once in
+`runBeoFill` after the question rule and every rule of placing, and in `placedFromFill` for Load into
+Editor (no quote there). They move nothing: no value changes its field, its key, its time or whether
+it is an outside company's; no row, time or value is added; nothing is sent. In this order:
+
+1. **(b) The note against the chat's name.** A part of a show's or an activity's note (the parts are
+   what "; " joins) that, with case, spacing, punctuation and joining words (EN, TH, RU) set aside,
+   says nothing beyond the name as the chat gave it and its time (in any form the reader accepts;
+   "Outside company" too, on a show the list lacks) is left out, and so is a part that says nothing
+   the note's earlier parts did not ("с 15:30 до 16:15; until 16:15" keeps the first).
+2. **(a) A short name.** A show the park's list lacks, and an activity of the chat's own, named in
+   more than four words or 24 characters keep the leading words up to the first break (a bracket, a
+   comma or a dash, a time, a joining word: "from", "by", "for", "จาก", "สำหรับ", "от", "в"), at
+   most four, a leading "A", "An" or "The" aside, its first letter a capital where the name's was;
+   the rest leads the note, so nothing is dropped ("A magician from an outside company (…)" is
+   "Magician", note "from an outside company (…)"). A show of the park's list keeps the list's name.
+3. **(b) again**, on the joined note, against the short name.
+4. **(b) Words on a moment.** Words that say nothing beyond what Food & Drinks holds for that moment
+   (its time; the dishes of that menu; for the cake its type in words, "the family's own", "from the
+   park", "ลูกค้านำมาเอง", "торт свой", and its notes) are left out with their entry.
+5. **(c) The quote.** The "chat says" quote of what story G places (a show, an activity, words on a
+   moment, the kids', adults' and bar times, and the step that gave a show or the cake its time,
+   `timeFrom`) must show the value's telling words: its main word (the longest, joining words aside)
+   when the chat writes it, else its time (a show's own quote is judged without a time a step gave
+   it; the quotes of before, such as the cake's own and the setup's ready-by, are as they were). One that does stands, narrowed to its one sentence that does when
+   it spans several; one that does not is replaced by the one sentence of the value's own chat line
+   that does (its clause when longer than 120 characters; of several with the word, the one with
+   the time too), else left out: never a quote of another topic. A full stop after Thai is an
+   abbreviation ("16.30 น."), not a sentence's end.
+
+An activity proposal now carries `note` (absent when none): the review shows it in a Note row under
+the activity (`input-ai-review-activity-note`), the approval body's `programmeActivities[].note`
+(500) writes it as the activity's note, and an activity that is a moment's words keeps it with its
+name ("Drinks for the parents with a toast"); Load into Editor's `placed.activities[].note` rides
+to the programme's one Save. Checks: `tests/beo-fill-wording.check.ts` (no database: each guard with
+the ten chats' staging cases in English, Thai and Russian, and that nothing is placed elsewhere),
+`tests/beo-fill-approve-places.check.ts` (the note through the review, the approval and Load into
+Editor). Not caught by the guards: the model's English for a Thai or Russian chat's dishes ("pizza
+and french fries" beside "пицца, картошка фри") stays as words, its quote the line with its time.
+
 ## 20. The Programme part and its window (story D's D4; SCRUM-1096)
 
 2 December 2026. D4, the client lane: the record's Programme part reads the one list of section 13 and
