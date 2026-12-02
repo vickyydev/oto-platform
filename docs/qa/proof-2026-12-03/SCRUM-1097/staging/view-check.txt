@@ -1,0 +1,20 @@
+Read-only checks of the view 0065 on the staging database, right after the HR app's release
+(one-off jobs on oto-api-staging, its own database connection; nothing written; no names printed).
+
+job-dc860fm7bikc738i7i9g (succeeded), 2026-12-02 about 18:17 UTC:
+MODES [{"mode":"own","n":81},{"mode":"same","n":133},{"mode":"unset","n":3}]
+PROGRAMME [{"parties":217,"with_list":217,"rows":15,"with_plan":217}]
+ENCODING [{"server_encoding":"UTF8"}]
+APP_MIGRATIONS [{"n":64}]
+
+- every party the view publishes reads one of the four modes; the full programme column was read
+  for all 217 parties without an error (15 programme rows in all);
+- the server encoding is UTF8 (the view calls normalize());
+- the app's migration record holds 64 entries, 0065 the last.
+
+job-dc861sm7bikc738idn4g (succeeded): which parties read "not chosen"
+UNSET [{"event_id":"a86b33d7-1599-4c9e-abec-7e8771b6f6b6","made":"2026-12-02","day":"2026-12-01","zz":true,"no_stamp":true},{"event_id":"46a7a00a-9e3a-4f4a-b655-0f540490d305","made":"2026-12-02","day":"2026-12-01","zz":true,"no_stamp":true},{"event_id":"e45037a5-0242-4e0c-a6e2-67317add6aa3","made":"2026-12-02","day":"2026-12-09","zz":true,"no_stamp":true}]
+STAMP [{"first_stamp":"2026-12-02 02:08"}]
+
+- the three are invented ZZ TEST parties made on 2 December after story A's release stamped every
+  party of before (02:08 UTC); no party stored before that reads "not chosen".

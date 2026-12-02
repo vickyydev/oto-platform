@@ -1,0 +1,1977 @@
+{
+  "unit": "SCRUM-1097",
+  "startedAt": "2026-12-02T18:29:53.088Z",
+  "mustContain": "8240620135ee70854b452427bc50faf0f6e85e9a",
+  "phase": "09-cleanup",
+  "images": [
+    {
+      "name": "p01-not-chosen-pos-and-slip.png",
+      "at": "2026-12-02T18:31:07.566Z",
+      "what": "Not chosen: the POS party page and the kitchen slip say the adults' food is not chosen yet: the POS party page and the slip preview drawn from the plan the POS read",
+      "parts": [
+        "POS party page: Kitchen plan card (ZZ TEST SCRUM-718 path)",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p01-not-chosen-pos-and-slip.png",
+      "at": "2026-12-02T18:38:33.487Z",
+      "what": "Not chosen: the POS party page and the kitchen slip say the adults' food is not chosen yet: the POS party page and the slip preview drawn from the plan the POS read",
+      "parts": [
+        "POS party page: Kitchen plan card (ZZ TEST SCRUM-718 path)",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p01-not-chosen-pos-and-slip.png",
+      "at": "2026-12-02T18:39:04.467Z",
+      "what": "Not chosen: the POS party page and the kitchen slip say the adults' food is not chosen yet: the POS party page and the slip preview drawn from the plan the POS read",
+      "parts": [
+        "POS party page: Kitchen plan card (ZZ TEST SCRUM-718 path)",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p02-food-window-own-pad-thai.png",
+      "at": "2026-12-02T18:39:14.069Z",
+      "what": "the Food & Drinks window: adults' food own, Pad Thai from the POS menu, 4, served 15:30, before Save",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-own-pad-thai-pos-and-slip.png",
+      "at": "2026-12-02T18:39:35.139Z",
+      "what": "Own menu: Pad Thai × 4 for the adults on the POS party page and the kitchen slip: the POS party page and the slip preview drawn from the plan the POS read",
+      "parts": [
+        "POS party page: Kitchen plan card (ZZ TEST SCRUM-718 path)",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p04-own-preorder-pos-total.png",
+      "at": "2026-12-02T18:39:45.929Z",
+      "what": "the record's adults' preorder line with the POS's total, beside the POS party page's bill for the same party",
+      "parts": [
+        "BEO record: Food & Drinks, adults' food",
+        "POS party page: Party bill card (same party)"
+      ]
+    },
+    {
+      "name": "p05-family-answered-adults-unchanged.png",
+      "at": "2026-12-02T18:40:23.664Z",
+      "what": "the family's set-menu answer lands in the kids' list; the adults' list is unchanged; the POS and the slip preview after it",
+      "parts": [
+        "The family's menu page (ZZ TEST choices), sent",
+        "POS party page after: Kitchen plan card",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p06-same-as-kids-pos-and-slip.png",
+      "at": "2026-12-02T18:40:48.293Z",
+      "what": "Same as kids: the kids' dishes count for both, nothing of the adults' own: the POS party page and the slip preview drawn from the plan the POS read",
+      "parts": [
+        "POS party page: Kitchen plan card (ZZ TEST SCRUM-718 path)",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p07-no-adults-food-pos-and-slip.png",
+      "at": "2026-12-02T18:41:10.391Z",
+      "what": "No adults' food: the POS says so, the kitchen slip prints nothing for the adults: the POS party page and the slip preview drawn from the plan the POS read",
+      "parts": [
+        "POS party page: Kitchen plan card (ZZ TEST SCRUM-718 path)",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p08-kitchen-off-no-warning-pos-and-slip.png",
+      "at": "2026-12-02T18:41:33.830Z",
+      "what": "A party with \"Kitchen required\" off (cake only): no \"not chosen\" warning: the POS party page and the slip preview drawn from the plan the POS read",
+      "parts": [
+        "POS party page: Kitchen plan card (ZZ TEST SCRUM-718 path)",
+        "Kitchen slip, preview (not printed)"
+      ]
+    },
+    {
+      "name": "p09-older-party-before-after.png",
+      "at": "2026-12-02T18:41:46.295Z",
+      "what": "an older party of the park, names masked: the same food on the POS party page before and after the release",
+      "parts": [
+        "Before the release (read 2026-12-02 17:52 UTC)",
+        "After the release (read 2026-12-02 18:41 UTC)"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T18:29:56.891Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T18:30:03.859Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "02-make-party"
+    },
+    {
+      "at": "2026-12-02T18:30:03.947Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "status": 201,
+      "step": "02-make-party"
+    },
+    {
+      "at": "2026-12-02T18:30:05.053Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "02-make-party"
+    },
+    {
+      "at": "2026-12-02T18:30:09.494Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:30:10.537Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:30:10.815Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:30:11.683Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:30:11.782Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:30:21.511Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:30:58.033Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:30:58.126Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:31:05.272Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:31:58.129Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:32:58.128Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:33:00.873Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:33:58.176Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:34:58.134Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:35:58.261Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:36:58.143Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:37:58.147Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:38:21.326Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:38:22.259Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:38:22.401Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:38:30.967Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:38:52.420Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "00f-till-fresh"
+    },
+    {
+      "at": "2026-12-02T18:38:53.460Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "00f-till-fresh"
+    },
+    {
+      "at": "2026-12-02T18:38:53.696Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "00f-till-fresh"
+    },
+    {
+      "at": "2026-12-02T18:38:54.886Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:38:55.086Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:39:01.862Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-pos-unset"
+    },
+    {
+      "at": "2026-12-02T18:39:14.958Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "04-window-own"
+    },
+    {
+      "at": "2026-12-02T18:39:24.925Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-own"
+    },
+    {
+      "at": "2026-12-02T18:39:25.022Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-own"
+    },
+    {
+      "at": "2026-12-02T18:39:32.959Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-pos-own"
+    },
+    {
+      "at": "2026-12-02T18:39:52.355Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/beo/set-menu-selections",
+      "status": 201,
+      "step": "06-family"
+    },
+    {
+      "at": "2026-12-02T18:39:53.242Z",
+      "on": "family page",
+      "method": "POST",
+      "path": "/api/beo/set-menu-selections/public/:token/submit",
+      "status": 200,
+      "step": "06-family"
+    },
+    {
+      "at": "2026-12-02T18:39:54.321Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-family"
+    },
+    {
+      "at": "2026-12-02T18:39:54.435Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-family"
+    },
+    {
+      "at": "2026-12-02T18:40:02.836Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "06-family"
+    },
+    {
+      "at": "2026-12-02T18:40:34.943Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "04-window-same"
+    },
+    {
+      "at": "2026-12-02T18:40:38.539Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-same"
+    },
+    {
+      "at": "2026-12-02T18:40:38.633Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-same"
+    },
+    {
+      "at": "2026-12-02T18:40:46.130Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-pos-same"
+    },
+    {
+      "at": "2026-12-02T18:40:56.672Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "04-window-none"
+    },
+    {
+      "at": "2026-12-02T18:41:00.323Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-none"
+    },
+    {
+      "at": "2026-12-02T18:41:00.418Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-none"
+    },
+    {
+      "at": "2026-12-02T18:41:08.081Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-pos-none"
+    },
+    {
+      "at": "2026-12-02T18:41:21.734Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "07-no-food-party"
+    },
+    {
+      "at": "2026-12-02T18:41:23.013Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "07-no-food-party"
+    },
+    {
+      "at": "2026-12-02T18:41:24.059Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-pos-nofood"
+    },
+    {
+      "at": "2026-12-02T18:41:24.160Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-pos-nofood"
+    },
+    {
+      "at": "2026-12-02T18:41:38.781Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "00b-older-after"
+    },
+    {
+      "at": "2026-12-02T18:41:38.869Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "00b-older-after"
+    },
+    {
+      "at": "2026-12-02T18:41:43.694Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 409,
+      "step": "00b-older-after"
+    },
+    {
+      "at": "2026-12-02T18:42:15.278Z",
+      "by": "route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-02T18:42:15.419Z",
+      "by": "route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-02T18:42:22.104Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "09-cleanup"
+    }
+  ],
+  "reads": {},
+  "failures": [
+    {
+      "name": "AssertionError",
+      "message": "state unset: card lacks \"Adults' food not chosen yet: ask the birthday manager\"\n+ actual - expected\n\n+ [\n+   `card lacks \"Adults' food not chosen yet: ask the birthday manager\"`\n+ ]\n- []\n",
+      "phase": "03-pos-unset",
+      "at": "2026-12-02T18:30:20.786Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "8240620135ee70854b452427bc50faf0f6e85e9a",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "recordViewBefore": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "packageUsed": {
+    "id": "391b269d-159a-4039-89a2-51ac132da747",
+    "name": "Birthday package, Central Floresta",
+    "keys": [
+      "id",
+      "tenantId",
+      "name",
+      "description",
+      "isActive",
+      "basePrice",
+      "pricingMode",
+      "includedSummary",
+      "excludedSummary",
+      "tags",
+      "sortOrder",
+      "kidsIncluded",
+      "adultsIncluded",
+      "socksIncluded",
+      "hours",
+      "priceWeekday",
+      "priceWeekend",
+      "extraChildWeekday",
+      "extraChildWeekend",
+      "extraAdultWeekday",
+      "extraAdultWeekend",
+      "setMenuTemplateId",
+      "slipsTime",
+      "branchId",
+      "createdAt",
+      "updatedAt",
+      "createdByUserId"
+    ],
+    "includes": {
+      "kids": 10,
+      "adults": 4
+    }
+  },
+  "setMenuUsed": {
+    "id": "0b1db99d-296a-4418-abb8-9d6071a367c4",
+    "name": "Birthday set menu, Central Floresta",
+    "groups": [
+      {
+        "id": "item_cf_bday_pizza",
+        "label": "Pizza",
+        "options": [
+          "Margherita",
+          "Hawaiian",
+          "Pepperoni"
+        ]
+      },
+      {
+        "id": "item_cf_bday_hot_dish",
+        "label": "Hot dish",
+        "options": [
+          "Chicken schnitzel",
+          "Fish fingers"
+        ]
+      },
+      {
+        "id": "item_cf_bday_waffles_pancakes",
+        "label": "Waffles or pancakes",
+        "options": [
+          "Waffles",
+          "Pancakes"
+        ]
+      },
+      {
+        "id": "item_cf_bday_fried_rice",
+        "label": "Fried rice",
+        "options": [
+          "Veggie",
+          "Chicken",
+          "Shrimp"
+        ]
+      },
+      {
+        "id": "item_cf_bday_drinks",
+        "label": "Drinks pitcher",
+        "options": [
+          "Juice",
+          "Mors"
+        ]
+      }
+    ],
+    "fixed": [
+      {
+        "id": "item_cf_bday_fries",
+        "type": "always_included",
+        "label": "French fries"
+      },
+      {
+        "id": "item_cf_bday_veggie_sticks",
+        "type": "always_included",
+        "label": "Veggie sticks"
+      },
+      {
+        "id": "item_cf_bday_fruit_skewers",
+        "type": "always_included",
+        "label": "Fruit skewers"
+      }
+    ]
+  },
+  "tillMenu": {
+    "items": 142,
+    "padThai": [
+      {
+        "code": "CF-42",
+        "name": "Pad Thai",
+        "priceSatang": 28000,
+        "station": "kitchen"
+      }
+    ]
+  },
+  "foundOurs": [],
+  "created": [
+    {
+      "id": "7cd30d3e-389a-4904-86ca-eb3e738e16b9",
+      "title": "ZZ TEST SCRUM-1097 adults",
+      "at": "2026-12-02T18:30:03.860Z"
+    },
+    {
+      "id": "b20673da-0233-45be-a32a-dc5ac4b50bc9",
+      "title": "ZZ TEST SCRUM-1097 no food",
+      "at": "2026-12-02T18:41:21.734Z"
+    }
+  ],
+  "party": {
+    "id": "7cd30d3e-389a-4904-86ca-eb3e738e16b9",
+    "title": "ZZ TEST SCRUM-1097 adults",
+    "eventDate": "2026-12-12",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "location": "ZZ TEST Party Room E"
+  },
+  "made": {
+    "at": "2026-12-02T18:30:05.153Z",
+    "partVersions": {
+      "event": "e4924c7dc237724472ebe48c25732b128d3d370bc609fac65a2511aaaddad1cf",
+      "food": "7e5769d67df3661ee184bba492b88c0cc92499bf476c36fb17a892a3d2ea7435",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "beoStepsDoneAt": null,
+    "stored": {
+      "adultsMode": "unset",
+      "adultsDiffer": false,
+      "kids": 0,
+      "adults": 0
+    },
+    "counts": {
+      "kids": 10,
+      "adults": 4
+    },
+    "packageSnapshot": 201,
+    "foodChanged": [
+      "kitchenPlan",
+      "barPlan"
+    ]
+  },
+  "tillStation": {
+    "picked": true,
+    "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+    "stationName": "ZZ TEST SCRUM-718 path",
+    "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+  },
+  "states": {
+    "unset": {
+      "at": "2026-12-02T18:39:04.190Z",
+      "adultsMode": "unset",
+      "kitchen": {
+        "kidsFoodTime": "14:45",
+        "adultsFoodTime": null,
+        "readyOffsetMinutes": 20,
+        "slipsTime": "11:00",
+        "barServiceTime": "14:30"
+      },
+      "lines": [
+        {
+          "name": "Pizza",
+          "chosenOption": null,
+          "choiceGroup": "Pizza",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Hot dish",
+          "chosenOption": null,
+          "choiceGroup": "Hot dish",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "French fries",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-11",
+          "onTillMenu": true
+        },
+        {
+          "name": "Waffles or pancakes",
+          "chosenOption": null,
+          "choiceGroup": "Waffles or pancakes",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Fried rice",
+          "chosenOption": null,
+          "choiceGroup": "Fried rice",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-43",
+          "onTillMenu": true
+        },
+        {
+          "name": "Veggie sticks",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-53",
+          "onTillMenu": true
+        },
+        {
+          "name": "Fruit skewers",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Drinks pitcher",
+          "chosenOption": null,
+          "choiceGroup": "Drinks pitcher",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        }
+      ],
+      "cardText": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food not chosen yet: ask the birthday manager\nReady\n20 min before\nSlips print\n11:00\nPizza\nHot dish\nFrench fries\nWaffles or pancakes\nFried rice\nVeggie sticks\nFruit skewers · not on the till menu\nDrinks pitcher\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "billText": null,
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room E",
+            "Children: 10",
+            "Adults' food not chosen yet: ask the birthday manager"
+          ],
+          "readyBy": "14:25",
+          "lines": [
+            " × Pizza · Choice not made in the OTO App",
+            " × Hot dish · Choice not made in the OTO App",
+            " × French fries",
+            " × Waffles or pancakes · Choice not made in the OTO App",
+            " × Fried rice · Choice not made in the OTO App",
+            " × Veggie sticks",
+            " × Fruit skewers · not on the till menu",
+            " × Drinks pitcher · Choice not made in the OTO App",
+            "1 × Own Cake · Cake time 16:00 · ZZ TEST own cake"
+          ]
+        },
+        "bar": null,
+        "composer": 6
+      },
+      "stations": {
+        "CF-11": "kitchen",
+        "CF-43": "kitchen",
+        "CF-53": "kitchen"
+      },
+      "misses": []
+    },
+    "own": {
+      "at": "2026-12-02T18:39:34.935Z",
+      "adultsMode": "own",
+      "kitchen": {
+        "kidsFoodTime": "14:45",
+        "adultsFoodTime": "15:30",
+        "readyOffsetMinutes": 20,
+        "slipsTime": "11:00",
+        "barServiceTime": "14:30"
+      },
+      "lines": [
+        {
+          "name": "Pizza",
+          "chosenOption": null,
+          "choiceGroup": "Pizza",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Hot dish",
+          "chosenOption": null,
+          "choiceGroup": "Hot dish",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "French fries",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-11",
+          "onTillMenu": true
+        },
+        {
+          "name": "Waffles or pancakes",
+          "chosenOption": null,
+          "choiceGroup": "Waffles or pancakes",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Fried rice",
+          "chosenOption": null,
+          "choiceGroup": "Fried rice",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-43",
+          "onTillMenu": true
+        },
+        {
+          "name": "Veggie sticks",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-53",
+          "onTillMenu": true
+        },
+        {
+          "name": "Fruit skewers",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Drinks pitcher",
+          "chosenOption": null,
+          "choiceGroup": "Drinks pitcher",
+          "qty": null,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Pad Thai",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 4,
+          "audience": "adults",
+          "origin": "extra",
+          "productCode": "CF-42",
+          "onTillMenu": true
+        }
+      ],
+      "cardText": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food\n15:30\nReady\n20 min before\nSlips print\n11:00\nPizza\nHot dish\nFrench fries\nWaffles or pancakes\nFried rice\nVeggie sticks\nFruit skewers · not on the till menu\nDrinks pitcher\nPad Thai · adults\n×4\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "billText": "Party bill\nBirthday package, Central Floresta\n฿20900\nAdd-ons and extras\n฿1120\nTotal\n฿22020\nDeposit paid\n−฿0\nOutstanding\n฿22020",
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room E",
+            "Children: 10"
+          ],
+          "readyBy": "14:25",
+          "lines": [
+            " × Pizza · Choice not made in the OTO App",
+            " × Hot dish · Choice not made in the OTO App",
+            " × French fries",
+            " × Waffles or pancakes · Choice not made in the OTO App",
+            " × Fried rice · Choice not made in the OTO App",
+            " × Veggie sticks",
+            " × Fruit skewers · not on the till menu",
+            " × Drinks pitcher · Choice not made in the OTO App",
+            "4 × Pad Thai · adults only",
+            "1 × Own Cake · Cake time 16:00 · ZZ TEST own cake"
+          ]
+        },
+        "bar": null,
+        "composer": 6
+      },
+      "stations": {
+        "CF-11": "kitchen",
+        "CF-43": "kitchen",
+        "CF-53": "kitchen",
+        "CF-42": "kitchen"
+      },
+      "misses": []
+    },
+    "family": {
+      "at": "2026-12-02T18:40:04.875Z",
+      "adultsMode": "own",
+      "lines": [
+        {
+          "name": "Pizza",
+          "chosenOption": "Margherita",
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "Hot dish",
+          "chosenOption": "Chicken schnitzel",
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "French fries",
+          "chosenOption": null,
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "Waffles or pancakes",
+          "chosenOption": "Waffles",
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "Fried rice",
+          "chosenOption": "Veggie",
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "Veggie sticks",
+          "chosenOption": null,
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "Fruit skewers",
+          "chosenOption": null,
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "Drinks pitcher",
+          "chosenOption": "Juice",
+          "qty": 1,
+          "audience": "kids",
+          "origin": "set_menu"
+        },
+        {
+          "name": "Pad Thai",
+          "chosenOption": null,
+          "qty": 4,
+          "audience": "adults",
+          "origin": "extra"
+        }
+      ],
+      "cardText": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food\n15:30\nReady\n20 min before\nSlips print\n11:00\nPizza · Margherita · kids only\n×1\nHot dish · Chicken schnitzel · kids only\n×1\nFrench fries · kids only\n×1\nWaffles or pancakes · Waffles · kids only\n×1\nFried rice · Veggie · kids only\n×1\nVeggie sticks · kids only\n×1\nFruit skewers · kids only · not on the till menu\n×1\nDrinks pitcher · Juice · kids only · not on the till menu\n×1\nPad Thai · adults\n×4\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room E",
+            "Children: 10"
+          ],
+          "readyBy": "14:25",
+          "lines": [
+            "1 × Pizza: Margherita · kids only",
+            "1 × Hot dish: Chicken schnitzel · kids only",
+            "1 × French fries · kids only",
+            "1 × Waffles or pancakes: Waffles · kids only",
+            "1 × Fried rice: Veggie · kids only",
+            "1 × Veggie sticks · kids only",
+            "1 × Fruit skewers · kids only · not on the till menu",
+            "1 × Drinks pitcher: Juice · kids only · not on the till menu",
+            "4 × Pad Thai · adults only",
+            "1 × Own Cake · Cake time 16:00 · ZZ TEST own cake"
+          ]
+        },
+        "bar": null
+      }
+    },
+    "same": {
+      "at": "2026-12-02T18:40:48.101Z",
+      "adultsMode": "same",
+      "kitchen": {
+        "kidsFoodTime": "14:45",
+        "adultsFoodTime": "15:30",
+        "readyOffsetMinutes": 20,
+        "slipsTime": "11:00",
+        "barServiceTime": "14:30"
+      },
+      "lines": [
+        {
+          "name": "Pizza",
+          "chosenOption": "Margherita",
+          "choiceGroup": "Pizza",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-24",
+          "onTillMenu": true
+        },
+        {
+          "name": "Hot dish",
+          "chosenOption": "Chicken schnitzel",
+          "choiceGroup": "Hot dish",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-37",
+          "onTillMenu": true
+        },
+        {
+          "name": "French fries",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-11",
+          "onTillMenu": true
+        },
+        {
+          "name": "Waffles or pancakes",
+          "chosenOption": "Waffles",
+          "choiceGroup": "Waffles or pancakes",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-4",
+          "onTillMenu": true
+        },
+        {
+          "name": "Fried rice",
+          "chosenOption": "Veggie",
+          "choiceGroup": "Fried rice",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-43",
+          "onTillMenu": true
+        },
+        {
+          "name": "Veggie sticks",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-53",
+          "onTillMenu": true
+        },
+        {
+          "name": "Fruit skewers",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Drinks pitcher",
+          "chosenOption": "Juice",
+          "choiceGroup": "Drinks pitcher",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        }
+      ],
+      "cardText": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food\n15:30\nReady\n20 min before\nSlips print\n11:00\nPizza · Margherita\n×1\nHot dish · Chicken schnitzel\n×1\nFrench fries\n×1\nWaffles or pancakes · Waffles\n×1\nFried rice · Veggie\n×1\nVeggie sticks\n×1\nFruit skewers · not on the till menu\n×1\nDrinks pitcher · Juice · not on the till menu\n×1\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "billText": null,
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room E",
+            "Children: 10"
+          ],
+          "readyBy": "14:25",
+          "lines": [
+            "1 × Pizza: Margherita",
+            "1 × Hot dish: Chicken schnitzel",
+            "1 × French fries",
+            "1 × Waffles or pancakes: Waffles",
+            "1 × Fried rice: Veggie",
+            "1 × Veggie sticks",
+            "1 × Fruit skewers · not on the till menu",
+            "1 × Drinks pitcher: Juice · not on the till menu",
+            "1 × Own Cake · Cake time 16:00 · ZZ TEST own cake"
+          ]
+        },
+        "bar": null,
+        "composer": 6
+      },
+      "stations": {
+        "CF-24": "kitchen",
+        "CF-37": "kitchen",
+        "CF-11": "kitchen",
+        "CF-4": "kitchen",
+        "CF-43": "kitchen",
+        "CF-53": "kitchen"
+      },
+      "misses": []
+    },
+    "none": {
+      "at": "2026-12-02T18:41:10.131Z",
+      "adultsMode": "none",
+      "kitchen": {
+        "kidsFoodTime": "14:45",
+        "adultsFoodTime": "15:30",
+        "readyOffsetMinutes": 20,
+        "slipsTime": "11:00",
+        "barServiceTime": "14:30"
+      },
+      "lines": [
+        {
+          "name": "Pizza",
+          "chosenOption": "Margherita",
+          "choiceGroup": "Pizza",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-24",
+          "onTillMenu": true
+        },
+        {
+          "name": "Hot dish",
+          "chosenOption": "Chicken schnitzel",
+          "choiceGroup": "Hot dish",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-37",
+          "onTillMenu": true
+        },
+        {
+          "name": "French fries",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-11",
+          "onTillMenu": true
+        },
+        {
+          "name": "Waffles or pancakes",
+          "chosenOption": "Waffles",
+          "choiceGroup": "Waffles or pancakes",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-4",
+          "onTillMenu": true
+        },
+        {
+          "name": "Fried rice",
+          "chosenOption": "Veggie",
+          "choiceGroup": "Fried rice",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-43",
+          "onTillMenu": true
+        },
+        {
+          "name": "Veggie sticks",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": "CF-53",
+          "onTillMenu": true
+        },
+        {
+          "name": "Fruit skewers",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        },
+        {
+          "name": "Drinks pitcher",
+          "chosenOption": "Juice",
+          "choiceGroup": "Drinks pitcher",
+          "qty": 1,
+          "audience": null,
+          "origin": "set_menu",
+          "productCode": null,
+          "onTillMenu": false
+        }
+      ],
+      "cardText": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food\nNo adults' food\nReady\n20 min before\nSlips print\n11:00\nPizza · Margherita\n×1\nHot dish · Chicken schnitzel\n×1\nFrench fries\n×1\nWaffles or pancakes · Waffles\n×1\nFried rice · Veggie\n×1\nVeggie sticks\n×1\nFruit skewers · not on the till menu\n×1\nDrinks pitcher · Juice · not on the till menu\n×1\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "billText": null,
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room E",
+            "Children: 10"
+          ],
+          "readyBy": "14:25",
+          "lines": [
+            "1 × Pizza: Margherita",
+            "1 × Hot dish: Chicken schnitzel",
+            "1 × French fries",
+            "1 × Waffles or pancakes: Waffles",
+            "1 × Fried rice: Veggie",
+            "1 × Veggie sticks",
+            "1 × Fruit skewers · not on the till menu",
+            "1 × Drinks pitcher: Juice · not on the till menu",
+            "1 × Own Cake · Cake time 16:00 · ZZ TEST own cake"
+          ]
+        },
+        "bar": null,
+        "composer": 6
+      },
+      "stations": {
+        "CF-24": "kitchen",
+        "CF-37": "kitchen",
+        "CF-11": "kitchen",
+        "CF-4": "kitchen",
+        "CF-43": "kitchen",
+        "CF-53": "kitchen"
+      },
+      "misses": []
+    },
+    "nofood": {
+      "at": "2026-12-02T18:41:33.630Z",
+      "adultsMode": "same",
+      "kitchen": {
+        "kidsFoodTime": null,
+        "adultsFoodTime": null,
+        "readyOffsetMinutes": 20,
+        "slipsTime": "11:00",
+        "barServiceTime": null
+      },
+      "lines": [],
+      "cardText": "Kitchen plan\nReady\n20 min before\nSlips print\n11:00\nCustomer brings their own · 11:00\nZZ TEST own cake",
+      "billText": null,
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room F",
+            "Children: 6"
+          ],
+          "readyBy": "No kids' food time in the OTO App",
+          "lines": [
+            "1 × Own Cake · Cake time 11:00 · ZZ TEST own cake"
+          ]
+        },
+        "bar": null,
+        "composer": 6
+      },
+      "stations": {},
+      "misses": []
+    }
+  },
+  "tillUnlocked": 1,
+  "tillFresh": {
+    "at": "2026-12-02T18:38:53.742Z",
+    "oldSignOut": 200,
+    "bundle": [
+      "index-CZlBu6gm.js"
+    ],
+    "station": {
+      "picked": true,
+      "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    }
+  },
+  "windows": {
+    "own": {
+      "at": "2026-12-02T18:39:17.647Z",
+      "modeBefore": "unset",
+      "added": {
+        "from": "POS menu",
+        "code": "CF-42",
+        "text": "Pad Thai ฿280"
+      },
+      "sentAdults": {
+        "mode": "own",
+        "lines": [
+          {
+            "id": "menu_143fd96d-f419-4908-9584-b178a2a6a535",
+            "itemName": "Pad Thai",
+            "quantity": 4,
+            "notes": "",
+            "included": false,
+            "chargeApproved": true,
+            "price": 280,
+            "source": "additional",
+            "productCode": "CF-42"
+          }
+        ],
+        "foodTime": "15:30"
+      },
+      "changed": [
+        "kitchenPlan"
+      ],
+      "windowText": "Adults' food Served Own menu Same as kids No adults' food Pad Thai Extra · ฿280 each on the POS Adults' preorder: 1 dish, 4 portions · priced at the POS + Add a dish",
+      "stored": {
+        "adultsMode": "own",
+        "adultsDiffer": true,
+        "adults": [
+          {
+            "itemName": "Pad Thai",
+            "quantity": 4,
+            "source": "additional",
+            "productCode": "CF-42",
+            "groupId": null,
+            "price": 280,
+            "time": null
+          }
+        ],
+        "kids": [],
+        "adultsFoodTime": null
+      },
+      "partVersions": {
+        "event": "e4924c7dc237724472ebe48c25732b128d3d370bc609fac65a2511aaaddad1cf",
+        "food": "d95dde7d7c473b22e539cf7fd70d7098a4e30fcea738db8fe959072754e8fff1",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      }
+    },
+    "same": {
+      "at": "2026-12-02T18:40:37.572Z",
+      "modeBefore": "own",
+      "added": null,
+      "sentAdults": {
+        "mode": "same"
+      },
+      "changed": [
+        "kitchenPlan"
+      ],
+      "windowText": "Adults' food Served Own menu Same as kids No adults' food Adults eat the kids' menu. Nothing is copied into a second list; the print says so in one line.",
+      "stored": {
+        "adultsMode": "same",
+        "adultsDiffer": false,
+        "adults": [],
+        "kids": [
+          {
+            "itemName": "Margherita",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_pizza",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Chicken schnitzel",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_hot_dish",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "French fries",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_fries",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Waffles",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_waffles_pancakes",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Veggie",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_fried_rice",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Veggie sticks",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_veggie_sticks",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Fruit skewers",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_fruit_skewers",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Juice",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_drinks",
+            "price": 0,
+            "time": null
+          }
+        ],
+        "adultsFoodTime": null
+      },
+      "partVersions": {
+        "event": "e4924c7dc237724472ebe48c25732b128d3d370bc609fac65a2511aaaddad1cf",
+        "food": "c32a69e4ae0c896e25e54123ebc94d0e80f05f806ee477d8b1c3cd52358a64ca",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      }
+    },
+    "none": {
+      "at": "2026-12-02T18:40:59.288Z",
+      "modeBefore": "same",
+      "added": null,
+      "sentAdults": {
+        "mode": "none"
+      },
+      "changed": [
+        "kitchenPlan"
+      ],
+      "windowText": "Adults' food Own menu Same as kids No adults' food No food for the adults. The POS and the print say so.",
+      "stored": {
+        "adultsMode": "none",
+        "adultsDiffer": false,
+        "adults": [],
+        "kids": [
+          {
+            "itemName": "Margherita",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_pizza",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Chicken schnitzel",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_hot_dish",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "French fries",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_fries",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Waffles",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_waffles_pancakes",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Veggie",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_fried_rice",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Veggie sticks",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_veggie_sticks",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Fruit skewers",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_fruit_skewers",
+            "price": 0,
+            "time": null
+          },
+          {
+            "itemName": "Juice",
+            "quantity": 1,
+            "source": "set_menu",
+            "productCode": null,
+            "groupId": "item_cf_bday_drinks",
+            "price": 0,
+            "time": null
+          }
+        ],
+        "adultsFoodTime": null
+      },
+      "partVersions": {
+        "event": "e4924c7dc237724472ebe48c25732b128d3d370bc609fac65a2511aaaddad1cf",
+        "food": "f356b3ef74307a2f2e2d6913c33e9957177e3058083e75da9921e7dbfd784f2b",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      }
+    }
+  },
+  "preorder": {
+    "at": "2026-12-02T18:39:45.717Z",
+    "recordLine": "Adults' preorder · 1 dish, 4 portions · ฿1,120 (POS prices)",
+    "recordBlock": "Adults' food , own menu, served 15:30 Pad Thai × 4 Adults' preorder · 1 dish, 4 portions · ฿1,120 (POS prices)",
+    "billingStatus": 200,
+    "billingKeys": [
+      "status",
+      "billing",
+      "readAt"
+    ],
+    "adultsPreorder": {
+      "lines": 1,
+      "portions": 4,
+      "totalSatang": 112000
+    },
+    "adultsPreorderBaht": "1,120",
+    "posBill": "Party bill\nBirthday package, Central Floresta\n฿20900\nAdd-ons and extras\n฿1120\nTotal\n฿22020\nDeposit paid\n−฿0\nOutstanding\n฿22020"
+  },
+  "family": {
+    "at": "2026-12-02T18:39:53.497Z",
+    "choices": {
+      "Pizza": "Margherita",
+      "Hot dish": "Chicken schnitzel",
+      "Waffles or pancakes": "Waffles",
+      "Fried rice": "Veggie",
+      "Drinks pitcher": "Juice"
+    },
+    "modeBefore": "own",
+    "modeAfter": "own",
+    "adultsBefore": [
+      {
+        "id": "menu_143fd96d-f419-4908-9584-b178a2a6a535",
+        "itemName": "Pad Thai",
+        "quantity": 4,
+        "source": "additional",
+        "productCode": "CF-42",
+        "groupId": null
+      }
+    ],
+    "adultsAfter": [
+      {
+        "id": "menu_143fd96d-f419-4908-9584-b178a2a6a535",
+        "itemName": "Pad Thai",
+        "quantity": 4,
+        "source": "additional",
+        "productCode": "CF-42",
+        "groupId": null
+      }
+    ],
+    "kidsBefore": 0,
+    "kidsAfter": [
+      {
+        "id": "set_item_cf_bday_pizza_Margherita",
+        "itemName": "Margherita",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_pizza"
+      },
+      {
+        "id": "set_item_cf_bday_hot_dish_Chicken_schnitzel",
+        "itemName": "Chicken schnitzel",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_hot_dish"
+      },
+      {
+        "id": "set_item_cf_bday_fries",
+        "itemName": "French fries",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_fries"
+      },
+      {
+        "id": "set_item_cf_bday_waffles_pancakes_Waffles",
+        "itemName": "Waffles",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_waffles_pancakes"
+      },
+      {
+        "id": "set_item_cf_bday_fried_rice_Veggie",
+        "itemName": "Veggie",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_fried_rice"
+      },
+      {
+        "id": "set_item_cf_bday_veggie_sticks",
+        "itemName": "Veggie sticks",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_veggie_sticks"
+      },
+      {
+        "id": "set_item_cf_bday_fruit_skewers",
+        "itemName": "Fruit skewers",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_fruit_skewers"
+      },
+      {
+        "id": "set_item_cf_bday_drinks_Juice",
+        "itemName": "Juice",
+        "quantity": 1,
+        "source": "set_menu",
+        "productCode": null,
+        "groupId": "item_cf_bday_drinks"
+      }
+    ],
+    "adultsUnchanged": true
+  },
+  "noFood": {
+    "id": "b20673da-0233-45be-a32a-dc5ac4b50bc9",
+    "title": "ZZ TEST SCRUM-1097 no food",
+    "eventDate": "2026-12-12",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "location": "ZZ TEST Party Room F",
+    "made": {
+      "foodRequired": false,
+      "adultsMode": "unset",
+      "beoStepsDoneAt": null,
+      "cake": "11:00"
+    }
+  },
+  "older": {
+    "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+    "eventDate": "2026-12-08",
+    "after": {
+      "at": "2026-12-02T18:41:45.920Z",
+      "daysAhead": 5,
+      "adultsMode": "same",
+      "planWithoutModeFingerprint": "0fe7ec141bb5ca96",
+      "planKeys": [
+        "adultsMode",
+        "barItems",
+        "cake",
+        "counts",
+        "endTime",
+        "eventId",
+        "kitchen",
+        "partyDate",
+        "setMenu",
+        "startTime"
+      ],
+      "lines": 13,
+      "adultsLines": 0,
+      "bar": 0,
+      "cardTextFingerprint": "b1510a10af858b35",
+      "cardText": "Kitchen plan\nPackage\nAfter School Birthday Package, Central (10 kids)\nReady\n20 min before\nSlips print\n11:00\nPizza 1 · Margharita · not on the till menu\n×1\nPizza 2 · Margharita · not on the till menu\n×1\nPizza 3 · Margharita · not on the till menu\n×1\nFried Rice · Chicken · not on the till menu\n×1\nSweets x2 · Mini Waffles · not on the till menu\n×1\nMains 1 · Chicken schnitzel · not on the till menu\n×1\nMains 2 · Chicken Schnitzel · not on the till menu\n×1\nFrench fries x3 · not on the till menu\n×1\nFruit skewers x2 · not on the till menu\n×1\nVegetable sticks x2 · not on the till menu\n×1\nDrink 1 · Orange Juice · not on the till menu\n×1\nDrink 2 · Mors (Berry Juice) · not on the till menu\n×1\n7 balloons\n×1\nIncluded: Table reservation · Entrance for 10 children · Entrance for 10 adults · Birthday Food Set for Kids · Ice Cream Cake · Unlimited complimentary drinking water",
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Children: 12"
+          ],
+          "readyBy": "No kids' food time in the OTO App",
+          "lines": [
+            "1 × Pizza 1: Margharita · not on the till menu",
+            "1 × Pizza 2: Margharita · not on the till menu",
+            "1 × Pizza 3: Margharita · not on the till menu",
+            "1 × Fried Rice: Chicken · not on the till menu",
+            "1 × Sweets x2: Mini Waffles · not on the till menu",
+            "1 × Mains 1: Chicken schnitzel · not on the till menu",
+            "1 × Mains 2: Chicken Schnitzel · not on the till menu",
+            "1 × French fries x3 · not on the till menu",
+            "1 × Fruit skewers x2 · not on the till menu",
+            "1 × Vegetable sticks x2 · not on the till menu",
+            "1 × Drink 1: Orange Juice · not on the till menu",
+            "1 × Drink 2: Mors (Berry Juice) · not on the till menu",
+            "1 × 7 balloons"
+          ]
+        },
+        "bar": null,
+        "composer": 6
+      },
+      "slipFingerprint": "3b8eb8697d119610",
+      "rawPicture": "<scratch>/older-after-card.png"
+    }
+  },
+  "olderCompare": {
+    "at": "2026-12-02T18:41:46.051Z",
+    "before": {
+      "adultsMode": "(no key)",
+      "planKeys": [
+        "barItems",
+        "cake",
+        "counts",
+        "endTime",
+        "eventId",
+        "kitchen",
+        "partyDate",
+        "setMenu",
+        "startTime"
+      ]
+    },
+    "after": {
+      "adultsMode": "same",
+      "planKeys": [
+        "adultsMode",
+        "barItems",
+        "cake",
+        "counts",
+        "endTime",
+        "eventId",
+        "kitchen",
+        "partyDate",
+        "setMenu",
+        "startTime"
+      ]
+    },
+    "same": {
+      "planWithoutMode": true,
+      "cardText": true,
+      "slips": false,
+      "lines": true
+    },
+    "slipsSameStations": {
+      "before": "3b8eb8697d119610",
+      "after": "3b8eb8697d119610",
+      "same": true,
+      "stations": {
+        "PARTY-A678D0E1": "kitchen"
+      }
+    }
+  },
+  "cleanup": {
+    "at": "2026-12-02T18:42:15.065Z",
+    "deleted": [
+      {
+        "id": "7cd30d3e-389a-4904-86ca-eb3e738e16b9",
+        "delete": 204,
+        "readBack": 404
+      },
+      {
+        "id": "b20673da-0233-45be-a32a-dc5ac4b50bc9",
+        "delete": 204,
+        "readBack": 404
+      }
+    ],
+    "leftNamedForThisProof": [],
+    "switch": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ],
+      "sameAsFound": true
+    },
+    "writes": [
+      "app POST /api/auth/handoff 200 (auth)",
+      "app POST /api/admin/events 201 (02-make-party)",
+      "app POST /api/beo/events/:id/package-snapshot 201 (02-make-party)",
+      "app PUT /api/events/:id/beo/parts/food 200 (02-make-party)",
+      "till POST /api/auth/sign-in 200 (03-pos-unset)",
+      "till PUT /api/me/session/station 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till PUT /api/me/session/station 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/parties/:id/settle/preview 200 (03-pos-unset)",
+      "till PUT /api/me/session/station 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/parties/:id/settle/preview 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/auth/lock 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/auth/unlock 200 (03-pos-unset)",
+      "till PUT /api/me/session/station 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/parties/:id/settle/preview 200 (03-pos-unset)",
+      "till POST /api/auth/sign-in 200 (00f-till-fresh)",
+      "till PUT /api/me/session/station 200 (00f-till-fresh)",
+      "till POST /api/me/station/heartbeat 200 (00f-till-fresh)",
+      "till PUT /api/me/session/station 200 (03-pos-unset)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-unset)",
+      "till POST /api/parties/:id/settle/preview 200 (03-pos-unset)",
+      "app PUT /api/events/:id/beo/parts/food 200 (04-window-own)",
+      "till PUT /api/me/session/station 200 (03-pos-own)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-own)",
+      "till POST /api/parties/:id/settle/preview 200 (03-pos-own)",
+      "app POST /api/beo/set-menu-selections 201 (06-family)",
+      "family page POST /api/beo/set-menu-selections/public/:token/submit 200 (06-family)",
+      "till PUT /api/me/session/station 200 (06-family)",
+      "till POST /api/me/station/heartbeat 200 (06-family)",
+      "till POST /api/parties/:id/settle/preview 200 (06-family)",
+      "app PUT /api/events/:id/beo/parts/food 200 (04-window-same)",
+      "till PUT /api/me/session/station 200 (03-pos-same)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-same)",
+      "till POST /api/parties/:id/settle/preview 200 (03-pos-same)",
+      "app PUT /api/events/:id/beo/parts/food 200 (04-window-none)",
+      "till PUT /api/me/session/station 200 (03-pos-none)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-none)",
+      "till POST /api/parties/:id/settle/preview 200 (03-pos-none)",
+      "app POST /api/admin/events 201 (07-no-food-party)",
+      "app PUT /api/events/:id/beo/parts/food 200 (07-no-food-party)",
+      "till PUT /api/me/session/station 200 (03-pos-nofood)",
+      "till POST /api/me/station/heartbeat 200 (03-pos-nofood)",
+      "till PUT /api/me/session/station 200 (00b-older-after)",
+      "till POST /api/me/station/heartbeat 200 (00b-older-after)",
+      "till POST /api/parties/:id/settle/preview 409 (00b-older-after)",
+      "app DELETE /api/admin/events/:id 204 (09-cleanup)",
+      "app DELETE /api/admin/events/:id 204 (09-cleanup)"
+    ]
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "pos": {
+      "signOut": 200
+    },
+    "at": "2026-12-02T18:42:22.904Z"
+  },
+  "browserClosedAt": "2026-12-02T18:42:23.290Z"
+}

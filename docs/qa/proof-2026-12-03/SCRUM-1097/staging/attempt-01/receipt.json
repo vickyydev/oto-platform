@@ -1,0 +1,233 @@
+{
+  "unit": "SCRUM-1097",
+  "startedAt": "2026-12-02T17:52:15.036Z",
+  "mustContain": "acbce796bd017b5dfbc9996eeea64239054779d6",
+  "phase": "00b-older-before",
+  "images": [],
+  "writes": [
+    {
+      "at": "2026-12-02T17:52:17.927Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T17:52:22.560Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "00b-older-before"
+    },
+    {
+      "at": "2026-12-02T17:52:23.596Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "00b-older-before"
+    },
+    {
+      "at": "2026-12-02T17:52:23.842Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "00b-older-before"
+    },
+    {
+      "at": "2026-12-02T17:52:24.712Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "00b-older-before"
+    },
+    {
+      "at": "2026-12-02T17:52:24.797Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "00b-older-before"
+    },
+    {
+      "at": "2026-12-02T17:52:29.004Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 409,
+      "step": "00b-older-before"
+    },
+    {
+      "at": "2026-12-02T17:52:37.484Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "00b-older-before"
+    }
+  ],
+  "reads": {},
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "acbce796bd017b5dfbc9996eeea64239054779d6",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "olderCandidates": [
+    {
+      "id": "fc3e6cd9-9f66-4aeb-a52d-2c1559dcf9e9",
+      "eventDate": "2026-12-04",
+      "createdBeforeToday": true,
+      "type": "birthday",
+      "foodRequired": null,
+      "kids": 0,
+      "adults": 0,
+      "adultsDiffer": null,
+      "adultsMode": null,
+      "setMenu": false,
+      "stepsDone": true
+    },
+    {
+      "id": "364b9964-9a8f-4bd4-b71f-5e11615d9f91",
+      "eventDate": "2026-12-05",
+      "createdBeforeToday": true,
+      "type": "birthday",
+      "foodRequired": null,
+      "kids": 0,
+      "adults": 0,
+      "adultsDiffer": null,
+      "adultsMode": null,
+      "setMenu": false,
+      "stepsDone": true
+    },
+    {
+      "id": "01a20827-1dab-7297-8376-f93ade59b5ab",
+      "eventDate": "2026-12-05",
+      "createdBeforeToday": true,
+      "type": "birthday",
+      "foodRequired": true,
+      "kids": 0,
+      "adults": 0,
+      "adultsDiffer": false,
+      "adultsMode": null,
+      "setMenu": false,
+      "stepsDone": true
+    },
+    {
+      "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+      "eventDate": "2026-12-08",
+      "createdBeforeToday": true,
+      "type": "birthday",
+      "foodRequired": true,
+      "kids": 13,
+      "adults": 0,
+      "adultsDiffer": false,
+      "adultsMode": null,
+      "setMenu": true,
+      "stepsDone": true
+    },
+    {
+      "id": "01a1c460-f642-7d66-98d4-0926f4de5c6c",
+      "eventDate": "2026-12-10",
+      "createdBeforeToday": true,
+      "type": "birthday",
+      "foodRequired": true,
+      "kids": 0,
+      "adults": 0,
+      "adultsDiffer": null,
+      "adultsMode": null,
+      "setMenu": true,
+      "stepsDone": true
+    },
+    {
+      "id": "387eb4d3-9a2b-4b1b-ae90-ae019e9d3bbb",
+      "eventDate": "2026-12-28",
+      "createdBeforeToday": true,
+      "type": "birthday",
+      "foodRequired": null,
+      "kids": 0,
+      "adults": 0,
+      "adultsDiffer": null,
+      "adultsMode": null,
+      "setMenu": false,
+      "stepsDone": true
+    }
+  ],
+  "tillStation": {
+    "picked": true,
+    "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+    "stationName": "ZZ TEST SCRUM-718 path",
+    "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+  },
+  "older": {
+    "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+    "eventDate": "2026-12-08",
+    "before": {
+      "at": "2026-12-02T17:52:31.462Z",
+      "daysAhead": 5,
+      "adultsMode": "(no key)",
+      "planWithoutModeFingerprint": "0fe7ec141bb5ca96",
+      "planKeys": [
+        "barItems",
+        "cake",
+        "counts",
+        "endTime",
+        "eventId",
+        "kitchen",
+        "partyDate",
+        "setMenu",
+        "startTime"
+      ],
+      "lines": 13,
+      "adultsLines": 0,
+      "bar": 0,
+      "cardTextFingerprint": "b1510a10af858b35",
+      "cardText": "Kitchen plan\nPackage\nAfter School Birthday Package, Central (10 kids)\nReady\n20 min before\nSlips print\n11:00\nPizza 1 · Margharita · not on the till menu\n×1\nPizza 2 · Margharita · not on the till menu\n×1\nPizza 3 · Margharita · not on the till menu\n×1\nFried Rice · Chicken · not on the till menu\n×1\nSweets x2 · Mini Waffles · not on the till menu\n×1\nMains 1 · Chicken schnitzel · not on the till menu\n×1\nMains 2 · Chicken Schnitzel · not on the till menu\n×1\nFrench fries x3 · not on the till menu\n×1\nFruit skewers x2 · not on the till menu\n×1\nVegetable sticks x2 · not on the till menu\n×1\nDrink 1 · Orange Juice · not on the till menu\n×1\nDrink 2 · Mors (Berry Juice) · not on the till menu\n×1\n7 balloons\n×1\nIncluded: [name] · Entrance for 10 children · Entrance for 10 adults · Birthday Food Set for Kids · Ice Cream Cake · Unlimited complimentary drinking water",
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Children: 12"
+          ],
+          "readyBy": "No kids' food time in the OTO App",
+          "lines": [
+            "1 × Pizza 1: Margharita · not on the till menu",
+            "1 × Pizza 2: Margharita · not on the till menu",
+            "1 × Pizza 3: Margharita · not on the till menu",
+            "1 × Fried Rice: Chicken · not on the till menu",
+            "1 × Sweets x2: Mini Waffles · not on the till menu",
+            "1 × Mains 1: Chicken schnitzel · not on the till menu",
+            "1 × Mains 2: Chicken Schnitzel · not on the till menu",
+            "1 × French fries x3 · not on the till menu",
+            "1 × Fruit skewers x2 · not on the till menu",
+            "1 × Vegetable sticks x2 · not on the till menu",
+            "1 × Drink 1: Orange Juice · not on the till menu",
+            "1 × Drink 2: Mors (Berry Juice) · not on the till menu",
+            "1 × 7 balloons · not on the till menu"
+          ]
+        },
+        "bar": null,
+        "composer": 6
+      },
+      "slipFingerprint": "74538f15dbcf8175",
+      "rawPicture": "<scratch>/older-before-card.png"
+    }
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "pos": {
+      "signOut": 200
+    },
+    "at": "2026-12-02T17:52:38.099Z"
+  },
+  "browserClosedAt": "2026-12-02T17:52:38.347Z"
+}

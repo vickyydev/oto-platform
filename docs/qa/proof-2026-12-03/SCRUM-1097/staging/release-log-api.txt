@@ -1,0 +1,12 @@
+oto-api-staging deploy dep-dc862hvlk1mc73ba6290 at 8240620135ee70854b452427bc50faf0f6e85e9a: live, created 2026-12-02T18:19:51.240768Z, finished 2026-12-02T18:25:20.558449Z
+LOG 2026-12-02T18:22:26.331140768Z [0;34m[1m==> [0m[1mStarting pre-deploy: pnpm db:migrate && pnpm db:platform-sync[0m
+LOG 2026-12-02T18:23:27.982378627Z [32m[1m==>(B[m [1mRunning 'pnpm db:migrate && pnpm db:platform-sync'(B[m
+LOG 2026-12-02T18:23:29.332237941Z > oto-platform@0.1.0 db:migrate /opt/render/project/src
+LOG 2026-12-02T18:23:29.332242731Z > pnpm --filter @oto/db migrate
+LOG 2026-12-02T18:23:29.717225033Z > @oto/db@0.1.0 migrate /opt/render/project/src/packages/db
+LOG 2026-12-02T18:23:29.717228353Z > drizzle-kit migrate
+LOG 2026-12-02T18:23:30.90810848Z [⣷] applying migrations...[2K[1G[✓] migrations applied successfully!
+LOG 2026-12-02T18:23:30.90812893Z > oto-platform@0.1.0 db:platform-sync /opt/render/project/src
+LOG 2026-12-02T18:23:42.192074397Z [0;32m[1m==> [0m[1mPre-deploy complete![0m
+LOG 2026-12-02T18:25:17.652689232Z {"level":40,"time":1796235917652,"pid":108,"hostname":"srv-danh2ljtqb8s73bt9en0-5c998c77c9-hf68v","reqId":"810b39f8-4a54-4ebe-aea4-9773673ebc46","method":"HEAD","route":"(unrouted)","path":"/","statusCode":404,"ms":6,"reqId":"810b39f8-4a54-4ebe-aea4-9773673ebc46","errorCode":"ROUTE_NOT_FOUND","msg":"request completed"}
+LOG 2026-12-02T18:25:20.917756644Z {"level":40,"time":1796235920917,"pid":104,"hostname":"srv-danh2ljtqb8s73bt9en0-6c6b776988-csnf2","reqId":"d1f4b190-9989-47cd-b9c1-3c1cd87d59b9","method":"GET","route":"(unrouted)","path":"/","statusCode":404,"ms":1,"reqId":"d1f4b190-9989-47cd-b9c1-3c1cd87d59b9","errorCode":"ROUTE_NOT_FOUND","msg":"request completed"}

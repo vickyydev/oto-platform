@@ -1,0 +1,9 @@
+oto-app-staging deploy dep-dc85uluc6qcc7391cbjg at 8240620135ee70854b452427bc50faf0f6e85e9a: live, created 2026-12-02T18:11:35.089107Z, finished 2026-12-02T18:14:54.046667Z
+LOG 2026-12-02T18:13:30.140684967Z #20 [runtime  6/11] COPY migrations/ ./migrations/
+LOG 2026-12-02T18:13:30.314992749Z #21 [runtime  7/11] COPY script/migrate.mjs ./script/migrate.mjs
+LOG 2026-12-02T18:13:37.730636252Z [0;34m[1m==> [0m[1mStarting pre-deploy: npm run db:migrate[0m
+LOG 2026-12-02T18:14:04.1593804Z > rest-express@1.0.0 db:migrate
+LOG 2026-12-02T18:14:04.15938634Z > node script/migrate.mjs
+LOG 2026-12-02T18:14:04.754072813Z migrate: applied 0065_otoapp_v_event_packages_adults_mode
+LOG 2026-12-02T18:14:04.754095573Z migrate: otoapp now at 64 of 64 migration(s).
+LOG 2026-12-02T18:14:12.905878669Z [0;32m[1m==> [0m[1mPre-deploy complete![0m
