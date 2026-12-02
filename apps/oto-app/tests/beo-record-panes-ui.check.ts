@@ -338,7 +338,8 @@ async function mount(eventId: string, user = MANAGER) {
     root!.render(
       React.createElement(QueryClientProvider, { client: queryClient },
         React.createElement(AuthContext.Provider, { value: auth },
-          React.createElement(BeoRecord, { eventId, onClose: () => {}, setGuard: () => {} }))),
+          // SCRUM-1101: the record itself, the empty party's steps open (a manager would see them).
+          React.createElement(BeoRecord, { eventId, onClose: () => {}, setGuard: () => {}, recordOnly: true }))),
     );
   });
   await waitFor("the record read", () => !!textOf(byTestId("beo-record-title")));

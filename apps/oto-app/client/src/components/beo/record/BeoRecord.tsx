@@ -23,6 +23,9 @@ import { RecordContext, beoRecordReadKey, type OutsideAction, type RecordContext
 import { RECORD_WINDOWS, windowOpensOn, type RecordWindowFocus } from "./windows";
 import { RenameWindow } from "./windows/RenameWindow";
 import { hasStoredDraft } from "./useWindowDraft";
+import { opensInSteps } from "@shared/beoSteps";
+import { BeoSteps } from "./steps/BeoSteps";
+import { STEPS_CSS } from "./steps/stepsStyles";
 
 /**
  * SCRUM-1094 (BEO redesign story B, B1 to B3; BUILD_PLAN.md 4.1 to 4.3, MINIMAL_BRIEF.md 2.6 to
@@ -63,9 +66,15 @@ export interface BeoRecordProps {
   onAutoFillTaken?: () => void;
   /** Panes in place of the record's own for some parts (panes/index.tsx); the checks use it. */
   panes?: Partial<Record<RecordPart, ComponentType>>;
+  /**
+   * SCRUM-1101: the record itself even for a party whose steps are open (as a phone and a person who
+   * does not change BEOs see it). No screen passes it; the checks of the record's own parts and windows
+   * on a new party's data use it.
+   */
+  recordOnly?: boolean;
 }
 
-export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoFillTaken, panes }: BeoRecordProps) {
+export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoFillTaken, panes, recordOnly = false }: BeoRecordProps) {
   const { user } = useAuth();
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canEdit = MANAGER_ROLES.includes(user?.role ?? "");
@@ -242,10 +251,23 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     ]);
   }, [eventId]);
 
+  // ─── SCRUM-1101 (story I): a new party opens in its steps until they are finished (R2) ───
+  // While today's AI Fill review is open over the steps no step is drawn under it; when it closes the
+  // party is read again and the step is drawn afresh from what the review stored (I3).
+  const [stepsHeld, setStepsHeld] = useState(false);
+  const [stepsGeneration, setStepsGeneration] = useState(0);
+  // A party booked from the inbox opens on Event once its review window closes: the chat's values are
+  // checked step by step (BUILD_PLAN.md 4.7; story J ticks them in place later).
+  const stepsStartAt = useRef<"event" | null>(autoFill === "inbox" ? "event" : null);
+
   /** Today's editor closes: the record reads the party afresh (what it saved, what changed elsewhere meanwhile). */
   const closeOlderForm = useCallback(() => {
     setOlderForm(null);
-    void refresh();
+    setStepsHeld(true);
+    void refresh().finally(() => {
+      setStepsGeneration((n) => n + 1);
+      setStepsHeld(false);
+    });
   }, [refresh]);
 
   // ─── Story C: each part's edit window (windows/index.tsx), one open at a time ───
@@ -272,9 +294,11 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   useEffect(() => {
     if (reopened.current || !beo || !canEdit || olderForm !== null) return;
     reopened.current = true;
+    // In a new party's steps the step itself offers the draft back (its window is the step).
+    if (!recordOnly && opensInSteps(beo, canEdit) && layout !== "phone") return;
     const kept = (Object.keys(RECORD_WINDOWS) as RecordPart[]).find((part) => windowOpensOn(part, layout) && hasStoredDraft(user?.id, eventId, part));
     if (kept) setOpenWindow(kept);
-  }, [beo, canEdit, olderForm, layout, user?.id, eventId]);
+  }, [beo, canEdit, olderForm, layout, user?.id, eventId, recordOnly]);
   const OpenWindow = openWindow ? RECORD_WINDOWS[openWindow] ?? null : null;
   const closeWindow = useCallback(() => setOpenWindow(null), []);
 
@@ -313,6 +337,33 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const cells = reads ? summaryOf(reads) : null;
   const notYours = beoRead.error?.status === 404;
   const readFailed = !!beoRead.error && !notYours;
+  // A phone opens the record (D3: Event, the menus and the programme are changed on a tablet or computer).
+  const inSteps = !recordOnly && !!beo && opensInSteps(beo, canEdit) && !phone;
+
+  /**
+   * More's "Open as a record" (BUILD_PLAN.md 4.7: "skips the rest"): what a step holds unsaved is saved
+   * first (a refusal stays on the step with its words), then the steps are finished and the record opens.
+   */
+  const [skipping, setSkipping] = useState(false);
+  const openAsRecord = async () => {
+    if (skipping) return;
+    setSkipping(true);
+    try {
+      for (const draft of Object.values(draftsRef.current)) {
+        if (!draft || !(await draft.save())) return;
+      }
+      try {
+        await apiRequest("POST", `/api/events/${encodeURIComponent(eventId)}/beo/steps/finish`, {});
+      } catch (err) {
+        toast(err instanceof Error && err.message.trim() ? err.message.trim() : "The steps were not finished. Try again.");
+        return;
+      }
+      await refresh();
+      toast("The steps are finished. The party's record is open.");
+    } finally {
+      setSkipping(false);
+    }
+  };
 
   // C4: a print works from the saved BEO; with a window's changes unsaved it asks "Save first?".
   const print = () => outside({ kind: "print" }, () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/pdf`, "_blank"));
@@ -344,6 +395,15 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const parkName = typeof beo?.branch?.name === "string" && beo.branch.name.trim() ? beo.branch.name.trim() : null;
   const moreItems: MoreItem[] = !beo
     ? []
+    : inSteps
+      ? [
+          // A new party's steps (boards/B-NewParty's More: AI Fill, then the park; nothing to print yet). "Open
+          // as a record" skips the rest (BUILD_PLAN.md 4.7). "Discard this new party…" is not built: it would
+          // delete a party, which waits for the owner.
+          { id: "ai-fill", label: "AI Fill", group: 1, onSelect: () => setOlderForm({ autoFill: beo.inboxConversationId ? "inbox" : "paste" }) },
+          { id: "open-as-record", label: "Open as a record", group: 2, onSelect: () => void openAsRecord() },
+          { id: "change-park", label: parkName ? `Change park · ${parkName}` : "Change park", group: 3, onSelect: () => setChangingPark(true) },
+        ]
     : phone
       ? [
           { id: "day-of", label: "Day-of view", group: 2, onSelect: () => setDayOf(true) },
@@ -396,6 +456,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
           >
             <style>{BEO_RECORD_CSS}</style>
             <style>{RECORD_TONES_CSS}</style>
+            {inSteps ? <style>{STEPS_CSS}</style> : null}
             <DialogPrimitive.Title className="sr-only">{dialogLabel}</DialogPrimitive.Title>
             {notYours ? (
               <>
@@ -427,7 +488,18 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
               </>
             ) : (
               <RecordContext.Provider value={context}>
-                {phone ? (
+                {inSteps ? (
+                  // SCRUM-1101 (story I): the header as the record's, with no Print (boards/B-NewParty).
+                  <>
+                    <RecordHeader words={words} dirty={dirty} moreItems={moreItems} onPrint={null} onClose={requestClose} />
+                    <BeoSteps
+                      paused={olderForm !== null || stepsHeld}
+                      generation={stepsGeneration}
+                      startAt={stepsStartAt.current}
+                      onFinished={() => setPart(null)}
+                    />
+                  </>
+                ) : phone ? (
                   <PhoneRecord words={words} cells={cells} markers={markers} moreItems={moreItems} dirty={dirty} view={phoneView} onView={setPhoneView} onClose={requestClose} panes={panes} />
                 ) : (
                   <>
@@ -442,7 +514,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                   </>
                 )}
                 {toastWords ? <div role="status" className="br-toast">{toastWords}</div> : null}
-                {OpenWindow ? <OpenWindow key={openWindow} onClose={closeWindow} focus={windowFocus} /> : null}
+                {OpenWindow && !inSteps ? <OpenWindow key={openWindow} onClose={closeWindow} focus={windowFocus} /> : null}
                 <FamilySendHost />{/* SCRUM-1116: a window's send to the family, asked first */}
                 {renaming && !OpenWindow ? <RenameWindow onClose={() => setRenaming(false)} /> : null}
                 <ChangeParkDialog

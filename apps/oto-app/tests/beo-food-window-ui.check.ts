@@ -278,7 +278,8 @@ async function mountRecord() {
     const route = useBeoRecordRoute();
     const { open } = route;
     React.useEffect(() => { open(MILA); }, [open]);
-    return route.eventId ? React.createElement(BeoRecord, { eventId: route.eventId, onClose: route.close, setGuard: route.setGuard }) : null;
+    // SCRUM-1101: the record's own window, a new party's steps open (check 4) as on a phone or for staff.
+    return route.eventId ? React.createElement(BeoRecord, { eventId: route.eventId, onClose: route.close, setGuard: route.setGuard, recordOnly: true }) : null;
   };
   host = doc.createElement("div");
   doc.body.appendChild(host);
