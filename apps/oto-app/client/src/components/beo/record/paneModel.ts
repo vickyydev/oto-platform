@@ -373,7 +373,11 @@ export interface FoodPane {
     mode: AdultsMode;
     served: string | null;
     rows: DishRow[];
-    /** "Adults' preorder · 3 dishes, 7 portions · priced at the POS" (D7; the POS's total comes with story H4). */
+    /**
+     * "Adults' preorder · 3 dishes, 7 portions · ฿1,190 (POS prices)" (D7): the record's own count
+     * of the adults' dishes and the POS's total for them (SCRUM-1097 E4, the billing answer's
+     * `adultsPreorder`); "· priced at the POS" while the POS gives no figure. Never a sum of the app's.
+     */
     preorder: string | null;
     /** The words when the adults hold no list of their own. */
     line: string | null;
@@ -426,7 +430,13 @@ function dishRowsOf(lines: readonly PaneLine[], area: "food" | "bar", menuTime: 
   return built.map(({ merge: _merge, qty: _qty, ...dish }) => dish);
 }
 
-export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], now: Date): FoodPane {
+/** SCRUM-1097 (E4, D7): the POS's total for the adults' preorder, when its billing answer gives one; else null. */
+function posAdultsPreorderOf(till: TillBillingReading | null | undefined): string | null {
+  const figure = till && till.status === "ok" ? till.billing.adultsPreorder : null;
+  return figure ? `${bahtOfSatang(figure.totalSatang)} (POS prices)` : null;
+}
+
+export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], now: Date, till?: TillBillingReading | null): FoodPane {
   const kp = beo.kitchenPlan ?? null;
   const food = kp?.foodRequired !== false;
   const menus = asObject(kp?.menus);
@@ -465,7 +475,7 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
   const adultsLine = mode === "same"
     ? "Adults eat the kids' menu. Nothing is copied into a second list."
     : mode === "none"
-      ? "No food for the adults."
+      ? "No food for the adults. The POS and the print say so."
       : mode === "unset"
         ? "Adults' food not chosen yet: own menu, same as kids, or none."
         : adultsRows.length === 0
@@ -519,7 +529,9 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
       mode,
       served: mode === "none" ? null : adultsServed,
       rows: adultsRows,
-      preorder: mode === "own" && adultsRows.length > 0 ? `Adults' preorder · ${plural(adultsRows.length, "dish", "dishes")}, ${plural(portions, "portion", "portions")} · priced at the POS` : null,
+      preorder: mode === "own" && adultsRows.length > 0
+        ? `Adults' preorder · ${plural(adultsRows.length, "dish", "dishes")}, ${plural(portions, "portion", "portions")} · ${posAdultsPreorderOf(till) ?? "priced at the POS"}`
+        : null,
       line: adultsLine,
       lineTone: mode === "unset" ? "amber" : null,
       attention: attended(attention, "adultsMode"),

@@ -349,6 +349,30 @@ check("Food & Drinks, a full party: the adults' own menu (no 'extra' on its dish
   assert.equal(attentionOf(readsOf(mila)).some((i) => i.key === "setupResponsible"), false, "who sets up, from the editor's own field, is no mark");
 });
 
+check("SCRUM-1097 (E4, D7): the adults' preorder carries the POS's own total once the POS answers it; with no figure it is priced at the POS, never ฿0 of the app's own", () => {
+  const priced = (adultsPreorder: unknown) => ok({ ...quoteAnswer(MILA), adultsPreorder });
+  // The record's own count of the adults' dishes; the money is the POS's, added up by the POS.
+  const pane = foodPaneOf(mila, attentionOf(readsOf(mila)), NOW, priced({ lines: 3, portions: 7, totalSatang: 119_000 }));
+  assert.equal(pane.adults.preorder, "Adults' preorder · 3 dishes, 7 portions · ฿1,190 (POS prices)");
+  // The POS charges the dishes it prices at ฿0: said as the POS says it.
+  assert.equal(foodPaneOf(mila, [], NOW, priced({ lines: 1, portions: 2, totalSatang: 0 })).adults.preorder, "Adults' preorder · 3 dishes, 7 portions · ฿0 (POS prices)");
+  // No figure from the POS: none charged for the adults (null), a platform from before (absent), the POS away, no read yet.
+  for (const till of [priced(null), ok(quoteAnswer(MILA)), { status: "not_reachable", message: "POS not reachable" } as TillBillingReading, null, undefined]) {
+    assert.equal(foodPaneOf(mila, [], NOW, till).adults.preorder, "Adults' preorder · 3 dishes, 7 portions · priced at the POS");
+  }
+  // After settlement the sale's figure is the POS's answer as well.
+  assert.equal(foodPaneOf(mila, [], NOW, ok({ ...saleAnswer(MILA), adultsPreorder: { lines: 3, portions: 7, totalSatang: 125_050 } })).adults.preorder, "Adults' preorder · 3 dishes, 7 portions · ฿1,250.50 (POS prices)");
+  // Same as kids, none, not chosen: no preorder line, whatever the POS says.
+  const same: PaneRead = { ...mila, kitchenPlan: { ...mila.kitchenPlan!, menus: { ...(mila.kitchenPlan!.menus as object), adults: [], adultsDiffer: false, adultsMode: "same" } } };
+  assert.equal(foodPaneOf(same, [], NOW, priced({ lines: 3, portions: 7, totalSatang: 119_000 })).adults.preorder, null);
+});
+
+check("SCRUM-1097 (D6): no adults' food says the POS and the print say so, now that the POS reads the mode (PART_ROUTES 14.7, point 10)", () => {
+  const none: PaneRead = { ...mila, kitchenPlan: { ...mila.kitchenPlan!, menus: { ...(mila.kitchenPlan!.menus as object), adults: [], adultsDiffer: false, adultsMode: "none" } } };
+  const pane = foodPaneOf(none, [], NOW);
+  assert.deepEqual([pane.adults.mode, pane.adults.line, pane.adults.served, pane.adults.preorder], ["none", "No food for the adults. The POS and the print say so.", null, null]);
+});
+
 check("Food & Drinks, an empty party made since the release: no allergy (grey, with the dot), adults' food not chosen yet (with the dot), who sets up not set, no cake", () => {
   const pane = foodPaneOf(bare, attentionOf(readsOf(bare)), NOW);
   assert.equal(pane.slips, null);
@@ -629,4 +653,4 @@ check("Family links: the family's menu choices and the RSVP replies in words", (
 });
 
 console.log(`beo-record-panes.check: ${checks} checks passed`);
-process.exit(checks === 23 ? 0 : 1);
+process.exit(checks === 25 ? 0 : 1);

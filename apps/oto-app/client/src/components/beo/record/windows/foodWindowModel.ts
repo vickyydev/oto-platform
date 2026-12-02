@@ -383,12 +383,17 @@ export function adultsModeRefusal(draft: FoodDraft, to: AdultsMode, held: Readon
 /** The words under the adults' food when they hold no list of their own (boards/C-Food). */
 export function adultsLineOf(mode: AdultsMode): string | null {
   if (mode === "same") return "Adults eat the kids' menu. Nothing is copied into a second list; the print says so in one line.";
-  if (mode === "none") return "No food for the adults.";
+  // SCRUM-1097: the POS reads the mode now (it says "No adults' food" and the slip prints nothing for them).
+  if (mode === "none") return "No food for the adults. The POS and the print say so.";
   if (mode === "unset") return "Not chosen yet: choose Own menu, Same as kids or No adults' food.";
   return null;
 }
 
-/** "Adults' preorder: 3 dishes, 7 portions · priced at the POS" (D7; the POS's total comes with story H4). */
+/**
+ * "Adults' preorder: 3 dishes, 7 portions · priced at the POS" (D7). In the window the dishes are a
+ * draft the POS has not priced yet, so it names no figure; the record shows the POS's total once
+ * saved (SCRUM-1097 E4, paneModel's `foodPaneOf`).
+ */
 export function adultsPreorderOf(adults: readonly FoodLine[]): string | null {
   const dishes = adults.filter((line) => nameOf(line));
   if (dishes.length === 0) return null;

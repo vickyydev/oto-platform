@@ -108,6 +108,14 @@ export const TillBillingSchema = z.object({
     })
     .nullable(),
   noQuote: z.object({ code: z.string(), message: z.string() }).nullable(),
+  /**
+   * SCRUM-1097 (BEO redesign E4, D7): the adults' preorder as the POS prices it: the adults' own
+   * dishes the bill charges, their portions, and what they come to at the POS's prices (the
+   * platform's `partyAdultsPreorderOf`). The record shows the figure beside its own count of the
+   * adults' dishes and adds nothing up. Null when the bill charges nothing for them; absent from a
+   * platform before.
+   */
+  adultsPreorder: z.object({ lines: Int, portions: Int, totalSatang: Int }).nullable().optional(),
 });
 export type TillBilling = z.infer<typeof TillBillingSchema>;
 export type TillLine = z.infer<typeof TillLineSchema>;

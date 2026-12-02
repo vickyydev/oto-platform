@@ -19,7 +19,8 @@ import { AllergyLineView, AttentionDot, DishRows, GroupTitle, OnATablet } from "
  */
 export function FoodPane() {
   const { beo, attention, reads, layout, mode, canEdit, edit } = useRecord();
-  const pane = foodPaneOf(beo as PaneRead, attention, reads.now);
+  // SCRUM-1097 (E4, D7): the POS's own total for the adults' preorder, from the billing answer the record reads.
+  const pane = foodPaneOf(beo as PaneRead, attention, reads.now, reads.till);
   const phone = mode === "record" && layout === "phone";
   const kitchenFirst = layout !== "wide";
   const adultsExtra = pane.adults.mode === "own"
