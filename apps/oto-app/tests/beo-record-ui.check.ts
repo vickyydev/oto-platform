@@ -20,7 +20,9 @@
 //   6. markers follow the data: a party with no allergy and no host opens on Event with
 //      "1 open", Food & Drinks "1 open", and the allergy cell grey "Not recorded";
 //   7. a part's Edit opens today's side-sheet editor over the record (R9), and the More
-//      menu reaches it too; the record stays underneath;
+//      menu reaches it too; the record stays underneath; what is typed in that editor stays
+//      when the window comes back (the record does not read the BEO again under it), and the
+//      record reads the party afresh once the sheet closes;
 //   8. Edit Event's "Edit BEO" opens the record where the switch is on; the calendar
 //      preview's button says "Open BEO";
 //   9. the leave question: a window's unsaved draft (story C's windows report it) marks its
@@ -83,7 +85,7 @@ const built = buildSync({
       export * as React from 'react';
       export { act } from 'react';
       export { createRoot } from 'react-dom/client';
-      export { QueryClientProvider } from '@tanstack/react-query';
+      export { QueryClientProvider, focusManager } from '@tanstack/react-query';
       export { queryClient } from './client/src/lib/queryClient';
       export { AuthContext } from './client/src/hooks/use-auth';
       export { BranchProvider } from './client/src/hooks/use-branch-context';
@@ -101,7 +103,7 @@ const compiled = new Module(APP + "tests/beo-record-ui.native.cjs") as any; // e
 compiled.filename = APP + "tests/beo-record-ui.native.cjs";
 compiled.paths = nativeRequire.resolve.paths("react");
 compiled._compile(built.outputFiles[0]!.text, compiled.filename);
-const { React, act, createRoot, QueryClientProvider, queryClient, AuthContext, BranchProvider, TooltipProvider, Toaster, StudioEventsPage, BeoRecord, useBeoRecordRoute, useRecord } = compiled.exports;
+const { React, act, createRoot, QueryClientProvider, focusManager, queryClient, AuthContext, BranchProvider, TooltipProvider, Toaster, StudioEventsPage, BeoRecord, useBeoRecordRoute, useRecord } = compiled.exports;
 
 // ─── The server, as the screens see it ───────────────────────────────────────
 
@@ -123,8 +125,10 @@ const EVENTS = [
   event(LINA, OTHER_PARK, "ZZ TEST Lina turns 7"),
   event(BARE, PARK, "ZZ TEST Bare party"),
 ];
+/** A party saved elsewhere meanwhile: what the server answers for it from then on. */
+const savedElsewhere: Record<string, Record<string, unknown>> = {};
 const beoOf = (id: string) => {
-  const e = EVENTS.find((x) => x.id === id)!;
+  const e = { ...EVENTS.find((x) => x.id === id)!, ...(savedElsewhere[id] ?? {}) };
   const bare = id === BARE;
   return {
     ...e,
@@ -406,6 +410,57 @@ await check("a part's Edit opens today's side-sheet editor over the record (R9);
   assert.equal(record(), null);
 });
 
+await check("today's editor over the record keeps what is typed: the BEO is not read again under it when the window comes back; the record reads it afresh once the sheet closes", async () => {
+  // Today's editor reads the BEO under the record's own key and fills its whole form again from
+  // every new read (beo-event-editor.tsx). The record reads afresh when the window comes back; under
+  // the editor that read would wipe what was typed and not saved, once the party changed elsewhere.
+  const reads = () => asked.filter((a) => a.method === "GET" && a.path === `/api/events/${MILA}/beo`).length;
+  // The editor's title is a text that opens for typing when pressed, and keeps what Enter commits.
+  const titleShown = () => textOf(byTestId("input-event-title"));
+  const comeBack = async () => {
+    await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true); });
+    await settle();
+  };
+  await pressCard(MILA);
+  await waitFor("the record", recordRead);
+  await act(async () => { byTestId("beo-record-edit-event")!.click(); });
+  await settle();
+  await waitFor("the older form filled from the read", () => titleShown() === "ZZ TEST Mila turns 6");
+  await act(async () => { byTestId("input-event-title")!.click(); });
+  await settle(2);
+  await act(async () => {
+    const box = byTestId("input-event-title") as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value")!.set!.call(box, "ZZ TEST typed, not saved yet");
+    box.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  });
+  await act(async () => { byTestId("input-event-title")!.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+  await settle(2);
+  assert.equal(titleShown(), "ZZ TEST typed, not saved yet");
+  const before = reads();
+  savedElsewhere[MILA] = { title: "ZZ TEST Mila turns 6, saved elsewhere" };
+  try {
+    await comeBack();
+    assert.equal(reads(), before, "the BEO is not read again under today's editor");
+    assert.equal(titleShown(), "ZZ TEST typed, not saved yet", "what was typed and not saved stays");
+    // The sheet closes, nothing saved: the record reads the party afresh.
+    await act(async () => { doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    await settle();
+    await waitFor("the older form closed", () => !byTestId("beo-record-older-form"));
+    await waitFor("the record read afresh", () => textOf(byTestId("beo-record-title")) === "ZZ TEST Mila turns 6, saved elsewhere");
+  } finally {
+    delete savedElsewhere[MILA];
+  }
+  // With no sheet over it the record is live again: the window coming back reads the party.
+  const live = reads();
+  await comeBack();
+  await waitFor("read when the window comes back", () => reads() > live);
+  await waitFor("the party as stored", () => textOf(byTestId("beo-record-title")) === "ZZ TEST Mila turns 6");
+  await act(async () => { focusManager.setFocused(undefined); });
+  await act(async () => { byTestId("beo-record-close")!.click(); });
+  await settle();
+  assert.equal(record(), null);
+});
+
 await check("the More menu reaches today's editor, the PDF and the Day-of view; no Open in POS (D35)", async () => {
   await pressCard(MILA);
   await waitFor("the record", recordRead);
@@ -543,4 +598,4 @@ await check("the leave question: a window's unsaved draft reads 'Changed'; ×, E
 
 if (root) await act(async () => { root!.unmount(); });
 console.log(`beo-record-ui.check: ${checks} checks passed`);
-process.exit(checks === 13 ? 0 : 1);
+process.exit(checks === 14 ? 0 : 1);

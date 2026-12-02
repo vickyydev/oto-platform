@@ -31,7 +31,19 @@ export interface RecordReadsState {
   activitiesSettled: boolean;
 }
 
-export function useRecordReads(eventId: string): RecordReadsState {
+export interface RecordReadsOptions {
+  /**
+   * The BEO is read afresh when the window comes back (true, the default). False while today's
+   * side-sheet editor is open over the record: that editor reads the BEO under the same key and
+   * fills its whole form again from every new read (beo-event-editor.tsx), so a read taken under it
+   * when the window comes back wiped what was typed and not saved once the party had changed
+   * elsewhere. The editor's own Save still reads the BEO again (an invalidation reads it whatever
+   * its staleness), and the record reads it afresh when the sheet closes.
+   */
+  live?: boolean;
+}
+
+export function useRecordReads(eventId: string, { live = true }: RecordReadsOptions = {}): RecordReadsState {
   const beoRead = useQuery<BeoRead & Record<string, unknown>, BeoReadError>({
     queryKey: beoRecordReadKey(eventId),
     queryFn: async () => {
@@ -39,9 +51,9 @@ export function useRecordReads(eventId: string): RecordReadsState {
       if (!res.ok) throw new BeoReadError(res.status === 403 ? 404 : res.status);
       return res.json();
     },
-    staleTime: 0,
+    staleTime: live ? 0 : Infinity,
     refetchOnMount: "always",
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: live,
     retry: false,
   });
   const readable = beoRead.isSuccess;

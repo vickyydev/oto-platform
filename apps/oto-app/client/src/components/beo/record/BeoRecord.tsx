@@ -57,8 +57,16 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canEdit = MANAGER_ROLES.includes(user?.role ?? "");
 
+  // ─── Today's side-sheet editor and Day-of view, over the record (R9) ───
+  // The inbox's AI Fill is asked once: taken here as the record opens, so a later record never runs it again.
+  const [olderForm, setOlderForm] = useState<{ autoFill: "inbox" | null } | null>(autoFill ? { autoFill } : null);
+  const [dayOf, setDayOf] = useState(false);
+
   const layout = useRecordLayout();
-  const { beoRead, reads, activitiesSettled } = useRecordReads(eventId);
+  // While today's editor is open over the record, the record's read of the BEO is held still: the
+  // editor reads the BEO under the same key and fills its whole form again from every new read, so
+  // a read taken when the window comes back would wipe what was typed there (useRecordReads `live`).
+  const { beoRead, reads, activitiesSettled } = useRecordReads(eventId, { live: olderForm === null });
   const beo = beoRead.data ?? null;
 
   // ─── Drafts of the edit windows (story C), the leave question ───
@@ -145,10 +153,6 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   }, []);
   useEffect(() => () => { if (toastTimer.current) window.clearTimeout(toastTimer.current); }, []);
 
-  // ─── Today's side-sheet editor and Day-of view, over the record (R9) ───
-  // The inbox's AI Fill is asked once: taken here as the record opens, so a later record never runs it again.
-  const [olderForm, setOlderForm] = useState<{ autoFill: "inbox" | null } | null>(autoFill ? { autoFill } : null);
-  const [dayOf, setDayOf] = useState(false);
   const autoFillTaken = useRef(false);
   useEffect(() => {
     if (!autoFill || autoFillTaken.current) return;
@@ -162,6 +166,12 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
       queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] }),
     ]);
   }, [eventId]);
+
+  /** Today's editor closes: the record reads the party afresh (what it saved, what changed elsewhere meanwhile). */
+  const closeOlderForm = useCallback(() => {
+    setOlderForm(null);
+    void refresh();
+  }, [refresh]);
 
   const edit = useCallback(
     (_part: RecordPart) => {
@@ -300,7 +310,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
       <LeaveQuestion open={asking} saving={saving} onStay={() => setAsking(false)} onDiscard={discardAndClose} onSave={() => void saveAndClose()} />
 
       {/* R9: today's side-sheet editor, reachable from the record until story C replaces it. */}
-      <Sheet open={olderForm !== null} onOpenChange={(open) => { if (!open) setOlderForm(null); }}>
+      <Sheet open={olderForm !== null} onOpenChange={(open) => { if (!open) closeOlderForm(); }}>
         <SheetContent side="right" className="w-full sm:max-w-2xl p-0 overflow-hidden" data-testid="beo-record-older-form">
           <SheetTitle className="sr-only">BEO editor</SheetTitle>
           <SheetDescription className="sr-only">The party's Banquet Event Order, to read and change.</SheetDescription>
@@ -309,7 +319,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
               eventId={eventId}
               autoFill={olderForm.autoFill}
               onAutoFillTaken={() => setOlderForm((was) => (was ? { autoFill: null } : was))}
-              onClose={() => setOlderForm(null)}
+              onClose={closeOlderForm}
               onSave={() => {
                 void queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
               }}
