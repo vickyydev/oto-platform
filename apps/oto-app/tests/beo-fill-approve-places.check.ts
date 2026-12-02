@@ -85,7 +85,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 11;
+const CHECKS = 12;
 
 const run = randomUUID().slice(0, 8);
 const tenant = randomUUID();
@@ -93,7 +93,7 @@ const park = randomUUID();
 const coreBranch = randomUUID();
 const manager = randomUUID();
 const bubble = randomUUID();
-const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode"] as const;
+const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode", "note"] as const;
 type Key = (typeof KEYS)[number];
 const ev = Object.fromEntries(KEYS.map((k) => [k, randomUUID()])) as Record<Key, string>;
 const conv = randomUUID();
@@ -451,6 +451,37 @@ try {
     assert.equal(res.body.written.entertainmentActs, 1);
     assert.deepEqual((await q("select name from beo_entertainment_selections where event_id = $1", [ev.show])).map((r) => r.name), ["Bubble show"], "the park's show, on the POS bill as before");
     assert.deepEqual(await acts(ev.show), [{ custom_name: "Bubble show", start_time: "15:30", outside_company: false, notes: null }]);
+  });
+
+  // SCRUM-1127: the rest of a long name the chat gave ("Goody bags and goodbye for every child at the
+  // door") is the activity's note, from the review to the approval and through Load into Editor's Save;
+  // named like a moment at its minute, the moment's words keep it with the name.
+  await check("anActivitysNoteIsWrittenWithItAndKeptInAMomentsWords", async () => {
+    const res = await approve(ev.note, {
+      service: { barServiceTime: "15:00" },
+      details: {
+        programmeActivities: [
+          { name: "Goody bags and goodbye", time: "16:45", note: "for every child at the door" },
+          { name: "Drinks for the parents", time: "15:00", note: "with a toast" },
+        ],
+      },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.deepEqual(await acts(ev.note), [{ custom_name: "Goody bags and goodbye", start_time: "16:45", outside_company: false, notes: "for every child at the door" }]);
+    assert.deepEqual(await wordsOf(ev.note), { bar_service: "Drinks for the parents with a toast" });
+    const review = reviewOf({ details: { ...emptyBeoAiDetails(), activities: [{ name: "Goody bags and goodbye", time: "16:45", note: "for every child at the door", from: family(1) }] } });
+    const state = initialReviewState(review, {});
+    assert.equal(state.details.programmeActivities?.[0]?.note, "for every child at the door");
+    assert.ok(render(review, state).includes('data-testid="input-ai-review-activity-note"'), "its Note row in the review");
+    assert.deepEqual(approveBodyOf(review, state, { conversationId: null, messageId: null }).details?.programmeActivities, [
+      { name: "Goody bags and goodbye", time: "16:45", note: "for every child at the door" },
+    ]);
+    const loaded = loadedProgrammeOf(
+      { version: "v1", programme: { rows: [], hidden: [], untimed: [] } },
+      { times: {}, shows: [], activities: [{ name: "Goody bags and goodbye", time: "16:45", note: "for every child at the door" }], stepWords: [] },
+      () => "zz-id-1127",
+    );
+    assert.deepEqual(loaded.body?.activities, [{ id: "zz-id-1127", name: "Goody bags and goodbye", time: "16:45", note: "for every child at the door", keepAsActivity: true }]);
   });
 
   await check("loadIntoEditorPlacesTheReadsStepsAndWritesTheProgrammeOnce", async () => {

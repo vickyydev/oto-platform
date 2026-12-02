@@ -310,6 +310,19 @@ function ActivityRow({ activity, onChange, onRemove }: { activity: ReviewActivit
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       </div>
+      {/* SCRUM-1127: the rest of a long name the chat gave, its activity's note (the outside show's Note row). */}
+      {activity.note !== undefined && (
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-muted-foreground">Note:</span>
+          <Input
+            className="h-8 flex-1 min-w-[8rem]"
+            maxLength={500}
+            value={activity.note}
+            onChange={(e) => onChange({ ...activity, note: e.target.value, changed: true })}
+            data-testid="input-ai-review-activity-note"
+          />
+        </div>
+      )}
       {activity.heldTime && activity.time && (
         <TimeOffer chat={activity.time} held={activity.heldTime} taken={activity.moveTime === true} onTake={(moveTime) => onChange({ ...activity, moveTime })} />
       )}

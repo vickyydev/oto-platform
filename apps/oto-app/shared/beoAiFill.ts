@@ -488,9 +488,10 @@ export interface BeoAiDetails {
    * SCRUM-1099 (D22): a moment of the chat's own that no field of the BEO holds (a piñata at 13:30,
    * goody bags at 16:45): proposed as an activity of the programme at its time, in the chat's words
    * (its name, at most 200 characters), never a typed timeline row. Absent from a server before
-   * this rule.
+   * this rule. SCRUM-1127: `note`, the rest of a long name the chat gave (the name is what a host
+   * would say, "Goody bags"), its activity's note; absent when there is none.
    */
-  activities?: Array<{ name: string; time: string; from: BeoAiFrom }>;
+  activities?: Array<{ name: string; time: string; note?: string; from: BeoAiFrom }>;
   /**
    * SCRUM-1099 (D23, D29): the chat's own words on a moment the BEO makes from its own fields
    * ("14:00 guests arrive, photos at the photo zone" is "photos at the photo zone" on Guests
@@ -1036,10 +1037,11 @@ export const BeoAiApproveBodySchema = z
         /**
          * SCRUM-1099 (D22): the chat's moments that no field holds, as activities of the programme at
          * their time (no price, no people); one the BEO holds by the same name is not added again.
-         * (`activities` is the Activities box's text, as before.)
+         * (`activities` is the Activities box's text, as before.) SCRUM-1127: `note`, the activity's
+         * note (the rest of a long name the chat gave).
          */
         programmeActivities: z
-          .array(z.object({ name: text(200), time: z.string().regex(TIME), moveTime: z.literal(true).optional() }).strict())
+          .array(z.object({ name: text(200), time: z.string().regex(TIME), note: text(ACTIVITY_NOTE_MAX).optional(), moveTime: z.literal(true).optional() }).strict())
           .max(60)
           .optional(),
         /**

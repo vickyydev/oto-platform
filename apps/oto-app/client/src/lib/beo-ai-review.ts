@@ -169,6 +169,8 @@ export interface ReviewActivity {
   /** The time of the activity the BEO holds by this name, when it is another (offered, never applied silently). */
   heldTime?: string;
   moveTime?: boolean;
+  /** SCRUM-1127: the activity's note (the rest of a long name the chat gave); absent when the chat gave none. */
+  note?: string;
 }
 
 /**
@@ -634,8 +636,12 @@ export function initialReviewState(
       posItems: d.pos.items.map((i) => ({ key: key("pos"), label: i.description, extra: i.type, from: i.from, changed: false, ...(i.price !== undefined ? { price: i.price } : {}) })),
       // SCRUM-1099 (D22): no typed rows; a step of a proposal from before the rule is an activity.
       timeline: [],
-      programmeActivities: [...(d.activities ?? []).map((a) => ({ name: a.name, time: a.time, from: a.from })), ...d.timeline.map((t) => ({ name: t.label, time: t.time, from: t.from }))].map(
-        (a) => ({ key: key("activity"), name: a.name, time: a.time, from: a.from, changed: false, ...heldTimeOf(a.name, a.time) }),
+      programmeActivities: [
+        ...(d.activities ?? []).map((a) => ({ name: a.name, time: a.time, from: a.from, note: a.note })),
+        ...d.timeline.map((t) => ({ name: t.label, time: t.time, from: t.from, note: undefined })),
+      ].map(
+        // SCRUM-1127: an activity's note rides with it, when the chat gave one.
+        (a) => ({ key: key("activity"), name: a.name, time: a.time, from: a.from, changed: false, ...(a.note ? { note: a.note } : {}), ...heldTimeOf(a.name, a.time) }),
       ),
       // SCRUM-1099 (D23): the chat's words on the moments, beside the words a manager put there.
       stepWords: (d.stepWords ?? []).map((w) => ({
@@ -1299,7 +1305,8 @@ export function approveDetailsOf(
   if (activities.length > 0) {
     out.programmeActivities = activities.map((a, i) => {
       note(`activity:${i}`, a);
-      return { name: a.name.trim().slice(0, 200), time: a.time, ...("moveTime" in a && a.moveTime ? { moveTime: true as const } : {}) };
+      const said = "note" in a && typeof a.note === "string" ? a.note.trim().slice(0, 500) : undefined;
+      return { name: a.name.trim().slice(0, 200), time: a.time, ...(said ? { note: said } : {}), ...("moveTime" in a && a.moveTime ? { moveTime: true as const } : {}) };
     });
   }
   // SCRUM-1099 (D23): the chat's words on a moment, only where the moment has no words of a manager's.

@@ -491,7 +491,8 @@ async function writeProgramme(
       entries.push({ name: e.name, time: e.time ?? null, note, outsideCompany: true, moveTime, kind: "outside" });
     }
   }
-  for (const a of details?.programmeActivities ?? []) entries.push({ name: a.name, time: a.time, note: null, outsideCompany: false, moveTime: a.moveTime === true, kind: "moment" });
+  // SCRUM-1127: an activity's note (the rest of a long name the chat gave) is its activity's note.
+  for (const a of details?.programmeActivities ?? []) entries.push({ name: a.name, time: a.time, note: a.note?.trim() || null, outsideCompany: false, moveTime: a.moveTime === true, kind: "moment" });
   for (const s of details?.timeline ?? []) entries.push({ name: s.label, time: s.time, note: null, outsideCompany: false, moveTime: false, kind: "moment" });
   const words = new Map<string, string>();
   for (const w of details?.stepWords ?? []) words.set(w.key, joinedWords(words.get(w.key), w.words));
@@ -525,7 +526,8 @@ async function writeProgramme(
     if (!held && entry.kind === "moment") {
       const same = sameMomentOf(entry.name, beoClockOf(entry.time)?.minute ?? null, moments);
       if (same && momentOfKey(same.key)) {
-        words.set(same.key, joinedWords(words.get(same.key), entry.name));
+        // SCRUM-1127: with its note, the words the chat gave whole ("Birthday cake with the family's song").
+        words.set(same.key, joinedWords(words.get(same.key), entry.note ? `${entry.name} ${entry.note}` : entry.name));
         counts.asWords += 1;
         continue;
       }

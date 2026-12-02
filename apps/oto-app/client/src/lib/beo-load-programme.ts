@@ -23,7 +23,8 @@ import { apiRequest } from "./queryClient";
 export interface FillPlaced {
   times: Partial<Record<"setupReadyBy" | "kidsFoodTime" | "adultsFoodTime" | "barServiceTime" | "cakeTime", string>>;
   shows: Array<{ name: string; time: string | null; outsideCompany: boolean; note: string | null }>;
-  activities: Array<{ name: string; time: string }>;
+  /** SCRUM-1127: `note`, the rest of a long name the read gave (absent when none). */
+  activities: Array<{ name: string; time: string; note?: string | null }>;
   stepWords: Array<{ key: string; words: string }>;
 }
 
@@ -75,7 +76,7 @@ export function loadedProgrammeOf(read: LoadedProgrammeRead, placed: FillPlaced,
   for (const s of placed.shows) {
     add(s.name, s.time, { ...(s.outsideCompany ? { outsideCompany: true } : {}), ...(s.note?.trim() ? { note: s.note.trim().slice(0, 500) } : {}) });
   }
-  for (const a of placed.activities) add(a.name, a.time, {});
+  for (const a of placed.activities) add(a.name, a.time, a.note?.trim() ? { note: a.note.trim().slice(0, 500) } : {});
   // Words only on a moment the BEO makes on this party that has none yet (a manager's words are never overwritten).
   const empty = new Map<string, boolean>();
   for (const r of rows) {
