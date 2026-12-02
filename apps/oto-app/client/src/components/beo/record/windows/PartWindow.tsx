@@ -58,6 +58,18 @@ export function PartWindow<D extends object>({
     "--br-win-w": `${width}px`,
     ...(viewport ? { "--br-vvh": `${viewport.height}px`, "--br-vvt": `${viewport.top}px` } : {}),
   } as CSSProperties;
+  // A tablet's keyboard opened (or closed) under a field: the window took the new height, so the field
+  // being typed in is brought back into the body's view, above the keyboard (risk C2).
+  const visibleHeight = viewport?.height ?? null;
+  useEffect(() => {
+    if (visibleHeight === null) return;
+    const id = window.requestAnimationFrame(() => {
+      const typing = document.activeElement;
+      const body = frameRef.current?.querySelector(".br-win-body");
+      if (typing instanceof HTMLElement && body?.contains(typing)) typing.scrollIntoView({ block: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [visibleHeight]);
 
   return (
     <>

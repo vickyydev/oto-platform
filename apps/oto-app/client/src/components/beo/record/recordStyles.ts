@@ -338,9 +338,9 @@ ${FONTS}
 .beo-rec .br-fw-opt{display:flex;align-items:center;gap:12px;min-height:44px;font:400 16px/24px var(--br-font);color:var(--br-ink)}
 .beo-rec .br-fw-opt input[type="checkbox"]{width:20px;height:20px;margin:0;accent-color:var(--br-accent)}
 /* SCRUM-1095 (C4): the family's menu link beside the set menu; "Reset the family's choices" in ⋯. */
-.beo-rec .br-fw-link{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.beo-rec .br-fw-link .br-tb{margin-left:-8px}
-.beo-rec .br-fw-link .br-mu{flex:1 1 100%}
+.beo-rec .br-fw-setrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:44px}
+.beo-rec .br-fw-setrow .br-mu{flex:1 1 240px;min-width:0;margin:0}
+.beo-rec .br-fw-setrow .br-tb{flex:none;margin-right:-8px}
 .beo-rec .br-fw-opt-act{align-self:flex-start;margin-left:-8px}
 /* SCRUM-1095 (C3, boards/C-Overview "NOTES window"): the boxes fill the window's width; an amount typed
    into the notes for the team is said to wait for the owner (B27/R-10), on the subtle fill. */
@@ -350,7 +350,8 @@ ${FONTS}
 @media (max-width: 1279px){
   .beo-rec.br-win{left:24px;right:24px;top:calc(var(--br-vvt,0px) + 24px);transform:none;width:auto;max-height:calc(var(--br-vvh,100vh) - 48px)}
   .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 48px)}
-  .beo-rec.br-win.br-win-small{left:50%;right:auto;top:calc(var(--br-vvt,0px) + var(--br-vvh,100vh) / 2);transform:translate(-50%,-50%);width:min(720px,calc(100vw - 48px));height:auto}
+  .beo-rec.br-win.br-win-small{left:50%;right:auto;top:calc(var(--br-vvt,0px) + var(--br-vvh,100vh) / 2);transform:translate(-50%,-50%);width:min(720px,calc(100vw - 48px));height:auto;max-height:min(628px,calc(var(--br-vvh,100vh) - 48px))}
+  .beo-rec .br-win-col{max-width:none}
   .beo-rec .br-win-head{height:64px;padding:0 16px 0 24px}
   .beo-rec .br-win-body{padding:24px}
   .beo-rec .br-win-foot{height:72px;padding:0 24px}
@@ -359,7 +360,7 @@ ${FONTS}
 @media (max-width: 1023px){
   .beo-rec.br-win{left:16px;right:16px;top:calc(var(--br-vvt,0px) + 16px);max-height:calc(var(--br-vvh,100vh) - 32px)}
   .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 32px)}
-  .beo-rec.br-win.br-win-small{width:min(720px,calc(100vw - 32px))}
+  .beo-rec.br-win.br-win-small{width:min(720px,calc(100vw - 32px));max-height:min(640px,calc(var(--br-vvh,100vh) - 32px))}
   .beo-rec .br-win-col{max-width:none}
 }
 /* A phone (boards/C-Phone, "The edit sheet: only notes and the allergy on a phone", D3): the window is a
@@ -373,6 +374,8 @@ ${FONTS}
   .beo-rec .br-win-foot{height:72px;padding:0 16px;justify-content:flex-end}
   .beo-rec .br-win-foot .br-mu:empty{display:none}
   .beo-rec .br-win-banner{padding:12px 16px}
+  .beo-rec.br-win .br-ta{min-height:104px}
+  .beo-rec.br-win .br-ta.br-fw-allergy{min-height:128px}
 }
 
 /* A short line at the foot of the screen (2.14: "Saved." and the like). */

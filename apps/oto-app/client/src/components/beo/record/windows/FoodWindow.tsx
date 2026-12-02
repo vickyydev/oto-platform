@@ -166,7 +166,7 @@ function FoodPhoneSheet({ onClose, focus }: { onClose: () => void; focus: FoodWi
 }
 
 function AllergyField({ c }: { c: PartWindowController<FoodDraft> }) {
-  const { beo } = useRecord();
+  const { beo, layout } = useRecord();
   const read = beo as unknown as FoodRead;
   // The older places the one value still reads (until story K moves them): shown, never copied into the box.
   const elsewhere = (read.allergy?.sources ?? []).filter((s) => s.source !== "allergies");
@@ -180,11 +180,16 @@ function AllergyField({ c }: { c: PartWindowController<FoodDraft> }) {
         id="fw-allergy"
         className="br-ta br-fw-allergy"
         value={c.draft.allergy}
-        placeholder="No allergy recorded. Ask the family."
+        placeholder="Ask the family. Write who and what, for example: one child, peanuts."
         onChange={(e) => c.update({ allergy: e.target.value })}
         data-testid="fw-allergy"
       />
-      <span className="br-mu">The one home for allergies: shown at the top of the BEO, printed at the top of the kitchen sheet and in the Day-of view</span>
+      {/* The boards' words: C-Food's in the window, C-Phone's on the phone's sheet. */}
+      <span className="br-mu">
+        {layout === "phone"
+          ? "The one place for allergies: the top of the BEO, the top of the kitchen block and the Day-of view all read it. Empty never means \"all clear\"."
+          : "The one home for allergies: shown at the top of the BEO, printed at the top of the kitchen sheet and in the Day-of view"}
+      </span>
       {elsewhere.length > 0 ? (
         <div className="br-fw-elsewhere" data-testid="fw-allergy-elsewhere">
           {elsewhere.map((s) => (
@@ -200,9 +205,17 @@ function AllergyField({ c }: { c: PartWindowController<FoodDraft> }) {
 }
 
 function KitchenNotesField({ c }: { c: PartWindowController<FoodDraft> }) {
+  const { layout } = useRecord();
   return (
     <Field label="Kitchen notes" htmlFor="fw-kitchen-notes" sub="Printed at the top of the kitchen block">
-      <textarea id="fw-kitchen-notes" className="br-ta" value={c.draft.kitchenNotes} placeholder="For example: cut the grapes in half" onChange={(e) => c.update({ kitchenNotes: e.target.value })} data-testid="fw-kitchen-notes" />
+      <textarea
+        id="fw-kitchen-notes"
+        className="br-ta"
+        value={c.draft.kitchenNotes}
+        placeholder={layout === "phone" ? "Food wishes, how to cut the fruit" : "Anything the kitchen should know"}
+        onChange={(e) => c.update({ kitchenNotes: e.target.value })}
+        data-testid="fw-kitchen-notes"
+      />
     </Field>
   );
 }
@@ -340,6 +353,11 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
   };
   const sendTheLink = async () => {
     setOptionsOpen(false);
+    // A party with no inbox chat: the assistant has nowhere to post, said at once (nothing saved, nothing asked).
+    if (noChat) {
+      setLinkSaid({ words: NO_CONVERSATION_WORDS, refused: true });
+      return;
+    }
     setLinkSaid(null);
     // With changes, going on means the window was saved (and closes): the rest is said by the record.
     const closed = c.dirty;
@@ -469,13 +487,14 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                   <TimeBox value={draft.kidsTime} onChange={(value) => update({ kidsTime: value })} label="Kids' menu served at" testId="fw-kids-time" />
                 </label>
               </div>
-              {setMenuWords ? <p className="br-mu" style={{ margin: 0 }} data-testid="fw-set-menu-words">{setMenuWords}</p> : null}
-              {draft.setMenuOn && draft.setMenuId ? (
-                <div className="br-fw-link">
-                  <button type="button" className="br-tb" onClick={() => void sendTheLink()} disabled={linkBusy || noChat} data-testid="fw-menu-link">
-                    {linkBusy ? "Sending…" : "Send the menu link"}
-                  </button>
-                  {noChat ? <span className="br-mu" data-testid="fw-menu-link-no-chat">{NO_CONVERSATION_WORDS}</span> : null}
+              {setMenuWords ? (
+                <div className="br-fw-setrow">
+                  <p className="br-mu" data-testid="fw-set-menu-words">{setMenuWords}</p>
+                  {draft.setMenuOn && draft.setMenuId ? (
+                    <button type="button" className="br-tb" onClick={() => void sendTheLink()} disabled={linkBusy} data-testid="fw-menu-link">
+                      {linkBusy ? "Sending…" : "Send the menu link"}
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
               {linkSaid ? (
@@ -603,7 +622,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
               </Field>
             </div>
             <Field label="Decoration" htmlFor="fw-decoration">
-              <input id="fw-decoration" className="br-in" value={draft.decoration} placeholder="For example: blue and silver balloons" onChange={(e) => update({ decoration: e.target.value })} data-testid="fw-decoration" />
+              <input id="fw-decoration" className="br-in" value={draft.decoration} placeholder="Balloons, colours, theme" onChange={(e) => update({ decoration: e.target.value })} data-testid="fw-decoration" />
             </Field>
             <div className="br-fld">
               <span className="br-lb">Tasks</span>
@@ -624,6 +643,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                   <input
                     className="br-in"
                     aria-label="New task"
+                    placeholder="Type a task"
                     value={taskWords}
                     onChange={(e) => setTaskWords(e.target.value)}
                     onKeyDown={(e) => {
@@ -644,7 +664,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
               )}
             </div>
             <Field label="Setup notes" htmlFor="fw-setup-notes" sub="Printed for setup">
-              <textarea id="fw-setup-notes" className="br-ta" value={draft.setupNotes} onChange={(e) => update({ setupNotes: e.target.value })} data-testid="fw-setup-notes" />
+              <textarea id="fw-setup-notes" className="br-ta" value={draft.setupNotes} placeholder="Anything the setup team should know" onChange={(e) => update({ setupNotes: e.target.value })} data-testid="fw-setup-notes" />
             </Field>
           </section>
 
@@ -675,7 +695,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                 <>
                   <span className="br-mu" data-testid="fw-cake-no-price">Not charged from here. A cake to charge is added as a dish with its price.</span>
                   <Field label="Cake note" htmlFor="fw-cake-note">
-                    <input id="fw-cake-note" className="br-in" value={draft.cakeNote} placeholder="For example: candles" onChange={(e) => update({ cakeNote: e.target.value })} data-testid="fw-cake-note" />
+                    <input id="fw-cake-note" className="br-in" value={draft.cakeNote} placeholder="Candles, writing, flavour" onChange={(e) => update({ cakeNote: e.target.value })} data-testid="fw-cake-note" />
                   </Field>
                 </>
               ) : null}
