@@ -38,13 +38,15 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
   ArrowLeft, Clock, Users, Cake, PartyPopper, GraduationCap, CalendarDays,
   AlertCircle, Phone, MessageCircle, User, FileText, Calendar, ListTodo,
-  Plus, CheckCircle, Circle, ClipboardList, Play, Printer, Download
+  Plus, CheckCircle, Circle, ClipboardList, Play, Printer, Download, Pencil
 } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { Link } from "wouter";
 import { format, parseISO, isToday } from "date-fns";
 import type { Event, Department } from "@shared/schema";
 import { BeoDayOfView } from "@/components/beo";
+import { useBeoRecordView } from "@/lib/beo-record-view";
+import { withBeoParam } from "@/lib/beo-deep-link";
 
 interface StudioEventTask {
   id: string;
@@ -351,6 +353,14 @@ export default function EventDetailPage() {
   };
 
   const canManage = user?.role === "manager" || user?.role === "admin";
+  // SCRUM-1094 (BUILD_PLAN.md 4.1): where the party's park opens the BEO record, its editors (the
+  // manager roles every BEO write needs) get "Edit BEO", which opens the record on the Events page.
+  const recordView = useBeoRecordView(!!user);
+  const canEditBeoRecord =
+    !!event &&
+    ["global_admin", "operator_admin", "admin", "manager"].includes(user?.role ?? "") &&
+    (event.eventType === "birthday" || event.eventType === "private_event") &&
+    recordView.on(event.branchId);
 
   if (isLoading) {
     return (
@@ -432,6 +442,14 @@ export default function EventDetailPage() {
               </div>
               <h1 className="text-xl font-bold">{event.title}</h1>
             </div>
+            {canEditBeoRecord && (
+              <Link href={withBeoParam("/studio/events/kanban", "", event.id)}>
+                <Button size="sm" variant="outline" data-testid="button-edit-beo-record">
+                  <Pencil className="h-4 w-4 mr-1" />
+                  Edit BEO
+                </Button>
+              </Link>
+            )}
           </div>
 
           <Accordion type="multiple" defaultValue={["day-of"]} className="space-y-2">
