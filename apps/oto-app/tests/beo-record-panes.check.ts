@@ -417,8 +417,12 @@ check("Programme, a full party: one list in time order; rows the BEO makes grey 
     [null, "Face painting", false, null, null],
   ]);
   const byKey = Object.fromEntries(read.rows.map((r) => [r.key, r]));
+  // A dish's own serving time is keyed by its group or its line since SCRUM-1096 ("adults_food::line:<id>"), never by its time.
+  const ownTime = read.rows.find((r) => r.key.startsWith("adults_food::"))!;
+  assert.match(ownTime.key, /^adults_food::(grp|line):/);
+  assert.equal(ownTime.time, "16:00");
   assert.deepEqual(
-    ["setup_ready", "guests_arrive", "bar_service", "kids_food", "adults_food", "adults_food::16:00", "cake"].map((k) => byKey[k]!.source),
+    ["setup_ready", "guests_arrive", "bar_service", "kids_food", "adults_food", ownTime.key, "cake"].map((k) => byKey[k]!.source),
     ["Ready-by time, in Food & Drinks", "The party's start, in Event", "Bar time, in Food & Drinks", "Kids' menu time, in Food & Drinks", "Adults' menu time, in Food & Drinks", "A dish's own time, in Food & Drinks", "Cake time, in Food & Drinks"],
   );
   assert.equal(byKey.cake!.words, "Own cake: Candles");
