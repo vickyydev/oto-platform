@@ -77,7 +77,7 @@ import type { Event, InsertEvent, Department, Branch, EventStatus, BeoLocation }
 import type { DepositSaveNote, OneDeposit } from "@shared/partyDeposit";
 import { APP_ESTIMATE, EVENT_MONEY_FROM_THE_POS, partyMoneyIsThePos } from "@shared/beoDepositManager";
 import type { PosMoneyReading } from "@shared/tillBilling";
-import { appEstimateMark, cardMoneyOf, monthMoneyOf, posMoneyIdsOf, previewMoneyOf, type EventMoneyRow } from "@/lib/events-pos-money";
+import { appEstimateMark, cardMoneyOf, monthMoneyOf, posMoneyIdsOf, posMoneyWindowOf, previewMoneyOf, type EventMoneyRow } from "@/lib/events-pos-money";
 import { AIEventAssistant } from "@/components/ai-event-assistant";
 import { BeoEventEditor, BeoTimelineEditor, BeoDayOfView, BeoRecord, useBeoRecordRoute } from "@/components/beo";
 import { BeoPreviewProgramme } from "@/components/beo/beo-programme-list";
@@ -1358,13 +1358,12 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
   };
 
   // SCRUM-1100 (H5; BUILD_PLAN.md 3.4, 4.8, R5; D31 A): the POS's figures for the parties on
-  // screen, in ONE read (the calendar's month; on the board and the list, this month and the next
-  // weeks): the cards, the month totals and the preview show them, or the app's own marked "app
-  // estimate" where the POS cannot answer (client/src/lib/events-pos-money.ts).
+  // screen, in ONE read (the calendar's whole grid, the days beside the month a preview opens
+  // included; on the board and the list, this month and the next weeks): the cards, the month
+  // totals and the preview show them, or the app's own marked "app estimate" where the POS cannot
+  // answer (client/src/lib/events-pos-money.ts).
   // Must be declared before any early returns to satisfy Rules of Hooks
-  const posMoneyWindow = viewMode === "calendar"
-    ? { from: format(startOfMonth(calendarMonth), "yyyy-MM-dd"), to: format(endOfMonth(calendarMonth), "yyyy-MM-dd") }
-    : { from: format(startOfMonth(new Date()), "yyyy-MM-dd"), to: format(addDays(new Date(), 62), "yyyy-MM-dd") };
+  const posMoneyWindow = posMoneyWindowOf(viewMode, calendarMonth, new Date());
   const posMoneyIds = posMoneyIdsOf((filteredEvents ?? []) as unknown as EventMoneyRow[], posMoneyWindow).join(",");
   const posMoney = useQuery<PosMoneyReading>({
     queryKey: ["/api/till-billing/parties", posMoneyIds],

@@ -41,6 +41,29 @@ export interface MoneyWords {
   estimate: boolean;
 }
 
+/** A local day as the events' dates are written: "2026-12-03". */
+const dayOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * The days the page asks the POS about. The calendar: its whole grid, Monday to Sunday, so the
+ * days of the months beside it that the grid shows (and whose parties a preview opens) are read too;
+ * at most six weeks, one read of the page (the server asks the platform in reads of at most
+ * `TILL_BATCH_DAYS` days). The board and the list: this month and the next 62 days.
+ */
+export function posMoneyWindowOf(view: string, calendarMonth: Date, today: Date): { from: string; to: string } {
+  if (view === "calendar") {
+    const first = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+    const last = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0);
+    const start = new Date(first.getFullYear(), first.getMonth(), first.getDate() - ((first.getDay() + 6) % 7));
+    const end = new Date(last.getFullYear(), last.getMonth(), last.getDate() + ((7 - last.getDay()) % 7));
+    return { from: dayOf(start), to: dayOf(end) };
+  }
+  return {
+    from: dayOf(new Date(today.getFullYear(), today.getMonth(), 1)),
+    to: dayOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 62)),
+  };
+}
+
 /** The POS's parties dated within the window, first by day, at most `POS_MONEY_MAX`. */
 export function posMoneyIdsOf(events: readonly EventMoneyRow[] | null | undefined, window: { from: string; to: string }): string[] {
   const seen = new Set<string>();
@@ -110,26 +133,20 @@ export interface MonthMoney {
 /** `events` are the month's. */
 export function monthMoneyOf(events: readonly EventMoneyRow[], read: PosMoneyReading | null | undefined, loading: boolean): MonthMoney {
   const sum = { revenue: 0, deposits: 0 };
-  const seen = { revenue: 0, deposits: 0 }; // figures known or estimated
   const stand = { revenue: 0, deposits: 0 }; // parties whose figure is not the POS's
-  let parties = 0;
+  const unknown = { revenue: 0, deposits: 0 }; // parties with no figure at all: neither the POS's nor the app's
   let confirmed = 0;
   for (const e of events) {
     if (!isTillPartyEventType(e.eventType)) {
       sum.revenue += appTotalThb(e) * 100;
       sum.deposits += e.billing?.depositPaid ? thb(e.billing?.depositPaidAmount) * 100 : 0;
-      seen.revenue += 1;
-      seen.deposits += 1;
       if (e.billing?.depositPaid) confirmed += 1;
       continue;
     }
-    parties += 1;
     const pos = okOf(read, e.id);
     if (pos) {
       sum.revenue += pos.totalSatang;
       sum.deposits += pos.depositSatang;
-      seen.revenue += 1;
-      seen.deposits += 1;
       if (pos.depositSatang > 0) confirmed += 1;
       continue;
     }
@@ -137,19 +154,18 @@ export function monthMoneyOf(events: readonly EventMoneyRow[], read: PosMoneyRea
     stand.deposits += 1;
     const total = appTotalThb(e);
     const deposit = appDepositThb(e);
-    if (total > 0) {
-      sum.revenue += total * 100;
-      seen.revenue += 1;
-    }
+    if (total > 0) sum.revenue += total * 100;
+    else unknown.revenue += 1;
     if (deposit > 0) {
       sum.deposits += deposit * 100;
-      seen.deposits += 1;
       confirmed += 1;
-    }
+    } else unknown.deposits += 1;
   }
   const words = (key: "revenue" | "deposits"): MoneyWords => {
-    // Parties in the month and no figure of any of them, nor of another event: nothing known.
-    if (parties > 0 && seen[key] === 0) return { words: loading && !read ? "Reading the POS…" : "POS not reachable", estimate: false };
+    // A party the POS could not answer and the app has no figure for is unknown, not ฿0: with
+    // nothing else counted the total says so in words (review of H5: a free camp's ฿0 beside
+    // such parties read "฿0 · app estimate"). With a figure counted, the sum stands, marked.
+    if (unknown[key] > 0 && sum[key] === 0) return { words: loading && !read ? "Reading the POS…" : "POS not reachable", estimate: false };
     return { words: bahtOfSatang(sum[key]), estimate: stand[key] > 0 };
   };
   return { events: events.length, revenue: words("revenue"), deposits: words("deposits"), confirmed };

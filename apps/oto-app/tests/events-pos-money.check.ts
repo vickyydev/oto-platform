@@ -17,14 +17,17 @@
 //      nothing owed is ฿0, known;
 //   4. the calendar preview: the deposit and Still to pay from the POS; with no answer the app's
 //      deposit marked, Still to pay in words, never ฿0;
-//   5. the card, the totals and the preview agree with the batch read, figure for figure.
+//   5. the card, the totals and the preview agree with the batch read, figure for figure;
+//   6. the days asked: the calendar's whole grid, so a preview of a day beside the month reads the POS;
+//   7. the words send a manager to the POS's own button, “Take a deposit”.
 //
 // Run from apps/oto-app:
 //   npx tsx tests/events-pos-money.check.ts
 import assert from "node:assert/strict";
-import { APP_ESTIMATE } from "../shared/beoDepositManager";
+import { readFileSync } from "node:fs";
+import { APP_ESTIMATE, BEO_DEPOSIT_AT_THE_POS, BEO_DEPOSIT_AT_THE_POS_SHORT, EVENT_MONEY_FROM_THE_POS } from "../shared/beoDepositManager";
 import type { PosMoneyReading } from "../shared/tillBilling";
-import { POS_MONEY_MAX, cardMoneyOf, monthMoneyOf, posMoneyIdsOf, previewMoneyOf, type EventMoneyRow } from "../client/src/lib/events-pos-money";
+import { POS_MONEY_MAX, cardMoneyOf, monthMoneyOf, posMoneyIdsOf, posMoneyWindowOf, previewMoneyOf, type EventMoneyRow } from "../client/src/lib/events-pos-money";
 
 let checks = 0;
 const check = async (title: string, fn: () => Promise<void> | void) => {
@@ -117,6 +120,38 @@ await check("the month totals: the POS's sums; marked when a party's figure is t
   assert.deepEqual([zero.revenue, zero.deposits], [{ words: "฿0", estimate: false }, { words: "฿0", estimate: false }]);
   // A month with no events at all is a known nothing.
   assert.deepEqual(monthMoneyOf([], undefined, false).revenue, { words: "฿0", estimate: false });
+  // Review of H5: a month whose only known figure is another event's ฿0 (a camp priced at nothing)
+  // and whose parties the POS could not answer is not "฿0": nothing of the parties is known.
+  const freeCamp = party(6, { eventType: "camp", billing: { totalCalculated: 0, depositPaid: false } });
+  const unknownBeside = monthMoneyOf([freeCamp, bare], read({ [bare.id]: down }), false);
+  assert.deepEqual(unknownBeside.revenue, { words: "POS not reachable", estimate: false });
+  assert.deepEqual(unknownBeside.deposits, { words: "POS not reachable", estimate: false });
+  assert.deepEqual(monthMoneyOf([freeCamp, bare], undefined, true).deposits, { words: "Reading the POS…", estimate: false });
+  // A party the POS could not answer whose app figure is known: that figure stands in, marked, beside the ฿0.
+  const unknownDeposit = monthMoneyOf([freeCamp, party(7, { billing: { totalCalculated: 9_000, depositPaid: false } })], read({}), false);
+  assert.deepEqual(unknownDeposit.revenue, { words: "฿9,000", estimate: true });
+  assert.deepEqual(unknownDeposit.deposits, { words: "POS not reachable", estimate: false });
+});
+
+await check("which days are asked: the calendar's whole grid (the days of the months beside it a preview opens too); the board and the list this month and the next weeks", () => {
+  // December 2026 starts on a Tuesday and ends on a Thursday: the grid runs Monday 30 Nov to Sunday 3 Jan.
+  const december = new Date(2026, 11, 15, 12, 0, 0);
+  const today = new Date(2026, 11, 3, 9, 0, 0);
+  assert.deepEqual(posMoneyWindowOf("calendar", december, today), { from: "2026-11-30", to: "2027-01-03" });
+  assert.deepEqual(posMoneyWindowOf("list", december, today), { from: "2026-12-01", to: "2027-02-03" });
+  assert.deepEqual(posMoneyWindowOf("kanban", december, today), { from: "2026-12-01", to: "2027-02-03" });
+  // A party on the grid's leading day is asked, so its preview reads the POS, never "POS not reachable".
+  const leading = party(1, { eventDate: "2026-11-30" });
+  assert.deepEqual(posMoneyIdsOf([leading], posMoneyWindowOf("calendar", december, today)), [leading.id]);
+});
+
+await check("the words point at the POS's own button: a deposit already paid in cash or by transfer is taken with “Take a deposit” on the party's page", () => {
+  const posPage = readFileSync(new URL("../../pos/src/components/parties/PartyDetail.tsx", import.meta.url), "utf8");
+  assert.match(posPage, /<PiggyBank[^>]*\/>\s*Take a deposit\s*<\/Button>/, "the POS's party page names its button “Take a deposit”");
+  for (const words of [BEO_DEPOSIT_AT_THE_POS, BEO_DEPOSIT_AT_THE_POS_SHORT, EVENT_MONEY_FROM_THE_POS]) {
+    assert.match(words, /“Take a deposit”/, words);
+    assert.doesNotMatch(words, /as a party payment/, "no button of the POS is called a party payment");
+  }
 });
 
 await check("the calendar preview: the deposit and Still to pay from the POS; with no answer the app's deposit marked and Still to pay in words, never ฿0", () => {
@@ -162,4 +197,4 @@ await check("one figure everywhere: the card, the totals and the preview read th
 });
 
 console.log(`events-pos-money.check: ${checks} checks passed`);
-process.exit(checks === 5 ? 0 : 1);
+process.exit(checks === 7 ? 0 : 1);
