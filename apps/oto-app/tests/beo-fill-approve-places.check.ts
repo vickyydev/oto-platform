@@ -370,7 +370,7 @@ try {
     const state = initialReviewState(review, { held: NOTHING_HELD, saved: NOTHING_HELD });
     assert.equal(state.details.allergies?.value, "Sesame\nPeanuts");
     assert.equal(state.details.specialRequests.value, "a quiet corner", "Special requests holds the request alone");
-    assert.equal(approveBodyOf(review, state, { conversationId: null, messageId: null }).details?.allergies, "Sesame\nPeanuts");
+    assert.equal(approveBodyOf(review, state, { conversationId: null, messageId: null }).details?.allergies, "Peanuts", "only the lines the box lacks are sent");
     const said = reviewOf({ details: { ...emptyBeoAiDetails(), requests: [{ kind: "allergy", text: "sesame", from: family(3) }] } }, { activities: [], stepWords: {}, allergies: "Sesame" });
     assert.equal(approveBodyOf(said, initialReviewState(said, {}), { conversationId: null, messageId: null }).details?.allergies, undefined, "the box says it already");
   });

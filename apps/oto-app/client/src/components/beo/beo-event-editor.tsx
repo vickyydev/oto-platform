@@ -2269,7 +2269,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     setAiFillUseDate(false);
     setAiFillSource(null);
     setAiFillNotice(null);
-    toast({ title: "BEO data loaded", description: `AI-parsed data has been filled in. Review and save when ready.${programmeNotice ? ` ${programmeNotice}` : ""}` });
+    // SCRUM-1099 (D8): the Allergies box is no field of this form: what was added to it is said, and Save writes it.
+    const allergiesNotice = p.event?.allergies ? ` Allergies added to the party's Allergies box (saved with Save): ${String(p.event.allergies).trim()}.` : "";
+    toast({ title: "BEO data loaded", description: `AI-parsed data has been filled in. Review and save when ready.${allergiesNotice}${programmeNotice ? ` ${programmeNotice}` : ""}` });
   };
 
   // SCRUM-814: the date the AI Fill read, beside the date the form holds.

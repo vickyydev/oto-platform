@@ -1281,13 +1281,14 @@ export function approveDetailsOf(
       return { key: w.moment, words: w.words.trim().slice(0, 500) };
     });
   }
-  // SCRUM-1099 (D8): the allergies added to the Allergies box (the server adds only the lines it lacks).
+  // SCRUM-1099 (D8): the allergies added to the Allergies box: only the lines the saved box does not
+  // hold (the server merges them under what it holds now, never replacing a line).
   const allergies = d.allergies;
   if (allergies && allergies.value.trim()) {
-    const lines = allergyLinesOf(allergies.value);
     const savedLines = new Set(allergyLinesOf(allergies.saved).map((l) => l.toLowerCase().replace(/\s+/g, " ")));
-    if (lines.some((l) => !savedLines.has(l.toLowerCase().replace(/\s+/g, " ")))) {
-      out.allergies = allergies.value.trim().slice(0, 4000);
+    const added = allergyLinesOf(allergies.value).filter((l) => !savedLines.has(l.toLowerCase().replace(/\s+/g, " ")));
+    if (added.length > 0) {
+      out.allergies = added.join("\n").slice(0, 4000);
       note("allergies", allergies);
     }
   }
