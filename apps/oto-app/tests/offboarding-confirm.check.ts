@@ -493,7 +493,7 @@ try {
     const byManager = await cancel(kept.id, cancelBody(keptOffboarding), as.manager);
     assert.equal(byManager.status, 403, show(byManager));
     const outOfBranch = await cancel(kept.id, cancelBody(keptOffboarding), as.elsewhere);
-    assert.deepEqual([outOfBranch.status, outOfBranch.body?.message], [404, "Employee not found"], show(outOfBranch));
+    assert.equal(outOfBranch.status, 403, show(outOfBranch));
     const stale = await cancel(kept.id, cancelBody(randomUUID()));
     assert.deepEqual([stale.status, stale.body?.message], [409, "This offboarding has changed. Reload the profile."], show(stale));
     const noReason = await cancel(kept.id, cancelBody(keptOffboarding, { reason: "  " }));
@@ -527,12 +527,12 @@ try {
     assert.deepEqual(await cancelFootprint(kept), before);
   });
 
-  await check("a manager of another branch cannot cancel a resignation either: 404, nothing changed", async () => {
+  await check("a manager of another branch cannot cancel a resignation either: 403, nothing changed", async () => {
     const theirs = await person("not-their-branch", { returnBy: plus(30) });
     const offboarding = await confirmFor(theirs, resignation(plus(8)));
     const before = await cancelFootprint(theirs);
     const res = await cancel(theirs.id, cancelBody(offboarding), as.elsewhere);
-    assert.deepEqual([res.status, res.body?.message], [404, "Employee not found"], show(res));
+    assert.equal(res.status, 403, show(res));
     assert.deepEqual(await cancelFootprint(theirs), before);
   });
   await check("recorded more than 30 days ago, or a last day more than 30 days past: refused in words, nothing changed; 30 days is still recent", async () => {
@@ -627,18 +627,13 @@ try {
     assert.deepEqual([again.status, again.body], [200, undoAnswer!.body], show(again));
     assert.deepEqual(await cancelFootprint(undo), before);
   });
-  await check("a manager (not an admin) cancels a resignation: 200, the profile as it was", async () => {
+  await check("a manager cannot cancel a resignation in their own branch", async () => {
     const mine = await person("manager-cancel", { returnBy: plus(25) });
-    const rowBefore = await employeeRow(mine.id);
     const offboarding = await confirmFor(mine, resignation(plus(7)));
+    const before = await cancelFootprint(mine);
     const res = await cancel(mine.id, cancelBody(offboarding), as.manager);
-    assert.equal(res.status, 200, show(res));
-    assert.deepEqual([res.body.status, res.body.employmentState], ["active", "ACTIVE"]);
-    assert.deepEqual(await employeeRow(mine.id), rowBefore);
-    const after = await cancelFootprint(mine);
-    assert.deepEqual([after.offboardings, after.checklist, after.changes, after.assetDue, after.cancelled], [0, 0, 0, plus(25), 1]);
-    const [row] = await q<{ created_by: string }>("select created_by from activity_log where employee_id = $1 and activity_type = 'offboarding_cancelled'", [mine.id]);
-    assert.equal(row!.created_by, manager.id);
+    assert.equal(res.status, 403, show(res));
+    assert.deepEqual(await cancelFootprint(mine), before);
   });
   await check("a new offboarding can be confirmed after it", async () => {
     const again = await start(undo.id, resignation(plus(15), { confirmed: true }));
