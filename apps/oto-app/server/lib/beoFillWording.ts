@@ -23,7 +23,9 @@ import { chatClocksIn } from "@shared/beoClock";
  *       field's value is left out: the show's or activity's name and time (and "outside company" on a
  *       show the list lacks, never "outside" alone, which may say where); for words on a moment, its time and what Food & Drinks holds for it (the
  *       dishes of that menu, the cake's type and notes). So is a part that says nothing the note's
- *       earlier parts did not ("с 15:30 до 16:15; until 16:15").
+ *       earlier parts did not ("с 15:30 до 16:15; until 16:15"). A part that ends on its field's
+ *       time said again loses that time and the words that only lead to it ("… performs at 15:00");
+ *       a time that ends a range is the range's own and stays.
  *   (c) A quote from the line the value was read from. The "chat says" quote beside a show, an
  *       activity, words on a moment and the food, drinks and cake times story G places must show
  *       the value's telling words:
@@ -130,16 +132,55 @@ function contentOf(part: string, field: NoteField): string[] {
   return [...words, ...other.reverse()];
 }
 
+/** Words that only lead to a time at the end of what comes before it ("performs at", "в", "from"). */
+const LEADS_TO_TIME = /(?:^|[\s,;:]+)(?:at|from|в|во|с|со|performs?|performing|starts?|starting|begins?|beginning|runs|is|are|will|be|comes?|arrives?|served|serving)[\s,;:]*$/iu;
+/** What may follow a time that ends a part: the Thai "น.", a closing bracket, a full stop. */
+const AFTER_TIME = /^\s*(?:น\.?)?\s*(\))?\s*[.!]*\s*$/u;
+/** A time that ends a range is the range's own ("с 15:30 до 16:15", "15:00-16:00", "14:00 ถึง 16:00"). */
+const RANGE_BEFORE = /(?:[-–—]|(?<![\p{L}])(?:to|until|till|до)|ถึง)\s*$/iu;
+
+/**
+ * (b) A part of a note that ends on its field's own time said again ("… performs at 15:00", "… в
+ * 16:00", "… เวลา 15.30 น.") without that time and the words that only lead to it; what comes
+ * before stays as written. A part that ends on another time, or on a time that ends a range, is
+ * as it was ("с 15:30 до 16:15" beside 15:30, "15:00-16:00 by …").
+ */
+export function withoutRestatedTime(part: string, times: ReadonlyArray<string | null | undefined>): string {
+  const text = part.normalize("NFC");
+  const clocks = chatClocksIn(text);
+  const last = clocks[clocks.length - 1];
+  if (!last || !times.includes(last.time)) return part;
+  const after = AFTER_TIME.exec(text.slice(last.end));
+  if (!after) return part;
+  let head = text.slice(0, last.start);
+  if (RANGE_BEFORE.test(head)) return part;
+  for (;;) {
+    const next = head.replace(LEADS_TO_TIME, "").replace(/เวลา\s*$/u, "");
+    if (next === head) break;
+    head = next;
+  }
+  head = head.replace(/[\s,;:\-–—]+$/u, "");
+  if (after[1]) {
+    // "Magician (15:00)": the bracket that held the time goes with it.
+    if (!/\($/u.test(head)) return part;
+    head = head.slice(0, -1).replace(/[\s,;:\-–—]+$/u, "");
+  }
+  return head.trim();
+}
+
 /**
  * (b) The note with each part that says nothing beyond its field's value (or beyond the note's
- * earlier parts) left out; null when nothing is left. A part is what "; " or a new line joins.
+ * earlier parts) left out, and a part that ends on its field's time said again without that time
+ * (`withoutRestatedTime`); null when nothing is left. A part is what "; " or a new line joins.
  */
 export function noteBeyond(note: string | null | undefined, field: NoteField): string | null {
   const text = note?.trim();
   if (!text) return null;
   const said = new Set<string>();
   const kept: string[] = [];
-  for (const part of text.split(/\s*(?:;|\r?\n)\s*/u).map((p) => p.trim()).filter(Boolean)) {
+  for (const whole of text.split(/\s*(?:;|\r?\n)\s*/u).map((p) => p.trim()).filter(Boolean)) {
+    const part = withoutRestatedTime(whole, field.times ?? []);
+    if (!part) continue;
     const content = contentOf(part, field);
     if (content.length === 0) continue;
     if (kept.length > 0 && content.every((w) => said.has(w))) continue;

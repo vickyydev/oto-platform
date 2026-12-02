@@ -41,6 +41,7 @@ import {
   quoteFromItsLine,
   shortNameOf,
   withProgrammeWording,
+  withoutRestatedTime,
 } from "../server/lib/beoFillWording";
 import { chatClocksIn } from "../shared/beoClock";
 import { emptyBeoAiDetails, type BeoAiFrom, type BeoAiProposal } from "../shared/beoAiFill";
@@ -172,10 +173,59 @@ await check("(a) a show the read named in short keeps the chat's other words for
   );
   withProgrammeWording(p, lineOf(text));
   assert.deepEqual(p.entertainment.map((e) => [e.name, e.note ?? null]), [
-    ["Magician", "from ZZ TEST Magic Co performs at 15:00"],
+    ["Magician", "from ZZ TEST Magic Co"],
     ["Фокусник", "ZZ TEST"],
     ["Мыльное шоу", null],
   ], "the company the chat names is in the note: never only in the quote");
+});
+
+await check("(a, b) the staging run of 3 December: a note that ends on its show's time said again loses it; a range's end stays; the read's short name is as it gave it (EN, TH, RU)", () => {
+  const catalogue: BeoCatalogue = { packages: [], setMenus: [], entertainment: [], food: [] };
+  const text = [
+    "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00.",
+    "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15.",
+    "Фокусник от внешней компании в 16:00.",
+    "โชว์มายากล (ZZ TEST เมจิกโชว์) 16.30 น.",
+  ].join(" ");
+  const p = resolveCatalogueAnswer(
+    {
+      entertainment: [
+        { templateId: null, name: "magician", said: "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00", outsideCompany: true, time: "15:00", line: 1 },
+        { templateId: null, name: "аниматор", said: "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15", outsideCompany: true, time: "15:30", line: 1 },
+        { templateId: null, name: "фокусник", said: "Фокусник от внешней компании в 16:00", outsideCompany: true, time: "16:00", line: 1 },
+        { templateId: null, name: "มายากล", said: "โชว์มายากล (ZZ TEST เมจิกโชว์) 16.30 น.", outsideCompany: true, time: "16:30", line: 1 },
+      ],
+    },
+    catalogue,
+    pasted(text),
+  );
+  withProgrammeWording(p, lineOf(text));
+  assert.deepEqual(p.entertainment.map((e) => [e.name, e.time ?? null, e.note ?? null]), [
+    ["magician", "15:00", "from an outside company (ZZ TEST Magic Co, the family booked him themselves)"],
+    ["аниматор", "15:30", "от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15"],
+    ["фокусник", "16:00", null],
+    ["มายากล", "16:30", "โชว์มายากล (ZZ TEST เมจิกโชว์)"],
+  ]);
+  assert.ok(p.entertainment.every((e) => e.notInCatalogue && e.outsideCompany), "each stays an outside company's show");
+  // The guard alone: the field's own time at the end goes with the words that only lead to it.
+  for (const [note, times, want] of [
+    ["from ZZ TEST Magic Co performs at 15:00", ["15:00"], "from ZZ TEST Magic Co"],
+    ["Bubble show at 3 pm.", ["15:00"], "Bubble show"],
+    ["Magician (15:00)", ["15:00"], "Magician"],
+    ["Фокусник ZZ TEST в 16:00", ["16:00"], "Фокусник ZZ TEST"],
+    ["ZZ TEST เมจิกโชว์ เวลา 15.30 น.", ["15:30"], "ZZ TEST เมจิกโชว์"],
+    ["ZZ TEST เมจิกโชว์เวลา15.30น.", ["15:30"], "ZZ TEST เมจิกโชว์"],
+    ["Starts at 15:00!", ["15:00"], ""],
+    // A range's end, a time inside the words and another time are the note's own.
+    ["с 15:30 до 16:15", ["15:30"], "с 15:30 до 16:15"],
+    ["Face painting 15:00 - 16:00", ["16:00"], "Face painting 15:00 - 16:00"],
+    ["14:00 ถึง 16:00", ["16:00"], "14:00 ถึง 16:00"],
+    ["Bring a table near the stage at 15:00 (ZZ TEST)", ["15:00"], "Bring a table near the stage at 15:00 (ZZ TEST)"],
+    ["until 17:00", ["15:00"], "until 17:00"],
+  ] as const) assert.equal(withoutRestatedTime(note, times), want, note);
+  // A short name is the chat's or the read's words as given: its case is not changed (a free line
+  // keeps the family's words, SCRUM-903).
+  assert.deepEqual(namedWording({ name: "goody bags and goodbye", time: "16:45", note: null }), { name: "goody bags and goodbye", note: null });
 });
 
 // --- (b) A note says only what its field does not ------------------------------------------------
