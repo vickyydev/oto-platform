@@ -1160,6 +1160,19 @@ jobs:
       - name: The app's AI fill times and outside shows check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-fill-times.check.ts
+      # SCRUM-1099 (story G, its approval and review): Approve and create
+      # puts each value in its place on the migrated database: an unlisted
+      # show as an activity marked Outside company, the chat's own moments
+      # as activities, its words on a moment only where it has none, the
+      # allergies merged into the Allergies box, the adults' mode only as
+      # said, a held activity's other time only when ticked, no typed
+      # timeline row; the review's rows, Load into Editor's one programme
+      # Save and Fetch from chat's programme listing.
+      - name: The app's AI fill approval places check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-fill-approve-places.check.ts
       # SCRUM-978: what the read-fix lane's staging proof and the last two
       # BEO lanes' reviews left — the BEO PDF prints the adults' own extra
       # at its own price and no empty heading; the editor's Save writes the
