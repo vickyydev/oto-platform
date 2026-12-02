@@ -2198,3 +2198,106 @@ that are not done yet (the complete route toggles), shows Party ends with no tic
 row, and its own "Add" row stores a step once; the calendar preview reads the rows; the Activities box and
 the POS Name go with their readers (D36). It can read the list under `programmeReadKey(eventId)` (so a
 Programme Save refreshes it) and reuse `programmeRead.ts`'s helpers.
+
+Built in D5: section 18.
+
+## 18. The Day-of view, the print and the calendar preview read the one list (story D's D5; SCRUM-1096)
+
+2 December 2026. D5, the client lane: every screen beside the record that showed the timeline now reads
+the one list of section 13. Those screens are the Day-of view, the read-only Party Details page, the side
+sheet's preview and the calendar preview. The print has read the one list since story F. The readers of
+the Activities box and the POS Name go, except where an older value stays readable and printed (D36 A,
+BUILD_PLAN 1.2). Paths are relative to `apps/oto-app/` unless they start with `apps/` or `docs/`.
+
+| What | Where |
+|---|---|
+| How a screen says a row, and what a tick sends (pure) | `client/src/components/beo/programmeLines.ts`: `programmeMomentOf` ("Cake moment: Own cake: Candles"), `programmeAfterMomentOf` ("photo zone, free play", "Outside company · ZZ Nok"), `programmeUntimedLines` (the print's rule: a typed row with no time), `tickPathsOf`, `programmeRowDone` |
+| The read, the list and the calendar preview | `client/src/components/beo/beo-programme-list.tsx`: `useProgrammeList(eventId, { refetchInterval })` under the record's own `programmeReadKey` (inside the BEO's prefix, so any Save and any tick reads it again), `invalidateProgrammeList`, `BeoProgrammeList`, `BeoPreviewProgramme`. It replaces `beo-built-timeline.tsx`, which is gone |
+| The Day-of view | `client/src/components/beo/beo-day-of-view.tsx` |
+| Party Details, the side sheet's preview, the calendar preview | `beo-view-only.tsx`; `beo-timeline-editor.tsx` and `beo-event-editor.tsx` (the preview and its refresh); `client/src/pages/studio/events.tsx` |
+| The Events card's package mark | `server/routes.ts` (`sectionProgress.package`) |
+| The checks | `tests/beo-day-of-programme-ui.check.ts` (jsdom, 12), `tests/beo-programme-readers.check.ts` (pure, 9), `tests/beo-day-of-tick-ui.check.ts` (3, now on the one list), `tests/beo-timeline.check.ts` (its screens' pin); the house reviews `apps/api/test/s1096-beo-programme-review.test.ts` (five D5 pins, three findings, a runner) and `s1098` (its D5 finding is now a pin) |
+
+### 18.1 The Day-of view
+
+- **The timeline is the one list.** It shows the same rows as the record's Programme part, in the same
+  order. Food and drinks at one minute are one row. Each row shows its moment (and what the BEO says of
+  it), then the words put on it, "Outside company" and who runs it. An older typed row is marked "Looks
+  like a repeat of "Cake moment". Both print until one is removed." The list is read every 30 seconds, as
+  the BEO is.
+- **The tick (13.6).** Party ends has no tick. A row's tick is done when every one of its stored rows is
+  done. Pressing it while ticking sends each part that is not done yet; pressing it while unticking sends
+  each done part. A part that is stored already goes through `POST …/timeline/:rowId/complete`, which
+  toggles. A part not stored yet goes through `POST …/timeline/steps/:key/complete`. A joined row that is
+  half done never unticks its done part. A tick made before this release keeps its row, including one
+  stored under a key of before (13.5).
+- **Hide, not delete (13.4).** A row the BEO makes, and an activity, is hidden through `POST
+  …/timeline/hidden` with each of its keys, and its stored row and tick are kept. Before, its delete
+  removed the stored row and lost the tick. Guests arrive and Party ends are not hidden here, because
+  their times are Event's. Only an older typed row keeps its bin (`DELETE …/timeline/:id`), its time box
+  and its words.
+- **Add Step stores a step once.** Enter saves the new row and closes its box. The blur that follows as
+  the box closes used to post the row again, which made two rows of one step. That is the fault SCRUM-1092
+  repaired in the side sheet. Now a row once posted is never posted again, the list of rows not stored yet
+  changes from the list as it stands, and each new row has an id of its own. The check fails with the
+  guard taken out (two posts) and passes with it in (one).
+- **D36.** The header has no Activities line. An older party's Activities text shows read-only under the
+  timeline, under "From older boxes" ("Still printed"), as the record shows it. The POS section names the
+  party's package (its snapshot) and never the POS Name.
+
+### 18.2 The print, Party Details, the side sheet's preview and the calendar preview
+
+- **The Staff BEO** has read the one list since story F (`beoPrintDataOf` calls `readBeoProgramme`;
+  `beoPdfProgrammeLinesOf` gives one row per moment, and the Entertainment block lists the activities).
+  The print still reads the older Activities text and POS Name (D36 A: "still printed"). No print reads
+  `buildBeoTimeline`. The Kitchen sheet prints the food times from the kitchen builder and no programme.
+- **Party Details** (`beo-view-only.tsx`) and **the side sheet's preview** ("The timeline as saved") read
+  the one list. Every write of the side sheet's timeline and activities reads that preview again.
+- **The calendar preview** shows the party's programme rows ("13:30 Setup ready", "14:00 Guests arrive ·
+  photo zone, free play", …) for a birthday or a private event, in place of the Activities text (B42). It
+  shows nothing for a party with nothing planned.
+- No screen reads `GET …/beo/timeline/built` now. The route stays, with its pin, until story K's release
+  drops the keys of before.
+
+### 18.3 D36: who still reads the Activities box and the POS Name
+
+`tests/beo-programme-readers.check.ts` takes a census of every reader in the HR app's client, server and
+shared code, so a new reader fails the check.
+
+- **The Activities box** is read by the record's and the Day-of view's "From older boxes", by the Staff
+  BEO's data and paper, by the side sheet until K4 and by AI Fill's form reading (story G).
+- **The POS Name** is read by the record's "From older boxes", by the read-only Party Details page (an
+  older value stays readable), by the Staff BEO's data and paper, by the side sheet until K4 and by AI
+  Fill's proposal, review, preview, Fetch from chat and approval (story G).
+- **No longer read** by the calendar preview, the Day-of header, the Day-of POS section or the Events
+  card. The card's package mark now reads the package only; before, a POS Name alone marked it done.
+
+### 18.4 Decisions taken while building D5
+
+1. **The Day-of view's Add Step keeps the old timeline route**, as BUILD_PLAN 2.2 keeps it "for the old
+   editor and the Day-of view". It is fixed to store a step once. Sending it as an activity through `PUT
+   …/beo/programme` would need the window's version, the same-moment answer and a manager. That is a LOW
+   finding for K4 in s1096.
+2. **An older Activities text stays readable on the Day-of view**, read-only under the timeline as on the
+   record, because hosts use that view on the day. D36 A: "Older values stay readable and printed."
+3. **The side sheet keeps its Activities box and POS Name box until K4** (R9 keeps it as it is for parks
+   with the record off). The record has neither box, and their readers moved. This is a LOW finding for
+   K4 in s1096. AI Fill's proposals of both are story G's, a LOW finding in s1096.
+4. **The Day-of view hides rather than deletes** a row the BEO makes (13.4: "the Day-of view's too"), so
+   no tick is lost. It does not ask first, as its delete never did. Removing a row's time is done in the
+   record's Programme window.
+5. **The tick reads the parts' own marks** (`ticks`), not the joined `isCompleted`, so a press sends only
+   what changes.
+6. **The calendar preview reads the list when it opens**, for a birthday or a private event only (the
+   event types that have a BEO).
+
+### 18.5 Looked at
+
+Chrome at 1440 × 900, 820 × 1180 and 390 × 844. The pictures are the app's own Events page, record and
+Day-of view with the app's style sheet, every answer local and invented; the Staff BEO is drawn from
+`beoPdfHtml`. They are in `docs/qa/proof-2026-12-02/SCRUM-1096/local-d5/` (README there).
+
+- The Day-of timeline, the record's part, the window, the calendar preview and the print show the same
+  ten rows of the invented party.
+- The print's Programme matches board `Print-Staff`.
+- Fixed after looking: the tick of Guests arrive (no hide there) keeps the others' column.
