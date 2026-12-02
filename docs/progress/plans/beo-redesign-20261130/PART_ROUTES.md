@@ -795,7 +795,7 @@ is open is the 409's business at Save, not the draft's.
 | B6, B7 (the rest of story B) | **Built** (section 14.8): the tablet sizes, the phone's own overview and part pages (D3), the read-only Party Details aligned |
 | C | **Built** (section 16): `windows/*` and `useWindowDraft.ts`; `edit(part)` opens the Event, Food & Drinks and Notes windows (the Programme's is D4's, on the same frame, 16.14); Print, the kitchen sheet, the PDF, the menu link and a payment link ask "Save first?" while a draft is open (16.10); More gains Rename, Change park, Archive… (16.11) |
 | D | the Programme pane's list from the one builder: D4 swaps `programmeReadOf` (`programmeRead.ts`) and nothing else |
-| H | **Built** (section 24): H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
+| H | **Built** (section 24): H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back, naming the POS's button: "Take it at the POS with “Take a deposit”…" |
 | F | More gains "Print the kitchen sheet (large type)" |
 | G | More gains "Fill from the chat (AI Fill)" and "Open the chat"; an inbox link (`fill=inbox`) runs AI Fill in the record instead of in today's editor over it |
 | I | Steps for a party whose `beoStepsDoneAt` is empty |
@@ -873,7 +873,7 @@ hidden count; the older Activities box). Its `madeRowSourceOf` already names the
 
 **For story H (H5):** the managers' typed deposit (`TypedDeposit`, R4) is the one money write on
 the record; it goes the day the POS takes a party's deposit, and the Money part's words become the
-board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes with it. **Built**
+board's, naming the POS's button ("Take it at the POS with “Take a deposit”…"). `typedDepositProblem` goes with it. **Built**
 (section 24).
 
 ### 14.7 Decisions taken while building B4 and B5
@@ -2893,7 +2893,7 @@ screen of this app types it. Every door is closed at the server as well as on sc
 
 | Door | Before | Now |
 |---|---|---|
-| The record's Money part | "Change the deposit paid" (managers), `PUT …/beo/billing` | the board's words: "Deposit in cash or by bank transfer · Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken." (a phone: "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.") |
+| The record's Money part | "Change the deposit paid" (managers), `PUT …/beo/billing` | the board's words, naming the POS's button: "Deposit in cash or by bank transfer · Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken." (a phone: "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.") |
 | The older BEO form, Party Details | the Deposit box and its date (managers) | read-only, with the short words; the Save sends the deposit it read, `depositChanged: false` |
 | The older BEO form, Billing section | Deposit Paid and Date Paid (managers) | `Deposit Paid: ฿3,000 · 1 Nov 2026`, read-only, with the short words |
 | `PUT /api/events/:id/beo` | a deliberate figure written (SCRUM-840) | kept, `depositSave.reason: "pos"` |
@@ -2904,7 +2904,8 @@ screen of this app types it. Every door is closed at the server as well as on sc
 The rule (`decideDepositSave`, `closed`): the Save carrying the stored deposit says nothing; a
 deposit that moved under the form says `moved` as before; any other figure is kept and said
 "The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the
-POS, and this BEO only shows it. Your other changes were saved." (the Events page: "this page").
+POS with “Take a deposit”, and this BEO only shows it. Your other changes were saved." (the Events
+page: "this page").
 The platform is never asked (nothing here lowers a deposit). The SCRUM-1034 refusal of a
 non-manager's change stays where it was.
 
@@ -2928,13 +2929,15 @@ never named) answers `{ status: "ok", state, depositSatang, stillToPaySatang, to
 the platform's batch read, asked with the provisioning key in reads of at most 200 parties and
 28 days (`tillBatchesOf`, under the platform's 31), or why not: `no_quote`, `not_linked`,
 `unconfigured`, `not_a_party`, `not_found`, `not_reachable` (the platform refused or did not
-answer: its words). The page asks once for the POS's parties of its window (the calendar's month;
-on the board and the list this month and the next 62 days), at most 200, kept a minute.
+answer: its words). The page asks once for the POS's parties of its window (the calendar's whole
+grid, Monday to Sunday, so the days of the months beside it that a preview opens are read too;
+on the board and the list this month and the next 62 days; `posMoneyWindowOf`), at most 200, kept
+a minute.
 
 | On the page | Shows |
 |---|---|
 | A card | what the party comes to at the POS (green with a deposit); without an answer the app's own total marked "app estimate"; with neither, nothing |
-| The month totals | Total Revenue and Deposits Collected: the POS's sums, the app's own figure for a party the POS did not answer, marked "app estimate"; "POS not reachable" (or "Reading the POS…") when no party's figure is known; a known ฿0 is ฿0; Confirmed Events counts the deposits paid |
+| The month totals | Total Revenue and Deposits Collected: the POS's sums, the app's own figure for a party the POS did not answer, marked "app estimate"; "POS not reachable" (or "Reading the POS…") when a party has no figure at all and nothing else is counted, never "฿0" for it (a free camp beside such parties included); a known ฿0 is ฿0; Confirmed Events counts the deposits paid |
 | The calendar preview | Deposit and **Still to pay** from the POS ("Paid" once settled with nothing left); without an answer the app's deposit marked "app estimate" and Still to pay in words |
 | A camp, a workshop | the app's own figure, unmarked, as before: its money is the app's |
 
@@ -2960,3 +2963,11 @@ on the board and the list this month and the next 62 days), at most 200, kept a 
    board's words are, to everyone.
 7. **New Event drops a party's four money fields** (the AI assistant may read one from a chat)
    and says so; the party is made.
+8. **The words name the POS's button** (the review of part 2): the boards' "Take it at the POS as
+   a party payment" named no button the POS has (its party page has "Take a deposit" and "Take
+   balance", and Take balance settles the party). Every sentence that sends a person to the POS
+   for a deposit (the Money part, the older form's Party Details and Billing section, Edit Event,
+   the Save's `pos` note, the Events page's `moneyKept`) names “Take a deposit”
+   (`POS_TAKE_A_DEPOSIT`, `shared/beoDepositManager.ts`). That is also where a manager records a
+   deposit a family paid in cash or by transfer before today: no screen of this app types one.
+   `tests/events-pos-money.check.ts` reads the POS's party page and pins the button's name.
