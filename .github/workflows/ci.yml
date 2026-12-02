@@ -1395,6 +1395,24 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/beo-programme-window-ui.check.ts
+      # SCRUM-1096 (D5): every reader of the programme beside the record (the
+      # Day-of view, Party Details, the calendar preview, the side sheet's
+      # preview) shows the record's rows and the Staff BEO's, for a full, an
+      # empty and an older party; a tick on a joined row; no screen reads the
+      # timeline of before; who still reads the Activities box and the POS
+      # Name (D36). No database.
+      - name: The app's BEO programme readers check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-programme-readers.check.ts
+      # SCRUM-1096 (D5): the Day-of view and the calendar preview under jsdom:
+      # the one list, Party ends with no tick, a tick of before kept, a joined
+      # row ticking only its part not done, the Add row storing a step once
+      # when Enter is followed by a blur, hide keeping the tick, D36.
+      - name: The app's BEO Day-of programme screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-day-of-programme-ui.check.ts
       # SCRUM-1094 (BEO redesign story B): the record's switch per park
       # (beo_record_view), its address, and what its frame says: the header,
       # the five key facts (the POS's money, never ฿0; the allergy never "all
