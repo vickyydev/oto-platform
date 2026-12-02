@@ -2,6 +2,17 @@ import { z } from "zod";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX, type SocksArrangement } from "./beoGuestsSocks";
 import { foldDishName, sameKitchenDishNames, type KitchenLineLike } from "./kitchenAdults";
 import type { OneDeposit } from "./partyDeposit";
+import type { SameMomentKey } from "./beoSameMoment";
+
+/**
+ * SCRUM-1099 (D23, D29): the moments the BEO makes from its own fields that a chat's timed step can
+ * put words on, by the programme's keys (shared/beoSameMoment.ts `SAME_MOMENT_KEYS`).
+ */
+export type BeoAiStepKey = SameMomentKey;
+
+/** SCRUM-1099 (D6): the adults' food as a chat may say it. Nothing said is "not chosen". */
+export const BEO_AI_ADULTS_MODES = ["own", "same", "none"] as const;
+export type BeoAiAdultsMode = (typeof BEO_AI_ADULTS_MODES)[number];
 
 /**
  * THE BEO FILLED FROM THE WHOLE CONVERSATION, MATCHED TO THE PARK'S CATALOGUE
@@ -334,6 +345,20 @@ export interface BeoAiProposal {
      * it is an Entertainment Act at that time as well as the selection.
      */
     time?: string;
+    /**
+     * SCRUM-1099 (D29): where `time` came from when the show itself named none and a timed step of
+     * the chat that names the show gave it ("15:10 Bubble show"): that step's line, so a time the
+     * team only asked about is left out on its own (SCRUM-1035). Absent when the show gave its time.
+     */
+    timeFrom?: BeoAiFrom;
+    /**
+     * SCRUM-1099 (D28): the chat says an outside company runs the show, or the family books it
+     * themselves: it is never matched to the park's entertainment list (`notInCatalogue` is true,
+     * nothing goes on the POS bill), and approval makes it an activity marked "Outside company".
+     */
+    outsideCompany?: true;
+    /** SCRUM-1099 (D28): the chat's other words about the show ("until 16:00", who brings it), its activity's note. */
+    note?: string;
     from: BeoAiFrom;
   }>;
   /** A package, set menu or add-on the catalogue does not have, in the message's words. */
@@ -381,9 +406,17 @@ export interface BeoAiProposal {
     included?: boolean;
     /** Whole baht, as the chat names it. */
     price?: number;
+    /** SCRUM-1099 (D29): the line of the timed step that gave `time` when the cake's own words gave none. */
+    timeFrom?: BeoAiFrom;
     from: BeoAiFrom;
   } | null;
   deposit: { amount: number; paid: boolean; date: string | null; from: BeoAiFrom } | null;
+  /**
+   * SCRUM-1099 (D6): the adults' food as the chat says it — their own menu, the same as the kids',
+   * or no food — with the chat's words for it. Absent when the chat says nothing of it: the BEO's
+   * adults' menu is then not chosen, never "Same as kids" by default.
+   */
+  adultsMode?: BeoAiSaid<BeoAiAdultsMode>;
   /** SCRUM-827: the rest of the BEO, proposed in the same pass. */
   details: BeoAiDetails;
   /**
@@ -443,7 +476,26 @@ export interface BeoAiDetails {
     /** SCRUM-904: `price`, whole baht, only a price the chat names for the item. */
     items: Array<{ description: string; type: "included" | "extra"; price?: number; from: BeoAiFrom }>;
   };
+  /**
+   * The chat's timed steps as typed timeline rows. SCRUM-1099 (D22, D29): no longer filled — a step
+   * puts its time in its own field, its words on a moment the BEO makes (`stepWords`), or is an
+   * activity proposal (`activities`); kept for a review opened before this rule.
+   */
   timeline: Array<{ time: string; label: string; from: BeoAiFrom }>;
+  /**
+   * SCRUM-1099 (D22): a moment of the chat's own that no field of the BEO holds (a piñata at 13:30,
+   * goody bags at 16:45): proposed as an activity of the programme at its time, in the chat's words
+   * (its name, at most 200 characters), never a typed timeline row. Absent from a server before
+   * this rule.
+   */
+  activities?: Array<{ name: string; time: string; from: BeoAiFrom }>;
+  /**
+   * SCRUM-1099 (D23, D29): the chat's own words on a moment the BEO makes from its own fields
+   * ("14:00 guests arrive, photos at the photo zone" is "photos at the photo zone" on Guests
+   * arrive), by the programme's key of that moment (`beo_timeline_step_words`, at most 500
+   * characters), one entry per key. Absent from a server before this rule.
+   */
+  stepWords?: Array<{ key: BeoAiStepKey; time: string; words: string; from: BeoAiFrom }>;
   /**
    * SCRUM-904: the people the conversation names for the party host and the
    * entertainment host, with their lines: the server matches them to the

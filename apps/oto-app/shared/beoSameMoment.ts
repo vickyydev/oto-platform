@@ -121,6 +121,50 @@ export function namesMoment(words: unknown, moment: SameMomentKey): boolean {
   return MATCHERS[moment].some((matches) => matches(folded));
 }
 
+/** One entry of the word list as a finder in the words as written (NFC), case aside. */
+function finderOf(entry: string): RegExp | null {
+  if (THAI.test(entry)) {
+    const thai = entry.normalize("NFC").replace(/\s+/g, "");
+    if (thai === "") return null;
+    const not = THAI_NOT_FOLLOWED_BY[thai] ?? [];
+    return new RegExp(`${escape(thai)}${not.length ? `(?!${not.map(escape).join("|")})` : ""}`, "u");
+  }
+  const words = entry
+    .split(/\s+/)
+    .map((word) => (word.endsWith("*") ? `${escape(foldStepWords(word.slice(0, -1)))}[\\p{L}\\p{M}\\p{N}]*` : escape(foldStepWords(word))))
+    .filter(Boolean);
+  if (words.length === 0) return null;
+  return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${words.join("[^\\p{L}\\p{M}\\p{N}]+")}(?![\\p{L}\\p{M}\\p{N}])`, "iu");
+}
+
+const FINDERS = Object.fromEntries(
+  SAME_MOMENT_KEYS.map((key) => {
+    const words = SAME_MOMENT_WORDS[key];
+    return [key, [...words.en, ...words.th, ...words.ru].map(finderOf).filter((f): f is RegExp => f !== null)];
+  }),
+) as Record<SameMomentKey, RegExp[]>;
+
+/**
+ * SCRUM-1099 (BEO redesign story G; D29): the moments these words name, each with where its
+ * earliest word of the list stands in `text.normalize("NFC")`, first named first. AI Fill reads a
+ * chat's timed step by it ("14:00 guests arrive, photos at the photo zone" names Guests arrive at
+ * 0 to 13): the time goes to that moment's field, and the words around it onto that moment.
+ */
+export function momentWordsIn(text: unknown): Array<{ key: SameMomentKey; start: number; end: number }> {
+  if (typeof text !== "string") return [];
+  const words = text.normalize("NFC");
+  const out: Array<{ key: SameMomentKey; start: number; end: number }> = [];
+  for (const key of SAME_MOMENT_KEYS) {
+    let best: { start: number; end: number } | null = null;
+    for (const finder of FINDERS[key]) {
+      const m = finder.exec(words);
+      if (m && (best === null || m.index < best.start)) best = { start: m.index, end: m.index + m[0].length };
+    }
+    if (best) out.push({ key, ...best });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
 /** A row the BEO makes, as the guard compares a name with it. */
 export interface MomentRow {
   /** The row's stored keys: one, or each food and drink row joined at the minute. */

@@ -13,6 +13,53 @@ export function clockAtMinute(minute: number): string {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
+/**
+ * One clock time as a chat (or the model reading it) writes it: the hour, its minutes and a
+ * 12-hour mark; then, for a range, the same again. Words before it ("from", "at", "с", "в",
+ * "เวลา", "ตั้งแต่") and a unit after a time ("น.", "นาฬิกา", "h", "hrs", "ч") are allowed.
+ */
+const CHAT_TIME = String.raw`(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?(?:\s*(?:น\.?|นาฬิกา|hrs?|h|ч\.?)(?![\p{L}]))?`;
+const CHAT_CLOCK = new RegExp(
+  String.raw`^\s*(?:(?:from|at|с|в)\s+|(?:เวลา|ตั้งแต่)\s*)?${CHAT_TIME}(?:\s*(?:-|–|—|~|to|till|until|до|ถึง)\s*${CHAT_TIME})?\s*$`,
+  "iu",
+);
+
+/** One part of `CHAT_CLOCK` as HH:MM, or null when it is no time of the clock. */
+function chatTimeOf(hours: string | undefined, minutes: string | undefined, meridiem: string | null, twelveHour: boolean): string | null {
+  if (hours === undefined) return null;
+  const h = Number(hours);
+  const min = minutes === undefined ? 0 : Number(minutes);
+  if (min > 59) return null;
+  if (meridiem) {
+    if (!twelveHour || h < 1 || h > 12) return null;
+    const pm = meridiem.toLowerCase().startsWith("p");
+    return clockAtMinute(((h % 12) + (pm ? 12 : 0)) * 60 + min);
+  }
+  // With no 12-hour mark, a time names its minutes: a bare "15" is no time.
+  if (minutes === undefined || h > 23) return null;
+  return clockAtMinute(h * 60 + min);
+}
+
+/**
+ * SCRUM-1099 (BEO redesign story G; BUILD_PLAN 2.5, D29): a time as a chat, or the model reading
+ * it, writes it, read as the BEO's HH:MM: "15:30", "9.30", "14.00 น.", and the start of a range
+ * ("15:30-17:00", "15:00 to 17:00", "с 15:30 до 16:15"), its end given apart as `until`. A 12-hour
+ * time ("3.30 pm", "3 pm", "3-5 pm") only when `twelveHour` is asked. Null for anything else
+ * ("after lunch", "25:00", a bare "15"): never a guess.
+ */
+export function chatClockOf(value: unknown, options: { twelveHour?: boolean } = {}): { time: string; until: string | null } | null {
+  if (typeof value !== "string") return null;
+  const m = CHAT_CLOCK.exec(value.normalize("NFC"));
+  if (!m) return null;
+  const twelveHour = options.twelveHour === true;
+  const endMark = m[6] ?? null;
+  // "3-5 pm": the range's 12-hour mark is the start's too.
+  const time = chatTimeOf(m[1], m[2], m[3] ?? (m[4] !== undefined ? endMark : null), twelveHour);
+  if (time === null) return null;
+  const until = m[4] !== undefined ? chatTimeOf(m[4], m[5], endMark ?? m[3] ?? null, twelveHour) : null;
+  return { time, until };
+}
+
 /** A stored clock time ("9:30", "09:30", "14:00:00") as HH:MM and its minute of the day; null when it is none. */
 export function beoClockOf(value: unknown): { time: string; minute: number } | null {
   if (typeof value !== "string") return null;
