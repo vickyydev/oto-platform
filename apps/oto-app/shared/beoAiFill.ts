@@ -2,7 +2,8 @@ import { z } from "zod";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX, type SocksArrangement } from "./beoGuestsSocks";
 import { foldDishName, sameKitchenDishNames, type KitchenLineLike } from "./kitchenAdults";
 import type { OneDeposit } from "./partyDeposit";
-import type { SameMomentKey } from "./beoSameMoment";
+import { SAME_MOMENT_KEYS, type SameMomentKey } from "./beoSameMoment";
+import { ACTIVITY_NOTE_MAX } from "./beoActivityPeople";
 
 /**
  * SCRUM-1099 (D23, D29): the moments the BEO makes from its own fields that a chat's timed step can
@@ -435,8 +436,9 @@ export interface BeoAiProposal {
 
 /**
  * SCRUM-827: a line of the chat that is a request of the family's or the team's, by the field it goes to.
- * SCRUM-904: an allergy is its own kind, kept in Special Requests and shown there FIRST (the
- * owner's decision of 12 November: no allergy field of its own).
+ * SCRUM-904: an allergy is its own kind. SCRUM-1099 (the BEO redesign's D8, approved 1 December,
+ * in place of the 12 November decision to keep it in Special Requests): it goes to the party's one
+ * Allergies box (`core_events.allergies_notes`), never Special Requests.
  */
 export const BEO_AI_REQUEST_KINDS = ["special_request", "decoration", "activity", "allergy"] as const;
 export type BeoAiRequestKind = (typeof BEO_AI_REQUEST_KINDS)[number];
@@ -736,6 +738,52 @@ export interface BeoAiReview {
    * through the chat) is kept. Absent from a server before this rule.
    */
   oneDeposit?: OneDeposit;
+  /**
+   * SCRUM-1099 (BEO redesign story G; D8, D23, D27, D28): what the BEO already holds where the
+   * approval now writes, read with the review: the programme's activities (each name and its
+   * time, so a chat time for an activity held at another time is offered, never applied
+   * silently), the words a manager put on each moment the BEO makes, by its key (the approval
+   * writes words only where a moment has none), and the party's one Allergies box (the
+   * approval adds the chat's allergies to it, never replacing it). Absent from a server before
+   * this rule: nothing is held.
+   */
+  held?: BeoAiHeld;
+}
+
+/** SCRUM-1099: what the BEO holds of the programme and the allergies when a review is read. */
+export interface BeoAiHeld {
+  activities: Array<{ name: string; time: string | null; outsideCompany: boolean }>;
+  stepWords: Partial<Record<BeoAiStepKey, string>>;
+  allergies: string | null;
+}
+
+/**
+ * SCRUM-1099 (D8): the lines of an Allergies text, each once (case, spacing and a leading
+ * "Allergy:" aside), in their order: how the approval adds the chat's allergies to the box and
+ * how the review shows what it will hold. Never an empty line.
+ */
+export function allergyLinesOf(text: string | null | undefined): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of (text ?? "").split(/\r?\n/)) {
+    const line = raw.replace(/^\s*allerg(?:y|ies)\s*:\s*/i, "").trim();
+    const key = line.normalize("NFC").toLowerCase().replace(/\s+/g, " ");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(line);
+  }
+  return out;
+}
+
+/**
+ * SCRUM-1099 (D8: "merged, never overwritten"): the Allergies box with the lines it does not hold
+ * yet added under it, in their order. The box's own text is kept exactly as typed.
+ */
+export function allergiesMerged(held: string | null | undefined, added: string | null | undefined): string {
+  const base = (held ?? "").trim();
+  const known = new Set(allergyLinesOf(base).map((l) => l.normalize("NFC").toLowerCase().replace(/\s+/g, " ")));
+  const extra = allergyLinesOf(added).filter((l) => !known.has(l.normalize("NFC").toLowerCase().replace(/\s+/g, " ")));
+  return [base, ...extra].filter(Boolean).join("\n");
 }
 
 // --- Approve and create -----------------------------------------------------------------
@@ -833,10 +881,27 @@ export const BeoAiApproveBodySchema = z
             notes: z.string().max(1000).nullable(),
             /** SCRUM-904: the show's time the chat gives: an Entertainment Act at that time as well. */
             time: z.string().regex(TIME).optional(),
+            /**
+             * SCRUM-1099 (D28): a show not on the park's list (no `templateId`) is written as an
+             * activity of the programme marked "Outside company", with its time and `notes` as the
+             * activity's note: never a show on the POS bill, never Special Requests text.
+             */
+            outsideCompany: z.boolean().optional(),
+            /**
+             * SCRUM-1099 (D27, D29): the person took the chat's time for an activity the BEO holds at
+             * another time ("AI suggests 16:00, now 15:00"). Without it the held time stays.
+             */
+            moveTime: z.literal(true).optional(),
           })
           .strict(),
       )
       .max(30),
+    /**
+     * SCRUM-1099 (D6): the adults' food as the chat says it (or the reviewer chose): their own
+     * menu, the same as the kids', or no food. Absent: the BEO's stored mode stays (a new party's
+     * "not chosen" among them), never "Same as kids" by default.
+     */
+    adultsMode: z.enum(BEO_AI_ADULTS_MODES).optional(),
     otherLines: z.array(text(500)).max(30),
     event: z
       .object({
@@ -936,7 +1001,28 @@ export const BeoAiApproveBodySchema = z
           .array(z.object({ description: text(500), type: z.enum(["included", "extra"]), price: z.number().int().min(0).max(100_000_000).optional() }).strict())
           .max(50)
           .optional(),
+        /**
+         * Before SCRUM-1099: the chat's timed steps as typed timeline rows. Taken from a review
+         * opened before story G only, and never written as a typed row now (D22): each is written
+         * as an activity of the programme, or its words on the moment of the BEO it names.
+         */
         timeline: z.array(z.object({ time: z.string().regex(TIME), label: text(300) }).strict()).max(60).optional(),
+        /**
+         * SCRUM-1099 (D22): the chat's moments that no field holds, as activities of the programme at
+         * their time (no price, no people); one the BEO holds by the same name is not added again.
+         * (`activities` is the Activities box's text, as before.)
+         */
+        programmeActivities: z
+          .array(z.object({ name: text(200), time: z.string().regex(TIME), moveTime: z.literal(true).optional() }).strict())
+          .max(60)
+          .optional(),
+        /**
+         * SCRUM-1099 (D23): the chat's words on a moment the BEO makes, by its key
+         * (`beo_timeline_step_words`), written only where the moment has no words yet.
+         */
+        stepWords: z.array(z.object({ key: z.enum(SAME_MOMENT_KEYS), words: text(ACTIVITY_NOTE_MAX) }).strict()).max(SAME_MOMENT_KEYS.length).optional(),
+        /** SCRUM-1099 (D8): the allergies, added to the party's one Allergies box, never replacing it. */
+        allergies: text(4000).optional(),
         /** The park's people the reviewer ticked to assign; each checked against the park group's roster again. */
         team: z
           .object({

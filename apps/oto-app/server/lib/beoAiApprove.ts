@@ -11,14 +11,19 @@ import {
   beoPartyHostAssignments,
   beoSetMenuSelections,
   beoSetupPlans,
-  beoTimelineItems,
+  beoTimelineStepWords,
   birthdayPackageTemplates,
   coreEvents,
   departments,
   employees,
   entertainmentPackageTemplates,
 } from "@shared/schema";
-import { adultsLinesRepeatKids, CHOICE_FROM_CHAT, codedLineNameOf, foodNameFor, foodNamesFor, foodOptionNamed, setMenuOptionOf, sharedFoodLabel, tillItemOf, type BeoAiApproveBody, type BeoAiTillItem, type BeoAiSetMenuChoices, type BeoAiSetMenuItem } from "@shared/beoAiFill";
+import { adultsLinesRepeatKids, allergiesMerged, CHOICE_FROM_CHAT, codedLineNameOf, foodNameFor, foodNamesFor, foodOptionNamed, setMenuOptionOf, sharedFoodLabel, tillItemOf, type BeoAiApproveBody, type BeoAiHeld, type BeoAiStepKey, type BeoAiTillItem, type BeoAiSetMenuChoices, type BeoAiSetMenuItem } from "@shared/beoAiFill";
+import { ACTIVITY_NOTE_MAX } from "@shared/beoActivityPeople";
+import { beoClockOf } from "@shared/beoClock";
+import { buildBeoProgramme, programmeMomentRows, programmeWordKeys } from "@shared/beoProgramme";
+import { momentOfKey, sameMomentOf, SAME_MOMENT_KEYS } from "@shared/beoSameMoment";
+import { programmeSourceOf } from "./beoProgrammeRead";
 import { adultsCopiesOf, adultsDifferOf, foldDishName } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import type { DepositSaveReason } from "@shared/partyDeposit";
@@ -65,11 +70,16 @@ import { menusWithAdultsMode } from "./beoAdultsMode";
  *     event's title, booking name, location, special requests, activities
  *     and decoration; the setup plan's ready-by, who and tasks; the POS box's
  *     name, notes and line items (Party Details); the kitchen plan's Kitchen
- *     Notes (SCRUM-1030); the chat's timed steps as
- *     the timeline's own lines; the party host, the entertainment host and
+ *     Notes (SCRUM-1030); the party host, the entertainment host and
  *     the setup's who, where the reviewer ticked a person of the park. A
- *     text field is written as the reviewer left it; tasks, line items and
- *     timeline steps are added to what the BEO holds, never replacing it;
+ *     text field is written as the reviewer left it; tasks and line items
+ *     are added to what the BEO holds, never replacing it;
+ *   - SCRUM-1099 (BEO redesign story G): the programme — every show an
+ *     activity at its time (one the park's list lacks marked "Outside
+ *     company", never charged), the chat's own moments as activities, its
+ *     words on a moment the BEO makes where that moment has none
+ *     (`writeProgramme`), never a typed timeline row; the allergies added to
+ *     the party's Allergies box; the adults' food as the chat says it;
  *   - one `beo_ai_fill` activity row naming the sources and the catalogue
  *     items matched (never the chat's words).
  * A section the reviewed BEO says nothing about is left as it is; one it
@@ -111,7 +121,21 @@ export interface ApproveEvent {
  * a party with no start time yet has no place for the chat's timed steps.
  */
 export interface NotWritten {
+  /**
+   * Before SCRUM-1099: the chat's timed steps on a party with no start time. Never set now: a step
+   * is an activity of the programme (a clock time of its own) or words on a moment (D22, D23).
+   */
   timeline?: { reason: "no_start_time"; message: string; steps: Array<{ time: string; label: string }> };
+  /**
+   * SCRUM-1099 (D27, D29): a chat time for an activity the BEO holds at another time, which the
+   * person did not take: offered, never applied silently. The held time stays.
+   */
+  times?: Array<{ name: string; chat: string; held: string }>;
+  /**
+   * SCRUM-1099 (D23): words for a moment that already holds other words of a manager's: kept as
+   * they are (never overwritten), by the moment's key.
+   */
+  stepWords?: Array<{ key: string; reason: "held" }>;
   /**
    * SCRUM-843: the received deposit the approval carried was not written; the
    * deposit as it stays, and why, in the words the review's result reads after
@@ -371,6 +395,203 @@ function storedChoices(raw: unknown): Array<SetMenuChoice & { recordedFrom?: typ
   });
 }
 
+/**
+ * SCRUM-1099 (BEO redesign story G; D8, D23, D27, D28): what the BEO holds where the approval now
+ * writes, for the review to show beside the chat's: the programme's activities with their times,
+ * the words on its moments by key, and the Allergies box.
+ */
+export async function programmeHeldOf(db: DbExecutor, eventId: string): Promise<BeoAiHeld> {
+  const acts = await db
+    .select({ name: beoEntertainmentItems.customName, time: beoEntertainmentItems.startTime, outsideCompany: beoEntertainmentItems.outsideCompany })
+    .from(beoEntertainmentItems)
+    .where(eq(beoEntertainmentItems.eventId, eventId))
+    .orderBy(beoEntertainmentItems.sortOrder);
+  const words = await db
+    .select({ key: beoTimelineStepWords.sourceKey, words: beoTimelineStepWords.words })
+    .from(beoTimelineStepWords)
+    .where(eq(beoTimelineStepWords.eventId, eventId));
+  const [event] = await db.select({ allergies: coreEvents.allergiesNotes }).from(coreEvents).where(eq(coreEvents.id, eventId));
+  const stepWords: BeoAiHeld["stepWords"] = {};
+  for (const w of words) {
+    if ((SAME_MOMENT_KEYS as readonly string[]).includes(w.key) && w.words.trim()) stepWords[w.key as BeoAiStepKey] = w.words.trim();
+  }
+  return {
+    activities: acts.flatMap((a) => (a.name?.trim() ? [{ name: a.name.trim(), time: beoClockOf(a.time)?.time ?? null, outsideCompany: a.outsideCompany }] : [])),
+    stepWords,
+    allergies: event?.allergies?.trim() ? event.allergies.trim() : null,
+  };
+}
+
+/** Words joined onto words a moment already gets in the same approval, each once, at most a row's 500 characters. */
+function joinedWords(held: string | undefined, add: string): string {
+  const next = !held ? add : fold(held).includes(fold(add)) ? held : `${held}, ${add}`;
+  return next.length <= ACTIVITY_NOTE_MAX ? next : `${next.slice(0, ACTIVITY_NOTE_MAX - 1).trimEnd()}…`;
+}
+
+/** One activity the approval writes. */
+interface ProgrammeEntry {
+  name: string;
+  time: string | null;
+  note: string | null;
+  outsideCompany: boolean;
+  moveTime: boolean;
+  /** A show of the park's list; a show it does not have (an outside company's); a moment of the chat's own. */
+  kind: "show" | "outside" | "moment";
+}
+
+/**
+ * SCRUM-1099 (BEO redesign story G, G3; BUILD_PLAN 2.5, 2.2; D22, D23, D27, D28) — THE PROGRAMME,
+ * WRITTEN BY THE APPROVAL, in its transaction, after every field it writes:
+ *   - every show approved is an activity of the programme at the time the chat gives it (SCRUM-904's
+ *     act, kept): a show of the park's list beside its line on the POS bill; a show the list does not
+ *     have marked "Outside company", with its note, and never charged (D28; it was Special Requests
+ *     text, "entertainment and price unresolved");
+ *   - each moment of the chat's own that no field holds (a piñata at 13:30) is an activity at its time,
+ *     with no price and no people (D22); one that names a moment the BEO makes at its minute ("Birthday
+ *     cake" at the cake's 16:00) is that moment's words instead (D3's guard, its default), never a
+ *     second row; a step of a review opened before story G is read the same way: no typed timeline
+ *     row is written any more;
+ *   - an activity the BEO holds by the same name is not added again (a second approval adds nothing):
+ *     one with no time takes the chat's; one at another time keeps its own unless the person took the
+ *     chat's (`moveTime`), and the answer says so (`notWritten.times`): offered, never applied silently
+ *     (D27, D29); an outside company's mark and a note are added where it has none;
+ *   - the chat's words on a moment the BEO makes go to `beo_timeline_step_words` only where that moment
+ *     has none: a manager's words are never overwritten (`notWritten.stepWords`). A moment the party
+ *     does not make yet (a cake with no type) keeps its words for when it does.
+ * Never an activity's people (SCRUM-1032's, the team's to choose).
+ */
+async function writeProgramme(
+  tx: DbExecutor,
+  ctx: {
+    event: ApproveEvent;
+    body: BeoAiApproveBody;
+    catalogue: BeoCatalogue;
+    now: Date;
+    userId: string | null;
+    written: Record<string, number | boolean>;
+    notWritten: NotWritten;
+  },
+): Promise<void> {
+  const { event, body, catalogue, written, notWritten } = ctx;
+  const details = body.details;
+  const entries: ProgrammeEntry[] = [];
+  for (const e of body.entertainment) {
+    const moveTime = e.moveTime === true;
+    if (e.templateId) {
+      const name = catalogue.entertainment.find((t) => t.id === e.templateId)?.name ?? e.name;
+      entries.push({ name, time: e.time ?? null, note: null, outsideCompany: false, moveTime, kind: "show" });
+    } else {
+      const note = e.notes?.trim() ? (e.notes.trim().length <= ACTIVITY_NOTE_MAX ? e.notes.trim() : `${e.notes.trim().slice(0, ACTIVITY_NOTE_MAX - 1).trimEnd()}…`) : null;
+      entries.push({ name: e.name, time: e.time ?? null, note, outsideCompany: true, moveTime, kind: "outside" });
+    }
+  }
+  for (const a of details?.programmeActivities ?? []) entries.push({ name: a.name, time: a.time, note: null, outsideCompany: false, moveTime: a.moveTime === true, kind: "moment" });
+  for (const s of details?.timeline ?? []) entries.push({ name: s.label, time: s.time, note: null, outsideCompany: false, moveTime: false, kind: "moment" });
+  const words = new Map<string, string>();
+  for (const w of details?.stepWords ?? []) words.set(w.key, joinedWords(words.get(w.key), w.words));
+  if (entries.length === 0 && words.size === 0) return;
+
+  // The moments the BEO makes as the programme reads them now, this approval's own times included.
+  const list = buildBeoProgramme(await programmeSourceOf(tx, event.id));
+  const moments = programmeMomentRows(list);
+  const wordKeys = programmeWordKeys(list);
+  const counts = { shows: 0, outside: 0, moments: 0, asWords: 0, moved: 0 };
+  const bump = (kind: ProgrammeEntry["kind"]) => {
+    if (kind === "show") counts.shows += 1;
+    else if (kind === "outside") counts.outside += 1;
+    else counts.moments += 1;
+  };
+  const acts = await tx
+    .select({
+      id: beoEntertainmentItems.id,
+      customName: beoEntertainmentItems.customName,
+      startTime: beoEntertainmentItems.startTime,
+      outsideCompany: beoEntertainmentItems.outsideCompany,
+      notes: beoEntertainmentItems.notes,
+      sortOrder: beoEntertainmentItems.sortOrder,
+    })
+    .from(beoEntertainmentItems)
+    .where(eq(beoEntertainmentItems.eventId, event.id));
+  let order = acts.reduce((most, a) => Math.max(most, a.sortOrder + 1), 0);
+  const offered: NonNullable<NotWritten["times"]> = [];
+  for (const entry of entries) {
+    const held = acts.find((a) => fold(a.customName) === fold(entry.name));
+    if (!held && entry.kind === "moment") {
+      const same = sameMomentOf(entry.name, beoClockOf(entry.time)?.minute ?? null, moments);
+      if (same && momentOfKey(same.key)) {
+        words.set(same.key, joinedWords(words.get(same.key), entry.name));
+        counts.asWords += 1;
+        continue;
+      }
+    }
+    if (held) {
+      const change: Partial<typeof beoEntertainmentItems.$inferInsert> = {};
+      const heldTime = beoClockOf(held.startTime)?.time ?? null;
+      if (entry.time && heldTime === null) change.startTime = entry.time;
+      else if (entry.time && heldTime !== entry.time) {
+        if (entry.moveTime) {
+          change.startTime = entry.time;
+          counts.moved += 1;
+        } else {
+          offered.push({ name: held.customName ?? entry.name, chat: entry.time, held: heldTime! });
+        }
+      }
+      if (entry.outsideCompany && !held.outsideCompany) change.outsideCompany = true;
+      if (entry.note && !held.notes?.trim()) change.notes = entry.note;
+      if (Object.keys(change).length > 0) {
+        await tx.update(beoEntertainmentItems).set({ ...change, updatedAt: ctx.now }).where(eq(beoEntertainmentItems.id, held.id));
+        Object.assign(held, change);
+        bump(entry.kind);
+      }
+      continue;
+    }
+    const [row] = await tx
+      .insert(beoEntertainmentItems)
+      .values({
+        eventId: event.id,
+        tenantId: event.tenantId,
+        customName: entry.name,
+        startTime: entry.time,
+        notes: entry.note,
+        outsideCompany: entry.outsideCompany,
+        sortOrder: order++,
+      })
+      .returning({ id: beoEntertainmentItems.id, sortOrder: beoEntertainmentItems.sortOrder });
+    acts.push({ id: row!.id, customName: entry.name, startTime: entry.time, outsideCompany: entry.outsideCompany, notes: entry.note, sortOrder: row!.sortOrder });
+    bump(entry.kind);
+  }
+  if (counts.shows > 0) written.entertainmentActs = counts.shows;
+  if (counts.outside > 0) written.outsideShows = counts.outside;
+  if (counts.moments > 0) written.activities = counts.moments;
+  if (counts.asWords > 0) written.activitiesAsWords = counts.asWords;
+  if (counts.moved > 0) written.timesMoved = counts.moved;
+  if (offered.length > 0) notWritten.times = offered;
+
+  if (words.size > 0) {
+    const heldWords = await tx
+      .select({ key: beoTimelineStepWords.sourceKey, words: beoTimelineStepWords.words })
+      .from(beoTimelineStepWords)
+      .where(eq(beoTimelineStepWords.eventId, event.id));
+    const kept: NonNullable<NotWritten["stepWords"]> = [];
+    let set = 0;
+    for (const [key, said] of words) {
+      if (!wordKeys.has(key) && !(SAME_MOMENT_KEYS as readonly string[]).includes(key)) continue;
+      const held = heldWords.find((w) => w.key === key);
+      if (held?.words.trim()) {
+        if (fold(held.words) !== fold(said)) kept.push({ key, reason: "held" });
+        continue;
+      }
+      await tx
+        .insert(beoTimelineStepWords)
+        .values({ eventId: event.id, sourceKey: key, words: said, updatedByUserId: ctx.userId })
+        .onConflictDoNothing({ target: [beoTimelineStepWords.eventId, beoTimelineStepWords.sourceKey] });
+      set += 1;
+    }
+    if (set > 0) written.stepWords = set;
+    if (kept.length > 0) notWritten.stepWords = kept;
+  }
+}
+
 export async function approveBeoAiFill(
   db: typeof appDb,
   input: {
@@ -400,7 +621,8 @@ export async function approveBeoAiFill(
     input.tillMenu && body.menuLines.some((l) => l.productCode) ? await input.tillMenu().then((items) => (items ? tillItemsForFill(items) : null)) : undefined;
   // SCRUM-1002 ruling 3, as on the BEO's Save: the till's paid counts, read before anything is held. A
   // billed and paid line the review would lower below its paid count stays as stored; the rest is written.
-  const writesLines = !!body.setMenu || body.menuLines.length > 0 || !!body.cake || !!body.service?.kidsFoodTime || !!body.service?.adultsFoodTime;
+  // SCRUM-1099: the adults' mode may empty the adults' list (Same as kids, No adults' food) too.
+  const writesLines = !!body.setMenu || body.menuLines.length > 0 || !!body.cake || !!body.service?.kidsFoodTime || !!body.service?.adultsFoodTime || !!body.adultsMode;
   const paid: ReadonlyMap<string, number> | null = writesLines && input.paidLines ? await input.paidLines() : new Map();
   const paidLinesKept: BeoPaidLineKept[] = [];
   const [current] = await db
@@ -488,16 +710,22 @@ export async function approveBeoAiFill(
     }
     const requests = details?.specialRequests !== undefined ? details.specialRequests : (ev?.specialRequests ?? "").trim();
     if (details?.specialRequests !== undefined) eventUpdates.specialRequests = requests;
-    const unresolvedShows = body.entertainment.filter((show) => !show.templateId).map((show) => [
-      `${show.name} x ${show.quantity} - entertainment and price unresolved`,
-      ...(show.time ? [`requested time ${show.time}`] : []),
-      ...(show.notes?.trim() ? [`notes: ${show.notes.trim()}`] : []),
-    ].join("; "));
-    const otherRequests = [...body.otherLines, ...unresolvedShows];
-    if (otherRequests.length > 0) {
-      const add = otherRequests.filter((l) => !requests.includes(l));
+    // SCRUM-1099 (D28): a show the park's list does not have is no longer Special Requests text
+    // ("entertainment and price unresolved"): it is an activity of the programme marked "Outside
+    // company", written below with its time and note. The other lines the catalogue lacks stay here.
+    if (body.otherLines.length > 0) {
+      const add = body.otherLines.filter((l) => !requests.includes(l));
       if (add.length > 0) eventUpdates.specialRequests = [requests, ...add].filter(Boolean).join("\n");
       written.otherLines = add.length;
+    }
+    // SCRUM-1099 (D8): the allergies go to the party's one Allergies box, added under what it holds
+    // (merged, never replaced; a line it holds already, "Allergy:" or case aside, is not added twice).
+    if (details?.allergies !== undefined) {
+      const merged = allergiesMerged(ev?.allergiesNotes ?? null, details.allergies);
+      if (merged !== (ev?.allergiesNotes ?? "").trim()) {
+        eventUpdates.allergiesNotes = merged;
+        written.allergies = true;
+      }
     }
     if (Object.keys(eventUpdates).length > 0) {
       await tx.update(coreEvents)
@@ -527,7 +755,7 @@ export async function approveBeoAiFill(
     // SCRUM-904: and when the kids' and the adults' food is served.
     const kitchenLines = body.menuLines.filter((l) => l.menu !== "bar");
     const service = body.service ?? {};
-    if (body.setMenu || kitchenLines.length > 0 || body.cake || service.kidsFoodTime || service.adultsFoodTime) {
+    if (body.setMenu || kitchenLines.length > 0 || body.cake || service.kidsFoodTime || service.adultsFoodTime || body.adultsMode) {
       const [plan] = await tx.select().from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, event.id));
       const menus = asCollection(plan?.menus);
       let kids = asLines(menus.kids);
@@ -653,7 +881,13 @@ export async function approveBeoAiFill(
       const adultsSaid = adultsExtra.length > 0 && !adultsRepeat;
       // SCRUM-958: an adults' SET line of their own makes the adults' menu theirs, as staff turning
       // "Different for adults" on to change that dish do.
-      const adultsOwn = adultsSaid || adultsSetOwn.length > 0 || adultsDifferOf(menus);
+      // SCRUM-1099 (D6): the adults' food the chat says (or the reviewer chose) decides the switch
+      // where the review's own lines do not: "Own menu" turns it on; "Same as kids" and "No adults'
+      // food" turn it off (a billed and paid line stays, below, as on the BEO's Save). Not said, the
+      // switch stays as the BEO holds it, as before.
+      const modeAsked = body.adultsMode;
+      const adultsOwn =
+        adultsSaid || adultsSetOwn.length > 0 || modeAsked === "own" || (modeAsked === undefined && adultsDifferOf(menus));
       // What was written, counted as written: an adults' line folded into the kids' menu is not.
       // SCRUM-978 (SCRUM-968 point 4): the same rule whether "Different for adults" was on or off
       // before the fill (or another line of theirs makes their menu their own): adults' lines that
@@ -716,6 +950,9 @@ export async function approveBeoAiFill(
         kids,
         adults,
         adultsDiffer: adultsOwn,
+        // SCRUM-1099 (D6): the mode asked, stored beside the switch (`menusWithAdultsMode` keeps the
+        // two agreeing: the switch on is Own whatever was asked). Not asked: the stored one stays.
+        ...(modeAsked ? { adultsMode: modeAsked } : {}),
         ...(service.kidsFoodTime ? { kidsFoodTime: service.kidsFoodTime } : {}),
         ...(service.adultsFoodTime ? { adultsFoodTime: service.adultsFoodTime } : {}),
         ...(body.cake?.included !== undefined ? { cakeIncluded: body.cake.included } : {}),
@@ -749,6 +986,7 @@ export async function approveBeoAiFill(
       else await tx.insert(beoKitchenPlans).values({ eventId: event.id, ...values });
       if (body.cake) written.cake = true;
       if (service.kidsFoodTime || service.adultsFoodTime) written.foodTimes = true;
+      if (modeAsked) written.adultsMode = true;
     }
     // SCRUM-1030: the Kitchen Notes, as the reviewer left them (the BEO keeps its own when none is
     // sent), on the kitchen plan's own field, which the Day-of view and the BEO's Save edit too.
@@ -832,34 +1070,6 @@ export async function approveBeoAiFill(
         }
       }
       written.entertainment = approvedEntertainment.length;
-
-      // SCRUM-904: every show approved is an Entertainment Act as well (the BEO's Entertainment
-      // Acts, where the form shows it), at the time the chat gives it, which puts it on the
-      // Timeline; with no time the act waits for one ("no time"), as an act added by hand does.
-      // An act the BEO holds by the same name is not added again: it keeps its own time, and
-      // one with no time yet takes the chat's.
-      const acts = await tx
-        .select({ id: beoEntertainmentItems.id, customName: beoEntertainmentItems.customName, startTime: beoEntertainmentItems.startTime })
-        .from(beoEntertainmentItems)
-        .where(eq(beoEntertainmentItems.eventId, event.id));
-      let actOrder = acts.length;
-      let added = 0;
-      for (const e of approvedEntertainment) {
-        const name = e.templateId ? (catalogue.entertainment.find((t) => t.id === e.templateId)?.name ?? e.name) : e.name;
-        const held = acts.find((a) => fold(a.customName) === fold(name));
-        if (held) {
-          if (!held.startTime && e.time) {
-            await tx.update(beoEntertainmentItems).set({ startTime: e.time, updatedAt: input.now }).where(eq(beoEntertainmentItems.id, held.id));
-            held.startTime = e.time;
-            added += 1;
-          }
-          continue;
-        }
-        await tx.insert(beoEntertainmentItems).values({ eventId: event.id, tenantId: event.tenantId, customName: name, startTime: e.time ?? null, sortOrder: actOrder++ });
-        acts.push({ id: "", customName: name, startTime: e.time ?? null });
-        added += 1;
-      }
-      if (added > 0) written.entertainmentActs = added;
     }
 
     // SCRUM-827: the setup plan — ready-by, who (a person or a department of the park when
@@ -938,34 +1148,11 @@ export async function approveBeoAiFill(
       written.posItems = addedItems.length;
     }
 
-    // SCRUM-827: the chat's timed steps as the timeline's own lines (never twice), beside the
-    // steps the BEO generates from itself after this transaction (the auto items).
-    if ((details?.timeline?.length ?? 0) > 0) {
-      const start = body.event.startTime ?? ev?.startTime ?? null;
-      const held = await tx.select({ label: beoTimelineItems.label }).from(beoTimelineItems).where(eq(beoTimelineItems.eventId, event.id));
-      const steps = (details?.timeline ?? []).filter((t) => !held.some((h) => fold(h.label) === fold(t.label)));
-      if (start && /^\d{1,2}:\d{2}/.test(start)) {
-        let sortOrder = held.length;
-        for (const step of steps) {
-          await tx.insert(beoTimelineItems).values({
-            eventId: event.id,
-            label: step.label,
-            offsetFromStartMinutes: minutes(step.time) - minutes(start.slice(0, 5)),
-            assignedToType: "PARTY_HOST",
-            isSystemGenerated: false,
-            sortOrder: ++sortOrder,
-          });
-        }
-        written.timelineLines = steps.length;
-      } else {
-        // A step is held as minutes from the start; with no start time yet, a step's own clock
-        // time has no place. Said in the answer (SCRUM-827 review), never dropped in silence.
-        written.timelineLines = 0;
-        if (steps.length > 0) {
-          notWritten.timeline = { reason: "no_start_time", message: "the party has no start time yet", steps: steps.map((s) => ({ time: s.time, label: s.label })) };
-        }
-      }
-    }
+    // SCRUM-1099 (BEO redesign story G, G3; BUILD_PLAN 2.5 and 2.2; D22, D23, D28): the programme,
+    // after every field this approval writes, so the moments the BEO makes stand at their new times.
+    // No typed timeline row is written any more (D22): the shows and the chat's own moments are
+    // activities of the programme, the chat's words on a moment are that moment's words.
+    await writeProgramme(tx, { event, body, catalogue, now: input.now, userId: input.userId, written, notWritten });
 
     // A requested amount is separate from received money. A crafted paid claim
     // cannot create, increase, lower, redate or normalize any stored receipt.
@@ -1002,12 +1189,15 @@ export async function approveBeoAiFill(
           matches,
           written,
           // What could not be written, counted: never the chat's words.
-          ...(notWritten.timeline || notWritten.deposit
+          ...(notWritten.timeline || notWritten.deposit || notWritten.times || notWritten.stepWords
             ? {
                 notWritten: {
                   ...(notWritten.timeline ? { timeline: { reason: notWritten.timeline.reason, steps: notWritten.timeline.steps.length } } : {}),
                   // SCRUM-843: that the deposit was kept, and why; never an amount.
                   ...(notWritten.deposit ? { deposit: { reason: notWritten.deposit.reason } } : {}),
+                  // SCRUM-1099: the times offered and not taken, and the words kept, as counts (never a name or a word).
+                  ...(notWritten.times ? { times: notWritten.times.length } : {}),
+                  ...(notWritten.stepWords ? { stepWords: notWritten.stepWords.map((w) => w.key) } : {}),
                 },
               }
             : {}),
