@@ -91,16 +91,34 @@ describe('SCRUM-660 review: nothing is saved until Save', () => {
   });
 
   /**
-   * FINDING (medium; owner question, stands): Load into Editor — the AI Fill
-   * review step's own button, unchanged from before this lane — creates the
-   * answer's timeline lines on the server at once (`POST …/beo/timeline`),
-   * before the form's Save, for a pasted message as for the inbox one. Every
-   * other field waits for Save. Prescribed fix: hold the timeline lines in the
-   * form and write them with Save; not done here because it changes the
-   * approved AI Fill behaviour (the SCRUM-488 ruling) — the owner decides.
+   * Was a FINDING (medium): Load into Editor created the answer's timeline
+   * lines on the server at once (`POST …/beo/timeline`) as typed rows.
+   * SCRUM-1099 (BEO redesign story G, D22; BUILD_PLAN 2.5) retires that path:
+   * no typed timeline row is posted at all. The read's own moments are put in
+   * their place on the server and written as activities of the programme
+   * (finding below).
    */
-  it.fails('FINDING: Load into Editor writes the timeline before the form is saved', () => {
+  it('pin: Load into Editor posts no typed timeline row (SCRUM-1099, D22)', () => {
     const apply = handlerBody(editor, 'handleAiFillApply');
     expect(apply).not.toContain('/beo/timeline');
+    expect(apply).not.toContain('timelineStepsToPost');
+    expect(apply).toContain('writeLoadedProgramme(eventId, placed)');
+  });
+
+  /**
+   * FINDING (medium; owner question, stands; BUILD_PLAN 2.5 and the
+   * SCRUM-1099 record): Load into Editor still writes before the form's Save,
+   * as the timeline rows were written: the read's shows and own moments as
+   * activities of the programme, and its words on a moment that has none,
+   * through the programme's one Save (`PUT …/beo/programme`, ids minted on the
+   * device, so a second press or a second Load adds nothing). Every other
+   * field waits for Save. Prescribed fix: hold them in the form and send them
+   * with Save; it changes the approved Load into Editor behaviour (the
+   * SCRUM-488 ruling), and the side sheet itself writes its activities at
+   * once, so the owner decides (with K4, when the side sheet retires).
+   */
+  it.fails('FINDING: Load into Editor writes the programme before the form is saved', () => {
+    const apply = handlerBody(editor, 'handleAiFillApply');
+    expect(apply).not.toContain('writeLoadedProgramme(');
   });
 });
