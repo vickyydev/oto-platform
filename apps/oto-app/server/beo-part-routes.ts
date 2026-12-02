@@ -405,12 +405,18 @@ async function saveFoodPart(req: Request, party: Party, body: FoodPartBody): Pro
     if (kitchenNamed) {
       const plan = stored.kitchenPlan;
       const menus = recordOf(plan?.menus);
+      // A list the Save does not send is kept as every reader reads it: the plan's own, else the
+      // older copy a plan of before still holds it in (`simplifiedMenus`, PART_ROUTES.md 1). Read
+      // from `menus` alone, a Save of the kitchen notes emptied an older party's two lists.
+      const older = recordOf(plan?.simplifiedMenus);
+      const storedKids = Array.isArray(menus.kids) ? menus.kids : linesIn(older.kids);
+      const storedAdults = Array.isArray(menus.adults) ? menus.adults : linesIn(older.adults);
       if (body.setMenu?.templateId && body.setMenu.templateId !== plan?.setMenuTemplateId) {
         const [template] = await tx.select({ id: beoSetMenuTemplates.id }).from(beoSetMenuTemplates)
           .where(and(eq(beoSetMenuTemplates.id, body.setMenu.templateId), eq(beoSetMenuTemplates.tenantId, party.tenantId)));
         if (!template) refuse(400, "The set menu is not one of the park's set menus.");
       }
-      const storedMode = adultsModeOf(menus, party);
+      const storedMode = adultsModeOf({ ...menus, kids: storedKids, adults: storedAdults }, party);
       const mode = body.adults?.mode;
       // The window read the family's set-menu answer as it stands (the part's version says so), so
       // its set-menu lines are the ones to keep (isStaleSetMenuSubmission, beo-routes.ts).
@@ -429,8 +435,8 @@ async function saveFoodPart(req: Request, party: Party, body: FoodPartBody): Pro
         serviceSchedule: plan?.serviceSchedule ?? [],
         ...(body.kitchenNotes !== undefined ? { kitchenNotes: body.kitchenNotes } : {}),
         menus: {
-          kids: body.kids?.lines ?? linesIn(menus.kids),
-          adults: mode === undefined ? linesIn(menus.adults) : mode === "own" ? body.adults?.lines ?? (storedMode === "own" ? linesIn(menus.adults) : []) : [],
+          kids: body.kids?.lines ?? storedKids,
+          adults: mode === undefined ? storedAdults : mode === "own" ? body.adults?.lines ?? (storedMode === "own" ? storedAdults : []) : [],
           ...(mode !== undefined
             ? { adultsDiffer: mode === "own", adultsMode: mode }
             : { ...(typeof menus.adultsDiffer === "boolean" ? { adultsDiffer: menus.adultsDiffer } : {}), ...(isAdultsMode(menus.adultsMode) ? { adultsMode: menus.adultsMode } : {}) }),
