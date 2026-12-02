@@ -20,6 +20,7 @@ to `apps/oto-app/`.
 | The record page story C mounts on (story B, SCRUM-1094) | section 14 |
 | The one kitchen builder of both kitchen papers, and a set menu's kitchen names in Settings (story F, F1 and F4, SCRUM-1098) | section 15 |
 | The edit windows' frame, the Event window and moving the whole plan, the Food & Drinks window, the Notes window, "Save first?" and More's Rename, Change park and Archive (story C, SCRUM-1095); how the Programme window mounts (D4) | section 16 |
+| The Programme part reading the one list and the Programme window (story D's D4, SCRUM-1096) | section 20 |
 
 ---
 
@@ -1414,8 +1415,7 @@ moved) and a `beo_plan_moved` row (section 9).
 - **Notes (C3):** built (16.9).
 - **C4:** built (16.10): "Save first?" before a print, the menu link, a payment link and a reset.
 - **Rename, Change park, Archive** in More: built (16.11).
-- **The Programme (D4):** the one window still to build, next in the client lane: section 13.6 on this
-  frame, mounted as 16.14 says.
+- **The Programme (D4):** built, section 20.
 
 ### 16.7 The Food & Drinks window (C2)
 
@@ -2093,3 +2093,108 @@ comment in `record/BeoRecord.tsx` says it comes with story G) opening today's ed
 as `fill=inbox` does now (`setOlderForm({ autoFill: "inbox" })` for a party booked from the Inbox,
 else the editor's AI Fill paste box). On close, the record's own `refresh` already reads the party
 again (programme, allergy, food times).
+
+## 20. The Programme part and its window (story D's D4; SCRUM-1096)
+
+2 December 2026. D4, the client lane: the record's Programme part reads the one list of section 13 and
+its Edit opens the Programme window (board `C-Programme`), on the frame of section 16, with one Save
+through `PUT …/beo/programme` (13.3). Every part with an Edit now has its window; today's side sheet is
+reached from More's "Edit in the older BEO form" (R9) until K4. Paths are relative to
+`apps/oto-app/client/src/components/beo/record/` unless they start with `apps/`, `tests/` or `shared/`.
+
+| What | Where |
+|---|---|
+| The part's reader of the one list | `programmeRead.ts` (`programmeReadOf({ beo, programme, till })`, `madeRowSourcesOf`, `posShowAmountOf`, `isBilledShow`, `repeatWords`, `isProgramme`); the pane reads `GET …/beo/programme` under `programmeReadKey(eventId)` (`RecordContext.tsx`), inside the BEO's prefix, so every Save's `refresh()` reads it again |
+| What the window holds and sends, pure | `windows/programmeWindowModel.ts` (`programmeDraftOf`, `windowRowsOf`, `addMoment`, `addWordsToMoment`, `programmeBodyOf`, `programmeRefusalOf`, `programmeRefusalOfAnswer`, the `with…` changes) |
+| The window | `windows/ProgrammeWindow.tsx`, named `programme: ProgrammeWindow` in `windows/index.tsx`; not on a phone (D3) |
+| The frame's three new hooks | `windows/usePartWindow.ts`: `versionsOf` (a window that opens on a read of its own), `loadNewestOf` (its own "Load the newest"), `onRefused` (a refusal the window answers itself) |
+| The checks | `tests/beo-programme-window.check.ts` (pure, 10), `tests/beo-programme-window-ui.check.ts` (jsdom, 9); the record's checks that changed with it: `beo-record-panes`, `beo-record-panes-ui`, `beo-record-layouts-ui`, `beo-record-ui`, `beo-event-window-ui`; the house reviews `apps/api/test/s1096-beo-programme-review.test.ts` (the D4 pins and two findings), `s1095` (its D4 finding is a pin now), `s1094` (the reader's pin) |
+
+### 20.1 The part
+
+One row per moment, in the list's order: Party ends from the end time; food and drinks at one minute one
+row ("Food and drinks: kids' menu, bar"), its source "Kids' menu time and bar time, in Food & Drinks"; a
+row's words after what the BEO says of it ("Own cake: Candles · Birthday cake"); an activity's people or
+"Outside company"; a show on the POS bill "On the POS bill ฿1,500" with the POS's own amount (none when the
+POS names no line, never the app's figure); an older typed row "Typed on the timeline" with "Looks like a
+repeat of "Cake moment"" when it is one (D24). A row with no time is shown only when the programme is its
+home (an activity, a typed row, a show on the bill with no activity). "N moments are hidden from the print"
+counts the list's `hidden`. The older Activities box stays read-only under "From older boxes" (BUILD_PLAN 1.2).
+
+### 20.2 The window (board `C-Programme`; 1088 wide, `tall`)
+
+- **Opens on a read of its own:** `GET …/beo/programme` afresh as it opens, the window seeded once from it
+  with that read's `version` and `partVersions` (read before its rows, section 1). "Load the newest" reads
+  the list again and keeps the person's changes on top (16.2's merge: activities by id, words and hidden
+  rows key by key).
+- **Left, the one list:** Time · Moment · Who runs it; a time box on an activity and on a row the BEO
+  makes from a Food & Drinks field (a joined row moves as one: each of its keys); Guests arrive and Party
+  ends show their time fixed (Event's); a row hidden stays in its place, "Hidden from the print". A time
+  box gives its time to the draft when it is left ("1630" reads 16:30), so a row moves once; emptying the
+  box of a row the BEO makes does nothing (its time is taken away through "Hide or remove…").
+- **Add to the programme:** a time, what happens, who runs it (staff by name, a role with its number 1, or
+  "Outside company"), Add. The new row's id is made on the device (`crypto.randomUUID()`) as either box is
+  first typed in, and taken by the press: Enter and a click, a double press, a retry or a Save sent again
+  carry the same id, so the server stores it once (13.3). Checked first: "Type a time, for example
+  15:00.", "Type what happens.", the same activity at its minute ("Already in the plan: 15:00 Magician.
+  Nothing was added."), then the same moment.
+- **The same moment (D3):** a name the shared word list (`shared/beoSameMoment.ts`) reads as a row the BEO
+  makes at that minute shows "This is already “Cake moment” at 16:00. Add your words to it?" with **Add
+  these words to “Cake moment”** (no row; the words added after the member's own, ", ") and **Keep as its
+  own activity** (`keepAsActivity`). In a joined row the member it names ("Drinks"). The server's own
+  `BEO_PROGRAMME_SAME_MOMENT` at Save shows the same offer at the top of the body and sends the Save again
+  with the answer; `BEO_PROGRAMME_ALREADY_IN_PLAN` drops the new row and shows its words.
+- **Right, the chosen moment:** an activity's Name, Who runs it (chips; a role's number with − and +; "Add
+  staff or a role…"), "Outside company · not on the POS bill", "Note for the hosts", **Hide on the print** /
+  **Show on the print again**, **Remove…** (asks). A row the BEO makes: "Words for this moment" (a joined
+  row: one box per member, "Words for “Drinks”"), **Hide or remove…** asking "The drinks are still planned
+  for 14:30. Hide the row on the print only, or remove the time?" (Hide on the print only · Remove the time
+  · Cancel). Guests arrive and Party ends: "The party's start. Change it in Event, where moving the start
+  offers to move the whole plan." An older typed row: "Looks like a repeat of "Cake moment". Both are
+  printed until one is removed." Keep both · Remove this one (`removeRows`).
+- **A show on the POS bill (D26 B):** no Name box, no Remove, no outside-company switch; "Charged on the POS
+  bill. Its charge is changed at the POS, so it is not removed here." Its time, people and note may change
+  (the board draws them). A show on the bill with no activity is wholly read-only. No price, amount or
+  deposit is ever in the body.
+- **The Save:** 13.3's body, the version and only what changed; a new activity whole under its id; a new
+  time in `times` with `foodVersion`; hide and show only of keys the list held (a new row is removed, never
+  hidden). Toast: "Saved. The print and the Day-of view use this programme now." Hint: "Saving updates the
+  Staff BEO's programme and the Day-of view." (wide), "Every change is recorded with who made it."
+  (tablets), as the boards write them.
+- **Move the whole plan…** (header): opens the Event window, where moving the start asks D25's question;
+  with unsaved changes it says to save or cancel first.
+
+### 20.3 Decisions taken while building D4
+
+1. **The window reads the list afresh as it opens**, not the part's cached read, so its versions are the
+   newest; a Save over a change that landed meanwhile is refused, never written over.
+2. **"Move the whole plan…" opens the Event window** (the board draws a stepper in this window): the move
+   travels in the Event part's Save (16.5), and the Programme's route takes no start. A finding for the
+   owner in s1096.
+3. **A row the BEO makes holds words, not a person** (13.7 point 10): the board's "Who runs it" on Guests
+   arrive is not offered there. A finding for the owner in s1096.
+4. **A show on the POS bill keeps its time, people and note editable**, as the board draws it; its name
+   (the bill's) and its removal are not. "Read-only" is the money (D26 B).
+5. **Guests arrive and Party ends are not hidden from the window** (the board draws no Hide on them); one
+   hidden before can be shown again.
+6. **A person picked is named as the server names them once stored** (the nickname, else the full name),
+   so a chip does not change its words after the Save.
+7. **A refusal's banner spans the window**: the look item of 16.16's lane (the Money part's `.br-refused`
+   narrowed it to 760 on a wide screen) is fixed in the frame's style, for every window.
+
+### 20.4 Looked at
+
+Chrome (the record built for the browser with every answer local and invented, the record's own fonts) at
+1440 × 900, 1180 × 820 and 820 × 1180: the window 1088 × 868 centred on a wide screen, 1132 × 772 on a
+landscape tablet, 788 × 1148 on an upright one (the list and the chosen moment stacked), Save in the
+footer at each; the same-moment offer, the hide question and a refusal's banner (1088 wide) seen at each.
+The answers that appear below the list (the offer, the chosen moment on an upright tablet) scroll into view.
+
+### 20.5 What D5 still has to do (the Day-of view, the print, the calendar preview)
+
+Section 13.6's D5 list stands: the Day-of view reads `programme.rows` (and `untimed` where it showed the
+timeline's) in place of `buildBeoTimeline` and `GET …/beo/timeline/built`, ticks a joined row's `ticks`
+that are not done yet (the complete route toggles), shows Party ends with no tick and the words put on a
+row, and its own "Add" row stores a step once; the calendar preview reads the rows; the Activities box and
+the POS Name go with their readers (D36). It can read the list under `programmeReadKey(eventId)` (so a
+Programme Save refreshes it) and reuse `programmeRead.ts`'s helpers.
