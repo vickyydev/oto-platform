@@ -3836,6 +3836,15 @@ export const presenceNotificationDeliveries = pgTable("presence_notification_del
  *   - `qty`: how many portions the party gets; null when the menu prints none;
  *   - `note`: a printed rule for the kitchen ("Fish & Chips can be replaced
  *     with 2 portions of Chicken Schnitzel").
+ *
+ * SCRUM-1098 (BEO redesign F4, D14 C) adds, all optional, for the kitchen's
+ * papers only (shared/setMenuKitchenNames.ts; nothing else reads them, so no
+ * option, till code, parent's link or booked party changes):
+ *   - `kitchenName` / `portions` on an item always included: the kitchen's own
+ *     name for it and how many portions it is;
+ *   - `optionKitchenNames` / `optionPortions` on a choice group: the same per
+ *     option, keyed by the option's text exactly as it is in `options`.
+ * A set menu prints the kitchen's names only once every item and option has one.
  */
 export type SetMenuTemplateItem =
   | {
@@ -3845,6 +3854,8 @@ export type SetMenuTemplateItem =
       productCode?: string | null;
       qty?: number | null;
       note?: string | null;
+      kitchenName?: string | null;
+      portions?: number | null;
     }
   | {
       id: string;
@@ -3856,9 +3867,14 @@ export type SetMenuTemplateItem =
       optionProductCodes?: Record<string, string | null>;
       qty?: number | null;
       note?: string | null;
+      optionKitchenNames?: Record<string, string | null>;
+      optionPortions?: Record<string, number | null>;
     };
 
 const productCodeSchema = z.string().trim().min(1).max(64);
+/** SCRUM-1098 (F4): a kitchen name and a count of portions, as Settings saves them (shared/setMenuKitchenNames.ts's bounds). */
+const kitchenNameSchema = z.string().trim().min(1).max(120);
+const kitchenPortionsSchema = z.number().int().min(1).max(1000);
 
 /**
  * The SCRUM-803 fields of each item, checked where they are given. The rest of
@@ -3871,6 +3887,10 @@ export const setMenuTemplateItemsSchema = z.array(
       optionProductCodes: z.record(z.string(), productCodeSchema.nullable()).optional(),
       qty: z.number().int().min(1).max(1000).nullish(),
       note: z.string().max(500).nullish(),
+      kitchenName: kitchenNameSchema.nullish(),
+      portions: kitchenPortionsSchema.nullish(),
+      optionKitchenNames: z.record(z.string(), kitchenNameSchema.nullable()).optional(),
+      optionPortions: z.record(z.string(), kitchenPortionsSchema.nullable()).optional(),
     })
     .passthrough(),
 );

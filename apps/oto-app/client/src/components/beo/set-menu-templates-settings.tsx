@@ -27,6 +27,16 @@ import {
   ListChecks,
 } from "lucide-react";
 import { TillCodeMark, TillMenuContext, TillMenuPick, useTillMenu } from "./till-menu-picker";
+import {
+  KITCHEN_NAME_MAX,
+  KITCHEN_NAMES_MISSING,
+  KITCHEN_PORTIONS_MAX,
+  kitchenNameOf,
+  kitchenNamesMissingWords,
+  portionsCount,
+  portionsOf,
+  setMenuKitchenNamesOf,
+} from "@shared/setMenuKitchenNames";
 
 /**
  * One item of a set menu (`beo_set_menu_templates.items`, documented beside the
@@ -34,11 +44,21 @@ import { TillCodeMark, TillMenuContext, TillMenuPick, useTillMenu } from "./till
  * (CF-24), `optionProductCodes` a choice group's code per option, `qty` the
  * portions the party gets and `note` a printed rule for the kitchen; all four
  * are optional, so an item saved before them reads as it always did.
+ *
+ * SCRUM-1098 (BEO redesign F4, D14 C): beside each item always included and
+ * each option of a choice group, the kitchen's own name and its portions
+ * (`kitchenName` / `portions`, `optionKitchenNames` / `optionPortions`), read
+ * only by the kitchen's papers (shared/setMenuKitchenNames.ts). The option's
+ * own words, its till code, the family's link and booked parties stay as they
+ * are; a set menu prints the kitchen's names once every choice has one, and
+ * says "Kitchen names missing" until then.
  */
 type SetMenuItemExtras = {
   productCode?: string | null;
   qty?: number | null;
   note?: string | null;
+  kitchenName?: string | null;
+  portions?: number | null;
 };
 
 type SetMenuTemplateItem =
@@ -50,6 +70,8 @@ type SetMenuTemplateItem =
       options: string[];
       allowMultiple: boolean;
       optionProductCodes?: Record<string, string | null>;
+      optionKitchenNames?: Record<string, string | null>;
+      optionPortions?: Record<string, number | null>;
     } & SetMenuItemExtras);
 
 type SetMenuTemplate = {
@@ -70,19 +92,34 @@ const blankToNull = (value: string | null | undefined) => {
   return trimmed ? trimmed : null;
 };
 
+/** A kitchen name as it is saved: trimmed, single-spaced, at most its length; empty is none. */
+const kitchenNameToSave = (value: string | null | undefined) => {
+  const name = blankToNull(value)?.replace(/\s+/g, " ").slice(0, KITCHEN_NAME_MAX).trim();
+  return name ? name : null;
+};
+
+/** What a box of portions holds: a whole number in its bounds, else none. */
+const portionsFromBox = (value: string) => (value === "" ? null : Number(value));
+
 /**
- * The item as it is saved: an empty code, quantity or note is left out rather
- * than stored blank, and a choice group keeps codes only for options it still
- * has.
+ * The item as it is saved: an empty code, quantity, note, kitchen name or
+ * portions is left out rather than stored blank, and a choice group keeps
+ * codes, kitchen names and portions only for options it still has.
  */
 function cleanItem(item: SetMenuTemplateItem): SetMenuTemplateItem {
-  const { productCode, qty, note, ...rest } = item;
+  const { productCode, qty, note, kitchenName, portions, ...rest } = item;
   const cleaned: SetMenuTemplateItem = { ...rest } as SetMenuTemplateItem;
   const code = blankToNull(productCode);
   if (code) cleaned.productCode = code;
   if (qty != null && Number.isInteger(qty) && qty > 0) cleaned.qty = qty;
   const cleanNote = blankToNull(note);
   if (cleanNote) cleaned.note = cleanNote;
+  if (cleaned.type === "always_included") {
+    const name = kitchenNameToSave(kitchenName);
+    if (name) cleaned.kitchenName = name;
+    const count = portionsCount(portions);
+    if (count !== null) cleaned.portions = count;
+  }
   if (cleaned.type === "choice_group") {
     const codes = Object.fromEntries(
       cleaned.options
@@ -91,8 +128,88 @@ function cleanItem(item: SetMenuTemplateItem): SetMenuTemplateItem {
     );
     if (Object.keys(codes).length > 0) cleaned.optionProductCodes = codes;
     else delete cleaned.optionProductCodes;
+    const names = Object.fromEntries(
+      cleaned.options
+        .map((option) => [option, kitchenNameToSave(cleaned.optionKitchenNames?.[option])] as const)
+        .filter(([, name]) => name),
+    );
+    if (Object.keys(names).length > 0) cleaned.optionKitchenNames = names;
+    else delete cleaned.optionKitchenNames;
+    const counts = Object.fromEntries(
+      cleaned.options
+        .map((option) => [option, portionsCount(cleaned.optionPortions?.[option])] as const)
+        .filter(([, count]) => count !== null),
+    );
+    if (Object.keys(counts).length > 0) cleaned.optionPortions = counts;
+    else delete cleaned.optionPortions;
   }
   return cleaned;
+}
+
+/** The kitchen's names of an item as the list shows them: "Margherita × 1 · Hawaiian × 1"; null for none. */
+function kitchenNamesLine(item: SetMenuTemplateItem): string | null {
+  const one = (option: string | null) => {
+    const name = kitchenNameOf(item, option);
+    const portions = portionsOf(item, option);
+    return name ? `${name}${portions !== null ? ` × ${portions}` : ""}` : null;
+  };
+  const parts = item.type === "always_included" ? [one(null)] : item.options.map((option) => one(option));
+  const named = parts.filter((part): part is string => part !== null);
+  return named.length > 0 ? named.join(" · ") : null;
+}
+
+/** An option's per-option value moved to its new text when the option is retyped. */
+function renamedKey<T>(map: Record<string, T> | undefined, from: string, to: string): Record<string, T> | undefined {
+  if (!map || !(from in map)) return map;
+  const next = { ...map, [to]: map[from]! };
+  delete next[from];
+  return next;
+}
+
+/**
+ * SCRUM-1098 (F4): the kitchen's own name and portions for one item or option, under it. Read
+ * only by the kitchen's papers; the family and the POS keep the option's own words.
+ */
+function KitchenNameRow({
+  name,
+  portions,
+  onName,
+  onPortions,
+  testId,
+  indent = "pl-2",
+}: {
+  name: string | null | undefined;
+  portions: number | null | undefined;
+  onName: (value: string) => void;
+  onPortions: (value: number | null) => void;
+  testId: string;
+  indent?: string;
+}) {
+  return (
+    <div className={`flex items-center gap-1 ${indent}`} data-testid={`row-set-menu-kitchen-${testId}`}>
+      <span className="w-20 shrink-0 text-[10px] text-muted-foreground">Kitchen print</span>
+      <Input
+        className="flex-1 h-6 text-xs"
+        value={name ?? ""}
+        maxLength={KITCHEN_NAME_MAX}
+        onChange={(e) => onName(e.target.value)}
+        placeholder="Kitchen name (e.g. Chicken Fried Rice)"
+        title="What the kitchen print calls it. Only the kitchen's papers read it."
+        data-testid={`input-set-menu-kitchen-name-${testId}`}
+      />
+      <Input
+        className="w-20 h-6 text-xs"
+        type="number"
+        min="1"
+        max={String(KITCHEN_PORTIONS_MAX)}
+        value={portions ?? ""}
+        onChange={(e) => onPortions(portionsFromBox(e.target.value))}
+        placeholder="Portions"
+        title="How many portions the kitchen makes for one choice of it"
+        data-testid={`input-set-menu-kitchen-portions-${testId}`}
+      />
+    </div>
+  );
 }
 
 function ItemEditor({
@@ -179,6 +296,15 @@ function ItemEditor({
           data-testid={`input-set-menu-item-note-${item.id}`}
         />
       </div>
+      {item.type === "always_included" && (
+        <KitchenNameRow
+          name={item.kitchenName}
+          portions={item.portions}
+          onName={(kitchenName) => onChange({ ...item, kitchenName } as SetMenuTemplateItem)}
+          onPortions={(portions) => onChange({ ...item, portions } as SetMenuTemplateItem)}
+          testId={item.id}
+        />
+      )}
       {item.type === "choice_group" && (
         <div className="pl-2 space-y-1.5">
           <div className="flex items-center gap-2">
@@ -193,7 +319,8 @@ function ItemEditor({
           </div>
           <div className="space-y-1">
             {item.options.map((opt, i) => (
-              <div key={i} className="flex items-center gap-1">
+              <div key={i} className="space-y-0.5">
+              <div className="flex items-center gap-1">
                 <span className="text-xs text-muted-foreground w-4 shrink-0">•</span>
                 <Input
                   className="flex-1 h-6 text-xs"
@@ -206,7 +333,13 @@ function ItemEditor({
                       codes[e.target.value] = codes[opt];
                       delete codes[opt];
                     }
-                    onChange({ ...item, options: updated, optionProductCodes: codes } as SetMenuTemplateItem);
+                    onChange({
+                      ...item,
+                      options: updated,
+                      optionProductCodes: codes,
+                      optionKitchenNames: renamedKey(item.optionKitchenNames, opt, e.target.value),
+                      optionPortions: renamedKey(item.optionPortions, opt, e.target.value),
+                    } as SetMenuTemplateItem);
                   }}
                   placeholder="Option..."
                 />
@@ -251,6 +384,15 @@ function ItemEditor({
                 >
                   <X className="h-3 w-3" />
                 </Button>
+              </div>
+              <KitchenNameRow
+                name={item.optionKitchenNames?.[opt]}
+                portions={item.optionPortions?.[opt]}
+                onName={(name) => onChange({ ...item, optionKitchenNames: { ...(item.optionKitchenNames ?? {}), [opt]: name } } as SetMenuTemplateItem)}
+                onPortions={(count) => onChange({ ...item, optionPortions: { ...(item.optionPortions ?? {}), [opt]: count } } as SetMenuTemplateItem)}
+                testId={`${item.id}-${i}`}
+                indent="pl-5"
+              />
               </div>
             ))}
           </div>
@@ -415,6 +557,8 @@ export function SetMenuTemplatesSettings() {
               {templates.map((tmpl) => {
                 const isExpanded = expandedIds.has(tmpl.id);
                 const items = (tmpl.items || []) as SetMenuTemplateItem[];
+                // SCRUM-1098 (F4, R6): until every choice has a kitchen name the set menu prints as before.
+                const kitchen = setMenuKitchenNamesOf(items);
                 return (
                   <div
                     key={tmpl.id}
@@ -429,6 +573,16 @@ export function SetMenuTemplatesSettings() {
                         <Badge variant="outline" className="text-xs shrink-0">
                           {items.length} item{items.length !== 1 ? "s" : ""}
                         </Badge>
+                        {kitchen.state === "missing" && (
+                          <Badge
+                            variant="outline"
+                            className="text-xs shrink-0 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                            title={kitchenNamesMissingWords(kitchen) ?? undefined}
+                            data-testid={`badge-kitchen-names-missing-${tmpl.id}`}
+                          >
+                            {KITCHEN_NAMES_MISSING}
+                          </Badge>
+                        )}
                       </div>
                       <div className="flex items-center gap-1">
                         <Button
@@ -463,6 +617,11 @@ export function SetMenuTemplatesSettings() {
                     </div>
                     {isExpanded && items.length > 0 && (
                       <div className="px-3 pb-3 border-t space-y-1 pt-2">
+                        {kitchen.state === "missing" && (
+                          <p className="text-xs text-amber-700 dark:text-amber-400" data-testid={`text-kitchen-names-missing-${tmpl.id}`}>
+                            {kitchenNamesMissingWords(kitchen)}
+                          </p>
+                        )}
                         {items.map((item, i) => (
                           <div key={item.id || i} className="flex items-start gap-2 text-sm py-0.5">
                             <Badge
@@ -504,6 +663,11 @@ export function SetMenuTemplatesSettings() {
                                   />
                                 ))}
                               {item.note && <p className="text-xs text-muted-foreground">{item.note}</p>}
+                              {kitchenNamesLine(item) && (
+                                <p className="text-xs text-muted-foreground" data-testid={`text-set-menu-view-kitchen-${item.id}`}>
+                                  Kitchen print: {kitchenNamesLine(item)}
+                                </p>
+                              )}
                             </div>
                           </div>
                         ))}
@@ -534,6 +698,15 @@ export function SetMenuTemplatesSettings() {
             </div>
             <div className="space-y-2">
               <Label>Items</Label>
+              {/* SCRUM-1098 (F4): the kitchen's names and portions are for the kitchen's papers only. */}
+              <p className="text-xs text-muted-foreground" data-testid="text-set-menu-kitchen-hint">
+                Kitchen print: the kitchen&apos;s name and portions for each choice. The family&apos;s menu link and the POS keep each choice&apos;s own words.
+              </p>
+              {kitchenNamesMissingWords(setMenuKitchenNamesOf(formItems)) && (
+                <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="text-kitchen-names-missing-form">
+                  {kitchenNamesMissingWords(setMenuKitchenNamesOf(formItems))}
+                </p>
+              )}
               <div className="space-y-2">
                 {formItems.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-3 border border-dashed rounded-md">
