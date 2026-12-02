@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ADULTS_MODES } from "@shared/kitchenAdults";
 import { kitchenPlanLineSchema } from "./kitchenPlanBody";
+import { MOVE_PLAN_MAX_MINUTES } from "./beoMovePlan";
 
 /**
  * SCRUM-1093 (BEO redesign story A, BUILD_PLAN.md 2.1): WHAT EACH PART'S SAVE
@@ -128,6 +129,27 @@ export const eventPartBodySchema = z
         .nullable()
         .optional(),
       addOns: z.array(addOnSchema, { invalid_type_error: "the add-ons are a list" }).max(200, "the add-ons are at most 200").optional(),
+      /**
+       * SCRUM-1095 (C1, D25): "Move all" after the start moved: every other time of the plan moves
+       * by the same minutes in this Save (server/lib/beoMovePlan.ts). It writes Food & Drinks' and
+       * the Programme's times, so it carries the versions of both parts the window read.
+       */
+      movePlan: z
+        .object(
+          {
+            minutes: z
+              .number({ invalid_type_error: "the plan moves by a whole number of minutes" })
+              .int("the plan moves by a whole number of minutes")
+              .min(-MOVE_PLAN_MAX_MINUTES, "the plan moves by less than a day")
+              .max(MOVE_PLAN_MAX_MINUTES, "the plan moves by less than a day")
+              .refine((n) => n !== 0, "the plan moves by some minutes"),
+            foodVersion: version,
+            programmeVersion: version,
+          },
+          { invalid_type_error: "the move of the plan is not a move" },
+        )
+        .strict()
+        .optional(),
     },
     { invalid_type_error: "what was sent is not the Event part" },
   )

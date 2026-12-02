@@ -41,15 +41,19 @@ import { paidBeoQuantitiesOf } from "./lib/beoPaidLinesRead";
 import { currentDeposit, writePartyDeposit } from "./lib/partyDeposit";
 import {
   BEO_PART_CHANGED,
+  changedFieldsOf,
   partChangedWords,
   partVersionsOf,
   readEventPart,
   readFoodPart,
   readNotesPart,
   readPartVersion,
+  readProgrammePart,
   type BeoPart,
 } from "./lib/beoPartVersions";
-import { recordPartSaved, type BeoActivityParty } from "./lib/beoActivity";
+import { guestsAndTimesOf, recordBeoActivity, recordPartSaved, type BeoActivityParty } from "./lib/beoActivity";
+import { movePlanIn, timesMovedOf } from "./lib/beoMovePlan";
+import { beoClockOf } from "@shared/beoClock";
 import { beoAllergyOf } from "@shared/beoAllergy";
 import {
   eventPartBodySchema,
@@ -118,9 +122,17 @@ async function holdPart(tx: Tx, party: Party, part: BeoPart, opened: string): Pr
   await tx.select({ id: coreEvents.id }).from(coreEvents).where(eq(coreEvents.id, party.id)).for("update");
   const current = await readPartVersion(tx, party.id, part);
   if (current === opened) return;
-  const changed = await partChangedWords(tx, party, part, current);
-  refuse(409, changed.words, { code: BEO_PART_CHANGED, part, version: current, changedBy: changed.by, changedAt: changed.at?.toISOString() ?? null });
+  await refuseChanged(tx, party, part, current);
 }
+
+/** The refusal of a part that moved since the window read it (PART_ROUTES.md 3), naming who moved it when the record says. */
+async function refuseChanged(tx: Tx, party: Party, part: BeoPart, current: string): Promise<never> {
+  const changed = await partChangedWords(tx, party, part, current);
+  return refuse(409, changed.words, { code: BEO_PART_CHANGED, part, version: current, changedBy: changed.by, changedAt: changed.at?.toISOString() ?? null });
+}
+
+/** "+60 min", "−30 min" (a minus sign, as the window says it). */
+const signedMinutes = (minutes: number): string => `${minutes > 0 ? "+" : "−"}${Math.abs(minutes)} min`;
 
 /**
  * What a Save leaves, read in its own transaction once its writes are done: the part as stored,
@@ -211,7 +223,19 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
     await holdPart(tx, party, "event", body.version);
     const before = await readEventPart(tx, party.id);
     // The package's slips time is Food & Drinks': a package applied, changed or removed moves that part too.
-    const foodBefore = body.package !== undefined ? await readPartVersion(tx, party.id, "food") : null;
+    const foodBefore = body.package !== undefined || body.movePlan ? await readPartVersion(tx, party.id, "food") : null;
+    // SCRUM-1095 (D25): "Move all" writes the times of Food & Drinks and the Programme as well, so both
+    // must be as the window read them; and the plan moves by exactly as much as the start does.
+    const programmeBefore = body.movePlan ? await readPartVersion(tx, party.id, "programme") : null;
+    if (body.movePlan) {
+      if (foodBefore !== body.movePlan.foodVersion) await refuseChanged(tx, party, "food", foodBefore!);
+      if (programmeBefore !== body.movePlan.programmeVersion) await refuseChanged(tx, party, "programme", programmeBefore!);
+      const from = beoClockOf(before.event.startTime);
+      const to = typeof sent.startTime === "string" ? beoClockOf(sent.startTime) : null;
+      if (!from || !to || to.minute - from.minute !== body.movePlan.minutes) {
+        refuse(400, `The Event part was not saved: the plan moves by as much as the start moves${from && to ? ` (from ${from.time} to ${to.time}, ${signedMinutes(to.minute - from.minute)})` : ""}.`);
+      }
+    }
 
     // Every key here was checked above (the body's schema, the start-time and guests-and-socks rules).
     const columns: Partial<typeof coreEvents.$inferInsert> = {};
@@ -296,9 +320,53 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
       }
     }
 
+    // D25: every other time of the plan, moved by as much as the start (server/lib/beoMovePlan.ts).
+    let plan: Awaited<ReturnType<typeof movePlanIn>> | null = null;
+    const foodTimesBefore = body.movePlan ? await readFoodPart(tx, party.id) : null;
+    const programmePartBefore = body.movePlan ? await readProgrammePart(tx, party.id) : null;
+    if (body.movePlan) {
+      plan = await movePlanIn(tx, party.id, body.movePlan.minutes);
+      const past = plan.moved.pastMidnight;
+      if (past) refuse(400, `The plan was not moved: ${past.what} at ${past.time} would pass midnight. Move it by hand, or choose "Only the start".`);
+    }
+
     const foodAfter = foodBefore !== null ? await readPartVersion(tx, party.id, "food") : null;
+    const programmeAfter = programmeBefore !== null ? await readPartVersion(tx, party.id, "programme") : null;
+    const alsoMoved: BeoPart[] = [...(foodAfter !== foodBefore ? (["food"] as const) : []), ...(programmeAfter !== programmeBefore ? (["programme"] as const) : [])];
     const title = typeof columns.title === "string" ? columns.title : party.title;
-    return leftBySave(tx, req, party, "event", before, readEventPart, { title, alsoMoved: foodAfter !== foodBefore ? ["food"] : [] });
+    const left = await leftBySave(tx, req, party, "event", before, readEventPart, { title, alsoMoved });
+    if (plan && body.movePlan) {
+      // The move's own record (PART_ROUTES.md 9): the window's part, every part it moved, the minutes,
+      // and the times of the party and of Food & Drinks before and after; counts only for the dishes,
+      // the drinks and the activities (never a name).
+      const foodTimesAfter = await readFoodPart(tx, party.id);
+      const timesBefore = { ...guestsAndTimesOf("event", before), ...guestsAndTimesOf("food", foodTimesBefore) };
+      const timesAfter = { ...guestsAndTimesOf("event", left.after), ...guestsAndTimesOf("food", foodTimesAfter) };
+      const times = Object.keys(timesAfter).filter((key) => /Time$|ReadyBy$/.test(key) && key !== "slipsTime" && (timesBefore[key] ?? null) !== (timesAfter[key] ?? null));
+      const others = timesMovedOf(plan.moved.counts);
+      await recordBeoActivity(tx, {
+        type: "beo_plan_moved",
+        party: { id: party.id, tenantId: party.tenantId, branchId: party.branchId, title },
+        userId,
+        summary: `plan moved by ${signedMinutes(body.movePlan.minutes)} with the start (${others} other ${others === 1 ? "time" : "times"})`,
+        part: "event",
+        parts: ["event", ...alsoMoved],
+        partVersions: left.partVersions,
+        fields: [
+          "startTime",
+          ...changedFieldsOf("food", foodTimesBefore, foodTimesAfter),
+          ...changedFieldsOf("programme", programmePartBefore, await readProgrammePart(tx, party.id)),
+        ],
+        extra: {
+          minutes: body.movePlan.minutes,
+          timesMoved: timesMovedOf(plan.moved.counts),
+          ...plan.moved.counts,
+          before: Object.fromEntries(times.map((key) => [key, timesBefore[key] ?? null])),
+          after: Object.fromEntries(times.map((key) => [key, timesAfter[key] ?? null])),
+        },
+      });
+    }
+    return left;
   });
 
   await generateTimelineFromBeo(party.id);
