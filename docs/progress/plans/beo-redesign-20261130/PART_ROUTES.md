@@ -1029,13 +1029,13 @@ Noted for the owner, not changed:
   on the laptop's Bangkok clock into a column without a time zone (the app's own writes store UTC);
   not verified here. The staging proof confirms the "Saved" time.
 
-## 15. The kitchen's lines: one builder for both kitchen papers (story F, F1 and F4; SCRUM-1098)
+## 15. The kitchen's lines and the two papers (story F; SCRUM-1098)
 
-2 December 2026. What F1 (the shared kitchen builder) and F4 (Settings: kitchen names and
-portions) built for F2 (the Staff BEO rebuilt) and F3 (the Kitchen sheet). The plan is
-`BUILD_PLAN.md` 2.7, 5.1, 5.2, 5.3, M6 and R6 (D6, D8, D13, D14 C, D16, D17, D18, D19, D20);
-the approved looks are `boards/Print-Staff.dc.html` and `boards/Print-KitchenSheet.dc.html`.
-Where this section is more specific it records a decision taken while building (15.5).
+2 December 2026. F1 (the shared kitchen builder), F4 (Settings: kitchen names and portions), F2
+(the Staff BEO rebuilt) and F3 (the Kitchen sheet). The plan is `BUILD_PLAN.md` 2.7, 5.1, 5.2,
+5.3, M6 and R6 (D6, D8, D13, D14 C, D16 to D22); the approved looks are
+`boards/Print-Staff.dc.html` and `boards/Print-KitchenSheet.dc.html`. Where this section is more
+specific it records a decision taken while building (15.5, 15.8).
 
 | What | Where |
 |---|---|
@@ -1043,8 +1043,10 @@ Where this section is more specific it records a decision taken while building (
 | A set menu's kitchen names and portions, for the print and Settings | `shared/setMenuKitchenNames.ts` (`setMenuKitchenNamesOf`, `kitchenNameOf`, `portionsOf`, `optionOfItem`, `kitchenNamesMissingWords`, `KITCHEN_NAMES_MISSING`) |
 | Their keys on a set menu's items, checked by the server | `server/db/coreSchema.ts` (`SetMenuTemplateItem`, `setMenuTemplateItemsSchema`) |
 | Settings > Set menu templates | `client/src/components/beo/set-menu-templates-settings.tsx`, under Event settings (`client/src/pages/studio/event-settings.tsx`) |
-| The Staff BEO's Kitchen block, printed from the builder | `server/pdf.ts` (`beoPdfHtml`, section 3 "Kitchen"); the route `GET /api/events/:eventId/beo/pdf` hands it the set menu's items, the Day-of dietary notes and the steps mark |
-| The checks | `tests/beo-kitchen-lines.check.ts` (pure, 19), `tests/set-menu-kitchen-names-ui.check.ts` (jsdom, 5), and the print's checks that changed with it (5.3): `beo-staff-print`, `beo-print-fields`, `beo-activities-times`, `beo-extra-price`, `beo-left-978`, `kitchen-adults`, `beo-fill-read-shapes` |
+| The Staff BEO, printed from the builder and the one list | `server/pdf.ts` (`beoPdfHtml`, `beoPdfProgrammeLinesOf`, `beoPdfFooterTemplate`, `BEO_PRINT_TINTS`); the route `GET /api/events/:eventId/beo/pdf` (15.6) |
+| The Kitchen sheet | `server/pdf.ts` (`beoKitchenSheetHtml`, `beoKitchenSheetFooterTemplate`, `generateBeoKitchenPdf`); the route `GET /api/events/:eventId/beo/kitchen-pdf` (15.7) |
+| What both papers read, once | `server/beo-routes.ts` (`beoPrintDataOf`, after each route's access check) |
+| The checks | `tests/beo-kitchen-lines.check.ts` (pure, 19), `tests/set-menu-kitchen-names-ui.check.ts` (jsdom, 5), `tests/beo-staff-print.check.ts` (27), `tests/beo-kitchen-sheet.check.ts` (12), and the checks that changed with them (5.3): `beo-print-fields`, `beo-activities-times`, `beo-timeline`, `beo-extra-price`, `beo-left-978`, `kitchen-adults`, `beo-fill-read-shapes`, `beo-guests-socks`, `beo-guests-socks-db`, `till-billing`, `documents`; the house review `apps/api/test/s1098-beo-kitchen-lines-review.test.ts` |
 | The ZZ TEST Mila party of the boards, with its set menu named and unnamed | `tests/fixtures/beo-staff-print.ts` (`milaParty`, `milaSetMenu`, `milaSetMenuUnnamed`, `milaKids`, `chosenLine`, `alwaysLine`) |
 
 No migration: the kitchen names are JSON keys on `beo_set_menu_templates.items` (M6).
@@ -1064,7 +1066,7 @@ the cake's four fields), `barPlan`. It answers:
 | `kitchenNotes` | The Kitchen Notes, with the kitchen needed only |
 | `kids` | The kids' menu (with the kitchen needed and a list or the set menu on): `title` "Kids' menu", `facts` ["12 kids, 2 more may come", "served 14:45"], `servedAt`, `times` (the menu's own dishes first, `time: null`, then each time of its own in clock order, each with its serving groups and `lines`), `openChoices`, `portions` (every count added) |
 | `adults` | `{ mode: "own", menu }` (facts start "own menu"; `emptyWords` "No dishes listed for the adults." with no dish), or `{ mode: "same", line: "Adults eat the kids' menu: the quantities above are for 12 kids and 10 adults", servedAt }` (only under a kids' menu), `{ mode: "none", line: "No adults' food" }`, `{ mode: "unset", line: "Adults' food not chosen yet: ask the birthday manager", bold: true }`, by `adultsModeOf` |
-| `bar` | The bar's lines by the same rules (no "Adult Waffles", a count in a name only on a set-menu drink), `servedAt`. **Not printed from the builder yet** (F2) |
+| `bar` | The bar's lines by the same rules (no "Adult Waffles", a count in a name only on a set-menu drink), `servedAt`; the Staff BEO's Bar prints from it (F2) |
 | `cake` | `{ kind: "own" or "ours", words: "Own cake" or "Our cake", quantity, time, notes }`, with the kitchen needed and a cake |
 | `times` | The Kitchen sheet's strip in clock order: Drinks, Kids' menu ("12 kids"), Adults' menu ("Own menu · 7 portions" or "Same as kids"), Cake ("Own cake · candles") |
 | `setMenu` | `{ kitchenNames: "complete" or "missing" or "no_set_menu" }` when a set menu is in play, else null |
@@ -1097,7 +1099,7 @@ all of the line.
 - "Adult Waffles" (D20) last, over a kitchen name too; drinks never renamed. A line with no name is
   not printed. The stored lines are never changed.
 
-### 15.3 The Staff BEO's Kitchen block as printed now (F1), and what F2 and F3 take from it
+### 15.3 The Kitchen block's shape (F1), which both papers keep
 
 The block is a table, `.kitchen-frame`, whose head is the allergy band (`data-allergy="recorded"`,
 or `"none_recorded"` in grey) and whose one body row holds the Kitchen notes and one table per
@@ -1108,24 +1110,8 @@ ZZ TEST order). Rows: `tr[data-kitchen-line]` (a dish, its notes inside its own 
 `div.dish-note[data-kitchen-note]`, so a page never parts them), `tr[data-kitchen-at]`,
 `tr[data-open-choice]` (bold). The adults' line is `p.adults-line[data-adults="same|none|unset"]`
 (bold for `unset`). The kitchen set to Not Needed prints its heading and the allergy, nothing else.
-
-**Left for F2** (the Staff BEO): the Bar from `block.bar` with no money, then the money code of the
-print goes (`foodRow`, `foodTable`, the EXTRA badges, the `*` mark and its words, `beoPdfMoney.ts`'s
-box, D16), and the pins that still read the Bar's prices with it (`beo-print-fields` R24 Bar part,
-`beo-extra-price`'s drink price, `beo-fill-read-shapes`' Bar cells, `beo-left-978`'s 983 drink row,
-`beo-staff-print`'s Bar check, `till-billing`'s package box); the header's allergy band under the
-facts; the Programme block from the one list (section 13); the coloured blocks with placeholder
-colours in one place (Q1); the Cake block from `block.cake`; the time stays in the headings (D18,
-done). The Kitchen block keeps its frame and tables when it is restyled, or the page-2 repeat goes.
-
-**Left for F3** (the Kitchen sheet): `GET /api/events/:eventId/beo/kitchen-pdf`, the same access check
-and the same reads as `/beo/pdf` (the set menu's items of the party's own park group, the Day-of
-dietary notes, the steps mark), drawn from the same `beoKitchenBlockOf` in large type per its
-board: header, allergy band, kitchen notes, `times` (the board shows the kids', the adults' and the
-cake's; the bar is not on the sheet), the kids' and the adults' menus in the same frame-and-tables
-shape so the allergy and the heading repeat, a footer with the print time. "Print the kitchen sheet"
-lives in the record's More (client lane); until that is on main, a link from today's editor beside
-"Print BEO" opens the route.
+The Kitchen sheet keeps the same shape in large type (`.frame`, `.sheet-menu`, `.sheet-line`): any
+restyle keeps the frame and the tables, or the page-2 repeat is lost.
 
 ### 15.4 Settings (F4)
 
@@ -1166,3 +1152,76 @@ reads and saves as before.
     bold. Story E decides whether the side-sheet editor stores "same" for its switch off (section 7).
 12. **Settings keeps the existing Qty beside the new Portions**: Qty feeds the POS and the stored
     line; Portions only the print (D14 C, "used only by the print").
+
+### 15.6 The Staff BEO (F2): `GET /api/events/:eventId/beo/pdf`
+
+Signed in, the party in the caller's park group at a park they may see (`verifyEventAccess`), else
+404 `{ "error": "Event not found" }`; signed out 401. The party is read by `beoPrintDataOf`, the
+same reader as the Kitchen sheet's; the PDF opens inline, or from a five-minute signed link under
+`beo-pdfs/<event id>.pdf` where the app keeps its files in the bucket. **No money is read for it**
+(D16): not the POS's figures (`readingFor`), not the POS's menu, not a typed price, the base price or
+the deposit of Party Details; the route asks the platform nothing. The page, in the board's order,
+each part a bordered block with a tinted band (D21 B):
+
+| Block | What it prints |
+|---|---|
+| Header | "Staff BEO · <status>", the party's name, "Sat 12 Dec 2026 · 14:00–17:00 · <room>"; the park, its address, "Printed 12 Dec 2026, 09:00" on the park's clock |
+| Party (`data-part="party"`) | Birthday child ("ZZ TEST Mila, turns 6"), Party host (or Host role), Guests planned ("12 kids · 10 adults"), Second host, Booking name, Parent, WhatsApp; Package ("<name> · Included: <SCRUM-1029's words>, <Party Details' included lines>"); SCRUM-1031's two facts on one line in their own labels ("Expected extra (add to POS on arrival): +2 children · +3 adults · Socks arrangement: Guests Pay Individually"); "Extras on the bill: <Party Details' extra lines, the shows on the POS bill> · deposit and bill on the POS, no money on this sheet"; the host's notes; then **the allergy band** (always: the text, or "No allergy recorded. Ask the family." dashed and grey) |
+| Programme (`data-part="programme"`) | The one list's `rows` (section 13): Time · Moment · Who · Note, one row per moment; Who is an activity's people ("Outside company" first, D28), the party host on Guests arrive and the setup's person on Setup ready, else "Not set" in grey; Note is the row's detail, its words and "On the POS bill" (a billable show) or "Not on the POS bill" (an outside company's show with none). Hidden rows are not printed; an untimed row whose home is the timeline is listed "No time set: …". The band and the columns' heads are the table's head, so they open every page |
+| Kitchen (left) | 15.3, from the builder |
+| Setup | "ready by 13:30" on the band; Who sets up (or "Not set"); Decoration; Tasks with their notes ("Balloon arch · Table cloths"); the setup notes |
+| Bar | "served 14:30" on the band; the builder's `bar` in the Kitchen's rows: "Lemonade × 6", a drink of its own time under "At 15:00", its note under it |
+| Entertainment | Every activity of the one list (a row hidden from the timeline too: it still happens) and every show on the POS bill with no activity, in time order, those with no time last ("No time set"): time, name with "Outside company" or "On the POS bill", its note under it, its people in a column when any activity names someone; then Program and Activities as typed |
+| Cake | Its time on the band; "Own cake · × 2 · candles"; the event's cake notes. No price, INCL or EXTRA (D12) |
+| Notes | Special Requests as typed (a note the family agreed an amount in stays as typed), POS notes. The allergy is not repeated here: it is the band |
+
+The colours are `BEO_PRINT_TINTS` in `server/pdf.ts`, the one place both papers take them from
+(placeholders until Q1; story L2 changes them there only); every page's foot names the party, its day
+and times, says the colours are placeholders, and "Page n of m".
+
+### 15.7 The Kitchen sheet (F3): `GET /api/events/:eventId/beo/kitchen-pdf`
+
+The same access check and the same reader as the Staff BEO; a five-minute signed link under
+`beo-pdfs/<event id>-kitchen.pdf` in the bucket, else inline as `Kitchen_<title>_<date>.pdf`. A4 in
+large type, per `boards/Print-KitchenSheet.dc.html`: "Kitchen sheet", the party's name, "Sat 12 Dec
+2026 · <room> · 14:00–17:00", the planned guests ("12 kids · 10 adults") and "+2 children · +3 adults
+may come"; then a frame whose head is the allergy (22 px label, 20 px text, 4 px border; on every page);
+the Kitchen notes (20 px); the serving times of the kids' menu, the adults' menu and the cake in clock
+order (the builder's `times` without the drinks); the kids' and the adults' menus in bordered tables
+whose heads are their bands (title, guests, "served 14:45"), dish 22 px and "× n" 26 px; the adults' line
+in their mode (bold "not chosen yet"); "No food for this party" (Not Needed) or "Nothing for the kitchen
+on this BEO yet." (no plan). The foot: "Kitchen sheet · <title> · printed 12 Dec 2026, 09:00", the
+colours' note, "Page n of m". The lines are the Staff BEO Kitchen's, line for line (checked on five
+parties).
+
+**Where it opens:** a "Kitchen sheet" button beside Print in today's editor and the view-only page
+(`data-testid="button-print-kitchen-sheet"`). **The one thing the client lane adds:** in the record's
+More menu (SCRUM-1094), "Print the kitchen sheet" opening `/api/events/<id>/beo/kitchen-pdf` in a new
+tab (FINDING in `s1098-beo-kitchen-lines-review`, it flips when it is there).
+
+### 15.8 Decisions taken while building F2 and F3
+
+1. **The board's labels for the party's facts** ("Birthday child", "Guests planned", "Second host"),
+   but **the operations lead's own labels for SCRUM-1031's two facts** ("Expected extra (add to POS on
+   arrival)", "Socks arrangement", from her 12 November brief) and SCRUM-1029's package words (the
+   editor's Event Info says the same), so no request of hers is reworded.
+2. **No money is read, not only not printed:** the route asks the POS nothing for either paper; the
+   till figures stay the Money part's and the Quote PDF's. `server/lib/beoPdfMoney.ts` is removed.
+3. **The Kitchen sheet follows the board, not the plan's list:** no Bar and no "Drinks" in its times
+   (the board: "the bar is not here: drinks are on the Staff BEO's Bar block and the bar slip");
+   BUILD_PLAN 5.2 lists both. One line to add if the operations lead wants them.
+4. **Who on a row the BEO makes:** the party host on Guests arrive, the setup's person on Setup ready,
+   "Not set" when nobody is (R8: an empty printed field is one open, never a block); the other rows the
+   BEO makes print no person (M3 holds words only, 13.7 point 10).
+5. **"Not on the POS bill"** is printed only beside an outside company's show (the board); an activity
+   added by hand is never charged (D26 B), so saying so on every in-house activity would be noise.
+6. **The Entertainment block reads the one list** (its activities, hidden ones included, and the shows
+   on the POS bill), so the papers never list an activity the Programme does not know.
+7. **The allergy band is the Party block's last line** and is always printed (D8: never blank, never
+   "all clear"); the Notes block no longer repeats the allergies (E11: no repeats).
+8. **Fonts:** the papers keep their stack (Arial's metric twin and the Thai faces the app's image
+   installs); V2's Prompt and Inter are not on the server's image, and an outside font host at print
+   time is not allowed. The board's sizes, weights and colours are kept.
+9. **The time stays in each menu's heading** (D18) and on the Bar's and the Cake's bands until Q10.
+10. **The status prints in the header's small line** ("Staff BEO · confirmed"), where the board has
+    "Birthday party": the paper must still say when a party is cancelled.
