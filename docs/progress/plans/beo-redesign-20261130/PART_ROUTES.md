@@ -724,6 +724,10 @@ unless they start with `apps/` or `client/`.
 | The address and history | `useRecordRoute.ts` (`useBeoRecordRoute`): `?beo=<id>` stays while open; opening from the page adds one history entry, closing takes it back; a record found in the address is closed in place; Back with unsaved changes puts the address back and asks |
 | The frame | `BeoRecord.tsx`: Radix dialog, 16 px in from each edge over the calendar; `RecordHeader.tsx` (title, when, status line, Print, More, ×), `SummaryBar.tsx` (the five key facts), `PartList.tsx` (parts and markers), `panes/index.tsx` (the chosen part), `LeaveQuestion.tsx` |
 | What it says | `recordModel.ts`, pure: `headerOf`, `summaryOf`, `attentionOf`, `markersOf`, `firstPartOf` (checked by `apps/oto-app/tests/beo-record-view.check.ts`) |
+| The reads | `useRecordReads.ts` (`useRecordReads(eventId)`): the BEO, the POS's money, the deposit request, the activities, the statuses and the clock, for the record and the Party Details page alike; `BeoReadError` (a 403 reads as 404) |
+| The widths (B6) | `useRecordLayout.ts` (`useRecordLayout()`): `"wide"` (1280 and up, C-Overview), `"tablet"` (to 1279, C-Tablet), `"upright"` (to 1023, C-TabletUpright), `"phone"` (to 639, C-Phone), the style sheet's own breakpoints; `"wide"` where the window cannot be measured |
+| The phone (B6, D3) | `PhoneRecord.tsx`: its own overview (×, name, More; when and line 2 without the kind of party; four key facts two a row; the allergy as a line in place of the Allergy cell; the phone rule in one sentence; the parts as a list) and one page per part (‹ back, dot, title, the part's pane). `BeoRecord.tsx` draws it in place of the header, the summary bar and the list when `layout === "phone"` |
+| The Party Details page (B7) | `BeoRecordReadOnly.tsx`: Event, Food & Drinks, Programme, Notes and Money read-only (`DETAILS_PARTS`), from `useRecordReads`, drawn narrow at any width (`.br-details.br-compact`); mounted by `client/src/pages/core/event-detail.tsx` as the accordion item **BEO** where the party's park has the switch on (`showBeoRecordParts`) |
 | The look | `recordStyles.ts`: the tokens (`--br-*`) and the classes (`br-pb` primary, `br-tb` text, `br-qb` quiet, `br-ib` icon, `br-ob` outline buttons; `br-in`, `br-tm`, `br-ct`, `br-ta` controls; `br-rr`/`br-rl` read rows, `br-dr`/`br-dn`/`br-dc` dish rows; `br-allergy`, `br-allergy-none`; `br-h2`, `br-h3`, `br-lb`, `br-mu`), fonts `BEO Prompt` 600, `BEO Inter`, `BEO Noto Sans Thai` served from `client/public/beo-record/fonts/`. Popovers rendered outside the record use `beo-rec-pop` and `br-mi` |
 
 ### 13.2 The context a window reads (`RecordContext.tsx`, `useRecord()`)
@@ -734,6 +738,8 @@ unless they start with `apps/` or `client/`.
 | `reads` | everything `recordModel` takes: `beo`, `till` (the POS's billing reading), `deposit` (the deposit request), `statuses`, `activities`, `now` |
 | `attention` | each reason a part needs attention, `{ part, key, words }`; a pane puts the attention dot after the field whose `key` it names (`eventDate`, `startTime`, `childName`, `kidTurningAge`, `room`, `numChildren`, `bookingName`, `partyHost`, `allergy`, `adultsMode`, `choice:<group>`, `setupResponsible`, `activity:<id>`) |
 | `canEdit` | the manager roles `requireManager` lets write |
+| `layout` | `"wide"`, `"tablet"`, `"upright"` or `"phone"` (13.8). A window reads it to draw itself as its board does; on a phone only the allergy and the notes windows open (D3) |
+| `mode` | `"record"` over the Events calendar; `"details"` on the Party Details page, where no window mounts: `PartHeading` draws no Edit, Money no action, and Family links is not shown |
 | `edit(part)` | **the one place story C changes.** Every part's outline **Edit** (`PartHeading.tsx`) calls it. In story B it opens today's side-sheet editor over the record (R9). Story C makes it open that part's window (`windows/*`), and leaves the side sheet reachable only from More ("Edit in the older BEO form") until K4 |
 | `setDraft(part, draft \| null)` | a window reports its unsaved draft as `{ save: () => Promise<boolean> }` while it has changes and `null` once saved or cancelled. The part list then reads "Changed", the status line "Unsaved changes", and ×, Esc and Back ask the leave question; "Save and close" calls each `save()` in turn and closes only when all answer true |
 | `goTo(part)`, `toast(words)` | show another part; a short line at the foot ("Saved. The POS uses this plan now.") |
@@ -760,7 +766,7 @@ the part's fields and `partVersions`), `setDraft(part, null)` and `toast("Saved.
 | Story | Adds |
 |---|---|
 | B4, B5 | **Built** (section 13.6): each part's read-only pane in `panes/`, named in `RECORD_PANES` |
-| B6, B7 (the rest of story B) | the read-only Party Details aligned; the phone's own overview page (D3) and the tablet sizes |
+| B6, B7 (the rest of story B) | **Built** (section 13.8): the tablet sizes, the phone's own overview and part pages (D3), the read-only Party Details aligned |
 | C | `windows/*` and `useWindowDraft.ts`; `edit(part)` opens them; Print and the menu link ask "Save first?" while a draft is open; More gains Rename, Change park, Archive… |
 | D | the Programme pane's list from the one builder: D4 swaps `programmeReadOf` (`programmeRead.ts`) and nothing else |
 | H | H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
@@ -889,3 +895,68 @@ board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes
 14. **Who sets up is read from the editor's own field** (`setupTasks.responsible` or its id), or an
     older plan's columns ("Named in the older setup plan"); the marker reads the same
     (`setupResponsibleSetOf`), so a Save of the editor's "Who" clears the mark.
+
+### 13.8 The tablets, the phone and the Party Details page (B6, B7): where story C's windows go there
+
+The record is drawn as the board for its width (`useRecordLayout()`, `layout` in the context):
+
+| Layout | Board | What changes |
+|---|---|---|
+| `wide` (1280 and up) | C-Overview | as built in 13.1 to 13.7 |
+| `tablet` (1024 to 1279) | C-Tablet | the record fills the screen; key facts in columns `1.25fr 1fr 1.15fr .8fr .8fr`, the Allergy cell's words in red with no fill; the list's items tighter; Food & Drinks with the **kitchen notes first**; the Programme as **Time · Moment · Who · Note** (the row's source or money mark in Note) |
+| `upright` (640 to 1023) | C-TabletUpright | the parts a strip of tabs under the key facts, each marker right after its label (the strip scrolls sideways when the markers do not fit); each key fact on **two short lines** (`SummaryCell.upright`: "Sat 12 Dec" / "14:00–17:00 · 3 h", "12 kids" / "10 adults", "23 Nov · link", "POS at 15:42", the same POS figures); one column; kitchen notes first; the Programme's Note column |
+| `phone` (to 639) | C-Phone | `PhoneRecord.tsx`: the overview page and one page per part (13.1). The part's pane is the same file, in one column; `PartHeading` draws nothing (the page's header holds the title) |
+
+**On a phone (D3)** only the allergy and the notes have a way in, and every way in is the
+record's one `edit(part)`:
+
+| Where | Calls |
+|---|---|
+| the overview's allergy line, its pencil ("Edit the allergy", "Add the allergy" with none) | `edit("food")` |
+| Food & Drinks: the allergy line's pencil and the kitchen notes' pencil | `edit("food")` |
+| Notes: the page header's **Edit** and **Edit the notes** at its foot | `edit("notes")` |
+
+Event, Food & Drinks' menus, the Programme and Money say "… is changed on a tablet or computer"
+(the board's words); the typed deposit (R4) is not offered on a phone ("A deposit paid in cash or
+by bank transfer is recorded on a tablet or computer."); the payment link stays (asking for a
+payment is not changing the bill, C-Phone). A phone's More holds the Day-of view and the PDF only.
+
+**For story C:** on a phone, `edit("food")` opens the **allergy window** (the phone's sheet sends
+`{ version, allergies }` only, section 5) and the kitchen notes' pencil may open a kitchen-notes
+sheet of its own, never the whole Food & Drinks window; `edit("notes")` opens the Notes window as a
+sheet. `layout` tells `edit` which. In story B `edit(part)` opens today's side-sheet editor over the
+record at every width (R9), so a manager on a phone reaches what today's editor offers until then.
+
+**The Party Details page (`mode: "details"`)** mounts no window: no Edit, no money action, no family
+link. A Save in a window of the record refreshes it through the same query keys (13.3).
+
+### 13.9 Decisions taken while building B6 and B7
+
+1. **The layout is read in the page as well as in the style sheet** (`useRecordLayout`, the same
+   breakpoints): a phone is a different page, not the tablet frame narrowed, and the short key facts
+   and the Programme's columns are words, not only widths. With no `matchMedia` (a check) it is
+   `wide`, so every earlier check reads the record as before.
+2. **Kitchen notes come first on a tablet and a phone** (C-Tablet, C-TabletUpright, C-Phone draw
+   them above the kids' menu); wide keeps them after the kids' menu (C-Overview, BUILD_PLAN 4.3).
+3. **A tablet's Programme has a Note column** (both tablet boards); the note is the row's money
+   mark or where a made row comes from, in the reader's words (story D's reader may change them).
+4. **The upright tablet's short lines are the model's** (`summaryOf` gives `upright` and, for When,
+   `phone`), so the figures never differ from the wide cells: the Still to pay figure is the same,
+   only "From the POS at" shortens to "POS at". A money cell with no POS figure has no short form.
+5. **A phone's line 2 leaves out the kind of party** ("Confirmed · Booked from the inbox, 22 Nov ·
+   Saved 15:42"), as C-Phone draws it; `headerOf` gives `kind` for that.
+6. **The phone's overview opens on the overview**, not on the first part with a mark (C-Phone):
+   the parts' markers are on the list. A key fact opens its part's page.
+7. **No older form from a phone's More** (D3: the older form changes menus and money). The pencils
+   and Edit still open it in story B through `edit(part)` (R9), until story C's phone windows.
+8. **The money rows on a phone keep the amount beside the words** (label above), as C-Phone draws
+   them; the narrow rules are written once for a phone and for the Party Details page.
+9. **The read-only Party Details is the record's own parts** (`BeoRecordReadOnly`), not the older
+   `beo-view-only.tsx`: that component is rendered by no page (its import in `event-detail.tsx` is
+   unused), so the record's panes are mounted where the Party Details page is,
+   `client/src/pages/core/event-detail.tsx`, as an accordion item **BEO** under the Day-of view,
+   closed until opened, only where the park has the switch on (off: the page is as before).
+   `beo-view-only.tsx` goes with the older components (K4).
+10. **Party Details shows Event, Food & Drinks, Programme, Notes and Money** to everyone who opens
+    the page (the reads are `requireAuth`, as the Day-of view's); Family links is left out (it makes
+    links and logs a message); the Money part shows the POS's figures and the link's state only.
