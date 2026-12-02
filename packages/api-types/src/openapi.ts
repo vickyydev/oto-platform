@@ -8708,6 +8708,11 @@ export interface paths {
                                 code: string;
                                 message: string;
                             } | null;
+                            adultsPreorder?: {
+                                lines: number;
+                                portions: number;
+                                totalSatang: number;
+                            } | null;
                         };
                     };
                 };
@@ -28919,6 +28924,8 @@ export interface paths {
                                     time: string | null;
                                     note: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                adultsMode?: "own" | "same" | "none" | "unset";
                             } | null;
                             /** @enum {string} */
                             planStatus?: "ready" | "no_package" | "seam_missing" | "seam_not_granted";
@@ -28982,6 +28989,8 @@ export interface paths {
                                     time: string | null;
                                     note: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                adultsMode?: "own" | "same" | "none" | "unset";
                             } | null;
                             slips?: {
                                 partyDate: string;
@@ -29939,6 +29948,8 @@ export interface paths {
                                     time: string | null;
                                     note: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                adultsMode?: "own" | "same" | "none" | "unset";
                             } | null;
                             /** @enum {string} */
                             planStatus?: "ready" | "no_package" | "seam_missing" | "seam_not_granted";
@@ -30002,6 +30013,8 @@ export interface paths {
                                     time: string | null;
                                     note: string | null;
                                 } | null;
+                                /** @enum {string} */
+                                adultsMode?: "own" | "same" | "none" | "unset";
                             } | null;
                             slips?: {
                                 partyDate: string;

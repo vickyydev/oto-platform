@@ -18424,6 +18424,27 @@
                       ],
                       "additionalProperties": false,
                       "nullable": true
+                    },
+                    "adultsPreorder": {
+                      "type": "object",
+                      "properties": {
+                        "lines": {
+                          "type": "integer"
+                        },
+                        "portions": {
+                          "type": "integer"
+                        },
+                        "totalSatang": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "lines",
+                        "portions",
+                        "totalSatang"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -73567,6 +73588,15 @@
                           ],
                           "additionalProperties": false,
                           "nullable": true
+                        },
+                        "adultsMode": {
+                          "type": "string",
+                          "enum": [
+                            "own",
+                            "same",
+                            "none",
+                            "unset"
+                          ]
                         }
                       },
                       "required": [
@@ -73860,6 +73890,15 @@
                           ],
                           "additionalProperties": false,
                           "nullable": true
+                        },
+                        "adultsMode": {
+                          "type": "string",
+                          "enum": [
+                            "own",
+                            "same",
+                            "none",
+                            "unset"
+                          ]
                         }
                       },
                       "required": [
@@ -77855,6 +77894,15 @@
                           ],
                           "additionalProperties": false,
                           "nullable": true
+                        },
+                        "adultsMode": {
+                          "type": "string",
+                          "enum": [
+                            "own",
+                            "same",
+                            "none",
+                            "unset"
+                          ]
                         }
                       },
                       "required": [
@@ -78148,6 +78196,15 @@
                           ],
                           "additionalProperties": false,
                           "nullable": true
+                        },
+                        "adultsMode": {
+                          "type": "string",
+                          "enum": [
+                            "own",
+                            "same",
+                            "none",
+                            "unset"
+                          ]
                         }
                       },
                       "required": [
