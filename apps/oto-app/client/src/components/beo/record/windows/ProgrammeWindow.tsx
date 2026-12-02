@@ -212,10 +212,23 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; 
   );
 }
 
+/**
+ * What appears in answer to a press is brought into the body's view (the window's body scrolls; on a
+ * tablet the chosen moment and the Add row's answer sit below the list).
+ */
+function useShownWhenItAppears<T extends HTMLElement>(key: unknown) {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, [key]);
+  return ref;
+}
+
 /** A question in the window's body, on the subtle fill, with its answers. */
 function Ask({ words, children, testId, role = "alertdialog" }: { words: ReactNode; children: ReactNode; testId: string; role?: string }) {
+  const ref = useShownWhenItAppears<HTMLDivElement>(testId);
   return (
-    <div className="br-ask-box" role={role} data-testid={testId}>
+    <div ref={ref} className="br-ask-box" role={role} data-testid={testId}>
       <span className="br-ask-q">{words}</span>
       <div className="br-actions">{children}</div>
     </div>
@@ -224,8 +237,9 @@ function Ask({ words, children, testId, role = "alertdialog" }: { words: ReactNo
 
 /** The same moment, offered as words on that row (the default) or kept as its own activity (D3). */
 function SameMoment({ label, time, onWords, onKeep, testId }: { label: string; time: string; onWords: () => void; onKeep: () => void; testId: string }) {
+  const ref = useShownWhenItAppears<HTMLDivElement>(`${label} ${time}`);
   return (
-    <div className="br-ask-box" role="alert" data-testid={testId}>
+    <div ref={ref} className="br-ask-box" role="alert" data-testid={testId}>
       <span className="br-ask-q br-pw-same">
         <span className="br-dot" aria-hidden="true" />
         <span>{`This is already “${label}” at ${time}. Add your words to it?`}</span>
@@ -481,10 +495,7 @@ function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onC
           {addMsg?.kind === "same" ? (
             <SameMoment label={addMsg.label} time={addMsg.time} testId="pw-add-same" onWords={addWords} onKeep={() => add(true)} />
           ) : addMsg ? (
-            <div role="alert" className="br-alert-line br-pw-add-alert" data-testid="pw-add-alert">
-              <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>{addMsg.words}</span>
-            </div>
+            <AddAlert words={addMsg.words} />
           ) : null}
         </div>
 
@@ -515,6 +526,17 @@ function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onC
         </div>
       </div>
     </PartWindow>
+  );
+}
+
+/** The Add row's answer in words ("Type a time, for example 15:00.", "Already in the plan: …"). */
+function AddAlert({ words }: { words: string }) {
+  const ref = useShownWhenItAppears<HTMLDivElement>(words);
+  return (
+    <div ref={ref} role="alert" className="br-alert-line br-pw-add-alert" data-testid="pw-add-alert">
+      <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
+      <span>{words}</span>
+    </div>
   );
 }
 
@@ -600,8 +622,9 @@ function Chosen({
   const canRemove = !!a && !r.billed;
   const typedId = r.typedRowId;
 
+  const shown = useShownWhenItAppears<HTMLElement>(r.key);
   return (
-    <section aria-label="The chosen moment" className="br-pw-chosen" data-testid="pw-chosen" data-key={r.key}>
+    <section ref={shown} aria-label="The chosen moment" className="br-pw-chosen" data-testid="pw-chosen" data-key={r.key}>
       <div>
         <p className="br-lb" style={{ margin: 0 }}>Chosen moment</p>
         <h3 className="br-h3 br-num" style={{ marginTop: 8 }} data-testid="pw-chosen-title">{`${time} · ${r.label}`}</h3>
