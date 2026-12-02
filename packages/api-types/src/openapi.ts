@@ -28535,7 +28535,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One of the branch's parties: the OTO App's booking and bill, laid under the edits a till made that the app has not taken yet, with the tab's POS ledgers — the walk-ups, the charges and the payments — the till's edit stamp and the bill (total = base + charges; outstanding = total − deposit − payments, never below zero). 404 for anything that is not one of the branch's parties. SCRUM-804 — with the plan the OTO App published for it (`plan`: the package with its limits and prices, the counts, the add-ons, the entertainment, the set menu, the food times and the deposit, money in satang), or null and the reason (`planStatus`); and its settlement sale (`event.party.settlement`): while the package and its deposit are that sale's, the bill is the tab's own charges and payments. SCRUM-805 — and its kitchen and bar slips on its day (`slips`: the slip time, the station the park names for them, the newest slip per station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan (`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, null when the OTO App has none; a party with a kitchen plan and no package has its slips too. */
+        /** @description One of the branch's parties: the OTO App's booking and bill, laid under the edits a till made that the app has not taken yet, with the tab's POS ledgers — the walk-ups, the charges and the payments — the till's edit stamp and the bill (total = base + charges; outstanding = total − deposit − payments, never below zero). 404 for anything that is not one of the branch's parties. SCRUM-804 — with the plan the OTO App published for it (`plan`: the package with its limits and prices, the counts, the add-ons, the entertainment, the set menu, the food times and the deposit, money in satang), or null and the reason (`planStatus`); and its settlement sale (`event.party.settlement`): while the package and its deposit are that sale's, the bill is the tab's own charges and payments. SCRUM-805 — and its kitchen and bar slips on its day (`slips`: the slip time, the station the park names for them, the newest slip per station and every run), null for a party with no plan. SCRUM-906 — and its whole kitchen plan (`kitchenPlan`: every food line, coded or typed, with where it came from, its entered price and whether the till sells it; the bar lines; the cake; the food, bar and slip times), with or without a package, null when the OTO App has none; a party with a kitchen plan and no package has its slips too. SCRUM-1100 (H3, D36 A) — and its programme rows (`programme`: each activity of the BEO's programme not hidden from its timeline, with its time, its name and whether an outside company runs it, timed rows by minute, then the rest), `[]` with none, absent where the OTO App's view does not publish them. */
         get: {
             parameters: {
                 query: {
@@ -28992,6 +28992,12 @@ export interface paths {
                                 /** @enum {string} */
                                 adultsMode?: "own" | "same" | "none" | "unset";
                             } | null;
+                            programme?: {
+                                id: string;
+                                time: string | null;
+                                name: string;
+                                outsideCompany: boolean;
+                            }[];
                             slips?: {
                                 partyDate: string;
                                 slipsTime: string;
@@ -29067,7 +29073,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Edit a party's own fields (`updateParty`) — those the OTO App's record holds: title, status, date, times, room, headcount, child, parent and WhatsApp, decoration, activities, base price, deposit and its date. Its id, its branch, its charges and its payments are protected and never change here: a body carrying them, or a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit is stamped with who and when, committed, then written back to the OTO App under the till's `editId` (`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers what it made, under x-oto-replay. SCRUM-1100 — the base price, the deposit and its date also need pos:party:deposit_update at the branch (a branch manager, an administrator): without it an edit naming any of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited. A deposit below what was already paid (taken at the POS, or paid by link) is refused 409 PARTY_DEPOSIT_BELOW_PAID in words naming the floor, and nothing is saved or sent. */
+        /** @description Edit a party's own fields (`updateParty`) — those the OTO App's record holds: title, status, date, times, room, headcount, child, parent and WhatsApp, decoration, base price, deposit and its date. Its id, its branch, its charges and its payments are protected and never change here: a body carrying them, or a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit is stamped with who and when, committed, then written back to the OTO App under the till's `editId` (`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers what it made, under x-oto-replay. SCRUM-1100 — the base price, the deposit and its date also need pos:party:deposit_update at the branch (a branch manager, an administrator): without it an edit naming any of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited. A deposit below what was already paid (taken at the POS, or paid by link) is refused 409 PARTY_DEPOSIT_BELOW_PAID in words naming the floor, and nothing is saved or sent. SCRUM-1100 (H3, D36 A) — `activities` is no longer a till's field (the programme is planned in the BEO): a body naming it has it named back in `edit.ignored`, unsaved; naming nothing else it is refused 400 PARTY_EDIT_EMPTY. */
         patch: {
             parameters: {
                 query?: never;
@@ -29094,7 +29100,6 @@ export interface paths {
                         parentName?: string | null;
                         whatsapp?: string | null;
                         decoration?: string | null;
-                        activities?: string | null;
                         basePriceSatang?: number;
                         depositSatang?: number;
                         depositDate?: string | null;
@@ -30016,6 +30021,12 @@ export interface paths {
                                 /** @enum {string} */
                                 adultsMode?: "own" | "same" | "none" | "unset";
                             } | null;
+                            programme?: {
+                                id: string;
+                                time: string | null;
+                                name: string;
+                                outsideCompany: boolean;
+                            }[];
                             slips?: {
                                 partyDate: string;
                                 slipsTime: string;
