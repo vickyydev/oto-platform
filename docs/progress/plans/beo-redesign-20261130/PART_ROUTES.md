@@ -1697,3 +1697,116 @@ Noted, not changed:
   question; once answered and saved, the print or the link is pressed again.
 - **The boards were not rendered again in this pass**: story C's third lane looked at every window at the
   four widths (16.13); the fixes above change no layout.
+
+---
+
+## 17. Ask before anything is sent to a family: the previews and the window (SCRUM-1116, part 1)
+
+2 December 2026. Every press in the BEO that has the assistant post in a family's chat (the
+parent's menu link, a deposit asked by payment link, the link sent again) and Cancel request
+first opens one window: who receives it, the exact words in the language they go in, Send and
+Cancel. The words are answered by the code that sends; the press carries a fingerprint of what
+was shown and is refused when that no longer stands.
+
+### 17.1 The platform's previews (`apps/api`)
+
+Beside the send doors of SCRUM-825, under the same provisioning key (`credential:
+'otoapp-provision'`, the operator the key's; a party at none of its parks 404). Routes:
+`apps/api/src/routes/otoapp-party-send-preview.ts`; service: `apps/api/src/services/party-send-preview.ts`.
+
+| Preview | Of the send | Carries |
+|---|---|---|
+| `POST /otoapp/parties/:eventId/menu-link/preview` | `POST …/menu-link` | `{ link }`, the link the send would post (a POST, so the parent's link never travels in an address) |
+| `POST /otoapp/parties/:eventId/deposit-request/preview` | `POST …/deposit-request` | `{ amountSatang, conversationId? }`, as the send |
+| `GET /otoapp/parties/:eventId/deposit-request/:requestId/resend/preview` | `POST …/resend` | nothing |
+| `GET /otoapp/parties/:eventId/deposit-request/:requestId/cancel/preview` | `POST …/cancel` | nothing |
+
+The answer (`PartySendPreviewSchema`, `packages/shared/src/party-send-preview.ts`):
+`{ action, eventId, recipient: { conversationId, name, channel, channelName, handleEnding }, message:
+{ text, language, templateKey, placeholders } | null, amountSatang, requestId, fingerprint }`.
+
+- **The words are the send's own.** `partyLineWordsOf` (`services/inbox/party-messages.ts`) is the
+  template ladder, the variables and the unfilled-placeholder refusal `postPartyMessage` itself now
+  calls; each preview gives it the same thread (`conversationOfParty`, or the request's own) and the
+  same variables (`requestVariables`, `menuLinkVariables`, exported from `services/party-deposit.ts`).
+- **Only what the send mints is marked.** A new request's text keeps `{{link}}` and `{{validUntil}}`,
+  each named in `placeholders` with what is read in its place ("Payment link · made when you press
+  Send"; the time about the link's validity from now, in the message's language). Resend's words are
+  whole: the request's own link and time.
+- **The recipient**: the contact's shown name (none when erased), the account's channel and its name
+  ("WhatsApp"), and the handle's last four characters, never the rest.
+- **Cancel** answers `message: null`: nothing is said to the family (the send posts nothing).
+- **The send's refusals in the send's words**: no linked chat (`PARTY_NO_CONVERSATION`), another chat
+  named, a request already open, an archived party, no return page, a request no longer open, a link
+  that has run out.
+- **A pure read**: no gateway page, request, attempt, line, pill, audit row or lock; no
+  Idempotency-Key asked or kept (the two POSTs are on `OUTSIDE_THE_REPLAY_STORE`).
+- **The fingerprint** is the first 20 hex characters of a sha256 over the action, the party, the
+  thread, its contact and full handle, the channel, the template row, the language, the text with its
+  placeholders, the amount, the request and its state. It holds while nothing changed and moves when
+  the chat is linked to another family, the thread's language or the template changes, or the amount
+  differs.
+
+### 17.2 The HR app's relay and the check at the press (`apps/oto-app`)
+
+`server/party-send-preview-routes.ts`, the platform calls in `server/lib/partySendPreview.ts`, the
+shared shape and words in `shared/partySendPreview.ts`.
+
+| Route | Answers |
+|---|---|
+| `GET /api/events/:eventId/beo/menu-link/preview` | the platform's preview of the menu link as the send would build it (`menuLinkForParty`, shared with the send) |
+| `GET /api/events/:eventId/beo/deposit-request/preview?amount=3000` | the deposit request for that amount (whole baht, the send's amount rule) and the party's chat |
+| `GET /api/events/:eventId/beo/deposit-request/:requestId/resend/preview`, `…/cancel/preview` | Resend, Cancel request |
+
+Guarded as the sends: `requireAuth`, `requireManager`, `eventFor` (the caller's park group and a
+park they may open, which SCRUM-1115's assigned-parks rule keeps), `platformFor` (a party the till
+settles, a linked park, this deployment's key), then the send's own refusals: no chat in the words
+the buttons use (`NO_CONVERSATION_WORDS`), no menu link, the menu already chosen.
+
+**The press carries `previewFingerprint`** beside its `actionId`. `registerPartySendGuards` registers
+a guard on each send's own path BEFORE `registerPartyDepositRoutes`: it takes the field off the body
+(the sends' strict schemas are unchanged), asks the platform for the preview again with the press's
+own inputs and, when the fingerprint differs, answers `409 { code: "PARTY_SEND_CHANGED", message:
+"This changed since you looked. Look again.", preview }` without sending. A press with no fingerprint
+(a page opened before this) goes straight through, and so does one whose preview cannot be asked:
+the send then answers in its own words, and a replayed press is answered as made.
+
+### 17.3 The window (`client/src/components/beo/record/`)
+
+`SendToFamilyWindow.tsx` (its look `sendWindowStyles.ts`, under `.beo-send` and `.beo-send-scrim`,
+with the record's fonts named again so it reads the same over today's editor), and
+`CopyMessageWindow.tsx` for the copy of the WhatsApp message.
+
+| Where | Button | Through |
+|---|---|---|
+| Record, Family links (`panes/FamilyPane.tsx`), every width and the phone's page | Send the menu link | the send window |
+| Record, Money (`panes/MoneyPane.tsx`), every width and the phone's page | Ask for the deposit by link / another payment: the amount, then **Continue** | the send window |
+| | Resend | the send window |
+| | Cancel the request | the send window with its cancel words: "Cancel the request for ฿3,000? The link stops working. Nothing is said to the family.", Keep it / Cancel the request |
+| Today's BEO editor, Billing (`beo-till-billing.tsx` `DepositRequestPanel`) | Request deposit (and Enter in its amount), Resend, Cancel request, Send the menu choice link | the send window |
+| Record, Family links | Copy the WhatsApp message | the copy window ("Nothing is sent. Copy it and paste it in the family's chat."; the message logged when it is copied, as before) |
+| Record, Family links | Copy the parent portal link, Copy the RSVP link | copied at once, as before, under "Copy · nothing is sent" |
+
+The window reads the preview on opening; Send is its one primary action and is off until the
+preview is read and while it sends (a second click or Enter makes nothing); Cancel has the focus on
+opening, Escape and Cancel close it, and the focus goes back to the button that opened it. The press
+id is the caller's (`usePressId`): an answer that never came (no connection, a 5xx) keeps the window
+open with the same id for the next Send; an answer closes it, and a refusal is said where the button
+is, as before; `PARTY_SEND_CHANGED` keeps it open on the new preview with its words.
+
+Not a send, left as they are: today's editor's Parent Experience (`beo-parent-experience-module.tsx`)
+only copies the message and the links; the `wa.me` links (the Day-of view, the editor's WhatsApp
+number, Party Details) open WhatsApp on the person's own device with nothing sent by the app; the
+confirmation of the parent's own menu choices is the platform's answer to the parent's submit, not a
+press in the BEO.
+
+### 17.4 Checks
+
+`apps/api/test/party-send-preview.test.ts` (each preview equals what its send then posts, text and
+recipient; a preview writes nothing; the send's refusals; the fingerprint holds and moves);
+`apps/oto-app/tests/party-send-preview.check.ts` (the relay, its fences, the guard: a changed
+fingerprint refused, a matching one forwarded without it, none as before);
+`apps/oto-app/tests/beo-send-window-ui.check.ts` (the record's window under jsdom: nothing posted
+until Send, Cancel and Escape post nothing, Send once, the changed preview, the phone);
+`tests/party-deposit-ui.check.ts` and `tests/beo-record-panes-ui.check.ts` walk their presses through
+the window.
