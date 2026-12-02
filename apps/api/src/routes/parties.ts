@@ -259,7 +259,9 @@ export async function partyRoutes(app: App): Promise<void> {
           '(`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers ' +
           'what it made, under x-oto-replay. SCRUM-1100 — the base price, the deposit and its date also need ' +
           'pos:party:deposit_update at the branch (a branch manager, an administrator): without it an edit naming any ' +
-          'of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited.',
+          'of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited. A deposit ' +
+          'below what was already paid (taken at the POS, or paid by link) is refused 409 PARTY_DEPOSIT_BELOW_PAID ' +
+          'in words naming the floor, and nothing is saved or sent.',
         params: PartyParams,
         body: PartyPatchBodySchema,
         response: { 200: PartyWriteAnswerSchema },
