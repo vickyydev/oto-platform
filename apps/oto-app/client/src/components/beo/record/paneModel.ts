@@ -262,7 +262,8 @@ export function eventPaneOf(beo: PaneRead, attention: readonly AttentionItem[]):
   const length = lengthOf(beo.startTime, beo.endTime);
   const when = [day, times].filter(Boolean).join(", ");
   facts.push(row("when", "When", when ? `${when}${length ? ` (${length})` : ""}` : "", { attention: attended(attention, "eventDate", "startTime") }));
-  const room = text(beo.location?.name) || text(beo.locationText);
+  // The typed room first, as the Staff BEO and the calendar preview read it (the Event window writes it).
+  const room = text(beo.locationText) || text(beo.location?.name);
   const park = text(beo.branch?.name);
   facts.push(row("where", "Where", room ? [room, park].filter(Boolean).join(", ") : "", { attention: attended(attention, "room"), sub: room ? null : park || null }));
 

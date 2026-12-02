@@ -406,12 +406,20 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
 
 const paidAt = (r: PartyDepositRequest): string => r.paidAt ?? r.requestedAt;
 
+/** The room: the typed room, else the park's room it names; null with neither. */
+function roomWordsOf(beo: BeoRead): string | null {
+  if (!blank(beo.locationText)) return String(beo.locationText).trim();
+  if (!blank(beo.location?.name)) return String(beo.location!.name).trim();
+  return null;
+}
+
 export function summaryOf(reads: RecordReads): SummaryCell[] {
   const { beo } = reads;
   const shortDay = partyDayOf(beo.eventDate, false);
   const times = timesOf(beo.startTime, beo.endTime);
   const whenValue = [shortDay, times].filter(Boolean).join(", ") || "Not set";
-  const room = !blank(beo.location?.name) ? String(beo.location!.name).trim() : !blank(beo.locationText) ? String(beo.locationText).trim() : "Room not set";
+  // The typed room first, as the Staff BEO and the calendar preview read it (the Event window writes it).
+  const room = roomWordsOf(beo) ?? "Room not set";
   const length = lengthOf(beo.startTime, beo.endTime);
   const whenSub = [room, length].filter(Boolean).join(" · ");
   const kids = Number(beo.numChildren) || 0;
@@ -422,7 +430,7 @@ export function summaryOf(reads: RecordReads): SummaryCell[] {
   const [deposit, still] = moneyCellsOf(reads);
   // The upright tablet's two short lines and the phone's overview (C-TabletUpright, C-Phone).
   const whenUpright = { value: shortDay ?? "Not set", sub: [times, length].filter(Boolean).join(" · ") || "No time set" };
-  const roomShort = !blank(beo.location?.name) ? String(beo.location!.name).trim() : !blank(beo.locationText) ? String(beo.locationText).trim() : null;
+  const roomShort = roomWordsOf(beo);
   const whenPhone = { value: times ?? "No time set", sub: [shortDay ?? "No date set", roomShort].filter(Boolean).join(" · ") };
   const guestsUpright = { value: plural(kids, "kid", "kids"), sub: plural(adults, "adult", "adults") };
   return [
