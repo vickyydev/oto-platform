@@ -752,7 +752,7 @@ unless they start with `apps/` or `client/`.
 
 | Read | Key | Notes |
 |---|---|---|
-| The BEO | `["/api/events", eventId, "beo"]` (`beoRecordReadKey`) | the side-sheet editor's own key, so its Saves refresh the record; read afresh on opening and when the window comes back |
+| The BEO | `["/api/events", eventId, "beo"]` (`beoRecordReadKey`) | the side-sheet editor's own key, so its Saves refresh the record; read afresh on opening and when the window comes back, **except while today's side-sheet editor is open over the record** (`useRecordReads(eventId, { live: false })`, 14.10): that editor fills its whole form again from every new read under this key, so a read taken under it wiped what was typed. The record reads it afresh when the sheet closes |
 | The POS's money | `["/api/events", eventId, "beo", "till-billing"]` (`tillBillingKey`) | live, once a minute, as every BEO screen |
 | The deposit request | `["/api/events", eventId, "beo", "deposit-request"]` (`depositRequestKey`) | the same |
 | The activities | `["/api/events", eventId, "beo", "entertainment-items"]` (`beoActivitiesKey`) | the editor's key |
@@ -763,6 +763,12 @@ every `partVersions` (sections 2, 4 to 6). The window then calls `refresh()` (or
 answer into the BEO's query with `queryClient.setQueryData(beoRecordReadKey(id), …)`, merging
 the part's fields and `partVersions`), `setDraft(part, null)` and `toast("Saved. …")`. A 409
 `BEO_PART_CHANGED` keeps the draft and shows `error` as it is.
+
+**A window seeds its draft once, when it opens** (its fields and the part's version from the read
+of that moment), and never again from a later read while it is open: the record reads the BEO
+afresh whenever the window comes back, and a draft re-seeded from that read loses what was typed
+(the fault the review found in today's editor over the record, 14.10). A newer read while a window
+is open is the 409's business at Save, not the draft's.
 
 ### 14.4 What later stories add to the record
 
@@ -799,7 +805,8 @@ the part's fields and `partVersions`), `setDraft(part, null)` and `toast("Saved.
 7. **The money cells are the POS's figures**: Deposit `tillFiguresOf().depositSatang`, with the
    day of the one deposit and "payment link" when a request was paid, else "recorded in the
    BEO"; Still to pay the quote's balance, or the sale's outstanding plus open additional bills
-   ("Paid" at nothing left). No figure: "POS not reachable", "No quote from the POS", "Not
+   ("Paid" at nothing left), read through `partyBillStateOf` as every BEO screen reads it, so
+   never below ฿0 (14.10). No figure: "POS not reachable", "No quote from the POS", "Not
    settled at the POS" or "Reading the POS…", never ฿0.
 8. **Markers built:** Event's required values (date, start, child and age for a birthday, room,
    guests, booking name, party host); Food & Drinks' allergy not asked, adults' food not chosen
@@ -884,7 +891,9 @@ board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes
    staff can find the words the box alone does not hold. Its text is only `beo.allergy`'s.
 8. **The kids' list hides a set-menu slot label** (a note that is "(Pizza 1)") and reads the same
    dish chosen in two slots once, counted together ("Margherita × 2"); extras are never merged. The
-   always-included items are those whose group is the set menu's `always_included` item.
+   always-included items are those whose group is the set menu's `always_included` item. A line
+   outside the set menu or the package reads "extra" in the kids' list and the bar, **never in the
+   adults' own menu** (the boards' `kind !== "adults"`: that list is the adults' preorder, D6; 14.10).
 9. **"Adults' preorder · 3 dishes, 7 portions · priced at the POS"** carries no figure: the POS's total
    for it needs the billing answer's line sources (story H4, plan E4).
 10. **"No adults' food"** reads "No food for the adults." only: the POS reads the mode from story E on,
@@ -969,3 +978,52 @@ link. A Save in a window of the record refreshes it through the same query keys 
     own-row methods of the storage helper, `getOwnSettingValue` (never the default park group's row
     in its place, as `getSetting` would read) and `changeOwnSetting` (the transaction lock per park
     group and key, so two switches at once are both kept), with the same answers as before.
+
+### 14.10 The independent review of story B (one pass)
+
+2 December 2026. The whole lane read against BUILD_PLAN 4.1 to 4.3, 4.6, 4.8, 4.9, row B and the
+C boards, in the order: the switch off; money; the allergy; older, empty and other parks' parties;
+the boards at 1440, 1180, 820 and 390; this hand-over; secrets and names. Three findings, each
+held by a check that failed first, then fixed:
+
+1. **HIGH: today's editor over the record lost what was typed.** The record read the BEO afresh
+   when the window came back; today's side-sheet editor (Edit, More's "Edit in the older BEO
+   form", the inbox's AI Fill) reads the same key and fills its whole form again from every new
+   read, so a manager who left the window and came back lost every unsaved change once the party
+   had changed elsewhere. The record's read is now held still while that sheet is open
+   (`useRecordReads(eventId, { live: false })`) and read afresh when it closes
+   (`closeOlderForm`); the editor's own Save still reads it again. Story C's windows seed their
+   draft once (14.3). Check: `tests/beo-record-ui.check.ts`, "today's editor over the record keeps
+   what is typed".
+2. **MEDIUM: Still to pay could read below nothing.** A deposit larger than the POS's bill gave
+   the quote a balance below zero and the cell, the Money row and the breakdown showed "-฿2,975",
+   where the POS's party page shows Outstanding ฿0 and every other BEO screen reads
+   `partyBillStateOf`. All three now read it that way (14.5 point 7). Check:
+   `tests/beo-record-panes.check.ts`, "a quote whose deposit is more than the bill".
+3. **LOW: "extra" on every adults' dish.** The boards mark "extra" in the kids' list and the bar,
+   never in the adults' own menu; the record marked each adults' dish (14.7 point 8). Check: the
+   same file, the adults' own menu.
+
+Read and holding, nothing changed: with the switch off everywhere the Events page, Edit Event, the
+calendar preview, the inbox's `?beo=` link (after the switch's read, 14.5 point 3), Back and Forward
+and Party Details behave as before, and every style sits under `.beo-rec`; the summary cells and the
+Money rows are `tillFiguresOf` and `partyBillStateOf`, the POS party page's own figures; the allergy
+is read only from the read's `allergy` (shared/beoAllergy.ts) and nothing reads as "all clear"; a
+party of another park answers 404 and opens "This party is not available to you"; the managers'
+typed deposit is one action (R4); the 1440 and 390 pictures match C-Overview and C-Phone apart from
+the decisions above; no secret, phone number or real name is in a test, a fixture or a document
+(the contact line is the plan's invented `+66 00 000 0000`).
+
+Noted for the owner, not changed:
+
+- **On a phone in story B the allergy and notes pencils open today's whole editor** (R9: the side
+  sheet stays reachable from the record), so a manager on a phone can still change menus and money
+  there although the overview says they are changed on a tablet or computer. Story C's phone
+  windows (14.8) end it.
+- **Event Settings shows the "BEO record" tab with the switch off everywhere**: it is the switch's
+  own place; nothing else of the record shows.
+- **Party Details shows the Money part's POS figures to everyone who opens the page**, as its Day-of
+  view's POS section already does (no read was widened: the routes were `requireAuth` before).
+- **"Saved 18:59" at 11:59** in a local run is most likely the embedded Postgres writing `now()`
+  on the laptop's Bangkok clock into a column without a time zone (the app's own writes store UTC);
+  not verified here. The staging proof confirms the "Saved" time.
