@@ -3,9 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, generateWhatsAppMessage, type ParentExperienceLanguage } from "@shared/localization";
 import { NO_CONVERSATION_WORDS } from "@shared/partyDeposit";
-import { depositRequestKey, pressRefused, refusalWords, usePressId } from "../../beo-till-billing";
+import { pressRefused, refusalWords, usePressId } from "../../beo-till-billing";
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
+import { sendMenuLink as sendFamilyMenuLink } from "../familyLinks";
 import { menuChoicesWordsOf, rsvpWordsOf, type PaneRead, type RsvpSummaryRead } from "../paneModel";
 
 /**
@@ -31,7 +32,7 @@ const tokenQuery = (eventId: string, kind: "parent-portal-token" | "guest-invite
 });
 
 export function FamilyPane() {
-  const { eventId, beo, reads, canEdit, toast } = useRecord();
+  const { eventId, beo, reads, canEdit, toast, ask, beforeOutside } = useRecord();
   const party = beo as PaneRead;
   const queryClient = useQueryClient();
   const [language, setLanguage] = useState<ParentExperienceLanguage>("en");
@@ -100,14 +101,17 @@ export function FamilyPane() {
       return (await copy(url)) ? `Copied the ${what === "portal" ? "parent portal" : "RSVP"} link.` : url;
     }, "The link could not be made.");
 
+  // C4: the link works from the saved BEO ("Save first?" while a window holds changes), for the set
+  // menu the BEO has saved: made when the party has none yet, asked first when it is for another
+  // set menu (familyLinks.ts).
   const sendMenuLink = async () => {
+    if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;
     setBusy("menu");
     setRefused(null);
     try {
-      await apiRequest("POST", `/api/events/${encodeURIComponent(eventId)}/beo/menu-link`, { actionId: press.take() });
+      const said = await sendFamilyMenuLink(eventId, press.take(), ask);
       press.spend();
-      toast("The menu link is in the family's chat.");
-      void queryClient.invalidateQueries({ queryKey: depositRequestKey(eventId) });
+      if (said) toast(said);
     } catch (err) {
       setRefused(refusalWords(err, "The menu link was not sent."));
       if (pressRefused(err)) press.spend();

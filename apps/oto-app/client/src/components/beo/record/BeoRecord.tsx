@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useAuth } from "@/hooks/use-auth";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { BeoEventEditor } from "../beo-event-editor";
 import { BeoDayOfView } from "../beo-day-of-view";
@@ -10,13 +10,16 @@ import { RecordHeader, type MoreItem } from "./RecordHeader";
 import { SummaryBar } from "./SummaryBar";
 import { PartList } from "./PartList";
 import { LeaveQuestion } from "./LeaveQuestion";
+import { RecordQuestionDialog } from "./RecordQuestionDialog";
+import { ChangeParkDialog } from "./ChangeParkDialog";
 import { RecordPane } from "./panes";
 import { PhoneRecord } from "./PhoneRecord";
 import { useRecordLayout } from "./useRecordLayout";
 import { useRecordReads } from "./useRecordReads";
-import { attentionOf, firstPartOf, headerOf, markersOf, summaryOf, type RecordPart } from "./recordModel";
-import { RecordContext, beoRecordReadKey, type RecordContextValue, type RecordDraft } from "./RecordContext";
+import { RECORD_PART_INFO, attentionOf, firstPartOf, headerOf, markersOf, summaryOf, type RecordPart } from "./recordModel";
+import { RecordContext, beoRecordReadKey, type OutsideAction, type RecordContextValue, type RecordDraft, type RecordQuestion } from "./RecordContext";
 import { RECORD_WINDOWS, windowOpensOn, type RecordWindowFocus } from "./windows";
+import { RenameWindow } from "./windows/RenameWindow";
 import { hasStoredDraft } from "./useWindowDraft";
 
 /**
@@ -30,6 +33,10 @@ import { hasStoredDraft } from "./useWindowDraft";
  * windows/index.tsx), and today's side-sheet editor (R9) for a part with no window yet; More
  * keeps "Edit in the older BEO form" until K4. After a reload, a window whose draft the device
  * kept opens again and offers it back (useWindowDraft.ts).
+ *
+ * C4: what leaves the saved BEO (Print, the kitchen sheet, the PDF, the menu link, a payment link)
+ * goes through `beforeOutside`, which asks "Save first?" while a window holds unsaved changes. More
+ * holds Rename (a small window saving the Event part's name), Change park and Archive… for managers.
  *
  * Mounted by the Events page only while the park's `beo_record_view` switch is on
  * (shared/beoRecordView.ts); off, the page opens the side sheet exactly as before.
@@ -133,6 +140,66 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     }
   };
 
+  // ─── C4: a question over everything, and "Save first?" before what leaves the saved BEO ───
+  const [question, setQuestion] = useState<(RecordQuestion & { answer: (id: string | null) => void }) | null>(null);
+  const ask = useCallback(
+    (asked: RecordQuestion) => new Promise<string | null>((resolve) => setQuestion({ ...asked, answer: resolve })),
+    [],
+  );
+  const answerQuestion = (id: string | null) => {
+    const asked = question;
+    setQuestion(null);
+    asked?.answer(id);
+  };
+  const beforeOutside = useCallback(
+    async (action: OutsideAction): Promise<boolean> => {
+      const held = Object.keys(draftsRef.current) as RecordPart[];
+      if (held.length === 0) return true;
+      const parts = held.map((p) => RECORD_PART_INFO[p].label).join(" and ");
+      const answer = await ask(
+        action.kind === "print"
+          ? {
+              title: "Save first?",
+              words: `The print shows the saved BEO. Your changes to ${parts} are not saved yet, so they are not in it.`,
+              answers: [
+                { id: "cancel", label: "Cancel" },
+                { id: "saved", label: "Print the saved version" },
+                { id: "save", label: "Save and print", primary: true },
+              ],
+            }
+          : {
+              title: "Save first?",
+              words: `${action.what} works from the saved BEO, so the family never gets an old plan. Your changes to ${parts} are not saved yet.`,
+              answers: [
+                { id: "cancel", label: "Cancel" },
+                { id: "save", label: "Save and continue", primary: true },
+              ],
+            },
+      );
+      if (answer === "saved") return true;
+      if (answer !== "save") return false;
+      // Each window saves as its own Save does; a refused one stays open with its typing and its words.
+      for (const draft of Object.values(draftsRef.current)) {
+        if (!draft || !(await draft.save())) return false;
+      }
+      return true;
+    },
+    [ask],
+  );
+  /** A print or a download: at once with nothing unsaved (the browser's own click still holds), else after "Save first?". */
+  const outside = useCallback(
+    (action: OutsideAction, go: () => void) => {
+      if (Object.keys(draftsRef.current).length === 0) {
+        go();
+        return;
+      }
+      void beforeOutside(action).then((ok) => {
+        if (ok) go();
+      });
+    },
+    [beforeOutside],
+  );
+
   // ─── The part shown: the first with a mark when the record opens, else Event ───
   const markers = useMemo(() => (reads ? markersOf(reads, changed) : null), [reads, changed]);
   const [part, setPart] = useState<RecordPart | null>(null);
@@ -190,6 +257,9 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
         setWindowFocus(focus ?? null);
         return;
       }
+      // A phone changes the notes and the allergy only, each in its own sheet (D3): nothing else opens
+      // there, and today's whole form neither (it changes menus and money).
+      if (layout === "phone") return;
       // A part with no window yet: today's editor, over the record (R9).
       setOlderForm({ autoFill: null });
     },
@@ -206,12 +276,35 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const OpenWindow = openWindow ? RECORD_WINDOWS[openWindow] ?? null : null;
   const closeWindow = useCallback(() => setOpenWindow(null), []);
 
+  // ─── More: Rename, Change park, Archive… (managers; not on a phone, D3) ───
+  const [renaming, setRenaming] = useState(false);
+  const [changingPark, setChangingPark] = useState(false);
+  const archive = async () => {
+    const answer = await ask({
+      title: "Archive this party?",
+      words: "It leaves the Events calendar and board. \"Show archived events\" on the Events page brings it back.",
+      answers: [
+        { id: "cancel", label: "Cancel" },
+        { id: "archive", label: "Archive", primary: true },
+      ],
+    });
+    if (answer !== "archive") return;
+    try {
+      await apiRequest("POST", `/api/admin/events/${encodeURIComponent(eventId)}/archive`, { archived: true });
+    } catch (err) {
+      toast(err instanceof Error && err.message.trim() ? err.message.trim() : "The party was not archived. Try again.");
+      return;
+    }
+    void queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+    onClose();
+  };
+
   const context: RecordContextValue | null = useMemo(
     () =>
       beo && reads
-        ? { eventId, beo, reads, attention: attentionOf(reads), canEdit, layout, mode: "record", edit, goTo, setDraft, refresh, toast }
+        ? { eventId, beo, reads, attention: attentionOf(reads), canEdit, layout, mode: "record", edit, goTo, setDraft, refresh, toast, ask, beforeOutside }
         : null,
-    [eventId, beo, reads, canEdit, layout, edit, goTo, setDraft, refresh, toast],
+    [eventId, beo, reads, canEdit, layout, edit, goTo, setDraft, refresh, toast, ask, beforeOutside],
   );
 
   const words = reads ? headerOf(reads) : null;
@@ -219,10 +312,12 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const notYours = beoRead.error?.status === 404;
   const readFailed = !!beoRead.error && !notYours;
 
-  const print = () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/pdf`, "_blank");
+  // C4: a print works from the saved BEO; with a window's changes unsaved it asks "Save first?".
+  const print = () => outside({ kind: "print" }, () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/pdf`, "_blank"));
   // SCRUM-1098 (F3, V3): the Kitchen sheet, large type for the pass, from the Staff BEO's kitchen builder.
-  const printKitchen = () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank");
+  const printKitchen = () => outside({ kind: "print" }, () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank"));
   const download = async () => {
+    if (!(await beforeOutside({ kind: "print" }))) return;
     const res = await fetch(`/api/events/${encodeURIComponent(eventId)}/beo/pdf`, { credentials: "include" });
     if (!res.ok) {
       toast("The PDF could not be made. Try again.");
@@ -237,11 +332,12 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
-  // The More menu of story B (MINIMAL_BRIEF.md 2.7): what works on a read-only record. AI Fill and
-  // "Open the chat" come with story G, Rename, Change park and Archive with C; the kitchen sheet is
-  // F's (SCRUM-1098), first of its group as the brief orders it. "Open in POS" is left out (D35). A
+  // The More menu (MINIMAL_BRIEF.md 2.7, boards/C-Overview): AI Fill and "Open the chat" come with
+  // story G; the kitchen sheet is F's (SCRUM-1098), first of its group as the brief orders it; Rename,
+  // Change park and Archive… are story C's (managers), last. "Open in POS" is left out (D35). A
   // phone's More (boards/C-Phone) holds the Day-of view and the PDF: the older form changes menus
   // and money, which a phone does not (D3).
+  const parkName = typeof beo?.branch?.name === "string" && beo.branch.name.trim() ? beo.branch.name.trim() : null;
   const moreItems: MoreItem[] = !beo
     ? []
     : phone
@@ -254,6 +350,13 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
           { id: "kitchen-sheet", label: "Print the kitchen sheet", group: 2, onSelect: printKitchen },
           { id: "download", label: "Download PDF", group: 2, onSelect: () => void download() },
           { id: "day-of", label: "Day-of view", group: 2, onSelect: () => setDayOf(true) },
+          ...(canEdit
+            ? [
+                { id: "rename", label: "Rename", group: 3, onSelect: () => setRenaming(true) },
+                { id: "change-park", label: parkName ? `Change park · ${parkName}` : "Change park", group: 3, onSelect: () => setChangingPark(true) },
+                { id: "archive", label: "Archive…", group: 3, onSelect: () => void archive() },
+              ]
+            : []),
         ];
 
   const dialogLabel = words?.dialogLabel ?? (notYours ? "BEO not available" : "BEO");
@@ -330,6 +433,18 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                 )}
                 {toastWords ? <div role="status" className="br-toast">{toastWords}</div> : null}
                 {OpenWindow ? <OpenWindow key={openWindow} onClose={closeWindow} focus={windowFocus} /> : null}
+                {renaming && !OpenWindow ? <RenameWindow onClose={() => setRenaming(false)} /> : null}
+                <ChangeParkDialog
+                  open={changingPark}
+                  eventId={eventId}
+                  branchId={typeof beo?.branchId === "string" ? beo.branchId : null}
+                  onCancel={() => setChangingPark(false)}
+                  onMoved={(name) => {
+                    setChangingPark(false);
+                    toast(`The party is at ${name} now.`);
+                    void refresh();
+                  }}
+                />
               </RecordContext.Provider>
             )}
           </DialogPrimitive.Content>
@@ -337,6 +452,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
       </DialogPrimitive.Root>
 
       <LeaveQuestion open={asking} saving={saving} onStay={() => setAsking(false)} onDiscard={discardAndClose} onSave={() => void saveAndClose()} />
+      <RecordQuestionDialog question={question} onAnswer={answerQuestion} />
 
       {/* R9: today's side-sheet editor, reachable from the record until story C replaces it. */}
       <Sheet open={olderForm !== null} onOpenChange={(open) => { if (!open) closeOlderForm(); }}>

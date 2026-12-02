@@ -166,6 +166,8 @@ function Breakdown({ pane }: { pane: MoneyPaneWords }) {
  * while the answer may have been lost, so a retry is the same press and is never made twice.
  */
 function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords; canEdit: boolean; eventId: string; onMoved: () => void }) {
+  // C4: a link the family is sent works from the saved BEO ("Save first?" while a window holds changes).
+  const { beforeOutside } = useRecord();
   const press = usePressId();
   const [busy, setBusy] = useState<"ask" | "resend" | "cancel" | null>(null);
   const [asking, setAsking] = useState(false);
@@ -174,6 +176,7 @@ function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords
   const [said, setSaid] = useState<string | null>(null);
 
   const post = async (what: NonNullable<typeof busy>, path: string, body: Record<string, unknown>, fallback: string) => {
+    if (what !== "cancel" && !(await beforeOutside({ kind: "send", what: "The payment link" }))) return;
     setBusy(what);
     setRefused(null);
     setSaid(null);

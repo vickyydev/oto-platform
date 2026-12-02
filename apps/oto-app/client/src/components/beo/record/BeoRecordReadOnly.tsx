@@ -20,6 +20,9 @@ import { useRecordReads } from "./useRecordReads";
 export const DETAILS_PARTS: readonly RecordPart[] = ["event", "food", "programme", "notes", "money"];
 
 const nothing = () => undefined;
+// Nothing is asked here: no window opens on this page and nothing leaves it unsaved.
+const noQuestion = async () => null;
+const goOn = async () => true;
 
 export function BeoRecordReadOnly({ eventId }: { eventId: string }) {
   const { beoRead, reads } = useRecordReads(eventId);
@@ -35,7 +38,7 @@ export function BeoRecordReadOnly({ eventId }: { eventId: string }) {
   const context: RecordContextValue | null = useMemo(
     () =>
       beo && reads
-        ? { eventId, beo, reads, attention: attentionOf(reads), canEdit: false, layout: "phone", mode: "details", edit: nothing, goTo, setDraft: nothing, refresh, toast: nothing }
+        ? { eventId, beo, reads, attention: attentionOf(reads), canEdit: false, layout: "phone", mode: "details", edit: nothing, goTo, setDraft: nothing, refresh, toast: nothing, ask: noQuestion, beforeOutside: goOn }
         : null,
     [eventId, beo, reads, goTo, refresh],
   );

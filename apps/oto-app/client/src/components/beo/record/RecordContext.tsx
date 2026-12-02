@@ -55,7 +55,30 @@ export interface RecordContextValue {
   refresh: () => Promise<void>;
   /** A short line at the foot of the record ("Saved. The POS uses this plan now."). */
   toast: (words: string) => void;
+  /**
+   * SCRUM-1095 (C4): a question over the record and over any open window (the record's own dialog,
+   * as the leave question): resolves the id of the answer chosen, or null when it was closed.
+   */
+  ask: (question: RecordQuestion) => Promise<string | null>;
+  /**
+   * SCRUM-1095 (C4; DESIGN.md 2.2, MINIMAL_BRIEF.md 2.7): what reaches another system or prints works
+   * from the SAVED BEO. While a window holds unsaved changes this asks "Save first?" (a print: "Save
+   * and print" / "Print the saved version"; anything sent: "Save and continue"), saves each draft when
+   * asked to, and resolves true when the action may go on; false when cancelled or a Save was refused
+   * (the window keeps its typing and says why). With nothing unsaved it resolves true at once.
+   */
+  beforeOutside: (action: OutsideAction) => Promise<boolean>;
 }
+
+/** A question the record asks over everything (C4): its words and its answers, the main one coral. */
+export interface RecordQuestion {
+  title: string;
+  words: string;
+  answers: ReadonlyArray<{ id: string; label: string; primary?: boolean }>;
+}
+
+/** What is about to leave the saved BEO: a print (the Staff BEO, the kitchen sheet, the PDF), or something sent ("The menu link"). */
+export type OutsideAction = { kind: "print" } | { kind: "send"; what: string };
 
 export const RecordContext = createContext<RecordContextValue | null>(null);
 

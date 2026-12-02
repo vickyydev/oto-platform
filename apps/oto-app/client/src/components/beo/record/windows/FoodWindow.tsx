@@ -5,8 +5,12 @@ import { beoQuantityOf } from "@shared/beoQuantity";
 import { lineServingOf, withLineServing } from "@shared/beoServingTimes";
 import { sameNameCategories, tillMenuSearch, type TillMenuItem } from "@shared/tillMenu";
 import { bahtOfSatang, tillFiguresOf } from "@shared/tillBilling";
+import { NO_CONVERSATION_WORDS } from "@shared/partyDeposit";
 import { useTillMenu } from "../../till-menu-picker";
-import { useRecord } from "../RecordContext";
+import { pressRefused, refusalWords, usePressId } from "../../beo-till-billing";
+import { queryClient } from "@/lib/queryClient";
+import { beoRecordReadKey, useRecord } from "../RecordContext";
+import { resetFamilyChoices, sendMenuLink } from "../familyLinks";
 import { AttentionDot } from "../panes/parts";
 import { dayWordsOf } from "../paneModel";
 import { PartWindow } from "./PartWindow";
@@ -216,7 +220,7 @@ interface HostList {
 }
 
 function FoodPlanWindow({ onClose }: { onClose: () => void }) {
-  const { eventId, beo, reads } = useRecord();
+  const { eventId, beo, reads, ask, beforeOutside, toast } = useRecord();
   const read = beo as unknown as FoodRead & { branchId?: string | null; eventDate?: string | null; branch?: { timezone?: string | null } | null; kitchenPlan?: FoodRead["kitchenPlan"] };
   const readsRef = useRef(reads);
   readsRef.current = reads;
@@ -303,6 +307,71 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
 
   // ─── ⋯ options ───
   const [optionsOpen, setOptionsOpen] = useState(false);
+
+  // ─── C4: the family's menu link beside the set menu, and "Reset the family's choices" in ⋯ ───
+  // Both write at once to the family's link, outside this window's Save, and work from the saved BEO:
+  // with changes in the window, the record asks "Save first?" and saves it (the window then closes and
+  // the record says the result); with none, the window stays and says it here (familyLinks.ts).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const linkPress = usePressId();
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkSaid, setLinkSaid] = useState<{ words: string; refused: boolean } | null>(null);
+  /** The words in the window while it stays open; at the record's foot once it saved and closed. */
+  const say = (words: string, refused: boolean, closed: boolean) => {
+    if (closed || !mounted.current) toast(words);
+    else setLinkSaid({ words, refused });
+  };
+  const noChat = reads.deposit?.status === "ok" ? !reads.deposit.answer.hasConversation : !(read as { inboxConversationId?: string | null }).inboxConversationId;
+  const familyLinked = !!(read.kitchenPlan as { setMenuSelectionStatus?: unknown } | null | undefined)?.setMenuSelectionStatus;
+  /** A link made again or reset clears the set-menu dishes: an open window with nothing typed takes the part as it now is. */
+  const followTheSaved = async (closed: boolean) => {
+    if (closed || !mounted.current) return;
+    await queryClient.refetchQueries({ queryKey: beoRecordReadKey(eventId), exact: true });
+    const fresh = queryClient.getQueryData<{ partVersions?: { food?: string } }>(beoRecordReadKey(eventId));
+    if (!mounted.current || !fresh?.partVersions?.food || fresh.partVersions.food === c.versions.food) return;
+    await c.loadNewest();
+    c.setBanner(null);
+  };
+  const sendTheLink = async () => {
+    setOptionsOpen(false);
+    setLinkSaid(null);
+    // With changes, going on means the window was saved (and closes): the rest is said by the record.
+    const closed = c.dirty;
+    if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;
+    if (!closed) setLinkBusy(true);
+    try {
+      const sent = await sendMenuLink(eventId, linkPress.take(), ask);
+      linkPress.spend();
+      if (!sent) return;
+      await followTheSaved(closed);
+      say(sent, false, closed);
+    } catch (err) {
+      say(refusalWords(err, "The menu link was not sent."), true, closed);
+      if (pressRefused(err)) linkPress.spend();
+    } finally {
+      if (!closed && mounted.current) setLinkBusy(false);
+    }
+  };
+  const resetTheChoices = async () => {
+    setOptionsOpen(false);
+    setLinkSaid(null);
+    const closed = c.dirty;
+    if (!(await beforeOutside({ kind: "send", what: "Resetting the family's choices" }))) return;
+    try {
+      const done = await resetFamilyChoices(eventId, ask);
+      if (!done) return;
+      await followTheSaved(closed);
+      say(done, false, closed);
+    } catch (err) {
+      say(refusalWords(err, "The family's choices were not reset."), true, closed);
+    }
+  };
   const hasPackage = !!seed.slipsTime || !!(read as { packageSnapshot?: unknown }).packageSnapshot;
   const activeTemplates = (templates.data ?? []).filter((t) => t.isActive !== false || t.id === draft.setMenuId);
 
@@ -371,6 +440,11 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
               ) : seed.setMenuOn && draft.kids.some(inTheSet) ? (
                 <span className="br-mu">The set-menu dishes stay on the menu until you remove them.</span>
               ) : null}
+              {familyLinked ? (
+                <button type="button" className="br-tb br-fw-opt-act" onClick={() => void resetTheChoices()} data-testid="fw-reset-choices">
+                  Reset the family&apos;s choices
+                </button>
+              ) : null}
               {hasPackage ? (
                 <div className="br-fw-opt">
                   <label htmlFor="fw-slips">Kitchen slips print at</label>
@@ -396,6 +470,19 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                 </label>
               </div>
               {setMenuWords ? <p className="br-mu" style={{ margin: 0 }} data-testid="fw-set-menu-words">{setMenuWords}</p> : null}
+              {draft.setMenuOn && draft.setMenuId ? (
+                <div className="br-fw-link">
+                  <button type="button" className="br-tb" onClick={() => void sendTheLink()} disabled={linkBusy || noChat} data-testid="fw-menu-link">
+                    {linkBusy ? "Sending…" : "Send the menu link"}
+                  </button>
+                  {noChat ? <span className="br-mu" data-testid="fw-menu-link-no-chat">{NO_CONVERSATION_WORDS}</span> : null}
+                </div>
+              ) : null}
+              {linkSaid ? (
+                <p role={linkSaid.refused ? "alert" : "status"} className={linkSaid.refused ? "br-refused" : "br-said"} style={{ margin: 0 }} data-testid="fw-link-said">
+                  {linkSaid.words}
+                </p>
+              ) : null}
               <DishRows list="kids" lines={kidsRows} menuTime={draft.kidsTime} {...rowsProps} />
               {open.map((group) => (
                 <OpenChoice key={String(group.id)} group={group} onChoose={(option) => addLine("kids", choiceLineOf(group, option))} />
