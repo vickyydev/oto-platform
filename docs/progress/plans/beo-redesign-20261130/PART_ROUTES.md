@@ -720,7 +720,7 @@ unless they start with `apps/` or `client/`.
 |---|---|
 | The switch, per park, off by default | settings key `beo_record_view` of the park group: `{"parks":["<branch id>", …]}` (`apps/oto-app/shared/beoRecordView.ts`). Read: `GET /api/beo/record-view` (any signed-in person, their park group's parks only). Switched: `PUT /api/beo/record-view` `{ branchId, on }`, administrators only (global admin, operator admin, admin), a park of their own park group (`apps/oto-app/server/beo-record-view-routes.ts`). On screen: Event Settings, tab **BEO record** (`RecordViewSettings.tsx`) |
 | The client's read of it | `useBeoRecordView()` (`client/src/lib/beo-record-view.ts`, query key `["/api/beo/record-view"]`) |
-| Who opens it | the Events page (`client/src/pages/studio/events.tsx`, both `/events` and `/studio/events/…`): `openBeoEditor(event)` opens the record when the party's park is on, else today's side sheet; Edit Event's **Edit BEO** and the calendar preview (**Open BEO**) the same; a link `?beo=<id>` on arrival, Back and Forward (`arriveAtBeo`) |
+| Who opens it | the Events page (`client/src/pages/studio/events.tsx`, both `/events` and `/studio/events/…`): `openBeoEditor(event)` opens the record when the party's park is on, else today's side sheet; Edit Event's **Edit BEO** and the calendar preview (**Open BEO**) the same; a link `?beo=<id>` on arrival, Back and Forward (`arriveAtBeo`). The read-only Party Details page (`client/src/pages/core/event-detail.tsx`) shows **Edit BEO** to the manager roles where the park is on, a link to `/studio/events/kanban?beo=<id>` |
 | The address and history | `useRecordRoute.ts` (`useBeoRecordRoute`): `?beo=<id>` stays while open; opening from the page adds one history entry, closing takes it back; a record found in the address is closed in place; Back with unsaved changes puts the address back and asks |
 | The frame | `BeoRecord.tsx`: Radix dialog, 16 px in from each edge over the calendar; `RecordHeader.tsx` (title, when, status line, Print, More, ×), `SummaryBar.tsx` (the five key facts), `PartList.tsx` (parts and markers), `panes/index.tsx` (the chosen part), `LeaveQuestion.tsx` |
 | What it says | `recordModel.ts`, pure: `headerOf`, `summaryOf`, `attentionOf`, `markersOf`, `firstPartOf` (checked by `apps/oto-app/tests/beo-record-view.check.ts`) |
@@ -783,7 +783,8 @@ the part's fields and `partVersions`), `setDraft(part, null)` and `toast("Saved.
    today's "Event not found".
 6. **"Booked from the inbox, 22 Nov"** for a party with an inbox conversation (the channel is the
    platform's, not read here), else "Added 22 Nov". "Saved 15:42" is the newest save of the
-   party, its plans, its billing and its host, on the park's clock.
+   party, its plans, its billing and its host, on the park's clock. The boards' "AI checked"
+   is left out: nothing stores AI values waiting to be checked until story J.
 7. **The money cells are the POS's figures**: Deposit `tillFiguresOf().depositSatang`, with the
    day of the one deposit and "payment link" when a request was paid, else "recorded in the
    BEO"; Still to pay the quote's balance, or the sale's outstanding plus open additional bills
