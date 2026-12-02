@@ -3130,9 +3130,12 @@ export function detailsFromFill(
     details.requests.push({ kind, text: value, from: fromFor(value) });
   }
   // SCRUM-1099 (D8): the ruling's allergies (the form read's own field now), only when the
-  // conversation's read names none: one allergy is never proposed twice in two languages.
+  // conversation's read names none: one allergy is never proposed twice in two languages. Words a
+  // special request holds as well are no reason to leave it out: an allergy said only there would
+  // stay in Special requests and never reach the Allergies box (the review drops a special request
+  // that only says the allergy again).
   const allergies = fill.event?.allergies;
-  if (allergies && !details.requests.some((r) => r.kind === "allergy") && !covered(allergies)) {
+  if (allergies && !details.requests.some((r) => r.kind === "allergy")) {
     details.requests.push({ kind: "allergy", text: allergies, from: fromFor(allergies) });
   }
   details.timeline = [...proposal.details.timeline];

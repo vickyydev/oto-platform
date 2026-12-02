@@ -417,6 +417,23 @@ await check("review: a step naming nothing but a moment with a field, at another
   assert.deepEqual(steps(own).activities, ["16:00 Drinks and a toast for the parents"]);
 });
 
+await check("review: an allergy the conversation gave only as a special request still goes to the Allergies box (D8)", () => {
+  // The conversation's read named the allergy as a special request (the model's slip); the form read gave it
+  // its own field. It is proposed for the Allergies box all the same, never left in Special requests alone.
+  const refs = pasted("ZZ TEST: kids' menu at 14:45, please no nuts in anything: one boy has a severe nut allergy.");
+  const conv = resolveCatalogueAnswer(
+    { requests: [{ kind: "special_request", text: "please no nuts in anything: one boy has a severe nut allergy", line: 1 }] },
+    CATALOGUE,
+    refs,
+  );
+  const details = detailsFromFill(
+    conv,
+    BeoFillSchema.parse({ event: { allergies: "one boy has a severe nut allergy", specialRequests: "please no nuts in anything: one boy has a severe nut allergy" } }),
+    { existingData: {}, from: team1, event: null, rulingText: refs[0]!.text },
+  );
+  assert.deepEqual(details.requests.filter((r) => r.kind === "allergy").map((r) => r.text), ["one boy has a severe nut allergy"]);
+});
+
 await check("G2: a show's step in other words or another language is that show's; its end goes in its words", () => {
   // The ten check chats' "before" (C01, C04): the model gave the show and, beside it, a step for it
   // in other words — the show's words in the chat's language, the step's in English.
