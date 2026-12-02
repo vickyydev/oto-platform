@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
 import { AlertTriangle, FileText, Link2, Loader2, MessageCircle, RefreshCw, Send, XCircle } from "lucide-react";
 import {
   TILL_NOT_REACHABLE,
