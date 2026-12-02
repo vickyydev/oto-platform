@@ -2926,13 +2926,25 @@ Events page under SCRUM-840's rule; its `gateway` words now send a paid deposit'
 `GET /api/till-billing/parties?eventIds=a,b,…` (signed in; at most 200 ids, each a uuid, else 400):
 each party the person may see (their park group, a park they may open; any other is left out,
 never named) answers `{ status: "ok", state, depositSatang, stillToPaySatang, totalSatang }` from
-the platform's batch read, asked with the provisioning key in reads of at most 200 parties and
-28 days (`tillBatchesOf`, under the platform's 31), or why not: `no_quote`, `not_linked`,
-`unconfigured`, `not_a_party`, `not_found`, `not_reachable` (the platform refused or did not
-answer: its words). The page asks once for the POS's parties of its window (the calendar's whole
-grid, Monday to Sunday, so the days of the months beside it that a preview opens are read too;
-on the board and the list this month and the next 62 days; `posMoneyWindowOf`), at most 200, kept
-a minute.
+the platform's batch read, asked with the provisioning key in reads of at most 8 parties
+(`TILL_BATCH_READ_PARTIES`) and 28 days (`tillBatchesOf`, under the platform's 31), the page reads
+of one process taking turns read by read (`inTurn`, `party-billing-routes.ts`), or why not:
+`no_quote`, `not_linked`, `unconfigured`, `not_a_party`, `not_found`, `not_reachable` (the platform
+refused or did not answer: its words). The page asks once for the POS's parties of its window (the
+calendar's whole grid, Monday to Sunday, so the days of the months beside it that a preview opens
+are read too; on the board and the list this month and the next 62 days; `posMoneyWindowOf`), at
+most 200, kept a minute.
+
+**Found by the staging proof (3 Dec):** the platform prices each party as the till's Settle
+preview, about a second (most of it the view's whole kitchen plan); reads of up to 200 made two
+pages at once pass the app's 30 s wait, every card "POS not reachable". Reads of 8, one at a time:
+12 parties in about 13 s, two pages at once in about 23 and 28 s. Reading several parties at once
+on the platform was tried and reverted (no faster; under two batches its view reads were
+cancelled). A busy month is still slow: the per-party cost is the platform's, left for later. The
+older form's Billing section reads the party's one deposit in the server's order
+(`summaryBillingOf`, `client/src/lib/beo-deposit-buffer.ts`), so a billing record made after a
+deposit (the settlement's additional bill) no longer reads ฿0 beside the POS's ฿3,000; and the
+app's database pool logs a connection the database closed and carries on (`server/db.ts`).
 
 | On the page | Shows |
 |---|---|
