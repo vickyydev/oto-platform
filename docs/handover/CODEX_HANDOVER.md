@@ -1,3 +1,5 @@
+**2 December 2026, BEO redesign.** The build runs from the planner's session (work order: [CODEX_WORK_ORDER_BEO_2026-12-01.md](CODEX_WORK_ORDER_BEO_2026-12-01.md)); the newest block of [STATUS.md](../progress/STATUS.md) says where it stands. Story D's server part (SCRUM-1096) is on staging at f64f345a2, Jira Testing until its screens follow. [Proof](../qa/proof-2026-12-02/SCRUM-1096/staging/README.md)
+
 **1 December 2026, HR Users.** SCRUM-1106 and SCRUM-1107 are live on production. An authorized administrator can issue a replacement password from a linked user's row. The directory supports search, filters, sorting and pagination. [Release checks and screenshots](../qa/proof-2026-12-01/SCRUM-1106/verification.md)
 
 **30 November 2026, resume here: the live testing phase.** Read [LIVE_TEST_PHASE.md](../progress/LIVE_TEST_PHASE.md) first, then SCRUM-1085. The entries below are the earlier record.
