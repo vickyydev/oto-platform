@@ -1,0 +1,2682 @@
+{
+  "unit": "SCRUM-1100",
+  "startedAt": "2026-12-02T14:09:16.325Z",
+  "mustContain": "4bb42c30411bee2448a2bef8946c7c0cda9a2e07",
+  "phase": "13-final",
+  "images": [
+    {
+      "name": "p01-pos-party-before.png",
+      "at": "2026-12-02T14:09:57.869Z",
+      "what": "reception at the POS: the deposit party before any deposit (Total, Deposit paid, Outstanding) and the Take a deposit button"
+    },
+    {
+      "name": "p02a-deposit-form.png",
+      "at": "2026-12-02T14:10:11.242Z",
+      "what": "the Take a deposit window: deposit paid so far, still to pay, ฿3,000, Cash"
+    },
+    {
+      "name": "p02a-deposit-form.png",
+      "at": "2026-12-02T14:10:54.098Z",
+      "what": "the Take a deposit window: deposit paid so far, still to pay, ฿3,000, Cash"
+    },
+    {
+      "name": "p02b-deposit-recorded.png",
+      "at": "2026-12-02T14:10:56.846Z",
+      "what": "Deposit recorded: taken now ฿3,000"
+    },
+    {
+      "name": "p03-pos-party-after-deposit.png",
+      "at": "2026-12-02T14:10:59.451Z",
+      "what": "the party page after the deposit: Deposit paid ฿3,000, Outstanding down by ฿3,000"
+    },
+    {
+      "name": "p04-beo-record-after-deposit.png",
+      "at": "2026-12-02T14:15:07.185Z",
+      "what": "the BEO record of the deposit party on its Money part: Deposit ฿3,000 paid at the POS with the date; Still to pay"
+    },
+    {
+      "name": "p04-beo-record-after-deposit.png",
+      "at": "2026-12-02T14:19:15.961Z",
+      "what": "the BEO record of the deposit party on its Money part: Deposit ฿3,000 paid at the POS with the date; Still to pay"
+    },
+    {
+      "name": "p04-beo-record-after-deposit.png",
+      "at": "2026-12-02T14:20:39.793Z",
+      "what": "the BEO record of the deposit party on its Money part: Deposit ฿3,000 paid at the POS with the date; Still to pay"
+    },
+    {
+      "name": "p04b-pos-party-beside-record.png",
+      "at": "2026-12-02T14:20:56.103Z",
+      "what": "the POS party page beside the BEO record: Deposit paid −฿3000, Outstanding ฿14600"
+    },
+    {
+      "name": "p05-eod-after-deposit.png",
+      "at": "2026-12-02T14:21:08.097Z",
+      "what": "End of Day (read only, Close Day not pressed) after the ฿3,000 cash deposit: Party prepayments"
+    },
+    {
+      "name": "p06a-edit-party-reception.png",
+      "at": "2026-12-02T14:21:31.586Z",
+      "what": "reception on Edit party: base price, deposit and deposit date read-only, with the words why"
+    },
+    {
+      "name": "p06b-edit-party-manager.png",
+      "at": "2026-12-02T14:21:40.090Z",
+      "what": "the manager on Edit party: the same three fields can be changed"
+    },
+    {
+      "name": "p06c-edit-party-requests.png",
+      "at": "2026-12-02T14:21:48.101Z",
+      "what": "Edit party: the deposit on the deposit party, sent straight to the platform (PATCH /parties/:id)"
+    },
+    {
+      "name": "p07a-settle-form.png",
+      "at": "2026-12-02T14:22:04.516Z",
+      "what": "Settle party for ZZ TEST SCRUM-1100 deposit: the form with Deposit paid and the balance"
+    },
+    {
+      "name": "p07a-settle-form.png",
+      "at": "2026-12-02T14:24:05.655Z",
+      "what": "Settle party for ZZ TEST SCRUM-1100 deposit: the form with Deposit paid and the balance"
+    },
+    {
+      "name": "p07a-settle-form.png",
+      "at": "2026-12-02T14:24:29.225Z",
+      "what": "Settle party for ZZ TEST SCRUM-1100 deposit: the form with Deposit paid and the balance"
+    },
+    {
+      "name": "p07b-settle-pay-cash.png",
+      "at": "2026-12-02T14:24:40.690Z",
+      "what": "ZZ TEST SCRUM-1100 deposit: the settlement's payment screen with Cash chosen"
+    },
+    {
+      "name": "p07c-settled.png",
+      "at": "2026-12-02T14:24:51.486Z",
+      "what": "ZZ TEST SCRUM-1100 deposit: settled"
+    },
+    {
+      "name": "p09-eod-after-settlement.png",
+      "at": "2026-12-02T14:25:20.166Z",
+      "what": "End of Day (read only) after the deposit party was settled: the rest on Cash once, Party prepayments not counted again"
+    },
+    {
+      "name": "p10-beo-record-settled.png",
+      "at": "2026-12-02T14:25:26.258Z",
+      "what": "the BEO record of the settled deposit party: Money part with Deposit paid in advance ฿3,000 and the cash"
+    },
+    {
+      "name": "p10b-beo-record-pos-breakdown.png",
+      "at": "2026-12-02T14:25:42.782Z",
+      "what": "the settled deposit party: the POS breakdown on the BEO record, Deposit paid in advance ฿3,000 and Cash ฿14,600"
+    },
+    {
+      "name": "p10b-beo-record-pos-breakdown.png",
+      "at": "2026-12-02T14:25:51.120Z",
+      "what": "the settled deposit party: the POS breakdown on the BEO record, Deposit paid in advance ฿3,000, Cash ฿14,600, still to pay ฿0"
+    },
+    {
+      "name": "p08a-refund-party-deposit-no-reload.png",
+      "at": "2026-12-02T14:26:25.983Z",
+      "what": "the refund party right after Deposit received (no reload): Deposit paid −฿500, Outstanding down by ฿500"
+    },
+    {
+      "name": "p08b-refund-party-one-deposit.png",
+      "at": "2026-12-02T14:26:36.174Z",
+      "what": "the refund party after the same deposit request was sent twice: one deposit of ฿500 in POS activity"
+    },
+    {
+      "name": "x-refund-party-settle-form.png",
+      "at": "2026-12-02T14:27:01.594Z",
+      "what": "Settle party for ZZ TEST SCRUM-1100 refund: the form with Deposit paid and the balance"
+    },
+    {
+      "name": "x-refund-party-settle-pay.png",
+      "at": "2026-12-02T14:27:06.817Z",
+      "what": "ZZ TEST SCRUM-1100 refund: the settlement's payment screen with Cash chosen"
+    },
+    {
+      "name": "x-refund-party-settled.png",
+      "at": "2026-12-02T14:27:09.290Z",
+      "what": "ZZ TEST SCRUM-1100 refund: settled"
+    },
+    {
+      "name": "p11-refund-party-after-refund.png",
+      "at": "2026-12-02T14:27:34.254Z",
+      "what": "the refund party on the POS after its settlement was refunded: the ฿500 deposit kept with the party"
+    },
+    {
+      "name": "p12-beo-record-after-refund.png",
+      "at": "2026-12-02T14:27:41.100Z",
+      "what": "the BEO record of the refund party after the refund: Deposit ฿500 at the POS, Still to pay as the POS"
+    },
+    {
+      "name": "p13-eod-after-refund.png",
+      "at": "2026-12-02T14:27:45.282Z",
+      "what": "End of Day (read only) after the refund: Party prepayments still counts the ฿500 once; the cash taken at settlement and handed back cancel"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T14:09:19.886Z",
+      "on": "hr-app",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T14:09:33.140Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "02-till-before"
+    },
+    {
+      "at": "2026-12-02T14:09:34.172Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "02-till-before"
+    },
+    {
+      "at": "2026-12-02T14:09:34.391Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "02-till-before"
+    },
+    {
+      "at": "2026-12-02T14:09:36.035Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "02-till-before"
+    },
+    {
+      "at": "2026-12-02T14:09:37.059Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "02-till-before"
+    },
+    {
+      "at": "2026-12-02T14:09:37.221Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "02-till-before"
+    },
+    {
+      "at": "2026-12-02T14:09:53.912Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03-open-party"
+    },
+    {
+      "at": "2026-12-02T14:09:54.004Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03-open-party"
+    },
+    {
+      "at": "2026-12-02T14:09:56.098Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03-open-party"
+    },
+    {
+      "at": "2026-12-02T14:10:37.248Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-take-deposit"
+    },
+    {
+      "at": "2026-12-02T14:10:54.022Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-take-deposit"
+    },
+    {
+      "at": "2026-12-02T14:10:55.728Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/deposits",
+      "status": 200,
+      "step": "05-take-deposit"
+    },
+    {
+      "at": "2026-12-02T14:11:13.964Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:11:14.049Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:11:16.530Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:11:23.163Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 400,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:11:37.058Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:11:37.213Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:12:14.061Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:12:37.271Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:13:14.065Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:13:14.548Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:13:37.211Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:14:14.116Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:14:37.264Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05b-reread"
+    },
+    {
+      "at": "2026-12-02T14:15:37.216Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:16:37.353Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:17:37.210Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:18:37.322Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:19:37.217Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:29.516Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:30.450Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:30.562Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:31.520Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:37.208Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:40.847Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:40.939Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:42.751Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:42.841Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:20:45.695Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "06-beo-record"
+    },
+    {
+      "at": "2026-12-02T14:21:04.831Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "07-eod-after-deposit"
+    },
+    {
+      "at": "2026-12-02T14:21:04.948Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07-eod-after-deposit"
+    },
+    {
+      "at": "2026-12-02T14:21:22.166Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:23.738Z",
+      "on": "till:mgr",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:23.933Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:25.094Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:25.188Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:27.099Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:27.185Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:29.848Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:32.529Z",
+      "on": "till:mgr",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:32.619Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:34.726Z",
+      "on": "till:mgr",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:34.822Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:38.089Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:40.234Z",
+      "on": "till:rec",
+      "method": "PATCH",
+      "path": "/api/parties/:id",
+      "status": 403,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:40.529Z",
+      "on": "till:mgr",
+      "method": "PATCH",
+      "path": "/api/parties/:id",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:40.655Z",
+      "on": "till:mgr",
+      "method": "PATCH",
+      "path": "/api/parties/:id",
+      "status": 409,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:41.743Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:41.844Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:43.636Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:43.730Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:46.400Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "08-permission"
+    },
+    {
+      "at": "2026-12-02T14:21:55.628Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:21:55.721Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:21:57.615Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:21:57.715Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:22:00.318Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:22:02.866Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:22:04.950Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:22:12.145Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle",
+      "status": 409,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:22:36.031Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:22:57.707Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:23:04.766Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:23:04.939Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:23:34.819Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:23:40.204Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:23:56.678Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:23:56.783Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:23:58.690Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:23:58.796Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:01.423Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:03.987Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:07.060Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle",
+      "status": 409,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:24:17.144Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:17.236Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:19.146Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:19.244Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:21.843Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:24.339Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:28.394Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:34.891Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:24:37.527Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:24:49.532Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/sales/:id/finalise",
+      "status": 200,
+      "step": "09c-settle-pay"
+    },
+    {
+      "at": "2026-12-02T14:25:13.967Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:14.917Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:15.036Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:16.994Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:17.213Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:19.234Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:27.109Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:27.199Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:29.182Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:29.269Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:25:34.819Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "11-after-settle"
+    },
+    {
+      "at": "2026-12-02T14:26:14.580Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:14.691Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:16.676Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:16.760Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:18.709Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:18.832Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:20.954Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:23.979Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/deposits",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:24.700Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:26.075Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/deposits",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:26.918Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:27.012Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:29.092Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:29.174Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:31.127Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:31.225Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:33.612Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:34.881Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "10-deposit-twice"
+    },
+    {
+      "at": "2026-12-02T14:26:48.282Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:26:48.376Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:26:50.425Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:26:50.523Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:26:53.239Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:26:56.702Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:27:00.899Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "09a-settle-form"
+    },
+    {
+      "at": "2026-12-02T14:27:03.614Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle",
+      "status": 200,
+      "step": "09b-settle-confirm"
+    },
+    {
+      "at": "2026-12-02T14:27:07.431Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/sales/:id/finalise",
+      "status": 200,
+      "step": "09c-settle-pay"
+    },
+    {
+      "at": "2026-12-02T14:27:19.797Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:19.929Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:22.600Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:23.804Z",
+      "on": "till:mgr",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:23.922Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:24.648Z",
+      "on": "till:mgr",
+      "method": "POST",
+      "path": "/api/sales/:id/refunds",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:26.255Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:26.385Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:28.386Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:28.504Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:30.146Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:30.254Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:32.539Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:42.370Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:42.534Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "12-refund"
+    },
+    {
+      "at": "2026-12-02T14:27:55.208Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:27:55.335Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:27:57.897Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:27:58.009Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:28:00.428Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:28:00.547Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:28:04.703Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:28:04.827Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:28:06.371Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:28:06.466Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "13-final"
+    },
+    {
+      "at": "2026-12-02T14:28:09.232Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "13-final"
+    }
+  ],
+  "reads": {},
+  "money": [
+    {
+      "at": "2026-12-02T14:10:59.382Z",
+      "party": "ZZ TEST SCRUM-1100 deposit",
+      "what": "deposit taken at the POS",
+      "tender": "cash",
+      "satang": 300000,
+      "station": "ZZ TEST SCRUM-718 path",
+      "answers": [
+        {
+          "status": 200,
+          "id": "01a23718-123e-767b-88f3-2f2ca9604ea2",
+          "amountSatang": 300000,
+          "syncState": "synced"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-02T14:24:51.643Z",
+      "party": "ZZ TEST SCRUM-1100 deposit",
+      "what": "settlement receipt Z718-000009: the rest taken",
+      "tender": "cash",
+      "satang": 1460000,
+      "station": "ZZ TEST SCRUM-718 path"
+    },
+    {
+      "at": "2026-12-02T14:26:26.076Z",
+      "party": "ZZ TEST SCRUM-1100 refund",
+      "what": "deposit taken at the POS (the same request sent twice)",
+      "tender": "cash",
+      "satang": 50000,
+      "station": "ZZ TEST SCRUM-718 path",
+      "answers": [
+        {
+          "via": "the till",
+          "status": 200,
+          "replay": null,
+          "depositId": "01a23726-3ead-723e-8fba-8b0b431822c7",
+          "amountSatang": 50000,
+          "syncState": "synced",
+          "error": null
+        },
+        {
+          "via": "the same request again",
+          "status": 200,
+          "replay": "true",
+          "depositId": "01a23726-3ead-723e-8fba-8b0b431822c7",
+          "amountSatang": 50000,
+          "deposits": [
+            {
+              "id": "01a23726-3ead-723e-8fba-8b0b431822c7",
+              "amountSatang": 50000
+            }
+          ],
+          "partyDepositSatang": 50000,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": "2026-12-02T14:27:09.452Z",
+      "party": "ZZ TEST SCRUM-1100 refund",
+      "what": "settlement receipt Z718-000010: the rest taken",
+      "tender": "cash",
+      "satang": 1710000,
+      "station": "ZZ TEST SCRUM-718 path"
+    },
+    {
+      "at": "2026-12-02T14:27:24.649Z",
+      "party": "ZZ TEST SCRUM-1100 refund",
+      "what": "settlement refunded whole (cash handed back)",
+      "tender": "cash",
+      "satang": -1710000,
+      "station": "ZZ TEST SCRUM-718 path"
+    }
+  ],
+  "failures": [
+    {
+      "name": "AssertionError",
+      "message": "end of day 400 {\"error\":{\"code\":\"VALIDATION\",\"message\":\"Request does not match the schema\",\"details\":[{\"keyword\":\"invalid_type\",\"instancePath\":\"/date\",\"schemaPath\":\"#/date/invalid_type\",\"params\":{\"issue\":{\"code\":\"invalid_type\",\"expected\":\"string\",\"received\":\"undefined\",\"path\":[\"date\"],\"message\":\"Required\"}},\"messa\n\n400 !== 200\n",
+      "phase": "04-eod",
+      "at": "2026-12-02T14:09:58.132Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').getByRole('button', { name: /Take ฿3,000 by Cash/ })\u001b[22m\n",
+      "phase": "05-take-deposit",
+      "at": "2026-12-02T14:10:41.255Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Next day' }) to be visible\u001b[22m\n",
+      "phase": "06-beo-record",
+      "at": "2026-12-02T14:16:07.237Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Next day' }) to be visible\u001b[22m\n\u001b[2m    - waiting for \"[url withheld] navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"[url withheld]\n",
+      "phase": "06-beo-record",
+      "at": "2026-12-02T14:20:16.010Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "locator.waitFor: Timeout 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Select Payment Method', { exact: true }) to be visible\u001b[22m\n",
+      "phase": "09b-settle-confirm",
+      "at": "2026-12-02T14:23:40.839Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "4bb42c30411bee2448a2bef8946c7c0cda9a2e07",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "partyDate": "2026-12-01",
+  "p1": {
+    "id": "a86b33d7-1599-4c9e-abec-7e8771b6f6b6",
+    "title": "ZZ TEST SCRUM-1100 deposit",
+    "eventDate": "2026-12-01",
+    "package": "Birthday package, Central Floresta",
+    "createdAt": "2026-12-02T14:09:26.766Z",
+    "tillBilling": {
+      "status": 200,
+      "reading": "ok",
+      "state": "quote",
+      "quote": {
+        "totalSatang": 1760000,
+        "depositSatang": 0,
+        "balanceSatang": 1760000
+      },
+      "noQuote": null
+    },
+    "posBefore": {
+      "at": "2026-12-02T14:09:57.776Z",
+      "total": "Total ฿17600",
+      "depositPaid": "Deposit paid −฿0",
+      "outstanding": "Outstanding ฿17600"
+    },
+    "posAfterDeposit": {
+      "at": "2026-12-02T14:10:59.378Z",
+      "total": "Total ฿17600",
+      "depositPaid": "Deposit paid −฿0",
+      "outstanding": "Outstanding ฿17600"
+    },
+    "depositAnswers": [
+      {
+        "status": 200,
+        "replay": null,
+        "tender": {
+          "method": "cash",
+          "kind": "cash"
+        },
+        "idempotencyKey": "party-deposit:<payment id>",
+        "deposit": {
+          "additionalBillId": null,
+          "id": "01a23718-123e-767b-88f3-2f2ca9604ea2",
+          "amountSatang": 300000,
+          "method": "cash",
+          "kind": "cash",
+          "takenBy": "[name]",
+          "takenById": "01a0bbdc-8c87-74ca-81c1-61489e34f834",
+          "takenAt": "2026-12-02T14:10:54.856Z",
+          "businessDate": "2026-12-02",
+          "attemptId": "01a23718-1a52-754f-bbba-52ceef538d40",
+          "writeBack": {
+            "editId": "01a23718-123e-742f-8f09-6fb0347ddf8a",
+            "syncState": "synced",
+            "syncError": null
+          }
+        },
+        "edit": {
+          "id": "01a23718-123e-742f-8f09-6fb0347ddf8a",
+          "syncState": "synced",
+          "syncError": null,
+          "ignored": []
+        },
+        "error": null
+      }
+    ],
+    "reread": {
+      "rows": {
+        "at": "2026-12-02T14:11:22.320Z",
+        "total": "Total ฿17600",
+        "depositPaid": "Deposit paid −฿3000",
+        "outstanding": "Outstanding ฿14600"
+      },
+      "detailStatus": 200,
+      "dayStatus": 404
+    },
+    "recordAfterDeposit": {
+      "at": "2026-12-02T14:20:38.584Z",
+      "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+      "still": "Still to pay ฿14,600 From the POS at 21:20",
+      "moneyRows": "Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 21:20 ฿14,600",
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "quote",
+        "quote": {
+          "totalSatang": 1760000,
+          "depositSatang": 300000,
+          "balanceSatang": 1460000,
+          "lineSources": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "depositReading": {
+        "status": 200,
+        "reading": "ok",
+        "posDeposits": [
+          {
+            "amountSatang": 300000,
+            "methodCode": "cash",
+            "businessDate": "2026-12-02",
+            "sync": "synced"
+          }
+        ]
+      },
+      "event": {
+        "depositPaid": null,
+        "depositDate": null
+      }
+    },
+    "posBesideRecord": {
+      "at": "2026-12-02T14:20:48.086Z",
+      "total": "Total ฿17600",
+      "depositPaid": "Deposit paid −฿3000",
+      "outstanding": "Outstanding ฿14600"
+    },
+    "compareAfterDeposit": {
+      "recordDeposit": 3000,
+      "posDeposit": 3000,
+      "recordStill": 14600,
+      "posOutstanding": 14600,
+      "stillBefore": 17600,
+      "depositEqual": true,
+      "stillEqual": true,
+      "stillDownBy": 3000
+    },
+    "settleForm": {
+      "confirm": "Confirm · ฿14,600 to pay",
+      "depositRow": "Deposit paid −฿3000"
+    },
+    "settleSale": [
+      {
+        "sent": {
+          "kids": 10,
+          "adults": 6,
+          "socksGiven": 0,
+          "expectedDepositSatang": null,
+          "keys": [
+            "branchId",
+            "stationId",
+            "settlementId",
+            "saleId",
+            "actionId",
+            "expectedTotalSatang",
+            "kids",
+            "adults",
+            "socksGiven",
+            "addOnIds",
+            "entertainmentIds"
+          ]
+        },
+        "status": 200,
+        "saleId": "01a23724-9ace-7ec9-a43f-92c346217d97",
+        "keys": [
+          "replayed",
+          "quote",
+          "settlement",
+          "sale",
+          "printingNotes"
+        ],
+        "tenders": "null",
+        "error": null
+      },
+      {
+        "sent": {
+          "kids": 10,
+          "adults": 6,
+          "socksGiven": 0,
+          "expectedDepositSatang": null,
+          "keys": [
+            "branchId",
+            "stationId",
+            "settlementId",
+            "saleId",
+            "actionId",
+            "expectedTotalSatang",
+            "kids",
+            "adults",
+            "socksGiven",
+            "addOnIds",
+            "entertainmentIds"
+          ]
+        },
+        "status": 200,
+        "saleId": "01a23726-d5c7-7e16-bbce-45099244489e",
+        "keys": [
+          "replayed",
+          "quote",
+          "settlement",
+          "sale",
+          "printingNotes"
+        ],
+        "tenders": "null",
+        "error": null
+      }
+    ],
+    "settled": {
+      "done": "Settled, receipt Z718-000009",
+      "finals": [
+        {
+          "path": "/api/sales/:id/finalise",
+          "status": 200,
+          "saleId": "01a23724-9ace-7ec9-a43f-92c346217d97",
+          "receipt": "Z718-000009",
+          "error": null
+        }
+      ],
+      "saleId": "01a23724-9ace-7ec9-a43f-92c346217d97",
+      "sale": {
+        "status": 200,
+        "saleStatus": "finalised",
+        "receipt": "Z718-000009",
+        "gross": 1760000,
+        "tenders": [
+          {
+            "method": "other",
+            "label": null,
+            "amountSatang": 300000,
+            "status": "approved",
+            "atCounter": false
+          },
+          {
+            "method": "cash",
+            "label": null,
+            "amountSatang": 1460000,
+            "status": "approved",
+            "atCounter": false
+          }
+        ]
+      },
+      "at": "2026-12-02T14:24:51.643Z"
+    },
+    "recordAfterSettle": {
+      "at": "2026-12-02T14:25:25.376Z",
+      "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+      "still": "Still to pay Paid From the POS at 21:25",
+      "moneyRows": "Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 21:25 Paid",
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "sale",
+        "quote": null
+      },
+      "depositReading": {
+        "status": 200,
+        "reading": "ok",
+        "posDeposits": [
+          {
+            "amountSatang": 300000,
+            "methodCode": "cash",
+            "businessDate": "2026-12-02",
+            "sync": "synced"
+          }
+        ]
+      },
+      "event": {
+        "depositPaid": null,
+        "depositDate": null
+      }
+    },
+    "posAfterSettle": {
+      "at": "2026-12-02T14:25:31.032Z",
+      "total": "Total ฿0",
+      "depositPaid": "Deposit paid −฿0",
+      "outstanding": "Outstanding ฿0"
+    },
+    "breakdown": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 21:25 Paid Hide the POS breakdown Refresh Settled at the POS · receipt Z718-000009 · ZZ TEST SCRUM-718 path · 2 Dec, 21:24 Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Extra adult × 2 ฿700 Adults (in the package) × 4 Included On the POS bill ฿17,600 Deposit paid in advance · deposit −฿3,000 Cash −฿14,600 Still to pay · POS figure at 21:25 ฿0 Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid"
+  },
+  "p2": {
+    "id": "46a7a00a-9e3a-4f4a-b655-0f540490d305",
+    "title": "ZZ TEST SCRUM-1100 refund",
+    "eventDate": "2026-12-01",
+    "package": "Birthday package, Central Floresta",
+    "createdAt": "2026-12-02T14:09:27.823Z",
+    "tillBilling": {
+      "status": 200,
+      "reading": "ok",
+      "state": "quote",
+      "quote": {
+        "totalSatang": 1760000,
+        "depositSatang": 0,
+        "balanceSatang": 1760000
+      },
+      "noQuote": null
+    },
+    "posBefore": {
+      "at": "2026-12-02T14:26:22.645Z",
+      "total": "Total ฿17600",
+      "depositPaid": "Deposit paid −฿0",
+      "outstanding": "Outstanding ฿17600"
+    },
+    "posAfterDeposit": {
+      "at": "2026-12-02T14:26:36.083Z",
+      "total": "Total ฿17600",
+      "depositPaid": "Deposit paid −฿500",
+      "outstanding": "Outstanding ฿17100"
+    },
+    "twice": {
+      "answers": [
+        {
+          "via": "the till",
+          "status": 200,
+          "replay": null,
+          "depositId": "01a23726-3ead-723e-8fba-8b0b431822c7",
+          "amountSatang": 50000,
+          "syncState": "synced",
+          "error": null
+        },
+        {
+          "via": "the same request again",
+          "status": 200,
+          "replay": "true",
+          "depositId": "01a23726-3ead-723e-8fba-8b0b431822c7",
+          "amountSatang": 50000,
+          "deposits": [
+            {
+              "id": "01a23726-3ead-723e-8fba-8b0b431822c7",
+              "amountSatang": 50000
+            }
+          ],
+          "partyDepositSatang": 50000,
+          "error": null
+        }
+      ],
+      "delta": {
+        "partyPrepaySatang": 50000,
+        "cashSatang": 0
+      },
+      "rowsNoReload": {
+        "at": "2026-12-02T14:26:25.905Z",
+        "total": "Total ฿17600",
+        "depositPaid": "Deposit paid −฿500",
+        "outstanding": "Outstanding ฿17100"
+      },
+      "rows": {
+        "at": "2026-12-02T14:26:36.083Z",
+        "total": "Total ฿17600",
+        "depositPaid": "Deposit paid −฿500",
+        "outstanding": "Outstanding ฿17100"
+      },
+      "activity": "POS activity Deposit · Cash −฿500 [name] · 02 Dec, 21:26"
+    },
+    "settleForm": {
+      "confirm": "Confirm · ฿17,100 to pay",
+      "depositRow": "Deposit paid −฿500"
+    },
+    "settleSale": [
+      {
+        "sent": {
+          "kids": 10,
+          "adults": 6,
+          "socksGiven": 0,
+          "expectedDepositSatang": null,
+          "keys": [
+            "branchId",
+            "stationId",
+            "settlementId",
+            "saleId",
+            "actionId",
+            "expectedTotalSatang",
+            "kids",
+            "adults",
+            "socksGiven",
+            "addOnIds",
+            "entertainmentIds"
+          ]
+        },
+        "status": 200,
+        "saleId": "01a23726-d5c7-7e16-bbce-45099244489e",
+        "keys": [
+          "replayed",
+          "quote",
+          "settlement",
+          "sale",
+          "printingNotes"
+        ],
+        "tenders": "null",
+        "error": null
+      }
+    ],
+    "settled": {
+      "done": "Settled, receipt Z718-000010",
+      "finals": [
+        {
+          "path": "/api/sales/:id/finalise",
+          "status": 200,
+          "saleId": "01a23726-d5c7-7e16-bbce-45099244489e",
+          "receipt": "Z718-000010",
+          "error": null
+        }
+      ],
+      "saleId": "01a23726-d5c7-7e16-bbce-45099244489e",
+      "sale": {
+        "status": 200,
+        "saleStatus": "finalised",
+        "receipt": "Z718-000010",
+        "gross": 1760000,
+        "tenders": [
+          {
+            "method": "other",
+            "label": null,
+            "amountSatang": 50000,
+            "status": "approved",
+            "atCounter": false
+          },
+          {
+            "method": "cash",
+            "label": null,
+            "amountSatang": 1710000,
+            "status": "approved",
+            "atCounter": false
+          }
+        ]
+      },
+      "at": "2026-12-02T14:27:09.452Z"
+    },
+    "refund": {
+      "status": 200,
+      "refundId": "01a23727-31be-7a21-a7d9-49da119788c5",
+      "amountSatang": 1710000,
+      "retainedPartyDepositSatang": 50000,
+      "allocation": [
+        {
+          "amountSatang": 1710000,
+          "route": "cash",
+          "status": "done"
+        }
+      ],
+      "printingNotes": [],
+      "error": null
+    },
+    "posAfterRefund": {
+      "at": "2026-12-02T14:27:34.153Z",
+      "total": "Total ฿17600",
+      "depositPaid": "Deposit paid −฿500",
+      "outstanding": "Outstanding ฿17100"
+    },
+    "recordAfterRefund": {
+      "at": "2026-12-02T14:27:39.400Z",
+      "deposit": "Deposit ฿500 paid 2 Dec · at the POS",
+      "still": "Still to pay ฿17,100 From the POS at 21:27",
+      "moneyRows": "Deposit Paid 2 Dec at the POS ฿500 Still to pay POS figure at 21:27 ฿17,100",
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "quote",
+        "quote": {
+          "totalSatang": 1760000,
+          "depositSatang": 50000,
+          "balanceSatang": 1710000,
+          "lineSources": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      },
+      "depositReading": {
+        "status": 200,
+        "reading": "ok",
+        "posDeposits": [
+          {
+            "amountSatang": 50000,
+            "methodCode": "cash",
+            "businessDate": "2026-12-02",
+            "sync": "synced"
+          }
+        ]
+      },
+      "event": {
+        "depositPaid": null,
+        "depositDate": null
+      }
+    },
+    "refundDelta": {
+      "partyPrepaySatang": 0,
+      "cashSatang": -1710000
+    },
+    "compareAfterRefund": {
+      "recordDeposit": 500,
+      "posDeposit": 500,
+      "recordStill": 17100,
+      "posOutstanding": 17100,
+      "depositEqual": true,
+      "stillEqual": true
+    }
+  },
+  "permissions": {
+    "reception": {
+      "status": 200,
+      "payment": true,
+      "update": true,
+      "depositUpdate": false,
+      "cashRead": true
+    },
+    "admin": {
+      "status": 200,
+      "payment": true,
+      "update": true,
+      "depositUpdate": true,
+      "cashRead": true
+    }
+  },
+  "meKeys": [
+    "account",
+    "employee",
+    "branch",
+    "phoneVerificationReminder",
+    "isPlatformAdmin",
+    "photoFileId",
+    "sessionLocked",
+    "preferences",
+    "operatorContext",
+    "impersonation",
+    "impersonating",
+    "sessionEnd"
+  ],
+  "stationRead": {
+    "oto.pos.station.hkt-central": "{\"id\":\"01a19ba8-e19a-75c6-9f28-0bc5d6937610\",\"name\":\"ZZ TEST SCRUM-718 path\",\"bridgeOrigin\":null}"
+  },
+  "station": {
+    "status": 200,
+    "name": "ZZ TEST SCRUM-718 path",
+    "kind": "till",
+    "boxId": "01a19ba8-d8d5-76cc-923b-aca24002ab7f",
+    "box": {
+      "name": "ZZ TEST SCRUM-718 path",
+      "virtual": null,
+      "devices": []
+    }
+  },
+  "eodReads": [
+    {
+      "label": "before any deposit",
+      "at": "2026-12-02T14:10:03.754Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 2462000,
+      "partyPrepaySatang": 0,
+      "totalExpectedSatang": 2666500,
+      "channels": [
+        "cash:2462000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:0",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "step 04 run again after the deposit (helpers reloaded)",
+      "at": "2026-12-02T14:21:03.641Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 2462000,
+      "partyPrepaySatang": 300000,
+      "totalExpectedSatang": 2966500,
+      "channels": [
+        "cash:2462000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:300000",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "after the ฿3,000 deposit",
+      "at": "2026-12-02T14:21:03.865Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 2462000,
+      "partyPrepaySatang": 300000,
+      "totalExpectedSatang": 2966500,
+      "channels": [
+        "cash:2462000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:300000",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "after the deposit party was settled",
+      "at": "2026-12-02T14:25:16.002Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 3922000,
+      "partyPrepaySatang": 300000,
+      "totalExpectedSatang": 4426500,
+      "channels": [
+        "cash:3922000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:300000",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "before the ฿500 deposit",
+      "at": "2026-12-02T14:26:15.846Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 3922000,
+      "partyPrepaySatang": 300000,
+      "totalExpectedSatang": 4426500,
+      "channels": [
+        "cash:3922000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:300000",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "after the ฿500 deposit sent twice",
+      "at": "2026-12-02T14:26:28.257Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 3922000,
+      "partyPrepaySatang": 350000,
+      "totalExpectedSatang": 4476500,
+      "channels": [
+        "cash:3922000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:350000",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "before the refund of the refund party",
+      "at": "2026-12-02T14:27:20.898Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 5632000,
+      "partyPrepaySatang": 350000,
+      "totalExpectedSatang": 6186500,
+      "channels": [
+        "cash:5632000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:350000",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "after the refund of the refund party",
+      "at": "2026-12-02T14:27:26.842Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 3922000,
+      "partyPrepaySatang": 350000,
+      "totalExpectedSatang": 4476500,
+      "channels": [
+        "cash:3922000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:350000",
+        "credit:35000"
+      ]
+    },
+    {
+      "label": "final read",
+      "at": "2026-12-02T14:27:56.150Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 3922000,
+      "partyPrepaySatang": 350000,
+      "totalExpectedSatang": 4476500,
+      "channels": [
+        "cash:3922000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:350000",
+        "credit:35000"
+      ]
+    }
+  ],
+  "eodDeltaDeposit": {
+    "partyPrepaySatang": 300000,
+    "cashSatang": 0,
+    "totalExpectedSatang": 300000
+  },
+  "permissionProof": {
+    "perms": {
+      "reception": {
+        "status": 200,
+        "depositUpdate": false,
+        "update": true,
+        "payment": true
+      },
+      "manager": {
+        "status": 200,
+        "depositUpdate": true,
+        "update": true,
+        "payment": true
+      }
+    },
+    "receptionForm": {
+      "Base price (฿)": {
+        "value": "0",
+        "disabled": true
+      },
+      "Deposit paid (฿)": {
+        "value": "3000",
+        "disabled": true
+      },
+      "Deposit date": {
+        "value": "2026-12-02",
+        "disabled": true
+      },
+      "words": true
+    },
+    "managerForm": {
+      "Base price (฿)": {
+        "value": "0",
+        "disabled": false
+      },
+      "Deposit paid (฿)": {
+        "value": "3000",
+        "disabled": false
+      },
+      "Deposit date": {
+        "value": "2026-12-02",
+        "disabled": false
+      },
+      "words": false
+    },
+    "receptionPatch": {
+      "status": 403,
+      "code": "PARTY_DEPOSIT_EDIT_FORBIDDEN",
+      "message": "Only a manager changes a party's base price, deposit or deposit date. Nothing was changed. A deposit the family pays is taken with Take a deposit."
+    },
+    "managerSamePatch": {
+      "status": 200,
+      "syncState": "synced",
+      "depositSatang": 300000,
+      "error": null
+    },
+    "managerBelowPaid": {
+      "status": 409,
+      "code": "PARTY_DEPOSIT_BELOW_PAID",
+      "message": "฿3,000 was paid at the POS, so the deposit cannot be lower than that. Nothing was changed."
+    },
+    "posAfter": {
+      "at": "2026-12-02T14:21:47.948Z",
+      "total": "Total ฿17600",
+      "depositPaid": "Deposit paid −฿3000",
+      "outstanding": "Outstanding ฿14600"
+    }
+  },
+  "eodDeltaSettle": {
+    "partyPrepaySatang": 0,
+    "cashSatang": 1460000,
+    "restTakenSatang": null
+  },
+  "final": {
+    "at": "2026-12-02T14:27:53.881Z",
+    "eod": {
+      "label": "final read",
+      "at": "2026-12-02T14:27:56.150Z",
+      "date": "2026-12-02",
+      "status": "open",
+      "cashSatang": 3922000,
+      "partyPrepaySatang": 350000,
+      "totalExpectedSatang": 4476500,
+      "channels": [
+        "cash:3922000",
+        "promptpay:129500",
+        "card:SIMTID01:0",
+        "card:65703235:33500",
+        "card:54355548:0",
+        "card:NO-TERMINAL:6500",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:350000",
+        "credit:35000"
+      ]
+    },
+    "p1": {
+      "title": "ZZ TEST SCRUM-1100 deposit",
+      "status": "upcoming",
+      "eventDate": "2026-12-01",
+      "tillBilling": {
+        "reading": "ok",
+        "state": "sale",
+        "quote": null
+      },
+      "pos": {
+        "at": "2026-12-02T14:28:02.423Z",
+        "total": "Total ฿0",
+        "depositPaid": "Deposit paid −฿0",
+        "outstanding": "Outstanding ฿0"
+      }
+    },
+    "p2": {
+      "title": "ZZ TEST SCRUM-1100 refund",
+      "status": "upcoming",
+      "eventDate": "2026-12-01",
+      "tillBilling": {
+        "reading": "ok",
+        "state": "quote",
+        "quote": {
+          "totalSatang": 1760000,
+          "depositSatang": 50000,
+          "balanceSatang": 1710000
+        }
+      },
+      "pos": {
+        "at": "2026-12-02T14:28:11.722Z",
+        "total": "Total ฿17600",
+        "depositPaid": "Deposit paid −฿500",
+        "outstanding": "Outstanding ฿17100"
+      }
+    },
+    "money": [
+      {
+        "at": "2026-12-02T14:10:59.382Z",
+        "party": "ZZ TEST SCRUM-1100 deposit",
+        "what": "deposit taken at the POS",
+        "tender": "cash",
+        "satang": 300000,
+        "station": "ZZ TEST SCRUM-718 path",
+        "answers": [
+          {
+            "status": 200,
+            "id": "01a23718-123e-767b-88f3-2f2ca9604ea2",
+            "amountSatang": 300000,
+            "syncState": "synced"
+          }
+        ]
+      },
+      {
+        "at": "2026-12-02T14:24:51.643Z",
+        "party": "ZZ TEST SCRUM-1100 deposit",
+        "what": "settlement receipt Z718-000009: the rest taken",
+        "tender": "cash",
+        "satang": 1460000,
+        "station": "ZZ TEST SCRUM-718 path"
+      },
+      {
+        "at": "2026-12-02T14:26:26.076Z",
+        "party": "ZZ TEST SCRUM-1100 refund",
+        "what": "deposit taken at the POS (the same request sent twice)",
+        "tender": "cash",
+        "satang": 50000,
+        "station": "ZZ TEST SCRUM-718 path",
+        "answers": [
+          {
+            "via": "the till",
+            "status": 200,
+            "replay": null,
+            "depositId": "01a23726-3ead-723e-8fba-8b0b431822c7",
+            "amountSatang": 50000,
+            "syncState": "synced",
+            "error": null
+          },
+          {
+            "via": "the same request again",
+            "status": 200,
+            "replay": "true",
+            "depositId": "01a23726-3ead-723e-8fba-8b0b431822c7",
+            "amountSatang": 50000,
+            "deposits": [
+              {
+                "id": "01a23726-3ead-723e-8fba-8b0b431822c7",
+                "amountSatang": 50000
+              }
+            ],
+            "partyDepositSatang": 50000,
+            "error": null
+          }
+        ]
+      },
+      {
+        "at": "2026-12-02T14:27:09.452Z",
+        "party": "ZZ TEST SCRUM-1100 refund",
+        "what": "settlement receipt Z718-000010: the rest taken",
+        "tender": "cash",
+        "satang": 1710000,
+        "station": "ZZ TEST SCRUM-718 path"
+      },
+      {
+        "at": "2026-12-02T14:27:24.649Z",
+        "party": "ZZ TEST SCRUM-1100 refund",
+        "what": "settlement refunded whole (cash handed back)",
+        "tender": "cash",
+        "satang": -1710000,
+        "station": "ZZ TEST SCRUM-718 path"
+      }
+    ],
+    "writes": [
+      "hr-app POST /api/auth/handoff 200 (auth)",
+      "till:rec POST /api/auth/sign-in 200 (02-till-before)",
+      "till:rec PUT /api/me/session/station 200 (02-till-before)",
+      "till:rec POST /api/me/station/heartbeat 200 (02-till-before)",
+      "till:adm POST /api/auth/sign-in 200 (02-till-before)",
+      "till:adm PUT /api/me/session/station 200 (02-till-before)",
+      "till:adm POST /api/me/station/heartbeat 200 (02-till-before)",
+      "till:rec PUT /api/me/session/station 200 (03-open-party)",
+      "till:rec POST /api/me/station/heartbeat 200 (03-open-party)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (03-open-party)",
+      "till:adm POST /api/me/station/heartbeat 200 (05-take-deposit)",
+      "till:rec POST /api/me/station/heartbeat 200 (05-take-deposit)",
+      "till:rec POST /api/parties/:id/deposits 200 (05-take-deposit)",
+      "till:rec PUT /api/me/session/station 200 (05b-reread)",
+      "till:rec POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (05b-reread)",
+      "till:rec POST /api/parties/:id/settle/preview 400 (05b-reread)",
+      "till:adm POST /api/auth/lock 200 (05b-reread)",
+      "till:adm POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:rec POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:adm POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:rec POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:rec POST /api/auth/lock 200 (05b-reread)",
+      "till:adm POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:rec POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:adm POST /api/me/station/heartbeat 200 (05b-reread)",
+      "till:adm POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:adm POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:adm POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:adm POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:adm POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:rec POST /api/auth/unlock 200 (06-beo-record)",
+      "till:rec PUT /api/me/session/station 200 (06-beo-record)",
+      "till:rec POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:adm POST /api/auth/unlock 200 (06-beo-record)",
+      "till:adm POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:rec PUT /api/me/session/station 200 (06-beo-record)",
+      "till:rec POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:rec PUT /api/me/session/station 200 (06-beo-record)",
+      "till:rec POST /api/me/station/heartbeat 200 (06-beo-record)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (06-beo-record)",
+      "till:adm PUT /api/me/session/station 200 (07-eod-after-deposit)",
+      "till:adm POST /api/me/station/heartbeat 200 (07-eod-after-deposit)",
+      "till:mgr POST /api/auth/sign-in 200 (08-permission)",
+      "till:mgr PUT /api/me/session/station 200 (08-permission)",
+      "till:mgr POST /api/me/station/heartbeat 200 (08-permission)",
+      "till:rec PUT /api/me/session/station 200 (08-permission)",
+      "till:rec POST /api/me/station/heartbeat 200 (08-permission)",
+      "till:rec PUT /api/me/session/station 200 (08-permission)",
+      "till:rec POST /api/me/station/heartbeat 200 (08-permission)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (08-permission)",
+      "till:mgr PUT /api/me/session/station 200 (08-permission)",
+      "till:mgr POST /api/me/station/heartbeat 200 (08-permission)",
+      "till:mgr PUT /api/me/session/station 200 (08-permission)",
+      "till:mgr POST /api/me/station/heartbeat 200 (08-permission)",
+      "till:mgr POST /api/parties/:id/settle/preview 200 (08-permission)",
+      "till:rec PATCH /api/parties/:id 403 (08-permission)",
+      "till:mgr PATCH /api/parties/:id 200 (08-permission)",
+      "till:mgr PATCH /api/parties/:id 409 (08-permission)",
+      "till:rec PUT /api/me/session/station 200 (08-permission)",
+      "till:rec POST /api/me/station/heartbeat 200 (08-permission)",
+      "till:rec PUT /api/me/session/station 200 (08-permission)",
+      "till:rec POST /api/me/station/heartbeat 200 (08-permission)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (08-permission)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:adm POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle 409 (09b-settle-confirm)",
+      "till:mgr POST /api/me/station/heartbeat 200 (09b-settle-confirm)",
+      "till:rec POST /api/me/station/heartbeat 200 (09b-settle-confirm)",
+      "till:adm POST /api/auth/lock 200 (09b-settle-confirm)",
+      "till:adm POST /api/me/station/heartbeat 200 (09b-settle-confirm)",
+      "till:mgr POST /api/me/station/heartbeat 200 (09b-settle-confirm)",
+      "till:mgr POST /api/auth/lock 200 (09b-settle-confirm)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle 409 (09b-settle-confirm)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:mgr POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle 200 (09b-settle-confirm)",
+      "till:rec POST /api/sales/:id/finalise 200 (09c-settle-pay)",
+      "till:adm POST /api/auth/unlock 200 (11-after-settle)",
+      "till:adm PUT /api/me/session/station 200 (11-after-settle)",
+      "till:adm POST /api/me/station/heartbeat 200 (11-after-settle)",
+      "till:adm PUT /api/me/session/station 200 (11-after-settle)",
+      "till:adm POST /api/me/station/heartbeat 200 (11-after-settle)",
+      "till:rec POST /api/me/station/heartbeat 200 (11-after-settle)",
+      "till:rec PUT /api/me/session/station 200 (11-after-settle)",
+      "till:rec POST /api/me/station/heartbeat 200 (11-after-settle)",
+      "till:rec PUT /api/me/session/station 200 (11-after-settle)",
+      "till:rec POST /api/me/station/heartbeat 200 (11-after-settle)",
+      "till:mgr POST /api/me/station/heartbeat 200 (11-after-settle)",
+      "till:adm PUT /api/me/session/station 200 (10-deposit-twice)",
+      "till:adm POST /api/me/station/heartbeat 200 (10-deposit-twice)",
+      "till:rec PUT /api/me/session/station 200 (10-deposit-twice)",
+      "till:rec POST /api/me/station/heartbeat 200 (10-deposit-twice)",
+      "till:rec PUT /api/me/session/station 200 (10-deposit-twice)",
+      "till:rec POST /api/me/station/heartbeat 200 (10-deposit-twice)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (10-deposit-twice)",
+      "till:rec POST /api/parties/:id/deposits 200 (10-deposit-twice)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (10-deposit-twice)",
+      "till:rec POST /api/parties/:id/deposits 200 (10-deposit-twice)",
+      "till:adm PUT /api/me/session/station 200 (10-deposit-twice)",
+      "till:adm POST /api/me/station/heartbeat 200 (10-deposit-twice)",
+      "till:rec PUT /api/me/session/station 200 (10-deposit-twice)",
+      "till:rec POST /api/me/station/heartbeat 200 (10-deposit-twice)",
+      "till:rec PUT /api/me/session/station 200 (10-deposit-twice)",
+      "till:rec POST /api/me/station/heartbeat 200 (10-deposit-twice)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (10-deposit-twice)",
+      "till:mgr POST /api/me/station/heartbeat 200 (10-deposit-twice)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec PUT /api/me/session/station 200 (09a-settle-form)",
+      "till:rec POST /api/me/station/heartbeat 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (09a-settle-form)",
+      "till:rec POST /api/parties/:id/settle 200 (09b-settle-confirm)",
+      "till:rec POST /api/sales/:id/finalise 200 (09c-settle-pay)",
+      "till:adm PUT /api/me/session/station 200 (12-refund)",
+      "till:adm POST /api/me/station/heartbeat 200 (12-refund)",
+      "till:mgr POST /api/auth/unlock 200 (12-refund)",
+      "till:mgr PUT /api/me/session/station 200 (12-refund)",
+      "till:mgr POST /api/me/station/heartbeat 200 (12-refund)",
+      "till:mgr POST /api/sales/:id/refunds 200 (12-refund)",
+      "till:adm PUT /api/me/session/station 200 (12-refund)",
+      "till:adm POST /api/me/station/heartbeat 200 (12-refund)",
+      "till:rec PUT /api/me/session/station 200 (12-refund)",
+      "till:rec POST /api/me/station/heartbeat 200 (12-refund)",
+      "till:rec PUT /api/me/session/station 200 (12-refund)",
+      "till:rec POST /api/me/station/heartbeat 200 (12-refund)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (12-refund)",
+      "till:adm PUT /api/me/session/station 200 (12-refund)",
+      "till:adm POST /api/me/station/heartbeat 200 (12-refund)",
+      "till:adm PUT /api/me/session/station 200 (13-final)",
+      "till:adm POST /api/me/station/heartbeat 200 (13-final)",
+      "till:rec PUT /api/me/session/station 200 (13-final)",
+      "till:rec POST /api/me/station/heartbeat 200 (13-final)",
+      "till:rec PUT /api/me/session/station 200 (13-final)",
+      "till:rec POST /api/me/station/heartbeat 200 (13-final)",
+      "till:rec PUT /api/me/session/station 200 (13-final)",
+      "till:rec POST /api/me/station/heartbeat 200 (13-final)",
+      "till:rec PUT /api/me/session/station 200 (13-final)",
+      "till:rec POST /api/me/station/heartbeat 200 (13-final)",
+      "till:rec POST /api/parties/:id/settle/preview 200 (13-final)"
+    ]
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "till:rec": {
+      "signOut": 200
+    },
+    "till:adm": {
+      "signOut": 200
+    },
+    "till:mgr": {
+      "signOut": 200
+    },
+    "at": "2026-12-02T14:28:13.227Z"
+  },
+  "browserClosedAt": "2026-12-02T14:28:13.441Z"
+}

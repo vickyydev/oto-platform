@@ -1,0 +1,8 @@
+oto-app-staging deploy dep-dc826p15efls73a41nf0 at 4bb42c30411bee2448a2bef8946c7c0cda9a2e07: live, created 2026-12-02T13:55:48.576633Z, finished 2026-12-02T13:59:08.397096Z
+LOG 2026-12-02T13:57:43.084441521Z #20 [runtime  6/11] COPY migrations/ ./migrations/
+LOG 2026-12-02T13:57:43.084446796Z #21 [runtime  7/11] COPY script/migrate.mjs ./script/migrate.mjs
+LOG 2026-12-02T13:57:50.333366891Z ==> Starting pre-deploy: npm run db:migrate
+LOG 2026-12-02T13:58:19.934011297Z > rest-express@1.0.0 db:migrate
+LOG 2026-12-02T13:58:19.934017578Z > node script/migrate.mjs
+LOG 2026-12-02T13:58:20.376201522Z migrate: otoapp is up to date — 63 migration(s) already applied.
+LOG 2026-12-02T13:58:30.29047933Z ==> Pre-deploy complete!

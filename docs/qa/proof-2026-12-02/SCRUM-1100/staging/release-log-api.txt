@@ -1,0 +1,21 @@
+oto-api-staging deploy dep-dc828jd9fdbs73cni420 at 4bb42c30411bee2448a2bef8946c7c0cda9a2e07: live, created 2026-12-02T13:59:41.938967Z, finished 2026-12-02T14:04:45.604783Z
+LOG 2026-12-02T13:59:46.563640944Z ==> Cloning from https://github.com/vickyydev/oto-platform
+LOG 2026-12-02T14:02:03.981166841Z ==> Starting pre-deploy: pnpm db:migrate && pnpm db:platform-sync
+LOG 2026-12-02T14:03:02.608251576Z ==> Running 'pnpm db:migrate && pnpm db:platform-sync'
+LOG 2026-12-02T14:03:05.856090364Z > oto-platform@0.1.0 db:migrate /opt/render/project/src
+LOG 2026-12-02T14:03:05.856095934Z > pnpm --filter @oto/db migrate
+LOG 2026-12-02T14:03:06.271382632Z > @oto/db@0.1.0 migrate /opt/render/project/src/packages/db
+LOG 2026-12-02T14:03:06.271387001Z > drizzle-kit migrate
+LOG 2026-12-02T14:03:07.432652178Z [⣷] applying migrations...[2K[1G[✓] migrations applied successfully!
+LOG 2026-12-02T14:03:07.432678509Z > oto-platform@0.1.0 db:platform-sync /opt/render/project/src
+LOG 2026-12-02T14:03:07.432681769Z > pnpm --filter @oto/db platform:sync
+LOG 2026-12-02T14:03:07.83452284Z > @oto/db@0.1.0 platform:sync /opt/render/project/src/packages/db
+LOG 2026-12-02T14:03:07.83452814Z > tsx src/seed/index.ts --platform-only
+LOG 2026-12-02T14:03:09.561591998Z Platform sync only (SEED_PROFILE=staging): system roles, permissions, tenders, stock setup and the inbox configuration.
+LOG 2026-12-02T14:03:17.401513891Z ==> Pre-deploy complete!
+
+Read after the release by a one-off job on oto-api-staging (job-dc82b9gm7kps73feoo40, read only):
+{"migrations":{"n":145,"last":"1796200601558"},"columns":["kind","write_back_edit_id"],"roles":[{"name":"branch_manager","system":true,"upd":true,"dep":true,"holders":22},{"name":"operator_admin","system":true,"upd":true,"dep":true,"holders":10},{"name":"platform_admin","system":true,"upd":true,"dep":true,"holders":1},{"name":"reception","system":true,"upd":true,"dep":false,"holders":7}]}
+- 145 platform migrations recorded (0000 to 0144): 0144_party_payment_deposit applied in this release's pre-deploy.
+- pos.party_payment has kind and write_back_edit_id.
+- the role sync gave pos:party:deposit_update to branch_manager, operator_admin and platform_admin; reception holds pos:party:update without it; no custom role holds either right.
