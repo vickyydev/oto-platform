@@ -115,6 +115,25 @@ export const namesPartyMoney = (fields: Partial<Record<string, unknown>>): boole
 /** What the Edit form says to a role that may not change them. */
 export const PARTY_MONEY_READ_ONLY = 'A manager changes the base price and the deposit. Take a deposit on the party page.';
 
+/**
+ * SCRUM-1100 review — `PATCH /parties/:id` setting the deposit below what the
+ * family paid by payment link and at the POS together: the BEO's own Save
+ * keeps the same floor (SCRUM-840). The message is built with the figure.
+ */
+export const PARTY_DEPOSIT_BELOW_PAID = { code: 'PARTY_DEPOSIT_BELOW_PAID' } as const;
+
+/** The words of that refusal: what was paid, and where. */
+export function partyDepositBelowPaidWords(paid: { atPosSatang: number; byLinkSatang: number }): string {
+  const total = paid.atPosSatang + paid.byLinkSatang;
+  const where =
+    paid.atPosSatang > 0 && paid.byLinkSatang > 0
+      ? 'by payment link and at the POS'
+      : paid.atPosSatang > 0
+        ? 'at the POS'
+        : 'by payment link';
+  return `฿${(total / 100).toLocaleString('en-US')} was paid ${where}, so the deposit cannot be lower than that. Nothing was changed.`;
+}
+
 /** `PATCH /parties/:id` naming one of the three without the permission. */
 export const PARTY_DEPOSIT_EDIT_REFUSED = {
   code: 'PARTY_DEPOSIT_EDIT_FORBIDDEN',

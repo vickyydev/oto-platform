@@ -2,7 +2,18 @@ import { additionalBillsOf } from "./party-additional-bills";
 import { receiptsOfBills } from './party-additional-bill-receipt';
 import { partyDepositHistoriesOf, type PartyDepositHistory } from './party-deposit-balance';
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
-import { account, employee, partyAdditionalBill, partyCharge, partyEdit, partyPayment, partySettlement, paymentAttempt, sale } from '@oto/db';
+import {
+  account,
+  employee,
+  partyAdditionalBill,
+  partyCharge,
+  partyDepositRequest,
+  partyEdit,
+  partyPayment,
+  partySettlement,
+  paymentAttempt,
+  sale,
+} from '@oto/db';
 import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PartyChargeItemSchema,
@@ -350,6 +361,43 @@ export async function waitingDepositFactsOf(db: Exec, eventId: string): Promise<
     .from(partyEdit)
     .where(and(eq(partyEdit.otoappEventId, eventId), sql`${partyEdit.syncState} <> 'synced'`, sql`${partyEdit.fields} ? 'fact'`));
   return rows.filter((row) => depositFactWaiting(row) !== null);
+}
+
+/**
+ * SCRUM-1100 review — WHAT THE FAMILY HAS PAID TOWARDS THE DEPOSIT, the floor
+ * a till's edit of the deposit may not go below: every deposit taken at the POS
+ * (its tender taken) and every payment link paid. The BEO's own Save keeps the
+ * same floor (SCRUM-840, the app's `depositSaveGuard.ts`); without it here a
+ * manager's Edit party could set the deposit under money End of Day has already
+ * counted, and the settlement would bill the family for it again.
+ */
+export async function paidDepositFloorOf(
+  db: Exec,
+  q: { operatorId: string; eventId: string },
+): Promise<{ atPosSatang: number; byLinkSatang: number }> {
+  const [pos] = await db
+    .select({ satang: sql<string | null>`sum(${paymentAttempt.amountSatang})` })
+    .from(partyPayment)
+    .innerJoin(paymentAttempt, eq(paymentAttempt.id, partyPayment.paymentAttemptId))
+    .where(
+      and(
+        eq(partyPayment.operatorId, q.operatorId),
+        eq(partyPayment.otoappEventId, q.eventId),
+        eq(partyPayment.kind, 'deposit'),
+        inArray(paymentAttempt.status, [...PAYMENT_ATTEMPT_TAKEN_STATUSES]),
+      ),
+    );
+  const [link] = await db
+    .select({ satang: sql<string | null>`sum(${partyDepositRequest.amountSatang})` })
+    .from(partyDepositRequest)
+    .where(
+      and(
+        eq(partyDepositRequest.operatorId, q.operatorId),
+        eq(partyDepositRequest.otoappEventId, q.eventId),
+        eq(partyDepositRequest.state, 'paid'),
+      ),
+    );
+  return { atPosSatang: Number(pos?.satang ?? 0), byLinkSatang: Number(link?.satang ?? 0) };
 }
 
 /** A deposit figure with every unconfirmed deposit fact laid over it: never less than the newest says. */

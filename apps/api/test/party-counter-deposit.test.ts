@@ -686,3 +686,46 @@ describe('SCRUM-1100 review — a deposit fact waiting at the park the party lef
     expect(await appDeposit(id)).toMatchObject({ satang: 350_000 });
   });
 });
+
+/**
+ * SCRUM-1100 review — a manager's Edit party never sets the deposit below the
+ * money the family paid by link and at the POS (the BEO's own SCRUM-840 floor,
+ * which the till's door did not keep): the cash is already counted at End of
+ * Day, so a lower deposit would bill the family for it again at settlement.
+ */
+describe('SCRUM-1100 review — Edit party never lowers the deposit below what was paid', () => {
+  const patchParty = async (id: string, body: Record<string, unknown>, editId = newId()) => {
+    const res = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/parties/${id}`,
+      payload: { branchId: central, editId, stationId: till, ...body },
+      headers: { cookie: admin },
+    });
+    return {
+      status: res.statusCode,
+      body: res.json() as PartyWriteAnswer & { error?: { code: string; message: string; details?: Record<string, unknown> } },
+    };
+  };
+
+  it('below the money taken at the POS: refused in words, nothing saved or sent; at it or above: saved', async () => {
+    const id = await newParty({ title: 'ZZ TEST H1 floor', depositThb: 1_000 });
+    expect((await takeDeposit(id, depositBody({ amount: 200_000, expected: 100_000 }))).status).toBe(200);
+    expect(await appDeposit(id)).toMatchObject({ satang: 300_000 });
+
+    const editId = newId();
+    const sent = editCalls.length;
+    const low = await patchParty(id, { depositSatang: 150_000 }, editId);
+    expect(low.status, JSON.stringify(low.body)).toBe(409);
+    expect(low.body.error).toMatchObject({ code: 'PARTY_DEPOSIT_BELOW_PAID' });
+    expect(low.body.error!.message).toContain('฿2,000');
+    expect(low.body.error!.message).toContain('Nothing was changed');
+    expect(await ctx.db.select().from(partyEdit).where(eq(partyEdit.id, editId))).toHaveLength(0);
+    expect(editCalls.length).toBe(sent);
+    expect(await appDeposit(id)).toMatchObject({ satang: 300_000 });
+
+    // The typed part of the deposit is the manager's to correct, down to what was paid.
+    const ok = await patchParty(id, { depositSatang: 200_000 });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(await appDeposit(id)).toMatchObject({ satang: 200_000 });
+  });
+});

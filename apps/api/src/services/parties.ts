@@ -5,6 +5,7 @@ import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
 import {
+  PARTY_DEPOSIT_BELOW_PAID,
   PARTY_DEPOSIT_EDIT_REFUSED,
   PARTY_EDITABLE_FIELDS,
   PARTY_MONEY_EDIT_FIELDS,
@@ -19,6 +20,7 @@ import {
   namesPartyMoney,
   normalizePhone,
   parseDayStart,
+  partyDepositBelowPaidWords,
   stationPaymentRoutes,
   type EventDetailAnswer,
   type EventView,
@@ -50,6 +52,7 @@ import {
   editStillShown,
   lockParty,
   overlayPartyEdits,
+  paidDepositFloorOf,
   partyFieldsOf,
   partyLedgersOf,
 } from './party-tab';
@@ -1050,6 +1053,20 @@ export async function updateParty(
     if (again) {
       done.raced = again;
       return undefined;
+    }
+    // SCRUM-1100 review — never below what the family paid by link and at the POS
+    // (the BEO's own SCRUM-840 floor), read under the party's lock so a deposit
+    // taken in the same moment is counted.
+    if (fields.depositSatang !== undefined) {
+      const paid = await paidDepositFloorOf(tx, { operatorId: actor.operatorId, eventId: event.id });
+      const asked = fields.depositSatang ?? 0;
+      if (asked < paid.atPosSatang + paid.byLinkSatang) {
+        throw new AppError(409, PARTY_DEPOSIT_BELOW_PAID.code, partyDepositBelowPaidWords(paid), {
+          depositSatang: asked,
+          paidAtPosSatang: paid.atPosSatang,
+          paidByLinkSatang: paid.byLinkSatang,
+        });
+      }
     }
     const { party } = await liveBill(tx, clock.id, event.id);
     const current = partyFieldsOf(party);
