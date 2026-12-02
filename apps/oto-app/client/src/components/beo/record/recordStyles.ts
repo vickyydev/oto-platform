@@ -13,6 +13,11 @@
  * (`boards/C-*.dc.html`): buttons, the menu, rows, dish rows, labels, the allergy line, the frame.
  * Stories C, D and I build their windows and steps from the same classes.
  *
+ * Four layouts, the same breakpoints as useRecordLayout.ts: wide (C-Overview), a landscape
+ * tablet up to 1279 (C-Tablet), an upright tablet up to 1023 (C-TabletUpright), a phone up to 639
+ * (C-Phone, its own overview and part pages: `.br-ph-*`). The read-only Party Details page draws
+ * the same parts narrow at any width (`.br-details.br-compact`).
+ *
  * A string, rendered once by the record as a <style> element, rather than an imported .css
  * file: the app's screen checks bundle the client with esbuild without an output folder, where a
  * CSS import cannot be bundled.
@@ -229,6 +234,7 @@ ${FONTS}
 .beo-rec .br-bd-amount{text-align:right;font:600 16px/24px var(--br-font);font-variant-numeric:tabular-nums;color:var(--br-ink)}
 .beo-rec .br-rule.br-narrow{max-width:760px}
 .beo-rec .br-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0 -8px}
+.beo-rec .br-actions>.br-mu{padding-left:8px}
 .beo-rec .br-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .beo-rec .br-money-in{width:160px;text-align:right;font-variant-numeric:tabular-nums}
 .beo-rec .br-said{margin:8px 0 0;max-width:760px;font:400 13px/18px var(--br-font);color:var(--br-ink-2)}
@@ -247,49 +253,105 @@ ${FONTS}
 /* A short line at the foot of the screen (2.14: "Saved." and the like). */
 .beo-rec .br-toast{position:absolute;left:50%;bottom:32px;z-index:30;transform:translateX(-50%);padding:12px 16px;border-radius:8px;background:var(--br-ink);color:#FFFFFF;font:400 16px/24px var(--br-font);white-space:nowrap;box-shadow:var(--br-shadow-pop)}
 
+/* The list's own piece: the gap before the marker. */
+.beo-rec .br-nav-gap{flex:1}
+
+/* The programme on a tablet (boards/C-Tablet, C-TabletUpright): Time · Moment · Who · Note. */
+.beo-rec .br-prog4 .br-prog-head,.beo-rec .br-prog4 .br-prog-row{grid-template-columns:56px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}
+.beo-rec .br-prog4 .br-prog-row{padding:10px 0}
+.beo-rec .br-prog-note{min-width:0;padding-top:3px;font:400 13px/18px var(--br-font);color:var(--br-muted);overflow-wrap:anywhere}
+.beo-rec .br-prog-sub{font:400 13px/18px var(--br-font);color:var(--br-muted)}
+
+/* The allergy line with its way in (a phone: "Edit the allergy"). */
+.beo-rec .br-allergy.br-has-edit,.beo-rec .br-allergy-none.br-has-edit{padding:12px 4px 12px 16px}
+.beo-rec .br-has-edit .br-allergy-lines{flex:1}
+.beo-rec .br-allergy-edit{margin:-10px 0 -10px 0}
+.beo-rec .br-allergy .br-allergy-edit{color:var(--br-allergy-text)}
+.beo-rec .br-allergy-edit:hover{background:rgba(29,29,27,.06)}
+
+/* A phone (390 wide, boards/C-Phone, D3): its own overview page (the key facts two a row, the
+   allergy as a line, the parts as a list) and one page per part with a back arrow. */
+.beo-rec .br-ph{flex:1;min-height:0;display:flex;flex-direction:column}
+.beo-rec .br-ph-bar{height:56px;flex:none;padding:0 4px;display:flex;align-items:center;gap:4px}
+.beo-rec .br-ph-bar.br-ph-part{padding:0 8px 0 4px;gap:8px;border-bottom:1px solid var(--br-line)}
+.beo-rec .br-ph-bar .br-h2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-rec .br-ph-title{flex:1;min-width:0;margin:0;font:600 20px/28px var(--br-font-title);color:var(--br-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-rec .br-ph-scroll{flex:1;min-height:0;overflow:auto}
+.beo-rec .br-ph-intro{padding:0 16px 16px}
+.beo-rec .br-ph-when{margin:0;font:400 16px/24px var(--br-font);color:var(--br-ink-2);font-variant-numeric:tabular-nums}
+.beo-rec .br-ph-status{margin:4px 0 0;font:400 13px/18px var(--br-font);color:var(--br-ink-2)}
+.beo-rec .br-ph-status .br-saved{color:var(--br-muted)}
+.beo-rec .br-ph-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--br-line);border-top:1px solid var(--br-line);border-bottom:1px solid var(--br-line)}
+.beo-rec .br-ph-facts .br-cell{height:72px;padding:0 16px}
+.beo-rec .br-ph-block{padding:16px}
+.beo-rec .br-ph-block .br-allergy,.beo-rec .br-ph-block .br-allergy-none{margin-top:0 !important}
+.beo-rec .br-ph-parts{padding-bottom:16px}
+.beo-rec .br-ph-row{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 16px;border:0;background:transparent;text-align:left;color:var(--br-ink);font:400 16px/24px var(--br-font)}
+.beo-rec .br-ph-row:hover{background:var(--br-subtle)}
+.beo-rec .br-ph-rule{height:1px;margin:8px 16px;background:var(--br-line)}
+.beo-rec .br-ph-body{padding:16px 16px 32px}
+.beo-rec .br-ph-hint{margin:16px 0 0;font:400 13px/18px var(--br-font);color:var(--br-muted)}
+.beo-rec .br-ph-box{margin:24px 0 0;max-width:760px;padding:12px 16px;border-radius:8px;background:var(--br-subtle);font:400 13px/18px var(--br-font);color:var(--br-muted)}
+.beo-rec .br-ph-group{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+
+/* The same parts read-only on the Party Details page (B7): no frame, one column, a rule between parts. */
+.beo-rec.br-details{display:block;padding:8px 0 16px;background:var(--br-surface)}
+.beo-rec.br-details .br-details-part+.br-details-part{margin-top:24px;padding-top:24px;border-top:1px solid var(--br-line)}
+.beo-rec.br-details .br-message{margin:24px auto}
+
 /* A landscape tablet (1180 wide, boards/C-Tablet): the record fills the screen. */
 @media (max-width: 1279px){
   .beo-rec.br-frame{left:0;top:0;right:0;bottom:0;border-radius:0}
   .beo-rec .br-header{height:80px;padding:0 16px 0 24px;align-items:center}
   .beo-rec .br-header-text{padding-top:0}
-  .beo-rec .br-sum{height:80px}
+  .beo-rec .br-sum{height:80px;grid-template-columns:1.25fr 1fr 1.15fr .8fr .8fr}
   .beo-rec .br-cell{padding:0 16px}
+  .beo-rec .br-cell-allergy-inner{padding:0 8px}
+  .beo-rec .br-cell-allergy-inner.br-recorded{background:transparent}
   .beo-rec .br-nav{width:240px;padding:24px 12px}
+  .beo-rec .br-nav-item{gap:8px;padding:0 8px}
   .beo-rec .br-pane{padding:24px 32px 40px}
 }
-/* An upright tablet (820 wide, boards/C-TabletUpright): the parts become a strip under the key facts. */
+/* An upright tablet (820 wide, boards/C-TabletUpright): the parts become a strip of tabs under
+   the key facts, each marker right after its label; each key fact on two short lines. */
 @media (max-width: 1023px){
   .beo-rec .br-header{padding:0 8px 0 24px;gap:4px}
   .beo-rec .br-header-when{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .beo-rec .br-status{margin-top:4px}
+  .beo-rec .br-sum{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .beo-rec .br-cell{padding:0 12px}
+  .beo-rec .br-cell-allergy-inner{padding:0 4px}
   .beo-rec .br-body-row{flex-direction:column}
   .beo-rec .br-nav{width:auto;height:56px;flex:none;padding:6px 16px;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--br-line)}
-  .beo-rec .br-nav-item{width:auto;height:44px}
+  .beo-rec .br-nav-item{width:auto;height:44px;padding:0 10px}
+  .beo-rec .br-nav-gap,.beo-rec .br-nav .br-no-dot{display:none}
   .beo-rec .br-nav-rule{width:1px;height:24px;margin:0 8px}
   .beo-rec .br-col{max-width:none}
   .beo-rec .br-rr{grid-template-columns:160px minmax(0,1fr)}
   .beo-rec .br-rr3{grid-template-columns:160px minmax(0,1fr) 120px}
   .beo-rec .br-prog-head,.beo-rec .br-prog-row{grid-template-columns:64px minmax(0,1fr) 160px}
+  .beo-rec .br-prog4 .br-prog-head,.beo-rec .br-prog4 .br-prog-row{grid-template-columns:56px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}
 }
-/* A phone (390 wide, boards/C-Phone): the name on its own line, two key facts a row. Its own
-   overview page (the allergy as a line, the parts as a list, D3) is story B6's. */
-@media (max-width: 639px){
-  .beo-rec .br-header{height:auto;min-height:56px;padding:8px 4px 8px 16px;align-items:flex-start}
-  .beo-rec .br-header-line1{flex-direction:column;align-items:flex-start;gap:0}
-  .beo-rec .br-header-line1 .br-title{font-size:20px;line-height:28px;max-width:100%}
-  .beo-rec .br-header-when{max-width:100%}
-  .beo-rec .br-header-actions{align-self:flex-start}
-  .beo-rec .br-print-words{display:none}
-  .beo-rec .br-sum{height:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .beo-rec .br-cell{min-height:72px;padding:12px 16px}
-  .beo-rec .br-cell:last-child{grid-column:span 2}
-  .beo-rec .br-pane{padding:16px 16px 32px}
-  .beo-rec .br-rr,.beo-rec .br-rr3{grid-template-columns:minmax(0,1fr);row-gap:4px}
-  .beo-rec .br-rr3>:nth-child(3){grid-column:1}
-  .beo-rec .br-prog-head{display:none}
-  .beo-rec .br-prog-row{grid-template-columns:56px minmax(0,1fr)}
-  .beo-rec .br-prog-who{grid-column:2}
-  .beo-rec .br-prog-who:empty{display:none}
-  .beo-rec .br-bd-row{grid-template-columns:minmax(0,1fr) 96px}
-}
+${narrowPartRules("@media (max-width: 639px){", ".beo-rec", "}")}
+${narrowPartRules("", ".beo-rec.br-compact", "")}
 `;
+
+/**
+ * The parts on a narrow width: one column of label rows, the money rows' amounts beside their
+ * words (C-Phone), the programme with its time and one line under the moment. Written once for
+ * a phone (a media query) and for the read-only Party Details page, which is narrow at any width
+ * (`.br-compact`).
+ */
+function narrowPartRules(open: string, root: string, close: string): string {
+  return `${open}
+  ${root} .br-rr{grid-template-columns:minmax(0,1fr);row-gap:4px}
+  ${root} .br-rr3{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+  ${root} .br-rr3>:first-child{grid-column:1 / -1}
+  ${root} .br-prog-head{display:none}
+  ${root} .br-prog-row{grid-template-columns:56px minmax(0,1fr)}
+  ${root} .br-prog-who{grid-column:2}
+  ${root} .br-prog-who:empty{display:none}
+  ${root} .br-bd-row{grid-template-columns:minmax(0,1fr) 96px}
+  ${root} .br-col{max-width:none}
+${close}`;
+}

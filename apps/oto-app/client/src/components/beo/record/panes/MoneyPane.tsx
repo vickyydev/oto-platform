@@ -10,7 +10,7 @@ import { depositRequestKey, pressRefused, refusalWords, tillBillingKey, usePress
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
 import { moneyPaneOf, typedDepositProblem, type MoneyPane as MoneyPaneWords, type PaneRead } from "../paneModel";
-import { Rule } from "./parts";
+import { OnATablet, Rule } from "./parts";
 
 /**
  * SCRUM-1094 (B5; BUILD_PLAN.md 2.6, D31, D33, R4, boards/C-Money): the Money part, from the POS
@@ -27,9 +27,16 @@ import { Rule } from "./parts";
  *     section's own write (`PUT …/beo/billing`, with the deposit the record read, SCRUM-840).
  *     It is never lowered below what was paid by payment link.
  * The app's own invoice rows show read-only, only on a party that has them, "not the bill" (D31).
+ *
+ * On a phone money is not changed (D3, boards/C-Phone): the payment link stays (asking for a
+ * payment is not changing the bill), the typed deposit says it is recorded on a tablet or
+ * computer. On the read-only Party Details page (B7) the part shows the POS's figures and the
+ * link's state only: no action.
  */
 export function MoneyPane() {
-  const { eventId, beo, reads, canEdit, refresh, toast } = useRecord();
+  const { eventId, beo, reads, canEdit, refresh, toast, layout, mode } = useRecord();
+  const phone = mode === "record" && layout === "phone";
+  const details = mode === "details";
   const pane = moneyPaneOf(beo as PaneRead, reads.till, reads.deposit, reads.now);
   const [open, setOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -50,7 +57,11 @@ export function MoneyPane() {
   return (
     <>
       <PartHeading part="money" aside="from the POS · read-only" />
-      <p className="br-intro">The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.</p>
+      {phone ? (
+        <p className="br-pane-sub" style={{ marginBottom: 8 }}>From the POS, read-only</p>
+      ) : (
+        <p className="br-intro">The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.</p>
+      )}
       <div className="br-block" data-testid="beo-record-money-rows">
         {pane.rows.map((r) => (
           <div key={r.id} className="br-rr3" data-testid={`beo-record-money-${r.id}`}>
@@ -95,10 +106,17 @@ export function MoneyPane() {
       ) : null}
 
       <Rule />
-      <PaymentLink pane={pane} canEdit={canEdit} eventId={eventId} onMoved={() => void readAgain()} />
+      <PaymentLink pane={pane} canEdit={canEdit && !details} eventId={eventId} onMoved={() => void readAgain()} />
 
-      <Rule />
-      <TypedDeposit pane={pane} canEdit={canEdit} eventId={eventId} stored={(beo as PaneRead).oneDeposit ?? null} onSaved={refresh} toast={toast} />
+      {details ? null : <Rule />}
+      {details ? null : phone ? (
+        <div data-testid="beo-record-money-typed-deposit">
+          <p className="br-lb" style={{ margin: 0 }}>Deposit in cash or by bank transfer</p>
+          <OnATablet words="A deposit paid in cash or by bank transfer is recorded on a tablet or computer." testId="beo-record-money-on-a-tablet" />
+        </div>
+      ) : (
+        <TypedDeposit pane={pane} canEdit={canEdit} eventId={eventId} stored={(beo as PaneRead).oneDeposit ?? null} onSaved={refresh} toast={toast} />
+      )}
 
       {pane.olderRows.length > 0 ? (
         <>

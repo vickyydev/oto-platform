@@ -258,6 +258,8 @@ export interface RecordHeaderWords {
   when: string;
   /** Line 2's parts before the save state: "Birthday party", "Confirmed", "Booked from the inbox, 22 Nov". */
   status: string[];
+  /** The kind of party, the first of `status` when known ("Birthday party"): a phone's line 2 leaves it out (C-Phone). */
+  kind: string | null;
   /** Line 2's last part: "Saved 15:42". */
   saved: string | null;
   /** The aria-label of the record's dialog. */
@@ -287,6 +289,7 @@ export function headerOf(reads: RecordReads): RecordHeaderWords {
     title,
     when,
     status,
+    kind: type ?? null,
     saved: savedAt ? `Saved ${parkMomentWords(savedAt, now, tz)}` : null,
     dialogLabel: `BEO for ${title}`,
   };
@@ -309,6 +312,13 @@ export interface SummaryCell {
   allergyState?: "recorded" | "none_recorded";
   /** A money cell that has no figure from the POS. */
   noFigure?: boolean;
+  /**
+   * The same fact on two short lines for an upright tablet (boards/C-TabletUpright: "Sat 12 Dec" /
+   * "14:00–17:00 · 3 h", "12 kids" / "10 adults", "23 Nov · link", "POS at 15:42"). Absent: as wide.
+   */
+  upright?: { value: string; sub: string };
+  /** The phone's overview (boards/C-Phone: "14:00–17:00" / "Sat 12 Dec · Party Room A"). Absent: as wide. */
+  phone?: { value: string; sub: string };
 }
 
 /** "Allergy · …" words for the summary and its cell: the first line, then the rest or where to read it. */
@@ -360,11 +370,13 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   const paidByLink = requests.find((r) => r.state === "paid");
   let depositValue: string;
   let depositSub: string;
+  let depositShort: string | null = null;
   if (figures.depositSatang > 0) {
     depositValue = `${bahtOfSatang(figures.depositSatang)} paid`;
     const day = storedDayWords(beo.oneDeposit?.date, now, tz) ?? (paidByLink?.paidAt ? parkDayWords(new Date(paidAt(paidByLink)), now, tz) : null);
     const how = paidByLink ? "payment link" : "recorded in the BEO";
     depositSub = [day, how].filter(Boolean).join(" · ");
+    depositShort = [day, paidByLink ? "link" : "in the BEO"].filter(Boolean).join(" · ");
   } else {
     depositValue = "No deposit";
     const asked = requests.find((r) => r.state === "requested");
@@ -378,10 +390,15 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   const outstanding = figures.outstandingSatang + open.outstandingSatang;
   const stillValue = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);
   const stillSub = open.words ? `${open.words} · ${fromPos.charAt(0).toLowerCase()}${fromPos.slice(1)}` : fromPos;
+  // An upright tablet's two short lines (C-TabletUpright: "23 Nov · link", "POS at 15:42").
+  const stillShort = open.words ? open.words : readAt ? `POS at ${parkMomentWords(readAt, now, tz)}` : "From the POS";
 
   return [
-    { id: "deposit", label: "Deposit", value: depositValue, sub: depositSub, part: "money", aria: `Deposit: ${depositValue}${depositSub ? `, ${depositSub}` : ""}. Open Money` },
-    { id: "still", label: "Still to pay", value: stillValue, sub: stillSub, part: "money", aria: `Still to pay: ${stillValue}, ${stillSub}. Open Money` },
+    {
+      id: "deposit", label: "Deposit", value: depositValue, sub: depositSub, part: "money", aria: `Deposit: ${depositValue}${depositSub ? `, ${depositSub}` : ""}. Open Money`,
+      ...(depositShort !== null ? { upright: { value: depositValue, sub: depositShort } } : {}),
+    },
+    { id: "still", label: "Still to pay", value: stillValue, sub: stillSub, part: "money", aria: `Still to pay: ${stillValue}, ${stillSub}. Open Money`, upright: { value: stillValue, sub: stillShort } },
   ];
 }
 
@@ -401,9 +418,14 @@ export function summaryOf(reads: RecordReads): SummaryCell[] {
   const pkg = !blank(beo.packageSnapshot?.packageName) ? String(beo.packageSnapshot!.packageName).trim() : "No package";
   const allergy = allergyCellOf(beo.allergy);
   const [deposit, still] = moneyCellsOf(reads);
+  // The upright tablet's two short lines and the phone's overview (C-TabletUpright, C-Phone).
+  const whenUpright = { value: shortDay ?? "Not set", sub: [times, length].filter(Boolean).join(" · ") || "No time set" };
+  const roomShort = !blank(beo.location?.name) ? String(beo.location!.name).trim() : !blank(beo.locationText) ? String(beo.locationText).trim() : null;
+  const whenPhone = { value: times ?? "No time set", sub: [shortDay ?? "No date set", roomShort].filter(Boolean).join(" · ") };
+  const guestsUpright = { value: plural(kids, "kid", "kids"), sub: plural(adults, "adult", "adults") };
   return [
-    { id: "when", label: "When", value: whenValue, sub: whenSub, part: "event", aria: `When: ${whenValue}, ${whenSub}. Open Event` },
-    { id: "guests", label: "Guests", value: guestsValue, sub: pkg, part: "event", aria: `Guests: ${guestsValue}, ${pkg}. Open Event` },
+    { id: "when", label: "When", value: whenValue, sub: whenSub, part: "event", aria: `When: ${whenValue}, ${whenSub}. Open Event`, upright: whenUpright, phone: whenPhone },
+    { id: "guests", label: "Guests", value: guestsValue, sub: pkg, part: "event", aria: `Guests: ${guestsValue}, ${pkg}. Open Event`, upright: guestsUpright },
     { id: "allergy", label: "Allergy", ...allergy, part: "food", aria: `Allergy: ${allergy.value}. ${allergy.sub}. Open Food and Drinks` },
     deposit,
     still,

@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { AttentionItem, BeoRead, RecordPart, RecordReads } from "./recordModel";
+import type { RecordLayout } from "./useRecordLayout";
 
 /**
  * SCRUM-1094 (BEO redesign story B): what every part of the record reads, and the ways the
@@ -22,6 +23,17 @@ export interface RecordContextValue {
   attention: readonly AttentionItem[];
   /** The person may change the BEO (the manager roles `requireManager` lets write). */
   canEdit: boolean;
+  /**
+   * Which board the record is drawn as (useRecordLayout.ts): "wide", "tablet", "upright" or
+   * "phone". On a phone a part's page has its own header (PartHeading draws nothing there) and
+   * only the notes and the allergy offer a way to change them (D3).
+   */
+  layout: RecordLayout;
+  /**
+   * "record": the BEO record over the Events calendar. "details": the same parts read-only on the
+   * Party Details page (B7, BeoRecordReadOnly.tsx): no Edit, no money action, no family link made.
+   */
+  mode: "record" | "details";
   /**
    * The way into a part's edit window: the pane's outline "Edit" button calls it. In story B it
    * opens today's side-sheet editor over the record (R9); story C makes it open the part's window.

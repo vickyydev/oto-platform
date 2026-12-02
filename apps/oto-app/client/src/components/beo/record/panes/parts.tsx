@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { OctagonAlert } from "lucide-react";
+import { OctagonAlert, Pencil } from "lucide-react";
 import type { AllergyLine, DishRow, ReadRow } from "../paneModel";
 
 /**
@@ -72,12 +72,14 @@ export function DishRows({ rows, testId, empty }: { rows: readonly DishRow[]; te
 
 /**
  * The allergy line (2.13), the only red: the full line at the top of Food & Drinks. With nothing
- * recorded, the same shape in grey with "No allergy recorded. Ask the family.", never green.
+ * recorded, the same shape in grey with "No allergy recorded. Ask the family.", never green. On a
+ * phone (D3) it carries its own way in, "Edit the allergy" ("Add the allergy" with none), and it
+ * is also the phone overview's allergy, in place of the summary bar's cell (boards/C-Phone).
  */
-export function AllergyLineView({ allergy, attention }: { allergy: AllergyLine; attention: boolean }) {
+export function AllergyLineView({ allergy, attention, onEdit }: { allergy: AllergyLine; attention: boolean; onEdit?: () => void }) {
   const recorded = allergy.state === "recorded";
   return (
-    <div role="note" className={recorded ? "br-allergy" : "br-allergy-none"} style={{ marginTop: 24 }} data-testid="beo-record-allergy-line" data-state={allergy.state}>
+    <div role="note" className={`${recorded ? "br-allergy" : "br-allergy-none"}${onEdit ? " br-has-edit" : ""}`} style={{ marginTop: 24 }} data-testid="beo-record-allergy-line" data-state={allergy.state}>
       <OctagonAlert size={16} strokeWidth={1.75} aria-hidden="true" className="br-allergy-icon" />
       <span className="br-allergy-lines">
         {allergy.lines.map((line, i) => (
@@ -86,8 +88,18 @@ export function AllergyLineView({ allergy, attention }: { allergy: AllergyLine; 
         {allergy.alsoFrom ? <span className="br-allergy-from">{allergy.alsoFrom}</span> : null}
       </span>
       {!recorded && attention ? <AttentionDot /> : null}
+      {onEdit ? (
+        <button type="button" className="br-ib br-allergy-edit" onClick={onEdit} aria-label={recorded ? "Edit the allergy" : "Add the allergy"} data-testid="beo-record-allergy-edit">
+          <Pencil size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
+}
+
+/** A few quiet words for a phone (D3): what is changed on a tablet or computer, not here. */
+export function OnATablet({ words, boxed = false, testId }: { words: string; boxed?: boolean; testId: string }) {
+  return <p className={boxed ? "br-ph-box" : "br-ph-hint"} data-testid={testId}>{words}</p>;
 }
 
 /** A thin rule between the blocks of a part (24 above and below). */

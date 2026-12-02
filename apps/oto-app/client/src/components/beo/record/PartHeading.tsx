@@ -8,11 +8,15 @@ import { RECORD_PART_INFO, type RecordPart } from "./recordModel";
  * way in. Event, Food & Drinks, Programme and Notes carry the outline "Edit" button, which calls
  * the record's `edit(part)` (today's side sheet in story B; the part's window from story C).
  * Money and Family links are read-only parts: no Edit; `aside` holds their quiet words.
+ *
+ * On a phone the part's page has its own header (back, dot, title: PhoneRecord.tsx), so the
+ * heading draws nothing there; on the read-only Party Details page (B7) it has no Edit.
  */
 export function PartHeading({ part, aside }: { part: RecordPart; aside?: ReactNode }) {
-  const { canEdit, edit } = useRecord();
+  const { canEdit, edit, layout, mode } = useRecord();
+  if (mode === "record" && layout === "phone") return null;
   const info = RECORD_PART_INFO[part];
-  const editable = info.marked && canEdit;
+  const editable = info.marked && canEdit && mode === "record";
   return (
     <div className="br-part-head">
       {info.dot ? <span aria-hidden="true" className="br-part-dot" style={{ background: info.dot }} /> : null}

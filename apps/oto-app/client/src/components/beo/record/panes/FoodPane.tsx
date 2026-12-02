@@ -1,32 +1,59 @@
+import { Pencil } from "lucide-react";
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
 import { foodPaneOf, type PaneRead } from "../paneModel";
-import { AllergyLineView, AttentionDot, DishRows, GroupTitle } from "./parts";
+import { AllergyLineView, AttentionDot, DishRows, GroupTitle, OnATablet } from "./parts";
 
 /**
- * SCRUM-1094 (B4; BUILD_PLAN.md 4.3, 4.6, boards/C-Overview "FOOD & DRINKS (read)", C-Tablet):
- * Food & Drinks, read-only, every part open on one screen (the sales team's P10): the slips line;
- * the full allergy line (the record's one full allergy mention, read only from the read's one
- * value: never "all clear"); then two columns as in board C1: the kids' menu (a set menu's
- * choices, a choice not made in red, "Always included"), kitchen notes; the adults' food (own
- * menu, same as kids, none, or not chosen yet: D6), the bar, setup and table, the cake. The
- * columns stack on an upright tablet and a phone (recordStyles.ts `.br-col`).
+ * SCRUM-1094 (B4, B6; BUILD_PLAN.md 4.3, 4.4 "On a phone", 4.6, boards/C-Overview "FOOD & DRINKS
+ * (read)", C-Tablet, C-TabletUpright, C-Phone): Food & Drinks, read-only, every part open on one
+ * screen (the sales team's P10): the slips line; the full allergy line (the record's one full
+ * allergy mention, read only from the read's one value: never "all clear"); then two columns as
+ * in board C1: the kids' menu (a set menu's choices, a choice not made in red, "Always included"),
+ * kitchen notes; the adults' food (own menu, same as kids, none, or not chosen yet: D6), the bar,
+ * setup and table, the cake. The columns stack on an upright tablet and a phone (recordStyles.ts
+ * `.br-col`). On a tablet and a phone the kitchen notes come first (C-Tablet, C-TabletUpright,
+ * C-Phone); on a phone the allergy and the kitchen notes carry their way in and the rest says it
+ * is changed on a tablet or computer (D3).
  */
 export function FoodPane() {
-  const { beo, attention, reads } = useRecord();
+  const { beo, attention, reads, layout, mode, canEdit, edit } = useRecord();
   const pane = foodPaneOf(beo as PaneRead, attention, reads.now);
+  const phone = mode === "record" && layout === "phone";
+  const kitchenFirst = layout !== "wide";
   const adultsExtra = pane.adults.mode === "own"
     ? `, own menu${pane.adults.served ? `, served ${pane.adults.served}` : ""}`
     : pane.adults.mode === "same"
       ? `, same as kids${pane.adults.served ? `, served ${pane.adults.served}` : ""}`
       : "";
+  const kitchenNotes = (
+    <div data-testid="beo-record-food-kitchen-notes">
+      {phone ? (
+        <div className="br-ph-group">
+          <h3 className="br-h3">Kitchen notes</h3>
+          {canEdit ? (
+            <button type="button" className="br-ib" onClick={() => edit("food")} aria-label="Edit the kitchen notes" data-testid="beo-record-kitchen-notes-edit">
+              <Pencil size={20} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <GroupTitle title="Kitchen notes" />
+      )}
+      <p className={`br-val br-pre${pane.kitchenNotes ? "" : " br-empty"}`} style={{ margin: 0 }}>{pane.kitchenNotes ?? "None"}</p>
+      {phone ? <p className="br-mu" style={{ margin: 0 }}>Printed at the top of the kitchen block</p> : null}
+    </div>
+  );
   return (
     <>
       <PartHeading part="food" />
       {pane.slips ? <p className="br-pane-sub" data-testid="beo-record-food-slips">{pane.slips}</p> : null}
-      <AllergyLineView allergy={pane.allergy} attention={pane.allergyAttention} />
+      <AllergyLineView allergy={pane.allergy} attention={pane.allergyAttention} onEdit={phone && canEdit ? () => edit("food") : undefined} />
+      {phone ? <div style={{ marginTop: 24 }}>{kitchenNotes}</div> : null}
+      {phone ? <OnATablet boxed words="Menus, the bar, setup and the cake are changed on a tablet or computer." testId="beo-record-food-on-a-tablet" /> : null}
       <div className="br-cols" data-testid="beo-record-food-columns">
         <div className="br-col">
+          {kitchenFirst && !phone ? kitchenNotes : null}
           {pane.food ? (
             <div data-testid="beo-record-food-kids">
               <GroupTitle title={pane.kids.title} extra={pane.kids.served ? `, served ${pane.kids.served}` : null} />
@@ -48,10 +75,7 @@ export function FoodPane() {
           ) : (
             <p className="br-val br-empty" style={{ margin: 0 }} data-testid="beo-record-food-none">No food for this party. The kitchen gets no slip for it.</p>
           )}
-          <div data-testid="beo-record-food-kitchen-notes">
-            <GroupTitle title="Kitchen notes" />
-            <p className={`br-val br-pre${pane.kitchenNotes ? "" : " br-empty"}`} style={{ margin: 0 }}>{pane.kitchenNotes ?? "None"}</p>
-          </div>
+          {kitchenFirst ? null : kitchenNotes}
         </div>
         <div className="br-col">
           {pane.food ? (

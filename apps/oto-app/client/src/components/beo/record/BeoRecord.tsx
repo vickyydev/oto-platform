@@ -1,32 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { queryClient } from "@/lib/queryClient";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { BeoEventEditor } from "../beo-event-editor";
 import { BeoDayOfView } from "../beo-day-of-view";
-import { TILL_BILLING_LIVE_MS, depositRequestKey, tillBillingQueryOptions } from "../beo-till-billing";
-import type { TillBillingReading } from "@shared/tillBilling";
-import type { PartyDepositReading } from "@shared/partyDeposit";
 import { BEO_RECORD_CSS } from "./recordStyles";
 import { RecordHeader, type MoreItem } from "./RecordHeader";
 import { SummaryBar } from "./SummaryBar";
 import { PartList } from "./PartList";
 import { LeaveQuestion } from "./LeaveQuestion";
 import { RecordPane } from "./panes";
-import {
-  attentionOf,
-  firstPartOf,
-  headerOf,
-  markersOf,
-  summaryOf,
-  type ActivityRead,
-  type BeoRead,
-  type RecordPart,
-  type RecordReads,
-} from "./recordModel";
-import { RecordContext, beoActivitiesKey, beoRecordReadKey, eventStatusesKey, type RecordContextValue, type RecordDraft } from "./RecordContext";
+import { PhoneRecord } from "./PhoneRecord";
+import { useRecordLayout } from "./useRecordLayout";
+import { useRecordReads } from "./useRecordReads";
+import { attentionOf, firstPartOf, headerOf, markersOf, summaryOf, type RecordPart } from "./recordModel";
+import { RecordContext, beoRecordReadKey, type RecordContextValue, type RecordDraft } from "./RecordContext";
 
 /**
  * SCRUM-1094 (BEO redesign story B, B1 to B3; BUILD_PLAN.md 4.1 to 4.3, MINIMAL_BRIEF.md 2.6 to
@@ -40,14 +29,13 @@ import { RecordContext, beoActivitiesKey, beoRecordReadKey, eventStatusesKey, ty
  *
  * Mounted by the Events page only while the park's `beo_record_view` switch is on
  * (shared/beoRecordView.ts); off, the page opens the side sheet exactly as before.
+ *
+ * B6: drawn as the board for its width (useRecordLayout.ts): wide, a landscape tablet, an upright
+ * tablet (the parts a strip of tabs, the key facts on two short lines) and a phone, which has its
+ * own overview page and one page per part (PhoneRecord.tsx; D3: only the notes and the allergy
+ * are changed on a phone; Event, the menus, the programme and money say "changed on a tablet or
+ * computer").
  */
-
-/** Why the BEO could not be read. */
-class BeoReadError extends Error {
-  constructor(readonly status: number) {
-    super(status === 404 ? "This party is not available to you" : "The BEO could not be read");
-  }
-}
 
 const MANAGER_ROLES = ["global_admin", "operator_admin", "admin", "manager"];
 
@@ -69,56 +57,9 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canEdit = MANAGER_ROLES.includes(user?.role ?? "");
 
-  const beoRead = useQuery<BeoRead & Record<string, unknown>, BeoReadError>({
-    queryKey: beoRecordReadKey(eventId),
-    queryFn: async () => {
-      const res = await fetch(`/api/events/${encodeURIComponent(eventId)}/beo`, { credentials: "include" });
-      if (!res.ok) throw new BeoReadError(res.status === 403 ? 404 : res.status);
-      return res.json();
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    retry: false,
-  });
-  // The POS's money and the deposit request are read live, as every BEO screen reads them
-  // (beo-till-billing.tsx): afresh on opening, when the window comes back, once a minute. Only
-  // for a party this person may open.
-  const readable = beoRead.isSuccess;
-  const till = useQuery<TillBillingReading>({ ...tillBillingQueryOptions(eventId), enabled: readable });
-  const deposit = useQuery<PartyDepositReading>({
-    queryKey: depositRequestKey(eventId),
-    enabled: readable,
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    refetchInterval: TILL_BILLING_LIVE_MS,
-  });
-  const activities = useQuery<ActivityRead[]>({ queryKey: beoActivitiesKey(eventId), enabled: readable, staleTime: 0, refetchOnMount: "always", retry: false });
-  const statuses = useQuery<{ value: string; name: string }[]>({ queryKey: eventStatusesKey, enabled: readable, retry: false });
-
-  // ─── The clock, so "Saved 15:42" turns into "Saved 22 Nov, 15:42" past midnight ───
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
+  const layout = useRecordLayout();
+  const { beoRead, reads, activitiesSettled } = useRecordReads(eventId);
   const beo = beoRead.data ?? null;
-  const reads: RecordReads | null = useMemo(
-    () =>
-      beo
-        ? {
-            beo,
-            till: till.data ?? null,
-            deposit: deposit.data ?? null,
-            statuses: statuses.data ?? null,
-            activities: Array.isArray(activities.data) ? activities.data : null,
-            now,
-          }
-        : null,
-    [beo, till.data, deposit.data, statuses.data, activities.data, now],
-  );
 
   // ─── Drafts of the edit windows (story C), the leave question ───
   const [drafts, setDrafts] = useState<Partial<Record<RecordPart, RecordDraft>>>({});
@@ -183,9 +124,16 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const [part, setPart] = useState<RecordPart | null>(null);
   useEffect(() => {
     // Once the activities are read (or could not be), so a Programme mark is counted before the choice.
-    if (part === null && markers && beoRead.isSuccess && (activities.isFetched || activities.isError)) setPart(firstPartOf(markers));
-  }, [part, markers, beoRead.isSuccess, activities.isFetched, activities.isError]);
+    if (part === null && markers && beoRead.isSuccess && activitiesSettled) setPart(firstPartOf(markers));
+  }, [part, markers, beoRead.isSuccess, activitiesSettled]);
   const shown: RecordPart = part ?? "event";
+  // A phone opens on its own overview (boards/C-Phone) and shows one part at a time.
+  const [phoneView, setPhoneView] = useState<RecordPart | "home">("home");
+  const phone = layout === "phone";
+  const goTo = useCallback((to: RecordPart) => {
+    setPart(to);
+    setPhoneView(to);
+  }, []);
 
   // ─── A short line at the foot ───
   const [toastWords, setToastWords] = useState<string | null>(null);
@@ -227,9 +175,9 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const context: RecordContextValue | null = useMemo(
     () =>
       beo && reads
-        ? { eventId, beo, reads, attention: attentionOf(reads), canEdit, edit, goTo: setPart, setDraft, refresh, toast }
+        ? { eventId, beo, reads, attention: attentionOf(reads), canEdit, layout, mode: "record", edit, goTo, setDraft, refresh, toast }
         : null,
-    [eventId, beo, reads, canEdit, edit, setDraft, refresh, toast],
+    [eventId, beo, reads, canEdit, layout, edit, goTo, setDraft, refresh, toast],
   );
 
   const words = reads ? headerOf(reads) : null;
@@ -255,14 +203,20 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   };
   // The More menu of story B (MINIMAL_BRIEF.md 2.7): what works on a read-only record. AI Fill and
   // "Open the chat" come with story G, the kitchen sheet with F, Rename, Change park and Archive
-  // with C. "Open in POS" is left out (D35).
-  const moreItems: MoreItem[] = beo
-    ? [
-        ...(canEdit ? [{ id: "older-form", label: "Edit in the older BEO form", group: 1, onSelect: () => setOlderForm({ autoFill: null }) }] : []),
-        { id: "download", label: "Download PDF", group: 2, onSelect: () => void download() },
-        { id: "day-of", label: "Day-of view", group: 2, onSelect: () => setDayOf(true) },
-      ]
-    : [];
+  // with C. "Open in POS" is left out (D35). A phone's More (boards/C-Phone) holds the Day-of view
+  // and the PDF: the older form changes menus and money, which a phone does not (D3).
+  const moreItems: MoreItem[] = !beo
+    ? []
+    : phone
+      ? [
+          { id: "day-of", label: "Day-of view", group: 2, onSelect: () => setDayOf(true) },
+          { id: "download", label: "Download PDF", group: 2, onSelect: () => void download() },
+        ]
+      : [
+          ...(canEdit ? [{ id: "older-form", label: "Edit in the older BEO form", group: 1, onSelect: () => setOlderForm({ autoFill: null }) }] : []),
+          { id: "download", label: "Download PDF", group: 2, onSelect: () => void download() },
+          { id: "day-of", label: "Day-of view", group: 2, onSelect: () => setDayOf(true) },
+        ];
 
   const dialogLabel = words?.dialogLabel ?? (notYours ? "BEO not available" : "BEO");
 
@@ -322,14 +276,20 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
               </>
             ) : (
               <RecordContext.Provider value={context}>
-                <RecordHeader words={words} dirty={dirty} moreItems={moreItems} onPrint={print} onClose={requestClose} />
-                <SummaryBar cells={cells} onGo={setPart} />
-                <div className="br-body-row">
-                  <PartList current={shown} markers={markers} onGo={setPart} />
-                  <div className="br-pane">
-                    <RecordPane part={shown} panes={panes} />
-                  </div>
-                </div>
+                {phone ? (
+                  <PhoneRecord words={words} cells={cells} markers={markers} moreItems={moreItems} dirty={dirty} view={phoneView} onView={setPhoneView} onClose={requestClose} panes={panes} />
+                ) : (
+                  <>
+                    <RecordHeader words={words} dirty={dirty} moreItems={moreItems} onPrint={print} onClose={requestClose} />
+                    <SummaryBar cells={cells} onGo={setPart} layout={layout} />
+                    <div className="br-body-row">
+                      <PartList current={shown} markers={markers} onGo={setPart} />
+                      <div className="br-pane">
+                        <RecordPane part={shown} panes={panes} />
+                      </div>
+                    </div>
+                  </>
+                )}
                 {toastWords ? <div role="status" className="br-toast">{toastWords}</div> : null}
               </RecordContext.Provider>
             )}

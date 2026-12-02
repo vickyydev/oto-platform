@@ -31,7 +31,6 @@ export function RecordHeader({
   onPrint: (() => void) | null;
   onClose: () => void;
 }) {
-  const groups = [...new Set(moreItems.map((item) => item.group))].sort((a, b) => a - b);
   return (
     <header className="br-header">
       <div className="br-header-text">
@@ -68,35 +67,42 @@ export function RecordHeader({
             <span className="br-print-words">Print</span>
           </button>
         ) : null}
-        {moreItems.length > 0 ? (
-          <DropdownMenuPrimitive.Root modal={false}>
-            <DropdownMenuPrimitive.Trigger asChild>
-              <button type="button" className="br-ib" aria-label="More" data-testid="beo-record-more">
-                <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </DropdownMenuPrimitive.Trigger>
-            <DropdownMenuPrimitive.Portal>
-              <DropdownMenuPrimitive.Content className="beo-rec-pop" align="end" sideOffset={8} aria-label="More" data-testid="beo-record-more-menu">
-                {groups.map((group, index) => (
-                  <Fragment key={group}>
-                    {index > 0 ? <DropdownMenuPrimitive.Separator className="br-sep" /> : null}
-                    {moreItems
-                      .filter((item) => item.group === group)
-                      .map((item) => (
-                        <DropdownMenuPrimitive.Item key={item.id} className="br-mi" onSelect={item.onSelect} data-testid={`beo-record-more-${item.id}`}>
-                          {item.label}
-                        </DropdownMenuPrimitive.Item>
-                      ))}
-                  </Fragment>
-                ))}
-              </DropdownMenuPrimitive.Content>
-            </DropdownMenuPrimitive.Portal>
-          </DropdownMenuPrimitive.Root>
-        ) : null}
+        <MoreMenu items={moreItems} />
         <button type="button" className="br-ib" onClick={onClose} aria-label="Close the BEO and go back to the calendar" data-testid="beo-record-close">
           <X size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
     </header>
+  );
+}
+
+/** The More menu (MINIMAL_BRIEF.md 2.7): its items in groups split by a rule; nothing when there are none. */
+export function MoreMenu({ items }: { items: readonly MoreItem[] }) {
+  if (items.length === 0) return null;
+  const groups = [...new Set(items.map((item) => item.group))].sort((a, b) => a - b);
+  return (
+    <DropdownMenuPrimitive.Root modal={false}>
+      <DropdownMenuPrimitive.Trigger asChild>
+        <button type="button" className="br-ib" aria-label="More" data-testid="beo-record-more">
+          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </DropdownMenuPrimitive.Trigger>
+      <DropdownMenuPrimitive.Portal>
+        <DropdownMenuPrimitive.Content className="beo-rec-pop" align="end" sideOffset={8} aria-label="More" data-testid="beo-record-more-menu">
+          {groups.map((group, index) => (
+            <Fragment key={group}>
+              {index > 0 ? <DropdownMenuPrimitive.Separator className="br-sep" /> : null}
+              {items
+                .filter((item) => item.group === group)
+                .map((item) => (
+                  <DropdownMenuPrimitive.Item key={item.id} className="br-mi" onSelect={item.onSelect} data-testid={`beo-record-more-${item.id}`}>
+                    {item.label}
+                  </DropdownMenuPrimitive.Item>
+                ))}
+            </Fragment>
+          ))}
+        </DropdownMenuPrimitive.Content>
+      </DropdownMenuPrimitive.Portal>
+    </DropdownMenuPrimitive.Root>
   );
 }
