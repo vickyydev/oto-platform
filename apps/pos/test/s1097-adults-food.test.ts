@@ -261,6 +261,9 @@ describe('the desk party page', () => {
     expect(note).not.toBeNull();
     expect(textOf(note!.props.children).trim()).toBe(PARTY_ADULTS_NOT_CHOSEN);
     expect(String(note!.props.className)).toContain('bg-amber-500/10');
+    // Readable on the staff's light theme as on the dark one (staging, 3 Dec: a pale amber-300 on
+    // the light card), as the till's other amber notes for staff are.
+    expect(String(note!.props.className).split(/\s+/)).toEqual(expect.arrayContaining(['text-amber-800', 'dark:text-amber-300']));
     const text = flat(page.result.current);
     expect(text).not.toContain('15:30');
     expect(text).not.toContain('adults ×');
@@ -288,7 +291,7 @@ describe("the edit form's kitchen card", () => {
     for (const readOnly of [false, true]) {
       const unset = byTestId(editorOf(withMode('unset'), readOnly), 'kitchen-adults-food');
       expect(textOf(unset!.props.children).trim()).toBe(PARTY_ADULTS_NOT_CHOSEN);
-      expect(String(unset!.props.className)).toContain('text-amber-300');
+      expect(String(unset!.props.className).split(/\s+/)).toEqual(expect.arrayContaining(['text-amber-800', 'dark:text-amber-300']));
       const none = byTestId(editorOf(withMode('none'), readOnly), 'kitchen-adults-food');
       expect(textOf(none!.props.children).trim()).toBe(PARTY_NO_ADULTS_FOOD);
       for (const mode of ['own', 'same', undefined] as const) {

@@ -713,7 +713,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
         {!adultsFood && kitchenPlan.kitchen?.adultsFoodTime && <InfoRow icon={Clock} label="Adults' food" value={kitchenPlan.kitchen.adultsFoodTime} />}
         {adultsFood && !adultsFood.warn && <InfoRow label="Adults' food" value={adultsFood.words} />}
         {adultsFood?.warn && (
-          <div data-testid="party-adults-food-not-chosen" className="rounded-lg bg-amber-500/10 text-amber-300 p-3 text-xs">
+          <div data-testid="party-adults-food-not-chosen" className="rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 p-3 text-xs">
             {adultsFood.words}
           </div>
         )}

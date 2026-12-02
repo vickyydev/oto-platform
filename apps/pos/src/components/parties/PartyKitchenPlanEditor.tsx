@@ -243,7 +243,7 @@ export function PartyKitchenPlanSection({ plan, draft, onChange, readOnly, choic
       </Grid2>
       <LineRows list="food" label="Food items" draft={draft} onChange={onChange} readOnly={readOnly} choices={choices} menu={menu} />
       {adultsFood && (
-        <p data-testid="kitchen-adults-food" className={adultsFood.warn ? 'text-sm text-amber-300' : 'text-sm text-muted-foreground'}>
+        <p data-testid="kitchen-adults-food" className={adultsFood.warn ? 'text-sm text-amber-800 dark:text-amber-300' : 'text-sm text-muted-foreground'}>
           {adultsFood.words}
         </p>
       )}
