@@ -133,7 +133,7 @@ ${FONTS}
 /* A read-only part (2.10). */
 .beo-rec .br-part-head{display:flex;align-items:center;gap:8px;min-height:48px}
 .beo-rec .br-rr{display:grid;grid-template-columns:208px minmax(0,1fr);column-gap:16px;align-items:start;padding:8px 0}
-.beo-rec .br-rr3{display:grid;grid-template-columns:208px minmax(0,1fr) 120px;column-gap:16px;align-items:start;padding:8px 0}
+.beo-rec .br-rr3{display:grid;grid-template-columns:208px minmax(0,1fr) minmax(120px,max-content);column-gap:16px;align-items:start;padding:8px 0}
 .beo-rec .br-rl{display:flex;align-items:center;gap:8px;padding-top:3px;font:600 13px/18px var(--br-font);color:var(--br-ink-2)}
 .beo-rec .br-dr{display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:center;min-height:32px}
 .beo-rec .br-dn{min-width:0;font:400 16px/24px var(--br-font);color:var(--br-ink)}
@@ -227,7 +227,7 @@ ${FONTS}
 .beo-rec .br-prog-who{min-width:0;font:400 16px/24px var(--br-font);color:var(--br-ink);overflow-wrap:anywhere}
 .beo-rec .br-mark{font:600 13px/18px var(--br-font);color:var(--br-ink-2)}
 .beo-rec .br-bd{margin-top:8px;max-width:760px}
-.beo-rec .br-bd-row{display:grid;grid-template-columns:minmax(0,1fr) 120px;column-gap:16px;align-items:center;min-height:40px}
+.beo-rec .br-bd-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,max-content);column-gap:16px;align-items:center;min-height:40px}
 .beo-rec .br-bd-row.br-rule-top{margin-top:8px;border-top:1px solid var(--br-line)}
 .beo-rec .br-bd-label{min-width:0;font:400 16px/24px var(--br-font);color:var(--br-ink)}
 .beo-rec .br-bd-row.br-strong .br-bd-label{font-weight:600}
@@ -506,7 +506,7 @@ ${FONTS}
   .beo-rec .br-nav-rule{width:1px;height:24px;margin:0 8px}
   .beo-rec .br-col{max-width:none}
   .beo-rec .br-rr{grid-template-columns:160px minmax(0,1fr)}
-  .beo-rec .br-rr3{grid-template-columns:160px minmax(0,1fr) 120px}
+  .beo-rec .br-rr3{grid-template-columns:160px minmax(0,1fr) minmax(120px,max-content)}
   .beo-rec .br-prog-head,.beo-rec .br-prog-row{grid-template-columns:64px minmax(0,1fr) 160px}
   .beo-rec .br-prog4 .br-prog-head,.beo-rec .br-prog4 .br-prog-row{grid-template-columns:56px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}
 }
@@ -529,7 +529,7 @@ function narrowPartRules(open: string, root: string, close: string): string {
   ${root} .br-prog-row{grid-template-columns:56px minmax(0,1fr)}
   ${root} .br-prog-who{grid-column:2}
   ${root} .br-prog-who:empty{display:none}
-  ${root} .br-bd-row{grid-template-columns:minmax(0,1fr) 96px}
+  ${root} .br-bd-row{grid-template-columns:minmax(0,1fr) minmax(96px,max-content)}
   ${root} .br-col{max-width:none}
 ${close}`;
 }

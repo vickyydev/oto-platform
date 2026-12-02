@@ -28,7 +28,9 @@
 //      before it is copied;
 //   8. SCRUM-1127: the Programme's states in their tones on screen (an outside company neutral, a
 //      show on the POS bill green, a likely repeat amber, rows the BEO makes untinted, the party's
-//      end plain, times and counts in strong ink).
+//      end plain, times and counts in strong ink); Money at 1440, 820 and 390 wide: a link that ran
+//      out tells the person to press the record's own button by the name it shows, and a
+//      ฿1,250,000 figure is drawn whole in a column that grows with it.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-record-panes-ui.check.ts
@@ -39,6 +41,7 @@ import { buildSync } from "esbuild";
 import { JSDOM } from "jsdom";
 import { beoAllergyOf } from "../shared/beoAllergy";
 import { buildBeoProgramme } from "../shared/beoProgramme";
+import { BEO_RECORD_CSS } from "../client/src/components/beo/record/recordStyles";
 import { quoteAnswer, saleAnswer } from "./fixtures/till-billing";
 
 const APP = fileURLToPath(new URL("../", import.meta.url));
@@ -187,11 +190,13 @@ const programmeOf = (id: string) => {
   });
   return { version: p.partVersions.programme, partVersions: p.partVersions, programme };
 };
-/** SCRUM-1127: an older typed row a check sets for the full party. */
+/** SCRUM-1127: answers a check sets for the full party (an older typed row; a large figure and a link that ran out). */
 let typedRows: Array<{ id: string; label: string; offsetFromStartMinutes: number; isSystemGenerated: boolean; sortOrder: number }> = [];
+let moneyOverride: { till: unknown; deposit: unknown } | null = null;
 const READ_AT = new Date().toISOString();
 const READ_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(READ_AT));
 const tillOf = (id: string) => {
+  if (id === MILA && moneyOverride) return moneyOverride.till;
   if (id === MILA) {
     const quote = quoteAnswer(id);
     quote.quote.lines.push({ role: "entertainment", label: "ZZ TEST Bubble Show", quantity: 1, unitSatang: 150_000, totalSatang: 150_000 });
@@ -213,7 +218,8 @@ const paidRequest = {
   depositBeforeSatang: 0, depositAfterSatang: 300_000, writeBack: { editId: "e1", syncState: "synced", syncError: null },
 };
 const depositOf = (id: string) =>
-  id === MILA ? { status: "ok", readAt: READ_AT, answer: { eventId: id, hasConversation: true, current: paidRequest, history: [] } }
+  id === MILA && moneyOverride ? moneyOverride.deposit
+  : id === MILA ? { status: "ok", readAt: READ_AT, answer: { eventId: id, hasConversation: true, current: paidRequest, history: [] } }
     : id === BARE ? { status: "ok", readAt: READ_AT, answer: { eventId: id, hasConversation: false, current: null, history: [] } }
       : { status: "not_reachable", message: "ZZ TEST: no answer" };
 
@@ -618,6 +624,40 @@ await check("SCRUM-1127: the Programme's states in their tones: an outside compa
   }
 });
 
+await check("SCRUM-1127: Money at 1440, 820 and 390 wide: a link that ran out says to press the record's own button by the name it shows; ฿1,250,000 is drawn whole in a figure column that grows with it", async () => {
+  const quote = quoteAnswer(MILA);
+  quote.quote.lines = [{ role: "package", label: "ZZ TEST Gold Birthday", quantity: 1, unitSatang: 125_000_000, totalSatang: 125_000_000 }];
+  quote.quote.totalSatang = 125_000_000;
+  quote.quote.depositSatang = 0;
+  quote.quote.balanceSatang = 125_000_000;
+  const expired = { ...paidRequest, id: "req-9", state: "expired", paidAt: null, depositAfterSatang: null, writeBack: null, amountSatang: 500_000 };
+  moneyOverride = { till: { status: "ok", billing: quote, readAt: READ_AT }, deposit: { status: "ok", readAt: READ_AT, answer: { eventId: MILA, hasConversation: true, current: expired, history: [expired] } } };
+  const before = PARTIES[MILA]!;
+  PARTIES[MILA] = { ...before, oneDeposit: { amountThb: 0, date: null } };
+  try {
+    for (const width of [1440, 820, 390]) {
+      atWidth(width);
+      await mount(MILA);
+      if (width === 390) await click(byTestId("beo-record-part-money"));
+      else await show("money");
+      await waitFor(`Money at ${width}`, () => !!byTestId("beo-record-money-link-state"));
+      const button = textOf(byTestId("beo-record-money-ask"));
+      assert.equal(button, "Ask for the deposit by link", `${width}: the button`);
+      assert.match(textOf(byTestId("beo-record-money-link-state"))!, new RegExp(`Press “${button}” to send a fresh one\\.`), `${width}: the hint names the button the part shows`);
+      assert.doesNotMatch(textOf(byTestId("beo-record-money-link-state"))!, /Request deposit/, `${width}: never the older editor's button`);
+      assert.equal(textOf(byTestId("beo-record-money-still-amount")), "฿1,250,000", `${width}: the figure whole`);
+    }
+  } finally {
+    moneyOverride = null;
+    PARTIES[MILA] = before;
+    atWidth(1440);
+  }
+  // The figure column at every width: never a fixed 120 (or 96) that cuts a large figure; the words keep theirs.
+  const rule = (css: string, selector: string) => [...css.matchAll(new RegExp(`\\${selector}\\{[^}]*?grid-template-columns:([^;}]+)`, "g"))].map((m) => m[1]);
+  assert.deepEqual(rule(BEO_RECORD_CSS, ".br-rr3"), ["208px minmax(0,1fr) minmax(120px,max-content)", "160px minmax(0,1fr) minmax(120px,max-content)", "minmax(0,1fr) auto", "minmax(0,1fr) auto"], "wide, an upright tablet, a phone, Party Details");
+  assert.deepEqual(rule(BEO_RECORD_CSS, ".br-bd-row"), ["minmax(0,1fr) minmax(120px,max-content)", "minmax(0,1fr) minmax(96px,max-content)", "minmax(0,1fr) minmax(96px,max-content)"]);
+});
+
 if (root) await act(async () => { root!.unmount(); });
 console.log(`beo-record-panes-ui.check: ${checks} checks passed`);
-process.exit(checks === 11 ? 0 : 1);
+process.exit(checks === 12 ? 0 : 1);
