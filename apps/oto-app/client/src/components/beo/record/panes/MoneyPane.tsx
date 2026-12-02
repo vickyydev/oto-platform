@@ -341,7 +341,7 @@ function TypedDeposit({ pane, canEdit, eventId, stored, onSaved, toast }: {
   };
   const save = async () => {
     const baht = depositAmountOf(amount);
-    const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang });
+    const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });
     if (problem || baht === null) {
       setRefused(problem ?? "Type the deposit paid, in baht.");
       return;

@@ -32,7 +32,7 @@ import { beoPackageAllowanceOf } from "@shared/beoPackageLine";
 import { addOnsBoughtOf } from "@shared/partyPackageTotal";
 import { expectedExtraWordsOf, socksWordsOf } from "@shared/beoGuestsSocks";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, tillProblemOf, type TillBillingReading } from "@shared/tillBilling";
-import { depositProblemOf, depositStateWordsOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
+import { depositProblemOf, depositStateWordsOf, posDepositSatangOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
 import { clockOf, lengthOf, partyDayOf, timesOf, type AttentionItem, type BeoRead } from "./recordModel";
 import type { RecordTone } from "./recordTones";
 
@@ -647,6 +647,8 @@ export interface MoneyPane {
   noChat: boolean;
   /** What the family paid through payment links, in satang; null when it could not be read. */
   paidByLinkSatang: number | null;
+  /** SCRUM-1100 (H1): what was taken at the POS as the deposit, in satang; null when it could not be read. */
+  paidAtPosSatang: number | null;
   /** The deposit the BEO asks and has not received (SCRUM-927), whole baht; null when none. */
   asked: number | null;
   /** The app's own invoice rows: older, read-only, "not the bill"; no total. */
@@ -662,6 +664,23 @@ const requestsOf = (reading: PartyDepositReading | null | undefined): PartyDepos
   return all.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
 };
 
+/**
+ * SCRUM-1100 (H1): where the party's one deposit came from, after "Paid 23 Nov": by payment link in
+ * the chat, at the POS (cash or bank transfer, D32 A), or recorded in the BEO (an older typed one,
+ * SCRUM-1034). One source is named alone, as before; several are named with their amounts.
+ */
+export function depositSourceWordsOf(depositSatang: number, byLinkSatang: number, atPosSatang: number): string {
+  const typed = Math.max(0, depositSatang - byLinkSatang - atPosSatang);
+  const parts = [
+    atPosSatang > 0 ? { satang: atPosSatang, words: "at the POS" } : null,
+    byLinkSatang > 0 ? { satang: byLinkSatang, words: "by payment link in the chat" } : null,
+    typed > 0 && (atPosSatang > 0 || byLinkSatang > 0) ? { satang: typed, words: "recorded in the BEO" } : null,
+  ].filter((p): p is { satang: number; words: string } => p !== null);
+  if (parts.length === 0) return ", recorded in the BEO";
+  if (parts.length === 1) return ` ${parts[0]!.words}`;
+  return `: ${parts.map((p) => `${bahtOfSatang(p.satang)} ${p.words}`).join(", ")}`;
+}
+
 /** The Money part. `till` and `deposit` are the POS's readings, as the summary bar reads them. */
 export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | undefined, deposit: PartyDepositReading | null | undefined, now: Date): MoneyPane {
   const tz = timeZoneOf(beo);
@@ -671,6 +690,8 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
   const requests = requestsOf(deposit);
   const paidByLink = requests.find((r) => r.state === "paid");
   const paidByLinkSatang = deposit && deposit.status === "ok" ? requests.filter((r) => r.state === "paid").reduce((sum, r) => sum + r.amountSatang, 0) : null;
+  // SCRUM-1100 (H1, D32 A): what was taken at the POS in cash or by bank transfer, part of the one deposit.
+  const paidAtPosSatang = deposit && deposit.status === "ok" ? posDepositSatangOf(deposit.answer) : null;
 
   let rows: [MoneyRow, MoneyRow];
   let problem: MoneyPane["problem"] = null;
@@ -686,7 +707,7 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
   } else {
     const day = dayWordsOf(beo.oneDeposit?.date, now, tz) ?? (paidByLink ? dayWordsOf(paidByLink.paidAt ?? paidByLink.requestedAt, now, tz) : null);
     const depositWords = figures.depositSatang > 0
-      ? `Paid${day ? ` ${day}` : ""}${paidByLink ? " by payment link in the chat" : ", recorded in the BEO"}`
+      ? `Paid${day ? ` ${day}` : ""}${depositSourceWordsOf(figures.depositSatang, paidByLink ? paidByLinkSatang ?? 0 : 0, paidAtPosSatang ?? 0)}`
       : "No deposit yet";
     // The summary bar's figure (recordModel.ts): `partyBillStateOf`, never below nothing.
     const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;
@@ -788,6 +809,7 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
     linkProblem: linkProblem ? { headline: posWordsOf(linkProblem.headline), detail: linkProblem.detail } : null,
     noChat: deposit?.status === "ok" ? !deposit.answer.hasConversation : false,
     paidByLinkSatang,
+    paidAtPosSatang,
     asked,
     olderRows,
     askLabel: figures && figures.depositSatang > 0 ? "Ask for another payment by link" : "Ask for the deposit by link",
@@ -800,14 +822,25 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
  * payment link, nor lowered at all while that cannot be read (the rule the BEO's Save keeps,
  * server/lib/depositSaveGuard.ts); raising it, or changing only its day, always goes through.
  */
-export function typedDepositProblem(input: { amountBaht: number | null; day: string; storedBaht: number; paidByLinkSatang: number | null }): string | null {
+export function typedDepositProblem(input: {
+  amountBaht: number | null;
+  day: string;
+  storedBaht: number;
+  paidByLinkSatang: number | null;
+  /** SCRUM-1100 (H1): what was taken at the POS; the deposit is never lowered below link and POS together. */
+  paidAtPosSatang?: number | null;
+}): string | null {
   const { amountBaht, day, storedBaht, paidByLinkSatang } = input;
+  const atPos = input.paidAtPosSatang ?? 0;
   if (amountBaht === null) return "Type the deposit paid, in baht.";
   if (!Number.isFinite(amountBaht) || !Number.isInteger(amountBaht) || amountBaht < 0) return "The deposit is whole baht, 0 or more.";
   if (amountBaht > 1_000_000) return "The deposit is at most ฿1,000,000.";
   if (amountBaht > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return "Choose the day it was paid.";
   if (amountBaht < storedBaht) {
     if (paidByLinkSatang === null) return "The deposit cannot be lowered now: the POS could not be asked what was paid by payment link. Try again in a moment.";
+    if (atPos > 0 && amountBaht * 100 < paidByLinkSatang + atPos) {
+      return `${bahtOfSatang(paidByLinkSatang + atPos)} was paid ${paidByLinkSatang > 0 ? "by payment link and at the POS" : "at the POS"}, so the deposit cannot be lower than that.`;
+    }
     if (amountBaht * 100 < paidByLinkSatang) return `${bahtOfSatang(paidByLinkSatang)} was paid by payment link, so the deposit cannot be lower than that.`;
   }
   return null;

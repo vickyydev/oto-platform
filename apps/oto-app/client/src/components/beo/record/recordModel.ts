@@ -25,7 +25,7 @@
 import { adultsModeOf } from "@shared/kitchenAdults";
 import { NO_ALLERGY_RECORDED, type BeoAllergy } from "@shared/beoAllergy";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
-import type { PartyDepositReading, PartyDepositRequest } from "@shared/partyDeposit";
+import { posDepositSatangOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
 import type { RecordTone } from "./recordTones";
 
 // ─── The parts ──────────────────────────────────────────────────────────────
@@ -429,9 +429,11 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   if (figures.depositSatang > 0) {
     depositValue = `${bahtOfSatang(figures.depositSatang)} paid`;
     const day = storedDayWords(beo.oneDeposit?.date, now, tz) ?? (paidByLink?.paidAt ? parkDayWords(new Date(paidAt(paidByLink)), now, tz) : null);
-    const how = paidByLink ? "payment link" : "recorded in the BEO";
+    // SCRUM-1100 (H1, D32 A): a deposit taken at the POS (cash or bank transfer) is named there.
+    const atPos = reads.deposit?.status === "ok" && posDepositSatangOf(reads.deposit.answer) > 0;
+    const how = [atPos ? "at the POS" : null, paidByLink ? "payment link" : null].filter(Boolean).join(" and ") || "recorded in the BEO";
     depositSub = [day, how].filter(Boolean).join(" · ");
-    depositShort = [day, paidByLink ? "link" : "in the BEO"].filter(Boolean).join(" · ");
+    depositShort = [day, [atPos ? "POS" : null, paidByLink ? "link" : null].filter(Boolean).join(" and ") || "in the BEO"].filter(Boolean).join(" · ");
     depositTone = "green";
   } else {
     depositValue = "No deposit";
