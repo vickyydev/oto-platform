@@ -897,6 +897,14 @@ export function menuChoicesToneOf(beo: PaneRead): RecordTone | null {
   return kp.setMenuSelectionStatus?.isSubmitted ? "green" : "amber";
 }
 
+/**
+ * SCRUM-1127: the Food & Drinks window's set-menu banner (the family's menu link beside it): green once
+ * the family's choices for the chosen set menu are in; amber while they wait, or no set menu is chosen.
+ */
+export function setMenuBannerToneOf(input: { chosen: boolean; choicesIn: boolean }): RecordTone {
+  return input.chosen && input.choicesIn ? "green" : "amber";
+}
+
 /** SCRUM-1116: replies in green; none yet amber (the family's guests have not answered). */
 export function rsvpToneOf(summary: RsvpSummaryRead | null | undefined): RecordTone {
   return (Number(summary?.total) || 0) > 0 ? "green" : "amber";

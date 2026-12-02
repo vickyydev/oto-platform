@@ -27,6 +27,8 @@
 //      `{ version, allergies }` only; the kitchen notes' pencil opens theirs, and on a settled
 //      party their Save asks today's additional-bill question first (the route bills after it);
 //      the allergy alone is not asked.
+//   SCRUM-1127 (in 1): the set menu's banner in the family's choices' tone, its tint across the row
+//      with "Send the menu link" inside it.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-food-window-ui.check.ts
@@ -304,6 +306,10 @@ await check("1. Food & Drinks' Edit opens its window seeded from the read: the A
   assert.equal(textOf(byTestId("fw-allergy-elsewhere")), "Also read from the Day-of view's Dietary Notes: No pork", "the older place named, not copied into the box");
   assert.equal((byTestId("fw-kitchen-notes") as HTMLTextAreaElement).value, "Cut the grapes in half");
   assert.equal(textOf(byTestId("fw-set-menu-words")), "Set menu: ZZ TEST Floresta set · the family's choices are in, 23 Nov 2099", "the day as the record says it");
+  // SCRUM-1127: the banner in the family's choices' tone (in: green), the tint across the row with its button inside.
+  assert.equal(byTestId("fw-set-menu-banner")!.getAttribute("data-tone"), "green");
+  assert.ok(byTestId("fw-set-menu-banner")!.classList.contains("br-tone-green"));
+  assert.ok(byTestId("fw-set-menu-banner")!.contains(byTestId("fw-menu-link")), "Send the menu link inside the tint, never beside it on white");
   const kids = allByTestId("fw-dish", byTestId("fw-kids")!).map((el) => [dishWords(el), (byTestId("fw-dish-count", el) as HTMLInputElement).value]);
   assert.deepEqual(kids, [["ZZ TEST Margherita | Extra · ฿220 each on the POS · no basil", "2"], ["ZZ TEST Hawaiian | In the set · Pizza 1", "1"]]);
   assert.deepEqual([...byTestId("fw-included")!.querySelectorAll('[role="listitem"] > span')].map((el) => textOf(el)), ["ZZ TEST French Fries", "Included", "× 3"]);

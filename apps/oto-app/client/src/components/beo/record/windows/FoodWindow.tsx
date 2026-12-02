@@ -13,7 +13,8 @@ import { beoRecordReadKey, useRecord } from "../RecordContext";
 import { linkForSavedSetMenu, menuLinkAnswered, menuLinkSendAsk, resetFamilyChoices } from "../familyLinks";
 import { openFamilySend } from "../FamilySendHost";
 import { AttentionDot } from "../panes/parts";
-import { dayWordsOf } from "../paneModel";
+import { dayWordsOf, setMenuBannerToneOf } from "../paneModel";
+import { toneClass } from "../recordTones";
 import { PartWindow } from "./PartWindow";
 import { usePartWindow, type PartWindowController, type SaveQuestion } from "./usePartWindow";
 import { typedClockOf } from "./eventWindowModel";
@@ -438,6 +439,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
       ? [`Set menu: ${setName ?? "the party's set menu"}`, draft.setMenuId === seed.setMenuId && status?.isSubmitted ? `the family's choices are in${dayWordsOf(status.submittedAt, reads.now, tz) ? `, ${dayWordsOf(status.submittedAt, reads.now, tz)}` : ""}` : "waiting for the family's choices"].join(" · ")
       : "Set menu: none chosen yet. Choose it in ⋯."
     : null;
+  const setMenuTone = setMenuBannerToneOf({ chosen: !!draft.setMenuId, choicesIn: draft.setMenuId === seed.setMenuId && !!status?.isSubmitted });
 
   const kidsRows = draft.kids.filter((l) => !isAlwaysIncluded(l, items));
   const included = draft.kids.filter((l) => isAlwaysIncluded(l, items));
@@ -510,7 +512,8 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                 </label>
               </div>
               {setMenuWords ? (
-                <div className="br-fw-setrow">
+                // SCRUM-1127: the banner in the family's choices' tone, the tint across the row with its button inside.
+                <div className={`br-fw-setrow ${toneClass(setMenuTone)}`} data-tone={setMenuTone} data-testid="fw-set-menu-banner">
                   <p className="br-mu" data-testid="fw-set-menu-words">{setMenuWords}</p>
                   {draft.setMenuOn && draft.setMenuId ? (
                     <button type="button" className="br-tb" onClick={() => void sendTheLink()} data-testid="fw-menu-link">

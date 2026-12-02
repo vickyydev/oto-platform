@@ -49,8 +49,8 @@ export const RECORD_TONE_TOKENS: Readonly<Record<RecordTone, ToneColours>> = {
  * The contrast of every pair of words and tint the record draws, measured (WCAG 2.1 relative
  * luminance), to two places: the tone's own words, the record's ink, ink-2 and
  * muted on each tint, and (SCRUM-1127) the coral words of a text button on a tint (`accent`: the
- * answers in the programme's amber note boxes, a banner's Load the newest).
- * tests/beo-record-tones.check.ts measures them again and holds each at 4.5:1 or more.
+ * answers in the programme's amber note boxes, a banner's, the set-menu banner's "Send the menu
+ * link"). tests/beo-record-tones.check.ts measures them again and holds each at 4.5:1 or more.
  */
 export const RECORD_TONE_CONTRAST: Readonly<Record<RecordTone, Readonly<Record<"text" | "ink" | "ink2" | "muted" | "accent", number>>>> = {
   green: { text: 7.01, ink: 15.21, ink2: 8.75, muted: 5.38, accent: 5.92 },
@@ -193,4 +193,10 @@ ${both(".br-chip.br-chip-line", "display:inline;min-height:0;max-width:none;padd
 .beo-rec .br-win-banner[data-tone]{background:var(--br-t-fill);color:var(--br-t-text);border-bottom-color:var(--br-t-edge)}
 .beo-rec .br-win-banner[data-tone] .br-note-icon{display:inline-block;margin-right:8px;vertical-align:-3px;color:var(--br-t-icon)}
 
+/* The Food & Drinks window's set-menu banner: the family's choices' tone across the whole row, its
+   button ("Send the menu link") inside the tint, never on white beside it; the row keeps its height. */
+.beo-rec .br-fw-setrow[data-tone]{padding:0 0 0 16px;border-radius:8px;background:var(--br-t-fill);box-shadow:inset 0 0 0 1px var(--br-t-edge)}
+.beo-rec .br-fw-setrow[data-tone] .br-mu{color:var(--br-t-text)}
+.beo-rec .br-fw-setrow[data-tone] .br-tb{margin-right:0}
+.beo-rec .br-fw-setrow[data-tone] .br-tb:hover{background:rgba(29,29,27,.06)}
 `;

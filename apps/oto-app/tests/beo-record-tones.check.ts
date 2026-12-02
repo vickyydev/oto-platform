@@ -23,7 +23,8 @@
 //      it (its own, ink, a text button's coral) at 4.5:1; the part's marks (an outside company
 //      neutral, a show on the POS bill green, a likely repeat amber, an activity's "Not set" amber),
 //      rows the BEO makes untinted, the party's end plain; the edit windows' banners in the send
-//      windows' colours; a chip inside a line keeps the line's height.
+//      windows' colours; the Food & Drinks window's set-menu banner; a chip inside a line keeps the
+//      line's height.
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-record-tones.check.ts
@@ -64,6 +65,7 @@ import {
   menuChoicesToneOf,
   moneyPaneOf,
   rsvpToneOf,
+  setMenuBannerToneOf,
   type PaneRead,
 } from "../client/src/components/beo/record/paneModel";
 import { noQuoteAnswer, quoteAnswer, saleAnswer } from "./fixtures/till-billing";
@@ -317,7 +319,7 @@ check("Family links: the menu choices green when in, amber not in yet, no tint w
   assert.equal(rsvpToneOf({ total: 3, attending: 2 }), "green");
 });
 
-// ─── 7. SCRUM-1127: the programme and the windows' banners ───────────────
+// ─── 7. SCRUM-1127: the programme, the windows' banners, the set-menu banner ───────────────
 
 const PROG_EVENT = "11111111-1111-4111-8111-000000001127";
 const programmeSource = (): BeoProgrammeSource => ({
@@ -344,13 +346,15 @@ const showQuote = (): TillBillingReading => {
   return ok(q);
 };
 
-check("SCRUM-1127: each programme state's tone and each window banner's, with the words drawn on them (its own, ink, a text button's coral), meets 4.5:1", () => {
+check("SCRUM-1127: each programme state's tone, each window banner's and the set-menu banner's, with the words drawn on them (its own, ink, a text button's coral), meets 4.5:1", () => {
   const T = RECORD_TOKENS;
   const tones = new Set([
     ...Object.values(PROGRAMME_STATE_TONES),
     ...(["refused", "error", "loaded"] as const).map((kind) => windowBannerToneOf({ kind })),
     windowBannerToneOf({ kind: "error", tone: "amber" }),
     WINDOW_QUESTION_TONE,
+    setMenuBannerToneOf({ chosen: true, choicesIn: true }),
+    setMenuBannerToneOf({ chosen: true, choicesIn: false }),
   ]);
   assert.deepEqual([...tones].sort(), ["amber", "green", "neutral", "red"]);
   for (const tone of tones) {
@@ -395,6 +399,16 @@ check("SCRUM-1127: a chip inside a line of words keeps the line's height (no row
   assert.match(line, /white-space:inherit/, "cut with its line where the line is cut, wrapped where it wraps");
   // 16 and its two edges: the line's 18.
   assert.match(toneRule(".beo-rec .br-pw-sub .br-chip.br-chip-line"), /display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top;line-height:16px/);
+});
+
+check("SCRUM-1127: the Food & Drinks window's set-menu banner: green once the family's choices are in, amber while they wait or no set menu is chosen; its tint runs the row with its button inside, the row's height kept", () => {
+  assert.equal(setMenuBannerToneOf({ chosen: true, choicesIn: true }), "green");
+  assert.equal(setMenuBannerToneOf({ chosen: true, choicesIn: false }), "amber");
+  assert.equal(setMenuBannerToneOf({ chosen: false, choicesIn: true }), "amber");
+  const banner = toneRule(".beo-rec .br-fw-setrow[data-tone]");
+  assert.match(banner, /background:var\(--br-t-fill\)/);
+  assert.match(banner, /padding:0 0 0 16px/, "no padding above or below: the row keeps its height");
+  assert.match(toneRule(".beo-rec .br-fw-setrow[data-tone] .br-tb"), /margin-right:0/, "the button inside the tint, not beside it on white");
 });
 
 console.log(`beo-record-tones.check: ${checks} checks passed`);
