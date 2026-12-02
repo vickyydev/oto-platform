@@ -322,7 +322,7 @@ describe('SCRUM-1095 review: C4 and More', () => {
 
 describe('SCRUM-1095 review: what still stands after this lane', () => {
   // Notes joined in C3 (pin above); the Programme's window is story D's D4, next in the client lane.
-  it.fails('FINDING (MEDIUM, story D4, the next lane): the Programme has no window yet, so its Edit still opens today\'s side sheet over the record; prescribed fix: its window joins RECORD_WINDOWS on the same frame (PART_ROUTES 16.9)', () => {
+  it.fails('FINDING (MEDIUM, story D4, the next lane): the Programme has no window yet, so its Edit still opens today\'s side sheet over the record; prescribed fix: its window joins RECORD_WINDOWS on the same frame (PART_ROUTES 16.14)', () => {
     expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('programme:');
   });
 
