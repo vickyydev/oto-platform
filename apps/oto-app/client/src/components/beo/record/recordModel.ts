@@ -100,6 +100,8 @@ export interface BeoRead {
     setupResponsibleUserId?: string | null;
     setupResponsibleRoleId?: string | null;
     setupResponsibleDepartmentId?: string | null;
+    /** The editor's setup (`{ readyBy, responsible, responsibleId, responsibleType, simplifiedTasks }`), or an older plan's list. */
+    setupTasks?: unknown;
     updatedAt?: string | null;
   } | null;
   billing?: { updatedAt?: string | null } | null;
@@ -109,10 +111,14 @@ export interface BeoRead {
   partVersions?: Partial<Record<"event" | "food" | "notes" | "programme", string>> | null;
 }
 
-/** An activity of the Programme (`GET /api/events/:eventId/beo/entertainment-items`), as far as a marker reads it. */
+/** An activity of the Programme (`GET /api/events/:eventId/beo/entertainment-items`), as far as the record reads it. */
 export interface ActivityRead {
   id?: string;
   startTime?: string | null;
+  customName?: string | null;
+  notes?: string | null;
+  /** SCRUM-1093 (M1, D28): run by an outside company, never charged. */
+  outsideCompany?: boolean | null;
 }
 
 export interface RecordReads {
@@ -457,6 +463,18 @@ export function openMenuChoicesOf(kitchenPlan: BeoRead["kitchenPlan"]): string[]
     .map((group) => (typeof group.label === "string" && group.label.trim() ? group.label.trim() : "A choice"));
 }
 
+/**
+ * Whether the setup plan names who sets up: the editor's "Who" (its words or the person it
+ * picked, kept in `setupTasks`, as the Save and the Food & Drinks part route write it), or an
+ * older plan's person, role or department columns.
+ */
+export function setupResponsibleSetOf(setup: BeoRead["setupPlan"]): boolean {
+  if (!setup) return false;
+  const tasks = setup.setupTasks && typeof setup.setupTasks === "object" && !Array.isArray(setup.setupTasks) ? (setup.setupTasks as Record<string, unknown>) : {};
+  return !blank(tasks.responsible) || !blank(tasks.responsibleId)
+    || !blank(setup.setupResponsibleUserId) || !blank(setup.setupResponsibleRoleId) || !blank(setup.setupResponsibleDepartmentId);
+}
+
 /** Every reason a part needs attention, in the order the parts are listed. */
 export function attentionOf(reads: RecordReads): AttentionItem[] {
   const { beo } = reads;
@@ -489,7 +507,7 @@ export function attentionOf(reads: RecordReads): AttentionItem[] {
   }
   for (const group of openMenuChoicesOf(beo.kitchenPlan)) add("food", `choice:${group}`, `${group}: not chosen yet`);
   const setup = beo.setupPlan;
-  if (setup?.setupRequired !== false && blank(setup?.setupResponsibleUserId) && blank(setup?.setupResponsibleRoleId) && blank(setup?.setupResponsibleDepartmentId)) {
+  if (setup?.setupRequired !== false && !setupResponsibleSetOf(setup)) {
     add("food", "setupResponsible", "Who sets up: not set");
   }
 
