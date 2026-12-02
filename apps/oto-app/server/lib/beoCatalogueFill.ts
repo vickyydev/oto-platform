@@ -1723,7 +1723,10 @@ function showOfStep(step: { time: string; label: string }, shows: BeoAiProposal[
  *     that moment's time, its other words go on the moment (`stepWords`); when that field has no
  *     time yet (and it is one of Food & Drinks, never the party's start or end), the step's time
  *     goes in it, with the step's line as its source, and its other words on the moment;
- *   - anything else (a piñata, goody bags, the moment at another time) is an activity proposal.
+ *   - a step naming nothing but one such moment at another time is that moment's, never a second
+ *     row: its time goes in a field of Food & Drinks the read leaves empty, else the field keeps its own;
+ *   - anything else (a piñata, goody bags, a moment with words of its own at another time) is an
+ *     activity proposal.
  * `held` is what the BEO already holds (the form's own read, `detailsFromFill`): a moment it times
  * already takes the step's words, and is never timed again.
  */
@@ -1791,6 +1794,20 @@ export function placeStep(step: { time: string; label: string }, from: BeoAiFrom
   // A moment at the step's own time: its other words go on it.
   const same = named.find((m) => momentTimeOf(p, m.key, held) === step.time);
   if (same) return onMoment(same.key, false, wordsOf(same));
+  // A step naming nothing but one moment the BEO makes, at another time than that moment holds, is
+  // never a second row beside it (the sales team's report, P12: "15:15 Kids' food served" beside the
+  // kids' food at 15:00). A field of Food & Drinks the read gives no time (only the BEO holds one: the
+  // form's own read) takes the step's time, shown in that field; one the read timed already keeps its
+  // time (the prompts put such a time in its field, so the field's is the read's own); the party's
+  // start and end are the Event's, never moved by a step.
+  if (named.length === 1 && !wordsOf(named[0]!)) {
+    const only = named[0]!;
+    if (MOVABLE_MOMENTS.has(only.key) && momentTimeOf(p, only.key, {}) === null) {
+      moveIntoMoment(p, only.key, step.time, from);
+      return onMoment(only.key, true, null);
+    }
+    return onMoment(only.key, false, null);
+  }
 
   // A moment of its own: an activity of the programme, proposed (D22).
   addActivity(p, step, from);
@@ -3152,6 +3169,11 @@ export function detailsFromFill(
     startTime: heldTime(formEvent.startTime),
     endTime: heldTime(formEvent.endTime),
     readyBy: heldTime(formSetup.readyBy),
+    // The food and drinks times the form holds (the editor sends them with the read), so a step at
+    // one of them is that moment's words.
+    kidsFoodTime: heldTime(formEvent.kidsFoodTime),
+    adultsFoodTime: heldTime(formEvent.adultsFoodTime),
+    barServiceTime: heldTime(formEvent.barServiceTime),
     cakeTime: heldTime(formKitchen.cakeTime),
     cakeMode: heldText(formKitchen.cakeMode),
   };

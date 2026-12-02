@@ -39,6 +39,7 @@ import {
   beoCatalogueSystemBlock,
   detailsFromFill,
   joinWords,
+  placedFromFill,
   placeStep,
   resolveCatalogueAnswer,
   stepWordsBeside,
@@ -353,15 +354,67 @@ await check("G2: a field that holds the step's time takes its words; one holding
   // The show's own step at another time, naming nothing but the show: the show's own time stands.
   const show = answer([{ time: "15:30", label: "Bubble show" }]);
   assert.deepEqual([steps(show).activities, show.entertainment[0]?.time], [[], "15:00"]);
-  // Another moment at another time: an activity of its own, the field's time kept.
+  // A moment of its own at another time: an activity of its own. A step naming nothing but the drinks
+  // at another time is the drinks', never a second row (the review's finding): the field's time kept.
   const other = answer([
     { time: "16:00", label: "Drinks" },
     { time: "15:30", label: "Bubble show photo session" },
     { time: "15:00", label: "Photo session" },
     { time: "14:00", label: "Treasure hunt" },
   ]);
-  assert.deepEqual(steps(other), { typed: [], activities: ["14:00 Treasure hunt", "15:00 Photo session", "15:30 Bubble show photo session", "16:00 Drinks"], words: [] });
+  assert.deepEqual(steps(other), { typed: [], activities: ["14:00 Treasure hunt", "15:00 Photo session", "15:30 Bubble show photo session"], words: [] });
   assert.equal(other.event.barServiceTime?.value, "14:15");
+});
+
+await check("review: a step naming nothing but a moment with a field, at another time, is never a second row (P12)", () => {
+  // The sales team's report: a time that has a field of its own landed as a row beside the BEO's own.
+  const refs = lines(
+    ["family", "ZZ TEST: 14:00 to 17:00, drinks 14:30, kids' food 15:00, the park's cake 16:30."],
+    ["team", "ZZ TEST plan: kids' food served 15:15, drinks 14:45, cake 16:45, party ends 17:30, treasure hunt 16:00."],
+  );
+  const p = resolveCatalogueAnswer(
+    {
+      event: {
+        startTime: { value: "14:00", line: 1 },
+        endTime: { value: "17:00", line: 1 },
+        kidsFoodTime: { value: "15:00", line: 1 },
+        barServiceTime: { value: "14:30", line: 1 },
+      },
+      cake: { mode: "INTERNAL", time: "16:30", line: 1 },
+      timeline: [
+        { time: "15:15", label: "Kids' food served", line: 2 },
+        { time: "14:45", label: "Drinks", line: 2 },
+        { time: "16:45", label: "Cake", line: 2 },
+        { time: "17:30", label: "Party ends", line: 2 },
+        { time: "16:00", label: "Treasure hunt", line: 2 },
+      ],
+    },
+    CATALOGUE,
+    refs,
+  );
+  assert.deepEqual(steps(p), { typed: [], activities: ["16:00 Treasure hunt"], words: [] }, "only the moment of its own is an activity");
+  assert.deepEqual(
+    [p.event.kidsFoodTime?.value, p.event.barServiceTime?.value, p.cake?.time, p.event.endTime?.value],
+    ["15:00", "14:30", "16:30", "17:00"],
+    "each field the chat timed keeps its time; the party's end is the Event's",
+  );
+  // Against what the BEO holds (the form read's own steps: Load into Editor, the review's fallback): a
+  // field the read gives no time takes the step's, shown in that field, never a row beside it.
+  const placed = placedFromFill(
+    BeoFillSchema.parse({ timeline: [{ time: "14:30", label: "Drinks" }, { time: "15:00", label: "Kids' lunch" }, { time: "16:15", label: "Piñata" }] }),
+    { event: { startTime: "14:00", barServiceTime: "14:15", kidsFoodTime: "14:45" } },
+  );
+  assert.deepEqual([placed.times, placed.activities], [{ barServiceTime: "14:30", kidsFoodTime: "15:00" }, [{ name: "Piñata", time: "16:15" }]]);
+  // Words of its own at another time: a moment of its own, as before.
+  const own = resolveCatalogueAnswer(
+    {
+      event: { startTime: { value: "14:00", line: 1 }, barServiceTime: { value: "14:30", line: 1 } },
+      timeline: [{ time: "16:00", label: "Drinks and a toast for the parents", line: 2 }],
+    },
+    CATALOGUE,
+    refs,
+  );
+  assert.deepEqual(steps(own).activities, ["16:00 Drinks and a toast for the parents"]);
 });
 
 await check("G2: a show's step in other words or another language is that show's; its end goes in its words", () => {
@@ -409,9 +462,10 @@ await check("G2: the setup, the adults' food, a cake there is none of, and a set
   assert.equal(p.event.adultsFoodTime?.value, "15:30", "the food named for the adults is the adults'");
   assert.deepEqual(steps(p), {
     typed: [],
-    activities: ["15:40 Adults' menu served", "16:00 Cake"],
+    activities: ["16:00 Cake"],
     words: ["setup_ready@13:30: balloons on the tables"],
-  }, "a second adults' time and a cake the party has none of are moments of their own; the setup task is the setup plan's");
+  }, "a cake the party has none of is a moment of its own; a second adults' time is the adults' food's, never a row (the review's finding); the setup task is the setup plan's");
+  assert.equal(p.event.adultsFoodTime?.value, "15:30", "the adults' food keeps the time it was given");
 });
 
 await check("G2: Thai and Russian steps find their moments", () => {

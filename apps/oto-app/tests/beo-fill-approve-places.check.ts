@@ -437,10 +437,11 @@ try {
     assert.deepEqual(placed.shows, [{ name: "Magician", time: "15:00", outsideCompany: true, note: "we book him ourselves" }]);
     assert.deepEqual(placed.activities, [{ name: "Piñata", time: "16:30" }]);
     assert.deepEqual(placed.stepWords, [{ key: "guests_arrive", words: "photos at the photo zone" }]);
-    // The bar the form holds at another time keeps it: the drinks at 14:30 are a moment of their own.
+    // The bar the form holds at another time: the read's "14:30 Drinks" is the drinks' time, shown in its
+    // field (Load into Editor fills the form, Save writes it), never a second row beside the bar's.
     const held = placedFromFill(read, { event: { barServiceTime: "14:15" } });
-    assert.equal(held.times.barServiceTime, undefined);
-    assert.ok(held.activities.some((a) => a.name === "Drinks" && a.time === "14:30"));
+    assert.equal(held.times.barServiceTime, "14:30");
+    assert.ok(!held.activities.some((a) => a.name === "Drinks"), "no Drinks activity beside the bar");
     // The programme's one Save: new activities with minted ids, words only on a moment with none.
     let n = 0;
     const mint = () => `zz-id-${++n}`;

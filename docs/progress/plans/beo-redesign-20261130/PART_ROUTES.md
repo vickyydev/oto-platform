@@ -1944,8 +1944,14 @@ zero); `timeline` stays, and is now 0.
      welcome drinks" at a 15:00 start is the drinks at 15:00, with no words);
    - a moment at the step's own time: its other words on it ("guests arrive, photos at the photo
      zone" gives Guests arrive "photos at the photo zone").
-5. Anything else is an activity proposal. A field holding another time keeps it: the step is a
-   moment of its own ("16:00 Drinks" beside drinks at 14:15).
+5. A step naming nothing but one moment the BEO makes, at another time than that moment holds, is
+   that moment's and never a second row (the review's finding; the sales team's report P12: "15:15
+   Kids' food served" beside the kids' food at 15:00). A field of Food & Drinks the read gives no
+   time (only the BEO holds one: the form's own read, Load into Editor, the review's fallback) takes
+   the step's time, shown in that field; one the read timed already keeps its time ("16:00 Drinks"
+   beside drinks at 14:15 adds nothing); the party's start and end are the Event's, never moved.
+6. Anything else is an activity proposal: a moment of its own (a piñata), or a step with words of
+   its own at another time than the moment it names ("16:00 Drinks and a toast for the parents").
 
 `detailsFromFill` places the conversation's activity proposals once more against what the BEO
 holds (at the BEO's own start, "Welcome and photos" is words on Guests arrive), and the ruling
