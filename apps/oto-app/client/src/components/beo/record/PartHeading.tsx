@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+import { Pencil } from "lucide-react";
+import { useRecord } from "./RecordContext";
+import { RECORD_PART_INFO, type RecordPart } from "./recordModel";
+
+/**
+ * SCRUM-1094: a part's heading row (MINIMAL_BRIEF.md 2.10): the 8 px dot, the title, then the
+ * way in. Event, Food & Drinks, Programme and Notes carry the outline "Edit" button, which calls
+ * the record's `edit(part)` (today's side sheet in story B; the part's window from story C).
+ * Money and Family links are read-only parts: no Edit; `aside` holds their quiet words.
+ */
+export function PartHeading({ part, aside }: { part: RecordPart; aside?: ReactNode }) {
+  const { canEdit, edit } = useRecord();
+  const info = RECORD_PART_INFO[part];
+  const editable = info.marked && canEdit;
+  return (
+    <div className="br-part-head">
+      {info.dot ? <span aria-hidden="true" className="br-part-dot" style={{ background: info.dot }} /> : null}
+      <h2 className="br-h2" style={aside ? { flex: "none" } : undefined} id={`beo-part-title-${part}`}>
+        {info.label}
+      </h2>
+      {aside ? <span className="br-mu" style={{ flex: 1 }}>{aside}</span> : null}
+      {editable ? (
+        <button type="button" className="br-ob" onClick={() => edit(part)} aria-label={`Edit ${info.spoken}`} data-testid={`beo-record-edit-${part}`}>
+          <Pencil size={16} strokeWidth={1.75} aria-hidden="true" className="br-icon" />
+          <span>Edit</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}

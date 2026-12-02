@@ -43,3 +43,24 @@ export function withoutBeoParam(pathname: string, search: string): string {
   const rest = params.toString();
   return rest ? `${pathname}?${rest}` : pathname;
 }
+
+/**
+ * SCRUM-1094 (BEO record, BUILD_PLAN.md 4.1): the address while a party's
+ * record is open: `?beo=<id>` stays, so a reload opens the same party again.
+ * Any other parameter is kept; an earlier `beo` and the one-time `fill` go.
+ */
+export function withBeoParam(pathname: string, search: string, eventId: string): string {
+  const params = new URLSearchParams(search);
+  params.delete(BEO_PARAM);
+  params.delete(BEO_FILL_PARAM);
+  params.set(BEO_PARAM, eventId);
+  return `${pathname}?${params.toString()}`;
+}
+
+/** The address with `fill` taken off and `beo` kept: the inbox's AI Fill is asked once, never again on a reload. */
+export function withoutFillParam(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete(BEO_FILL_PARAM);
+  const rest = params.toString();
+  return rest ? `${pathname}?${rest}` : pathname;
+}

@@ -1,0 +1,546 @@
+/**
+ * SCRUM-1094 (BEO redesign story B, B2 and B3; BUILD_PLAN.md 4.1, 4.2, 4.6, 2.6):
+ * WHAT THE RECORD SAYS, read from what the server answered.
+ *
+ * Pure: the header's two lines, the five key facts of the summary bar, the part list's
+ * markers and the part the record opens on are all worked out here from the reads
+ * (`GET /api/events/:eventId/beo` as story A left it, the POS's billing reading, the deposit
+ * request's reading, the park's event statuses and the party's activities), so the checks
+ * hold them without a browser and every screen reads them one way.
+ *
+ * Rules kept:
+ *   - money is the POS's: the Deposit and Still to pay cells show the POS's figures as
+ *     `GET /beo/till-billing` answers them (`tillFiguresOf`, `openAdditionalBillsOf`), the
+ *     same figures the POS's party page shows; when the POS cannot be reached they say so,
+ *     never ฿0 (D31, 2.6);
+ *   - the allergy is read only through the read's `allergy` (shared/beoAllergy.ts) and never
+ *     says "all clear": with nothing recorded it says "Not recorded · Ask the family" (D8, 4.6);
+ *   - a mark is a mark, never a block (4.2, R8).
+ */
+import { adultsModeOf } from "@shared/kitchenAdults";
+import { NO_ALLERGY_RECORDED, type BeoAllergy } from "@shared/beoAllergy";
+import { bahtOfSatang, openAdditionalBillsOf, tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
+import type { PartyDepositReading, PartyDepositRequest } from "@shared/partyDeposit";
+
+// ─── The parts ──────────────────────────────────────────────────────────────
+
+export const RECORD_PARTS = ["event", "food", "programme", "notes", "money", "family"] as const;
+export type RecordPart = (typeof RECORD_PARTS)[number];
+
+export interface RecordPartInfo {
+  id: RecordPart;
+  /** The label in the part list and the pane's title (MINIMAL_BRIEF.md 2.8, exact). */
+  label: string;
+  /** The words a screen reader reads for the Edit button ("Edit Food and Drinks"). */
+  spoken: string;
+  /** The 8 px dot's colour: the four section colours; Money in ink-2; Family links none. */
+  dot: string | null;
+  /** The four parts that carry a marker; Money and Family links are read-only parts with none. */
+  marked: boolean;
+}
+
+export const RECORD_PART_INFO: Readonly<Record<RecordPart, RecordPartInfo>> = {
+  event: { id: "event", label: "Event", spoken: "Event", dot: "#C23E82", marked: true },
+  food: { id: "food", label: "Food & Drinks", spoken: "Food and Drinks", dot: "#2C78C2", marked: true },
+  programme: { id: "programme", label: "Programme", spoken: "Programme", dot: "#7A5CC8", marked: true },
+  notes: { id: "notes", label: "Notes", spoken: "Notes", dot: "#A87800", marked: true },
+  money: { id: "money", label: "Money", spoken: "Money", dot: "#4A433D", marked: false },
+  family: { id: "family", label: "Family links", spoken: "Family links", dot: null, marked: false },
+};
+
+/** The list's two groups, split by a rule: the four parts, then Money and Family links. */
+export const RECORD_PART_GROUPS: readonly (readonly RecordPart[])[] = [
+  ["event", "food", "programme", "notes"],
+  ["money", "family"],
+];
+
+// ─── The reads, as far as the record reads them ────────────────────────────
+
+/** `GET /api/events/:eventId/beo`, as far as the frame reads it. Every field may be missing on an older party. */
+export interface BeoRead {
+  id: string;
+  title?: string | null;
+  eventType?: string | null;
+  status?: string | null;
+  branchId?: string | null;
+  eventDate?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  childName?: string | null;
+  kidTurningAge?: number | null;
+  numChildren?: number | null;
+  numAdults?: number | null;
+  bookingName?: string | null;
+  locationId?: string | null;
+  locationText?: string | null;
+  inboxConversationId?: string | null;
+  beoStepsDoneAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  location?: { name?: string | null } | null;
+  branch?: { name?: string | null; timezone?: string | null } | null;
+  partyHost?: {
+    assignedEmployeeId?: string | null;
+    assignedUserId?: string | null;
+    assignedRoleId?: string | null;
+    resolvedUserId?: string | null;
+    updatedAt?: string | null;
+  } | null;
+  kitchenPlan?: {
+    foodRequired?: boolean | null;
+    menus?: unknown;
+    setMenuEnabled?: boolean | null;
+    setMenuTemplate?: { items?: unknown } | null;
+    updatedAt?: string | null;
+  } | null;
+  barPlan?: { updatedAt?: string | null } | null;
+  setupPlan?: {
+    setupRequired?: boolean | null;
+    setupResponsibleMode?: string | null;
+    setupResponsibleUserId?: string | null;
+    setupResponsibleRoleId?: string | null;
+    setupResponsibleDepartmentId?: string | null;
+    updatedAt?: string | null;
+  } | null;
+  billing?: { updatedAt?: string | null } | null;
+  packageSnapshot?: { packageName?: string | null } | null;
+  oneDeposit?: { amountThb?: number | null; date?: string | null } | null;
+  allergy?: BeoAllergy | null;
+  partVersions?: Partial<Record<"event" | "food" | "notes" | "programme", string>> | null;
+}
+
+/** An activity of the Programme (`GET /api/events/:eventId/beo/entertainment-items`), as far as a marker reads it. */
+export interface ActivityRead {
+  id?: string;
+  startTime?: string | null;
+}
+
+export interface RecordReads {
+  beo: BeoRead;
+  till?: TillBillingReading | null;
+  deposit?: PartyDepositReading | null;
+  /** The park group's event statuses (`GET /api/admin/event-statuses`): their names by value. */
+  statuses?: readonly { value: string; name: string }[] | null;
+  activities?: readonly ActivityRead[] | null;
+  /** Now, for "Saved 15:42" (today) against "Saved 22 Nov, 15:42". */
+  now: Date;
+}
+
+// ─── Dates and times ─────────────────────────────────────────────────────────
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const CLOCK = /^([01]?\d|2[0-3]):([0-5]\d)(?::\d{2})?$/;
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** "14:00" from "14:00" or "14:00:00"; null when it is not a time. */
+export function clockOf(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const m = CLOCK.exec(value.trim());
+  return m ? `${m[1]!.padStart(2, "0")}:${m[2]}` : null;
+}
+
+const minuteOf = (clock: string | null): number | null => {
+  if (!clock) return null;
+  const [h, m] = clock.split(":").map(Number);
+  return h! * 60 + m!;
+};
+
+/** A party's day as the record writes it: "Sat 12 Dec 2026" (long) or "Sat 12 Dec" (short). Null when it is not a day. */
+export function partyDayOf(eventDate: unknown, withYear = true): string | null {
+  if (typeof eventDate !== "string") return null;
+  const m = DAY.exec(eventDate.trim().slice(0, 10));
+  if (!m) return null;
+  const at = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(at.getTime()) || at.getUTCDate() !== Number(m[3])) return null;
+  const day = `${WEEKDAYS[at.getUTCDay()]} ${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}`;
+  return withYear ? `${day} ${at.getUTCFullYear()}` : day;
+}
+
+/** "14:00–17:00" (an en dash), "14:00" with no end, null with no start. */
+export function timesOf(startTime: unknown, endTime: unknown): string | null {
+  const start = clockOf(startTime);
+  if (!start) return null;
+  const end = clockOf(endTime);
+  return end ? `${start}–${end}` : start;
+}
+
+/** "3 h", "2 h 30 min", "45 min"; null when either time is missing or the end is not after the start. */
+export function lengthOf(startTime: unknown, endTime: unknown): string | null {
+  const a = minuteOf(clockOf(startTime));
+  const b = minuteOf(clockOf(endTime));
+  if (a === null || b === null || b <= a) return null;
+  const h = Math.floor((b - a) / 60);
+  const m = (b - a) % 60;
+  return [h ? `${h} h` : "", m ? `${m} min` : ""].filter(Boolean).join(" ");
+}
+
+/** A moment on the park's clock: its day ("2026-12-02") and its words ("2 Dec", "15:42"). */
+function parkClockOf(at: Date, timeZone: string): { day: string; short: string; clock: string; year: number } {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-GB", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
+  } catch {
+    parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
+  }
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const year = Number(get("year"));
+  const month = Number(get("month"));
+  const day = Number(get("day"));
+  return { day: `${year}-${get("month")}-${get("day")}`, short: `${day} ${MONTHS[month - 1]}`, clock: `${get("hour")}:${get("minute")}`, year };
+}
+
+const asDate = (value: unknown): Date | null => {
+  if (typeof value !== "string" && !(value instanceof Date)) return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at;
+};
+
+const timeZoneOf = (beo: BeoRead): string => (typeof beo.branch?.timezone === "string" && beo.branch.timezone.trim() ? beo.branch.timezone.trim() : "Asia/Bangkok");
+
+/** "15:42" when the moment is today on the park's clock; "22 Nov, 15:42" another day; "22 Nov 2025, 15:42" another year. */
+export function parkMomentWords(at: Date, now: Date, timeZone: string): string {
+  const then = parkClockOf(at, timeZone);
+  const today = parkClockOf(now, timeZone);
+  if (then.day === today.day) return then.clock;
+  return then.year === today.year ? `${then.short}, ${then.clock}` : `${then.short} ${then.year}, ${then.clock}`;
+}
+
+/** "22 Nov" on the park's clock ("22 Nov 2025" in another year). */
+function parkDayWords(at: Date, now: Date, timeZone: string): string {
+  const then = parkClockOf(at, timeZone);
+  return then.year === parkClockOf(now, timeZone).year ? then.short : `${then.short} ${then.year}`;
+}
+
+/** A stored day ("2026-11-23") as "23 Nov" (with its year when it is not this year's). */
+function storedDayWords(value: unknown, now: Date, timeZone: string): string | null {
+  if (typeof value !== "string") return null;
+  const m = DAY.exec(value.trim().slice(0, 10));
+  if (!m) return null;
+  const year = Number(m[1]);
+  const words = `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}`;
+  return year === parkClockOf(now, timeZone).year ? words : `${words} ${year}`;
+}
+
+const blank = (value: unknown): boolean => (typeof value === "string" ? value.trim() === "" : value === null || value === undefined);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+// ─── The header (4.2, MINIMAL_BRIEF.md 2.7) ──────────────────────────────────
+
+const TYPE_WORDS: Readonly<Record<string, string>> = {
+  birthday: "Birthday party",
+  private_event: "Private event",
+  school_group: "School group",
+  studio_event: "One-off event",
+  workshop: "Workshop",
+  camp: "Camp",
+};
+
+/** The newest save of any part the read answers: the party, its plans, its billing, its host. */
+export function lastSavedOf(beo: BeoRead): Date | null {
+  const moments = [beo.updatedAt, beo.kitchenPlan?.updatedAt, beo.barPlan?.updatedAt, beo.setupPlan?.updatedAt, beo.billing?.updatedAt, beo.partyHost?.updatedAt]
+    .map(asDate)
+    .filter((at): at is Date => at !== null);
+  if (moments.length === 0) return null;
+  return new Date(Math.max(...moments.map((at) => at.getTime())));
+}
+
+export interface RecordHeaderWords {
+  /** Line 1: the party's name ("ZZ TEST Mila turns 6"). */
+  title: string;
+  /** Line 1, after the name: "Sat 12 Dec 2026, 14:00–17:00". */
+  when: string;
+  /** Line 2's parts before the save state: "Birthday party", "Confirmed", "Booked from the inbox, 22 Nov". */
+  status: string[];
+  /** Line 2's last part: "Saved 15:42". */
+  saved: string | null;
+  /** The aria-label of the record's dialog. */
+  dialogLabel: string;
+}
+
+export function headerOf(reads: RecordReads): RecordHeaderWords {
+  const { beo, now } = reads;
+  const tz = timeZoneOf(beo);
+  const title = !blank(beo.title) ? String(beo.title).trim() : "Party";
+  const day = partyDayOf(beo.eventDate);
+  const times = timesOf(beo.startTime, beo.endTime);
+  const when = [day, times].filter(Boolean).join(", ") || "No date set";
+  const status: string[] = [];
+  const type = TYPE_WORDS[beo.eventType ?? ""];
+  if (type) status.push(type);
+  if (!blank(beo.status)) {
+    const value = String(beo.status);
+    const named = reads.statuses?.find((s) => s.value === value)?.name;
+    const words = (named ?? value.replace(/_/g, " ")).trim();
+    if (words) status.push(words.charAt(0).toUpperCase() + words.slice(1).toLowerCase());
+  }
+  const created = asDate(beo.createdAt);
+  if (created) status.push(beo.inboxConversationId ? `Booked from the inbox, ${parkDayWords(created, now, tz)}` : `Added ${parkDayWords(created, now, tz)}`);
+  const savedAt = lastSavedOf(beo);
+  return {
+    title,
+    when,
+    status,
+    saved: savedAt ? `Saved ${parkMomentWords(savedAt, now, tz)}` : null,
+    dialogLabel: `BEO for ${title}`,
+  };
+}
+
+// ─── The summary bar (4.2, MINIMAL_BRIEF.md 3.C) ─────────────────────────────
+
+export type SummaryCellId = "when" | "guests" | "allergy" | "deposit" | "still";
+
+export interface SummaryCell {
+  id: SummaryCellId;
+  label: string;
+  value: string;
+  sub: string;
+  /** The part the cell jumps to. */
+  part: RecordPart;
+  /** The cell's accessible name: its words, then where it goes. */
+  aria: string;
+  /** The allergy cell's state: recorded (red) or none recorded (grey, never green). */
+  allergyState?: "recorded" | "none_recorded";
+  /** A money cell that has no figure from the POS. */
+  noFigure?: boolean;
+}
+
+/** "Allergy · …" words for the summary and its cell: the first line, then the rest or where to read it. */
+function allergyCellOf(allergy: BeoAllergy | null | undefined): Pick<SummaryCell, "value" | "sub" | "allergyState"> {
+  if (!allergy || allergy.state !== "recorded" || !allergy.text) {
+    return { value: "Not recorded", sub: "Ask the family", allergyState: "none_recorded" };
+  }
+  const lines = allergy.text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const [first, ...rest] = lines;
+  return { value: first ?? allergy.text, sub: rest.length ? rest.join(" · ") : "See Food & Drinks", allergyState: "recorded" };
+}
+
+/** The deposit requests the reading holds, newest first. */
+function depositRequestsOf(reading: PartyDepositReading | null | undefined): PartyDepositRequest[] {
+  if (!reading || reading.status !== "ok") return [];
+  const all = [reading.answer.current, ...reading.answer.history].filter((r): r is PartyDepositRequest => !!r);
+  const seen = new Set<string>();
+  return all.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+}
+
+/** The words for the POS not answering a money figure (2.6: "POS not reachable", never ฿0). */
+export const POS_NOT_REACHABLE = "POS not reachable";
+export const NOT_SETTLED_AT_THE_POS = "Not settled at the POS";
+
+function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
+  const { beo, now } = reads;
+  const tz = timeZoneOf(beo);
+  const till = reads.till ?? null;
+  const figures = tillFiguresOf(till);
+  const readAt = till && till.status === "ok" ? asDate(till.readAt) : null;
+  const fromPos = readAt ? `From the POS at ${parkMomentWords(readAt, now, tz)}` : "From the POS";
+
+  if (!figures) {
+    const [value, sub] = !till
+      ? ["Reading the POS…", "From the POS"]
+      : till.status === "not_a_party"
+        ? [NOT_SETTLED_AT_THE_POS, "This event is not billed at the POS"]
+        : till.status === "ok" && till.billing.state === "no_quote"
+          ? ["No quote from the POS", till.billing.noQuote?.message ?? "The POS cannot price this party yet"]
+          : [POS_NOT_REACHABLE, "Try again from Money"];
+    return [
+      { id: "deposit", label: "Deposit", value, sub, part: "money", aria: `Deposit: ${value}. ${sub}. Open Money`, noFigure: true },
+      { id: "still", label: "Still to pay", value, sub, part: "money", aria: `Still to pay: ${value}. ${sub}. Open Money`, noFigure: true },
+    ];
+  }
+
+  // Deposit: the POS's figure (the party's one deposit, as the POS's party page shows it).
+  const requests = depositRequestsOf(reads.deposit);
+  const paidByLink = requests.find((r) => r.state === "paid");
+  let depositValue: string;
+  let depositSub: string;
+  if (figures.depositSatang > 0) {
+    depositValue = `${bahtOfSatang(figures.depositSatang)} paid`;
+    const day = storedDayWords(beo.oneDeposit?.date, now, tz) ?? (paidByLink?.paidAt ? parkDayWords(new Date(paidAt(paidByLink)), now, tz) : null);
+    const how = paidByLink ? "payment link" : "recorded in the BEO";
+    depositSub = [day, how].filter(Boolean).join(" · ");
+  } else {
+    depositValue = "No deposit";
+    const asked = requests.find((r) => r.state === "requested");
+    const sentOn = asked ? asDate(asked.requestedAt) : null;
+    depositSub = asked ? `Link sent${sentOn ? ` ${parkDayWords(sentOn, now, tz)}` : ""}, not paid yet` : "None taken yet";
+  }
+
+  // Still to pay: the quote's balance before the party is settled; the sale's outstanding and
+  // every open additional bill after it (shared/tillBilling.ts).
+  const open = openAdditionalBillsOf(till);
+  const outstanding = figures.outstandingSatang + open.outstandingSatang;
+  const stillValue = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);
+  const stillSub = open.words ? `${open.words} · ${fromPos.charAt(0).toLowerCase()}${fromPos.slice(1)}` : fromPos;
+
+  return [
+    { id: "deposit", label: "Deposit", value: depositValue, sub: depositSub, part: "money", aria: `Deposit: ${depositValue}${depositSub ? `, ${depositSub}` : ""}. Open Money` },
+    { id: "still", label: "Still to pay", value: stillValue, sub: stillSub, part: "money", aria: `Still to pay: ${stillValue}, ${stillSub}. Open Money` },
+  ];
+}
+
+const paidAt = (r: PartyDepositRequest): string => r.paidAt ?? r.requestedAt;
+
+export function summaryOf(reads: RecordReads): SummaryCell[] {
+  const { beo } = reads;
+  const shortDay = partyDayOf(beo.eventDate, false);
+  const times = timesOf(beo.startTime, beo.endTime);
+  const whenValue = [shortDay, times].filter(Boolean).join(", ") || "Not set";
+  const room = !blank(beo.location?.name) ? String(beo.location!.name).trim() : !blank(beo.locationText) ? String(beo.locationText).trim() : "Room not set";
+  const length = lengthOf(beo.startTime, beo.endTime);
+  const whenSub = [room, length].filter(Boolean).join(" · ");
+  const kids = Number(beo.numChildren) || 0;
+  const adults = Number(beo.numAdults) || 0;
+  const guestsValue = `${plural(kids, "kid", "kids")} · ${plural(adults, "adult", "adults")}`;
+  const pkg = !blank(beo.packageSnapshot?.packageName) ? String(beo.packageSnapshot!.packageName).trim() : "No package";
+  const allergy = allergyCellOf(beo.allergy);
+  const [deposit, still] = moneyCellsOf(reads);
+  return [
+    { id: "when", label: "When", value: whenValue, sub: whenSub, part: "event", aria: `When: ${whenValue}, ${whenSub}. Open Event` },
+    { id: "guests", label: "Guests", value: guestsValue, sub: pkg, part: "event", aria: `Guests: ${guestsValue}, ${pkg}. Open Event` },
+    { id: "allergy", label: "Allergy", ...allergy, part: "food", aria: `Allergy: ${allergy.value}. ${allergy.sub}. Open Food and Drinks` },
+    deposit,
+    still,
+  ];
+}
+
+// ─── The markers (4.2, MINIMAL_BRIEF.md 2.9) ─────────────────────────────────
+
+/** One reason a part needs attention. Marks are never blocks. */
+export interface AttentionItem {
+  part: RecordPart;
+  /** A stable key a pane uses to put the attention dot after the field's label. */
+  key: string;
+  words: string;
+}
+
+export type PartMarker =
+  /** ✓, "Complete". */
+  | { kind: "done" }
+  /** The attention dot and "1 open" / "2 open". */
+  | { kind: "open"; count: number }
+  /** The attention dot and "2 to check" (AI values not checked: story J). */
+  | { kind: "to_check"; count: number }
+  /** "Changed": a window's draft not saved (story C sets it). */
+  | { kind: "changed" }
+  /** Money and Family links: no marker. */
+  | { kind: "none" };
+
+/** The set menu's choice groups the kitchen plan holds no choice for (the family's choices not in). */
+export function openMenuChoicesOf(kitchenPlan: BeoRead["kitchenPlan"]): string[] {
+  if (!kitchenPlan || kitchenPlan.foodRequired === false || !kitchenPlan.setMenuEnabled) return [];
+  const items = Array.isArray(kitchenPlan.setMenuTemplate?.items) ? (kitchenPlan.setMenuTemplate!.items as unknown[]) : [];
+  const groups = items
+    .map((raw) => (raw && typeof raw === "object" ? (raw as { id?: unknown; type?: unknown; label?: unknown }) : {}))
+    .filter((g) => g.type === "choice_group" && typeof g.id === "string");
+  if (groups.length === 0) return [];
+  // Matched as the server matches them (server/lib/setMenuResolve.ts, setMenuChoicesOfKitchenPlan):
+  // the set-menu lines of the kids' list when it holds one, else the adults'; a line of a group
+  // by its groupId, or (saved before groupId) by the note "(<group>)".
+  const menus = kitchenPlan.menus && typeof kitchenPlan.menus === "object" && !Array.isArray(kitchenPlan.menus) ? (kitchenPlan.menus as Record<string, unknown>) : {};
+  type Line = { itemName?: unknown; notes?: unknown; source?: unknown; groupId?: unknown };
+  const setLines = (list: unknown): Line[] =>
+    Array.isArray(list) ? (list.filter((l) => l && typeof l === "object" && (l as Line).source === "set_menu") as Line[]) : [];
+  const kids = setLines(menus.kids);
+  const lines = kids.length > 0 ? kids : setLines(menus.adults);
+  return groups
+    .filter((group) => {
+      const label = typeof group.label === "string" ? group.label : "";
+      return !lines.some((line) => {
+        const named = typeof line.itemName === "string" && line.itemName.trim().length > 0;
+        if (!named) return false;
+        const groupId = typeof line.groupId === "string" ? line.groupId.trim() : "";
+        if (groupId) return groupId === group.id;
+        return typeof line.notes === "string" && line.notes.trim() === `(${label})`;
+      });
+    })
+    .map((group) => (typeof group.label === "string" && group.label.trim() ? group.label.trim() : "A choice"));
+}
+
+/** Every reason a part needs attention, in the order the parts are listed. */
+export function attentionOf(reads: RecordReads): AttentionItem[] {
+  const { beo } = reads;
+  const items: AttentionItem[] = [];
+  const add = (part: RecordPart, key: string, words: string) => items.push({ part, key, words });
+
+  // Event: today's required values (UX_BRIEF.md 4.3): date, start, child, age, room, guests,
+  // booking name, party host. A private event has no birthday child.
+  const birthday = (beo.eventType ?? "birthday") === "birthday";
+  if (!partyDayOf(beo.eventDate)) add("event", "eventDate", "Date not set");
+  if (!clockOf(beo.startTime)) add("event", "startTime", "Start not set");
+  if (birthday && blank(beo.childName)) add("event", "childName", "Birthday child not set");
+  if (birthday && (beo.kidTurningAge === null || beo.kidTurningAge === undefined)) add("event", "kidTurningAge", "Age not set");
+  if (blank(beo.locationId) && blank(beo.locationText)) add("event", "room", "Room not set");
+  if (!(Number(beo.numChildren) > 0)) add("event", "numChildren", "Guests not set");
+  if (blank(beo.bookingName)) add("event", "bookingName", "Booking name not set");
+  const host = beo.partyHost;
+  if (!host || (blank(host.assignedEmployeeId) && blank(host.assignedUserId) && blank(host.assignedRoleId) && blank(host.resolvedUserId))) {
+    add("event", "partyHost", "Party host not set");
+  }
+
+  // Food & Drinks: no allergy recorded; adults' food not chosen; a menu choice not made; an
+  // empty printed field ("Who sets up: Not set", R8).
+  if (!beo.allergy || beo.allergy.state !== "recorded") add("food", "allergy", "Allergy not asked yet");
+  const food = beo.kitchenPlan?.foodRequired !== false;
+  // A read with no word of the steps (a server from before story A) reads as an older party: never "not chosen".
+  const steps = "beoStepsDoneAt" in beo ? { beoStepsDoneAt: beo.beoStepsDoneAt } : undefined;
+  if (food && adultsModeOf(beo.kitchenPlan?.menus, steps) === "unset") {
+    add("food", "adultsMode", "Adults' food not chosen");
+  }
+  for (const group of openMenuChoicesOf(beo.kitchenPlan)) add("food", `choice:${group}`, `${group}: not chosen yet`);
+  const setup = beo.setupPlan;
+  if (setup?.setupRequired !== false && blank(setup?.setupResponsibleUserId) && blank(setup?.setupResponsibleRoleId) && blank(setup?.setupResponsibleDepartmentId)) {
+    add("food", "setupResponsible", "Who sets up: not set");
+  }
+
+  // Programme: an activity with no time cannot take its place in the list.
+  for (const activity of reads.activities ?? []) {
+    if (!clockOf(activity.startTime)) add("programme", `activity:${activity.id ?? ""}`, "An activity has no time");
+  }
+  return items;
+}
+
+/** One marker per part (2.9): ✓ when nothing is open; Money and Family links none. */
+export function markersOf(reads: RecordReads, changed: ReadonlySet<RecordPart> = new Set()): Record<RecordPart, PartMarker> {
+  const attention = attentionOf(reads);
+  const out = {} as Record<RecordPart, PartMarker>;
+  for (const part of RECORD_PARTS) {
+    if (!RECORD_PART_INFO[part].marked) {
+      out[part] = { kind: "none" };
+      continue;
+    }
+    if (changed.has(part)) {
+      out[part] = { kind: "changed" };
+      continue;
+    }
+    const count = attention.filter((item) => item.part === part).length;
+    out[part] = count > 0 ? { kind: "open", count } : { kind: "done" };
+  }
+  return out;
+}
+
+/** The marker's words: "1 open", "2 to check", "Changed"; null for ✓ and none. */
+export function markerWords(marker: PartMarker): string | null {
+  if (marker.kind === "open") return `${marker.count} open`;
+  if (marker.kind === "to_check") return `${marker.count} to check`;
+  if (marker.kind === "changed") return "Changed";
+  return null;
+}
+
+/** The part list item's accessible name: "Food & Drinks, 1 open item", "Event, complete". */
+export function markerSpoken(part: RecordPart, marker: PartMarker): string {
+  const label = RECORD_PART_INFO[part].label;
+  if (marker.kind === "open") return `${label}, ${marker.count} open ${marker.count === 1 ? "item" : "items"}`;
+  if (marker.kind === "to_check") return `${label}, ${marker.count} to check`;
+  if (marker.kind === "changed") return `${label}, changed, not saved`;
+  if (marker.kind === "done") return `${label}, complete`;
+  return label;
+}
+
+/** The part the record opens on: the first with a mark, else Event (MINIMAL_BRIEF.md 3.C). */
+export function firstPartOf(markers: Record<RecordPart, PartMarker>): RecordPart {
+  return RECORD_PARTS.find((part) => markers[part].kind === "open" || markers[part].kind === "to_check") ?? "event";
+}
+
+/** What the record says with nothing recorded, never "all clear" (re-exported for the panes). */
+export { NO_ALLERGY_RECORDED };
