@@ -1,0 +1,25 @@
+oto-app-staging deploy dep-dc877f6k1f9s73fs0p30, polled every 30 s (Render API); must contain 2f1e8d5f31e97b179c3788af383307789d1a4386
+
+2026-12-02T19:38:41.246Z build_in_progress 2f1e8d5f31e9
+2026-12-02T19:39:11.649Z build_in_progress 2f1e8d5f31e9
+2026-12-02T19:39:42.071Z build_in_progress 2f1e8d5f31e9
+2026-12-02T19:40:12.451Z build_in_progress 2f1e8d5f31e9
+2026-12-02T19:40:42.882Z build_in_progress 2f1e8d5f31e9
+2026-12-02T19:41:13.242Z pre_deploy_in_progress 2f1e8d5f31e9
+2026-12-02T19:41:43.634Z update_in_progress 2f1e8d5f31e9
+2026-12-02T19:42:14.026Z live 2f1e8d5f31e9
+
+final: live at 2f1e8d5f31e97b179c3788af383307789d1a4386; contains 2f1e8d5f31e9: true
+latest deploys of the service:
+dep-dc877f6k1f9s73fs0p30 live 2f1e8d5f31e9 2026-12-02T19:41:49.117987Z
+dep-dc86jt68bjmc73ck4jgg deactivated 7d6ca5575b71 2026-12-02T19:00:01.672783Z
+dep-dc85uluc6qcc7391cbjg deactivated 8240620135ee 2026-12-02T18:14:54.046667Z
+
+log lines that mention migrations in the deploy window:
+2026-12-02T19:40:59.152572156Z #20 [runtime  6/11] COPY migrations/ ./migrations/
+2026-12-02T19:40:59.330964517Z #21 [runtime  7/11] COPY script/migrate.mjs ./script/migrate.mjs
+2026-12-02T19:41:06.616851062Z [0;34m[1m==> [0m[1mStarting pre-deploy: npm run db:migrate[0m
+2026-12-02T19:41:11.625176311Z > rest-express@1.0.0 db:migrate
+2026-12-02T19:41:11.625180441Z > node script/migrate.mjs
+2026-12-02T19:41:12.190681439Z migrate: applied 0066_beo_steps_release
+2026-12-02T19:41:12.190763371Z migrate: otoapp now at 65 of 65 migration(s).

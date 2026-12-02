@@ -1,0 +1,867 @@
+{
+  "unit": "SCRUM-1101",
+  "startedAt": "2026-12-02T19:42:41.808Z",
+  "mustContain": "2f1e8d5f31e97b179c3788af383307789d1a4386",
+  "phase": "10-cleanup",
+  "images": [
+    {
+      "name": "p01-new-event-floresta-1440.png",
+      "at": "2026-12-02T19:43:01.196Z",
+      "what": "New Event at Central Floresta: Start time asked, empty; no preset children or adults",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-new-event-start-needed-1440.png",
+      "at": "2026-12-02T19:43:01.429Z",
+      "what": "Create with no start: \"A party needs a start time\", nothing sent",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-steps-event-1440.png",
+      "at": "2026-12-02T19:43:05.592Z",
+      "what": "Create opened the new party's steps on Event",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-step-event-typed-1440.png",
+      "at": "2026-12-02T19:43:17.668Z",
+      "what": "Event step with invented values typed, before Next",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-step-food-allergy-1440.png",
+      "at": "2026-12-02T19:43:19.860Z",
+      "what": "Next saved Event and opened Food & Drinks, part 1 of 5 (Allergy and kitchen notes)",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-step-food-allergy-typed-1440.png",
+      "at": "2026-12-02T19:43:20.595Z",
+      "what": "Allergy and kitchen notes typed",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-step-food-kids-1440.png",
+      "at": "2026-12-02T19:43:23.297Z",
+      "what": "Food & Drinks, part 2 of 5 (Kids' set menu); the summary shows the allergy saved",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-resumed-at-kids-1440.png",
+      "at": "2026-12-02T19:43:39.759Z",
+      "what": "Left half way and opened again: the steps come back at Food & Drinks, part 2 of 5",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p09-reload-restore-offered-1440.png",
+      "at": "2026-12-02T19:43:48.311Z",
+      "what": "Reloaded with unsaved typing: back on the adults' food step, \"Restore your unsaved changes\" offered",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p10-restored-1440.png",
+      "at": "2026-12-02T19:43:49.699Z",
+      "what": "Restore put \"Same as kids\" back",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p11-step-food-adults-1440.png",
+      "at": "2026-12-02T19:43:58.477Z",
+      "what": "Food & Drinks, part 3 of 5 (Adults' food): Same as kids",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p12-step-food-barcake-1440.png",
+      "at": "2026-12-02T19:44:02.153Z",
+      "what": "Food & Drinks, part 4 of 5 (Bar and cake) with invented values",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p13-step-food-setup-1440.png",
+      "at": "2026-12-02T19:44:05.386Z",
+      "what": "Food & Drinks, part 5 of 5 (Setup & table) with invented values",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p14-step-programme-1440.png",
+      "at": "2026-12-02T19:44:08.903Z",
+      "what": "Programme step: the BEO's own rows and the invented moment added",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p15-step-notes-1440.png",
+      "at": "2026-12-02T19:44:11.597Z",
+      "what": "Notes step with the request typed",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p16-review-1440.png",
+      "at": "2026-12-02T19:44:16.343Z",
+      "what": "Review: the record's own parts with a Change link each, Finish",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p16b-change-setup-ready-by-1440.png",
+      "at": "2026-12-02T19:45:23.588Z",
+      "what": "Review's Change link: the setup part with Ready by 14:30, the primary action \"Back to Review\"",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p16c-review-food-after-change-1440.png",
+      "at": "2026-12-02T19:47:45.337Z",
+      "what": "Review again: Food & Drinks with the setup rows once Ready by is set",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p17-step-event-820.png",
+      "at": "2026-12-02T19:47:58.975Z",
+      "what": "Event step at 820 (upright tablet)",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p18-step-food-setup-820.png",
+      "at": "2026-12-02T19:48:00.646Z",
+      "what": "Food & Drinks at 820: the stepper's entry opened its part 5 (Setup & table)",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p19-phone-record-390.png",
+      "at": "2026-12-02T19:48:03.321Z",
+      "what": "At 390 the party opens as the record, never the steps (D3)",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p20-phone-record-food-390.png",
+      "at": "2026-12-02T19:48:05.256Z",
+      "what": "At 390, the Food & Drinks part of the record with the saved allergy",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p21-finished-record-1440.png",
+      "at": "2026-12-02T19:48:23.234Z",
+      "what": "Finish: the record opens with \"Finished. The party's record is open.\"",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p22-record-food-1440.png",
+      "at": "2026-12-02T19:48:27.104Z",
+      "what": "the record's food part after Finish, with what was typed in the steps",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p22-record-programme-1440.png",
+      "at": "2026-12-02T19:48:29.039Z",
+      "what": "the record's programme part after Finish, with what was typed in the steps",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p22-record-notes-1440.png",
+      "at": "2026-12-02T19:48:30.982Z",
+      "what": "the record's notes part after Finish, with what was typed in the steps",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p23-inbox-link-review-window-first-1440.png",
+      "at": "2026-12-02T19:48:47.537Z",
+      "what": "The inbox's link on a party in its steps: today's AI Fill window opens first, the steps wait under it",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p24-inbox-link-steps-on-event-1440.png",
+      "at": "2026-12-02T19:48:51.748Z",
+      "what": "When the window closes, the steps open on Event",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p25-new-event-chalong-switch-off-1440.png",
+      "at": "2026-12-02T19:49:03.845Z",
+      "what": "New Event at Robinson Chalong (switch off): no Start time box, 10 children and 5 adults as before",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p26-chalong-created-nothing-opens-1440.png",
+      "at": "2026-12-02T19:49:07.127Z",
+      "what": "Create at Robinson Chalong: the toast, nothing opens (as before)",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p27-new-event-all-parks-1440.png",
+      "at": "2026-12-02T19:49:27.479Z",
+      "what": "New Event with no park chosen: the start time asked, no presets",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T19:42:45.537Z",
+      "on": "A",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T19:43:02.303Z",
+      "on": "A",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "02-new-event"
+    },
+    {
+      "at": "2026-12-02T19:43:18.037Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/event",
+      "status": 200,
+      "step": "03-event-and-allergy"
+    },
+    {
+      "at": "2026-12-02T19:43:21.436Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "03-event-and-allergy"
+    },
+    {
+      "at": "2026-12-02T19:43:59.442Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "05-rest-of-steps"
+    },
+    {
+      "at": "2026-12-02T19:44:03.189Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "05-rest-of-steps"
+    },
+    {
+      "at": "2026-12-02T19:44:05.533Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "05-rest-of-steps"
+    },
+    {
+      "at": "2026-12-02T19:44:09.085Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "step": "05-rest-of-steps"
+    },
+    {
+      "at": "2026-12-02T19:44:11.721Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/notes",
+      "status": 200,
+      "step": "05-rest-of-steps"
+    },
+    {
+      "at": "2026-12-02T19:45:23.765Z",
+      "on": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "05c-change-setup"
+    },
+    {
+      "at": "2026-12-02T19:48:20.396Z",
+      "on": "A",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "07-finish"
+    },
+    {
+      "at": "2026-12-02T19:48:44.271Z",
+      "on": "A",
+      "method": "POST",
+      "path": "/api/events/:id/beo/ai-fill/inbox",
+      "status": 409,
+      "step": "08-inbox-link"
+    },
+    {
+      "at": "2026-12-02T19:49:03.933Z",
+      "on": "A",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "09-switch-off-park"
+    }
+  ],
+  "reads": {
+    "newEvent": {
+      "at": "2026-12-02T19:42:59.853Z",
+      "parkBefore": "Select branch",
+      "parkChosen": "Oto Play Park, Central Floresta",
+      "startAsked": true,
+      "startValue": "",
+      "children": "",
+      "adults": "",
+      "refusal": "A party needs a start time",
+      "sentOnRefusal": [],
+      "date": "December 19th, 2026",
+      "createStatus": 201,
+      "party": {
+        "id": "424e896e-a238-40c8-89c3-5da819a274c5",
+        "title": "ZZ TEST SCRUM-1101 Steps party",
+        "eventDate": "2026-12-19",
+        "startTime": "15:00",
+        "numChildren": null,
+        "numAdults": null,
+        "atFloresta": true
+      },
+      "url": "/studio/events/list?beo=424e896e-a238-40c8-89c3-5da819a274c5",
+      "kicker": "Step 1 of 4",
+      "title": "Event",
+      "progress": "0 of 4 parts done",
+      "beoStepsDoneAt": "absent",
+      "stepsRoute": {
+        "open": true,
+        "beoStepsDoneAt": null,
+        "saved": []
+      }
+    },
+    "eventAndAllergy": {
+      "at": "2026-12-02T19:43:16.951Z",
+      "event": {
+        "from": "Event",
+        "to": "Allergy and kitchen notes",
+        "kicker": "Step 2 of 4 · Food & Drinks, part 1 of 5",
+        "sent": [
+          "PUT /api/events/:id/beo/parts/event 200"
+        ]
+      },
+      "summaryAllergyBefore": "Allergy Not recorded Ask the family",
+      "allergy": {
+        "from": "Allergy and kitchen notes",
+        "to": "Kids' set menu",
+        "kicker": "Step 2 of 4 · Food & Drinks, part 2 of 5",
+        "sent": [
+          "PUT /api/events/:id/beo/parts/food 200"
+        ]
+      },
+      "summaryAllergyAfter": "Allergy ZZ TEST one child is allergic to peanuts (invented) See Food & Drinks",
+      "stored": {
+        "partVersions": {
+          "event": "21815058e72791f4f9b07c8c6dbac448f391d78fcaf0c7408c32da1ec2aa4615",
+          "food": "19506b4af537c332ac320154b1063cf3b842c558d5cc54331bd5593c41e632b4",
+          "notes": "f2930f37667f86e63747248b46b995fc041e8e4a1aa6b2a0f297e820fc4cb15c",
+          "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+        },
+        "allergy": {
+          "text": "ZZ TEST one child is allergic to peanuts (invented)",
+          "sources": [
+            {
+              "source": "allergies",
+              "text": "ZZ TEST one child is allergic to peanuts (invented)"
+            }
+          ],
+          "state": "recorded"
+        },
+        "numChildren": 12,
+        "stepsRoute": {
+          "open": true,
+          "beoStepsDoneAt": null,
+          "saved": [
+            "event",
+            "food"
+          ]
+        }
+      }
+    },
+    "leaveAndResume": {
+      "at": "2026-12-02T19:43:32.239Z",
+      "before": {
+        "title": "Kids' set menu",
+        "kicker": "Step 2 of 4 · Food & Drinks, part 2 of 5"
+      },
+      "awayUrl": "/studio/events/list",
+      "cameBack": {
+        "title": "Kids' set menu",
+        "kicker": "Step 2 of 4 · Food & Drinks, part 2 of 5",
+        "progress": "0 of 4 parts done"
+      },
+      "kidsNext": {
+        "kicker": "Step 2 of 4 · Food & Drinks, part 3 of 5",
+        "sent": []
+      },
+      "adultsChosen": "true",
+      "headerBeforeReload": "Birthday party Upcoming · Added 3 Dec · Unsaved changes",
+      "afterReload": {
+        "title": "Adults' food",
+        "kicker": "Step 2 of 4 · Food & Drinks, part 3 of 5",
+        "restoreShown": true,
+        "restoreWords": "Restore your unsaved changes from 02:43? Restore Discard",
+        "sentByReload": []
+      },
+      "restored": "true"
+    },
+    "restOfSteps": {
+      "at": "2026-12-02T19:43:58.339Z",
+      "at0": "Step 2 of 4 · Food & Drinks, part 3 of 5",
+      "adults": {
+        "from": "Step 2 of 4 · Food & Drinks, part 3 of 5",
+        "to": "Step 2 of 4 · Food & Drinks, part 4 of 5",
+        "sent": [
+          "PUT /api/events/:id/beo/parts/food 200"
+        ]
+      },
+      "barcake": {
+        "from": "Step 2 of 4 · Food & Drinks, part 4 of 5",
+        "to": "Step 2 of 4 · Food & Drinks, part 5 of 5",
+        "sent": [
+          "PUT /api/events/:id/beo/parts/food 200"
+        ]
+      },
+      "setup": {
+        "from": "Step 2 of 4 · Food & Drinks, part 5 of 5",
+        "to": "Step 3 of 4",
+        "sent": [
+          "PUT /api/events/:id/beo/parts/food 200"
+        ]
+      },
+      "programmeRows": "15:00 Guests arrive The party's start, in Event Drinks Bar time, in Food & Drinks ZZ TEST Bubble games Added by hand · not charged Cake moment Our cake: ZZ TEST candles and \"Happy 6th\" (invented) · Cake time, in Food & Drinks 17:30 Party ends The party's end, in Event",
+      "programme": {
+        "from": "Step 3 of 4",
+        "to": "Step 4 of 4",
+        "sent": [
+          "PUT /api/events/:id/beo/programme 200"
+        ]
+      },
+      "stepperJump": {
+        "from": "Step 4 of 4",
+        "to": "Step 3 of 4",
+        "sent": [
+          "PUT /api/events/:id/beo/parts/notes 200"
+        ]
+      },
+      "toReview": {
+        "sent": [],
+        "progress": "3 of 4 parts done"
+      },
+      "review": {
+        "event": "Event Change Birthday child ZZ TEST Nara When Sat 19 Dec 2026, 15:00–17:30 (2 h 30 min) Where Not set Oto Play Park, Central Floresta Guests 12 kids, 8 adults Package No package Add-ons and extras None Party host Not set Second host Not set Family contact ZZ TEST Booking Nara On arrival at the POS Nothing expected",
+        "food": "Food & Drinks Change Allergy · ZZ TEST one child is allergic to peanuts (invented) Kids' menu No dishes yet. Kitchen notes ZZ TEST no nuts on the kids' table (invented) Adults' food , same as kids Adults eat the kids' menu. Nothing is copied into a second list. Bar , served 15:30 No drinks yet. Setup & table No setup for this party. Cake , 16:30 Our cake × 1 · ZZ TEST candles and \"Happy 6th\" (invented)",
+        "programme": "Programme Change 5 moments, 15:00 to 17:30 · in time order. Grey rows come from the BEO's own times. Time Moment Who runs it 15:00 Guests arrive The party's start, in Event 15:30 Drinks Bar time, in Food & Drinks 15:45 ZZ TEST Bubble games 16:30 Cake moment Our cake: ZZ TEST candles and \"Happy 6th\" (invented) Cake time, in Food & Drinks 17:30 Party ends The party's end, in Event",
+        "notes": "Notes Change Requests and notes for the team ZZ TEST requests at booking: a quiet corner for grandparents (invented) Printed on the Staff BEO Reminders (not billed) None For the team. Nothing here goes on the POS bill Final message to the family Not written yet Not printed"
+      }
+    },
+    "setup": {
+      "beoKeys": [
+        "id",
+        "tenantId",
+        "branchId",
+        "locationId",
+        "locationText",
+        "eventType",
+        "color",
+        "title",
+        "activities",
+        "decoration",
+        "eventDate",
+        "campEndDate",
+        "campDayHosts",
+        "campCancelledDays",
+        "startTime",
+        "endTime",
+        "durationMinutes",
+        "childName",
+        "bookingName",
+        "parentName",
+        "whatsappPhoneRaw",
+        "whatsappPhoneE164",
+        "whatsappParseValid",
+        "whatsappParseError",
+        "kidTurningAge",
+        "numChildren",
+        "numAdults",
+        "expectedExtraKids",
+        "expectedExtraAdults",
+        "socksArrangement",
+        "socksNote",
+        "programName",
+        "programDetails",
+        "allergiesNotes",
+        "cakeNotes",
+        "specialRequests",
+        "internalStaffNotes",
+        "totalValue",
+        "prepaymentAmount",
+        "prepaymentDate",
+        "prepaymentMethod",
+        "entryPriceWeekdayThb",
+        "entryPriceWeekendThb",
+        "status",
+        "isArchived",
+        "archivedAt",
+        "suppressedTimelineSources",
+        "inboxConversationId",
+        "beoStepsDoneAt",
+        "createdAt",
+        "updatedAt",
+        "createdByUserId",
+        "updatedByUserId",
+        "partyHost",
+        "entertainment",
+        "setupPlan",
+        "kitchenPlan",
+        "barPlan",
+        "billing",
+        "timeline",
+        "lineItems",
+        "location",
+        "branch",
+        "packageSnapshot",
+        "entertainmentSelections",
+        "partyDetails",
+        "beoTasks",
+        "oneDeposit",
+        "partVersions",
+        "allergy"
+      ],
+      "setupish": {
+        "decoration": "ZZ TEST green balloons (invented)",
+        "setupPlan": {
+          "id": "1e1d09f7-fb90-4beb-9049-de579d913c53",
+          "eventId": "424e896e-a238-40c8-89c3-5da819a274c5",
+          "setupRequired": false,
+          "setupItems": null,
+          "setupNotes": "ZZ TEST one long table by the window (invented)",
+          "setupResponsibleMode": null,
+          "setupResponsibleUserId": null,
+          "setupResponsibleRoleId": null,
+          "setupResponsibleDepartmentId": null,
+          "setupDeadlineOffsetMinutes": 30,
+          "setupResolvedUserId": null,
+          "setupResolvedAt": null,
+          "setupChargeMode": "included",
+          "setupTotalPrice": null,
+          "setupTasks": {
+            "readyBy": "",
+            "responsible": "",
+            "responsibleId": null,
+            "responsibleType": null,
+            "simplifiedTasks": []
+          },
+          "createdAt": "2026-12-02T19:44:06.414Z",
+          "updatedAt": "2026-12-02T19:44:06.414Z"
+        }
+      },
+      "eventSetupish": {},
+      "kitchenPlanStatus": 200,
+      "kitchenSetupish": {}
+    },
+    "reviewAgain": {
+      "sent": [],
+      "progress": "2 of 4 parts done",
+      "reviewFood": "Food & Drinks Change Allergy · ZZ TEST one child is allergic to peanuts (invented) Kids' menu No dishes yet. Kitchen notes ZZ TEST no nuts on the kids' table (invented) Adults' food , same as kids Adults eat the kids' menu. Nothing is copied into a second list. Bar , served 15:30 No drinks yet. Setup & table , ready by 14:30 Who sets up Not set Decoration ZZ TEST green balloons (invented) Tasks None Setup notes ZZ TEST one long table by the window (invented) Cake , 16:30 Our cake × 1 · ZZ TEST candles and \"Happy 6th\" (invented)"
+    },
+    "widths": {
+      "at": "2026-12-02T19:47:55.754Z",
+      "t820event": {
+        "kicker": "Step 1 of 4",
+        "stepsShown": true
+      },
+      "t820food": {
+        "kicker": "Step 2 of 4 · Food & Drinks, part 5 of 5"
+      },
+      "p390": {
+        "steps": false,
+        "record": true
+      },
+      "back1440": {
+        "steps": true,
+        "kicker": "Last step"
+      },
+      "sent": []
+    },
+    "finish": {
+      "at": "2026-12-02T19:48:20.269Z",
+      "primary": "Finish",
+      "sent": [
+        "POST /api/events/:id/beo/steps/finish 200"
+      ],
+      "toast": [
+        "Finished. The party's record is open."
+      ],
+      "stepsGone": true,
+      "header": {
+        "title": "ZZ TEST SCRUM-1101 Steps party",
+        "when": "Sat 19 Dec 2026, 15:00–17:30",
+        "status": "Birthday party Upcoming · Added 3 Dec · Saved 02:45"
+      },
+      "cells": {
+        "when": "When Sat 19 Dec, 15:00–17:30 Room not set · 2 h 30 min",
+        "guests": "Guests 12 kids · 8 adults No package",
+        "allergy": "Allergy ZZ TEST one child is allergic to peanuts (invented) See Food & Drinks",
+        "deposit": "Deposit No quote from the POS Why: see Money",
+        "still": "Still to pay No quote from the POS Why: see Money"
+      },
+      "parts": {
+        "event": "BEO for ZZ TEST SCRUM-1101 Steps party ZZ TEST SCRUM-1101 Steps party Sat 19 Dec 2026, 15:00–17:30 Birthday party Upcoming · Added 3 Dec · Saved 02:45 Print When Sat 19 Dec, 15:00–17:30 Room not set · 2 h 30 min Guests 12 kids · 8 adults No package Allergy ZZ TEST one child is allergic to peanuts (invented) See Food & Drinks Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 3 open Food & Drinks 1 open Programme Notes Money Family links Event Edit Birthday child ZZ TEST Nara When Sat 19 Dec 2026, 15:00–17:30 (2 h 30 min) Where Not set Oto Play Park, Central Floresta Guests 12 kids, 8 adults Package No package Add-ons and extras None Party host Not set Second host Not set Family contact ZZ TEST Booking Nara On arrival at the POS Nothing expected Finished. The party's record is open.",
+        "food": "BEO for ZZ TEST SCRUM-1101 Steps party ZZ TEST SCRUM-1101 Steps party Sat 19 Dec 2026, 15:00–17:30 Birthday party Upcoming · Added 3 Dec · Saved 02:45 Print When Sat 19 Dec, 15:00–17:30 Room not set · 2 h 30 min Guests 12 kids · 8 adults No package Allergy ZZ TEST one child is allergic to peanuts (invented) See Food & Drinks Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 3 open Food & Drinks 1 open Programme Notes Money Family links Food & Drinks Edit Allergy · ZZ TEST one child is allergic to peanuts (invented) Kids' menu No dishes yet. Kitchen notes ZZ TEST no nuts on the kids' table (invented) Adults' food , same as kids Adults eat the kids' menu. Nothing is copied into a second list. Bar , served 15:30 No drinks yet. Setup & table , ready by 14:30 Who sets up Not set Decoration ZZ TEST green balloons (invented) Tasks None Setup notes ZZ TEST one long table by the window (invented) Cake , 16:30 Our cake × 1 · ZZ TEST candles and \"Happy 6th\" (invented)",
+        "programme": "BEO for ZZ TEST SCRUM-1101 Steps party ZZ TEST SCRUM-1101 Steps party Sat 19 Dec 2026, 15:00–17:30 Birthday party Upcoming · Added 3 Dec · Saved 02:45 Print When Sat 19 Dec, 15:00–17:30 Room not set · 2 h 30 min Guests 12 kids · 8 adults No package Allergy ZZ TEST one child is allergic to peanuts (invented) See Food & Drinks Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 3 open Food & Drinks 1 open Programme Notes Money Family links Programme Edit 6 moments, 14:30 to 17:30 · in time order. Grey rows come from the BEO's own times. Time Moment Who runs it 14:30 Setup ready Ready-by time, in Food & Drinks 15:00 Guests arrive The party's start, in Event 15:30 Drinks Bar time, in Food & Drinks 15:45 ZZ TEST Bubble games 16:30 Cake moment Our cake: ZZ TEST candles and \"Happy 6th\" (invented) Cake time, in Food & Drinks 17:30 Party ends The party's end, in Event",
+        "notes": "BEO for ZZ TEST SCRUM-1101 Steps party ZZ TEST SCRUM-1101 Steps party Sat 19 Dec 2026, 15:00–17:30 Birthday party Upcoming · Added 3 Dec · Saved 02:45 Print When Sat 19 Dec, 15:00–17:30 Room not set · 2 h 30 min Guests 12 kids · 8 adults No package Allergy ZZ TEST one child is allergic to peanuts (invented) See Food & Drinks Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 3 open Food & Drinks 1 open Programme Notes Money Family links Notes Edit Requests and notes for the team ZZ TEST requests at booking: a quiet corner for grandparents (invented) Printed on the Staff BEO Reminders (not billed) None For the team. Nothing here goes on the POS bill Final message to the family Not written yet Not printed"
+      },
+      "reopened": {
+        "steps": false,
+        "record": true
+      },
+      "stored": {
+        "beoStepsDoneAt": "2026-12-02T19:48:21.309Z",
+        "partVersions": {
+          "event": "21815058e72791f4f9b07c8c6dbac448f391d78fcaf0c7408c32da1ec2aa4615",
+          "food": "20d07dae3390026629a95415db11ab57f58e28c80afda3e019171fc5b49245b6",
+          "notes": "afaf842fb1d65a176e3d2635ccbd9ee0b966ee596bf331d55ab418b0a567a747",
+          "programme": "089591b4eba7607ea681cae4028147fad9f39f248dc882cc04bd2b0edad6835a"
+        },
+        "allergy": {
+          "text": "ZZ TEST one child is allergic to peanuts (invented)",
+          "sources": [
+            {
+              "source": "allergies",
+              "text": "ZZ TEST one child is allergic to peanuts (invented)"
+            }
+          ],
+          "state": "recorded"
+        },
+        "stepsRoute": {
+          "open": false,
+          "beoStepsDoneAt": "2026-12-02T19:48:21.309Z",
+          "saved": []
+        },
+        "programme": []
+      }
+    },
+    "inboxLink": {
+      "at": "2026-12-02T19:48:42.246Z",
+      "party": {
+        "id": "9580da32-72d6-4b26-ad64-232c908b377f",
+        "title": "ZZ TEST SCRUM-1101 Inbox link",
+        "beoStepsDoneAt": "absent",
+        "inboxConversationId": null
+      },
+      "aiFill": {
+        "status": 409,
+        "body": {
+          "reason": "not_from_inbox",
+          "message": "AI Fill did not run: this birthday was not booked from the inbox, so there is no confirmation message to read."
+        }
+      },
+      "underneath": {
+        "paused": "AI Fill is reading the chat. The steps go on with its values when its review closes.",
+        "stepTitleShown": false
+      },
+      "olderFormOpen": true,
+      "after": {
+        "kicker": "Step 1 of 4",
+        "title": "Event",
+        "olderFormOpen": false,
+        "url": "/studio/events/list?beo=9580da32-72d6-4b26-ad64-232c908b377f"
+      },
+      "sent": [
+        "POST /api/events/:id/beo/ai-fill/inbox 409"
+      ]
+    },
+    "switchOff": {
+      "at": "2026-12-02T19:48:58.155Z",
+      "chalongOff": true,
+      "park": "Oto Play Park, Robinson Chalong",
+      "startAsked": false,
+      "children": "10",
+      "adults": "5",
+      "createStatus": 201,
+      "made": {
+        "startTime": "14:00",
+        "numChildren": 10,
+        "numAdults": 5,
+        "atChalong": true
+      },
+      "after": {
+        "steps": false,
+        "record": false,
+        "sideSheet": false,
+        "toast": [
+          "Event created successfully"
+        ],
+        "url": "/studio/events/list"
+      }
+    },
+    "allParks": {
+      "park": "Select branch",
+      "startAsked": true,
+      "startValue": "",
+      "children": "",
+      "adults": "",
+      "sent": []
+    }
+  },
+  "failures": [
+    {
+      "name": "TimeoutError",
+      "message": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('beo-steps-review') to be visible\u001b[22m\n",
+      "phase": "05c-change-setup",
+      "at": "2026-12-02T19:46:23.630Z"
+    }
+  ],
+  "odd": [],
+  "created": [
+    {
+      "id": "424e896e-a238-40c8-89c3-5da819a274c5",
+      "title": "ZZ TEST SCRUM-1101 Steps party",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "eventDate": "2026-12-19",
+      "startTime": "15:00",
+      "at": "2026-12-02T19:43:02.385Z",
+      "by": "New Event"
+    },
+    {
+      "id": "9580da32-72d6-4b26-ad64-232c908b377f",
+      "title": "ZZ TEST SCRUM-1101 Inbox link",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "at": "2026-12-02T19:48:42.396Z",
+      "by": "New Event route (inbox link)"
+    },
+    {
+      "id": "d199863b-3f21-455d-aabe-bb408d062348",
+      "title": "ZZ TEST SCRUM-1101 Chalong as before",
+      "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+      "at": "2026-12-02T19:49:03.966Z",
+      "by": "New Event (switch off)"
+    }
+  ],
+  "role": "global_admin",
+  "runtimeAtAuth": "2f1e8d5f31e97b179c3788af383307789d1a4386",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "parks": [
+    {
+      "id": "57927bae-1d48-4797-8489-8c8aa3810fa5",
+      "name": "Head Office"
+    },
+    {
+      "id": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+      "name": "Oto Play Park, Robinson Chalong"
+    },
+    {
+      "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "name": "Oto Play Park, Central Floresta "
+    }
+  ],
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "chalong": {
+    "id": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+    "name": "Oto Play Park, Robinson Chalong"
+  },
+  "before": {
+    "at": "2026-12-02T19:42:51.396Z",
+    "recordView": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ]
+    },
+    "mila": {
+      "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+      "title": "ZZ TEST Mila turns 6",
+      "eventDate": "2026-12-12",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "partVersions": {
+        "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+        "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      },
+      "beoStepsDoneAt": "2026-12-02T02:08:27.294Z",
+      "allergy": {
+        "text": null,
+        "sources": [],
+        "state": "none_recorded"
+      }
+    },
+    "milaSteps": {
+      "status": 200,
+      "body": {
+        "open": false,
+        "beoStepsDoneAt": "2026-12-02T02:08:27.294Z",
+        "saved": []
+      }
+    },
+    "leftovers": []
+  },
+  "party": {
+    "id": "424e896e-a238-40c8-89c3-5da819a274c5",
+    "title": "ZZ TEST SCRUM-1101 Steps party",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+  },
+  "cleanup": {
+    "at": "2026-12-02T19:49:45.917Z",
+    "deleted": [
+      {
+        "title": "ZZ TEST SCRUM-1101 Steps party",
+        "delete": 204,
+        "readBack": 404
+      },
+      {
+        "title": "ZZ TEST SCRUM-1101 Inbox link",
+        "delete": 204,
+        "readBack": 404
+      },
+      {
+        "title": "ZZ TEST SCRUM-1101 Chalong as before",
+        "delete": 204,
+        "readBack": 404
+      }
+    ],
+    "leftAfter": [],
+    "mila": {
+      "partVersionsSame": true,
+      "beoStepsDoneAtSame": true,
+      "allergySame": true
+    },
+    "switch": {
+      "same": true,
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ]
+    },
+    "writes": [
+      "POST /api/auth/handoff 200 (auth)",
+      "POST /api/admin/events 201 (02-new-event)",
+      "PUT /api/events/:id/beo/parts/event 200 (03-event-and-allergy)",
+      "PUT /api/events/:id/beo/parts/food 200 (03-event-and-allergy)",
+      "PUT /api/events/:id/beo/parts/food 200 (05-rest-of-steps)",
+      "PUT /api/events/:id/beo/parts/food 200 (05-rest-of-steps)",
+      "PUT /api/events/:id/beo/parts/food 200 (05-rest-of-steps)",
+      "PUT /api/events/:id/beo/programme 200 (05-rest-of-steps)",
+      "PUT /api/events/:id/beo/parts/notes 200 (05-rest-of-steps)",
+      "PUT /api/events/:id/beo/parts/food 200 (05c-change-setup)",
+      "POST /api/events/:id/beo/steps/finish 200 (07-finish)",
+      "POST /api/events/:id/beo/ai-fill/inbox 409 (08-inbox-link)",
+      "POST /api/admin/events 201 (09-switch-off-park)"
+    ]
+  },
+  "apiWrites": [
+    "POST /api/admin/events 201 (08: the inbox-link party, made through the app's own route)",
+    "DELETE /api/admin/events/:id 204 x3 (10: clean-up)"
+  ],
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-02T19:49:52.961Z"
+  },
+  "browserClosedAt": "2026-12-02T19:49:53.265Z"
+}
