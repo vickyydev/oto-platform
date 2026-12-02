@@ -1894,6 +1894,47 @@ scoped, each state's tone from the models); the record's screen checks read the 
 `beo-record-view` and `beo-record-panes` hold the models' new fields; `apps/api/test/s1094-beo-record-review.test.ts`
 pins the allergy line's amber.
 
+### 18.4 The programme's tones (SCRUM-1127)
+
+The Programme part and its Edit window landed after 18.1 to 18.3 and take the same five tones; no new
+colour. Each state's tone is decided beside its words (paths under `client/src/components/beo/record/`):
+
+| State | Words | Tone | Decided in | Drawn |
+|---|---|---|---|---|
+| An outside company's activity | "Outside company · not on the POS bill" ("Not on the POS bill" in the part when the company alone runs it) | neutral (a plain fact, never amber or red) | `programmeRead.ts` `programmeMarkToneOf` (`ProgrammeRow.markTone`); `windows/programmeWindowModel.ts` (`WindowRow.subParts`, `chosenSourceOf`) | a chip inside its line |
+| A show on the POS bill | "On the POS bill ฿1,500" | green (settled with the POS) | the same | a chip inside its line |
+| An older typed row that looks like a repeat | "Looks like a repeat of "Cake moment"" (in the window it leads its line) | amber (a person decides) | the same; `PROGRAMME_STATE_TONES.repeat` | a chip; the chosen moment's question an amber note box, Keep both and Remove this one as they are |
+| The same moment offered (Add, and the server's refusal at Save) | "This is already "Cake moment" at 16:00. Add your words to it?" | amber | `PROGRAMME_STATE_TONES.sameMoment` | an amber note box with its icon, its two answers as they are |
+| An activity with no time, or no name | "Time not set", "Name not set" | amber | `programmeNotSetOf` (`ProgrammeRow.notSet`, `WindowRow.subParts`) | a chip leading its line |
+| A row the BEO makes | its source ("Cake time, in Food & Drinks"), its words | none: quiet | — | muted, its small icon in the part |
+| "Added by hand · not charged", "Hidden from the print", a note, "Typed on the timeline" | as they are | none | — | plain words |
+| Times and counts | "14:45", "2 × Party Host", "10 moments" | strong ink; the party's end plain | `ProgrammeRow.end`, `WindowRow.end` | `StrongTimes` with `counts` |
+| An edit window's banner (every window: the frame) | "Changed by … at …"; a refusal; what Load the newest kept; a Save that never reached the app or a read that never came; a question answered no; the question before a Save | amber; red; neutral; amber; neutral; amber | `windows/windowBanner.ts` `windowBannerToneOf`, `WINDOW_QUESTION_TONE` | the tint across the window, the note's icon before the words |
+| The Food & Drinks window's set-menu banner | "Set menu: … · waiting for the family's choices" with Send the menu link | green once the choices are in; amber while waiting or with no set menu chosen | `paneModel.ts` `setMenuBannerToneOf` | the tint across the whole row, the button inside it |
+
+"Who runs it" left empty takes no tint: the plan marks only an activity's time as required (the
+attention dot, `attentionOf`). A chip inside a line (`Chip line`, `.br-chip-line`) is drawn inline at the
+line's own 18 px (in a window row, whose one line is cut at its end, it cuts its own words and keeps its
+edge), so no row grows and no window scrolls more: measured before and after at 1440, 1024 and 820, the
+window's rows stay 50 high and its body as tall; in the part only an activity's "Not set" adds its own
+line (`docs/qa/proof-2026-12-02/SCRUM-1127/local/`). The table of 18.1 gains `accent`, the coral
+words of a text button on each tint (green 5.92, amber 6.01, red 5.97, grey 5.77, neutral 6.01:1), for
+the answers in the amber boxes, a banner's Load the newest and the set-menu banner's button. The phone and
+Party Details draw the part as the record does. The Day-of view and the two prints do not change.
+
+**The record's small fixes (SCRUM-1127, part 2; the set-menu banner is in the table above).** An expired, failed or cancelled payment link says
+to press the button of the screen it is shown on: the older editor's "Request deposit"
+(`REQUEST_DEPOSIT_BUTTON`, `shared/partyDeposit.ts`, read by its button too), the record's "Ask for the
+deposit by link", or "Ask for another payment by link" once a deposit is paid (`RECORD_ASK_*_BUTTON`,
+`paneModel.ts`, read by the button as `askLabel`). Money's figure column grows with its figure at every
+width (`minmax(120px, max-content)`; the breakdown's `minmax(96px, max-content)` on a phone).
+
+Checks: `tests/beo-record-tones.check.ts` (17: each state's tone and the words on it at 4.5:1, the part's
+marks, the banners, the set-menu banner, the line's height), `beo-programme-window.check.ts` (12),
+`beo-programme-window-ui.check.ts` (10), `beo-record-panes.check.ts` (24), `beo-record-panes-ui.check.ts`
+(12: the programme's tones and Money at 1440, 820 and 390), `beo-food-window-ui.check.ts`,
+`party-deposit-ui.check.ts`.
+
 ---
 
 ## 19. AI Fill: times and outside shows in their place (story G, G1 to G4; SCRUM-1099)
