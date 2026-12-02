@@ -1206,7 +1206,10 @@ jobs:
       # list when they eat differently, "Not Needed" as before), Setup, Bar,
       # Entertainment, Cake and Notes on the right, a dish with no count as
       # 1, long orders running onto more pages with every page's foot naming
-      # the party, Thai beside English. No database.
+      # the party, Thai beside English. SCRUM-1098: the Kitchen from the one
+      # kitchen builder, "dish x count" with no badge or price, the party's
+      # allergy at its top and again on every page it runs onto, the Mila
+      # party of the approved boards. No database.
       - name: The app's Staff BEO print check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-staff-print.check.ts
@@ -1378,6 +1381,26 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/beo-record-layouts-ui.check.ts
+      # SCRUM-1098 (BEO redesign story F, F1): the one kitchen builder both
+      # kitchen papers print from: one line per dish "Margherita x 2", the same
+      # dish added up with its notes under it, a dish of its own time under its
+      # time, slot labels by group id until every choice of the set menu has a
+      # kitchen name (then those names and their portions), a count written in
+      # a name or label read as the count, a choice not made, the adults by
+      # their mode, "Adult Waffles", the one allergy, the serving times.
+      # No database.
+      - name: The app's BEO kitchen lines check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-kitchen-lines.check.ts
+      # SCRUM-1098 (F4): Settings > Set menu templates under jsdom: a kitchen
+      # name and portions beside each choice, "Kitchen names missing" until
+      # each has one, Save sending them (blank ones left out, an option's
+      # retyped words keeping them), and the server's check of the items.
+      - name: The app's set menu kitchen names form check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/set-menu-kitchen-names-ui.check.ts
       # SCRUM-827: the BEO pre-filled in one pass, the form under jsdom: Create
       # BEO's review opens with every section proposed and marked (the chat's
       # lines, the park's default for the title), a value the form holds kept
