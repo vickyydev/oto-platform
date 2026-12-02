@@ -1314,7 +1314,9 @@ only its screen knows (the Event window's unanswered start question) does it in 
   (the Event Save's move refused over Food & Drinks), then "Nothing was saved; your changes are still
   here." and **Load the newest**: the record's read is fetched again and the person's own changes are
   put back on top of it (each field they changed keeps their value, every other takes the newest; an
-  object of rows merged row by row), listed ("The newest Event is loaded, with your changes on top:
+  object of rows merged row by row, and a list of rows with ids of their own, the menus' lines and the
+  setup tasks, row by row too, so another person's or the family's new line is kept; an add-on row
+  holds only the fields the person changed, 16.16), listed ("The newest Event is loaded, with your changes on top:
   birthday child, kids. Check them, then Save."). Any other refusal shows its words. The draft stays on
   screen and on the device in every case.
 - **After a Save** the device's copy goes, the record's cached read takes the versions the Save left,
@@ -1643,3 +1645,55 @@ More's "Edit in the older BEO form" until K4); `windowOpensOn` keeps it off a ph
 - Carried from C1 and C2: B20 "Who drinks it" waits for the owner; the server does not keep a paid line's
   SET mark (SCRUM-1002, today's editor's badge); add-ons on a settled party are not locked (owner); no
   package has its "Other extra" line on staging yet (K3, Q8).
+
+### 16.16 The independent review of story C (one pass)
+
+2 December 2026. The whole lane read against BUILD_PLAN 4.4, 2.1, 2.3, 2.4, row C, the risk rows C1 and
+C2 and this section, in the order: a Save that loses another person's change or writes before Save;
+money; the device draft; the adults' menu; the allergy; older parties; the switch off and the manager
+rule of SCRUM-1115; the boards; secrets and names. Five findings, each held by a check that failed
+first, then fixed:
+
+1. **MEDIUM, money: the phone's kitchen-notes sheet skipped the additional-bill question.** The Food &
+   Drinks route bills a settled party's new priced lines after any Save that writes the kitchen plan, the
+   kitchen notes alone included; the window asked today's question first, the phone's sheet did not. Both
+   now ask through one helper (`billQuestionOf`, `FoodWindow.tsx`); the allergy alone writes no kitchen
+   line and is not asked. Check: `tests/beo-food-window-ui.check.ts` 7.
+2. **MEDIUM, a Save that lost another person's change: "Load the newest" put the person's whole list of
+   before over the newest.** A dish another person added, or the set-menu choice the family sent, was
+   dropped by the next Save. Lists of rows with ids of their own are merged row by row
+   (`mergeOwnRows`, `useWindowDraft.ts`); a line of before given an id by its place ("menu_held_0") is
+   never matched by it. Check: `tests/beo-food-window.check.ts` 8.
+3. **MEDIUM, money: an add-on row held its price and billing as read when only its count was touched.**
+   After "Load the newest" the Save sent that price back over another person's new one. A row now holds
+   only the fields the person changed (`addOnChangeOf`, `eventWindowModel.ts`). Check:
+   `tests/beo-event-window.check.ts` 8.
+4. **LOW, D25: a restored Event draft whose start moved was saved as "Only the start" unasked.** The
+   device keeps the draft's Move all, not whether the question was answered; a restored start that moved
+   without Move all is now asked about again, and Save waits. Check: `tests/beo-event-window-ui.check.ts` 7.
+5. **LOW: Move all failed on the database's rule for two keys of before a move apart.** The words' key is
+   unique per party; the rows are now rewritten latest first (earliest first moving back), `moveOrderOf`
+   in `server/lib/beoMovePlan.ts`. Check: `tests/beo-move-plan.check.ts` 5.
+
+Read and holding, nothing changed: every window saves only its part through its route, with its version and
+only what changed, nothing before Save (the menu link, a reset and More's Change park and Archive write at
+once, by the person's own press, after "Save first?" where a window holds changes); the package is applied
+once, in the Event Save's transaction, with `applyPackageSnapshot`; a paid line is never lowered, removed or
+put in the set and the window says why; the cake has no price; no price is typed but the add-ons', the Other
+extra's and a dish's not on the POS menu; Own starts with the adults' own dishes only and the mode goes as
+section 7 names it; the Allergy box is the one value's own place and nothing copies the older places into it;
+an older party's lists are kept by the route; with the switch off no part route is called (the record is not
+mounted) and the side sheet is as before; the windows read only routes the SCRUM-1115 fence lets a manager
+read (`/api/beo/*`, the list of `/api/departments`, `/api/branches` answering the assigned parks), and Change
+park is refused by the server for a park the manager is not assigned to; no secret, phone number or real name
+is in a test, a fixture or a document (the contact line is the plan's invented `+66 00 000 0000`).
+
+Noted, not changed:
+
+- **While "Restore your unsaved changes?" waits, what is typed is not kept on the device** (the draft of
+  before is never written over unasked, 16.2); a second reload before the answer offers the draft of before
+  again. Answering Restore or Discard first avoids it.
+- **"Save and print" or "Save and continue" on a settled party with a bill question** stops at the window's
+  question; once answered and saved, the print or the link is pressed again.
+- **The boards were not rendered again in this pass**: story C's third lane looked at every window at the
+  four widths (16.13); the fixes above change no layout.
