@@ -4,9 +4,8 @@
 before), how it is started, what its counts mean, and the steps for the live HR app.
 
 > **The live HR app's steps (section 4) wait for the owner's go.** Nothing of this has run on the
-> live database. On staging only the dry run and the K2 report (both change nothing) have run; the
-> move itself runs on staging after the lane's review (the review is done, 2 December: decisions
-> 12 to 18 and the reviewed dry run in section 3).
+> live database. On staging the move ran on 2 December at the landing (section 3): 3 parties moved,
+> a second dry run 0, the undo of one invented party exact.
 
 Counts only in this file, in the ticket and in every log: an allergy line is a child's medical
 detail and a party's title holds a child's name. Examples are invented ("ZZ TEST").
@@ -179,7 +178,11 @@ job runs only on a database named to it`, `… operators: name one`: nothing was
 | 2 Dec 2026 | `repeats` | `looked` 11, `parties` 0, `rows` 0 (the two typed rows on upcoming parties read like no row the BEO makes) |
 | 2 Dec 2026, review | read of the shapes (one-off job, read only, classes and counts only) | one operator on staging; the upcoming parties that are **not archived** (11) hold one "Allergy:" line, and it is a **question**; the 10 other "Allergy:" lines are on archived upcoming parties (9) or past ones; no "none" form typed; no Thai, Russian, dash or bulleted label; no allergy line in any other note; the job's table not there; the job's login (`oto_platform`) owns the HR app's tables and no default privilege gives a new table of its to another role |
 | 2 Dec 2026, review | `dry-run` (the reviewed job: archived parties not moved, "none" lines and questions left) | `scope` the staging database, operator `default`; `looked` 71, `archived` 60 (`archivedWithLine` 6, `archivedWithOldKeys` 0); `partiesWithLine` 0, `lines` 0 and 0, `alreadyInAllergies` 0, `added` 0, `labelsLeft` 0, `noneLeft` 0, `questionsLeft` 1, `labelledElsewhere` none; `partiesWithOldKeys` 1 (`keys.rows` 1, not ticked; hidden 0, words 0, left 0); `partiesMoved` 1 |
-| after the review | `apply`, then `verify <run id>` (expect `partiesMissing` 0), `dry-run` again (expect `partiesMoved` 0), then `runs` | to record here |
+| 2 Dec 2026, landing (main 98e7cff70) | `dry-run` with two invented parties added (an allergy party: one "Allergy:" line in Requests and a Day-of dietary note; an old-keys party: one ticked Day-of row stored under a serving time's key) | `looked` 74 (`archived` 60, `archivedWithLine` 6), `partiesWithLine` 1, `lines` 1 and 1, `alreadyInAllergies` 0, `added` 2, `labelsLeft` 0, `noneLeft` 0, `questionsLeft` 1, `labelledElsewhere` none; `partiesWithOldKeys` 2 (`keys.rows` 2, `ticked` 1, hidden 0, words 0, left 0); `partiesMoved` 3 |
+| 2 Dec 2026, landing | **the move**, `apply`, run `1b4c39f2-154c-46e8-927f-ef03dd304d52` | the same counts as the dry run, `partiesMoved` 3 (the two invented parties and the one staging party whose stored row, not ticked, was under a key of before) |
+| 2 Dec 2026, landing | `verify`, `dry-run` again, `runs` | `verify`: parties 1, `linesTaken` 2, `partiesMissing` 0; `dry-run`: `partiesMoved` 0 (`questionsLeft` 1 stays); `runs`: 1 run, 3 parties, 5 fields |
+| 2 Dec 2026, landing | `undo <run id> --party <the invented allergy party>`, then `apply` again (run `b5437f5f-8515-4329-a43d-f7b45c4f9522`), `verify`, `dry-run` | undo: `partiesRestored` 1, `fields` 3, every field and the saved time exactly as before; the dry run then 1 party to move; the apply moved it again (`partiesMoved` 1); `verify` `partiesMissing` 0; the dry run after it `partiesMoved` 0 |
+| 2 Dec 2026, landing | `repeats` (K2) | first `looked` 14, `rows` 0; after main's programme rule of the same evening (an older typed row saying a list word is shown and marked, not hidden) `looked` 12, `rows` 1, that row on an invented ZZ TEST party: no staging party of the park's own has a likely repeat. The list in `C:/oto-data/beo-k/` |
 
 ## 4. The live HR app: the runbook (WAITS FOR THE OWNER'S GO)
 
