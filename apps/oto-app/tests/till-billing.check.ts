@@ -27,10 +27,17 @@
 //   - the Staff BEO and the Kitchen sheet print no money (SCRUM-1098, D16):
 //     never the till's figures nor Party Details' typed sums; their routes ask
 //     the till nothing and print whether it answers or not;
-//   - the billing module's Deposit Paid against the real billing route: the
+//   - the Billing section's writes against the real billing route: the
 //     party's writes run in one queue, so 300, 3000, 300, 3000 sent together
-//     end at ฿3,000 (sent all at once they could end at ฿300); clearing the
-//     field and retyping is one write and keeps the deposit's day.
+//     end at the ฿3,000 sent last; SCRUM-1100 (H5) a party's deposit is not
+//     typed there any more: a Deposit Paid the section still sends (a page from
+//     before) is kept, everywhere the app keeps it, and said;
+//   - SCRUM-1100 (H5, R5): GET /api/till-billing/parties, the Events page's
+//     figures in ONE read: each party's deposit, still to pay and total as the
+//     platform's batch read answers them, asked with the key; a party the POS
+//     cannot price, a camp, a park not linked, this deployment without the
+//     key, the platform not answering: each said, never a figure; another
+//     park group's party is left out; the reads are cut by day and size.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/till-billing.check.ts
@@ -63,7 +70,7 @@ process.env.DEPLOY_ENV ??= "local";
 process.env.LOG_LEVEL ??= "warn";
 const { QUOTE_VALIDITY_NOTE, partyQuoteContent, quoteDayOf } = await import("../server/lib/partyQuote");
 const { beoPdfHtml } = await import("../server/pdf");
-const { readTillBilling } = await import("../server/lib/tillBilling");
+const { readTillBilling, tillBatchesOf } = await import("../server/lib/tillBilling");
 const { DepositBuffer, beoBillingMutationScope } = await import("../client/src/lib/beo-deposit-buffer");
 const { MutationObserver, QueryClient } = await import("@tanstack/react-query");
 
@@ -222,7 +229,23 @@ type Asked = { url: string; method: string; headers: IncomingMessage["headers"] 
 const asked: Asked[] = [];
 type Reply = (req: IncomingMessage, res: ServerResponse) => void;
 const answers = new Map<string, unknown>();
+/** SCRUM-1100 (H5): the platform's batch read, each party's figures as its single read answers them. */
+type BatchBody = { eventId: string; state: string; party: { date: string }; quote?: { depositSatang: number; balanceSatang: number; totalSatang: number } | null; sale?: { depositSatang: number; outstandingSatang: number; grossSatang: number } | null; noQuote?: unknown };
+const batchItemOf = (b: BatchBody) =>
+  b.state === "quote" && b.quote
+    ? { eventId: b.eventId, state: b.state, date: b.party.date, depositSatang: b.quote.depositSatang, stillToPaySatang: b.quote.balanceSatang, totalSatang: b.quote.totalSatang, noQuote: null }
+    : b.state === "sale" && b.sale
+      ? { eventId: b.eventId, state: b.state, date: b.party.date, depositSatang: b.sale.depositSatang, stillToPaySatang: b.sale.outstandingSatang, totalSatang: b.sale.grossSatang, noQuote: null }
+      : { eventId: b.eventId, state: "no_quote", date: b.party.date, depositSatang: null, stillToPaySatang: null, totalSatang: null, noQuote: b.noQuote ?? null };
 const answer: Reply = (req, res) => {
+  const batch = /^\/otoapp\/parties\/billing\?eventIds=([^&]+)$/.exec(req.url ?? "")?.[1];
+  if (batch !== undefined) {
+    const ids = decodeURIComponent(batch).split(",");
+    const found = ids.filter((id) => answers.has(id));
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ parties: found.map((id) => batchItemOf(answers.get(id) as BatchBody)), notFound: ids.filter((id) => !answers.has(id)) }));
+    return;
+  }
   const id = /^\/otoapp\/parties\/([^/]+)\/billing$/.exec(req.url ?? "")?.[1] ?? "";
   const body = answers.get(id);
   if (!body) {
@@ -538,14 +561,13 @@ try {
     assert.equal(down.bytes.subarray(0, 5).toString("latin1"), "%PDF-");
   });
 
-  // ─── The billing module's deposit, against the real billing route ─────────
+  // ─── The Billing section's writes, against the real billing route ─────────
   //
-  // The Deposit Paid field is the party's one deposit (SCRUM-813), the figure
-  // the till reads. Its writes used to go one per keystroke, all in flight
+  // The section's writes used to go one per keystroke, all in flight
   // together: in a scratch run, 12 rounds of 30 left the party at the older
-  // ฿300 rather than the ฿3,000 typed last, and an emptied field's 0 wiped the
-  // deposit's day. Now the section sends one write per figure, and the
-  // party's writes run in one queue (beoBillingMutationScope).
+  // figure rather than the one sent last. Now the party's writes run in one
+  // queue (beoBillingMutationScope). SCRUM-1100 (H5): its Deposit Paid no longer
+  // types the party's deposit (a deposit is paid by link or taken at the POS).
   const putBilling = async (eventId: string, body: Record<string, unknown>) => {
     const res = await fetch(`${keyed}/api/events/${eventId}/beo/billing`, {
       method: "PUT",
@@ -556,8 +578,8 @@ try {
     return res.json();
   };
   const depositOf = async (eventId: string) => {
-    const [row] = await q<{ add_ons: { partyDetails?: { prepaymentReceived?: number; depositDate?: string } } | null; deposit_paid_amount: number | null; deposit_paid_at: Date | null }>(
-      "select add_ons, deposit_paid_amount, deposit_paid_at from beo_event_billing where event_id = $1",
+    const [row] = await q<{ add_ons: { partyDetails?: { prepaymentReceived?: number; depositDate?: string } } | null; deposit_paid_amount: number | null; deposit_paid_at: Date | null; deposit_amount: number | null }>(
+      "select add_ons, deposit_paid_amount, deposit_paid_at, deposit_amount from beo_event_billing where event_id = $1",
       [eventId],
     );
     const [event] = await q<{ prepayment_amount: number | null; prepayment_date: string | null }>(
@@ -571,29 +593,34 @@ try {
       billingDay: row?.deposit_paid_at ? row.deposit_paid_at.toISOString().slice(0, 10) : null,
       event: event?.prepayment_amount ?? null,
       eventDay: event?.prepayment_date ?? null,
+      asked: row?.deposit_amount ?? null,
     };
   };
   const deposited = await party(A, "deposited");
+  // A deposit of before (typed or paid), in every place the app keeps it.
+  await q("update core_events set prepayment_amount = 3000, prepayment_date = '2026-11-01' where id = $1", [deposited]);
+  await putBilling(deposited, { depositRequired: true, depositAmount: 30 });
 
   await check("the party's billing writes run in one queue: 300, 3000, 300, 3000 sent together always end at the ฿3,000 sent last", async () => {
-    await putBilling(deposited, { depositPaidAmount: 30, depositPaid: true, depositPaidAt: "2026-11-01T00:00:00.000Z" });
     const client = new QueryClient();
     const write = (amount: number) =>
       new MutationObserver(client, {
         scope: beoBillingMutationScope(deposited),
-        mutationFn: (a: number) => putBilling(deposited, { depositPaidAmount: a, depositPaid: a > 0 }),
+        mutationFn: (a: number) => putBilling(deposited, { depositRequired: true, depositAmount: a }),
       }).mutate(amount);
     for (let round = 0; round < 10; round += 1) {
       await Promise.all([write(300), write(3000), write(300), write(3000)]);
       const now = await depositOf(deposited);
-      assert.deepEqual([now.partyDetails, now.billing, now.event], [3000, 3000, 3000], `round ${round}: ${JSON.stringify(now)}`);
+      assert.equal(now.asked, 3000, `round ${round}: ${JSON.stringify(now)}`);
     }
     client.clear();
   });
 
-  await check("clearing the Deposit Paid field and retyping sends one write and keeps the deposit's day everywhere the app keeps it", async () => {
-    await putBilling(deposited, { depositPaidAmount: 3000, depositPaid: true, depositPaidAt: "2026-11-01T00:00:00.000Z" });
-    const sent: Array<Promise<unknown>> = [];
+  await check("H5: a Deposit Paid the section still sends (a page from before, one write per figure) is kept everywhere the app keeps it, and said", async () => {
+    const PAID = { partyDetails: 3000, partyDetailsDay: "2026-11-01", billing: 3000, billingDay: "2026-11-01", event: 3000, eventDay: "2026-11-01" };
+    const { asked: _a, ...before } = await depositOf(deposited);
+    assert.deepEqual(before, PAID);
+    const sent: Array<Promise<{ depositSave?: { reason: string; message: string } }>> = [];
     const buffer = new DepositBuffer({
       send: (patch) => {
         const put = putBilling(deposited, patch as Record<string, unknown>);
@@ -605,16 +632,87 @@ try {
     for (const field of ["300", "30", "3", "", "5", "50", "500", "5000"]) buffer.type(field === "" ? null : Number(field));
     buffer.flush();
     assert.equal(sent.length, 1, "one write");
-    await Promise.all(sent);
-    assert.deepEqual(await depositOf(deposited), {
-      partyDetails: 5000,
-      partyDetailsDay: "2026-11-01",
-      billing: 5000,
-      billingDay: "2026-11-01",
-      event: 5000,
-      eventDay: "2026-11-01",
-    });
+    const [answer] = await Promise.all(sent);
+    assert.equal(answer!.depositSave?.reason, "pos");
+    assert.match(answer!.depositSave!.message, /^The deposit was not changed \(it stays ฿3,000\): a deposit is paid by payment link or taken at the POS/);
+    const { asked: _b, ...after } = await depositOf(deposited);
+    assert.deepEqual(after, PAID, "nothing lost, nothing zeroed");
     buffer.dispose();
+  });
+
+  // ─── SCRUM-1100 (H5, R5): the Events page's figures, one read ─────────────
+  const parties = (origin: string, cookie: string, ids: readonly string[]) => get(origin, `/api/till-billing/parties?eventIds=${ids.join(",")}`, cookie);
+  const batchesAsked = () => asked.filter((a) => a.url.startsWith("/otoapp/parties/billing?"));
+
+  await check("H5: the reads are cut by day and size: at most 200 parties and 28 days a read; a party with no readable day alone", () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10);
+    const rows = (dates: string[]) => dates.map((eventDate, i) => ({ id: `p-${String(i).padStart(4, "0")}`, eventDate }));
+    assert.deepEqual(tillBatchesOf(rows([day(0), day(10), day(28)])).map((b) => b.length), [3]);
+    assert.deepEqual(tillBatchesOf(rows([day(0), day(29), day(30), day(60)])).map((b) => b.map((e) => e.eventDate)), [[day(0)], [day(29), day(30)], [day(60)]]);
+    assert.deepEqual(tillBatchesOf(rows(Array.from({ length: 450 }, () => day(3)))).map((b) => b.length), [200, 200, 50]);
+    assert.deepEqual(tillBatchesOf(rows(["not a day", day(1)])).map((b) => b.length), [1, 1]);
+    assert.deepEqual(tillBatchesOf([]), []);
+  });
+
+  await check("H5: one read for the Events page: each party's deposit, still to pay and total as the platform's batch read answers them, asked with the key; why not, where not", async () => {
+    const before = batchesAsked().length;
+    const res = await parties(keyed, manager, [quoted, settled, unpriced, camp, partyB, privateEvent]);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const got = res.body.parties as Record<string, Record<string, unknown>>;
+    assert.deepEqual(got[quoted], { status: "ok", state: "quote", depositSatang: 300_000, stillToPaySatang: 1_402_500, totalSatang: 1_702_500 });
+    assert.equal(got[settled]!.status, "ok");
+    assert.equal(got[settled]!.state, "sale");
+    assert.equal(got[privateEvent]!.status, "ok");
+    assert.equal(got[unpriced]!.status, "no_quote");
+    assert.equal(typeof got[unpriced]!.message, "string");
+    assert.equal(got[camp]!.status, "not_a_party");
+    assert.equal(partyB in got, false, "another park group's party is left out, never named");
+    assert.ok(typeof res.body.readAt === "string");
+    // The single read and the batch read agree, figure for figure.
+    const single = tillFiguresOf((await reading(keyed, manager, quoted)).body as TillBillingReading)!;
+    assert.deepEqual([got[quoted]!.depositSatang, got[quoted]!.stillToPaySatang, got[quoted]!.totalSatang], [single.depositSatang, single.outstandingSatang, single.expectedSatang]);
+    // One platform read for the four linked parties of one day, with the key, never a session.
+    const reads = batchesAsked().slice(before);
+    assert.equal(reads.length, 1);
+    assert.equal(reads[0]!.headers.authorization, "Bearer zz-822-key");
+    assert.equal(reads[0]!.headers.cookie, undefined);
+    const askedIds = decodeURIComponent(reads[0]!.url.split("eventIds=")[1]!).split(",").sort();
+    assert.deepEqual(askedIds, [quoted, settled, unpriced, privateEvent].sort());
+    // Staff read the same figures.
+    assert.deepEqual((await parties(keyed, staff, [quoted])).body.parties[quoted], got[quoted]);
+  });
+
+  await check("H5: without the POS each party says why, never a figure: the park not linked, no key here, the platform not answering", async () => {
+    const before = batchesAsked().length;
+    const notLinked = await parties(keyed, await signIn(keyed, adminU.email), [partyU]);
+    assert.equal(notLinked.body.parties[partyU].status, "not_linked");
+    const none = await parties(unkeyed, await signIn(unkeyed, managerA.email), [quoted]);
+    assert.equal(none.body.parties[quoted].status, "unconfigured");
+    assert.equal(batchesAsked().length, before, "the platform was not asked for those");
+    reply = hangUp;
+    const down = await parties(keyed, manager, [quoted, settled]);
+    reply = answer;
+    assert.equal(down.status, 200);
+    for (const id of [quoted, settled]) {
+      assert.equal(down.body.parties[id].status, "not_reachable", id);
+      assert.equal("depositSatang" in down.body.parties[id], false, "no figure");
+    }
+    reply = refuse(400, "PARTY_BILLING_BATCH_TOO_WIDE", "Ask for at most one month of parties at a time (31 days).");
+    const refused = await parties(keyed, manager, [quoted]);
+    reply = answer;
+    assert.deepEqual(refused.body.parties[quoted], { status: "not_reachable", message: "Ask for at most one month of parties at a time (31 days)." });
+  });
+
+  await check("H5: the request is checked first: ids each a uuid, at most 200, signed in; nothing is asked otherwise", async () => {
+    const before = asked.length;
+    assert.equal((await get(keyed, "/api/till-billing/parties", manager)).status, 400);
+    assert.equal((await get(keyed, "/api/till-billing/parties?eventIds=not-a-uuid", manager)).status, 400);
+    assert.equal((await parties(keyed, manager, Array.from({ length: 201 }, () => randomUUID()))).status, 400);
+    assert.equal((await fetch(`${keyed}/api/till-billing/parties?eventIds=${quoted}`)).status, 401, "signed in first");
+    const unknown = await parties(keyed, manager, [randomUUID()]);
+    assert.equal(unknown.status, 200);
+    assert.deepEqual(unknown.body.parties, {}, "a party nobody may see is not named");
+    assert.equal(asked.length, before);
   });
 
   console.log(`till-billing.check: ${checks} checks passed`);
@@ -624,4 +722,5 @@ try {
   await pool.end();
 }
 // SCRUM-1098: the BEO PDF's two money checks are one, its paper carrying no money (17, was 18).
-process.exit(checks === 17 ? 0 : 1);
+// SCRUM-1100 (H5): the Events page's one read, four checks more (21).
+process.exit(checks === 21 ? 0 : 1);

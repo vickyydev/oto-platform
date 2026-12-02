@@ -75,6 +75,9 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format, parseISO } from "date-fns";
 import type { Event, InsertEvent, Department, Branch, EventStatus, BeoLocation } from "@shared/schema";
 import type { DepositSaveNote, OneDeposit } from "@shared/partyDeposit";
+import { APP_ESTIMATE, EVENT_MONEY_FROM_THE_POS, partyMoneyIsThePos } from "@shared/beoDepositManager";
+import type { PosMoneyReading } from "@shared/tillBilling";
+import { appEstimateMark, cardMoneyOf, monthMoneyOf, posMoneyIdsOf, previewMoneyOf, type EventMoneyRow } from "@/lib/events-pos-money";
 import { AIEventAssistant } from "@/components/ai-event-assistant";
 import { BeoEventEditor, BeoTimelineEditor, BeoDayOfView, BeoRecord, useBeoRecordRoute } from "@/components/beo";
 import { BeoPreviewProgramme } from "@/components/beo/beo-programme-list";
@@ -588,7 +591,11 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
       setPendingTasks([]);
       setSelectedBranchId(activeBranchId);
       resetTaskForm();
-      toast({ title: "Event created successfully" });
+      // SCRUM-1100 (H5): a party is made with no Total Value or deposit typed here; one the form
+      // carried (the AI assistant may read one from a chat) is said, not saved.
+      const moneyKept = (createdEvent as { moneyKept?: { message: string } } | null)?.moneyKept;
+      if (moneyKept) toast({ title: "Event created", description: moneyKept.message });
+      else toast({ title: "Event created successfully" });
       // SCRUM-1101 (D37, BUILD_PLAN.md 4.7): where the party's park opens the record, Create opens the new
       // party's steps (the record frame shows Steps while its steps are open). Elsewhere, as before.
       if (typeof createdEvent?.id === "string" && recordView.on(createdEvent.branchId) && (createdEvent.eventType === "birthday" || createdEvent.eventType === "private_event")) {
@@ -646,8 +653,13 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
       // SCRUM-840: a deposit that moved while this form was open (the family paid through the
       // chat) is kept as stored; the server says so, and the list read again shows it.
       const depositSave = (updatedEvent as { depositSave?: DepositSaveNote } | null)?.depositSave;
-      if (depositSave) {
-        toast({ title: "Event updated. The deposit was not changed", description: depositSave.message });
+      // SCRUM-1100 (H5): a party's Total Value and payment method are the POS's: kept, and said.
+      const moneyKept = (updatedEvent as { moneyKept?: { message: string } } | null)?.moneyKept;
+      if (depositSave || moneyKept) {
+        toast({
+          title: depositSave ? "Event updated. The deposit was not changed" : "Event updated. Its money was not changed",
+          description: [depositSave?.message, moneyKept?.message].filter(Boolean).join(" "),
+        });
       } else {
         toast({ title: "Event updated successfully" });
       }
@@ -1317,15 +1329,21 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
       // SCRUM-978: a form not filled from this event is never written over it.
       if (editFormUnfilled) return;
       const newTasks = pendingTasks.filter(t => !t.isExisting);
+      // SCRUM-1100 (H5, D31, D32 A): a party's Total Value and deposit are the POS's, shown
+      // read-only: the Save sends none of the four (the server keeps them as stored either way).
+      const posMoneyParty = partyMoneyIsThePos(editingEvent.eventType) || partyMoneyIsThePos(submitData.eventType);
+      const { totalValue: _total, prepaymentAmount: _amount, prepaymentDate: _day, prepaymentMethod: _method, ...withoutMoney } = submitData;
       updateMutation.mutate({ 
         id: editingEvent.id, 
         // SCRUM-840: the deposit this form was opened with travels with the Save, so a deposit
         // paid through the chat meanwhile is never written over (server/lib/depositSaveGuard.ts).
-        data: {
-          ...submitData,
-          branchId: selectedBranchId || editingEvent.branchId,
-          expectedPrepayment: { amountThb: editingEvent.prepaymentAmount ?? 0, date: editingEvent.prepaymentDate ?? null },
-        },
+        data: posMoneyParty
+          ? { ...withoutMoney, branchId: selectedBranchId || editingEvent.branchId }
+          : {
+              ...submitData,
+              branchId: selectedBranchId || editingEvent.branchId,
+              expectedPrepayment: { amountThb: editingEvent.prepaymentAmount ?? 0, date: editingEvent.prepaymentDate ?? null },
+            },
         newTasks,
         deletedTaskIds: tasksToDelete,
       });
@@ -1339,30 +1357,32 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
     }
   };
 
-  // Monthly stats for the calendar stats bar
+  // SCRUM-1100 (H5; BUILD_PLAN.md 3.4, 4.8, R5; D31 A): the POS's figures for the parties on
+  // screen, in ONE read (the calendar's month; on the board and the list, this month and the next
+  // weeks): the cards, the month totals and the preview show them, or the app's own marked "app
+  // estimate" where the POS cannot answer (client/src/lib/events-pos-money.ts).
   // Must be declared before any early returns to satisfy Rules of Hooks
-  type EventBillingSummary = {
-    totalCalculated?: number | string | null;
-    depositPaid?: boolean | null;
-    depositPaidAmount?: number | string | null;
-  };
+  const posMoneyWindow = viewMode === "calendar"
+    ? { from: format(startOfMonth(calendarMonth), "yyyy-MM-dd"), to: format(endOfMonth(calendarMonth), "yyyy-MM-dd") }
+    : { from: format(startOfMonth(new Date()), "yyyy-MM-dd"), to: format(addDays(new Date(), 62), "yyyy-MM-dd") };
+  const posMoneyIds = posMoneyIdsOf((filteredEvents ?? []) as unknown as EventMoneyRow[], posMoneyWindow).join(",");
+  const posMoney = useQuery<PosMoneyReading>({
+    queryKey: ["/api/till-billing/parties", posMoneyIds],
+    queryFn: async () => {
+      const res = await fetch(`/api/till-billing/parties?eventIds=${posMoneyIds}`, { credentials: "include" });
+      if (!res.ok) throw new Error(`The POS's figures were not read (${res.status})`);
+      return res.json();
+    },
+    enabled: !!user && posMoneyIds.length > 0,
+    staleTime: 60_000,
+    retry: false,
+  });
   const monthlyStats = useMemo(() => {
     const monthEvents = filteredEvents.filter((event) =>
       isSameMonth(parseISO(event.eventDate), calendarMonth)
     );
-    let totalRevenue = 0;
-    let depositsCollected = 0;
-    let confirmedCount = 0;
-    for (const event of monthEvents) {
-      const billing = (event as Event & { billing?: EventBillingSummary | null }).billing;
-      if (billing?.totalCalculated) totalRevenue += Number(billing.totalCalculated) || 0;
-      if (billing?.depositPaid) {
-        depositsCollected += Number(billing.depositPaidAmount) || 0;
-        confirmedCount += 1;
-      }
-    }
-    return { total: monthEvents.length, totalRevenue, depositsCollected, confirmedCount };
-  }, [filteredEvents, calendarMonth]);
+    return monthMoneyOf(monthEvents as unknown as EventMoneyRow[], posMoney.data, posMoney.isLoading);
+  }, [filteredEvents, calendarMonth, posMoney.data, posMoney.isLoading]);
 
   const hasUnassignedPersonBirthdays = personBirthdays.some((birthday) => birthday.branchId === null);
   const birthdayLegendBranches = useMemo(() => {
@@ -1554,11 +1574,17 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {(event as any).billing?.totalCalculated > 0 ? (
-                <span className={`text-sm font-semibold ${(event as any).billing?.depositPaid ? "text-green-600 dark:text-green-400" : ""}`}>
-                  {Number((event as any).billing.totalCalculated).toLocaleString()}
-                </span>
-              ) : null}
+              {(() => {
+                // SCRUM-1100 (H5, R5): what the party comes to at the POS; else the app's own, marked.
+                const money = cardMoneyOf(event as unknown as EventMoneyRow, posMoney.data);
+                if (!money) return null;
+                return (
+                  <span className="flex flex-col items-end leading-tight" data-testid={`card-money-${event.id}`}>
+                    <span className={`text-sm font-semibold ${money.depositPaid ? "text-green-600 dark:text-green-400" : ""}`}>{money.words}</span>
+                    {money.estimate && <span className="text-[10px] text-muted-foreground" data-testid={`card-money-estimate-${event.id}`}>{APP_ESTIMATE}</span>}
+                  </span>
+                );
+              })()}
               {(event as any).isArchived && (
                 <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
                   <Archive className="h-3 w-3 mr-0.5" />
@@ -2205,14 +2231,15 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
             {/* Monthly stats bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
               {[
-                { label: "Total Events", value: monthlyStats.total.toString() },
-                { label: "Total Revenue", value: monthlyStats.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-                { label: "Deposits Collected", value: monthlyStats.depositsCollected.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-                { label: "Confirmed Events", value: monthlyStats.confirmedCount.toString() },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded-lg border bg-card px-4 py-3 flex flex-col gap-1">
+                { label: "Total Events", value: monthlyStats.events.toString(), mark: null, id: "events" },
+                { label: "Total Revenue", value: monthlyStats.revenue.words, mark: appEstimateMark(monthlyStats.revenue), id: "revenue" },
+                { label: "Deposits Collected", value: monthlyStats.deposits.words, mark: appEstimateMark(monthlyStats.deposits), id: "deposits" },
+                { label: "Confirmed Events", value: monthlyStats.confirmed.toString(), mark: null, id: "confirmed" },
+              ].map(({ label, value, mark, id }) => (
+                <div key={label} className="rounded-lg border bg-card px-4 py-3 flex flex-col gap-1" data-testid={`stat-${id}`}>
                   <span className="text-xs text-muted-foreground font-medium">{label}</span>
                   <span className="text-lg font-semibold leading-tight">{value}</span>
+                  {mark && <span className="text-[11px] text-muted-foreground" data-testid={`stat-${id}-estimate`}>{mark}</span>}
                 </div>
               ))}
             </div>
@@ -2462,22 +2489,31 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                     </div>
                   )}
                   {(() => {
+                    // SCRUM-1100 (H5, BUILD_PLAN.md 4.8): the deposit and Still to pay from the POS; with no
+                    // answer the app's deposit marked "app estimate", Still to pay in words, never ฿0.
+                    const money = previewMoneyOf(previewEvent as unknown as EventMoneyRow, posMoney.data, posMoney.isLoading);
                     const billing = (previewEvent as any).billing;
-                    const paid = Number((billing as any)?.prepaymentReceived) || 0;
                     const depositDateRaw = (billing as any)?.depositDate || (previewEvent as any).prepaymentDate;
-                    const depositDateStr = depositDateRaw
+                    const depositDateStr = depositDateRaw && money.deposit.words.startsWith("฿")
                       ? format(parseISO(depositDateRaw), "MMM d, yyyy")
                       : null;
                     return (
-                      <div className="flex items-start gap-2 text-sm">
+                      <div className="flex items-start gap-2 text-sm" data-testid="text-preview-money">
                         <Banknote className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
                         <div className="flex flex-col gap-0.5">
-                          <span>
-                            Deposit: <span className="font-medium">฿{paid.toLocaleString()}</span>
+                          <span data-testid="text-preview-deposit">
+                            Deposit: <span className="font-medium">{money.deposit.words}</span>
                             {depositDateStr && (
                               <span className="text-muted-foreground"> · {depositDateStr}</span>
                             )}
+                            {money.deposit.estimate && <span className="text-muted-foreground"> · {APP_ESTIMATE}</span>}
                           </span>
+                          {money.still && (
+                            <span data-testid="text-preview-still-to-pay">
+                              Still to pay: <span className="font-medium">{money.still.words}</span>
+                              {money.still.estimate && <span className="text-muted-foreground"> · {APP_ESTIMATE}</span>}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -2731,6 +2767,34 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
             {/* Payment & Tasks sections only shown when editing, not when creating */}
             {editingEvent && (
               <>
+            {partyMoneyIsThePos(editingEvent.eventType) ? (
+            // SCRUM-1100 (H5; BUILD_PLAN.md 4.8; DESIGN.md section 3; D31, D32 A): a party's Total Value
+            // (the POS's base price) and its deposit are the POS's: shown, never typed here.
+            <div className="space-y-3 pt-4 border-t" data-testid="event-money-read-only">
+              <Label className="text-base font-medium">Payment Details</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Total Value (THB)</Label>
+                  <Input value={formData.totalValue ?? ""} readOnly disabled data-testid="input-total-value" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Prepayment Amount (THB)</Label>
+                  <Input value={formData.prepaymentAmount ?? ""} readOnly disabled data-testid="input-prepayment-amount" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Prepayment Date</Label>
+                  <Input value={formData.prepaymentDate ?? ""} readOnly disabled data-testid="input-prepayment-date" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Payment Method</Label>
+                  <Input value={formData.prepaymentMethod ?? ""} readOnly disabled data-testid="select-payment-method" />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground" data-testid="text-event-money-from-the-pos">{EVENT_MONEY_FROM_THE_POS}</p>
+            </div>
+            ) : (
             <div className="space-y-3 pt-4 border-t">
               <Label className="text-base font-medium">Payment Details</Label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2784,6 +2848,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                 </div>
               </div>
             </div>
+            )}
 
             <div className="space-y-3 pt-4 border-t">
                 <div className="flex items-center justify-between">

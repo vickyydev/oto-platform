@@ -1,14 +1,21 @@
 import type { Express, NextFunction, Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { branches, coreEvents } from "@shared/schema";
-import { NOT_SETTLED_AT_THE_TILL, isTillPartyEventType, type TillBillingReading } from "@shared/tillBilling";
+import {
+  NOT_SETTLED_AT_THE_TILL,
+  TILL_BATCH_MAX,
+  isTillPartyEventType,
+  type PosMoneyParty,
+  type PosMoneyReading,
+  type TillBillingReading,
+} from "@shared/tillBilling";
 import { requireAuth } from "./auth";
 import { canUserAccessBranch } from "./auth-middleware";
 import { db } from "./db";
 import { log } from "./lib/logger";
 import { generatePartyQuotePdf, partyQuoteContent } from "./lib/partyQuote";
 import { suiteProvisionConfig } from "./lib/suiteSignIn";
-import { readTillBilling } from "./lib/tillBilling";
+import { readTillBilling, readTillBillingBatch, tillBatchesOf } from "./lib/tillBilling";
 
 /**
  * A PARTY'S MONEY IN THE BEO, FROM THE TILL (SCRUM-822).
@@ -32,6 +39,16 @@ import { readTillBilling } from "./lib/tillBilling";
  * settles (a camp, a workshop: not a birthday, private event or school group)
  * answers "not_a_party" without asking the platform, and the screens say "Not
  * settled at the till".
+ *
+ *   GET /api/till-billing/parties?eventIds=…   SCRUM-1100 (H5, R5): several parties' figures, for the Events page
+ *
+ * The Events page's cards, the calendar's month totals and its preview read
+ * the POS's figures in ONE read (the platform's `GET /otoapp/parties/billing`),
+ * never one read per party: each party's deposit, still to pay and total, or
+ * why there are none. Only the parties the person may see are answered (the
+ * caller's park group, a park they may open); the others are left out, never
+ * named. At most `TILL_BATCH_MAX` parties a request; the platform is asked
+ * in reads of at most `TILL_BATCH_DAYS` days each.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -94,7 +111,75 @@ export async function readingFor(
   return { status: "ok", billing: read.billing, readAt: new Date().toISOString() };
 }
 
+type BatchEvent = { id: string; branchId: string | null; eventType: string; eventDate: string };
+
+/** Each party's figures, or why there are none: asked of the platform for the linked parties only. */
+async function posMoneyOf(tenantId: string, events: readonly BatchEvent[], requestId?: string): Promise<PosMoneyReading> {
+  const parties: Record<string, PosMoneyParty> = {};
+  const branchIds = [...new Set(events.map((e) => e.branchId).filter((b): b is string => !!b))];
+  const parks = branchIds.length
+    ? await db.select({ id: branches.id, coreBranchId: branches.coreBranchId }).from(branches).where(and(inArray(branches.id, branchIds), eq(branches.tenantId, tenantId)))
+    : [];
+  const linked = new Set(parks.filter((p) => UUID.test(p.coreBranchId?.trim() ?? "")).map((p) => p.id));
+  const config = suiteProvisionConfig();
+  const ask: BatchEvent[] = [];
+  for (const e of events) {
+    if (!isTillPartyEventType(e.eventType)) parties[e.id] = { status: "not_a_party", message: TILL_NOT_A_PARTY };
+    else if (!e.branchId || !linked.has(e.branchId)) parties[e.id] = { status: "not_linked", message: TILL_PARK_NOT_LINKED };
+    else if (!config) parties[e.id] = { status: "unconfigured", message: TILL_UNCONFIGURED };
+    else ask.push(e);
+  }
+  if (config) {
+    for (const batch of tillBatchesOf(ask)) {
+      const read = await readTillBillingBatch(config, batch.map((e) => e.id), requestId);
+      if (!read.ok) {
+        for (const e of batch) parties[e.id] = { status: "not_reachable", message: read.message };
+        continue;
+      }
+      const byId = new Map(read.answer.parties.map((p) => [p.eventId.toLowerCase(), p]));
+      const missing = new Set(read.answer.notFound.map((id) => id.toLowerCase()));
+      for (const e of batch) {
+        const p = byId.get(e.id.toLowerCase());
+        if (p && p.state !== "no_quote" && p.depositSatang !== null && p.stillToPaySatang !== null && p.totalSatang !== null) {
+          parties[e.id] = { status: "ok", state: p.state, depositSatang: p.depositSatang, stillToPaySatang: p.stillToPaySatang, totalSatang: p.totalSatang };
+        } else if (p) {
+          parties[e.id] = { status: "no_quote", message: p.noQuote?.message ?? "The POS cannot price this party yet." };
+        } else {
+          parties[e.id] = missing.has(e.id.toLowerCase())
+            ? { status: "not_found", message: "The POS does not know this party." }
+            : { status: "not_reachable", message: "The POS's answer did not name this party." };
+        }
+      }
+    }
+  }
+  return { readAt: new Date().toISOString(), parties };
+}
+
 export function registerPartyBillingRoutes(app: Express): void {
+  app.get("/api/till-billing/parties", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const tenantId = (req.user as { tenantId?: string } | undefined)?.tenantId;
+      if (!tenantId || !req.userWithAccess) return res.status(403).json({ message: "Event access denied" });
+      const raw = typeof req.query.eventIds === "string" ? req.query.eventIds : "";
+      const ids = [...new Set(raw.split(",").map((id) => id.trim().toLowerCase()).filter(Boolean))];
+      if (ids.length === 0 || ids.some((id) => !UUID.test(id))) {
+        return res.status(400).json({ message: "Name the parties as eventIds: their ids, comma-separated." });
+      }
+      if (ids.length > TILL_BATCH_MAX) {
+        return res.status(400).json({ message: `Ask for at most ${TILL_BATCH_MAX} parties at a time.` });
+      }
+      const rows = await db
+        .select({ id: coreEvents.id, branchId: coreEvents.branchId, eventType: coreEvents.eventType, eventDate: coreEvents.eventDate })
+        .from(coreEvents)
+        .where(and(inArray(coreEvents.id, ids), eq(coreEvents.tenantId, tenantId)));
+      const visible = rows.filter((r) => canUserAccessBranch(req.userWithAccess!, r.branchId)) as BatchEvent[];
+      res.setHeader("Cache-Control", "private, no-store");
+      res.json(await posMoneyOf(tenantId, visible, req.requestId));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get("/api/events/:eventId/beo/till-billing", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     try {
       const event = await eventFor(req);

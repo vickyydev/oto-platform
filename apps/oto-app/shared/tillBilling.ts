@@ -243,6 +243,50 @@ export function partyBillStateOf(reading: TillBillingReading | null | undefined)
   return { words: "Paid", paid: true, outstandingSatang: 0 };
 }
 
+// ─── SCRUM-1100 (H5; BUILD_PLAN.md 3.4, 4.8, R5; D31): the Events page's figures, one read ──
+
+/**
+ * The platform's batch read (`GET /otoapp/parties/billing?eventIds=…`, its
+ * `PartyBillingBatchAnswerSchema`): each party's deposit, what is still to pay
+ * and what it comes to, as the single read answers them. Null figures with the
+ * till's refusal (`noQuote`) where it cannot price the party. At most
+ * `TILL_BATCH_MAX` parties of at most one month a read.
+ */
+export const TillBillingBatchSchema = z.object({
+  parties: z.array(
+    z.object({
+      eventId: z.string(),
+      state: z.enum(["quote", "sale", "no_quote"]),
+      date: z.string(),
+      depositSatang: Int.nullable(),
+      stillToPaySatang: Int.nullable(),
+      totalSatang: Int.nullable(),
+      noQuote: z.object({ code: z.string(), message: z.string() }).nullable(),
+    }),
+  ),
+  notFound: z.array(z.string()),
+});
+export type TillBillingBatch = z.infer<typeof TillBillingBatchSchema>;
+
+/** The platform's limits on one batch read: parties, and days from the first party to the last. */
+export const TILL_BATCH_MAX = 200;
+/** Kept under the platform's 31 so a party a till moved by a day never tips a read over. */
+export const TILL_BATCH_DAYS = 28;
+
+/**
+ * One party's figures on the Events page (`GET /api/till-billing/parties`):
+ * the POS's, or why there are none. Never a figure of the app's own.
+ */
+export type PosMoneyParty =
+  | { status: "ok"; state: "quote" | "sale"; depositSatang: number; stillToPaySatang: number; totalSatang: number }
+  | { status: "no_quote" | "not_reachable" | "not_linked" | "unconfigured" | "not_a_party" | "not_found"; message: string };
+
+/** What the Events page reads: each party it asked for that the person may see, by id. */
+export interface PosMoneyReading {
+  readAt: string;
+  parties: Record<string, PosMoneyParty>;
+}
+
 /** Satang in baht, as the till writes money: "฿16,900", "฿125.50", "-฿3,000". */
 export function bahtOfSatang(satang: number): string {
   const sign = satang < 0 ? "-" : "";

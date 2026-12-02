@@ -27,8 +27,8 @@
 //      such a party with none of the four money fields;
 //   6. every door is closed in the code: the BEO's Save, its Billing section's
 //      write and the Events page's Save pass `closed`, the editor and the
-//      record type no deposit (the screens' halves: deposit-save-ui,
-//      billing-deposit-ui, beo-record-panes-ui).
+//      record type no deposit, the Events page sends none for a party (the
+//      screens' halves: deposit-save-ui, billing-deposit-ui, beo-record-panes-ui).
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-deposit-manager.check.ts
@@ -171,7 +171,7 @@ await check("H5: the Events page never writes a party's Total Value or payment m
   assert.deepEqual(newEventMoneyOf({ eventType: "workshop", fields: { totalValue: 500 } }), { drop: [], kept: null });
 });
 
-await check("H5: every door is closed in the code — the three routes pass `closed`, the editor and the record type no deposit", () => {
+await check("H5: every door is closed in the code — the three routes pass `closed`, the editor and the record type no deposit, the Events page sends none for a party", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const routes = read("../server/beo-routes.ts");
   const save = routes.slice(routes.indexOf('app.put("/api/events/:eventId/beo", requireAuth, requireManager,'));
@@ -203,6 +203,14 @@ await check("H5: every door is closed in the code — the three routes pass `clo
     assert.equal(pane.includes(gone), false, `the record's Money part has no ${gone}`);
   }
   assert.equal(read("../client/src/components/beo/record/paneModel.ts").includes("typedDepositProblem"), false);
+  const page = read("../client/src/pages/studio/events.tsx");
+  assert.match(page, /const posMoneyParty = partyMoneyIsThePos\(editingEvent\.eventType\) \|\| partyMoneyIsThePos\(submitData\.eventType\);/);
+  assert.match(page, /data: posMoneyParty\s*\? \{ \.\.\.withoutMoney, branchId: selectedBranchId \|\| editingEvent\.branchId \}/);
+  assert.match(page, /\{partyMoneyIsThePos\(editingEvent\.eventType\) \? \(/);
+  // The read-only Payment Details type nothing.
+  const readOnly = page.slice(page.indexOf('data-testid="event-money-read-only"'), page.indexOf('data-testid="text-event-money-from-the-pos"'));
+  assert.equal(readOnly.includes("onChange"), false);
+  assert.equal((readOnly.match(/readOnly disabled/g) ?? []).length, 4);
 });
 
 console.log(`beo-deposit-manager.check: ${checks} checks passed`);

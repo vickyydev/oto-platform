@@ -1263,7 +1263,9 @@ jobs:
         run: npx tsx tests/beo-four-sections-ui.check.ts
       # SCRUM-1034: the hand-typed deposit is a manager's — the roles
       # requireManager allows, and the BEO's Save refusing anyone else's
-      # change before it writes anything. No database.
+      # change before it writes anything. SCRUM-1100 (H5): and no door types a
+      # party's deposit any more (kept and said, never lost or zeroed); the
+      # Events page keeps a party's Total Value. No database.
       - name: The app's BEO deposit for managers check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-deposit-manager.check.ts
@@ -1829,15 +1831,21 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/till-billing-ui.check.ts
-      # SCRUM-822: the Billing section rendered under jsdom and typed into:
-      # Deposit Paid sends one PUT per figure, never an emptied field's 0.
-      # SCRUM-839: and with no billing record the Financial Summary reads the
-      # event's own deposit and its day, the record's once there is one.
-      - name: The app's billing deposit typing check
+      # SCRUM-1100 (H5): the Billing section rendered under jsdom: no Deposit
+      # Paid field to type in, the deposit read-only with the words to take it
+      # at the POS. SCRUM-839: with no billing record the Financial Summary
+      # reads the event's own deposit and its day, the record's once there is one.
+      - name: The app's billing deposit check
         if: steps.changes.outputs.app == 'true'
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/billing-deposit-ui.check.ts
+      # SCRUM-1100 (H5, R5): the Events page's cards, month totals and
+      # preview read the POS's figures, or say "app estimate"; never ฿0 for
+      # an unknown. No database.
+      - name: The app's Events page POS money check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/events-pos-money.check.ts
       # SCRUM-825: a party's deposit asked from the BEO through the platform —
       # the amount rule and the state words, the client asking with the
       # provision key and the press as the Idempotency-Key, the state read for
