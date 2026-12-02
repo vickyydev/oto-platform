@@ -10,8 +10,8 @@
 //     one-time `fill` gone) and `fill` alone is taken off;
 //   - B2, the header: "ZZ TEST Mila turns 6" and "Sat 12 Dec 2026, 14:00–17:00"; then "Birthday
 //     party · Confirmed · Booked from the inbox, 22 Nov · Saved 15:42", on the park's clock;
-//   - B3, the five key facts: When, Guests, Allergy (red when recorded, grey "Not recorded · Ask
-//     the family" when not, never "all clear"), Deposit and Still to pay as the POS says them
+//   - B3, the five key facts: When, Guests, Allergy (red when recorded, amber since SCRUM-1116 "Not
+//     recorded · Ask the family" when not, never "all clear"), Deposit and Still to pay as the POS says them
 //     (the quote's deposit and balance, the sale's outstanding plus open additional bills), "POS
 //     not reachable" when it does not answer, never ฿0;
 //   - B3, the markers: Event's required values, Food & Drinks' allergy not asked, adults' food
@@ -168,6 +168,9 @@ check("the header: the party's name and day, then its type, status, where it was
     when: "Sat 12 Dec 2026, 14:00–17:00",
     status: ["Birthday party", "Confirmed", "Booked from the inbox, 22 Nov"],
     kind: "Birthday party",
+    // SCRUM-1116: the status apart, with its tone, for its chip beside the kind.
+    state: { words: "Confirmed", tone: "green" },
+    rest: ["Booked from the inbox, 22 Nov"],
     saved: "Saved 15:42",
     dialogLabel: "BEO for ZZ TEST Mila turns 6",
   });

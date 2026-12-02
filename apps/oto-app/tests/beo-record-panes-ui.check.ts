@@ -18,7 +18,7 @@
 //   4. "Ask for another payment by link" (D33): one press, its own id kept for the retry after a
 //      lost answer, so the request is never made twice; SCRUM-1116: Continue opens the window
 //      that shows who receives it and the words, and only its Send makes the press;
-//   5. an empty party: "Not set" with the attention dots, the grey allergy line with its dot,
+//   5. an empty party: "Not set" with the attention dots, the amber allergy line with its dot,
 //      adults' food not chosen; an older party: its older boxes, its invoice rows "not the bill";
 //   6. staff who are not managers read the parts with no money actions ("Only a manager can type
 //      or change the deposit."), and no "Send the menu link";
@@ -399,6 +399,12 @@ await check("a full party, Money: the rows are the summary bar's cells; the POS'
   assert.equal(textOf(byTestId("beo-record-money-breakdown-toggle")), "Hide the POS breakdown");
   assert.equal(byTestId("beo-record-money-quote-pdf")!.getAttribute("href"), `/api/events/${MILA}/beo/quote.pdf`);
   assert.match(textOf(byTestId("beo-record-money-link-state"))!, /^Deposit paid · ฿3,000/);
+  // SCRUM-1116: the figures as chips in their tones: paid green, still owed amber; the link's state green.
+  const chipTone = (testId: string) => byTestId(testId)!.querySelector(".br-chip")?.getAttribute("data-tone");
+  assert.deepEqual(
+    ["beo-record-money-deposit-amount", "beo-record-money-still-amount", "beo-record-money-link-state"].map(chipTone),
+    ["green", "amber", "green"],
+  );
 });
 
 await check("the managers' typed deposit is one action: below what was paid by link it is refused and nothing is sent; a raise goes through the Billing section's write with the deposit read", async () => {
@@ -480,25 +486,32 @@ await check("Family links: the menu choices, the RSVP replies; Copy the WhatsApp
 
 // ─── 2. An empty party ──────────────────────────────────────────────────────
 
-await check("an empty party: 'Not set' with the dots; the grey allergy line with its dot, never green; adults' food not chosen; the POS not reachable in rows and cells, never ฿0", async () => {
+await check("an empty party: 'Not set' with the dots; the amber allergy line with its dot (SCRUM-1116), never green; adults' food not chosen; the POS not reachable in rows and cells, never ฿0", async () => {
   await mount(BARE);
   await show("event");
   assert.equal(textOf(byTestId("beo-record-event-facts-child")), "Birthday child Not set");
   assert.ok(byTestId("beo-record-event-facts-child")!.querySelector('[aria-label="Needs attention"]'));
   assert.ok(byTestId("beo-record-event-people-host")!.querySelector('[aria-label="Needs attention"]'));
+  // SCRUM-1116: a required value not set is an amber "Not set", its words kept.
+  assert.equal(byTestId("beo-record-event-facts-child")!.querySelector(".br-chip")?.getAttribute("data-tone"), "amber");
   await show("food");
   const line = byTestId("beo-record-allergy-line")!;
   assert.deepEqual([line.getAttribute("data-state"), line.className, textOf(line)], ["none_recorded", "br-allergy-none", "No allergy recorded. Ask the family."]);
+  assert.equal(line.getAttribute("data-tone"), "amber");
   assert.ok(line.querySelector('[aria-label="Needs attention"]'));
   assert.doesNotMatch(line.getAttribute("style") ?? "", /green/i);
   assert.equal(byTestId("beo-record-food-adults")!.getAttribute("data-mode"), "unset");
   assert.match(textOf(byTestId("beo-record-food-adults"))!, /Adults' food not chosen yet/);
+  assert.equal(byTestId("beo-record-food-adults")!.querySelector(".br-note")?.getAttribute("data-tone"), "amber");
   await show("money");
   assert.equal(textOf(byTestId("beo-record-money-deposit")), "Deposit POS not reachable");
   assert.equal(textOf(byTestId("beo-record-money-still")), "Still to pay POS not reachable");
   assert.equal(cellValue("still"), "POS not reachable");
   assert.doesNotMatch(textOf(byTestId("beo-record-pane-money"))!, /฿0/);
   assert.equal(textOf(byTestId("beo-record-money-problem")), "ZZ TEST: the POS did not answer");
+  // SCRUM-1116: no figure is grey; the reason is a note box with its icon.
+  assert.equal(byTestId("beo-record-money-deposit")!.getAttribute("data-tone"), "grey");
+  assert.deepEqual([byTestId("beo-record-money-problem")!.className, !!byTestId("beo-record-money-problem")!.querySelector("svg.br-note-icon")], ["br-note br-tone-grey", true]);
   assert.ok(byTestId("beo-record-money-no-chat"));
   assert.equal((byTestId("beo-record-money-ask") as HTMLButtonElement).disabled, true, "no chat to post a link in");
   await show("programme");

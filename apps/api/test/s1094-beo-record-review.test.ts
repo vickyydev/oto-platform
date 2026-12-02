@@ -134,10 +134,11 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
     expect(model).toContain('return { value: "Not recorded", sub: "Ask the family", allergyState: "none_recorded" };');
   });
 
-  it('pin: the full allergy line (4.6) reads the same one value, in grey with nothing recorded; Food & Drinks draws it and no other part does', () => {
+  it('pin: the full allergy line (4.6) reads the same one value, in amber with nothing recorded (SCRUM-1116; never green); Food & Drinks draws it and no other part does', () => {
     const line = between(paneModel, 'export function allergyLineOf(', '\n}\n');
     expect(line).toContain('if (!allergy || allergy.state !== "recorded" || !allergy.text || !allergy.text.trim()) {');
-    expect(line).toContain('return { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null };');
+    expect(line).toContain('return { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null, tone: "amber" };');
+    expect(line).not.toMatch(/tone: "green"/);
     expect(between(paneModel, 'export function foodPaneOf(', '\n}\n')).toContain('allergy: allergyLineOf(beo.allergy),');
     // Food & Drinks draws the full line; a phone's overview draws it in place of the summary bar's cell (B6, C-Phone).
     const drawers = recordFiles.filter((file) => code(record(file)).includes('<AllergyLineView')).sort();

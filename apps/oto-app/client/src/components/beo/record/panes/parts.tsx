@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import { OctagonAlert, Pencil } from "lucide-react";
 import type { AllergyLine, DishRow, ReadRow } from "../paneModel";
+import { Chip, StrongTimes } from "../Tone";
 
 /**
  * SCRUM-1094 (B4, B5; MINIMAL_BRIEF.md 2.9, 2.10, 2.13): the building blocks every read-only part
  * draws with, in the record's own look (recordStyles.ts): the attention dot after a label, label
  * rows, dish rows with "× n" on the right, a group title with its muted words, and the allergy
- * line. No card, no tint, no shadow.
+ * line. No card, no shadow; SCRUM-1116's light tints only where the model gives a state its tone
+ * (a required value not set, the allergy line), times in strong ink.
  */
 
 /** The 8 px accent dot after a field's label: the field needs attention (a mark, never a block). */
@@ -27,7 +29,7 @@ export function ReadRows({ rows, testId }: { rows: readonly ReadRow[]; testId: s
           <div style={{ minWidth: 0 }}>
             <div className={`br-val br-pre${r.empty ? " br-empty" : ""}`}>
               {r.swatch ? <span aria-hidden="true" className="br-swatch" style={{ background: r.swatch }} /> : null}
-              {r.value}
+              {r.tone ? <Chip tone={r.tone}>{r.value}</Chip> : r.strong ? <span className="br-strong">{r.value}</span> : r.value}
               {r.extra ? <span className="br-val-extra">{` · ${r.extra}`}</span> : null}
             </div>
             {r.sub ? <div className="br-mu">{r.sub}</div> : null}
@@ -43,7 +45,7 @@ export function GroupTitle({ title, extra, attention }: { title: string; extra?:
   return (
     <div className="br-group">
       <h3 className="br-h3">{title}</h3>
-      {extra ? <span className="br-group-extra">{extra}</span> : null}
+      {extra ? <span className="br-group-extra"><StrongTimes words={extra} /></span> : null}
       {attention ? <span style={{ marginLeft: 8, display: "inline-flex" }}><AttentionDot /></span> : null}
     </div>
   );
@@ -72,14 +74,15 @@ export function DishRows({ rows, testId, empty }: { rows: readonly DishRow[]; te
 
 /**
  * The allergy line (2.13), the only red: the full line at the top of Food & Drinks. With nothing
- * recorded, the same shape in grey with "No allergy recorded. Ask the family.", never green. On a
+ * recorded, the same shape in amber (SCRUM-1116) with "No allergy recorded. Ask the family.",
+ * never green. On a
  * phone (D3) it carries its own way in, "Edit the allergy" ("Add the allergy" with none), and it
  * is also the phone overview's allergy, in place of the summary bar's cell (boards/C-Phone).
  */
 export function AllergyLineView({ allergy, attention, onEdit }: { allergy: AllergyLine; attention: boolean; onEdit?: () => void }) {
   const recorded = allergy.state === "recorded";
   return (
-    <div role="note" className={`${recorded ? "br-allergy" : "br-allergy-none"}${onEdit ? " br-has-edit" : ""}`} style={{ marginTop: 24 }} data-testid="beo-record-allergy-line" data-state={allergy.state}>
+    <div role="note" className={`${recorded ? "br-allergy" : "br-allergy-none"}${onEdit ? " br-has-edit" : ""}`} style={{ marginTop: 24 }} data-testid="beo-record-allergy-line" data-state={allergy.state} data-tone={allergy.tone}>
       <OctagonAlert size={16} strokeWidth={1.75} aria-hidden="true" className="br-allergy-icon" />
       <span className="br-allergy-lines">
         {allergy.lines.map((line, i) => (

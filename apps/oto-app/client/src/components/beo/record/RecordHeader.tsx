@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { MoreHorizontal, Printer, X } from "lucide-react";
 import type { RecordHeaderWords } from "./recordModel";
+import { Chip } from "./Tone";
 
 /** One item of the More menu; `group` splits them by a rule (MINIMAL_BRIEF.md 2.7). */
 export interface MoreItem {
@@ -42,21 +43,7 @@ export function RecordHeader({
         ) : null}
         {words ? (
           <p className="br-status" data-testid="beo-record-status">
-            {words.status.join(" · ")}
-            {dirty ? (
-              <>
-                {words.status.length ? " · " : ""}
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-                  <span className="br-dot" aria-hidden="true" />
-                  Unsaved changes
-                </span>
-              </>
-            ) : words.saved ? (
-              <>
-                {words.status.length ? " · " : ""}
-                <span className="br-saved">{words.saved}</span>
-              </>
-            ) : null}
+            <StatusWords words={words} dirty={dirty} withKind />
           </p>
         ) : null}
       </div>
@@ -73,6 +60,39 @@ export function RecordHeader({
         </button>
       </div>
     </header>
+  );
+}
+
+/**
+ * Line 2's words: the kind of party, the party's status as a chip in its tone beside it (SCRUM-1116:
+ * "Birthday party [Confirmed] · Booked from the inbox, 22 Nov · Saved 15:42"), then the save
+ * state. A phone leaves the kind out (C-Phone).
+ */
+export function StatusWords({ words, dirty, withKind }: { words: RecordHeaderWords; dirty: boolean; withKind: boolean }) {
+  const kind = withKind ? words.kind : null;
+  const before = !!kind || !!words.state || words.rest.length > 0;
+  return (
+    <>
+      {kind}
+      {kind && words.state ? " " : null}
+      {words.state ? <Chip tone={words.state.tone} testId="beo-record-state">{words.state.words}</Chip> : null}
+      {/* A chip that leads the line (a phone) parts itself from the words after it: no dot. */}
+      {words.rest.length ? `${kind ? " · " : words.state ? " " : ""}${words.rest.join(" · ")}` : null}
+      {dirty ? (
+        <>
+          {before ? " · " : ""}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
+            <span className="br-dot" aria-hidden="true" />
+            Unsaved changes
+          </span>
+        </>
+      ) : words.saved ? (
+        <>
+          {before ? " · " : ""}
+          <span className="br-saved">{words.saved}</span>
+        </>
+      ) : null}
+    </>
   );
 }
 

@@ -16,11 +16,17 @@
  *   - the allergy is read only through the read's `allergy` (shared/beoAllergy.ts) and never
  *     says "all clear": with nothing recorded it says "Not recorded · Ask the family" (D8, 4.6);
  *   - a mark is a mark, never a block (4.2, R8).
+ *
+ * SCRUM-1116: each key fact and the party's status carry a `tone` (recordTones.ts: green settled,
+ * amber waiting or needs a person, red an allergy recorded or refused, grey no information yet,
+ * neutral a plain fact), decided here beside the words so every screen colours a fact one way.
+ * The allergy with nothing recorded is amber, never green.
  */
 import { adultsModeOf } from "@shared/kitchenAdults";
 import { NO_ALLERGY_RECORDED, type BeoAllergy } from "@shared/beoAllergy";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
 import type { PartyDepositReading, PartyDepositRequest } from "@shared/partyDeposit";
+import type { RecordTone } from "./recordTones";
 
 // ─── The parts ──────────────────────────────────────────────────────────────
 
@@ -104,7 +110,7 @@ export interface BeoRead {
     setupTasks?: unknown;
     updatedAt?: string | null;
   } | null;
-  billing?: { updatedAt?: string | null } | null;
+  billing?: { updatedAt?: string | null; depositRequired?: boolean | null; depositAmount?: number | null; depositPaid?: boolean | null } | null;
   packageSnapshot?: { packageName?: string | null } | null;
   oneDeposit?: { amountThb?: number | null; date?: string | null } | null;
   allergy?: BeoAllergy | null;
@@ -260,10 +266,28 @@ export interface RecordHeaderWords {
   status: string[];
   /** The kind of party, the first of `status` when known ("Birthday party"): a phone's line 2 leaves it out (C-Phone). */
   kind: string | null;
+  /** SCRUM-1116: the party's status of `status` ("Confirmed") with its tone, drawn as a chip beside the kind. */
+  state: { words: string; tone: RecordTone } | null;
+  /** The rest of `status` after the kind and the state ("Booked from the inbox, 22 Nov"). */
+  rest: string[];
   /** Line 2's last part: "Saved 15:42". */
   saved: string | null;
   /** The aria-label of the record's dialog. */
   dialogLabel: string;
+}
+
+/**
+ * SCRUM-1116: the tone of a party's status, read from its value and the name the park gave it
+ * (the park group names its own statuses): cancelled red (the party is off); tentative, pending,
+ * an enquiry or on hold amber (a person confirms it); confirmed, upcoming, booked or completed
+ * green (settled); anything else, "In progress" among them, neutral.
+ */
+export function partyStatusToneOf(value: string, words: string): RecordTone {
+  const said = `${value} ${words}`.toLowerCase().replace(/[_-]+/g, " ");
+  if (/\bcancel/.test(said)) return "red";
+  if (/\b(tentative|pending|enquir|inquir|on hold|hold|waiting|draft|unconfirmed|not confirmed)/.test(said)) return "amber";
+  if (/\b(confirmed|upcoming|booked|completed?|done)\b/.test(said)) return "green";
+  return "neutral";
 }
 
 export function headerOf(reads: RecordReads): RecordHeaderWords {
@@ -276,20 +300,29 @@ export function headerOf(reads: RecordReads): RecordHeaderWords {
   const status: string[] = [];
   const type = TYPE_WORDS[beo.eventType ?? ""];
   if (type) status.push(type);
+  let state: RecordHeaderWords["state"] = null;
   if (!blank(beo.status)) {
     const value = String(beo.status);
     const named = reads.statuses?.find((s) => s.value === value)?.name;
     const words = (named ?? value.replace(/_/g, " ")).trim();
-    if (words) status.push(words.charAt(0).toUpperCase() + words.slice(1).toLowerCase());
+    if (words) {
+      const said = words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
+      status.push(said);
+      state = { words: said, tone: partyStatusToneOf(value, words) };
+    }
   }
+  const rest: string[] = [];
   const created = asDate(beo.createdAt);
-  if (created) status.push(beo.inboxConversationId ? `Booked from the inbox, ${parkDayWords(created, now, tz)}` : `Added ${parkDayWords(created, now, tz)}`);
+  if (created) rest.push(beo.inboxConversationId ? `Booked from the inbox, ${parkDayWords(created, now, tz)}` : `Added ${parkDayWords(created, now, tz)}`);
+  status.push(...rest);
   const savedAt = lastSavedOf(beo);
   return {
     title,
     when,
     status,
     kind: type ?? null,
+    state,
+    rest,
     saved: savedAt ? `Saved ${parkMomentWords(savedAt, now, tz)}` : null,
     dialogLabel: `BEO for ${title}`,
   };
@@ -308,7 +341,14 @@ export interface SummaryCell {
   part: RecordPart;
   /** The cell's accessible name: its words, then where it goes. */
   aria: string;
-  /** The allergy cell's state: recorded (red) or none recorded (grey, never green). */
+  /**
+   * SCRUM-1116: the cell's light tint (recordTones.ts). When and Guests neutral; Allergy red when
+   * recorded, amber when none is (never green); Deposit green paid, amber asked and unpaid or its
+   * link expired or the BEO asks one, grey with no figure or none taken; Still to pay amber when
+   * something is owed, green when nothing is, grey with no figure.
+   */
+  tone: RecordTone;
+  /** The allergy cell's state: recorded (red) or none recorded (amber, never green). */
   allergyState?: "recorded" | "none_recorded";
   /** A money cell that has no figure from the POS. */
   noFigure?: boolean;
@@ -342,6 +382,8 @@ function depositRequestsOf(reading: PartyDepositReading | null | undefined): Par
 /** The words for the POS not answering a money figure (2.6: "POS not reachable", never ฿0). */
 export const POS_NOT_REACHABLE = "POS not reachable";
 export const NOT_SETTLED_AT_THE_POS = "Not settled at the POS";
+/** SCRUM-1116: a money cell with no quote points to Money, where the POS's reason is said whole. */
+export const NO_QUOTE_WHY = "Why: see Money";
 
 function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   const { beo, now } = reads;
@@ -352,16 +394,28 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   const fromPos = readAt ? `From the POS at ${parkMomentWords(readAt, now, tz)}` : "From the POS";
 
   if (!figures) {
+    // SCRUM-1116: the POS's reason for no quote is long; the cells never cut it, they say where it
+    // is said whole ("Why: see Money", the Money part's note), and a narrow cell says it shorter.
+    const noQuote = till?.status === "ok" && till.billing.state === "no_quote";
     const [value, sub] = !till
       ? ["Reading the POS…", "From the POS"]
       : till.status === "not_a_party"
         ? [NOT_SETTLED_AT_THE_POS, "This event is not billed at the POS"]
-        : till.status === "ok" && till.billing.state === "no_quote"
-          ? ["No quote from the POS", till.billing.noQuote?.message ?? "The POS cannot price this party yet"]
+        : noQuote
+          ? ["No quote from the POS", NO_QUOTE_WHY]
           : [POS_NOT_REACHABLE, "Try again from Money"];
+    const short = !till
+      ? null
+      : till.status === "not_a_party"
+        ? { value: "Not at the POS", sub: "Not billed there" }
+        : noQuote
+          ? { value: "No POS quote", sub: NO_QUOTE_WHY }
+          : null;
+    const narrow = short ? { upright: short, phone: short } : {};
+    const aria = (label: string) => `${label}: ${value}. ${noQuote && till?.status === "ok" ? (till.billing.noQuote?.message ?? "The POS cannot price this party yet") : sub}. Open Money`;
     return [
-      { id: "deposit", label: "Deposit", value, sub, part: "money", aria: `Deposit: ${value}. ${sub}. Open Money`, noFigure: true },
-      { id: "still", label: "Still to pay", value, sub, part: "money", aria: `Still to pay: ${value}. ${sub}. Open Money`, noFigure: true },
+      { id: "deposit", label: "Deposit", value, sub, part: "money", aria: aria("Deposit"), tone: "grey", noFigure: true, ...narrow },
+      { id: "still", label: "Still to pay", value, sub, part: "money", aria: aria("Still to pay"), tone: "grey", noFigure: true, ...narrow },
     ];
   }
 
@@ -371,17 +425,33 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   let depositValue: string;
   let depositSub: string;
   let depositShort: string | null = null;
+  let depositTone: RecordTone;
   if (figures.depositSatang > 0) {
     depositValue = `${bahtOfSatang(figures.depositSatang)} paid`;
     const day = storedDayWords(beo.oneDeposit?.date, now, tz) ?? (paidByLink?.paidAt ? parkDayWords(new Date(paidAt(paidByLink)), now, tz) : null);
     const how = paidByLink ? "payment link" : "recorded in the BEO";
     depositSub = [day, how].filter(Boolean).join(" · ");
     depositShort = [day, paidByLink ? "link" : "in the BEO"].filter(Boolean).join(" · ");
+    depositTone = "green";
   } else {
     depositValue = "No deposit";
     const asked = requests.find((r) => r.state === "requested");
     const sentOn = asked ? asDate(asked.requestedAt) : null;
-    depositSub = asked ? `Link sent${sentOn ? ` ${parkDayWords(sentOn, now, tz)}` : ""}, not paid yet` : "None taken yet";
+    // SCRUM-1116: the newest request ran out unpaid, or the BEO asks a deposit no link has asked for yet.
+    const expired = !asked && requests[0]?.state === "expired";
+    const billing = beo.billing ?? null;
+    const beoAsks = billing?.depositRequired && !billing.depositPaid && typeof billing.depositAmount === "number" && billing.depositAmount > 0 ? billing.depositAmount : null;
+    const sentWords = `Link sent${sentOn ? ` ${parkDayWords(sentOn, now, tz)}` : ""}`;
+    depositSub = asked
+      ? `${sentWords}, not paid yet`
+      : expired
+        ? "Link expired, not paid"
+        : beoAsks !== null
+          ? `The BEO asks ${bahtOfSatang(beoAsks * 100)}`
+          : "None taken yet";
+    // A narrow cell's shorter line (a tablet, an upright tablet: "Link sent 23 Nov").
+    depositShort = asked ? sentWords : expired ? "Link expired" : beoAsks !== null ? `BEO asks ${bahtOfSatang(beoAsks * 100)}` : "None taken yet";
+    depositTone = asked || expired || beoAsks !== null ? "amber" : "grey";
   }
 
   // Still to pay: the quote's balance before the party is settled; the sale's outstanding and
@@ -394,13 +464,15 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   const stillSub = open.words ? `${open.words} · ${fromPos.charAt(0).toLowerCase()}${fromPos.slice(1)}` : fromPos;
   // An upright tablet's two short lines (C-TabletUpright: "23 Nov · link", "POS at 15:42").
   const stillShort = open.words ? open.words : readAt ? `POS at ${parkMomentWords(readAt, now, tz)}` : "From the POS";
+  // SCRUM-1116: amber while something is owed, green when nothing is.
+  const stillTone: RecordTone = outstanding > 0 ? "amber" : "green";
 
   return [
     {
-      id: "deposit", label: "Deposit", value: depositValue, sub: depositSub, part: "money", aria: `Deposit: ${depositValue}${depositSub ? `, ${depositSub}` : ""}. Open Money`,
+      id: "deposit", label: "Deposit", value: depositValue, sub: depositSub, part: "money", aria: `Deposit: ${depositValue}${depositSub ? `, ${depositSub}` : ""}. Open Money`, tone: depositTone,
       ...(depositShort !== null ? { upright: { value: depositValue, sub: depositShort } } : {}),
     },
-    { id: "still", label: "Still to pay", value: stillValue, sub: stillSub, part: "money", aria: `Still to pay: ${stillValue}, ${stillSub}. Open Money`, upright: { value: stillValue, sub: stillShort } },
+    { id: "still", label: "Still to pay", value: stillValue, sub: stillSub, part: "money", aria: `Still to pay: ${stillValue}, ${stillSub}. Open Money`, tone: stillTone, upright: { value: stillValue, sub: stillShort } },
   ];
 }
 
@@ -434,9 +506,10 @@ export function summaryOf(reads: RecordReads): SummaryCell[] {
   const whenPhone = { value: times ?? "No time set", sub: [shortDay ?? "No date set", roomShort].filter(Boolean).join(" · ") };
   const guestsUpright = { value: plural(kids, "kid", "kids"), sub: plural(adults, "adult", "adults") };
   return [
-    { id: "when", label: "When", value: whenValue, sub: whenSub, part: "event", aria: `When: ${whenValue}, ${whenSub}. Open Event`, upright: whenUpright, phone: whenPhone },
-    { id: "guests", label: "Guests", value: guestsValue, sub: pkg, part: "event", aria: `Guests: ${guestsValue}, ${pkg}. Open Event`, upright: guestsUpright },
-    { id: "allergy", label: "Allergy", ...allergy, part: "food", aria: `Allergy: ${allergy.value}. ${allergy.sub}. Open Food and Drinks` },
+    { id: "when", label: "When", value: whenValue, sub: whenSub, part: "event", aria: `When: ${whenValue}, ${whenSub}. Open Event`, tone: "neutral", upright: whenUpright, phone: whenPhone },
+    { id: "guests", label: "Guests", value: guestsValue, sub: pkg, part: "event", aria: `Guests: ${guestsValue}, ${pkg}. Open Event`, tone: "neutral", upright: guestsUpright },
+    // SCRUM-1116: red when an allergy is recorded; amber when none is ("Not recorded · Ask the family"), never green.
+    { id: "allergy", label: "Allergy", ...allergy, part: "food", aria: `Allergy: ${allergy.value}. ${allergy.sub}. Open Food and Drinks`, tone: allergy.allergyState === "recorded" ? "red" : "amber" },
     deposit,
     still,
   ];
@@ -567,6 +640,13 @@ export function markersOf(reads: RecordReads, changed: ReadonlySet<RecordPart> =
     out[part] = count > 0 ? { kind: "open", count } : { kind: "done" };
   }
   return out;
+}
+
+/** SCRUM-1116: a marker's tone: "1 open" and "2 to check" amber, ✓ green; "Changed" and none have no tint. */
+export function markerToneOf(marker: PartMarker): RecordTone | null {
+  if (marker.kind === "open" || marker.kind === "to_check") return "amber";
+  if (marker.kind === "done") return "green";
+  return null;
 }
 
 /** The marker's words: "1 open", "2 to check", "Changed"; null for ✓ and none. */

@@ -16,6 +16,11 @@
  *   - an older party reads as it was stored: the older boxes (POS name, POS notes, the cake notes
  *     column) are shown read-only where they belong (BUILD_PLAN.md 1.2); its adults' food is
  *     never "not chosen".
+ *
+ * SCRUM-1116: a state the parts show carries its `tone` (recordTones.ts) beside its words: an
+ * allergy recorded red, none recorded amber (never green); a required value not set amber; the
+ * family's choices in green, not in yet amber; money paid green, owed or asked amber, no figure
+ * grey; a payment link paid green, asked or expired amber, not made red, cancelled grey.
  */
 import { adultsModeOf, kitchenLinesOf, type AdultsMode, type KitchenLineLike } from "@shared/kitchenAdults";
 import { NO_ALLERGY_RECORDED, type BeoAllergy, type BeoAllergySource } from "@shared/beoAllergy";
@@ -29,6 +34,7 @@ import { expectedExtraWordsOf, socksWordsOf } from "@shared/beoGuestsSocks";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, tillProblemOf, type TillBillingReading } from "@shared/tillBilling";
 import { depositProblemOf, depositStateWordsOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
 import { clockOf, lengthOf, partyDayOf, timesOf, type AttentionItem, type BeoRead } from "./recordModel";
+import type { RecordTone } from "./recordTones";
 
 // ─── The read, as far as the parts read it ──────────────────────────────────
 
@@ -169,9 +175,13 @@ export interface ReadRow {
   attention: boolean;
   /** A colour shown as a swatch before the value (a studio event's calendar colour, D4). */
   swatch?: string | null;
+  /** SCRUM-1116: the value as a chip of this tone: a required value not set is amber ("Not set"). */
+  tone?: RecordTone | null;
+  /** SCRUM-1116: the value in strong ink (a time, a count). */
+  strong?: boolean;
 }
 
-const row = (id: string, label: string, value: string | null | undefined, opts: { empty?: string; extra?: string | null; sub?: string | null; attention?: boolean } = {}): ReadRow => {
+const row = (id: string, label: string, value: string | null | undefined, opts: { empty?: string; extra?: string | null; sub?: string | null; attention?: boolean; strong?: boolean } = {}): ReadRow => {
   const has = !blank(value);
   return {
     id,
@@ -181,6 +191,9 @@ const row = (id: string, label: string, value: string | null | undefined, opts: 
     extra: has ? (opts.extra ?? null) : null,
     sub: opts.sub ?? null,
     attention: !!opts.attention,
+    // A required value that is missing waits on a person.
+    tone: !has && opts.attention ? "amber" : null,
+    strong: has && !!opts.strong,
   };
 };
 
@@ -201,16 +214,18 @@ export interface AllergyLine {
   lines: string[];
   /** While older places still hold an allergy (until story K moves them): where else it was read from. */
   alsoFrom: string | null;
+  /** SCRUM-1116: red when recorded; amber when none is (a person asks the family), never green. */
+  tone: RecordTone;
 }
 
 /**
  * The full allergy line at the top of Food & Drinks (BUILD_PLAN.md 4.6, MINIMAL_BRIEF.md 2.13),
- * read only from the read's one value. Nothing recorded: the grey "No allergy recorded. Ask the
- * family.", never green, never "all clear".
+ * read only from the read's one value. Nothing recorded: "No allergy recorded. Ask the family."
+ * on amber (SCRUM-1116; grey before it), never green, never "all clear".
  */
 export function allergyLineOf(allergy: BeoAllergy | null | undefined): AllergyLine {
   if (!allergy || allergy.state !== "recorded" || !allergy.text || !allergy.text.trim()) {
-    return { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null };
+    return { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null, tone: "amber" };
   }
   const lines = allergy.text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const [first, ...rest] = lines;
@@ -221,6 +236,7 @@ export function allergyLineOf(allergy: BeoAllergy | null | undefined): AllergyLi
     state: "recorded",
     lines: [`Allergy · ${first ?? allergy.text.trim()}`, ...rest],
     alsoFrom: elsewhere.length ? `Also read from ${elsewhere.join(" and ")}` : null,
+    tone: "red",
   };
 }
 
@@ -261,7 +277,7 @@ export function eventPaneOf(beo: PaneRead, attention: readonly AttentionItem[]):
   const times = timesOf(beo.startTime, beo.endTime);
   const length = lengthOf(beo.startTime, beo.endTime);
   const when = [day, times].filter(Boolean).join(", ");
-  facts.push(row("when", "When", when ? `${when}${length ? ` (${length})` : ""}` : "", { attention: attended(attention, "eventDate", "startTime") }));
+  facts.push(row("when", "When", when ? `${when}${length ? ` (${length})` : ""}` : "", { attention: attended(attention, "eventDate", "startTime"), strong: true }));
   // The typed room first, as the Staff BEO and the calendar preview read it (the Event window writes it).
   const room = text(beo.locationText) || text(beo.location?.name);
   const park = text(beo.branch?.name);
@@ -273,6 +289,7 @@ export function eventPaneOf(beo: PaneRead, attention: readonly AttentionItem[]):
   facts.push(row("guests", "Guests", kids || adults ? `${plural(kids, "kid", "kids")}, ${plural(adults, "adult", "adults")}` : "", {
     extra: beyond.length ? `${beyond.join(" and ")} beyond the package` : null,
     attention: attended(attention, "numChildren"),
+    strong: true,
   }));
 
   const pkgName = text(pkg?.packageName);
@@ -345,6 +362,8 @@ export interface FoodPane {
     served: string | null;
     /** "Set menu: ZZ TEST Floresta Set · the family's choices are in, 23 Nov". */
     setMenu: string | null;
+    /** SCRUM-1116: the same line in two pieces: the set's name, then the family's choices as a chip (in green, waiting amber). */
+    setMenuParts: { name: string; state: string; tone: RecordTone } | null;
     rows: DishRow[];
     open: OpenChoice[];
     included: DishRow[];
@@ -358,6 +377,8 @@ export interface FoodPane {
     preorder: string | null;
     /** The words when the adults hold no list of their own. */
     line: string | null;
+    /** SCRUM-1116: "not chosen yet" waits on a person: amber; the other lines have no tint. */
+    lineTone: RecordTone | null;
     attention: boolean;
   };
   bar: { shown: boolean; served: string | null; rows: DishRow[] };
@@ -425,9 +446,14 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
   const status = kp?.setMenuSelectionStatus ?? null;
   const setName = text(kp?.setMenuTemplate?.name);
   const submittedOn = status?.isSubmitted ? dayWordsOf(status.submittedAt, now, tz) : null;
-  const setMenu = kp?.setMenuEnabled
-    ? [setName ? `Set menu: ${setName}` : "Set menu", status?.isSubmitted ? `the family's choices are in${submittedOn ? `, ${submittedOn}` : ""}` : "waiting for the family's choices"].join(" · ")
+  const setMenuParts = kp?.setMenuEnabled
+    ? {
+        name: setName ? `Set menu: ${setName}` : "Set menu",
+        state: status?.isSubmitted ? `the family's choices are in${submittedOn ? `, ${submittedOn}` : ""}` : "waiting for the family's choices",
+        tone: (status?.isSubmitted ? "green" : "amber") as RecordTone,
+      }
     : null;
+  const setMenu = setMenuParts ? [setMenuParts.name, setMenuParts.state].join(" · ") : null;
   const open = attention.filter((item) => item.part === "food" && item.key.startsWith("choice:")).map((item) => ({ key: item.key, words: item.words }));
 
   // The lists as every reader reads them (the older copy only where `menus` lacks a list), so an
@@ -483,6 +509,7 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
       title: kp?.setMenuEnabled ? "Kids' set menu" : "Kids' menu",
       served: kidsServed,
       setMenu,
+      setMenuParts,
       rows: dishRowsOf(kidsLines.filter((l) => !isAlways(l)), "food", menus.kidsFoodTime, partyDate, "kids"),
       open,
       included: dishRowsOf(kidsLines.filter(isAlways), "food", menus.kidsFoodTime, partyDate, "included"),
@@ -494,6 +521,7 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
       rows: adultsRows,
       preorder: mode === "own" && adultsRows.length > 0 ? `Adults' preorder · ${plural(adultsRows.length, "dish", "dishes")}, ${plural(portions, "portion", "portions")} · priced at the POS` : null,
       line: adultsLine,
+      lineTone: mode === "unset" ? "amber" : null,
       attention: attended(attention, "adultsMode"),
     },
     bar: { shown: food || barRows.length > 0 || !!barServed, served: barServed, rows: barRows },
@@ -553,6 +581,12 @@ export interface MoneyRow {
   words: string;
   /** The POS's figure; null when the POS gave none (the words say why: never ฿0). */
   amount: string | null;
+  /**
+   * SCRUM-1116: the row's state. The amount is drawn as a chip of this tone; with no amount, the
+   * short `state` is ("Asked ฿3,000", "Link expired"); with neither, the words are.
+   */
+  tone: RecordTone;
+  state: string | null;
 }
 
 export interface BreakdownRow {
@@ -572,6 +606,8 @@ export interface AdditionalBill {
   items: string;
   amount: string;
   words: string;
+  /** SCRUM-1116: open amber, paid green. */
+  chipTone: RecordTone;
 }
 
 export interface DepositLink {
@@ -580,7 +616,16 @@ export interface DepositLink {
   headline: string;
   detail: string;
   tone: "open" | "overdue" | "paid" | "closed";
+  /** SCRUM-1116: the headline's chip: paid green; asked, overdue or expired amber; not made red; cancelled or closed grey. */
+  chipTone: RecordTone;
   simulator: boolean;
+}
+
+/** SCRUM-1116: the tone of a payment link's state, beside today's words for it (`depositStateWordsOf`). */
+export function depositLinkToneOf(request: Pick<PartyDepositRequest, "state" | "closeReason">): RecordTone {
+  if (request.state === "paid") return "green";
+  if (request.state === "requested" || request.state === "expired") return "amber";
+  return request.closeReason === "gateway_refused" ? "red" : "grey";
 }
 
 export interface MoneyPane {
@@ -635,8 +680,8 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
       : tillProblemOf(till) ?? { headline: "POS not reachable", detail: "Try again with Refresh." };
     problem = { headline: posWordsOf(p.headline), detail: p.detail };
     rows = [
-      { id: "deposit", label: "Deposit", words: problem.headline, amount: null },
-      { id: "still", label: "Still to pay", words: problem.headline, amount: null },
+      { id: "deposit", label: "Deposit", words: problem.headline, amount: null, tone: "grey", state: null },
+      { id: "still", label: "Still to pay", words: problem.headline, amount: null, tone: "grey", state: null },
     ];
   } else {
     const day = dayWordsOf(beo.oneDeposit?.date, now, tz) ?? (paidByLink ? dayWordsOf(paidByLink.paidAt ?? paidByLink.requestedAt, now, tz) : null);
@@ -646,9 +691,16 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
     // The summary bar's figure (recordModel.ts): `partyBillStateOf`, never below nothing.
     const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;
     const stillAmount = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);
+    // SCRUM-1116: as the summary bar's Deposit cell: asked by a link and unpaid, or its link ran out, amber.
+    const askedByLink = requests.find((r) => r.state === "requested") ?? null;
+    const expired = !askedByLink && requests[0]?.state === "expired";
+    const billing = beo.billing ?? null;
+    const beoAsks = !!billing?.depositRequired && !billing.depositPaid && typeof billing.depositAmount === "number" && billing.depositAmount > 0;
+    const depositTone: RecordTone = figures.depositSatang > 0 ? "green" : askedByLink || expired || beoAsks ? "amber" : "grey";
+    const depositState = figures.depositSatang > 0 ? null : askedByLink ? `Asked ${bahtOfSatang(askedByLink.amountSatang)}` : expired ? "Link expired" : null;
     rows = [
-      { id: "deposit", label: "Deposit", words: depositWords, amount: figures.depositSatang > 0 ? bahtOfSatang(figures.depositSatang) : null },
-      { id: "still", label: "Still to pay", words: [open.words, `POS figure${readAt ? ` at ${readAt}` : ""}`].filter(Boolean).join(" · "), amount: stillAmount },
+      { id: "deposit", label: "Deposit", words: depositWords, amount: figures.depositSatang > 0 ? bahtOfSatang(figures.depositSatang) : null, tone: depositTone, state: depositState },
+      { id: "still", label: "Still to pay", words: [open.words, `POS figure${readAt ? ` at ${readAt}` : ""}`].filter(Boolean).join(" · "), amount: stillAmount, tone: outstanding > 0 ? "amber" : "green", state: null },
     ];
   }
 
@@ -704,6 +756,7 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
         items: bill.charges.flatMap((c) => c.items).map((item) => `${item.name} × ${item.qty}`).join(", "),
         amount: bahtOfSatang(bill.totalSatang),
         words: bill.state === "open" ? `Open · ${bahtOfSatang(bill.outstandingSatang)} left to pay` : "Paid",
+        chipTone: (bill.state === "open" ? "amber" : "green") as RecordTone,
       }))
     : [];
 
@@ -711,7 +764,7 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
   const current = deposit && deposit.status === "ok" ? deposit.answer.current : null;
   const said = current ? depositStateWordsOf(current) : null;
   const link: DepositLink | null = current && said
-    ? { id: current.id, open: current.state === "requested", headline: posWordsOf(said.headline), detail: posWordsOf(said.detail), tone: said.tone, simulator: current.provider === "simulator" }
+    ? { id: current.id, open: current.state === "requested", headline: posWordsOf(said.headline), detail: posWordsOf(said.detail), tone: said.tone, chipTone: depositLinkToneOf(current), simulator: current.provider === "simulator" }
     : null;
 
   const billing = beo.billing ?? null;
@@ -779,6 +832,18 @@ export function menuChoicesWordsOf(beo: PaneRead, now: Date): string {
   if (!status?.isSubmitted) return "Not in yet";
   const day = dayWordsOf(status.submittedAt, now, timeZoneOf(beo));
   return day ? `In, ${day}` : "In";
+}
+
+/** SCRUM-1116: the family's menu choices in green, not in yet amber; a party with no set menu has no tint. */
+export function menuChoicesToneOf(beo: PaneRead): RecordTone | null {
+  const kp = beo.kitchenPlan ?? null;
+  if (!kp?.setMenuEnabled) return null;
+  return kp.setMenuSelectionStatus?.isSubmitted ? "green" : "amber";
+}
+
+/** SCRUM-1116: replies in green; none yet amber (the family's guests have not answered). */
+export function rsvpToneOf(summary: RsvpSummaryRead | null | undefined): RecordTone {
+  return (Number(summary?.total) || 0) > 0 ? "green" : "amber";
 }
 
 /** "No replies yet" / "3 coming (5 kids, 4 adults) · 1 maybe · 2 not coming". */

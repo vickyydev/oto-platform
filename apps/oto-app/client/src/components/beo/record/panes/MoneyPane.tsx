@@ -11,6 +11,7 @@ import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
 import { SendToFamilyWindow, type SendAsk, type SendOutcome } from "../SendToFamilyWindow";
 import { moneyPaneOf, typedDepositProblem, type MoneyPane as MoneyPaneWords, type PaneRead } from "../paneModel";
+import { Chip, Note } from "../Tone";
 import { OnATablet, Rule } from "./parts";
 
 /**
@@ -33,6 +34,10 @@ import { OnATablet, Rule } from "./parts";
  * payment is not changing the bill), the typed deposit says it is recorded on a tablet or
  * computer. On the read-only Party Details page (B7) the part shows the POS's figures and the
  * link's state only: no action.
+ *
+ * SCRUM-1116: each row's figure is a chip in the row's tone (paid green, owed amber; with no
+ * figure a short state, "Asked ฿3,000", "Link expired"; with no figure at all the words, grey), the
+ * POS's reason for no figure whole in a note box, the payment link's state a chip in its tone.
  */
 export function MoneyPane() {
   const { eventId, beo, reads, canEdit, refresh, toast, layout, mode } = useRecord();
@@ -65,14 +70,16 @@ export function MoneyPane() {
       )}
       <div className="br-block" data-testid="beo-record-money-rows">
         {pane.rows.map((r) => (
-          <div key={r.id} className="br-rr3" data-testid={`beo-record-money-${r.id}`}>
+          <div key={r.id} className="br-rr3" data-testid={`beo-record-money-${r.id}`} data-tone={r.tone}>
             <span className="br-rl">{r.label}</span>
-            <span className="br-dn">{r.words}</span>
-            <span className="br-dc" data-testid={`beo-record-money-${r.id}-amount`}>{r.amount ?? ""}</span>
+            <span className="br-dn">{r.amount || r.state ? r.words : <Chip tone={r.tone} wrap>{r.words}</Chip>}</span>
+            <span className="br-dc" data-testid={`beo-record-money-${r.id}-amount`}>
+              {r.amount ? <Chip tone={r.tone} amount>{r.amount}</Chip> : r.state ? <Chip tone={r.tone}>{r.state}</Chip> : ""}
+            </span>
           </div>
         ))}
       </div>
-      {pane.problem ? <p className="br-said" data-testid="beo-record-money-problem">{pane.problem.detail}</p> : null}
+      {pane.problem ? <Note tone="grey" testId="beo-record-money-problem">{pane.problem.detail}</Note> : null}
       <div className="br-actions">
         {pane.breakdown ? (
           <button type="button" className="br-tb" aria-expanded={open} onClick={() => setOpen((was) => !was)} data-testid="beo-record-money-breakdown-toggle">
@@ -97,7 +104,7 @@ export function MoneyPane() {
             <div key={bill.id} className="br-rr3" data-testid="beo-record-money-additional-bill" data-state={bill.state}>
               <span className="br-rl">{bill.title}</span>
               <span style={{ minWidth: 0 }}>
-                <span className="br-dn">{bill.words}</span>
+                <span className="br-dn"><Chip tone={bill.chipTone}>{bill.words}</Chip></span>
                 {bill.items ? <span className="br-mu" style={{ display: "block" }}>{bill.items}</span> : null}
               </span>
               <span className="br-dc">{bill.amount}</span>
@@ -219,14 +226,14 @@ function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords
         <p className="br-said">{pane.linkProblem.headline}: {pane.linkProblem.detail}</p>
       ) : link ? (
         <div className="br-block" style={{ marginTop: 8 }} data-testid="beo-record-money-link-state" data-tone={link.tone}>
-          <div className="br-val" style={{ fontWeight: 600 }}>{link.headline}</div>
+          <div className="br-val"><Chip tone={link.chipTone} wrap>{link.headline}</Chip></div>
           <div className="br-mu">{link.detail}</div>
           {link.simulator ? <div className="br-mu">Simulator test deposit: no real bank money has been received.</div> : null}
         </div>
       ) : (
         <p className="br-said">No payment link asked for yet.</p>
       )}
-      {pane.asked && !link?.open ? <p className="br-said">The BEO asks a {bahtOfSatang(pane.asked * 100)} deposit. No payment link has been sent for it yet.</p> : null}
+      {pane.asked && !link?.open ? <Note tone="amber">The BEO asks a <strong>{bahtOfSatang(pane.asked * 100)}</strong> deposit. No payment link has been sent for it yet.</Note> : null}
       {pane.noChat ? <p className="br-said" data-testid="beo-record-money-no-chat">{NO_CONVERSATION_WORDS}</p> : null}
       {canEdit && !pane.linkProblem ? (
         link?.open ? (

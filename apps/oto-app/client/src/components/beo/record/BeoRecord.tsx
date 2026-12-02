@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { BeoEventEditor } from "../beo-event-editor";
 import { BeoDayOfView } from "../beo-day-of-view";
 import { BEO_RECORD_CSS } from "./recordStyles";
+import { RECORD_TONES_CSS } from "./recordTones";
 import { RecordHeader, type MoreItem } from "./RecordHeader";
 import { SummaryBar } from "./SummaryBar";
 import { PartList } from "./PartList";
@@ -386,6 +387,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
             data-event-id={eventId}
           >
             <style>{BEO_RECORD_CSS}</style>
+            <style>{RECORD_TONES_CSS}</style>
             <DialogPrimitive.Title className="sr-only">{dialogLabel}</DialogPrimitive.Title>
             {notYours ? (
               <>

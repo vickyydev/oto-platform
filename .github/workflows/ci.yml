@@ -1382,6 +1382,14 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/beo-record-layouts-ui.check.ts
+      # SCRUM-1116 (part 2): the record's light colour, one meaning per colour:
+      # every word on every tint at 4.5:1 or more, the tones' rules scoped to
+      # the record and the send windows, and each state's tone as the models
+      # decide it (the allergy with none recorded amber, never green; no quote
+      # grey and never cut; paid green; owed, asked or expired amber). No database.
+      - name: The app's BEO record tones check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-record-tones.check.ts
       # SCRUM-1098 (BEO redesign story F, F1): the one kitchen builder both
       # kitchen papers print from: one line per dish "Margherita x 2", the same
       # dish added up with its notes under it, a dish of its own time under its

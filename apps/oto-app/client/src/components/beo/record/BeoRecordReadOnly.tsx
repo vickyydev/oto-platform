@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { BEO_RECORD_CSS } from "./recordStyles";
+import { RECORD_TONES_CSS } from "./recordTones";
 import { RecordPane } from "./panes";
 import { attentionOf, type RecordPart } from "./recordModel";
 import { RecordContext, beoRecordReadKey, type RecordContextValue } from "./RecordContext";
@@ -46,6 +47,7 @@ export function BeoRecordReadOnly({ eventId }: { eventId: string }) {
   return (
     <div className="beo-rec br-details br-compact" data-testid="beo-record-details" data-event-id={eventId}>
       <style>{BEO_RECORD_CSS}</style>
+      <style>{RECORD_TONES_CSS}</style>
       {beoRead.error?.status === 404 ? (
         <p className="br-message br-mu" role="alert" data-testid="beo-record-details-not-yours">This party is not available to you</p>
       ) : beoRead.error ? (

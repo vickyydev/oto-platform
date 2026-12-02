@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { useRecord } from "./RecordContext";
 import { RECORD_PART_INFO, type RecordPart } from "./recordModel";
+import { partBandStyle } from "./recordTones";
 
 /**
  * SCRUM-1094: a part's heading row (MINIMAL_BRIEF.md 2.10): the 8 px dot, the title, then the
@@ -11,6 +12,9 @@ import { RECORD_PART_INFO, type RecordPart } from "./recordModel";
  *
  * On a phone the part's page has its own header (back, dot, title: PhoneRecord.tsx), so the
  * heading draws nothing there; on the read-only Party Details page (B7) it has no Edit.
+ *
+ * SCRUM-1116: the heading is a light band in the part's own colour with its dot's colour as the
+ * left edge (recordTones.ts); Family links, with no dot, a quiet one.
  */
 export function PartHeading({ part, aside }: { part: RecordPart; aside?: ReactNode }) {
   const { canEdit, edit, layout, mode } = useRecord();
@@ -18,7 +22,7 @@ export function PartHeading({ part, aside }: { part: RecordPart; aside?: ReactNo
   const info = RECORD_PART_INFO[part];
   const editable = info.marked && canEdit && mode === "record";
   return (
-    <div className="br-part-head">
+    <div className="br-part-head br-part-band" style={partBandStyle(info.dot)}>
       {info.dot ? <span aria-hidden="true" className="br-part-dot" style={{ background: info.dot }} /> : null}
       <h2 className="br-h2" style={aside ? { flex: "none" } : undefined} id={`beo-part-title-${part}`}>
         {info.label}

@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react";
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
 import { foodPaneOf, type PaneRead } from "../paneModel";
+import { Chip, Note } from "../Tone";
 import { AllergyLineView, AttentionDot, DishRows, GroupTitle, OnATablet } from "./parts";
 
 /**
@@ -57,7 +58,11 @@ export function FoodPane() {
           {pane.food ? (
             <div data-testid="beo-record-food-kids">
               <GroupTitle title={pane.kids.title} extra={pane.kids.served ? `, served ${pane.kids.served}` : null} />
-              {pane.kids.setMenu ? <p className="br-pane-sub" style={{ marginBottom: 8 }}>{pane.kids.setMenu}</p> : null}
+              {pane.kids.setMenuParts ? (
+                <p className="br-pane-sub" style={{ marginBottom: 8 }} data-testid="beo-record-food-set-menu">
+                  {pane.kids.setMenuParts.name} · <Chip tone={pane.kids.setMenuParts.tone}>{pane.kids.setMenuParts.state}</Chip>
+                </p>
+              ) : null}
               <DishRows rows={pane.kids.rows} testId="beo-record-food-kids-dishes" empty={pane.kids.open.length || pane.kids.included.length ? undefined : "No dishes yet."} />
               {pane.kids.open.map((choice) => (
                 <div key={choice.key} className="br-choice-open" data-testid="beo-record-food-open-choice">
@@ -82,7 +87,8 @@ export function FoodPane() {
             <div data-testid="beo-record-food-adults" data-mode={pane.adults.mode}>
               <GroupTitle title="Adults' food" extra={adultsExtra || null} attention={pane.adults.attention} />
               {pane.adults.mode === "own" ? <DishRows rows={pane.adults.rows} testId="beo-record-food-adults-dishes" /> : null}
-              {pane.adults.line ? <p className={`br-val${pane.adults.mode === "unset" ? "" : " br-empty"}`} style={{ margin: 0 }}>{pane.adults.line}</p> : null}
+              {pane.adults.line && pane.adults.lineTone ? <Note tone={pane.adults.lineTone}>{pane.adults.line}</Note> : null}
+              {pane.adults.line && !pane.adults.lineTone ? <p className="br-val br-empty" style={{ margin: 0 }}>{pane.adults.line}</p> : null}
               {pane.adults.preorder ? <p className="br-foot" style={{ textAlign: "right" }} data-testid="beo-record-food-preorder">{pane.adults.preorder}</p> : null}
             </div>
           ) : null}

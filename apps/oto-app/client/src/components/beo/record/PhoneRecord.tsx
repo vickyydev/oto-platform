@@ -1,7 +1,9 @@
 import { Fragment, type ComponentType } from "react";
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRecord } from "./RecordContext";
-import { MoreMenu, type MoreItem } from "./RecordHeader";
+import { MoreMenu, StatusWords, type MoreItem } from "./RecordHeader";
+import { SummaryTile } from "./SummaryBar";
+import { partBandStyle } from "./recordTones";
 import { RecordPane } from "./panes";
 import { AllergyLineView } from "./panes/parts";
 import { allergyLineOf } from "./paneModel";
@@ -9,6 +11,7 @@ import {
   RECORD_PART_GROUPS,
   RECORD_PART_INFO,
   markerSpoken,
+  markerToneOf,
   markerWords,
   type PartMarker,
   type RecordHeaderWords,
@@ -30,6 +33,10 @@ import {
  *     money say they are changed on a tablet or computer (D3); the notes and the allergy carry
  *     their way in, which calls `edit(part)` like every Edit of the record (today's side sheet in
  *     story B; story C's phone windows from then on).
+ *
+ * SCRUM-1116: the same tones as the wide record: the status a chip leading line 2, the key facts as
+ * tiles, the allergy line red or amber, the markers' pills and ticks, a part page's bar a band in
+ * the part's colour.
  */
 export function PhoneRecord({
   words,
@@ -59,7 +66,7 @@ export function PhoneRecord({
     const info = RECORD_PART_INFO[view];
     return (
       <div className="br-ph" data-testid="beo-record-phone-part" data-part={view}>
-        <div className="br-ph-bar br-ph-part">
+        <div className="br-ph-bar br-ph-part br-part-band" style={partBandStyle(info.dot)}>
           <button type="button" className="br-ib" onClick={() => onView("home")} aria-label="Back to the overview" data-testid="beo-record-phone-back">
             <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -80,7 +87,6 @@ export function PhoneRecord({
     );
   }
 
-  const status = words.status.filter((item) => item !== words.kind);
   const facts = cells.filter((cell) => cell.id !== "allergy");
   return (
     <div className="br-ph" data-testid="beo-record-phone-home">
@@ -95,31 +101,15 @@ export function PhoneRecord({
         <div className="br-ph-intro">
           <p className="br-ph-when" data-testid="beo-record-when">{words.when}</p>
           <p className="br-ph-status" data-testid="beo-record-status">
-            {status.join(" · ")}
-            {dirty ? (
-              <>
-                {status.length ? " · " : ""}
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-                  <span className="br-dot" aria-hidden="true" />
-                  Unsaved changes
-                </span>
-              </>
-            ) : words.saved ? (
-              <>
-                {status.length ? " · " : ""}
-                <span className="br-saved">{words.saved}</span>
-              </>
-            ) : null}
+            <StatusWords words={words} dirty={dirty} withKind={false} />
           </p>
         </div>
         <div role="group" aria-label="Key facts" className="br-ph-facts" data-testid="beo-record-summary">
           {facts.map((cell) => {
             const shown = cell.phone ?? { value: cell.value, sub: cell.sub };
             return (
-              <button key={cell.id} type="button" className="br-cell" onClick={() => onView(cell.part)} aria-label={cell.aria} data-testid={`beo-record-cell-${cell.id}`}>
-                <span className="br-cell-label">{cell.label}</span>
-                <span className="br-cell-value">{shown.value}</span>
-                <span className="br-cell-sub">{shown.sub}</span>
+              <button key={cell.id} type="button" className="br-cell br-cell-tiled" onClick={() => onView(cell.part)} aria-label={cell.aria} data-testid={`beo-record-cell-${cell.id}`} data-tone={cell.tone}>
+                <SummaryTile cell={cell} shown={shown} />
               </button>
             );
           })}
@@ -142,11 +132,11 @@ export function PhoneRecord({
                 const info = RECORD_PART_INFO[part];
                 const marker = markers[part];
                 return (
-                  <button key={part} type="button" className="br-ph-row" onClick={() => onView(part)} aria-label={markerSpoken(part, marker)} data-testid={`beo-record-part-${part}`} data-marker={marker.kind}>
+                  <button key={part} type="button" className="br-ph-row" onClick={() => onView(part)} aria-label={markerSpoken(part, marker)} data-testid={`beo-record-part-${part}`} data-marker={marker.kind} data-tone={markerToneOf(marker) ?? undefined}>
                     <span aria-hidden="true" className="br-part-dot" style={{ background: info.dot ?? "transparent" }} />
                     <span>{info.label}</span>
                     <span style={{ flex: 1 }} />
-                    {marker.kind === "done" ? <Check size={16} strokeWidth={2} aria-hidden="true" className="br-icon" /> : null}
+                    {marker.kind === "done" ? <Check size={16} strokeWidth={2} aria-hidden="true" className="br-icon br-tick" /> : null}
                     {marker.kind === "open" || marker.kind === "to_check" ? (
                       <span className="br-mark-open" aria-hidden="true">
                         <span className="br-dot" />

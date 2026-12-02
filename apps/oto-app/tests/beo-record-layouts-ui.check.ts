@@ -252,7 +252,8 @@ await check("a phone opens on its own overview: name, line 2 without the kind, f
   assert.equal(doc.querySelector(".br-header"), null, "no tablet header");
   assert.equal(textOf(byTestId("beo-record-title")), "ZZ TEST Mila turns 6");
   assert.equal(textOf(byTestId("beo-record-when")), "Sat 12 Dec 2026, 14:00–17:00");
-  assert.match(textOf(byTestId("beo-record-status"))!, /^Confirmed · Booked from the inbox, 22 Nov · Saved /, "the kind of party is left out on a phone");
+  // SCRUM-1116: the status leads as a chip, the words after it with no dot.
+  assert.match(textOf(byTestId("beo-record-status"))!, /^Confirmed Booked from the inbox, 22 Nov · Saved /, "the kind of party is left out on a phone");
   const facts = [...byTestId("beo-record-summary")!.querySelectorAll("button")].map((b) => textOf(b));
   assert.deepEqual(facts, [
     "When 14:00–17:00 Sat 12 Dec · Party Room A",
@@ -260,9 +261,13 @@ await check("a phone opens on its own overview: name, line 2 without the kind, f
     "Deposit ฿3,000 paid 23 Nov · payment link",
     `Still to pay ฿14,025 From the POS at ${READ_CLOCK}`,
   ]);
+  // SCRUM-1116: the same tones as the wide record: the facts as tiles, the status a chip.
+  assert.deepEqual([...byTestId("beo-record-summary")!.querySelectorAll("button")].map((b) => b.getAttribute("data-tone")), ["neutral", "neutral", "green", "amber"]);
+  assert.equal(byTestId("beo-record-state")!.getAttribute("data-tone"), "green");
   assert.equal(byTestId("beo-record-cell-allergy"), null, "no Allergy cell: the allergy is a line on a phone");
   const line = byTestId("beo-record-allergy-line")!;
   assert.equal(line.getAttribute("data-state"), "recorded");
+  assert.equal(line.getAttribute("data-tone"), "red");
   assert.match(textOf(line)!, /One child is allergic to peanuts/);
   assert.equal(occurrences(textOf(byTestId("beo-record"))!, ALLERGY), 1, "the allergy once on the overview");
   assert.equal(byTestId("beo-record-allergy-edit")!.getAttribute("aria-label"), "Edit the allergy");
@@ -367,6 +372,8 @@ await check("an upright tablet: each key fact on two short lines, the parts a st
 await check("a landscape tablet keeps the wide key facts with kitchen notes first; wide keeps them after the kids' menu", async () => {
   await mount(1180);
   assert.equal(textOf(byTestId("beo-record-cell-when")!.querySelector(".br-cell-value")), "Sat 12 Dec, 14:00–17:00");
+  // SCRUM-1116: the two money cells are the narrow columns here: their short lines, never cut.
+  assert.equal(textOf(byTestId("beo-record-cell-still")!.querySelector(".br-cell-sub")), `POS at ${READ_CLOCK}`);
   await click(byTestId("beo-record-part-food"));
   await waitFor("Food & Drinks", () => !!byTestId("beo-record-pane-food"));
   assert.ok(before(byTestId("beo-record-food-kitchen-notes")!, byTestId("beo-record-food-kids")!), "kitchen notes first (C-Tablet)");

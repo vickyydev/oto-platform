@@ -277,7 +277,9 @@ await check("the switch on for the party's park: the record opens with one histo
   assert.equal(sideSheetOpen(), false, "the side sheet stays closed");
   assert.equal(textOf(byTestId("beo-record-title")), "ZZ TEST Mila turns 6");
   assert.equal(textOf(byTestId("beo-record-when")), "Sat 12 Dec 2099, 14:00–17:00");
-  assert.match(textOf(byTestId("beo-record-status"))!, /^Birthday party · Upcoming · Booked from the inbox, 22 Nov 2099 · Saved /);
+  // SCRUM-1116: the status is a chip in its tone beside the kind of party.
+  assert.match(textOf(byTestId("beo-record-status"))!, /^Birthday party Upcoming · Booked from the inbox, 22 Nov 2099 · Saved /);
+  assert.deepEqual([textOf(byTestId("beo-record-state")), byTestId("beo-record-state")!.getAttribute("data-tone")], ["Upcoming", "green"]);
   assert.deepEqual(
     ["when", "guests", "allergy", "deposit", "still"].map((id) => cellWords(id)),
     [
@@ -289,6 +291,13 @@ await check("the switch on for the party's park: the record opens with one histo
     ],
   );
   assert.equal(byTestId("beo-record-cell-allergy")!.getAttribute("data-state"), "recorded");
+  // SCRUM-1116: each key fact a tile in its tone, with its words.
+  assert.deepEqual(
+    ["when", "guests", "allergy", "deposit", "still"].map((id) => byTestId(`beo-record-cell-${id}`)!.getAttribute("data-tone")),
+    ["neutral", "neutral", "red", "green", "amber"],
+  );
+  assert.ok(byTestId("beo-record-cell-still")!.querySelector(".br-cell-tile.br-tone-amber .br-cell-icon"), "the tile and its icon");
+  assert.equal(byTestId("beo-record-part-event")!.getAttribute("data-tone"), "green", "a complete part's ✓ is green");
   assert.deepEqual(
     ["event", "food", "programme", "notes", "money", "family"].map((p) => [byTestId(`beo-record-part-${p}`)!.getAttribute("data-marker"), byTestId(`beo-record-part-${p}`)!.getAttribute("aria-label")]),
     [["done", "Event, complete"], ["done", "Food & Drinks, complete"], ["done", "Programme, complete"], ["done", "Notes, complete"], ["none", "Money"], ["none", "Family links"]],
@@ -302,6 +311,8 @@ await check("the switch on for the party's park: the record opens with one histo
   // The look is the record's own: its tokens and fonts, served with the app.
   const style = record()!.querySelector("style")!.textContent!;
   assert.match(style, /--br-accent:#C04F15/);
+  // SCRUM-1116: the tones beside the record's own style sheet.
+  assert.ok([...record()!.querySelectorAll("style")].some((s) => /\.beo-rec \.br-tone-amber,\.beo-send \.br-tone-amber\{--br-t-fill:#FFF4DB/.test(s.textContent ?? "")), "the tones' style sheet");
   assert.match(style, /font-family:'BEO Prompt'.*url\('\/beo-record\/fonts\/prompt-600-latin\.woff2'\)/);
   assert.doesNotMatch(style, /fonts\.googleapis|gstatic/, "no outside font host");
   // Print opens the Staff BEO.
@@ -382,7 +393,7 @@ await check("a party this person may not see: 'This party is not available to yo
   assert.equal(addressNow(), "/studio/events/kanban", "both parameters off at once, as before");
 });
 
-await check("markers follow the data: no allergy and no host open on Event with '1 open'; Food & Drinks '1 open'; the allergy cell grey", async () => {
+await check("markers follow the data: no allergy and no host open on Event with '1 open'; Food & Drinks '1 open'; the allergy cell amber (SCRUM-1116), never green", async () => {
   await mount("/studio/events/kanban", [PARK]);
   await pressCard(BARE);
   await waitFor("the record", recordRead);
@@ -392,6 +403,8 @@ await check("markers follow the data: no allergy and no host open on Event with 
   assert.match(textOf(byTestId("beo-record-part-food"))!, /1 open$/);
   assert.equal(byTestId("beo-record-part-event")!.getAttribute("aria-current"), "true", "the first part with a mark");
   assert.equal(byTestId("beo-record-cell-allergy")!.getAttribute("data-state"), "none_recorded");
+  assert.equal(byTestId("beo-record-cell-allergy")!.getAttribute("data-tone"), "amber");
+  assert.equal(byTestId("beo-record-part-food")!.getAttribute("data-tone"), "amber", "'1 open' is an amber pill");
   assert.deepEqual(cellWords("allergy"), ["Allergy", "Not recorded", "Ask the family"]);
   assert.doesNotMatch(record()!.textContent ?? "", /all clear/i);
 });

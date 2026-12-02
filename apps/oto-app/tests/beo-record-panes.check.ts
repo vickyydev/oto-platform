@@ -289,10 +289,10 @@ check("Event, an older party: the parent's name for the contact, a role as host,
 
 // ─── 4.6: the allergy line ──────────────────────────────────────────────────
 
-check("the allergy line: none recorded reads grey 'No allergy recorded. Ask the family.'; recorded reads 'Allergy · …' line by line; never 'all clear'", () => {
-  assert.deepEqual(allergyLineOf(beoAllergyOf({})), { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null });
-  assert.deepEqual(allergyLineOf(null), { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null }, "an answer with no allergy is none recorded");
-  assert.deepEqual(allergyLineOf(mila.allergy), { state: "recorded", lines: ["Allergy · One child is allergic to peanuts.", "No nuts at the kids' table."], alsoFrom: null });
+check("the allergy line: none recorded reads amber 'No allergy recorded. Ask the family.' (SCRUM-1116); recorded reads red 'Allergy · …' line by line; never 'all clear'", () => {
+  assert.deepEqual(allergyLineOf(beoAllergyOf({})), { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null, tone: "amber" });
+  assert.deepEqual(allergyLineOf(null), { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null, tone: "amber" }, "an answer with no allergy is none recorded");
+  assert.deepEqual(allergyLineOf(mila.allergy), { state: "recorded", lines: ["Allergy · One child is allergic to peanuts.", "No nuts at the kids' table."], alsoFrom: null, tone: "red" });
   for (const a of [beoAllergyOf({}), mila.allergy, older.allergy]) assert.doesNotMatch(JSON.stringify(allergyLineOf(a)), /all clear|no allerg(y|ies)$/i);
 });
 
@@ -301,6 +301,7 @@ check("the allergy line, several sources: every line once, and where else it was
     state: "recorded",
     lines: ["Allergy · No pork", "sesame"],
     alsoFrom: "Also read from the Day-of view's Dietary Notes and Requests and notes for the team",
+    tone: "red",
   });
   const three = beoAllergyOf({ allergiesNotes: "Peanuts", dietaryNotes: "peanuts\nNo pork", specialRequests: "Allergy: Peanuts" });
   assert.deepEqual(allergyLineOf(three).lines, ["Allergy · Peanuts", "No pork"], "the same allergy written in two places reads once");
@@ -511,7 +512,7 @@ check("Money, a quote: the Deposit and Still to pay rows are the summary bar's t
   assert.deepEqual([pane.quotePdf, pane.receipt, pane.additional, pane.problem], [true, null, [], null]);
   // Paid through the chat: the words say so, the figure is the same.
   const paid = moneyPaneOf(mila, till, depositReading(request({})), NOW);
-  assert.deepEqual(paid.rows[0], { id: "deposit", label: "Deposit", words: "Paid 23 Nov by payment link in the chat", amount: "฿3,000" });
+  assert.deepEqual(paid.rows[0], { id: "deposit", label: "Deposit", words: "Paid 23 Nov by payment link in the chat", amount: "฿3,000", tone: "green", state: null });
   assert.equal(paid.paidByLinkSatang, 300_000);
   assert.equal(paid.askLabel, "Ask for another payment by link", "D33: a second payment by link once the deposit is paid");
 });
@@ -525,7 +526,7 @@ check("Money, a settled sale with an additional bill open: Still to pay is the s
   const till = ok(sale);
   const pane = moneyPaneOf(mila, till, null, NOW);
   const cells = cellsOf(mila, till);
-  assert.deepEqual(pane.rows[1], { id: "still", label: "Still to pay", words: "Additional bill open · POS figure at 15:42", amount: "฿420" });
+  assert.deepEqual(pane.rows[1], { id: "still", label: "Still to pay", words: "Additional bill open · POS figure at 15:42", amount: "฿420", tone: "amber", state: null });
   assert.equal(cells.still.value, pane.rows[1].amount);
   assert.equal(cells.deposit.value, `${pane.rows[0].amount} paid`);
   assert.equal(pane.receipt, "Settled at the POS · receipt T1-000822 · ZZ TEST Till 1 · 18 Nov, 16:05");
@@ -535,7 +536,7 @@ check("Money, a settled sale with an additional bill open: Still to pay is the s
     ["Cash", null, "−฿14,025"],
     ["Still to pay on the main bill", "POS figure at 15:42", "฿0"],
   ]);
-  assert.deepEqual(pane.additional, [{ id: "ab-1", title: "Additional bill 1", state: "open", items: "ZZ TEST Juice × 2", amount: "฿420", words: "Open · ฿420 left to pay" }]);
+  assert.deepEqual(pane.additional, [{ id: "ab-1", title: "Additional bill 1", state: "open", items: "ZZ TEST Juice × 2", amount: "฿420", words: "Open · ฿420 left to pay", chipTone: "amber" }]);
   assert.equal(pane.quotePdf, false);
   // Settled with nothing left: "Paid", in the row and the cell alike.
   const settled = moneyPaneOf(mila, ok(saleAnswer(MILA)), null, NOW);

@@ -9,7 +9,8 @@ import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
 import { SendToFamilyWindow, type SendAsk } from "../SendToFamilyWindow";
 import { linkForSavedSetMenu, menuLinkAnswered, menuLinkSendAsk } from "../familyLinks";
-import { menuChoicesWordsOf, rsvpWordsOf, type PaneRead, type RsvpSummaryRead } from "../paneModel";
+import { menuChoicesToneOf, menuChoicesWordsOf, rsvpToneOf, rsvpWordsOf, type PaneRead, type RsvpSummaryRead } from "../paneModel";
+import { Chip } from "../Tone";
 
 /**
  * SCRUM-1094 (B4; BUILD_PLAN.md 4.3, boards/C-Overview "FAMILY LINKS"): today's Parent Experience,
@@ -22,7 +23,8 @@ import { menuChoicesWordsOf, rsvpWordsOf, type PaneRead, type RsvpSummaryRead } 
  * SCRUM-1116: the buttons say what they do. Under "Copy · nothing is sent": the WhatsApp message
  * (a window shows it in the chosen language before it is copied), the parent portal link and the
  * RSVP link (copied at once). Under "Send to the family's chat": the menu link, through the window
- * that shows who receives it and the exact words before anything is sent.
+ * that shows who receives it and the exact words before anything is sent. The menu choices and the
+ * RSVP replies are chips in their tones: in green, not in yet amber.
  */
 export const FAMILY_LINK_WORDS = {
   copyGroup: "Copy · nothing is sent",
@@ -66,6 +68,7 @@ export function FamilyPane() {
     },
   });
   const noChat = reads.deposit?.status === "ok" ? !reads.deposit.answer.hasConversation : !party.inboxConversationId;
+  const menuTone = menuChoicesToneOf(party);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
 
   /** The party's token of this kind, made on first use as today's "Generate Link" makes it. */
@@ -175,7 +178,9 @@ export function FamilyPane() {
       <div className="br-block" data-testid="beo-record-family-rows">
         <div className="br-rr">
           <span className="br-rl">Menu choices</span>
-          <span className="br-val" data-testid="beo-record-family-menu">{menuChoicesWordsOf(party, reads.now)}</span>
+          <span className="br-val" data-testid="beo-record-family-menu">
+            {menuTone ? <Chip tone={menuTone}>{menuChoicesWordsOf(party, reads.now)}</Chip> : menuChoicesWordsOf(party, reads.now)}
+          </span>
         </div>
         <div className="br-rr">
           <label className="br-rl" htmlFor="beo-record-family-language">Message language</label>
@@ -189,7 +194,9 @@ export function FamilyPane() {
         </div>
         <div className="br-rr">
           <span className="br-rl">RSVP</span>
-          <span className="br-val" data-testid="beo-record-family-rsvp">{rsvpWordsOf(rsvp.data)}</span>
+          <span className="br-val" data-testid="beo-record-family-rsvp">
+            <Chip tone={rsvpToneOf(rsvp.data)} wrap>{rsvpWordsOf(rsvp.data)}</Chip>
+          </span>
         </div>
       </div>
       <p className="br-mu" style={{ margin: "16px 0 0" }} data-testid="beo-record-family-copy-group">{FAMILY_LINK_WORDS.copyGroup}</p>
