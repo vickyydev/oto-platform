@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each
  * with its severity and the prescribed fix (the contract:
- * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 17). The checks of the lane
+ * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 19). The checks of the lane
  * run in the HR app: tests/beo-fill-times.check.ts (the reads, no database) and
  * tests/beo-fill-approve-places.check.ts (the approval, the review and Load into Editor against
  * a private database).
