@@ -34,6 +34,16 @@
 //   - nobody else is in the way: a till's party edit still lowers the
 //     deposit, and the gateway fact still lands over a Save made since.
 //
+// SCRUM-1100 (story H, H5; BUILD_PLAN.md R4; D32 A): a party's deposit (a
+// birthday's, a private event's) is now paid by link or taken at the POS, so
+// none of these screens changes it any more: after the rules above (nothing
+// carried, a deposit that moved under the form), a figure the BEO's Save, its
+// Billing section or the Events page carries is kept and said (`pos`), the
+// rest of the Save written, the platform never asked; a deposit typed before
+// is never lowered, cleared or replaced. The Events page's Total Value of
+// such a party is kept as well (`moneyKept`). Another event (a school group)
+// keeps the rule of before on the Events page.
+//
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/deposit-save.check.ts
 import assert from "node:assert/strict";
@@ -64,6 +74,7 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
 };
 
 const MOVED_3000 = "The deposit changed while this BEO was open (now ฿3,000). Your other changes were saved.";
+const POS_3000 = "The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the POS, and this BEO only shows it. Your other changes were saved.";
 const DAY = "2099-03-02";
 
 function paidRequest(eventId: string, amountSatang: number, over: Partial<PartyDepositRequest> = {}): PartyDepositRequest {
@@ -218,12 +229,12 @@ async function user(g: { tenant: string }, role: string) {
   await q("insert into user_branch_access (tenant_id, user_id, branch_id, access_scope) values ($1, $2, null, 'all_branches')", [g.tenant, id]);
   return { id, email };
 }
-async function party(g: { tenant: string; branch: string }, title: string) {
+async function party(g: { tenant: string; branch: string }, title: string, eventType = "birthday") {
   const id = randomUUID();
   await q(
-    `insert into core_events (id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time, num_children, num_adults, status, inbox_conversation_id)
-     values ($1, $2, $3, 'birthday', $4, '2099-03-14', '13:00', '16:00', 10, 4, 'upcoming', $5)`,
-    [id, g.tenant, g.branch, `ZZ TEST 840 ${title} ${run}`, randomUUID()],
+    `insert into core_events (id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time, num_children, num_adults, status, inbox_conversation_id, total_value)
+     values ($1, $2, $3, $6, $4, '2099-03-14', '13:00', '16:00', 10, 4, 'upcoming', $5, 16900)`,
+    [id, g.tenant, g.branch, `ZZ TEST 840 ${title} ${run}`, randomUUID(), eventType],
   );
   return id;
 }
@@ -415,13 +426,13 @@ try {
     assert.equal(both.status, 200, show(both));
     assert.deepEqual(both.body.depositSave, { kept: true, reason: "moved", amountThb: 3000, date: DAY, message: MOVED_3000 });
     assert.deepEqual(await depositOf(typed), PAID);
-    //    Typed again on the fresh read, it is written.
+    //    SCRUM-1100 (H5): typed again on the fresh read, it is kept too: a deposit is taken at the POS.
     const fresh = await openBeo(typed);
     const added = await saveBeo(typed, { partyDetails: { ...fresh.partyDetails, prepaymentReceived: 4000 }, expectedDeposit: fresh.oneDeposit });
     assert.equal(added.status, 200, show(added));
-    assert.equal(added.body.depositSave, undefined);
-    assert.deepEqual(added.body.oneDeposit, { amountThb: 4000, date: DAY });
-    assert.equal((await depositOf(typed)).till, 400_000);
+    assert.equal(added.body.depositSave?.reason, "pos");
+    assert.deepEqual(added.body.oneDeposit, { amountThb: 3000, date: DAY });
+    assert.deepEqual(await depositOf(typed), PAID);
 
     // 4. A party the BEO never saved (no billing row): the event's own deposit is the one deposit, and stays.
     const bare = await party(A, "race-no-row");
@@ -440,14 +451,15 @@ try {
     assert.equal((await gatewayFact(old, 3000)).status, 200);
     const oldSave = await saveBeo(old, { event: { decoration: "ZZ TEST old page" }, partyDetails: { packageName: "ZZ TEST", prepaymentReceived: 0, depositDate: "", notes: "" } });
     assert.equal(oldSave.status, 200, show(oldSave));
-    assert.equal(oldSave.body.depositSave?.reason, "unconfirmed");
-    assert.match(oldSave.body.depositSave.message, /was not lowered \(it stays ฿3,000\): this page is out of date/);
+    // SCRUM-1100 (H5): a party's deposit is the POS's: kept, whatever the page.
+    assert.equal(oldSave.body.depositSave?.reason, "pos");
+    assert.equal(oldSave.body.depositSave.message, POS_3000);
     assert.deepEqual(await depositOf(old), PAID);
     assert.equal((await homes(old)).decoration, "ZZ TEST old page");
-    //    …while a raise from such a page is written, as before the rule.
+    //    …and a raise from such a page is kept as well.
     const oldRaise = await saveBeo(old, { partyDetails: { packageName: "ZZ TEST", prepaymentReceived: 3500, depositDate: DAY, notes: "" } });
-    assert.equal(oldRaise.body.depositSave, undefined, show(oldRaise));
-    assert.equal((await depositOf(old)).till, 350_000);
+    assert.equal(oldRaise.body.depositSave?.reason, "pos", show(oldRaise));
+    assert.deepEqual(await depositOf(old), PAID);
 
     // 6. A form that says it did not change the deposit names none, whatever figure travels with it —
     //    even from a form that does not say which deposit it was opened with.
@@ -489,94 +501,64 @@ try {
     }
   });
 
-  await check("a deliberate change from a fresh form is written; lowered below what the chat paid it is kept and said; the platform is asked only for a lowering", async () => {
-    const id = await partyWithBilling("deliberate");
-    const paid = paidRequest(id, 300_000);
-    paidThroughChat.set(id, [paid]);
-    assert.equal((await gatewayFact(id, 3000)).status, 200);
-    let asked = askedOf.length;
-
-    // Raised to ฿4,000 (a cash top-up typed in Party Details): written, nobody asked.
-    let form = await openBeo(id);
-    assert.deepEqual(form.oneDeposit, { amountThb: 3000, date: DAY });
-    const raised = await saveBeo(id, { partyDetails: { ...form.partyDetails, prepaymentReceived: 4000 }, expectedDeposit: form.oneDeposit });
-    assert.equal(raised.status, 200, show(raised));
-    assert.equal(raised.body.depositSave, undefined);
-    assert.deepEqual(await depositOf(id), {
-      event: [4000, DAY], billing: [true, 4000, DAY], partyDetails: [4000, DAY], till: 400_000, read: { amountThb: 4000, date: DAY }, shown: [4000, DAY],
-    });
-    assert.equal(askedOf.length, asked, "a raise asks the platform nothing");
-
-    // Lowered to ฿3,500, still above the chat's ฿3,000: written, the platform asked once.
-    form = await openBeo(id);
-    const lowered = await saveBeo(id, { partyDetails: { ...form.partyDetails, prepaymentReceived: 3500 }, expectedDeposit: form.oneDeposit });
-    assert.equal(lowered.status, 200, show(lowered));
-    assert.equal(lowered.body.depositSave, undefined);
-    assert.equal((await depositOf(id)).till, 350_000);
-    assert.deepEqual(askedOf.slice(asked), [id]);
-    asked = askedOf.length;
-
-    // Lowered to ฿2,000, or cleared: below what the family paid through the chat. Kept and said; the rest saved.
-    for (const figure of [2000, 0]) {
-      form = await openBeo(id);
-      const below = await saveBeo(id, {
-        event: { decoration: `ZZ TEST below ${figure}` },
-        partyDetails: { ...form.partyDetails, prepaymentReceived: figure, ...(figure === 0 ? { depositDate: "" } : {}) },
-        expectedDeposit: form.oneDeposit,
-      });
-      assert.equal(below.status, 200, show(below));
-      assert.equal(below.body.depositSave?.reason, "gateway");
+  await check("H5: a party's deposit is not typed in the BEO any more: raised, lowered, cleared or re-dated from a fresh form it is kept and said, the rest saved; a deposit typed before is never lost; the platform is not asked", async () => {
+    // A deposit typed in the BEO before this release (SCRUM-1034): ฿2,500 cash, in every place the app keeps it.
+    const id = await partyWithBilling("typed-before");
+    await q("update core_events set prepayment_amount = 2500, prepayment_date = $2 where id = $1", [id, DAY]);
+    await q(
+      `update beo_event_billing set deposit_paid = true, deposit_paid_amount = 2500, deposit_paid_at = $2::date,
+         add_ons = jsonb_set(coalesce(add_ons, '{}'::jsonb), '{partyDetails}', coalesce(add_ons -> 'partyDetails', '{}'::jsonb) || jsonb_build_object('prepaymentReceived', 2500, 'depositDate', $2::text))
+       where event_id = $1`,
+      [id, DAY],
+    );
+    const TYPED = { event: [2500, DAY], billing: [true, 2500, DAY], partyDetails: [2500, DAY], till: 250_000, read: { amountThb: 2500, date: DAY }, shown: [2500, DAY] };
+    assert.deepEqual(await depositOf(id), TYPED, "it reads as the party's one deposit, the till's too");
+    paidThroughChat.set(id, [paidRequest(id, 100_000)]);
+    const asked = askedOf.length;
+    const tries: Array<[string, Record<string, unknown>]> = [
+      ["raised", { prepaymentReceived: 4000 }],
+      ["lowered", { prepaymentReceived: 1500 }],
+      ["cleared", { prepaymentReceived: 0, depositDate: "" }],
+      ["re-dated", { depositDate: "2099-03-09" }],
+    ];
+    for (const [what, change] of tries) {
+      const form = await openBeo(id);
+      const saved = await saveBeo(id, { event: { decoration: `ZZ TEST ${what}` }, partyDetails: { ...form.partyDetails, ...change }, expectedDeposit: form.oneDeposit });
+      assert.equal(saved.status, 200, show(saved));
+      assert.equal(saved.body.depositSave?.reason, "pos", what);
       assert.equal(
-        below.body.depositSave.message,
-        "฿3,000 of this deposit was paid through the chat, so Save does not lower it below that (it stays ฿3,500). Your other changes were saved. A paid deposit is corrected in the BEO's Billing section (Deposit Paid).",
+        saved.body.depositSave.message,
+        "The deposit was not changed (it stays ฿2,500): a deposit is paid by payment link or taken at the POS, and this BEO only shows it. Your other changes were saved.",
       );
-      assert.deepEqual(below.body.oneDeposit, { amountThb: 3500, date: DAY });
+      assert.deepEqual(saved.body.oneDeposit, { amountThb: 2500, date: DAY });
       const after = await homes(id);
-      assert.equal(after.till, 350_000);
-      assert.deepEqual(after.partyDetails, [3500, DAY]);
-      assert.equal(after.decoration, `ZZ TEST below ${figure}`);
+      assert.deepEqual({ event: after.event, billing: after.billing, partyDetails: after.partyDetails, till: after.till, read: after.read, shown: after.shown }, TYPED, what);
+      assert.equal(after.decoration, `ZZ TEST ${what}`, `${what}: the rest of the Save is written`);
     }
-    assert.equal(askedOf.length, asked + 2);
+    // Sent back as it is (the form untouched): nothing to say.
+    const form = await openBeo(id);
+    const untouched = await saveBeo(id, { partyDetails: { ...form.partyDetails }, expectedDeposit: form.oneDeposit });
+    assert.equal(untouched.body.depositSave, undefined, show(untouched));
+    assert.deepEqual(await depositOf(id), TYPED);
+    assert.equal(askedOf.length, asked, "the platform is not asked: nothing here lowers a deposit");
 
-    // The platform does not answer: the deposit is not lowered on a guess.
-    platformDown = true;
-    form = await openBeo(id);
-    const unchecked = await saveBeo(id, { partyDetails: { ...form.partyDetails, prepaymentReceived: 3200 }, expectedDeposit: form.oneDeposit });
-    platformDown = false;
-    assert.equal(unchecked.status, 200, show(unchecked));
-    assert.equal(unchecked.body.depositSave?.reason, "unchecked");
-    assert.match(unchecked.body.depositSave.message, /was not lowered \(it stays ฿3,500\): the till could not be asked/);
-    assert.equal((await depositOf(id)).till, 350_000);
+    // A first deposit typed on a party with none: not written either; the party has no deposit.
+    const none = await partyWithBilling("typed-none");
+    const empty = await openBeo(none);
+    const first = await saveBeo(none, { partyDetails: { ...empty.partyDetails, prepaymentReceived: 3000, depositDate: DAY }, expectedDeposit: empty.oneDeposit });
+    assert.equal(first.body.depositSave?.reason, "pos", show(first));
+    assert.deepEqual(first.body.oneDeposit, { amountThb: 0, date: null });
+    assert.equal((await depositOf(none)).till, null);
 
-    // A party the chat paid nothing for: a deposit typed by staff is lowered and cleared from a fresh form, as before the rule.
-    const cash = await partyWithBilling("deliberate-cash");
-    form = await openBeo(cash);
-    assert.equal((await saveBeo(cash, { partyDetails: { ...form.partyDetails, prepaymentReceived: 2500, depositDate: "2099-03-01" }, expectedDeposit: form.oneDeposit })).status, 200);
-    assert.equal((await depositOf(cash)).till, 250_000);
-    form = await openBeo(cash);
-    const less = await saveBeo(cash, { partyDetails: { ...form.partyDetails, prepaymentReceived: 1500 }, expectedDeposit: form.oneDeposit });
-    assert.equal(less.body.depositSave, undefined, show(less));
-    assert.equal((await depositOf(cash)).till, 150_000);
-    form = await openBeo(cash);
-    const none = await saveBeo(cash, { partyDetails: { ...form.partyDetails, prepaymentReceived: 0, depositDate: "" }, expectedDeposit: form.oneDeposit });
-    assert.equal(none.body.depositSave, undefined, show(none));
-    assert.deepEqual(none.body.oneDeposit, { amountThb: 0, date: null });
-    const gone = await depositOf(cash);
-    assert.deepEqual([gone.event, gone.billing, gone.till], [[null, null], [false, null, null], null]);
-
-    // A park not linked to the till has no chat payments: a deliberate lowering is written without asking.
-    asked = askedOf.length;
-    const away = await party(unlinked, "deliberate-unlinked");
-    let awayForm = await openBeo(away, cookieU);
-    assert.equal((await saveBeo(away, { partyDetails: { packageName: "ZZ TEST", prepaymentReceived: 2000, depositDate: DAY, notes: "" }, expectedDeposit: awayForm.oneDeposit }, cookieU)).status, 200);
-    awayForm = await openBeo(away, cookieU);
-    const awayLess = await saveBeo(away, { partyDetails: { ...awayForm.partyDetails, prepaymentReceived: 500 }, expectedDeposit: awayForm.oneDeposit }, cookieU);
-    assert.equal(awayLess.body.depositSave, undefined, show(awayLess));
-    assert.deepEqual((await depositOf(away, cookieU)).read, { amountThb: 500, date: DAY });
-    assert.equal(askedOf.length, asked);
+    // A park not linked to the till: a party's deposit there is not typed either.
+    const away = await party(unlinked, "typed-unlinked");
+    const awayForm = await openBeo(away, cookieU);
+    const awaySave = await saveBeo(away, { partyDetails: { packageName: "ZZ TEST", prepaymentReceived: 2000, depositDate: DAY, notes: "" }, expectedDeposit: awayForm.oneDeposit }, cookieU);
+    assert.equal(awaySave.body.depositSave?.reason, "pos", show(awaySave));
+    assert.deepEqual((await depositOf(away, cookieU)).read, { amountThb: 0, date: null });
   });
 
-  await check("the Billing section's Deposit Paid, sent with the deposit it showed: one that moved is kept and said, a deliberate figure is written", async () => {
+  await check("the Billing section's Deposit Paid, sent with the deposit it showed: one that moved is kept and said; a party's figure typed on it is kept too (H5), the write's other fields saved", async () => {
     const id = await partyWithBilling("billing");
     const billing = (path = "") => `/api/events/${id}/beo/billing${path}`;
     const showed = (await openBeo(id)).oneDeposit;
@@ -594,18 +576,21 @@ try {
     assert.equal(only.status, 200, show(only));
     assert.equal(only.body.depositSave?.reason, "moved");
     assert.deepEqual(await depositOf(id), PAID);
-    // Typed on the figure the section now shows: written to every place (a manager's own correction of the deposit).
-    const typed = await call("PUT", billing(), { cookie, body: { depositPaid: true, depositPaidAmount: 2500, expectedDeposit: stale.body.oneDeposit } });
+    // SCRUM-1100 (H5): typed on the figure the section now shows, it is kept and said: a deposit is taken at the POS.
+    const typed = await call("PUT", billing(), { cookie, body: { depositPaid: true, depositPaidAmount: 2500, depositRequired: false, expectedDeposit: stale.body.oneDeposit } });
     assert.equal(typed.status, 200, show(typed));
-    assert.equal(typed.body.depositSave, undefined);
-    assert.deepEqual(typed.body.oneDeposit, { amountThb: 2500, date: DAY });
-    assert.deepEqual(await depositOf(id), {
-      event: [2500, DAY], billing: [true, 2500, DAY], partyDetails: [2500, DAY], till: 250_000, read: { amountThb: 2500, date: DAY }, shown: [2500, DAY],
-    });
-    // A write that says no `expectedDeposit` is written as it always was.
-    const plain = await call("PUT", billing(), { cookie, body: { depositPaid: true, depositPaidAmount: 2600 } });
-    assert.equal(plain.status, 200, show(plain));
-    assert.equal((await depositOf(id)).till, 260_000);
+    assert.equal(typed.body.depositSave?.reason, "pos");
+    assert.equal(typed.body.depositSave.message, POS_3000);
+    assert.deepEqual(typed.body.oneDeposit, { amountThb: 3000, date: DAY });
+    assert.equal(typed.body.depositRequired, false, "the write's other fields are saved");
+    assert.deepEqual(await depositOf(id), PAID);
+    // A write that says no `expectedDeposit`, or clears it: kept as well.
+    for (const body of [{ depositPaid: true, depositPaidAmount: 2600 }, { depositPaid: false, depositPaidAmount: 0, depositPaidAt: null }, { depositPaidAt: "2099-03-09T00:00:00.000Z" }]) {
+      const plain = await call("PUT", billing(), { cookie, body });
+      assert.equal(plain.status, 200, show(plain));
+      assert.equal(plain.body.depositSave?.reason, "pos", JSON.stringify(body));
+      assert.deepEqual(await depositOf(id), PAID);
+    }
     const [columns] = await q<Record<string, unknown>>("select * from beo_event_billing where event_id = $1", [id]);
     assert.ok(!("expectedDeposit" in columns!) && !("expected_deposit" in columns!));
     // On a party with no billing row, a stale deposit alone makes no row.
@@ -627,19 +612,19 @@ try {
     assert.deepEqual(await depositOf(bare), PAID);
   });
 
-  await check("the Events page's Save: a deposit that moved while the form was open stays, its other fields are saved; a deliberate change is written", async () => {
-    const id = await partyWithBilling("events-page");
-    const patch = (body: Record<string, unknown>) => call("PATCH", `/api/admin/events/${id}`, { cookie, body });
-    const listed = async () => {
+  await check("the Events page's Save: a deposit that moved while the form was open stays; a party's deposit and Total Value are the POS's (H5), kept and said; a school group keeps the rule of before", async () => {
+    const listed = async (eventId: string) => {
       const list = await call("GET", "/api/admin/events?range=all", { cookie });
       assert.equal(list.status, 200, show(list));
-      const row = (list.body as Array<{ id: string; prepaymentAmount: number | null; prepaymentDate: string | null }>).find((e) => e.id === id)!;
+      const row = (list.body as Array<{ id: string; prepaymentAmount: number | null; prepaymentDate: string | null }>).find((e) => e.id === eventId)!;
       return { amountThb: row.prepaymentAmount ?? 0, date: row.prepaymentDate ?? null };
     };
-    const opened = await listed();
+    const id = await partyWithBilling("events-page");
+    const patch = (body: Record<string, unknown>, eventId = id) => call("PATCH", `/api/admin/events/${eventId}`, { cookie, body });
+    const opened = await listed(id);
     assert.deepEqual(opened, { amountThb: 0, date: null });
     assert.equal((await gatewayFact(id, 3000)).status, 200);
-    // The form as the Events page sends it: every field, the Prepayment it was opened with among them.
+    // The form as the Events page sent it before: every field, the Prepayment it was opened with among them.
     const stale = await patch({ prepaymentAmount: null, prepaymentDate: null, decoration: "ZZ TEST from the events page", expectedPrepayment: opened });
     assert.equal(stale.status, 200, show(stale));
     assert.deepEqual(stale.body.depositSave, {
@@ -649,36 +634,67 @@ try {
     assert.equal(stale.body.decoration, "ZZ TEST from the events page");
     assert.equal(stale.body.prepaymentAmount, 3000);
     assert.deepEqual(await depositOf(id), PAID);
-    // A page from before the rule lowering it: kept. Raising it: written.
+    // SCRUM-1100 (H5): from an old page, or opened again and changed on purpose: kept and said, the rest saved.
+    const POS_PAGE = "The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the POS, and this page only shows it. Your other changes were saved.";
     const old = await patch({ prepaymentAmount: null, prepaymentDate: null });
-    assert.equal(old.body.depositSave?.reason, "unconfirmed", show(old));
-    assert.deepEqual(await depositOf(id), PAID);
-    // Opened again and changed on purpose: written to the event and the BEO.
-    const fresh = await listed();
+    assert.equal(old.body.depositSave?.reason, "pos", show(old));
+    const fresh = await listed(id);
     assert.deepEqual(fresh, { amountThb: 3000, date: DAY });
-    const raised = await patch({ prepaymentAmount: 4500, prepaymentDate: "2099-03-06", expectedPrepayment: fresh });
-    assert.equal(raised.status, 200, show(raised));
-    assert.equal(raised.body.depositSave, undefined);
-    assert.equal(raised.body.prepaymentAmount, 4500);
-    assert.deepEqual(await depositOf(id), {
-      event: [4500, "2099-03-06"], billing: [true, 4500, "2099-03-06"], partyDetails: [4500, "2099-03-06"], till: 450_000,
-      read: { amountThb: 4500, date: "2099-03-06" }, shown: [4500, "2099-03-06"],
+    for (const [amount, day] of [[4500, "2099-03-06"], [1000, DAY], [null, null]] as const) {
+      const changed = await patch({ prepaymentAmount: amount, prepaymentDate: day, decoration: `ZZ TEST ${amount}`, expectedPrepayment: fresh });
+      assert.equal(changed.status, 200, show(changed));
+      assert.equal(changed.body.depositSave?.reason, "pos");
+      assert.equal(changed.body.depositSave.message, POS_PAGE);
+      assert.equal(changed.body.prepaymentAmount, 3000);
+      assert.equal(changed.body.decoration, `ZZ TEST ${amount}`);
+      assert.deepEqual(await depositOf(id), PAID);
+    }
+    // Its Total Value and payment method too (the POS's base price): kept and said in words.
+    const total = await patch({ totalValue: 9000, prepaymentMethod: "bank_transfer", decoration: "ZZ TEST total" });
+    assert.equal(total.status, 200, show(total));
+    assert.deepEqual(total.body.moneyKept, {
+      fields: ["totalValue", "prepaymentMethod"],
+      message: "The Total Value and the payment method were not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS). Your other changes were saved.",
     });
-    // Lowered on purpose below the chat's ฿3,000: kept and said; to ฿3,000 itself: written.
-    paidThroughChat.set(id, [paidRequest(id, 300_000)]);
-    const now = await listed();
-    const below = await patch({ prepaymentAmount: 1000, prepaymentDate: "2099-03-06", decoration: "ZZ TEST again", expectedPrepayment: now });
-    assert.equal(below.body.depositSave?.reason, "gateway", show(below));
-    assert.equal(below.body.decoration, "ZZ TEST again");
-    assert.equal((await depositOf(id)).till, 450_000);
-    const toFloor = await patch({ prepaymentAmount: 3000, prepaymentDate: "2099-03-06", expectedPrepayment: now });
-    assert.equal(toFloor.body.depositSave, undefined, show(toFloor));
-    assert.equal((await depositOf(id)).till, 300_000);
-    // A Save that names no Prepayment at all (the day-of view's notes, a branch change) is as it was.
+    assert.equal(total.body.totalValue, 16900);
+    assert.equal(total.body.decoration, "ZZ TEST total");
+    const [stored] = await q<{ total_value: number; prepayment_method: string | null }>("select total_value, prepayment_method from core_events where id = $1", [id]);
+    assert.deepEqual([stored!.total_value, stored!.prepayment_method], [16900, null]);
+    // A Save that names no money at all (the day-of view's notes, a branch change) is as it was.
     const notes = await patch({ decoration: "ZZ TEST notes only" });
     assert.equal(notes.status, 200, show(notes));
     assert.equal(notes.body.depositSave, undefined);
-    assert.equal((await depositOf(id)).till, 300_000);
+    assert.equal(notes.body.moneyKept, undefined);
+    assert.deepEqual(await depositOf(id), PAID);
+    // New Event: a party made with no Total Value and no deposit typed; one the form carried is said.
+    const made = await call("POST", "/api/admin/events", {
+      cookie,
+      body: { branchId: A.branch, eventType: "birthday", title: `ZZ TEST 840 new ${run}`, eventDate: "2099-03-20", startTime: "13:00", totalValue: 16900, prepaymentAmount: 3000, prepaymentDate: DAY },
+    });
+    assert.equal(made.status, 201, show(made));
+    assert.deepEqual(made.body.moneyKept?.fields, ["totalValue", "prepaymentAmount", "prepaymentDate"]);
+    const [newRow] = await q<{ total_value: number | null; prepayment_amount: number | null }>("select total_value, prepayment_amount from core_events where id = $1", [made.body.id]);
+    assert.deepEqual([newRow!.total_value, newRow!.prepayment_amount], [null, null]);
+
+    // A school group keeps the rule of before on the Events page: a deliberate change is written, a lowering only down to the chat's payment.
+    const school = await party(A, "events-page-school", "school_group");
+    assert.equal((await gatewayFact(school, 3000)).status, 200);
+    const schoolOpened = await listed(school);
+    assert.deepEqual(schoolOpened, { amountThb: 3000, date: DAY });
+    const raised = await patch({ prepaymentAmount: 4500, prepaymentDate: "2099-03-06", totalValue: 12000, expectedPrepayment: schoolOpened }, school);
+    assert.equal(raised.status, 200, show(raised));
+    assert.equal(raised.body.depositSave, undefined);
+    assert.equal(raised.body.moneyKept, undefined);
+    assert.equal(raised.body.prepaymentAmount, 4500);
+    assert.equal(raised.body.totalValue, 12000);
+    paidThroughChat.set(school, [paidRequest(school, 300_000)]);
+    const now = await listed(school);
+    const below = await patch({ prepaymentAmount: 1000, prepaymentDate: "2099-03-06", expectedPrepayment: now }, school);
+    assert.equal(below.body.depositSave?.reason, "gateway", show(below));
+    assert.match(below.body.depositSave.message, /A paid deposit is corrected by a manager at the POS \(Edit party\)\.$/);
+    const toFloor = await patch({ prepaymentAmount: 3000, prepaymentDate: "2099-03-06", expectedPrepayment: now }, school);
+    assert.equal(toFloor.body.depositSave, undefined, show(toFloor));
+    assert.equal(toFloor.body.prepaymentAmount, 3000);
   });
 
   await check("nobody else is in the way: a till's party edit still lowers the deposit, and the gateway fact lands over a Save made since", async () => {

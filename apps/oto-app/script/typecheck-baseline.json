@@ -1,10 +1,8 @@
 {
   "version": 1,
-  "errors": 411,
+  "errors": 409,
   "description": "Inherited OTO App diagnostic ceilings by file and TypeScript code; reduce deliberately when debt is removed.",
   "counts": {
-    "client/src/components/beo/beo-billing-module.tsx|TS2322": 1,
-    "client/src/components/beo/beo-billing-module.tsx|TS2339": 1,
     "client/src/components/beo/beo-day-of-view.tsx|TS2322": 2,
     "client/src/components/beo/beo-day-of-view.tsx|TS2551": 6,
     "client/src/components/beo/beo-event-editor.tsx|TS2304": 1,

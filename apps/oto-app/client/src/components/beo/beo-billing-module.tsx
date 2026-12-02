@@ -47,10 +47,18 @@ import {
   formatThb,
   type BillingTotals,
 } from "@shared/vat-utils";
-import { DatePicker } from "@/components/ui/date-picker";
 import { depositHeldWordsOf } from "@/lib/beo-deposit-buffer";
 import { bahtOfSatang } from "@shared/tillBilling";
+import { BEO_DEPOSIT_AT_THE_POS_SHORT } from "@shared/beoDepositManager";
 import type { EventLineItem, EventLineItemTemplate, BeoEventBilling } from "@shared/schema";
+
+/** The deposit's day as the summary says it: "11 Nov 2026"; null without one. */
+function depositDayOf(paidAt: unknown): string | null {
+  const day = typeof paidAt === "string" ? paidAt.slice(0, 10) : paidAt instanceof Date && !Number.isNaN(paidAt.getTime()) ? paidAt.toISOString().slice(0, 10) : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const at = new Date(`${day}T00:00:00.000Z`);
+  return Number.isNaN(at.getTime()) ? null : at.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
 
 interface BeoBillingModuleProps {
   eventId: string;
@@ -372,34 +380,18 @@ export function BeoBillingModule({
             </div>
           </div>
 
-          {isManager && (
-            <div className="mt-4 pt-4 border-t">
-              <div className="flex items-center gap-4 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <Label>Deposit Paid:</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    className="w-32"
-                    value={billing?.depositPaidAmount || 0}
-                    onChange={(e) => onBillingChange({ depositPaidAmount: parseInt(e.target.value) || 0, depositPaid: parseInt(e.target.value) > 0 })}
-                    data-testid="input-deposit-amount"
-                  />
-                  <span className="text-sm text-muted-foreground">THB</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Label>Date Paid:</Label>
-                  <DatePicker
-                    value={billing?.depositPaidAt ? billing.depositPaidAt.slice(0, 10) : undefined}
-                    onChange={(dateStr) => onBillingChange({ depositPaidAt: dateStr ? `${dateStr}T00:00:00.000Z` : null })}
-                    placeholder="Select date"
-                    className="w-44"
-                    data-testid="datepicker-deposit-paid-at"
-                  />
-                </div>
-              </div>
+          {/* SCRUM-1100 (H5, D32 A, R4): the deposit is shown, never typed here: a cash or bank deposit
+              is taken at the POS, a deposit by payment link. A typed one of before still reads. */}
+          <div className="mt-4 pt-4 border-t" data-testid="billing-deposit-read-only">
+            <div className="flex items-center gap-2 flex-wrap text-sm">
+              <Label>Deposit Paid:</Label>
+              <span className="font-medium" data-testid="text-deposit-paid">{formatThb(billing?.depositPaid ? billing?.depositPaidAmount || 0 : 0)}</span>
+              {billing?.depositPaid && depositDayOf(billing?.depositPaidAt) ? (
+                <span className="text-muted-foreground" data-testid="text-deposit-paid-day">· {depositDayOf(billing?.depositPaidAt)}</span>
+              ) : null}
             </div>
-          )}
+            <p className="text-xs text-muted-foreground mt-1" data-testid="text-deposit-at-the-pos">{BEO_DEPOSIT_AT_THE_POS_SHORT}</p>
+          </div>
         </CardContent>
       </Card>
 

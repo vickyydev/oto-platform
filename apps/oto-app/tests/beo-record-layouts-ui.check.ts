@@ -318,14 +318,16 @@ await check("a phone's Food & Drinks: the allergy line and the kitchen notes car
   assert.equal(byTestId("beo-record-older-form"), null, "never today's editor on a phone");
 });
 
-await check("a phone's Money: from the POS, the payment link stays, the typed deposit is recorded on a tablet or computer; Notes: Edit", async () => {
+await check("a phone's Money: from the POS, the payment link stays, a cash or bank deposit is taken at the POS (H5); Notes: Edit", async () => {
   await mount(390);
   await phonePart("money");
   const pane = byTestId("beo-record-pane-money")!;
   assert.match(textOf(pane)!, /^From the POS, read-only/);
   assert.ok(byTestId("beo-record-money-ask"), "Ask for another payment by link stays on a phone (C-Phone)");
   assert.equal(byTestId("beo-record-money-typed-open"), null, "no typed deposit on a phone (D3)");
-  assert.equal(textOf(byTestId("beo-record-money-on-a-tablet")), "A deposit paid in cash or by bank transfer is recorded on a tablet or computer.");
+  // SCRUM-1100 (H5, boards/C-Phone): the board's short words; nothing typed here.
+  assert.equal(textOf(byTestId("beo-record-money-at-the-pos-words")), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
+  assert.equal(byTestId("beo-record-money-on-a-tablet"), null);
   assert.equal(textOf(byTestId("beo-record-money-still-amount")), "฿14,025", "the same POS figure as the overview's cell");
   await click(byTestId("beo-record-phone-back"));
   await phonePart("notes");
@@ -408,7 +410,7 @@ for (const [who, user] of [["a manager", MANAGER], ["staff", STAFF]] as const) {
     assert.equal(occurrences(textOf(details)!, ALLERGY), 1, "the allergy line, once");
     const magic = allByTestId("beo-record-programme-row").find((r) => r.getAttribute("data-key") === "entertainment::act-magic")!;
     assert.match(textOf(magic)!, /Outside company/);
-    for (const id of ["beo-record-money-ask", "beo-record-money-typed-open", "beo-record-money-typed-deposit", "beo-record-money-link-resend", "beo-record-food-on-a-tablet", "beo-record-event-on-a-tablet"]) {
+    for (const id of ["beo-record-money-ask", "beo-record-money-typed-open", "beo-record-money-typed-deposit", "beo-record-money-at-the-pos", "beo-record-money-link-resend", "beo-record-food-on-a-tablet", "beo-record-event-on-a-tablet"]) {
       assert.equal(byTestId(id), null, id);
     }
     assert.equal(asked.filter((a) => a.method !== "GET").length, 0, "nothing is written");

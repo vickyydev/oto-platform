@@ -13,19 +13,17 @@
 //      was not changed (nobody typed in the field); the answer's plain words are
 //      shown — "The deposit changed while this BEO was open (now ฿3,000). Your
 //      other changes were saved." — and the Deposit field reads 3,000;
-//   2. a figure typed on a fresh form travels with Save, beside the deposit
-//      the form was opened with, and is saved with the usual words;
-//   3. a stale form that also typed a figure: the Save carries it, the server
-//      keeps the paid deposit, the words say so and the field takes the paid
-//      figure (the typed one is gone, in plain sight);
+//   2. SCRUM-1100 (H5, D32 A): no Deposit field to type in, for a manager
+//      too — the deposit read-only with the words to take it at the POS; Save
+//      sends the deposit it read and says nobody changed it;
+//   3. a deposit taken at the POS whose write-back waits (the till shows more
+//      than the form): read again, and never "Save the BEO to send the new
+//      deposit": nothing typed here waits to be sent;
 //   4. the window comes back: the deposit is read again on its own, the field
 //      takes it and the form says so — with Billing closed; the next Save is
 //      judged by the deposit just read;
 //   5. the till's figures, read while the BEO is open, show another deposit
-//      than the form's: the deposit is read again the same way;
-//   6. a deposit typed in the field and not saved yet is NOT read as a move:
-//      the till still shows the saved figure, and the field keeps what was
-//      typed.
+//      than the form's: the deposit is read again the same way.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/deposit-save-ui.check.ts
@@ -223,8 +221,8 @@ const says = (words: string) => (doc.body.textContent ?? "").replace(/\s+/g, " "
 const saves = (eventId: string) => asked.filter((a) => a.method === "PUT" && a.path === `/api/events/${eventId}/beo`);
 const reads = (eventId: string) => asked.filter((a) => a.method === "GET" && a.path === `/api/events/${eventId}/beo`);
 const partyDetailsOf = (save: Asked) => save.body.partyDetails as Record<string, unknown>;
-/** The Deposit field of Party Details, as the person reads it: its digits (the separator is the machine's). */
-const depositField = () => (text("input-prepayment") ?? "").replace(/[^0-9]/g, "");
+/** The Deposit of Party Details, as the person reads it: its digits ("No deposit" reads none). */
+const depositField = () => (text("text-prepayment") ?? "").replace(/[^0-9]/g, "");
 
 const host = doc.createElement("div");
 doc.body.appendChild(host);
@@ -245,7 +243,9 @@ const open = async (eventId: string) => {
   await settle(12);
   assert.ok(byTestId("accordion-event-info"), `the BEO ${eventId} is open`);
   // SCRUM-1029: the POS box with its Deposit is part of Event Info, open as the BEO opens.
-  assert.ok(byTestId("input-prepayment"), "Party Details shows the Deposit field");
+  // SCRUM-1100 (H5): shown, never typed.
+  assert.ok(byTestId("text-prepayment"), "Party Details shows the Deposit");
+  assert.equal(byTestId("input-prepayment"), null, "no Deposit field to type in");
   assert.equal(byTestId("section-billing"), null, "the Billing section stays closed throughout");
   asked.length = 0;
 };
@@ -262,7 +262,7 @@ const MOVED_3000 = "The deposit changed while this BEO was open (now ฿3,000). 
 await check("the BEO open with no deposit, the family pays ฿3,000, Save: no deposit of the form's own is sent, the words are shown and the field reads 3,000", async () => {
   const id = party(NONE);
   await open(id);
-  assert.equal(depositField(), "0", "no deposit when the BEO was opened");
+  assert.equal(depositField(), "", "no deposit when the BEO was opened");
   familyPays(id, 3000);
   await click("button-save-beo");
   assert.equal(saves(id).length, 1, "one Save");
@@ -277,42 +277,34 @@ await check("the BEO open with no deposit, the family pays ฿3,000, Save: no de
   assert.equal(depositField(), "3000", "the Deposit field reads the paid deposit");
 });
 
-await check("a figure typed on a fresh form travels with Save, beside the deposit the form was opened with, and is saved", async () => {
+await check("H5: no Deposit field to type in, for a manager too: the deposit with the words to take it at the POS; Save sends what it read, untouched", async () => {
   const id = party({ amountThb: 3000, date: DAY });
   await open(id);
   assert.equal(depositField(), "3000");
-  await typeInto("input-prepayment", "4000");
+  assert.equal(byTestId("input-prepayment"), null);
+  assert.equal(byTestId("datepicker-deposit-date"), null);
+  assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
+  assert.equal(byTestId("text-deposit-managers-only"), null);
   await click("button-save-beo");
   const sent = saves(id)[0]!;
   assert.deepEqual(sent.body.expectedDeposit, { amountThb: 3000, date: DAY });
-  assert.equal(sent.body.depositChanged, true);
-  assert.equal(partyDetailsOf(sent).prepaymentReceived, 4000);
-  assert.equal(partyDetailsOf(sent).depositDate, DAY);
-  assert.deepEqual(partyOf(id).deposit, { amountThb: 4000, date: DAY });
+  assert.equal(sent.body.depositChanged, false, "the Save changes no deposit");
+  assert.equal(partyDetailsOf(sent).prepaymentReceived, 3000, "the deposit read, sent back as it is");
+  assert.deepEqual(partyOf(id).deposit, { amountThb: 3000, date: DAY });
   assert.ok(says("BEO data saved successfully"));
-  assert.equal(depositField(), "4000");
-  // Saved again untouched: the form was read again, and names no deposit.
-  asked.length = 0;
-  await click("button-save-beo");
-  const again = saves(id)[0]!;
-  assert.deepEqual(again.body.expectedDeposit, { amountThb: 4000, date: DAY });
-  assert.equal(again.body.depositChanged, false);
 });
 
-await check("a stale form that also typed a figure: the server keeps the paid deposit, the words say so and the field takes the paid figure", async () => {
-  const id = party({ amountThb: 4000, date: DAY });
+await check("a deposit taken at the POS whose write-back waits: read again, and never 'Save the BEO to send the new deposit' — nothing typed here waits", async () => {
+  const id = party({ amountThb: 3000, date: DAY }, { till: true });
   await open(id);
-  familyPays(id, 3000, "2099-03-03");
-  await typeInto("input-prepayment", "500");
-  assert.equal(depositField(), "500");
-  await click("button-save-beo");
-  const sent = saves(id)[0]!;
-  assert.deepEqual(sent.body.expectedDeposit, { amountThb: 4000, date: DAY });
-  assert.equal(sent.body.depositChanged, true);
-  assert.equal(partyDetailsOf(sent).prepaymentReceived, 500, "the typed figure travels: the server decides");
-  assert.deepEqual(partyOf(id).deposit, { amountThb: 7000, date: "2099-03-03" }, "the paid deposit stands");
-  assert.ok(says("The deposit changed while this BEO was open (now ฿7,000). Your other changes were saved."));
-  assert.equal(depositField(), "7000");
+  // ฿1,000 more taken at the POS; the BEO's figure has not caught up yet.
+  partyOf(id).tillDepositThb = 4000;
+  await act(async () => { await queryClient.invalidateQueries({ queryKey: ["/api/events", id, "beo", "till-billing"], exact: true }); });
+  await settle(10);
+  assert.ok(reads(id).length >= 1, "the BEO's deposit was read again");
+  assert.equal(depositField(), "3000", "the BEO's own figure, as it stands");
+  assert.equal(byTestId("text-deposit-unsaved"), null, "no unsaved deposit to send");
+  assert.ok(!says("Save the BEO to send the new deposit"));
 });
 
 await check("the window comes back: the deposit is read again on its own, Billing closed; the field takes it, the form says so, the next Save is judged by it", async () => {
@@ -353,20 +345,6 @@ await check("the till's figures show another deposit than the form's while the B
   assert.ok(says("The deposit changed while this BEO was open (now ฿6,000)."));
 });
 
-await check("a deposit typed and not saved yet is not read as a move: the field keeps what was typed", async () => {
-  const id = party({ amountThb: 3000, date: DAY }, { till: true });
-  await open(id);
-  await typeInto("input-prepayment", "3500");
-  await act(async () => { dom.window.dispatchEvent(new dom.window.Event("focus")); });
-  await settle(10);
-  assert.equal(depositField(), "3500", "the typed figure stays");
-  assert.ok(!says("The deposit changed while this BEO was open"));
-  await click("button-save-beo");
-  assert.equal(saves(id)[0]!.body.depositChanged, true);
-  assert.equal(partyDetailsOf(saves(id)[0]!).prepaymentReceived, 3500);
-  assert.deepEqual(partyOf(id).deposit, { amountThb: 3500, date: DAY });
-});
-
 await act(async () => { root.unmount(); });
 console.log(`deposit-save-ui.check: ${checks} checks passed`);
-process.exit(checks === 6 ? 0 : 1);
+process.exit(checks === 5 ? 0 : 1);

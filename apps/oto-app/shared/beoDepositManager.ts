@@ -8,6 +8,17 @@
  * The screen shows the deposit read-only to anyone else, and the BEO's Save
  * refuses a deposit changed by anyone else (server/lib/depositSaveGuard.ts,
  * `depositChangeRefused`). No deposit rule and no amount changes here.
+ *
+ * SCRUM-1100 (story H, H5; BUILD_PLAN.md R4, 2.6, 4.8; decisions D31, D32 A):
+ * the typed deposit was kept as ONE action until the POS took a party's deposit.
+ * It does now (H1: "Take a deposit", cash or bank transfer, into the cash drawer
+ * and End of Day), so no screen of this app types a party's deposit any more:
+ * a deposit is paid by link or taken at the POS, and the BEO only shows it. A
+ * deposit typed before this stays the party's one deposit, read and counted as
+ * it was ("recorded in the BEO"), never lost or zeroed: a Save that names
+ * another figure keeps the stored one and says why (`pos`, depositSaveGuard.ts).
+ * The Edit Event dialog shows a party's Total Value and deposit read-only (the
+ * POS's base price and its deposit), and its Save keeps them as stored.
  */
 export const BEO_DEPOSIT_ROLES = ["global_admin", "operator_admin", "admin", "manager"] as const;
 
@@ -18,3 +29,31 @@ export function mayChangeBeoDeposit(role: string | null | undefined): boolean {
 
 /** What the screen says beside the read-only deposit, and the Save's refusal. */
 export const BEO_DEPOSIT_MANAGERS_ONLY = "Only a manager can type or change the deposit.";
+
+/**
+ * SCRUM-1100 (H5): the events whose money is the POS's — the BEO's parties, birthdays and
+ * private events. Their deposit is paid by link or taken at the POS, their base price is the
+ * POS's; no screen of this app types either. Other events (a camp, a workshop, a school group)
+ * keep their Prepayment and Total Value on the Events page as before.
+ */
+export const POS_MONEY_EVENT_TYPES = ["birthday", "private_event"] as const;
+
+/** Whether an event's deposit and base price are the POS's (H5): never typed in this app. */
+export function partyMoneyIsThePos(eventType: string | null | undefined): boolean {
+  return typeof eventType === "string" && (POS_MONEY_EVENT_TYPES as readonly string[]).includes(eventType);
+}
+
+/** The heading where the typed deposit was (boards C-Money, C-Overview). */
+export const BEO_DEPOSIT_AT_THE_POS_HEADING = "Deposit in cash or by bank transfer";
+/** The board's words under it (boards C-Money, C-Overview, D32 A). */
+export const BEO_DEPOSIT_AT_THE_POS =
+  "Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken.";
+/** The short form, where there is less room (boards C-Phone, C-Tablet, the older BEO form). */
+export const BEO_DEPOSIT_AT_THE_POS_SHORT = "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.";
+
+/** The Edit Event dialog's words beside a party's read-only money (DESIGN.md section 3, D31, D32). */
+export const EVENT_MONEY_FROM_THE_POS =
+  "A party's price and deposit are the POS's. The deposit is paid by payment link or taken at the POS; the POS prices the party from its package.";
+
+/** The Events page's mark on a figure the POS could not give, so the app's own figure stands in (R5, D31). */
+export const APP_ESTIMATE = "app estimate";

@@ -283,8 +283,9 @@ const FIELD_HOMES: ReadonlyArray<[string, string, string]> = [
   ["POS: POS Name", "input-package-name", "event-info"],
   ["POS: Line Items", "package-item-row-0", "event-info"],
   ["POS: the till's Total and Outstanding", "party-details-till", "event-info"],
-  ["POS: Deposit", "input-prepayment", "event-info"],
-  ["POS: Deposit date", "datepicker-deposit-date", "event-info"],
+  // SCRUM-1100 (H5): the deposit is shown, never typed: a deposit is paid by link or taken at the POS.
+  ["POS: Deposit", "text-prepayment", "event-info"],
+  ["POS: Deposit date", "text-deposit-date", "event-info"],
   ["POS: POS Notes", "textarea-package-notes", "internal-notes"],
   ["Setup Plan: Ready by", "input-setup-ready-by", "food-drinks"],
   ["Setup Plan: Who", "input-setup-responsible", "food-drinks"],
@@ -436,10 +437,12 @@ if (!RECORD) {
     assert.equal(byTestId("menu-item-kids-0"), null);
   });
 
-  await check("SCRUM-1034: a manager types the deposit; anyone else reads it with the reason, and their Save sends it unchanged", async () => {
+  await check("SCRUM-1100 (H5): nobody types the deposit here, a manager neither; everyone reads it with the words to take it at the POS, and the Save sends it unchanged", async () => {
     await open();
-    assert.ok(byTestId("input-prepayment"), "a manager's field");
-    assert.equal(byTestId("text-deposit-managers-only"), null);
+    assert.equal(byTestId("input-prepayment"), null, "no field to type in, for a manager too");
+    assert.equal(byTestId("datepicker-deposit-date"), null);
+    assert.equal(text("text-prepayment"), "฿3,000");
+    assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
     auth = authOf({ ...MANAGER, role: "staff", fullName: "ZZ TEST staff" });
     try {
       await open();
@@ -447,7 +450,7 @@ if (!RECORD) {
       assert.equal(byTestId("datepicker-deposit-date"), null);
       assert.equal(text("text-prepayment"), "฿3,000");
       assert.equal(text("text-deposit-date"), "1 May 2099");
-      assert.equal(text("text-deposit-managers-only"), "Only a manager can type or change the deposit.");
+      assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
       await click("button-save-beo");
       const body = saves()[0]!.body;
       assert.equal(body.depositChanged, false);

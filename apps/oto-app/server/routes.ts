@@ -237,6 +237,8 @@ import { personFence, fenceAllows, fenceRows, isManagerRank, EMPLOYEE_DENIED } f
 import { resolveSelfEmployeeId } from "./core/selfEmployee";
 import { currentDeposit, dayOf, sameDeposit, wholeBahtOf, writePartyDeposit } from "./lib/partyDeposit";
 import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./lib/depositSaveGuard";
+import { eventMoneyKeptOf, newEventMoneyOf } from "./lib/eventMoneyLock";
+import { partyMoneyIsThePos } from "@shared/beoDepositManager";
 import { isLeavingLetterType, leavingLetterFacts, leavingLetterRefusalLogLine, leavingLetterRefusalMessage, leavingLetterRefusals, letterPdfBranchHeader, rebuiltFooterLine, signingPageLetterHtml } from "./lib/signedDocumentRebuild";
 import { contractLetterheadWanted, contractPdfBranchHeader } from "./lib/signedContractRebuild";
 import { gatewayDepositFloor } from "./party-deposit-routes";
@@ -18567,9 +18569,14 @@ OTO Company Limited`,
         createdByUserId: user.id,
         updatedByUserId: user.id,
       };
+      // SCRUM-1100 (H5): a birthday or a private event is made with no Total Value and no deposit
+      // typed here (server/lib/eventMoneyLock.ts): the POS prices it from its package, and its
+      // deposit is paid by link or taken at the POS. A value the form carried is said, not saved.
+      const money = newEventMoneyOf({ eventType: req.body.eventType, fields: req.body ?? {} });
+      for (const field of money.drop) delete (eventData as Record<string, unknown>)[field];
       
       const event = await storage.createStudioEvent(eventData);
-      res.status(201).json(event);
+      res.status(201).json(money.kept ? { ...event, moneyKept: money.kept } : event);
     } catch (error) {
       next(error);
     }
@@ -18610,7 +18617,7 @@ OTO Company Limited`,
         return res.status(400).json({ message: "Other Event color must be selected from the available calendar colors" });
       }
       // SCRUM-840: `expectedPrepayment` is the deposit the form was opened with ({ amountThb, date }); no column.
-      const { expectedPrepayment: expectedRaw, depositSave: _note, ...fields } = (req.body ?? {}) as Record<string, unknown>;
+      const { expectedPrepayment: expectedRaw, depositSave: _note, moneyKept: _kept, ...fields } = (req.body ?? {}) as Record<string, unknown>;
       const eventData: Record<string, unknown> = {
         ...fields,
         ...(req.body.eventType === "workshop" ? { color: null } : {}),
@@ -18618,6 +18625,12 @@ OTO Company Limited`,
         branchId,
         updatedByUserId: user.id,
       };
+      // SCRUM-1100 (H5, D31, D32 A): a birthday's or a private event's Total Value and payment method
+      // are the POS's, never written from here; one the Save names that is not the stored value is
+      // kept and said (`moneyKept`), the rest of the Save written (server/lib/eventMoneyLock.ts).
+      const closed = partyMoneyIsThePos(existingEvent.eventType) || partyMoneyIsThePos(effectiveEventType);
+      const money = eventMoneyKeptOf({ eventType: existingEvent.eventType, savedType: effectiveEventType, fields, stored: existingEvent as unknown as Record<string, unknown> });
+      for (const field of money.drop) delete eventData[field];
 
       // SCRUM-813: the event's Prepayment is the party's one deposit: a change of it
       // here is the BEO's deposit too (its billing's deposit paid and Party Details),
@@ -18645,7 +18658,7 @@ OTO Company Limited`,
         // deliberately lowers the deposit, and before the event's row is held.
         const [billingRead] = await db.select().from(beoEventBilling).where(eq(beoEventBilling.eventId, id));
         const depositRead = currentDeposit(billingRead, existingEvent);
-        const floor: GatewayFloor | undefined = lowersDeliberately(depositRead, saidOver(depositRead), expected)
+        const floor: GatewayFloor | undefined = !closed && lowersDeliberately(depositRead, saidOver(depositRead), expected)
           ? await gatewayDepositFloor(existingEvent, req.requestId)
           : undefined;
         depositSave = await db.transaction(async (tx) => {
@@ -18653,8 +18666,9 @@ OTO Company Limited`,
             .from(coreEventsTable).where(eq(coreEventsTable.id, id)).for("update");
           const [billing] = await tx.select().from(beoEventBilling).where(eq(beoEventBilling.eventId, id));
           const was = currentDeposit(billing, ev);
-          const decision = decideDepositSave({ was, said: saidOver(was), expected, floor, screen: "event" });
-          if (decision.note || !prepaymentNamed) return decision.note;
+          // SCRUM-1100 (H5): a party's deposit is never written from this page (`closed`): kept as stored.
+          const decision = decideDepositSave({ was, said: saidOver(was), expected, floor, screen: "event", closed });
+          if (decision.note || !prepaymentNamed || closed) return decision.note;
           // The event's own Prepayment as the form says it, and the BEO's deposit where it changed.
           const before = { amountThb: wholeBahtOf(ev?.prepaymentAmount), date: dayOf(ev?.prepaymentDate) };
           const [written] = await tx.update(coreEventsTable)
@@ -18676,7 +18690,7 @@ OTO Company Limited`,
       }
 
       const event = await storage.updateStudioEvent(id, eventData);
-      res.json(depositSave ? { ...event, depositSave } : event);
+      res.json({ ...event, ...(depositSave ? { depositSave } : {}), ...(money.kept ? { moneyKept: money.kept } : {}) });
     } catch (error) {
       next(error);
     }

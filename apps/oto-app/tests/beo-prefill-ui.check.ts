@@ -596,7 +596,8 @@ await check("the form reads the BEO back: the chat's sections open and marked, e
   assert.equal(labelMark("input-num-children"), "from the team");
   assert.equal(labelMark("input-location-text"), "from the team");
   assert.equal(labelMark("input-package-name"), "from the team");
-  assert.equal(labelMark("input-prepayment"), null, "an informational claim never marks the receipt as written");
+  // SCRUM-1100 (H5): the deposit is shown, never typed; its line carries no AI mark either.
+  assert.equal(labelMark("text-prepayment"), null, "an informational claim never marks the receipt as written");
   // An edit: the mark says changed here.
   await typeInto("input-event-activities", "Games and a show");
   assert.equal(labelMark("input-event-activities"), "changed here");
@@ -693,8 +694,8 @@ await check("D1: paid claims preserve stored2000 receipt through legacy and stru
     const sawUnconfirmed = doc.body.textContent?.includes("Deposit requested / not confirmed received");
     await click("button-ai-fill-confirm");
     await settle(6);
-    if (!byTestId("input-prepayment")) await click("accordion-event-info");
-    assert.equal(text("input-prepayment")?.replace(/[.,\s]/g, ""), "2000", `${variant}: the actual Deposit field`);
+    if (!byTestId("text-prepayment")) await click("accordion-event-info");
+    assert.equal(text("text-prepayment")?.replace(/[^0-9]/g, ""), "2000", `${variant}: the actual Deposit, as shown`);
     if (!variant.includes("RECEIVED")) assert.ok(sawUnconfirmed, `${variant}: the amount is visible as unconfirmed`);
     asked.length = 0;
     await click("button-save-beo");

@@ -1,38 +1,36 @@
 // seed: none — no database and no server: every HTTP answer here is local and
 // synthetic. Not a Playwright file: it renders the BEO's Billing section (the
 // till's panel over the billing module, kept whole) under jsdom with React and
-// react-query as the app builds them, and types into Deposit Paid.
+// react-query as the app builds them.
 //
-// SCRUM-822 — the billing module's Deposit Paid is the party's one deposit
-// (SCRUM-813), the figure the till reads. The module calls onBillingChange on
-// every keystroke; the Billing section holds them and sends ONE write:
+// SCRUM-1100 (story H, H5; BUILD_PLAN.md R4, 2.6; D32 A) — the billing
+// module's Deposit Paid USED to be typed in (SCRUM-822 held its keystrokes and
+// sent one write per figure). A deposit is now paid by link or taken at the
+// POS, so the section types none, for a manager too:
 //
-//   1. typing 3000 sends exactly one PUT, with 3000, after a pause or on blur
-//      (never one per keystroke), and the field shows each figure as it is
-//      typed, on a party with no billing row too (it used to jump back to 0);
-//   2. clearing the field and retyping sends one PUT with the new figure and
-//      never the emptied field's 0, so the deposit keeps its day;
-//   3. an emptied field left on blur sends nothing and shows the saved figure;
-//      Enter sends at once; the day picked goes at once.
+//   1. no Deposit Paid field and no Date Paid picker: the party's one deposit
+//      read-only with its day, and the words to take a cash or bank deposit at
+//      the POS; nothing is written by reading.
 //
 // SCRUM-839 — the Financial Summary never reads a deposit of its own. On a
 // party with NO billing record it reads the event's own deposit (the party's
 // one deposit then: what the chat's payment, the Events page or the till
 // wrote), with its day; with a record, the record's; none stays 0:
 //
-//   4. no record + the event's deposit 3000 on 11 Nov: Deposit Paid 3000 and
+//   2. no record + the event's deposit 3000 on 11 Nov: Deposit Paid 3000 and
 //      its day, Outstanding less the deposit, and nothing is written by
-//      reading; the same figure retyped sends nothing, another goes as one PUT;
-//   5. a record present: the record's figure, whatever the event's read said;
-//   6. no record and no deposit: 0 and no day;
-//   7. a day picked over the event's deposit carries the amount (the record
-//      made is a paid one, never a day without a deposit);
-//   8. the family pays while the section is open: the editor is told once to
+//      reading;
+//   3. a record present: the record's figure, whatever the event's read said;
+//   4. no record and no deposit: 0 and no day;
+//   5. a deposit with no invoice lines is held, not paid (SCRUM-841);
+//   6. a day picked over the event's deposit carries the amount (the record
+//      made is a paid one, never a day without a deposit) — the rule, kept;
+//   7. the family pays while the section is open: the editor is told once to
 //      read the deposit again; a section opened on a paid request tells it
 //      only when the summary does not hold that request's deposit.
 //
 // The rules themselves are tests/till-billing-ui.check.ts's; the real route's
-// half (one queue, the day kept in all three places) is tests/till-billing.check.ts.
+// half (one queue, the deposit kept by the route) is tests/till-billing.check.ts.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/billing-deposit-ui.check.ts
@@ -86,7 +84,7 @@ const built = buildSync({
       export { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
       export { getQueryFn } from './client/src/lib/queryClient';
       export { BeoBillingSection } from './client/src/components/beo/beo-till-billing';
-      export { beoBillingMutationScope, DEPOSIT_IDLE_MS, eventDepositOf, summaryBillingOf, patchOverEventDeposit } from './client/src/lib/beo-deposit-buffer';
+      export { eventDepositOf, summaryBillingOf, patchOverEventDeposit, beoBillingMutationScope } from './client/src/lib/beo-deposit-buffer';
       export { depositRequestKey } from './client/src/components/beo/beo-till-billing';
     `,
   },
@@ -96,7 +94,7 @@ const compiled = new Module(APP + "tests/billing-deposit-ui.native.cjs") as any;
 compiled.filename = APP + "tests/billing-deposit-ui.native.cjs";
 compiled.paths = nativeRequire.resolve.paths("react");
 compiled._compile(built.outputFiles[0].text, compiled.filename);
-const { React, act, createRoot, QueryClient, QueryClientProvider, useMutation, getQueryFn, BeoBillingSection, beoBillingMutationScope, DEPOSIT_IDLE_MS, eventDepositOf, summaryBillingOf, patchOverEventDeposit, depositRequestKey } = compiled.exports;
+const { React, act, createRoot, QueryClient, QueryClientProvider, useMutation, getQueryFn, BeoBillingSection, beoBillingMutationScope, eventDepositOf, summaryBillingOf, patchOverEventDeposit, depositRequestKey } = compiled.exports;
 
 // ─── The server, as the section sees it ──────────────────────────────────────
 
@@ -182,26 +180,11 @@ const mount = async () => {
   await act(async () => { root.render(React.createElement(QueryClientProvider, { client }, React.createElement(Editor))); });
   await settle();
 };
-const field = () => {
-  const el = doc.querySelector('[data-testid="input-deposit-amount"]') as HTMLInputElement | null;
+/** SCRUM-1100 (H5): the deposit the section shows, read-only, as its digits ("฿3,000" reads 3000). */
+const shown = () => {
+  const el = doc.querySelector('[data-testid="text-deposit-paid"]') as HTMLElement | null;
   assert.ok(el, "the billing module shows Deposit Paid");
-  return el;
-};
-/** Keystrokes as the browser sends them: the field's value, then an input event. */
-const keys = async (...values: string[]) => {
-  for (const value of values) {
-    const input = field();
-    await act(async () => {
-      input.focus();
-      Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value")!.set!.call(input, value);
-      input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-    });
-  }
-};
-const blur = async () => { await act(async () => { field().blur(); }); await settle(); };
-const enter = async () => {
-  await act(async () => { field().dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-  await settle();
+  return (el.textContent ?? "").replace(/[^0-9]/g, "");
 };
 
 let checks = 0;
@@ -211,51 +194,28 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
   console.log(`  ok  ${title}`);
 };
 
-await check("typing 3000 on a party with no billing row: the field holds each figure, and ONE PUT with 3000 goes after the pause", async () => {
-  row = null;
-  await mount();
-  await keys("3", "30", "300");
-  assert.equal(field().value, "300", "the field shows what is typed, not 0");
-  await keys("3000");
-  assert.equal(field().value, "3000");
-  assert.deepEqual(puts(), [], "nothing while typing");
-  await settle(DEPOSIT_IDLE_MS + 100, 2);
-  assert.deepEqual(puts(), [{ depositPaidAmount: 3000, depositPaid: true }]);
-  assert.equal(field().value, "3000");
-  await blur();
-  assert.equal(puts().length, 1, "the blur after it sends nothing more");
-});
-
-await check("clearing the field and retyping: one PUT with the new figure on blur, never a 0, and the deposit keeps its day", async () => {
+await check("H5: no Deposit Paid field and no Date Paid picker, for a manager too: the deposit read-only with its day and the words; nothing written", async () => {
   row = { eventId: EVENT, depositPaid: true, depositPaidAmount: 3000, depositPaidAt: "2026-11-01T00:00:00.000Z" };
+  eventRead = { prepaymentAmount: null, prepaymentDate: null };
   await mount();
-  assert.equal(field().value, "3000");
-  await keys("300", "30", "3", "", "5", "50", "500", "5000");
-  await blur();
-  assert.deepEqual(puts(), [{ depositPaidAmount: 5000, depositPaid: true }]);
-  assert.deepEqual(row, { eventId: EVENT, depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-01T00:00:00.000Z" });
-  assert.equal(field().value, "5000");
-});
-
-await check("an emptied field left on blur sends nothing and shows the saved figure; Enter sends at once", async () => {
-  row = { eventId: EVENT, depositPaid: true, depositPaidAmount: 3000, depositPaidAt: "2026-11-01T00:00:00.000Z" };
-  await mount();
-  await keys("300", "30", "3", "");
-  await settle(DEPOSIT_IDLE_MS + 100, 2);
-  assert.deepEqual(puts(), [], "a pause on an emptied field sends nothing");
-  await blur();
-  assert.deepEqual(puts(), [], "nor does leaving it");
-  assert.equal(field().value, "3000", "the saved deposit is shown again");
-  assert.equal(row!.depositPaidAt, "2026-11-01T00:00:00.000Z");
-  await keys("2500");
-  await enter();
-  assert.deepEqual(puts(), [{ depositPaidAmount: 2500, depositPaid: true }]);
-  assert.equal(row!.depositPaidAt, "2026-11-01T00:00:00.000Z", "the day kept");
+  for (const gone of ["input-deposit-amount", "datepicker-deposit-paid-at"]) {
+    assert.equal(doc.querySelector(`[data-testid="${gone}"]`), null, gone);
+  }
+  assert.equal(shown(), "3000");
+  assert.equal(doc.querySelector('[data-testid="text-deposit-paid-day"]')?.textContent, "· 1 Nov 2026");
+  assert.equal(
+    doc.querySelector('[data-testid="text-deposit-at-the-pos"]')?.textContent,
+    "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.",
+  );
+  const block = doc.querySelector('[data-testid="billing-deposit-read-only"]') as HTMLElement;
+  assert.equal(block.querySelector("input, button"), null, "nothing to type or press there");
+  await settle();
+  assert.deepEqual(puts(), [], "reading writes nothing");
 });
 
 // ─── SCRUM-839: the summary's deposit on a party with no billing record ──────
 
-const dayShown = () => (doc.querySelector('[data-testid="datepicker-deposit-paid-at"]') as HTMLElement).textContent ?? "";
+const dayShown = () => doc.querySelector('[data-testid="text-deposit-paid-day"]')?.textContent ?? "";
 const summaryText = () => (doc.querySelector('[data-testid="section-billing"]') as HTMLElement).textContent ?? "";
 
 await check("no billing record + the event's deposit 3000: the summary reads 3,000 and its day, and writes nothing", async () => {
@@ -263,18 +223,11 @@ await check("no billing record + the event's deposit 3000: the summary reads 3,0
   eventRead = { prepaymentAmount: 3000, prepaymentDate: "2026-11-11" };
   lineItems = [{ id: "li-1", name: "Package", category: "PACKAGE", qty: 1, unitPriceIncVat: 10000, isIncluded: false, isManual: true }];
   await mount();
-  assert.equal(field().value, "3000", "Deposit Paid is the event's deposit, not 0");
-  assert.match(dayShown(), /November 11th, 2026/, "with the day it was paid");
+  assert.equal(shown(), "3000", "Deposit Paid is the event's deposit, not 0");
+  assert.match(dayShown(), /11 Nov 2026/, "with the day it was paid");
   assert.match(summaryText(), /PART PAID/, "the summary counts it");
   assert.match(summaryText(), /฿7,000/, "Outstanding is the total less the deposit");
   assert.deepEqual(puts(), [], "reading makes no billing record");
-  await keys("300", "3000");
-  await blur();
-  assert.deepEqual(puts(), [], "the same figure retyped is not a write");
-  await keys("4000");
-  await blur();
-  assert.deepEqual(puts(), [{ depositPaidAmount: 4000, depositPaid: true }], "another figure goes as one write");
-  assert.equal(field().value, "4000");
   lineItems = [];
 });
 
@@ -282,11 +235,11 @@ await check("a billing record present: the summary reads the record's figure and
   row = { eventId: EVENT, depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-01T00:00:00.000Z" };
   eventRead = { prepaymentAmount: 3000, prepaymentDate: "2026-11-11" };
   await mount();
-  assert.equal(field().value, "5000");
-  assert.match(dayShown(), /November 1st, 2026/);
+  assert.equal(shown(), "5000");
+  assert.match(dayShown(), /1 Nov 2026/);
   row = { eventId: EVENT, depositPaid: false, depositPaidAmount: null, depositPaidAt: null };
   await mount();
-  assert.equal(field().value, "0", "a record with no deposit reads 0: the record is the source once there is one");
+  assert.equal(shown(), "0", "a record with no deposit reads 0: the record is the source once there is one");
   assert.deepEqual(puts(), []);
 });
 
@@ -295,8 +248,8 @@ await check("no billing record and no deposit: 0 and no day", async () => {
   for (const none of [{ prepaymentAmount: null, prepaymentDate: null }, { prepaymentAmount: 0, prepaymentDate: "2026-11-11" }]) {
     eventRead = none;
     await mount();
-    assert.equal(field().value, "0");
-    assert.match(dayShown(), /Select date/);
+    assert.equal(shown(), "0");
+    assert.equal(dayShown(), "", "no day");
     assert.match(summaryText(), /NOT PAID/);
   }
   assert.equal(summaryBillingOf(null, null), null);
@@ -309,7 +262,7 @@ await check("no billing record and no deposit: 0 and no day", async () => {
 
 await check("a deposit with NO invoice lines: 'Deposit held: ฿3,000' and its day, no PAID, PART PAID or Overpaid; with a line the summary's own wording is back", async () => {
   const held = () => doc.querySelector('[data-testid="text-deposit-held"]')?.textContent ?? null;
-  const summary = () => (doc.querySelector('[data-testid="input-deposit-amount"]') as HTMLElement).closest(".border-2")!.textContent ?? "";
+  const summary = () => (doc.querySelector('[data-testid="text-deposit-paid"]') as HTMLElement).closest(".border-2")!.textContent ?? "";
   // From the event's own deposit (the family paid through the chat), and from a billing record.
   for (const from of ["event", "record"] as const) {
     row = from === "record" ? { eventId: EVENT, depositPaid: true, depositPaidAmount: 3000, depositPaidAt: "2026-11-11T00:00:00.000Z" } : null;
@@ -319,7 +272,7 @@ await check("a deposit with NO invoice lines: 'Deposit held: ฿3,000' and its d
     assert.equal(held(), "Deposit held: ฿3,000 · 11 Nov 2026", from);
     assert.ok(doc.querySelector('[data-testid="badge-deposit-held"]'), "the badge says held");
     assert.doesNotMatch(summary(), /Overpaid|PART PAID|PAID/, `no paid wording beside totals of nothing: ${summary()}`);
-    assert.equal(field().value, "3000", "the Deposit Paid field is as it was");
+    assert.equal(shown(), "3000", "the Deposit Paid shown is as it was");
     assert.deepEqual(puts(), [], "reading writes nothing");
   }
   // No day known: the amount alone.
@@ -364,7 +317,7 @@ await check("the family pays while the section is open: the editor is told once;
   depositRequest = requestOf("requested");
   await mount();
   assert.equal(moved, 0);
-  assert.equal(field().value, "0");
+  assert.equal(shown(), "0");
   depositRequest = requestOf("paid");
   await act(async () => { await client.invalidateQueries({ queryKey: depositRequestKey(EVENT) }); });
   await settle();
@@ -375,7 +328,7 @@ await check("the family pays while the section is open: the editor is told once;
   eventRead = { prepaymentAmount: 3000, prepaymentDate: "2026-11-11" };
   await mount();
   assert.equal(moved, 0, "opened on a paid request: its deposit was read with the BEO");
-  assert.equal(field().value, "3000");
+  assert.equal(shown(), "3000");
   eventRead = { prepaymentAmount: null, prepaymentDate: null };
   await mount();
   assert.equal(moved, 1, "opened on a request paid after the BEO was read: the deposit is read again");
@@ -384,4 +337,4 @@ await check("the family pays while the section is open: the editor is told once;
 
 await act(async () => { root.unmount(); });
 console.log(`billing-deposit-ui.check: ${checks} checks passed`);
-process.exit(checks === 9 ? 0 : 1);
+process.exit(checks === 7 ? 0 : 1);

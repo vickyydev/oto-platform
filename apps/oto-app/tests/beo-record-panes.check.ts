@@ -47,7 +47,6 @@ import {
   RECORD_ASK_DEPOSIT_BUTTON,
   notesPaneOf,
   rsvpWordsOf,
-  typedDepositProblem,
   type PaneRead,
   type ReadRow,
 } from "../client/src/components/beo/record/paneModel";
@@ -631,17 +630,35 @@ check("Money, a party stored the old way: its own invoice rows read-only, 'not t
   assert.deepEqual(moneyPaneOf(mila, ok(quoteAnswer(MILA)), null, NOW).olderRows, []);
 });
 
-check("the managers' typed deposit (R4): whole baht and its day; raised freely; never lowered below what was paid by payment link, nor lowered while that cannot be read", () => {
-  const base = { day: "2026-12-02", storedBaht: 3000, paidByLinkSatang: 300_000 };
-  assert.equal(typedDepositProblem({ ...base, amountBaht: 5000 }), null, "a cash deposit on top of the link's: the whole deposit raised");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: 3000 }), null, "the same figure, its day changed");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: 2000 }), "฿3,000 was paid by payment link, so the deposit cannot be lower than that.");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: 2000, paidByLinkSatang: null }), "The deposit cannot be lowered now: the POS could not be asked what was paid by payment link. Try again in a moment.");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: 2000, paidByLinkSatang: 0 }), null, "a typed figure corrected down, nothing paid by link");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: null }), "Type the deposit paid, in baht.");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: 12.5 }), "The deposit is whole baht, 0 or more.");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: Number.NaN }), "The deposit is whole baht, 0 or more.");
-  assert.equal(typedDepositProblem({ ...base, amountBaht: 4000, day: "" }), "Choose the day it was paid.");
+check("H5: a deposit typed before (R4) still reads, marked 'recorded in the BEO', and still counts in Still to pay exactly as before; beside a POS deposit each names its share", () => {
+  // The typed deposit is the party's one deposit; the POS reads it as paid in advance.
+  const till = ok(quoteAnswer(MILA));
+  const typed = moneyPaneOf(mila, till, depositReading(null), NOW);
+  assert.deepEqual(typed.rows.map((r) => [r.label, r.words, r.amount, r.tone]), [
+    ["Deposit", "Paid 23 Nov, recorded in the BEO", "฿3,000", "green"],
+    ["Still to pay", "POS figure at 15:42", "฿14,025", "amber"],
+  ]);
+  assert.deepEqual(typed.breakdown!.slice(-2).map((r) => [r.label, r.amount]), [["Deposit, paid 23 Nov", "−฿3,000"], ["Still to pay", "฿14,025"]]);
+  // ฿1,000 more taken at the POS since: the POS counts both, and each is named with its amount; nothing is lost.
+  const answer = quoteAnswer(MILA);
+  const withPos = ok({ ...answer, quote: { ...answer.quote, depositSatang: 400_000, balanceSatang: 1_302_500 } });
+  const reading: PartyDepositReading = {
+    status: "ok",
+    readAt: "2026-12-02T08:42:00.000Z",
+    answer: {
+      eventId: MILA,
+      hasConversation: true,
+      current: null,
+      history: [],
+      posDeposits: [{ id: "zz-pos-1", amountSatang: 100_000, methodCode: "cash", kind: "cash", takenAt: "2026-12-02T08:00:00.000Z", businessDate: "2026-12-02", writeBack: null }],
+    },
+  };
+  const both = moneyPaneOf(mila, withPos, reading, NOW);
+  assert.deepEqual(both.rows.map((r) => [r.words, r.amount]), [
+    ["Paid 23 Nov: ฿1,000 at the POS, ฿3,000 recorded in the BEO", "฿4,000"],
+    ["POS figure at 15:42", "฿13,025"],
+  ]);
+  assert.equal(both.paidAtPosSatang, 100_000);
 });
 
 // ─── Family links ────────────────────────────────────────────────────────────

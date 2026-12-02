@@ -204,7 +204,7 @@ const mount = async (answer: unknown) => {
 };
 const text = (testId: string) => (doc.querySelector(`[data-testid="${testId}"]`) as HTMLElement | null)?.textContent?.replace(/\s+/g, " ").trim() ?? null;
 const panel = () => text("panel-from-the-till") ?? "";
-const summary = () => ((doc.querySelector('[data-testid="input-deposit-amount"]') as HTMLElement).closest(".border-2") as HTMLElement).textContent ?? "";
+const summary = () => ((doc.querySelector('[data-testid="text-deposit-paid"]') as HTMLElement).closest(".border-2") as HTMLElement).textContent ?? "";
 
 await check("settled with one additional bill paid and one open: the main bill settled with its receipt, each additional bill open or paid with its amount, and the summary agrees", async () => {
   await mount(ok(saleWith(DISH, DRINK_OPEN)));

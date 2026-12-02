@@ -60,7 +60,7 @@ import { activityPeopleOf, beoTimelineSourceOf, madeStepRowsOf, moveHiddenStepKe
 import { writeActivityPeople } from "./lib/beoActivityPeopleWrite";
 import { activityPeopleOfBody } from "@shared/beoActivityPeople";
 import { servingRefusal } from "@shared/beoServingTimes";
-import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit } from "@shared/beoDepositManager";
+import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit, partyMoneyIsThePos } from "@shared/beoDepositManager";
 import { guestsSocksRefusal } from "@shared/beoGuestsSocks";
 import { uploadToObjectStorage } from "./file-storage";
 import { s3PresignedGet } from "./storage/s3Storage";
@@ -1669,7 +1669,7 @@ export function registerBeoRoutes(app: Express) {
       const written = await db.transaction(async (tx) => {
         // SCRUM-840: the event's row is held while the deposit is read and written, as the
         // platform's gateway fact holds it (server/directory/eventWrites.ts): one after the other.
-        const [ev] = await tx.select({ prepaymentAmount: coreEvents.prepaymentAmount, prepaymentDate: coreEvents.prepaymentDate })
+        const [ev] = await tx.select({ prepaymentAmount: coreEvents.prepaymentAmount, prepaymentDate: coreEvents.prepaymentDate, eventType: coreEvents.eventType })
           .from(coreEvents).where(eq(coreEvents.id, eventId)).for("update");
         const [existing] = await tx.select().from(beoEventBilling)
           .where(eq(beoEventBilling.eventId, eventId));
@@ -1678,7 +1678,17 @@ export function registerBeoRoutes(app: Express) {
         // the chat meanwhile) is not written: the stored deposit stays and the answer says so. The
         // rest of the write is kept. A deliberate figure typed here is written as before.
         let depositSave: DepositSaveNote | null = null;
-        if (namesDeposit && expected) {
+        if (namesDeposit && partyMoneyIsThePos(ev?.eventType)) {
+          // SCRUM-1100 (H5, D32 A): a party's deposit is paid by link or taken at the POS. The
+          // Billing section's Deposit Paid no longer writes it: a figure that is not the stored one
+          // is kept and said (`moved` when it moved under the section, else `pos`); the deposit
+          // columns are never written from here. The write's other fields are.
+          const paid = depositOfBillingColumns({ ...(existing ?? {}), ...body });
+          const said = "depositPaidAt" in body ? paid : { ...paid, date: paid.date ?? was.date };
+          depositSave = decideDepositSave({ was, said, expected, closed: true }).note;
+          for (const k of DEPOSIT_KEYS) delete body[k];
+          namesDeposit = false;
+        } else if (namesDeposit && expected) {
           depositSave = decideDepositSave({ was, said: null, expected }).note;
           if (depositSave) {
             for (const k of DEPOSIT_KEYS) delete body[k];
@@ -2222,7 +2232,10 @@ export function registerBeoRoutes(app: Express) {
         const [eventRead] = await db.select({ prepaymentAmount: coreEvents.prepaymentAmount, prepaymentDate: coreEvents.prepaymentDate })
           .from(coreEvents).where(eq(coreEvents.id, eventId));
         const depositRead = currentDeposit(billingRead, eventRead);
-        const floor: GatewayFloor | undefined = lowersDeliberately(depositRead, saidOver(depositRead, billingRead), expected)
+        // SCRUM-1100 (H5, D32 A): a birthday's or a private event's deposit is paid by link or taken
+        // at the POS; this Save never changes it (depositSaveGuard.ts, `closed`), so nothing is asked.
+        const closed = partyMoneyIsThePos(existingEvent.eventType);
+        const floor: GatewayFloor | undefined = !closed && lowersDeliberately(depositRead, saidOver(depositRead, billingRead), expected)
           ? await gatewayDepositFloor(existingEvent, req.requestId)
           : undefined;
 
@@ -2234,7 +2247,7 @@ export function registerBeoRoutes(app: Express) {
           const [existingBilling] = await tx.select().from(beoEventBilling)
             .where(eq(beoEventBilling.eventId, eventId));
           const was = currentDeposit(existingBilling, ev);
-          const decision = decideDepositSave({ was, said: saidOver(was, existingBilling), expected, floor });
+          const decision = decideDepositSave({ was, said: saidOver(was, existingBilling), expected, floor, closed });
           const stands = decision.write ?? was;
           let madeRow = false;
           // A deposit that is not written is not written through the billing's own columns either.

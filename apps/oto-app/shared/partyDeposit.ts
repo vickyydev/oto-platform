@@ -252,9 +252,11 @@ export interface OneDeposit {
  *   - `gateway`: the Save would lower the deposit below what the family paid
  *     through the chat;
  *   - `unchecked`: the Save would lower the deposit and the till could not be
- *     asked what was paid through the chat.
+ *     asked what was paid through the chat;
+ *   - `pos`: SCRUM-1100 (H5) — a party's deposit is paid by link or taken at
+ *     the POS; no screen of this app changes it, so the Save kept it.
  */
-export type DepositSaveReason = "moved" | "unconfirmed" | "gateway" | "unchecked";
+export type DepositSaveReason = "moved" | "unconfirmed" | "gateway" | "unchecked" | "pos";
 
 /** What a Save answers when the deposit it carried was not written: the deposit as it stays, and the words for the person. */
 export interface DepositSaveNote extends OneDeposit {
@@ -294,6 +296,8 @@ export function depositNotApprovedWords(reason: DepositSaveReason, staysThb: num
       return `it was not lowered (it stays ${stays}): this page is out of date. Reload it, then run AI Fill again`;
     case "gateway":
       return `${depositWordsOf(paidThroughChatThb)} of it was paid through the chat, so the approval does not lower it below that (it stays ${stays}). A paid deposit is corrected in the BEO's Billing section (Deposit Paid)`;
+    case "pos":
+      return `a deposit is paid by payment link or taken at the POS, so the approval does not change it (it stays ${stays})`;
     default:
       return `it was not lowered (it stays ${stays}): the till could not be asked whether it was paid through the chat. Try again in a moment`;
   }

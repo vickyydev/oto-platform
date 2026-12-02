@@ -423,26 +423,21 @@ await check("a full party, Money: the rows are the summary bar's cells; the POS'
   );
 });
 
-await check("the managers' typed deposit is one action: below what was paid by link it is refused and nothing is sent; a raise goes through the Billing section's write with the deposit read", async () => {
-  await click(byTestId("beo-record-money-typed-open"));
-  await waitFor("the deposit window", () => !!byTestId("beo-record-money-typed-dialog"));
-  assert.equal((byTestId("beo-record-money-typed-amount") as HTMLInputElement).value, "3000");
-  assert.equal((byTestId("beo-record-money-typed-day") as HTMLInputElement).value, "2026-11-23");
-  await type(byTestId("beo-record-money-typed-amount"), "2000");
-  await click(byTestId("beo-record-money-typed-save"));
-  assert.equal(textOf(byTestId("beo-record-money-typed-refused")), "฿3,000 was paid by payment link, so the deposit cannot be lower than that.");
-  assert.equal(asked.some((a) => a.method === "PUT"), false, "nothing sent");
-  await type(byTestId("beo-record-money-typed-amount"), "5000");
-  await click(byTestId("beo-record-money-typed-save"));
-  await waitFor("the window closed", () => !byTestId("beo-record-money-typed-dialog"));
-  const put = asked.filter((a) => a.method === "PUT");
-  assert.deepEqual(put.map((a) => [a.path, a.body]), [[
-    `/api/events/${MILA}/beo/billing`,
-    { depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-23T00:00:00.000Z", expectedDeposit: { amountThb: 3000, date: "2026-11-23" } },
-  ]]);
-  await waitFor("the toast", () => textOf(doc.querySelector(".br-toast")) === "Saved. The POS reads this deposit as paid in advance.");
-  assert.ok(asked.some((a) => a.method === "GET" && a.path === `/api/events/${MILA}/beo` ), "the record read the party again");
-  PARTIES[MILA] = { ...PARTIES[MILA]!, oneDeposit: { amountThb: 3000, date: "2026-11-23" } };
+await check("H5: no deposit is typed in the record: the Money part says the board's words where the typed deposit was, with no field, no window and no write", async () => {
+  const atThePos = byTestId("beo-record-money-at-the-pos");
+  assert.ok(atThePos, "the board's block");
+  assert.equal(
+    textOf(atThePos),
+    "Deposit in cash or by bank transfer Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+  );
+  for (const gone of ["beo-record-money-typed-deposit", "beo-record-money-typed-open", "beo-record-money-typed-dialog", "beo-record-money-typed-managers-only"]) {
+    assert.equal(byTestId(gone), null, gone);
+  }
+  assert.equal(atThePos!.querySelector("input, button"), null, "nothing to type or press there");
+  // The deposit reads as before, and the POS still counts it (a typed one of before: beo-record-panes.check.ts).
+  assert.equal(textOf(byTestId("beo-record-money-deposit")), "Deposit Paid 23 Nov by payment link in the chat ฿3,000");
+  assert.equal(textOf(byTestId("beo-record-money-still-amount")), "฿14,025");
+  assert.equal(asked.some((a) => a.method === "PUT" && a.path.endsWith("/beo/billing")), false, "nothing written to the Billing section");
 });
 
 await check("'Ask for another payment by link' (D33): Continue opens the window, nothing is sent before its Send; a lost answer keeps its id, so the retry is the same request", async () => {
@@ -570,7 +565,8 @@ await check("an older party: its older boxes where they belong; several allergy 
 await check("staff who are not managers read every part, with no money actions and no menu link; no Edit", async () => {
   await mount(MILA, STAFF);
   await show("money");
-  assert.equal(textOf(byTestId("beo-record-money-typed-managers-only")), "Only a manager can type or change the deposit.");
+  // SCRUM-1100 (H5): the same words for everyone; nobody types a deposit here.
+  assert.match(textOf(byTestId("beo-record-money-at-the-pos"))!, /Take it at the POS as a party payment\./);
   assert.equal(byTestId("beo-record-money-typed-open"), null);
   assert.equal(byTestId("beo-record-money-ask"), null);
   assert.equal(byTestId("beo-record-money-link-resend"), null);

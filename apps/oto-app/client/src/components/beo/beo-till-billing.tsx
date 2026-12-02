@@ -764,7 +764,7 @@ export function BeoBillingSection({
       <div className="space-y-1" data-testid="text-app-invoice-rows">
         <p className="text-sm font-medium">The app's own invoice rows</p>
         <p className="text-xs text-muted-foreground">
-          Kept for the staff who use them. What the party pays is the till's, above; the deposit paid here is the party's one deposit and the till reads it.
+          Kept for the staff who use them. What the party pays is the till's, above; the deposit below is the party's one deposit, as the till reads it. It is paid by link or taken at the POS, never typed here.
         </p>
       </div>
       <div onChangeCapture={deposit.onChangeCapture} onBlur={deposit.onBlur} onKeyDown={deposit.onKeyDown}>

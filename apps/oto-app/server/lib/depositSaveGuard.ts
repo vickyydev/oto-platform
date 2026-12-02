@@ -39,6 +39,17 @@ import { dayOf, depositOfBillingColumns, sameDeposit, wholeBahtOf, type PartyDep
  * SCRUM-843: the AI fill's reviewed approval (server/lib/beoAiApprove.ts) is
  * ruled here too, rules 1 to 3: its review carries the deposit it was read
  * with, and a received deposit it names is decided as a Save's is.
+ *
+ * SCRUM-1100 (H5, D32 A, R4): and for a party whose money is the POS's
+ * (`closed`: a birthday or a private event, `partyMoneyIsThePos`, on the BEO's
+ * Save, its Billing section's write and the Events page's Save), nothing typed
+ * changes the deposit any more. After rules 0
+ * and 1 (nothing carried, or a deposit that moved under the form, said as
+ * before), a deposit the Save carries that is not the stored one is kept and
+ * said (`pos`): "a deposit is paid by payment link or taken at the POS". The
+ * stored deposit (a typed one of before among them) is never lowered, cleared
+ * or replaced from here; only the platform's facts and a manager's Edit party
+ * at the POS (server/directory/eventWrites.ts) still write it.
  */
 
 /** What the family paid through the chat for a party, as far as it could be read. */
@@ -80,9 +91,11 @@ const KEPT_WORDS: Record<Exclude<DepositSaveReason, "moved">, (stays: string, sc
 unconfirmed: (stays) =>
     `The deposit was not lowered (it stays ${stays}): this page is out of date. Reload it, then change the deposit again. Your other changes were saved.`,
   gateway: (stays, _screen, floor) =>
-    `${floor} of this deposit was paid through the chat, so Save does not lower it below that (it stays ${stays}). Your other changes were saved. A paid deposit is corrected in the BEO's Billing section (Deposit Paid).`,
+    `${floor} of this deposit was paid through the chat, so Save does not lower it below that (it stays ${stays}). Your other changes were saved. A paid deposit is corrected by a manager at the POS (Edit party).`,
   unchecked: (stays) =>
     `The deposit was not lowered (it stays ${stays}): the till could not be asked whether it was paid through the chat. Your other changes were saved. Try again in a moment.`,
+  pos: (stays, screen) =>
+    `The deposit was not changed (it stays ${stays}): a deposit is paid by payment link or taken at the POS, and this ${screen === "event" ? "page" : "BEO"} only shows it. Your other changes were saved.`,
 };
 
 export interface DepositSaveDecision {
@@ -105,6 +118,8 @@ export function decideDepositSave(input: {
   expected: PartyDeposit | undefined;
   floor?: GatewayFloor;
   screen?: DepositSaveScreen;
+  /** SCRUM-1100 (H5): the party's money is the POS's; nothing typed here changes its deposit. */
+  closed?: boolean;
 }): DepositSaveDecision {
   const was = noDepositDay(input.was);
   const said = input.said ? noDepositDay(input.said) : null;
@@ -126,6 +141,7 @@ export function decideDepositSave(input: {
   if (said && sameDeposit(said, was)) return { write: null, note: null };
   if (input.expected !== undefined && !sameDeposit(noDepositDay(input.expected), was)) return kept("moved");
   if (!said) return { write: null, note: null };
+  if (input.closed) return kept("pos");
   if (said.amountThb < was.amountThb) {
     if (input.expected === undefined) return kept("unconfirmed");
     if (!input.floor || !input.floor.known) return kept("unchecked");

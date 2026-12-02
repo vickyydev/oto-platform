@@ -222,18 +222,14 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
     expect(between(paneModel, 'const olderRows = ', ';\n')).not.toMatch(/reduce|sum/);
   });
 
-  it('pin: the managers\' typed deposit is ONE action until story H (R4): managers only, the Billing section\'s write with the deposit the record read, never lowered below what was paid by link', () => {
-    const typed = between(moneyPane, 'function TypedDeposit(', '\n}\n');
-    // SCRUM-1100 (H1): never below what was paid by link and at the POS together.
-    expect(typed).toContain('const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });');
-    expect(typed).toContain('await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/billing`, {');
-    expect(typed).toContain('expectedDeposit: { amountThb: storedBaht, date: stored?.date ?? null },');
-    expect(typed).toContain('{canEdit ? (');
-    expect(typed).toContain('{BEO_DEPOSIT_MANAGERS_ONLY}');
-    expect((code(moneyPane).match(/apiRequest\("PUT"/g) ?? []).length).toBe(1);
-    const rule = between(paneModel, 'export function typedDepositProblem(', '\n}\n');
-    expect(rule).toContain('if (paidByLinkSatang === null) return');
-    expect(rule).toContain('if (amountBaht * 100 < paidByLinkSatang) return');
+  it('pin: the managers\' typed deposit was ONE action until story H (R4); SCRUM-1100 (H5) it is gone: the board\'s words in its place, no deposit write on the record', () => {
+    expect(moneyPane).not.toContain('function TypedDeposit(');
+    expect(moneyPane).not.toContain('/beo/billing');
+    expect(code(moneyPane)).not.toMatch(/apiRequest\(/);
+    expect(paneModel).not.toContain('typedDepositProblem');
+    expect(moneyPane).toContain('{phone ? BEO_DEPOSIT_AT_THE_POS_SHORT : BEO_DEPOSIT_AT_THE_POS}');
+    // A deposit typed before still reads, named where it came from.
+    expect(between(paneModel, 'export function depositSourceWordsOf(', '\n}\n')).toContain('if (parts.length === 0) return ", recorded in the BEO";');
   });
 
   it('pin: a payment by link is asked once per press (D33): its own id, kept for a retry after a lost answer; Resend and Cancel are today\'s routes', () => {

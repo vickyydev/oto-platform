@@ -97,7 +97,7 @@ import {
 } from "@/lib/beo-ai-review";
 import { BEO_AI_FROM_THE_CHAT, SET_MENU_CHOSEN_FROM_CHAT, allergiesMerged, choicesFromChatOnly } from "@shared/beoAiFill";
 import { BeoPackageInfo, BeoSlipsTime } from "./beo-package-module";
-import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit } from "@shared/beoDepositManager";
+import { BEO_DEPOSIT_AT_THE_POS_SHORT } from "@shared/beoDepositManager";
 import { BeoParentExperienceModule } from "./beo-parent-experience-module";
 import { PartyMenuItemDialog } from "./beo-party-menu-item";
 import { BeoBillingSection, PartyDetailsTillTiles, tillBillingKey, useTillBilling } from "./beo-till-billing";
@@ -946,9 +946,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   const partyBill = partyBillStateOf(tillBilling.data);
   const additionalOpen = openAdditionalBillsOf(tillBilling.data);
   const canManageBilling = !readOnly && ["global_admin", "operator_admin", "admin", "manager"].includes(user?.role ?? "");
-  // SCRUM-1034: the deposit typed by hand (a deposit taken in cash) is a manager's to type or change;
-  // anyone else reads it. The BEO's Save refuses a change from anyone else (server/beo-routes.ts).
-  const canChangeDeposit = !readOnly && mayChangeBeoDeposit(user?.role);
+  // SCRUM-1100 (H5, D32 A, R4): no deposit is typed in the BEO any more, by anyone: a cash or bank
+  // deposit is taken at the POS, a deposit by payment link. Party Details shows the one deposit
+  // read-only (a typed one of before among them), and the Save never changes it (server/beo-routes.ts).
   const billingKey = ["/api/events", eventId, "beo", "billing"] as const;
   const { data: billingRow = null } = useQuery<BeoEventBilling | null>({ queryKey: billingKey, enabled: !!eventId });
   /**
@@ -1604,8 +1604,6 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
 
   // SCRUM-822: the party's total and what is outstanding are the till's
   // (tillFigures above), never Party Details' base price and extras added up here.
-  /** The deposit typed in Party Details and not saved yet: the till reads the saved one. */
-  const depositUnsaved = !!tillFigures && tillFigures.kind === "quote" && Math.round(prepaymentReceived * 100) !== tillFigures.depositSatang;
 
   /**
    * SCRUM-1029 (the brief's E1): what each time box stores when the person leaves it, exactly what
@@ -2835,43 +2833,21 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                     <Separator />
 
                     {/* SCRUM-822: Total and Outstanding are the till's; the deposit stays the BEO's one figure (SCRUM-813).
-                        SCRUM-1034: the deposit typed by hand (a deposit taken in cash) is a manager's to type or change. */}
+                        SCRUM-1100 (H5, D32 A): shown, never typed: a deposit is paid by link or taken at the POS. */}
                     <PartyDetailsTillTiles
                       reading={tillBilling.data}
                       loading={tillBilling.isLoading}
-                      depositUnsaved={depositUnsaved}
                       deposit={
-                        canChangeDeposit ? (
-                          <>
-                            <Label className="text-xs text-muted-foreground flex items-center gap-1">Deposit{aiMark("deposit")}</Label>
-                            <EditableText
-                              type="number"
-                              className="font-mono text-lg font-bold"
-                              value={String(prepaymentReceived || "")}
-                              onChange={(v) => { setPrepaymentReceived(Number(v) || 0); aiTouched("deposit"); }}
-                              placeholder="0"
-                              data-testid="input-prepayment"
-                            />
-                            <DatePicker
-                              value={depositDate}
-                              onChange={setDepositDate}
-                              placeholder="Deposit date"
-                              className="h-7 text-xs"
-                              data-testid="datepicker-deposit-date"
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <Label className="text-xs text-muted-foreground flex items-center gap-1">Deposit{aiMark("deposit")}</Label>
-                            <p className="font-mono text-lg font-bold" data-testid="text-prepayment">
-                              {prepaymentReceived > 0 ? bahtOfSatang(Math.round(prepaymentReceived * 100)) : "No deposit"}
-                            </p>
-                            {depositDate && (
-                              <p className="text-xs text-muted-foreground" data-testid="text-deposit-date">{depositDayWords(depositDate)}</p>
-                            )}
-                            <p className="text-xs text-muted-foreground" data-testid="text-deposit-managers-only">{BEO_DEPOSIT_MANAGERS_ONLY}</p>
-                          </>
-                        )
+                        <>
+                          <Label className="text-xs text-muted-foreground flex items-center gap-1">Deposit{aiMark("deposit")}</Label>
+                          <p className="font-mono text-lg font-bold" data-testid="text-prepayment">
+                            {prepaymentReceived > 0 ? bahtOfSatang(Math.round(prepaymentReceived * 100)) : "No deposit"}
+                          </p>
+                          {depositDate && prepaymentReceived > 0 && (
+                            <p className="text-xs text-muted-foreground" data-testid="text-deposit-date">{depositDayWords(depositDate)}</p>
+                          )}
+                          <p className="text-xs text-muted-foreground" data-testid="text-deposit-at-the-pos">{BEO_DEPOSIT_AT_THE_POS_SHORT}</p>
+                        </>
                       }
                     />
                   </div>
