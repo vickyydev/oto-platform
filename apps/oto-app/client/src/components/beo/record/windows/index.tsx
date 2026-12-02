@@ -3,6 +3,7 @@ import type { RecordPart } from "../recordModel";
 import type { RecordLayout } from "../useRecordLayout";
 import { EventWindow } from "./EventWindow";
 import { FoodWindow } from "./FoodWindow";
+import { NotesWindow } from "./NotesWindow";
 
 /**
  * SCRUM-1095 (BEO redesign story C): THE EDIT WINDOW OF EACH PART.
@@ -13,8 +14,9 @@ import { FoodWindow } from "./FoodWindow";
  * file in this folder, takes `onClose`, reads the record through `useRecord()` and is built on the
  * shared frame (PartWindow.tsx, usePartWindow.ts; the device draft: ../useWindowDraft.ts).
  *
- * Built: Event (C1) and Food & Drinks (C2, with the phone's allergy and kitchen-notes sheets).
- * Still to come: Notes (C3, a sheet on a phone) and the Programme (story D's D4).
+ * Built: Event (C1), Food & Drinks (C2, with the phone's allergy and kitchen-notes sheets) and
+ * Notes (C3, the phone's notes sheet). Still to come: the Programme (story D's D4), named here the
+ * same way (`programme: ProgrammeWindow`); until then its Edit opens today's side sheet.
  */
 export interface RecordWindowProps {
   onClose: () => void;
@@ -28,6 +30,7 @@ export type RecordWindowFocus = "allergy" | "kitchenNotes";
 export const RECORD_WINDOWS: Readonly<Partial<Record<RecordPart, ComponentType<RecordWindowProps>>>> = {
   event: EventWindow,
   food: FoodWindow,
+  notes: NotesWindow,
 };
 
 /**

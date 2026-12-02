@@ -337,6 +337,16 @@ ${FONTS}
 .beo-rec .br-fw-opts{position:absolute;right:0;top:48px;z-index:3;width:320px;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--br-line);border-radius:12px;background:var(--br-surface);box-shadow:var(--br-shadow-pop)}
 .beo-rec .br-fw-opt{display:flex;align-items:center;gap:12px;min-height:44px;font:400 16px/24px var(--br-font);color:var(--br-ink)}
 .beo-rec .br-fw-opt input[type="checkbox"]{width:20px;height:20px;margin:0;accent-color:var(--br-accent)}
+/* SCRUM-1095 (C4): the family's menu link beside the set menu; "Reset the family's choices" in ⋯. */
+.beo-rec .br-fw-link{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.beo-rec .br-fw-link .br-tb{margin-left:-8px}
+.beo-rec .br-fw-link .br-mu{flex:1 1 100%}
+.beo-rec .br-fw-opt-act{align-self:flex-start;margin-left:-8px}
+/* SCRUM-1095 (C3, boards/C-Overview "NOTES window"): the boxes fill the window's width; an amount typed
+   into the notes for the team is said to wait for the owner (B27/R-10), on the subtle fill. */
+.beo-rec .br-win-col.br-nw{max-width:none}
+.beo-rec .br-nw-amount{display:flex;align-items:flex-start;gap:8px;padding:12px 16px;border-radius:8px;background:var(--br-subtle);font:400 13px/18px var(--br-font);color:var(--br-ink)}
+.beo-rec .br-nw-amount .br-dot{flex:none;margin-top:5px}
 @media (max-width: 1279px){
   .beo-rec.br-win{left:24px;right:24px;top:calc(var(--br-vvt,0px) + 24px);transform:none;width:auto;max-height:calc(var(--br-vvh,100vh) - 48px)}
   .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 48px)}
@@ -351,6 +361,18 @@ ${FONTS}
   .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 32px)}
   .beo-rec.br-win.br-win-small{width:min(720px,calc(100vw - 32px))}
   .beo-rec .br-win-col{max-width:none}
+}
+/* A phone (boards/C-Phone, "The edit sheet: only notes and the allergy on a phone", D3): the window is a
+   sheet from below the phone's top bar to the foot of the visible screen (above the keyboard), its
+   title alone with ×, the body 16 in, Cancel and Save at the right of a 72 high foot. */
+@media (max-width: 639px){
+  .beo-rec.br-win,.beo-rec.br-win.br-win-small,.beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{left:0;right:0;top:calc(var(--br-vvt,0px) + 48px);transform:none;width:auto;height:calc(var(--br-vvh,100vh) - 48px);max-height:none;border-radius:16px 16px 0 0}
+  .beo-rec .br-win-head{height:56px;padding:0 4px 0 16px}
+  .beo-rec .br-win-head .br-part-dot{display:none}
+  .beo-rec .br-win-body{padding:16px}
+  .beo-rec .br-win-foot{height:72px;padding:0 16px;justify-content:flex-end}
+  .beo-rec .br-win-foot .br-mu:empty{display:none}
+  .beo-rec .br-win-banner{padding:12px 16px}
 }
 
 /* A short line at the foot of the screen (2.14: "Saved." and the like). */

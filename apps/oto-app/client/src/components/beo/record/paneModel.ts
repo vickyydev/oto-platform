@@ -504,17 +504,33 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
 
 // ─── B4: Notes ──────────────────────────────────────────────────────────────
 
+/** A reminder (not billed) as the party stores it (the old POS line items): its words and its note. */
+export interface NotesReminder {
+  id: string;
+  description: string;
+  notes: string;
+}
+
 export interface NotesPane {
   rows: ReadRow[];
   /** "From older boxes": the POS notes and the older cake notes column, only when present. */
   older: ReadRow[];
+  /**
+   * SCRUM-1095 (C3): the three boxes as stored, which the Notes window starts from (the requests
+   * box is read here and nowhere else on the record).
+   */
+  boxes: { requests: string; finalMessage: string; reminders: NotesReminder[] };
 }
+
+/** A reminder as one line: "Photo frame · bring tape". */
+export const reminderLineOf = (r: Pick<NotesReminder, "description" | "notes">): string => [r.description, r.notes].filter(Boolean).join(" · ");
 
 /** The Notes part (D5): who reads each box under it. The only reader of the requests box on the record. */
 export function notesPaneOf(beo: PaneRead): NotesPane {
-  const reminders = (beo.partyDetails?.items ?? [])
-    .map((item) => [text(item.description) || text(item.label), text(item.notes)].filter(Boolean).join(" · "))
-    .filter(Boolean);
+  const stored: NotesReminder[] = (beo.partyDetails?.items ?? [])
+    .map((item) => ({ id: typeof item.id === "string" ? item.id : "", description: text(item.description) || text(item.label), notes: text(item.notes) }))
+    .filter((r) => r.description || r.notes);
+  const reminders = stored.map(reminderLineOf);
   const older: ReadRow[] = [];
   if (!blank(beo.partyDetails?.notes)) older.push(row("pos-notes", "POS notes", beo.partyDetails?.notes, { sub: "Still printed" }));
   if (!blank(beo.cakeNotes)) older.push(row("cake-notes", "Cake notes", beo.cakeNotes));
@@ -525,6 +541,7 @@ export function notesPaneOf(beo: PaneRead): NotesPane {
       row("final", "Final message to the family", beo.internalStaffNotes, { empty: "Not written yet", sub: "Not printed" }),
     ],
     older,
+    boxes: { requests: text(beo.specialRequests), finalMessage: text(beo.internalStaffNotes), reminders: stored },
   };
 }
 
