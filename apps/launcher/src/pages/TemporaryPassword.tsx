@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ApiResponse } from '@oto/api-types';
 import { api } from '@/api/client';
 import { useSession } from '@/auth/SessionContext';
 import { Backdrop } from '@/components/Backdrop';
 import { Button } from '@/components/ui/button';
 
-interface TargetAccount {
-  id: string;
-  status: string;
-  employee: { name: string } | null;
-  phone: string;
-}
+/** One row of the accounts this administrator may see, as the api answers it. */
+type TargetAccount = ApiResponse<'/accounts/', 'get'>['accounts'][number];
 
 export function TemporaryPassword({ accountId }: { accountId: string }) {
   const { me, locked, has } = useSession();
@@ -45,7 +42,7 @@ function IssuePassword({ accountId }: { accountId: string }) {
     live.current = true;
     const clear = () => setPassword('');
     window.addEventListener('pagehide', clear);
-    void api.get<{ accounts: TargetAccount[] }>('/accounts').then(({ accounts }) => {
+    void api.get<ApiResponse<'/accounts/', 'get'>>('/accounts').then(({ accounts }) => {
       if (!current) return;
       const row = accounts.find(account => account.id === accountId && account.status === 'active');
       if (row) setTarget(row);
@@ -65,7 +62,9 @@ function IssuePassword({ accountId }: { accountId: string }) {
     setError('');
     try {
       // The platform checks the caller's current branch and role authority again on this write.
-      const answer = await api.post<{ temporaryPassword: string }>(`/accounts/${encodeURIComponent(target.id)}/temp-password`);
+      const answer = await api.post<ApiResponse<'/accounts/{id}/temp-password', 'post'>>(
+        `/accounts/${encodeURIComponent(target.id)}/temp-password`,
+      );
       if (live.current) setPassword(answer.temporaryPassword);
     } catch (e) {
       if (live.current) setError(e instanceof Error ? e.message : 'The temporary password could not be issued.');
