@@ -81,7 +81,8 @@ describe('SCRUM-1095 review: the window frame', () => {
   });
 
   it('pin: a window is seeded once, from the read of the moment it opens, never again while it is open (PART_ROUTES 14.3)', () => {
-    expect(code(partWindow)).toContain('const [opening] = useState(() => ({ seed: spec.seedOf(beo), versions: { ...(beo.partVersions ?? {}) } as PartVersions }));');
+    // SCRUM-1096 (D4): the Programme opens on its own list, with the versions that read answered (`versionsOf`).
+    expect(code(partWindow)).toContain('const [opening] = useState(() => ({ seed: spec.seedOf(beo), versions: { ...(spec.versionsOf ? spec.versionsOf() : beo.partVersions ?? {}) } as PartVersions }));');
     expect(code(draft)).toContain('const [held, setHeld] = useState(() => ({ seed: seedNow, draft: seedNow, versions: versionsNow }));');
     // Only the person's own action re-seeds: Restore, or Load the newest after a refusal.
     expect((code(draft).match(/setHeld\(\{ seed:/g) ?? []).length).toBe(2);

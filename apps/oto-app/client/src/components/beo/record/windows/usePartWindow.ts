@@ -65,6 +65,24 @@ export interface PartWindowSpec<D extends object> {
    * be offered back to the Event window, nor the Event window's to it).
    */
   draftName?: "rename";
+  /**
+   * SCRUM-1096 (D4): the versions the window opens with, when its part is not read from the BEO (the
+   * Programme opens on its own list, `GET …/beo/programme`, which answers every part's version read
+   * before its rows). Without it, the BEO read's `partVersions`.
+   */
+  versionsOf?: () => PartVersions;
+  /**
+   * SCRUM-1096 (D4): "Load the newest" for a window whose part is not read from the BEO: the newest
+   * draft's starting point and versions, or null when they could not be read. Without it, the BEO is
+   * read again and seeded through `seedOf`.
+   */
+  loadNewestOf?: () => Promise<{ seed: D; versions: PartVersions } | null>;
+  /**
+   * SCRUM-1096 (D4): a refusal the window answers itself (the Programme's same moment and "Already in
+   * the plan", PART_ROUTES.md 13.6), as `askBeforeSave` asks its own question: true when the window
+   * took it (the frame then shows nothing of its own); false leaves it to the frame.
+   */
+  onRefused?: (answer: Record<string, unknown> | null, status: number) => boolean;
   /** The window closes (the record forgets it). */
   onClose: () => void;
 }
@@ -115,7 +133,7 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
   const specRef = useRef(spec);
   specRef.current = spec;
   // Seeded once from the read of this moment (the hook keeps its first values).
-  const [opening] = useState(() => ({ seed: spec.seedOf(beo), versions: { ...(beo.partVersions ?? {}) } as PartVersions }));
+  const [opening] = useState(() => ({ seed: spec.seedOf(beo), versions: { ...(spec.versionsOf ? spec.versionsOf() : beo.partVersions ?? {}) } as PartVersions }));
   const draftState = useWindowDraft<D>({ storageKey: windowDraftKey(user?.id, eventId, spec.draftName ?? spec.part), seed: opening.seed, versions: opening.versions });
   const stateRef = useRef(draftState);
   stateRef.current = draftState;
@@ -187,6 +205,11 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
         await refresh();
         return true;
       }
+      // A refusal the window answers itself (the Programme's same moment): its own offer, the typing kept.
+      if (s.onRefused) {
+        setBanner(null);
+        if (s.onRefused(answer, res.status)) return false;
+      }
       const words = typeof answer?.error === "string" ? answer.error : typeof answer?.message === "string" ? answer.message : `The ${label} was not saved. Try again.`;
       if (answer?.code === "TILL_VERIFICATION_UNAVAILABLE") {
         // The POS could not say which lines are paid (SCRUM-1002): its words, as the record says the POS.
@@ -240,13 +263,20 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
   const loadNewest = useCallback(async () => {
     setLoading(true);
     try {
-      await queryClient.refetchQueries({ queryKey: beoRecordReadKey(eventId), exact: true });
-      const fresh = queryClient.getQueryData<BeoRead & Record<string, unknown>>(beoRecordReadKey(eventId));
-      if (!fresh) {
+      let newest: { seed: D; versions: PartVersions } | null;
+      const own = specRef.current.loadNewestOf;
+      if (own) {
+        newest = await own();
+      } else {
+        await queryClient.refetchQueries({ queryKey: beoRecordReadKey(eventId), exact: true });
+        const fresh = queryClient.getQueryData<BeoRead & Record<string, unknown>>(beoRecordReadKey(eventId));
+        newest = fresh ? { seed: specRef.current.seedOf(fresh), versions: { ...(fresh.partVersions ?? {}) } } : null;
+      }
+      if (!newest) {
         setBanner({ kind: "error", words: `The newest ${label} could not be read. Your changes are still here: try again.` });
         return;
       }
-      const kept = stateRef.current.loadNewest(specRef.current.seedOf(fresh), { ...(fresh.partVersions ?? {}) });
+      const kept = stateRef.current.loadNewest(newest.seed, newest.versions);
       const fields = [...new Set(kept.map((key) => specRef.current.fieldWords(key)))];
       setBanner({
         kind: "loaded",

@@ -266,6 +266,9 @@ ${FONTS}
 .beo-rec .br-win-foot .br-mu{flex:1;min-width:0}
 .beo-rec .br-win-banner{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:12px 32px;border-bottom:1px solid var(--br-line);background:var(--br-subtle);font:400 16px/24px var(--br-font);color:var(--br-ink)}
 .beo-rec .br-win-banner .br-win-banner-words{flex:1 1 320px;min-width:0}
+/* A refusal's banner and the question before a Save carry .br-refused for their weight; the Money
+   part's own .br-refused line (760 wide, a margin above) must not narrow them: the tint spans the window. */
+.beo-rec .br-win-banner.br-refused{max-width:none;margin:0}
 .beo-rec .br-win-banner.br-refused .br-win-banner-words{font-weight:600}
 .beo-rec .br-win-banner .br-dot{margin-right:8px;vertical-align:2px}
 .beo-rec .br-win-cols{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px 48px}
