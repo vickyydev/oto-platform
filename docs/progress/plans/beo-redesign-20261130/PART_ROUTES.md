@@ -1605,8 +1605,9 @@ Fixed after looking: a landscape tablet's window now fills its width with its tw
 capped at 488 with a gap at the right); Notes takes the tablet boards' size; a field being typed in is
 brought back into view when the keyboard opens; "Send the menu link" sits on the set menu's line (a
 paragraph shown under a disabled button for a party with no chat went); the Food & Drinks window's
-placeholders and the phone's allergy words are the boards'; a phone sheet's boxes have the board's
-height. Seen and left as built: the Event window's date is the browser's date box (the board types it);
+placeholders and the phone's allergy words are the boards' (C-Phone's last sentence said as "An empty
+box never means there is none.": nothing on the record may name an allergy-free state, D8 and the s1094
+pin); a phone sheet's boxes have the board's height. Seen and left as built: the Event window's date is the browser's date box (the board types it);
 an add-on row carries its count, price and billing (D11) where the board draws only "Charged at the POS".
 
 ### 16.14 How the Programme window mounts (D4, next in this lane)

@@ -184,10 +184,11 @@ function AllergyField({ c }: { c: PartWindowController<FoodDraft> }) {
         onChange={(e) => c.update({ allergy: e.target.value })}
         data-testid="fw-allergy"
       />
-      {/* The boards' words: C-Food's in the window, C-Phone's on the phone's sheet. */}
+      {/* The boards' words: C-Food's in the window, C-Phone's on the phone's sheet, its last sentence
+          said without the words the record never shows (D8: nothing on the record names an allergy-free state). */}
       <span className="br-mu">
         {layout === "phone"
-          ? "The one place for allergies: the top of the BEO, the top of the kitchen block and the Day-of view all read it. Empty never means \"all clear\"."
+          ? "The one place for allergies: the top of the BEO, the top of the kitchen block and the Day-of view all read it. An empty box never means there is none."
           : "The one home for allergies: shown at the top of the BEO, printed at the top of the kitchen sheet and in the Day-of view"}
       </span>
       {elsewhere.length > 0 ? (
