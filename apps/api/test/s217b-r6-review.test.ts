@@ -642,7 +642,9 @@ describe('A. fences and seams', () => {
       // SCRUM-1093 (A4): the editor's Save, a row the BEO makes hidden and hidden rows shown again write
       // their activity rows (server/lib/beoActivity.ts); no PDF, file, bucket or public-folder door is
       // added; where the BEO's documents live is unchanged.
-      'beo-routes.ts': '52da9edda6e503713c77b3d0433a29d634c7af976cdea83c7e4ec58d4feb70b1',
+      // SCRUM-1093 (review): the BEO's read takes the part versions after its own access check and before
+      // the rows it answers; no door is added.
+      'beo-routes.ts': 'f23f705874e4b0684c5179b69cfedb98485ba2cfb62027c097eed6cc1de4b977',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

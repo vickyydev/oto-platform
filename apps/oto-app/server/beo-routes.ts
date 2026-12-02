@@ -953,9 +953,20 @@ export function registerBeoRoutes(app: Express) {
     try {
       const user = req.user!;
       const { eventId } = req.params;
-      
-      const [event] = await db.select().from(coreEvents)
+
+      // SCRUM-1093: each part's version (server/lib/beoPartVersions.ts) is read once the park group's
+      // access is known (the same check as below) and BEFORE every row this answer shows. The reads
+      // below are not one snapshot: a change that lands while they run then moves a part past the
+      // version answered, so the edit window's Save is refused over it, never written over it.
+      const [access] = await db.select({ tenantId: coreEvents.tenantId, branchId: coreEvents.branchId }).from(coreEvents)
         .where(and(eq(coreEvents.id, eventId), eq(coreEvents.tenantId, user.tenantId)));
+      if (!access || !req.userWithAccess || !canUserAccessBranch(req.userWithAccess, access.branchId)) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+      const partVersions = await partVersionsOf(db, eventId);
+
+      const [event] = await db.select().from(coreEvents)
+        .where(and(eq(coreEvents.id, eventId), eq(coreEvents.tenantId, access.tenantId)));
       
       if (!event || !req.userWithAccess || !canUserAccessBranch(req.userWithAccess, event.branchId)) {
         return res.status(404).json({ error: "Event not found" });
@@ -1109,12 +1120,12 @@ export function registerBeoRoutes(app: Express) {
       // SCRUM-840: the party's one deposit as this read saw it. The form sends it back with its
       // Save (`expectedDeposit`), so a deposit that moved while the form was open is never
       // written over (server/lib/depositSaveGuard.ts).
-      // SCRUM-1093: and each part's version, which an edit window sends back with its Save
-      // (server/beo-part-routes.ts), so a part changed while the window was open is never written over;
+      // SCRUM-1093: and each part's version (read above, before these rows), which an edit window sends
+      // back with its Save (server/beo-part-routes.ts), so a part changed while the window was open is never written over;
       // and the party's one Allergies value (shared/beoAllergy.ts), joined from the Allergies box, the
       // Day-of view's dietary notes and Special Requests' "Allergy:" lines, never "all clear".
       const allergy = beoAllergyOf({ allergiesNotes: event.allergiesNotes, dietaryNotes: kitchenPlan?.dietaryNotes, specialRequests: event.specialRequests });
-      res.json({ ...result, oneDeposit: oneDepositOf(deposit), partVersions: await partVersionsOf(db, eventId), allergy });
+      res.json({ ...result, oneDeposit: oneDepositOf(deposit), partVersions, allergy });
     } catch (error) {
       next(error);
     }

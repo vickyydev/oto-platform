@@ -73,10 +73,23 @@ describe('SCRUM-1093 review: who may save a part, and how', () => {
   });
 
   it('pin: the read answers each part\'s version and the one Allergies value; the editor\'s own Save is left as it was', () => {
-    expect(beoRoutes).toContain('partVersions: await partVersionsOf(db, eventId), allergy });');
+    expect(beoRoutes).toContain('res.json({ ...result, oneDeposit: oneDepositOf(deposit), partVersions, allergy });');
     expect(beoRoutes).toContain('const allergy = beoAllergyOf({ allergiesNotes: event.allergiesNotes, dietaryNotes: kitchenPlan?.dietaryNotes, specialRequests: event.specialRequests });');
     expect(registration(beoRoutes, 'put', '/api/events/:eventId/beo')).toContain('requireAuth, requireManager');
     expect(beoRoutes).toContain('.set({ ...eventUpdates, updatedAt: new Date() })');
+  });
+
+  it('pin (was FINDING MEDIUM, review): the read takes each part\'s version BEFORE the rows it answers, so a change landing while they are read is never answered with a version that already includes it (the window\'s Save is refused over it, never written over it)', () => {
+    const read = between(beoRoutes, 'app.get("/api/events/:eventId/beo", requireAuth,', '\n  });\n');
+    const versionsAt = read.indexOf('const partVersions = await partVersionsOf(db, eventId);');
+    expect(versionsAt).toBeGreaterThan(-1);
+    // After the park group's access check, before the party's own row and every row of its parts.
+    const accessAt = read.indexOf('if (!access || !req.userWithAccess || !canUserAccessBranch(req.userWithAccess, access.branchId))');
+    expect(accessAt).toBeGreaterThan(-1);
+    expect(accessAt).toBeLessThan(versionsAt);
+    for (const rows of ['await db.select().from(coreEvents)', 'from(beoPartyHostAssignments)', 'from(beoSetupPlans)', 'from(beoKitchenPlans)', 'from(beoBarPlans)', 'from(beoEventBilling)', 'from(beoTimelineItems)', 'from(beoPackageSnapshots)']) {
+      expect(read.indexOf(rows), rows).toBeGreaterThan(versionsAt);
+    }
   });
 
   it('pin: the migration is expand only, schema-unqualified, and stamps every party that exists when it runs', () => {
