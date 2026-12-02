@@ -348,6 +348,19 @@ test('after the long outage the payment step follows the online sale: no counter
   expect(test.info().errors).toEqual([]);
   await shot(page, '897-01-payment-online-lane-on-box');
 
+  // SCRUM-1125: a disconnected cashier must see the same instruction at Hold and Cash.
+  const hold = page.getByRole('button', { name: 'Hold sale', exact: true });
+  await page.context().setOffline(true);
+  try {
+    await expect(hold).toBeDisabled();
+    const reconnect = page.getByText('Reconnect before holding this sale or taking payment.', { exact: true }).first();
+    await expect(reconnect).toBeVisible();
+    await page.getByTestId('hold-sale-buttons').screenshot({ path: test.info().outputPath('local-hold-offline.png') });
+  } finally {
+    await page.context().setOffline(false);
+  }
+  await expect(hold).toBeEnabled({ timeout: 15_000 });
+
   await page.getByRole('heading', { name: 'Cash', exact: true }).first().click();
   const confirm = page.getByRole('button', { name: 'Confirm Payment Received', exact: true });
   await expect(confirm).toBeEnabled({ timeout: 30_000 });
