@@ -1,6 +1,7 @@
 // Builds the BEO record (a new party in its steps) for the browser with every answer local and
 // invented, serves it, and takes pictures at the board's widths. Usage:
 //   node look.mjs <worktree> <outdir>
+/* global process, URL, console, document -- a Node script; `document` is read inside the page Playwright drives */
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
