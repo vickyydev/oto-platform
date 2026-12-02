@@ -15,7 +15,7 @@
 // Run from apps/oto-app:
 //   npx tsx tests/beo-allergy.check.ts
 import assert from "node:assert/strict";
-import { allergyLinesOfRequests, beoAllergyOf, NO_ALLERGY_RECORDED } from "../shared/beoAllergy";
+import { allergyLinesOfRequests, beoAllergyOf, NO_ALLERGY_RECORDED, saysNoAllergy } from "../shared/beoAllergy";
 
 let checks = 0;
 const check = (title: string, fn: () => void) => {
@@ -49,6 +49,23 @@ check("Special Requests: only its 'Allergy:' lines are read (any case, 'Allergie
     state: "recorded",
   });
   assert.deepEqual(allergyLinesOfRequests(null), []);
+});
+
+check("SCRUM-1103 (D8): a line that says there is no allergy ('Allergy: none', 'No allergies', Thai, Russian, '-') is no allergy: never red with the word none, never 'all clear', 'No allergy recorded. Ask the family.'; 'No nuts' still names one", () => {
+  for (const line of ["none", "None.", "NO", "N/A", "Nil", "No allergies", "no known allergies", "None known", "Allergy: none", "allergies: No allergy", "ไม่มี", "ไม่แพ้", "Нет", "нет аллергии", "-", "—", "?"]) {
+    assert.equal(saysNoAllergy(line), true, line);
+  }
+  for (const line of ["No nuts", "no pork", "None known (ZZ TEST)", "none, but no ZZ TEST pork", "ZZ peanuts", "Allergy: ZZ kiwi", "ไม่กินหมู", "нет орехов"]) {
+    assert.equal(saysNoAllergy(line), false, line);
+  }
+  const none = { text: null, sources: [], state: "none_recorded" };
+  assert.deepEqual(beoAllergyOf({ specialRequests: "ZZ TEST balloons\nAllergy: none" }), none);
+  assert.deepEqual(beoAllergyOf({ allergiesNotes: "None", dietaryNotes: "-\nNo allergies", specialRequests: "Allergies: no" }), none);
+  assert.deepEqual(beoAllergyOf({ allergiesNotes: "None", specialRequests: "Allergy: none\nAllergy: ZZ peanuts" }), {
+    text: "ZZ peanuts",
+    sources: [{ source: "special_requests", text: "ZZ peanuts" }],
+    state: "recorded",
+  });
 });
 
 check("the Day-of view's Dietary Notes are read as allergies too, after the box", () => {
