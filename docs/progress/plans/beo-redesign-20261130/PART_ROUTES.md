@@ -53,6 +53,13 @@ version.
 and, from the event row it already spreads, `beoStepsDoneAt` (M2; null on a party made since
 the release whose steps are not finished). `allergy` is section 10.
 
+The read takes `partVersions` right after its access check and **before** every row it answers.
+Its reads are not one snapshot, so a change that lands while they run leaves the answered
+version older than the rows: the window's Save is then refused over that change, never
+written over it. A read that took the versions last could answer older rows with a newer
+version, and the Save would overwrite the change unrefused. Any later read that hands a
+window a version keeps this order.
+
 ## 2. The rules every part route keeps
 
 - `PUT`, JSON body, signed in, **`requireManager`** (global admin, operator admin, admin,
@@ -255,10 +262,19 @@ mode by the same rule, in SQL: `menus->>'adultsMode'` when it is one of the four
 switch winning as above), else `own` when `adultsDiffer` is true or the adults' list differs,
 else `unset` when `core_events.beo_steps_done_at IS NULL`, else `same`. One case to decide in
 E: a paid adults' line kept (SCRUM-1002) after the mode moved to `same` or `none` stays in the
-adults' list with the mode as asked; today's print reads that list as the adults' own.
+adults' list with the mode as asked; today's print reads that list as the adults' own. A second
+case for E: a party made after the release and saved only by the side-sheet editor, the POS, the
+Day-of view or a parent's link never chooses, so its mode stays `unset` while its switch is off,
+though in the side-sheet editor the switch off has always meant Same as kids. Before E3 shows the
+"not chosen" warning, decide whether the side-sheet editor's Save (kept behind the setting, R9)
+stores `same` for its switch off on such a party.
 
 **For story I:** Finish should store the kitchen plan's mode (`unset` when never chosen) before
-it stamps `beo_steps_done_at`, or a plan with no mode would read `same` after it.
+it stamps `beo_steps_done_at`, or a plan with no mode would read `same` after it. Every party
+made between this migration's run and story I's release also has `beo_steps_done_at` empty, so it
+opens in Steps once I is live (R2: "created after the release"). Story I decides at its release
+whether to stamp those; on staging they are test parties, and on the live HR app this only arises
+if A reaches it before I.
 
 ## 8. Decisions taken while building (where the plan left room)
 
@@ -308,6 +324,9 @@ it stamps `beo_steps_done_at`, or a plan with no mode would read `same` after it
 18. **The old timeline routes keep what today's editor and Day-of view send** (words, time from
     the start, who it is for, place in the list) and nothing else; a row's assigned login is
     refused because no screen sends one and a login of another park group could be named.
+19. **`GET /beo` reads the part versions before the rows it answers** (from the review of the
+    lane; section 1). This way a change that lands during the read is refused at Save time and
+    never overwritten.
 
 ## 9. Records of who did what (A4, BUILD_PLAN 2.8)
 
