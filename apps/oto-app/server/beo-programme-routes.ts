@@ -20,6 +20,7 @@ import {
   programmeAllRows,
   programmeHideKeys,
   programmeKeyHead,
+  programmeKeyLabel,
   programmeMomentRows,
   programmeTimeFromOfKey,
   programmeWordKeys,
@@ -476,8 +477,9 @@ async function hideRow(req: Request, party: Party, key: string): Promise<Record<
     if (list.hidden.some((row) => row.keys.includes(key))) return { hidden: false, partVersions: await partVersionsOf(tx, party.id) };
     const [event] = await tx.select({ hidden: coreEvents.suppressedTimelineSources }).from(coreEvents).where(eq(coreEvents.id, party.id));
     await tx.update(coreEvents).set({ suppressedTimelineSources: [...(event?.hidden ?? []), key], updatedAt: new Date() }).where(eq(coreEvents.id, party.id));
-    // The stored row (and its tick) is kept: shown again, it comes back as it was.
-    const label = programmeAllRows(list).find((row) => row.keys.includes(key))?.label ?? key;
+    // The stored row (and its tick) is kept: shown again, it comes back as it was. The record names the
+    // key's own row ("Drinks"), not the joined row it is shown in ("Food and drinks: kids' menu, bar").
+    const label = programmeKeyLabel(list, key) ?? key;
     const partVersions = await partVersionsOf(tx, party.id);
     await recordBeoActivity(tx, {
       type: "beo_timeline_row_hidden", party: whoOf(party), userId, summary: timelineRowWords.hidden(label),

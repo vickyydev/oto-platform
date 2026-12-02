@@ -28,6 +28,7 @@ import { randomUUID } from "node:crypto";
 const {
   buildBeoProgramme,
   programmeHideKeys,
+  programmeKeyLabel,
   programmeMomentRows,
   programmeRowLine,
   programmeWordKeys,
@@ -186,6 +187,9 @@ await check("food and drinks at the same minute are one row; each stored row kee
   assert.deepEqual(joined.ticks.map((t) => [t.key, t.isCompleted]), [["adults_food", true], ["bar_service", false]]);
   assert.equal(joined.isCompleted, false, "done when every stored row is ticked");
   assert.equal(joined.words, "ZZ TEST at the long table");
+  // Each key's own row, so a window reads and adds words key by key (D4), and a record names the row hidden.
+  assert.deepEqual(joined.members.map((m) => [m.key, m.label, m.words]), [["adults_food", STEP_ADULTS_MENU, "ZZ TEST at the long table"], ["bar_service", PROGRAMME_DRINKS, null]]);
+  assert.deepEqual([programmeKeyLabel(p, "bar_service"), programmeKeyLabel(p, "adults_food"), programmeKeyLabel(p, "setup_task::9")], [PROGRAMME_DRINKS, STEP_ADULTS_MENU, null]);
   assert.deepEqual(p.rows.find((r) => r.time === "14:30")!.label, STEP_KIDS_MENU, "alone at its minute: its own words");
   // Two menus at one minute with no drinks: "Food: …".
   const both = buildBeoProgramme({ startTime: "14:00", kitchenPlan: kitchen({ kids: [line("ZZ Pizza")], kidsFoodTime: "15:00", adults: [line("ZZ Salad")], adultsDiffer: true, adultsFoodTime: "15:00" }) });

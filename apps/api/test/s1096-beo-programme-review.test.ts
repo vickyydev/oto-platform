@@ -118,6 +118,15 @@ describe('SCRUM-1096 review: the one list (D1) and the same moment (D3)', () => 
     expect(gen).toContain('...(movedFrom ? { sourceKey } : {})');
   });
 
+  it('pin (from the lane\'s review): a group named at a minute keys its serving row before a dish with no group, whatever the list\'s order, so moving that dish never carries the group\'s tick and words away; a row\'s members give each key\'s own words and label, and the hide record names the key\'s own row', () => {
+    const steps = between(timeline, 'function servingSteps(', '\n}\n');
+    expect(steps.indexOf('there.filter((line) => groupKeyOf(line.serviceGroup))')).toBeLessThan(steps.indexOf('there.filter((line) => !groupKeyOf(line.serviceGroup))'));
+    expect(programme).toContain('members: members.flatMap((r) => r.members),');
+    expect(between(routes, 'async function hideRow(', '\n}\n')).toContain('const label = programmeKeyLabel(list, key) ?? key;');
+    // Thai is matched anywhere in a name, so "บาร์" (bar) is kept from "บาร์บี้" (Barbie) by the letters after it.
+    expect(sameMoment).toContain('const THAI_NOT_FOLLOWED_BY');
+  });
+
   it('pin: the same-moment words are kept in one shared file, in English, Thai and Russian, for each moment the BEO makes; only the minute joins a name to a row', () => {
     for (const key of ['setup_ready', 'guests_arrive', 'bar_service', 'kids_food', 'adults_food', 'cake', 'party_end']) {
       const words = between(sameMoment, `  ${key}: {`, '\n  },');

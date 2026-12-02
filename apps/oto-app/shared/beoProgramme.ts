@@ -76,11 +76,24 @@ export interface BeoProgrammeTick {
   isCompleted: boolean;
 }
 
+/** One key of a row as its own row says it: a joined food row's words and label are made of these. */
+export interface BeoProgrammeMember {
+  key: string;
+  /** The key's own row's words ("Drinks", "Kids' menu served"). */
+  label: string;
+  /** The key's own row's detail ("ZZ Dessert" for a group served at its own time); else null. */
+  detail: string | null;
+  /** The words added to this key's row alone (`beo_timeline_step_words`), or an activity's note; else null. */
+  words: string | null;
+}
+
 export interface BeoProgrammeRow {
   /** A row the BEO makes: its key ("cake", "kids_food::grp:dessert"); a joined food row: its first row's; an activity: "entertainment::<id>"; an older typed row: "row:<id>"; a show on the bill with no activity: "show:<id>". */
   key: string;
   /** Every key the row stands for: one, or each food and drink row joined at the minute. Words, hide and re-timing act on these. */
   keys: string[];
+  /** Each of `keys` as its own row says it, in the same order: the words a window edits and adds to, key by key (a joined row's `words` are these joined). */
+  members: BeoProgrammeMember[];
   time: string | null;
   minuteOfDay: number | null;
   origin: BeoProgrammeOrigin;
@@ -191,16 +204,18 @@ export function buildBeoProgramme(src: BeoProgrammeSource): BeoProgramme {
     const stored = storedAuto.get(step.key) ?? (step.legacyKey ? storedAuto.get(step.legacyKey) : undefined) ?? null;
     const actId = step.key.startsWith("entertainment::") ? step.key.slice("entertainment::".length) : null;
     const act = actId ? acts.get(actId) ?? null : null;
+    const ownWords = act ? text(act.notes) || null : words.get(step.key) ?? null;
     const row: BeoProgrammeRow = {
       key: step.key,
       keys: [step.key],
+      members: [{ key: step.key, label: labelOf(step), detail: step.detail, words: ownWords }],
       time: step.clock?.time ?? null,
       minuteOfDay: step.clock?.minute ?? null,
       origin: act ? "activity" : "beo",
       kind: step.kind,
       label: labelOf(step),
       detail: step.detail,
-      words: act ? text(act.notes) || null : words.get(step.key) ?? null,
+      words: ownWords,
       person: step.person,
       people: step.people,
       outsideCompany: !!act?.outsideCompany,
@@ -229,7 +244,8 @@ export function buildBeoProgramme(src: BeoProgrammeSource): BeoProgramme {
   if (end) {
     madeRows.push({
       row: {
-        key: PARTY_END_KEY, keys: [PARTY_END_KEY], time: end.time, minuteOfDay: end.minute, origin: "beo", kind: "party", label: STEP_PARTY_ENDS,
+        key: PARTY_END_KEY, keys: [PARTY_END_KEY], members: [{ key: PARTY_END_KEY, label: STEP_PARTY_ENDS, detail: null, words: words.get(PARTY_END_KEY) ?? null }],
+        time: end.time, minuteOfDay: end.minute, origin: "beo", kind: "party", label: STEP_PARTY_ENDS,
         detail: null, words: words.get(PARTY_END_KEY) ?? null, person: null, people: [], outsideCompany: false, billedShow: null,
         timeFrom: "event", home: "timeline", repeatOf: null, ticks: [], isCompleted: false, activity: null,
       },
@@ -255,6 +271,7 @@ export function buildBeoProgramme(src: BeoProgrammeSource): BeoProgramme {
     const row: BeoProgrammeRow = {
       ...members[0]!,
       keys: members.flatMap((r) => r.keys),
+      members: members.flatMap((r) => r.members),
       label: joinedLabel(members),
       detail: null,
       words: memberWords.length ? memberWords.join(" · ") : null,
@@ -282,7 +299,8 @@ export function buildBeoProgramme(src: BeoProgrammeSource): BeoProgramme {
     const timed = !!start && Number.isFinite(offset);
     const minute = timed ? minuteAt(start!.minute + offset) : null;
     const typedRow: BeoProgrammeRow = {
-      key: `row:${row.id}`, keys: [`row:${row.id}`], time: timed ? clockAtMinute(start!.minute + offset) : null, minuteOfDay: minute,
+      key: `row:${row.id}`, keys: [`row:${row.id}`], members: [{ key: `row:${row.id}`, label: row.label, detail: null, words: null }],
+      time: timed ? clockAtMinute(start!.minute + offset) : null, minuteOfDay: minute,
       origin: "typed", kind: "other", label: row.label, detail: null, words: null, person: null, people: [], outsideCompany: false,
       billedShow: null, timeFrom: null, home: "timeline", repeatOf: null,
       ticks: [{ key: `row:${row.id}`, rowId: row.id, isCompleted: !!row.isCompleted }], isCompleted: !!row.isCompleted, activity: null,
@@ -303,7 +321,8 @@ export function buildBeoProgramme(src: BeoProgrammeSource): BeoProgramme {
   for (const show of shows) {
     if (named.has(foldStepWords(show.name))) continue;
     untimed.push({
-      key: `show:${show.id}`, keys: [`show:${show.id}`], time: null, minuteOfDay: null, origin: "billed_show", kind: "activity", label: show.name,
+      key: `show:${show.id}`, keys: [`show:${show.id}`], members: [{ key: `show:${show.id}`, label: show.name, detail: null, words: null }],
+      time: null, minuteOfDay: null, origin: "billed_show", kind: "activity", label: show.name,
       detail: null, words: null, person: null, people: [], outsideCompany: false, billedShow: { id: show.id, name: show.name, billable: show.billable !== false },
       timeFrom: null, home: "entertainment", repeatOf: null, ticks: [], isCompleted: false, activity: null,
     });
@@ -332,6 +351,15 @@ export function programmeMomentRows(programme: BeoProgramme): BeoProgrammeRow[] 
 /** Every row of the list: shown, hidden and with no time. */
 export const programmeAllRows = (programme: BeoProgramme): BeoProgrammeRow[] => [...programme.rows, ...programme.hidden, ...programme.untimed];
 const allRows = programmeAllRows;
+
+/** The words of the row one key stands for, as its own row says them ("Drinks" in "Food and drinks: kids' menu, bar"); null when the list has no such key. */
+export function programmeKeyLabel(programme: BeoProgramme, key: string): string | null {
+  for (const row of allRows(programme)) {
+    const member = row.members.find((m) => m.key === key);
+    if (member) return member.label;
+  }
+  return null;
+}
 
 /** The keys words may be added to: every row the BEO makes on this party, shown, hidden or with no time ("Party ends" among them). An activity keeps its own note. */
 export function programmeWordKeys(programme: BeoProgramme): Set<string> {

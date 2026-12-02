@@ -467,6 +467,14 @@ try {
     const [shown] = await records(id, "beo_timeline_row_shown");
     assert.deepEqual([shown!.meta.sourceKeys, shown!.meta.partVersions], [["cake"], await versions(id)]);
     assert.equal((await call("DELETE", `/api/events/${id}/beo/timeline/hidden/cake`)).body.shown, false);
+    // A key of a joined row: the record names that key's own row, not the joined row it was shown in.
+    await q("update beo_bar_plans set service_time = '14:45' where event_id = $1", [id]);
+    const joined = (await listOf(id)).programme.rows.find((r: { keys: string[] }) => r.keys.includes("bar_service"));
+    assert.deepEqual([joined.label, joined.members.map((m: { key: string; label: string }) => [m.key, m.label])], ["Food and drinks: kids' menu, bar", [["kids_food", "Kids' menu served"], ["bar_service", "Drinks"]]]);
+    assert.equal((await call("POST", `/api/events/${id}/beo/timeline/hidden`, { key: "bar_service" })).status, 200);
+    assert.match((await records(id, "beo_timeline_row_hidden")).at(-1)!.summary_text, /^BEO ".*": "Drinks" hidden from the timeline$/);
+    assert.equal((await call("DELETE", `/api/events/${id}/beo/timeline/hidden/bar_service`)).body.shown, true);
+    await q("update beo_bar_plans set service_time = '14:30' where event_id = $1", [id]);
     // The Programme window's Save hides and shows too, by key, recorded once with the Save.
     const res = await save(id, { version: (await versions(id)).programme, hide: [`party_end`, "bar_service"] });
     assert.equal(res.status, 200, JSON.stringify(res.body));
