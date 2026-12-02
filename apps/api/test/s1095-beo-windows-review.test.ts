@@ -126,6 +126,15 @@ describe('SCRUM-1095 review: the window frame', () => {
     expect(code(frameUi)).toContain('Restore your unsaved changes from {clockWordsOf(c.offer.at, timeZone) ?? "before"}?');
   });
 
+  it('pin: "Load the newest" puts the person\'s own rows on top of the newest list row by row, never their whole list of before over it (the review of the lane: the family\'s new choice was dropped)', () => {
+    const merge = between(code(draft), 'export function mergeOwnChanges<D>(', '\n}\n');
+    expect(merge).toContain('? mergeOwnRows(rows[0], rows[1], rows[2])');
+    const rows = between(code(draft), 'function mergeOwnRows(', '\n}\n');
+    expect(rows).toContain('if (before && !own) continue;');
+    // A line of before given an id by its place is never matched by it.
+    expect(between(code(draft), 'function rowsById(', '\n}\n')).toContain('/_held_\\d+$/.test(row.id)');
+  });
+
   it('pin: the window sizes itself to the visible screen, so Save stays above a tablet\'s keyboard (risk C2); every rule of the look stays under the record', () => {
     expect(code(frameUi)).toContain('window.visualViewport');
     const styles = record('recordStyles.ts');
@@ -359,7 +368,7 @@ describe('SCRUM-1095 review: what still stands after this lane', () => {
 it.skipIf(!existsSync(runner))(
   'SCRUM-1095: the move and the windows\' models pure (tests/beo-move-plan.check.ts, tests/beo-event-window.check.ts, tests/beo-food-window.check.ts, tests/beo-notes-window.check.ts); the Event and the Food & Drinks routes against a private database (tests/beo-event-window-routes.check.ts, tests/beo-food-window-routes.check.ts)',
   async () => {
-    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 7 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 7 checks passed'], ['tests/beo-notes-window.check.ts', 'beo-notes-window.check: 5 checks passed']]) {
+    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 7 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 8 checks passed'], ['tests/beo-notes-window.check.ts', 'beo-notes-window.check: 5 checks passed']]) {
       const pure = spawnSync(process.execPath, [runner, file!], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
       expect(pure.status, pure.stderr || pure.stdout).toBe(0);
       expect(pure.stdout).toContain(passed);

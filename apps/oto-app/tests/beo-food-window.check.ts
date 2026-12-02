@@ -253,6 +253,39 @@ await check("7. the words under a dish, unpriced extras, the adults' preorder, a
   assert.deepEqual(allergyBodyOf({ draft: { ...seed, allergy: "  " }, seed, versions: V }), { version: V.food, allergies: null }, "emptied: the box cleared, never \"all clear\"");
 });
 
+await check("8. \"Load the newest\" after a refusal keeps another person's (or the family's) change to a list: the person's own lines on top, line by line, never their whole list of before over the newest", async () => {
+  const { mergeOwnChanges } = await import("../client/src/components/beo/record/useWindowDraft");
+  const seed = foodDraftOf(read());
+  // The person: Margherita 2 → 3, the Hawaiian choice removed, a platter added; the setup task's words changed.
+  const platter = { id: "zz-k8", itemName: "ZZ TEST Birthday platter", quantity: 1, source: "additional", chargeApproved: true, included: false, price: 450, notes: "" };
+  const mine = {
+    ...seed,
+    kids: [{ ...seed.kids[0]!, quantity: 3 }, seed.kids[2]!, platter],
+    tasks: [{ ...seed.tasks[0]!, itemLabel: "Balloon arch, gold" }],
+  };
+  // Meanwhile: the family chose Pizza 2 (a new line), another person wrote a note on the Margherita
+  // and on the lemonade, and added a setup task.
+  const familyChoice = { id: "zz-k9", itemName: "ZZ TEST Margherita", quantity: 2, notes: "(Pizza 2)", source: "set_menu", groupId: "g-pizza-2", included: true, price: 0 };
+  const newest = foodDraftOf(read({
+    kitchenPlan: { ...read().kitchenPlan, menus: { ...read().kitchenPlan.menus, kids: [{ ...margherita, notes: "well done" }, choice, fries, familyChoice] } },
+    barPlan: { serviceTime: "14:30", items: [{ ...lemonade, notes: "no ice" }] },
+    setupPlan: { setupNotes: "ZZ TEST quiet corner", setupTasks: { readyBy: "13:30", responsible: "ZZ TEST Host A", responsibleId: "e-1", responsibleType: "employee", simplifiedTasks: [{ id: "t1", itemLabel: "Balloon arch" }, { id: "t2", itemLabel: "ZZ TEST table cloths" }] } },
+  }));
+  const merged = mergeOwnChanges(seed, mine, newest);
+  assert.deepEqual(merged.kids.map((l) => [l.id, l.quantity, l.notes]), [["zz-k1", 3, "well done"], ["zz-k3", 3, undefined], ["zz-k9", 2, "(Pizza 2)"], ["zz-k8", 1, ""]], "the count the person typed on top of the newest Margherita; the choice they removed stays removed; the family's new choice kept; the platter added");
+  assert.deepEqual(merged.bar, newest.bar, "a list the person did not touch is the newest");
+  assert.deepEqual(merged.tasks.map((t) => t.itemLabel), ["Balloon arch, gold", "ZZ TEST table cloths"], "the other person's new task kept");
+  const body = foodBodyOf({ draft: merged, seed: newest, versions: { ...V, food: "f".repeat(64) } })!;
+  assert.deepEqual((body.kids as { lines: Array<{ id: string }> }).lines.map((l) => l.id), ["zz-k1", "zz-k3", "zz-k9", "zz-k8"], "the Save keeps the family's choice");
+  assert.equal("bar" in body, false, "nor writes the bar over the other person's note");
+  // A line of before with no id of its own is matched by nothing but its place: such a list is the person's as they left it.
+  const older = { kitchenPlan: { menus: { kidsFoodTime: "14:45" }, simplifiedMenus: { kids: [{ itemName: "ZZ TEST Brownie", quantity: 12 }] } } };
+  const olderSeed = foodDraftOf(read(older));
+  const olderMine = { ...olderSeed, kids: [{ ...olderSeed.kids[0]!, quantity: 10 }] };
+  const olderNewest = foodDraftOf(read({ kitchenPlan: { menus: { kidsFoodTime: "14:45" }, simplifiedMenus: { kids: [{ itemName: "ZZ TEST Cookie", quantity: 4 }, { itemName: "ZZ TEST Brownie", quantity: 12 }] } } }));
+  assert.deepEqual(mergeOwnChanges(olderSeed, olderMine, olderNewest).kids.map((l) => [l.itemName, l.quantity]), [["ZZ TEST Brownie", 10]], "never matched by place to another dish");
+});
+
 if (failed.length > 0) {
   console.log(`\nbeo-food-window.check: ${failed.length} failed: ${failed.join("; ")}`);
   process.exit(1);

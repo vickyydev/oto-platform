@@ -123,9 +123,57 @@ export function changedKeysOf<D extends object>(seed: D, draft: D): string[] {
 }
 
 /**
+ * A list of rows each known by an id of its own (a menu line, a setup task), so the person's
+ * changes can be put on the newest list row by row. A row given an id by its place (a line of
+ * before stored with none, "menu_held_0") is not known by it: its place may hold another dish in
+ * the newest list.
+ */
+function rowsById(value: unknown): Array<Record<string, unknown> & { id: string }> | null {
+  if (!Array.isArray(value)) return null;
+  const seen = new Set<string>();
+  for (const row of value) {
+    if (!isPlain(row) || typeof row.id !== "string" || !row.id || /_held_\d+$/.test(row.id) || seen.has(row.id)) return null;
+    seen.add(row.id);
+  }
+  return value as Array<Record<string, unknown> & { id: string }>;
+}
+
+/**
+ * The newest list with the person's own rows on top (the review of the lane: the whole list of
+ * before put over the newest dropped the family's new choice or another person's new dish): a row
+ * they changed keeps their fields over the newest row's; one they removed stays removed; one they
+ * added is added; every other row is the newest, another person's new rows included, in the newest
+ * order. A row they changed that another person removed comes back (their change on top).
+ */
+function mergeOwnRows(
+  seed: Array<Record<string, unknown> & { id: string }>,
+  draft: Array<Record<string, unknown> & { id: string }>,
+  newest: Array<Record<string, unknown> & { id: string }>,
+): unknown[] {
+  const was = new Map(seed.map((row) => [row.id, row]));
+  const mine = new Map(draft.map((row) => [row.id, row]));
+  const out: unknown[] = [];
+  const placed = new Set<string>();
+  for (const row of newest) {
+    const before = was.get(row.id);
+    const own = mine.get(row.id);
+    placed.add(row.id);
+    if (before && !own) continue;
+    out.push(before && own && !sameValue(own, before) ? mergeOwnChanges(before, own, row) : row);
+  }
+  for (const own of draft) {
+    if (placed.has(own.id)) continue;
+    const before = was.get(own.id);
+    if (!before || !sameValue(own, before)) out.push(own);
+  }
+  return out;
+}
+
+/**
  * The newest part with the person's own changes on top: a field they changed (draft unlike seed)
  * keeps their value; every other field takes the newest. An object of records (an add-on's row by
- * its id) is merged one record at a time, so another person's change to another row is kept.
+ * its id) is merged one record at a time, and a list of rows with ids of their own (the menus' lines,
+ * the setup tasks) one row at a time, so another person's change to another row is kept.
  */
 export function mergeOwnChanges<D>(seed: D, draft: D, newest: D): D {
   if (!isPlain(seed) || !isPlain(draft) || !isPlain(newest)) return sameValue(draft, seed) ? newest : draft;
@@ -134,7 +182,12 @@ export function mergeOwnChanges<D>(seed: D, draft: D, newest: D): D {
     const mine = draft[key];
     const was = seed[key];
     if (sameValue(mine, was)) continue;
-    out[key] = isPlain(mine) && isPlain(was) && isPlain(newest[key]) ? mergeOwnChanges(was, mine, newest[key]) : mine;
+    const rows = [rowsById(was), rowsById(mine), rowsById(newest[key])] as const;
+    out[key] = isPlain(mine) && isPlain(was) && isPlain(newest[key])
+      ? mergeOwnChanges(was, mine, newest[key])
+      : rows[0] && rows[1] && rows[2]
+        ? mergeOwnRows(rows[0], rows[1], rows[2])
+        : mine;
   }
   return out as D;
 }
