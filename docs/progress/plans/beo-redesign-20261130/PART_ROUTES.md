@@ -19,7 +19,7 @@ to `apps/oto-app/`.
 | The programme as one list, its Save, hide and show (story D's server part, SCRUM-1096) | section 13 |
 | The record page story C mounts on (story B, SCRUM-1094) | section 14 |
 | The one kitchen builder of both kitchen papers, and a set menu's kitchen names in Settings (story F, F1 and F4, SCRUM-1098) | section 15 |
-| The edit windows' frame, the Event window and moving the whole plan (story C, SCRUM-1095) | section 16 |
+| The edit windows' frame, the Event window and moving the whole plan, the Food & Drinks window (story C, SCRUM-1095) | section 16 |
 
 ---
 
@@ -210,8 +210,9 @@ The Food & Drinks window. Every block is optional; inside a block, a field left 
 
 Answer: `{ allergiesNotes, decoration, kitchenPlan, barPlan, setupPlan, hasPackage, slipsTime }` as stored (read after the additional-bill sync, so a line's billing marks are in it), plus section 2's keys and `allergy`.
 
-On a phone (D3) the window sends `{ version, allergies }` only: nothing else is written, the
-kitchen plan row is not even rewritten.
+On a phone (D3) the allergy's sheet sends `{ version, allergies }` only: nothing else is written, the
+kitchen plan row is not even rewritten. The kitchen notes' own sheet (boards/C-Phone) sends `{ version,
+kitchenNotes }` only (section 16.7).
 
 ## 6. `PUT /api/events/:eventId/beo/parts/notes`
 
@@ -781,7 +782,7 @@ is open is the 409's business at Save, not the draft's.
 |---|---|
 | B4, B5 | **Built** (section 14.6): each part's read-only pane in `panes/`, named in `RECORD_PANES` |
 | B6, B7 (the rest of story B) | **Built** (section 14.8): the tablet sizes, the phone's own overview and part pages (D3), the read-only Party Details aligned |
-| C | `windows/*` and `useWindowDraft.ts`; `edit(part)` opens them (**built for Event**, section 16; Food & Drinks, Notes and the Programme follow on the same frame); Print and the menu link ask "Save first?" while a draft is open; More gains Rename, Change park, Archive… |
+| C | `windows/*` and `useWindowDraft.ts`; `edit(part)` opens them (**built for Event and Food & Drinks**, section 16; Notes and the Programme follow on the same frame); Print and the menu link ask "Save first?" while a draft is open; More gains Rename, Change park, Archive… |
 | D | the Programme pane's list from the one builder: D4 swaps `programmeReadOf` (`programmeRead.ts`) and nothing else |
 | H | H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
 | F | More gains "Print the kitchen sheet (large type)" |
@@ -1242,8 +1243,8 @@ beside Print in the editor and the view-only page (`data-testid="button-print-ki
 ## 16. The edit windows: the frame and the Event window (story C, SCRUM-1095)
 
 2 December 2026. Story C's first lane built the frame every edit window shares and C1, the Event
-window. The Food & Drinks (C2), Notes (C3) and Programme (story D's D4) windows mount on the same
-frame. Paths are relative to `apps/oto-app/client/src/components/beo/record/` unless they start with
+window; its second lane built C2, the Food & Drinks window (section 16.7). The Notes (C3) and
+Programme (story D's D4) windows mount on the same frame. Paths are relative to `apps/oto-app/client/src/components/beo/record/` unless they start with
 `apps/` or `server/`. The plan is `BUILD_PLAN.md` 4.4, 2.1, R1, D4, D10, D11, D25; the boards
 `C-Overview`, `C-Tablet` and `C-TabletUpright` ("Edit window: only that part's fields, one Save").
 
@@ -1256,7 +1257,8 @@ frame. Paths are relative to `apps/oto-app/client/src/components/beo/record/` un
 | The Event window | `windows/EventWindow.tsx`; what it holds and sends, pure: `windows/eventWindowModel.ts` |
 | Where it mounts | `BeoRecord.tsx`: `edit(part)` sets `openWindow`; the window renders inside the record's context; after a reload a window whose draft the device kept opens again |
 | The move of the plan (D25) | `server/lib/beoMovePlan.ts` (`movedPlanOf` pure, `movePlanIn` in the Save's transaction), called by `saveEventPart` in `server/beo-part-routes.ts` when the body has `movePlan` (section 4) |
-| The checks | `apps/oto-app/tests/beo-event-window.check.ts` and `beo-move-plan.check.ts` (pure), `beo-event-window-routes.check.ts` (the route on a database), `beo-event-window-ui.check.ts` (the record and the window under jsdom); the house review `apps/api/test/s1095-beo-windows-review.test.ts` |
+| The Food & Drinks window (C2) | `windows/FoodWindow.tsx` (the window, and on a phone the allergy's and the kitchen notes' sheets); what it holds and sends, pure: `windows/foodWindowModel.ts` |
+| The checks | `apps/oto-app/tests/beo-event-window.check.ts` and `beo-move-plan.check.ts` (pure), `beo-event-window-routes.check.ts` (the route on a database), `beo-event-window-ui.check.ts` (the record and the window under jsdom); C2's `beo-food-window.check.ts` (pure), `beo-food-window-routes.check.ts` (the Food & Drinks route on a database) and `beo-food-window-ui.check.ts`; the house review `apps/api/test/s1095-beo-windows-review.test.ts` |
 
 ### 16.1 How a window is added (C2, C3, D4)
 
@@ -1392,14 +1394,11 @@ moved) and a `beo_plan_moved` row (section 9).
    the offer to restore is seen at once.
 10. **The window's leave question is the record's** (`LeaveQuestion.tsx`), the same words and buttons.
 
-### 16.6 What the next windows still have to do (C2, C3, C4, D4)
+### 16.6 What the next windows still have to do (C3, C4, D4)
 
-- **Food & Drinks (C2):** section 5's body; the paid-line refusal (`paidLinesKept`, today's
-  `BEO_PAID_LINE_REFUSAL` words) and the additional-bill question at Save as today's editor asks it
-  (`mayBillAtSave` with the POS's reading) before the `PUT`; the 503 `TILL_VERIFICATION_UNAVAILABLE`
-  words; the allergy box through `allergies` (the one Allergies value; no record file may name
-  `allergiesNotes`, the s1094 review pins it); on a phone `windowOpensOn` lets `food` open: send
-  `{ version, allergies }` only (section 5).
+- **Food & Drinks (C2):** built (section 16.7). Left for C4: "Send the menu link" beside the set menu
+  and "Reset the family's choices" in ⋯ (both write at once to the family's link, so they ask "Save
+  first?" while the window holds changes: `c.dirty`; the review's `it.fails` names them).
 - **Notes (C3):** section 6's body; a sheet on a phone (`windowOpensOn` lets `notes` open). Its seed
   reads the requests box: the s1094 review allows `specialRequests` in `paneModel.ts` alone, so seed it
   from `notesPaneOf` or move that pin with care.
@@ -1407,3 +1406,84 @@ moved) and a `beo_plan_moved` row (section 9).
   s1094 review's `it.fails` names it).
 - **The Programme (D4):** section 13.6 on this frame.
 - **Rename, Change park, Archive** in More (14.4).
+
+### 16.7 The Food & Drinks window (C2)
+
+Food & Drinks' Edit opens `windows/FoodWindow.tsx` (board `C-Food`: 1088 wide, `tall`, 904 high on a
+wide screen), in two columns (`.br-win-cols`) that stack on an upright tablet; the Save in the footer
+stays above a tablet's keyboard (the frame follows `window.visualViewport`, risk C2). The draft and
+the body are `windows/foodWindowModel.ts` (`foodDraftOf`, `foodBodyOf`, `foodRefusalOf`): the body is
+section 5's, `version` and only what changed.
+
+| Field | Sent as (section 5) | Notes |
+|---|---|---|
+| Allergy | `allergies` | the box's own words: seeded from the read's `allergy.sources` (the `allergies` place), never from `allergiesNotes`; the older places the one value reads (the Day-of view's Dietary Notes, an "Allergy:" line of the requests) are named under the box, never copied into it (story K1 moves them) |
+| Kitchen notes | `kitchenNotes` | "Printed at the top of the kitchen block" |
+| Kids' (set) menu, Served | `kids.lines`, `kids.foodTime` | the whole list as held, each line with every key it stores (billing marks, POS code, own time); a set menu's open choice ("Pizza 2: not chosen yet", red) chosen here as the family's link writes the line (`choiceLineOf`, `server/lib/setMenuResolve.ts`); "Always included" read-only |
+| A dish's row | the list | typed count with − and + (1 to 999,999; a count that is no number is marked and holds the Save); details one tap deeper: the choice of its group, "Serve at" (`withLineServing`, a group's dishes together), a note for the kitchen or the bar, In the set or Extra, a price only for a dish with no POS code, Remove |
+| + Add a dish / a drink | the list | a search of the POS menu (`useTillMenu`, the kitchen's dishes or the bar's drinks, `tillMenuSearch`), every match a tap; Enter never picks; the dish takes the POS's name, code and price (`lineWithTillItem`, as today's pick); "Not on the menu? Add it with its price" adds one with its typed price (charged at the POS as today's entered price) |
+| Adults' food | `adults: { mode, lines?, foodTime? }` | Own menu · Same as kids · No adults' food (D6); a new party reads "not chosen yet" (marked, never a block); Own starts with the adults' own dishes only (a stored copy of the kids' list of before is never shown as theirs); the mode goes with every adults' change; dishes only with Own |
+| Bar, Served | `bar.items`, `bar.serviceTime` | drinks as dishes; "Who drinks it" (B20) below |
+| Setup & table | `setup` | ready by, who sets up (staff or a department, or the words kept), decoration, tasks, setup notes |
+| Cake | `cake` | No cake · Our cake · Own cake, its time, how many (our cake), a note; no price (D12): "Not charged from here. A cake to charge is added as a dish with its price." |
+| ⋯ | `foodRequired`, `setMenu`, `slipsTime` | No food for this party (the menus and the cake kept, hidden); the set menu and which; the slips time (a party with a package) |
+
+**Money, as today (SCRUM-1001, SCRUM-1002):**
+
+- A line the POS has billed and paid (the POS's `beoLines`, read as the plan was opened:
+  `paidLinesHeldOf`) is never lowered, removed or put in the set, and the adults' own menu with a
+  paid dish is never left: the window refuses it under the row in today's words ("Already billed and
+  paid: this item cannot be reduced or removed. Margherita: 2 billed and paid at the POS.") and shows
+  "2 paid at the POS" under the dish before anything is tried. The route keeps the rule too
+  (`paidLinesKept`); a Save that kept a line says so ("Kept as billed: …").
+- **The additional-bill question** is today's editor's, word for word, asked in the window before
+  anything is sent (the frame's `askBeforeSave`, "Save and bill" / "Cancel"), only when the Save
+  writes the kitchen or the bar and `mayBillAtSave` says it may bill (the party settled at the POS, a
+  priced extra above what was billed). Cancel sends nothing: "Save cancelled before billing. Your
+  changes are still here."
+- The POS that cannot say what is paid (`503 TILL_VERIFICATION_UNAVAILABLE`): its words, "till" read as
+  "POS", then "Nothing was saved; your changes are still here."
+- After a Save the toast says what the route answered: the paid lines kept, the additional bill linked
+  or nothing new to bill, else "Saved. The POS uses this plan now."
+
+**On a phone (D3, board `C-Phone`)** `edit("food")` (the allergy's pencil) opens "Edit the allergy",
+which sends `{ version, allergies }` only; the kitchen notes' pencil calls `edit("food",
+"kitchenNotes")` and opens "Edit the kitchen notes", which sends `{ version, kitchenNotes }` only.
+`edit(part, focus?)` and `RecordWindowProps.focus` carry which.
+
+**The frame gained** (`windows/usePartWindow.ts`, `PartWindow.tsx`): `askBeforeSave` (a question
+across the top of the window, nothing sent until it is answered yes), `savedWordsOf` (the toast from
+the route's answer), and the 503's words.
+
+**The route** (`server/beo-part-routes.ts` `saveFoodPart`) keeps a list the Save does not send as
+every reader reads it: the plan's own, else its older copy (`simplifiedMenus`). Read from `menus` alone,
+a Save of the kitchen notes wrote an older party's two lists empty (`tests/beo-food-window-routes.check.ts`
+check 6 failed first).
+
+### 16.8 Decisions taken while building C2 (where the plan left room)
+
+1. **No price is typed for a dish from the POS menu** (BUILD_PLAN 4.4: "a price only for a dish not on
+   the POS menu"; D16); the board's pencil on such a price is not built. A dish picked from the POS menu
+   takes the POS's price as today's pick does; an older line with a price entered keeps it and is
+   charged at it, as today.
+2. **The Allergy box holds the box's own words** and names the older places under it; it does not seed
+   from the joined value, which would copy the Day-of view's and the requests' words into the box on
+   the first Save (that move is story K1's, with its counts).
+3. **The additional-bill question is asked in the window**, with today's words and today's two answers,
+   not by the browser's `confirm`.
+4. **A paid line is also kept out of the set** (its SET mark): put in the set it would leave the bill's
+   approved lines. The server does not hold this yet for other clients (a finding in the review).
+5. **"Who drinks it" (B20) is built as the boards draw it**, with their waiting words; it is kept on the
+   drink as `audience` (`kids` or `adults`; none is everyone) and no print or POS reads it until the
+   owner rules (a finding in the review). The plan's own recommendation was one question to him; the
+   approved boards draw the control waiting, and that is what is built.
+6. **"Send the menu link" and "Reset the family's choices" are not in the window yet**: both write at
+   once to the family's link (a new link, the family's answer cleared), and a window saves nothing
+   without Save. C4 adds them with its "Save first?" (a finding in the review); the Family links part
+   keeps "Send the menu link" meanwhile.
+7. **A set-menu choice not made can be chosen in the window**, writing the line as the family's link
+   writes it, so the red "not chosen yet" can be cleared where it is shown.
+8. **Dish names are not typed in the window**: a dish is picked from the POS menu, typed with its price
+   when the POS menu does not have it, or chosen among its group's options; Remove takes a dish off.
+9. **The phone has two sheets** (the allergy's, the kitchen notes'), each sending only its box, as the
+   phone board draws them; the record's `edit` carries which (`focus`).
