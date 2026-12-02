@@ -19,10 +19,12 @@ import {
   PartySlipsPrintBodySchema,
   PartyTenderBodySchema,
   PartyWriteAnswerSchema,
+  PARTY_DEPOSIT_EDIT_PERMISSION,
   newId,
   type Permission,
 } from '@oto/shared';
 import type { App } from '../app';
+import { hasPermission } from '../services/permissions';
 import { chargeParty, getParty, payParty, startPartyTender, updateParty } from '../services/parties';
 import { takePartyDeposit } from '../services/party-counter-deposit';
 import { editPartyKitchenPlan, partyDetailWithPlan, partyKitchenChoices } from '../services/party-kitchen-edit';
@@ -255,14 +257,22 @@ export async function partyRoutes(app: App): Promise<void> {
           'a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit ' +
           'is stamped with who and when, committed, then written back to the OTO App under the till\'s `editId` ' +
           '(`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers ' +
-          'what it made, under x-oto-replay.',
+          'what it made, under x-oto-replay. SCRUM-1100 — the base price, the deposit and its date also need ' +
+          'pos:party:deposit_update at the branch (a branch manager, an administrator): without it an edit naming any ' +
+          'of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited.',
         params: PartyParams,
         body: PartyPatchBodySchema,
         response: { 200: PartyWriteAnswerSchema },
       },
     },
     async (req, reply) => {
-      const actor = actorOf(req, 'pos:party:update');
+      const auth = req.requireAuth();
+      const actor = {
+        ...actorOf(req, 'pos:party:update'),
+        // SCRUM-1100 (H2): the base price, the deposit and its date are a manager's.
+        mayChangeMoney: async (branchId: string) =>
+          hasPermission(await req.effectivePermissions(), PARTY_DEPOSIT_EDIT_PERMISSION, { operatorId: auth.operatorId, branchId }),
+      };
       const answer = await updateParty(deps(req), opCtx(req), actor, req.params.id, {
         ...req.body,
         actionId: actionIdOf(req, req.body.actionId),

@@ -5,7 +5,9 @@ import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import { branch, partyCharge, partyEdit, partyPayment, paymentAttempt, station, type Db } from '@oto/db';
 import {
+  PARTY_DEPOSIT_EDIT_REFUSED,
   PARTY_EDITABLE_FIELDS,
+  PARTY_MONEY_EDIT_FIELDS,
   PARTY_PATCH_ENVELOPE,
   PARTY_PAYMENT_NOT_TAKEN,
   PARTY_TENDER_ROUTED,
@@ -947,6 +949,16 @@ function directoryFieldsOf(f: PartyStoredEditFields): DirectoryEventEditFields {
   return out;
 }
 
+/** SCRUM-1100 (H2): the acting account of an edit, and whether it may change the party's money fields. */
+export interface PartyEditActor extends ActorContext {
+  /**
+   * Whether the account holds `pos:party:deposit_update` at the branch. Absent
+   * (a caller with no request behind it) is a no: the three fields are a
+   * manager's, never anyone's by default.
+   */
+  mayChangeMoney?: (branchId: string) => Promise<boolean>;
+}
+
 /**
  * `PATCH /parties/:id` — `updateParty`: the till edits the party's own fields.
  *
@@ -955,11 +967,18 @@ function directoryFieldsOf(f: PartyStoredEditFields): DirectoryEventEditFields {
  * (`pushPartyEdit`). Until the app takes it the party is shown as the till
  * edited it, marked; a write the app refuses is not shown, and waits on the
  * Failures page.
+ *
+ * SCRUM-1100 (H2, D34 A): an edit naming the base price, the deposit or its
+ * date needs `pos:party:deposit_update` at the branch. Without it the whole
+ * edit is refused in words (403 `PARTY_DEPOSIT_EDIT_FORBIDDEN`), nothing is
+ * saved or sent, and the refusal is audited (`party.deposit_edit_refused`).
+ * With it the edit is kept marked (`depositUpdate`), so its write-back, and any
+ * retry of it, tells the OTO App a manager made it.
  */
 export async function updateParty(
   deps: PartyDeps,
   ctx: OpContext,
-  actor: ActorContext,
+  actor: PartyEditActor,
   partyId: string,
   body: PartyPatchBody,
   now: Date = new Date(),
@@ -993,6 +1012,35 @@ export async function updateParty(
   }
   const at = await stationAt(db, actor.operatorId, clock.id, body.stationId);
   const actionId = body.actionId ?? null;
+  // SCRUM-1100 (H2): the base price, the deposit and its date are a manager's.
+  const money = PARTY_MONEY_EDIT_FIELDS.filter((key) => fields[key] !== undefined);
+  if (money.length > 0) {
+    const allowed = (await actor.mayChangeMoney?.(clock.id)) === true;
+    if (!allowed) {
+      // The refusal is recorded on its own: nothing else of the edit is.
+      await audit.record(db, {
+        actorAccountId: actor.accountId,
+        operatorId: actor.operatorId,
+        branchId: clock.id,
+        action: 'party.deposit_edit_refused',
+        entityType: 'party_edit',
+        entityId: body.editId,
+        actionId,
+        requestId: actor.requestId ?? null,
+        after: {
+          eventId: event.id,
+          code: PARTY_DEPOSIT_EDIT_REFUSED.code,
+          refusedFields: money,
+          asked: Object.fromEntries(money.map((key) => [key, fields[key] ?? null])),
+          otherFields: Object.keys(fields).filter((key) => !(money as string[]).includes(key)).sort(),
+          stationId: at?.id ?? null,
+          boxId: at?.boxId ?? null,
+        },
+      });
+      throw new AppError(403, PARTY_DEPOSIT_EDIT_REFUSED.code, PARTY_DEPOSIT_EDIT_REFUSED.message, { fields: money });
+    }
+  }
+  const stored: PartyStoredEditFields = money.length > 0 ? { ...fields, depositUpdate: true } : fields;
 
   const done: { raced: EditRow | null } = { raced: null };
   await withTx(db, ctx, 'party.update', async (tx) => {
@@ -1010,7 +1058,7 @@ export async function updateParty(
       operatorId: actor.operatorId,
       branchId: clock.id,
       otoappEventId: event.id,
-      fields,
+      fields: stored,
       syncState: 'pending',
       accountId: actor.accountId,
       stationId: at?.id ?? null,
@@ -1033,6 +1081,7 @@ export async function updateParty(
         ...fields,
         eventId: event.id,
         ...(ignored.length > 0 ? { ignored } : {}),
+        ...(money.length > 0 ? { depositUpdate: true } : {}),
         stationId: at?.id ?? null,
         boxId: at?.boxId ?? null,
       },
@@ -1147,6 +1196,14 @@ async function sendPartyEdit(
     older.length === 0 ? null : await getBranchEvent(db, { branchId: row.branchId, eventId: row.otoappEventId }).catch(() => null);
   const carried = [...older.filter((e) => !seam || editStillShown(e, seam)), row];
   const merged = Object.assign({}, ...carried.map((e) => e.fields as PartyStoredEditFields)) as PartyStoredEditFields;
+  // SCRUM-1100 (H2): the money fields travel as a manager's only when every carried
+  // edit that names one was made by a manager (`updateParty` marks it); the app
+  // refuses them otherwise. A fact is money the platform took, and needs no mark.
+  const namesMoney = (f: PartyStoredEditFields) => PARTY_MONEY_EDIT_FIELDS.some((key) => f[key] !== undefined);
+  const depositUpdate =
+    !fact &&
+    namesMoney(merged) &&
+    carried.every((e) => !namesMoney(e.fields as PartyStoredEditFields) || (e.fields as PartyStoredEditFields).depositUpdate === true);
 
   const startedAt = new Date();
   const outcome: DirectoryOutcome<DirectoryEventEditAnswer> = deps.directory.editEvent
@@ -1155,6 +1212,7 @@ async function sendPartyEdit(
         editedAt: row.createdAt.toISOString(),
         fields: directoryFieldsOf(merged),
         ...(fact ? { fact } : {}),
+        ...(depositUpdate ? { depositUpdate: true as const } : {}),
       })
     : {
         ok: false,

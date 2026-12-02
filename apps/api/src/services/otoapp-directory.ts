@@ -155,6 +155,13 @@ export interface DirectoryEventEditBody {
    * deposit the app holds.
    */
   fact?: 'gateway_deposit' | 'pos_deposit';
+  /**
+   * SCRUM-1100 (H2, D34 A) — a till's edit of the base price, the deposit or
+   * its date was made by an account holding `pos:party:deposit_update` at the
+   * party's branch. The app refuses a till's edit of those three without it
+   * (a fact, above, needs none: it is money the platform took).
+   */
+  depositUpdate?: true;
 }
 
 /** What the app answers with (`EventEditResult`, the app's eventWrites.ts). */

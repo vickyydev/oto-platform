@@ -111,8 +111,12 @@ interface AppWrites {
 }
 let appWrites: AppWrites;
 
-/** The keys the app's edit body takes (`editBodySchema`, strict). */
-const EDIT_KEYS = new Set(['id', 'editedAt', 'fields']);
+/**
+ * The keys the app's edit body takes (`editBodySchema`, strict): SCRUM-825's
+ * `fact` and SCRUM-1100's `depositUpdate` (a manager's change of the money
+ * fields) among them.
+ */
+const EDIT_KEYS = new Set(['id', 'editedAt', 'fields', 'fact', 'depositUpdate']);
 const EDIT_FIELD_KEYS = new Set([
   'title',
   'status',
@@ -704,7 +708,6 @@ describe('PATCH /parties/:id — the protected fields (H12) and the write-back t
       stationId: till,
       title: 'Company party (moved room)',
       decoration: 'Jungle',
-      basePriceSatang: 900_000,
       whatsapp: '081 234 5679',
       // None of these is a field a till may change (H12):
       id: newId(),
@@ -725,7 +728,7 @@ describe('PATCH /parties/:id — the protected fields (H12) and the write-back t
     expect(res.body.party).toMatchObject({ id: ev.edited, title: 'Company party (moved room)', branchId: central });
     expect(res.body.party.party).toMatchObject({
       decoration: 'Jungle',
-      totalValueSatang: 900_000,
+      totalValueSatang: 800_000,
       parentPhone: '+66812345679',
       charges: before.charges,
       payments: before.payments,
@@ -736,23 +739,22 @@ describe('PATCH /parties/:id — the protected fields (H12) and the write-back t
     expect(editCalls.length - calls).toBe(1);
     expect(editCalls.at(-1)).toMatchObject({
       eventId: ev.edited,
-      body: { id: editId, fields: { title: 'Company party (moved room)', decoration: 'Jungle', totalValueThb: 9_000, whatsappPhone: '+66812345679' } },
+      body: { id: editId, fields: { title: 'Company party (moved room)', decoration: 'Jungle', whatsappPhone: '+66812345679' } },
     });
     // The OTO App holds it.
     expect(await appRow(ev.edited)).toMatchObject({
       title: 'Company party (moved room)',
       decoration: 'Jungle',
-      total_value: 9_000,
+      total_value: 8_000,
       whatsapp_phone_e164: '+66812345679',
     });
     const [run] = await ctx.db.select().from(opsRun).where(and(eq(opsRun.name, PARTY_UPDATE_RUN), sql`${opsRun.detail}->>'editId' = ${editId}`));
     expect(run).toMatchObject({ kind: 'integration', outcome: 'ok', branchId: central, stationId: till });
     const [entry] = await ctx.db.select().from(auditLog).where(and(eq(auditLog.action, 'party.update'), eq(auditLog.entityId, editId)));
-    expect(entry!.before).toEqual({ title: 'Company party', decoration: 'Ocean', basePriceSatang: 800_000, whatsapp: '+66812345678' });
+    expect(entry!.before).toEqual({ title: 'Company party', decoration: 'Ocean', whatsapp: '+66812345678' });
     expect(entry!.after).toMatchObject({
       title: 'Company party (moved room)',
       decoration: 'Jungle',
-      basePriceSatang: 900_000,
       whatsapp: '+66812345679',
       eventId: ev.edited,
       ignored: ['charges', 'id', 'kitchen', 'lastEditedBy', 'partyExtraCharges', 'partyPayments', 'payments'],
@@ -774,7 +776,9 @@ describe('PATCH /parties/:id — the protected fields (H12) and the write-back t
   });
 
   it('an edit to the base price or deposit moves the balance, as the bill reads them', async () => {
-    const res = await patch(ev.edited, { depositSatang: 400_000 });
+    // SCRUM-1100 (H2): reception may not change them; a manager or an administrator may.
+    expect((await patch(ev.edited, { depositSatang: 400_000 })).status).toBe(403);
+    const res = await patch(ev.edited, { basePriceSatang: 900_000, depositSatang: 400_000 }, admin);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.party.party!.bill).toMatchObject({ baseSatang: 900_000, depositSatang: 400_000, outstandingSatang: 500_000 });
   });

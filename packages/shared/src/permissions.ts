@@ -291,6 +291,14 @@ export const PERMISSIONS = [
    */
   'pos:party:kitchen_update',
   /**
+   * SCRUM-1100 (H2, decision D34 A) — change a party's base price, its deposit
+   * and the deposit's date on the till's Edit party form, written to the BEO in
+   * the OTO App. A branch manager and the administrators hold it; reception,
+   * who hold `pos:party:update` and take a deposit at the counter with
+   * `pos:party:payment`, do not, and see the three fields read-only.
+   */
+  'pos:party:deposit_update',
+  /**
    * S2-20 E3 — check a child in at an event (a kid band, and a parent band when
    * the parent is attending), check them out, and reprint their bands. The
    * check-in is written back to the OTO App through its directory API.
@@ -598,6 +606,8 @@ export const ROLE_BUNDLES: Record<SystemRole, Permission[]> = {
     'pos:party:update',
     // SCRUM-907 — the party's kitchen plan, written to the BEO: a manager's, not reception's.
     'pos:party:kitchen_update',
+    // SCRUM-1100 (D34 A) — the party's base price and deposit on Edit party: a manager's, not reception's.
+    'pos:party:deposit_update',
     'pos:wallet:grant',
     'pos:wallet:spend',
     'pos:wallet:adjust',

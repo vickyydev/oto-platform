@@ -115,9 +115,10 @@ export const PERMISSION_WORDS: Record<Permission, string> = {
   'pos:event:attendee_create': 'Add a child to a free event or a party tab without taking payment at the door.',
   'pos:event:pass_sell': 'Sell a paid camp or event pass and add the child to its roster.',
   'pos:party:charge': 'Add tickets or food and drink charges to a party tab.',
-  'pos:party:payment': "Take a payment against a party's outstanding balance.",
+  'pos:party:payment': "Take a payment or a deposit at the counter against a party's outstanding balance.",
   'pos:party:update': "Change a party's details in the OTO App.",
   'pos:party:kitchen_update': "Change a party's kitchen and bar plan from the till, written to its BEO in the OTO App.",
+  'pos:party:deposit_update': "Change a party's base price, its deposit and the deposit's date from the till, written to its BEO in the OTO App.",
   'pos:event:checkin': 'Check children in or out of events and print or reprint their bands.',
   'admin:event_pricing:manage': 'Change camp day, event day and party guest walk-up prices.',
 

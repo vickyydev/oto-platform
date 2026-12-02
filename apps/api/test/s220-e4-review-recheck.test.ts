@@ -108,8 +108,12 @@ interface AppWrites {
 }
 let appWrites: AppWrites;
 
-/** The keys the app's edit body takes (`editBodySchema`, strict). */
-const EDIT_KEYS = new Set(['id', 'editedAt', 'fields']);
+/**
+ * The keys the app's edit body takes (`editBodySchema`, strict): SCRUM-825's
+ * `fact` and SCRUM-1100's `depositUpdate` (a manager's change of the money
+ * fields) among them.
+ */
+const EDIT_KEYS = new Set(['id', 'editedAt', 'fields', 'fact', 'depositUpdate']);
 const EDIT_FIELD_KEYS = new Set([
   'title',
   'status',
@@ -444,7 +448,8 @@ describe('a payment capped against a pending price edit the OTO App then refuses
   it('the till raises the price ฿3,000 → ฿4,000 and takes ฿4,000; the OTO App refuses: the party is paid ฿1,000 past its bill and shows ฿0 owed', async () => {
     const today = line(await endOfDay(T), 'party_prepay');
     editPlan.push('unreachable');
-    const raised = await patch(ev.repriced, { basePriceSatang: 400_000 });
+    // SCRUM-1100 (H2): the base price is a manager's or an administrator's to change.
+    const raised = await patch(ev.repriced, { basePriceSatang: 400_000 }, admin);
     expect(raised.status, JSON.stringify(raised.body)).toBe(200);
     expect(raised.body.edit).toMatchObject({ syncState: 'pending' });
     expect(raised.body.party.party!.bill).toMatchObject({ totalSatang: 400_000, outstandingSatang: 400_000 });
