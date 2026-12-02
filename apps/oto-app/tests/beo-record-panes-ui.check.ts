@@ -124,8 +124,8 @@ const SET_MENU = {
   ],
 };
 const ACTS = [
-  { id: "act-magic", customName: "Magician", startTime: "15:00", notes: "", outsideCompany: true, people: [] },
-  { id: "act-bubble", customName: "ZZ TEST Bubble Show", startTime: "15:45", notes: "", outsideCompany: false, people: [] },
+  { id: "act-magic", customName: "Magician", startTime: "15:00", notes: "", outsideCompany: true, people: [] as string[] },
+  { id: "act-bubble", customName: "ZZ TEST Bubble Show", startTime: "15:45", notes: "", outsideCompany: false, people: [] as string[] },
 ];
 const party = (id: string, over: Record<string, unknown>) => ({
   id, tenantId: "t", branchId: PARK, eventType: "birthday", status: "confirmed", createdAt: "2026-11-22T03:00:00.000Z", updatedAt: "2026-12-01T08:42:00.000Z",
@@ -184,7 +184,7 @@ const programmeOf = (id: string) => {
   const p = PARTIES[id]! as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the fixture as the server spreads it
   const programme = buildBeoProgramme({
     startTime: p.startTime, endTime: p.endTime, suppressedSources: p.suppressedTimelineSources ?? [], setupPlan: p.setupPlan, kitchenPlan: p.kitchenPlan, barPlan: p.barPlan,
-    activities: id === MILA ? ACTS.map((a) => ({ id: a.id, customName: a.customName, startTime: a.startTime, notes: a.notes, outsideCompany: a.outsideCompany, people: [] })) : [],
+    activities: id === MILA ? ACTS.map((a) => ({ id: a.id, customName: a.customName, startTime: a.startTime, notes: a.notes, outsideCompany: a.outsideCompany, people: a.people })) : [],
     rows: id === MILA ? typedRows : [],
     billedShows: ((p.entertainmentSelections ?? []) as Array<{ id: string; name: string; billable?: boolean }>).map((sel) => ({ id: sel.id, name: sel.name, billable: sel.billable !== false })),
   });
@@ -618,8 +618,17 @@ await check("SCRUM-1127: the Programme's states in their tones: an outside compa
       assert.deepEqual(chips("entertainment::act-bubble").map(([, tone]) => tone), ["green"], `${width}`);
       assert.deepEqual(chips("row:typed-1").map(([, tone]) => tone), ["amber"], `${width}`);
     }
+    // A role's count in strong ink on a phone too, in the line under the moment ("2 × ZZ TEST Host").
+    ACTS[1]!.people = ["2 × ZZ TEST Host"];
+    await mount(MILA);
+    await click(byTestId("beo-record-part-programme"));
+    await waitFor("the programme at 390 with a count", () => allByTestId("beo-record-programme-row").length > 0);
+    const sub = row("entertainment::act-bubble").querySelector(".br-prog-sub");
+    assert.match(textOf(sub)!, /^2 × ZZ TEST Host · On the POS bill/);
+    assert.deepEqual([...sub!.querySelectorAll(".br-strong")].map((s) => s.textContent), ["2 ×"], "the count in strong ink");
   } finally {
     typedRows = [];
+    ACTS[1]!.people = [];
     atWidth(1440);
   }
 });

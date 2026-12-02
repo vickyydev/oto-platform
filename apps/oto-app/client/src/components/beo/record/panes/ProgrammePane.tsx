@@ -92,7 +92,7 @@ export function ProgrammePane() {
                           <span>{momentLine(r)}</span>
                           {r.who || marks.length > 0 || r.source ? (
                             <span className="br-prog-sub">
-                              <ToneLine parts={[...(r.who ? [{ words: r.who, tone: null }] : []), ...marks, ...(r.source ? [{ words: r.source, tone: null }] : [])]} />
+                              <ToneLine parts={[...(r.who ? [{ words: r.who, tone: null, counts: true }] : []), ...marks, ...(r.source ? [{ words: r.source, tone: null }] : [])]} />
                             </span>
                           ) : null}
                         </span>

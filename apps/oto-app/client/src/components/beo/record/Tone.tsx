@@ -23,15 +23,16 @@ export function Chip({ tone, children, wrap = false, amount = false, line = fals
 
 /**
  * SCRUM-1127: a line made of pieces joined by " · ", each piece with a tone drawn as a chip inside the
- * line (`.br-chip-line`: the line keeps its height, so no row grows), the rest plain words.
+ * line (`.br-chip-line`: the line keeps its height, so no row grows), the rest plain words; a piece
+ * marked `counts` (who runs it: "2 × Party Host") has its counts and times in strong ink.
  */
-export function ToneLine({ parts }: { parts: ReadonlyArray<{ words: string; tone: RecordTone | null }> }) {
+export function ToneLine({ parts }: { parts: ReadonlyArray<{ words: string; tone: RecordTone | null; counts?: boolean }> }) {
   return (
     <>
       {parts.map((p, i) => (
         <Fragment key={i}>
           {i > 0 ? " · " : null}
-          {p.tone ? <Chip tone={p.tone} line>{p.words}</Chip> : p.words}
+          {p.tone ? <Chip tone={p.tone} line>{p.words}</Chip> : p.counts ? <StrongTimes words={p.words} counts /> : p.words}
         </Fragment>
       ))}
     </>
