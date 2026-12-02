@@ -231,16 +231,34 @@ await check("no billing record + the event's deposit 3000: the summary reads 3,0
   lineItems = [];
 });
 
-await check("a billing record present: the summary reads the record's figure and day", async () => {
+await check("a billing record present: the summary reads the party's one deposit as the server does (the record's, else the event's own)", async () => {
   row = { eventId: EVENT, depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-01T00:00:00.000Z" };
   eventRead = { prepaymentAmount: 3000, prepaymentDate: "2026-11-11" };
   await mount();
   assert.equal(shown(), "5000");
   assert.match(dayShown(), /1 Nov 2026/);
+  // SCRUM-1100 (H5, found on staging 3 Dec): a record made AFTER the deposit (the settlement's
+  // additional bill, a part's Save) holds no deposit of its own, while the party's one deposit is
+  // the event's ฿3,000 taken at the POS: the server reads 3,000 (server/lib/partyDeposit.ts
+  // `currentDeposit`: Party Details, else the record's deposit paid, else the event's own), the
+  // POS and the form's Party Details show 3,000. The Billing section said ฿0 beside them; it reads
+  // the one deposit as the server does.
   row = { eventId: EVENT, depositPaid: false, depositPaidAmount: null, depositPaidAt: null };
   await mount();
-  assert.equal(shown(), "0", "a record with no deposit reads 0: the record is the source once there is one");
-  assert.deepEqual(puts(), []);
+  assert.equal(shown(), "3000", "a record with no deposit of its own reads the event's one deposit, as the server and the POS do");
+  assert.match(dayShown(), /11 Nov 2026/, "with its day");
+  eventRead = { prepaymentAmount: null, prepaymentDate: null };
+  await mount();
+  assert.equal(shown(), "0", "a record with no deposit and an event with none reads 0");
+  assert.deepEqual(puts(), [], "reading writes nothing");
+  // The server's order, in the summary's own rule.
+  const own = { amountThb: 3000, date: "2026-11-11" };
+  const rec = (extra: Record<string, unknown>) => ({ eventId: EVENT, depositPaid: false, depositPaidAmount: null, depositPaidAt: null, ...extra }) as never;
+  const said = (b: { depositPaid?: unknown; depositPaidAmount?: unknown; depositPaidAt?: unknown } | null) => [b?.depositPaid ?? null, b?.depositPaidAmount ?? null, typeof b?.depositPaidAt === "string" ? b.depositPaidAt.slice(0, 10) : null];
+  assert.deepEqual(said(summaryBillingOf(rec({}), own)), [true, 3000, "2026-11-11"], "no deposit on the record: the event's own");
+  assert.deepEqual(said(summaryBillingOf(rec({ depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-01T00:00:00.000Z" }), own)), [true, 5000, "2026-11-01"], "the record's deposit paid before the event's own");
+  assert.deepEqual(said(summaryBillingOf(rec({ depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-01T00:00:00.000Z", addOns: { partyDetails: { prepaymentReceived: 6000, depositDate: "2026-11-05" } } }), own)), [true, 6000, "2026-11-05"], "Party Details' figure first, as the server reads it");
+  assert.deepEqual(said(summaryBillingOf(rec({ depositPaid: false, depositPaidAmount: 5000 }), null)), [false, 5000, null], "a record's figure not marked paid is no deposit; with no other, the record as it is");
 });
 
 await check("no billing record and no deposit: 0 and no day", async () => {

@@ -170,20 +170,51 @@ export function eventDepositOf(event: { prepaymentAmount?: unknown; prepaymentDa
   return { amountThb: Math.round(n), date: DAY.test(day) ? day : null };
 }
 
+/** Whole baht and its day from a figure and a day as a record keeps them; none when not above 0. */
+const depositOfFigure = (amount: unknown, day: unknown): EventDeposit => {
+  const n = typeof amount === "number" ? amount : typeof amount === "string" ? Number(amount) : Number.NaN;
+  if (!Number.isFinite(n) || n <= 0) return { amountThb: 0, date: null };
+  const text = typeof day === "string" ? day.trim().slice(0, 10) : day instanceof Date && !Number.isNaN(day.getTime()) ? day.toISOString().slice(0, 10) : "";
+  return { amountThb: Math.round(n), date: DAY.test(text) ? text : null };
+};
+
 /**
- * THE FINANCIAL SUMMARY'S BILLING. With a billing record, the record: the
- * server keeps its deposit equal to the party's one deposit. With none
- * (nobody saved the BEO's billing yet), the event's own deposit and its day,
- * so a deposit paid through the chat or typed on the Events page reads here
- * as it does at the till, never "Deposit Paid: 0" beside it. Shown only: no
- * record is made by reading.
+ * THE FINANCIAL SUMMARY'S BILLING: its deposit is the party's one deposit, read
+ * in the server's order (server/lib/partyDeposit.ts `currentDeposit`): Party
+ * Details' prepayment received, else the record's deposit paid, else the
+ * event's own Prepayment, so a deposit paid through the chat, taken at the POS
+ * or typed before reads here as it does at the till and on the form's Party
+ * Details, never "Deposit Paid: 0" beside them. With no billing record
+ * (nobody saved the BEO's billing yet) the event's own deposit and its day;
+ * with a record made AFTER the deposit (the settlement's additional bill, a
+ * part's Save: SCRUM-1100, seen on staging 3 Dec) that holds none of its own,
+ * the same. Shown only: no record is made or written by reading.
  */
 export function summaryBillingOf(billing: BeoEventBilling | null, eventDeposit: EventDeposit | null | undefined): BeoEventBilling | null {
-  if (billing || !eventDeposit || eventDeposit.amountThb <= 0) return billing;
+  if (!billing) {
+    if (!eventDeposit || eventDeposit.amountThb <= 0) return billing;
+    return {
+      depositPaid: true,
+      depositPaidAmount: eventDeposit.amountThb,
+      depositPaidAt: eventDeposit.date ? `${eventDeposit.date}T00:00:00.000Z` : null,
+    } as unknown as BeoEventBilling;
+  }
+  const addOns = billing.addOns && typeof billing.addOns === "object" && !Array.isArray(billing.addOns) ? (billing.addOns as Record<string, unknown>) : {};
+  const pd = addOns.partyDetails && typeof addOns.partyDetails === "object" ? (addOns.partyDetails as Record<string, unknown>) : {};
+  const details = depositOfFigure(pd.prepaymentReceived, pd.depositDate);
+  const paid = billing.depositPaid === true ? depositOfFigure(billing.depositPaidAmount, billing.depositPaidAt) : { amountThb: 0, date: null };
+  const own = eventDeposit && eventDeposit.amountThb > 0 ? eventDeposit : { amountThb: 0, date: null };
+  const one = details.amountThb > 0
+    ? { amountThb: details.amountThb, date: details.date ?? paid.date ?? own.date }
+    : paid.amountThb > 0
+      ? { amountThb: paid.amountThb, date: paid.date ?? details.date ?? own.date }
+      : own;
+  if (one.amountThb <= 0 || (one.amountThb === paid.amountThb && one.date === paid.date)) return billing;
   return {
+    ...billing,
     depositPaid: true,
-    depositPaidAmount: eventDeposit.amountThb,
-    depositPaidAt: eventDeposit.date ? `${eventDeposit.date}T00:00:00.000Z` : null,
+    depositPaidAmount: one.amountThb,
+    depositPaidAt: one.date ? `${one.date}T00:00:00.000Z` : null,
   } as unknown as BeoEventBilling;
 }
 
