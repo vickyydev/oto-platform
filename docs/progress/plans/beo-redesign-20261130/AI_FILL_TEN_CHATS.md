@@ -19,6 +19,11 @@ name, number or allergy.
   16:13 at the park (09:09 to 09:13 UTC).
 - **After:** G5, once G1 to G4 run on staging (the same ten chats, the same party, the same path).
 
+The runner and the chats are `docs/qa/proof-2026-12-02/SCRUM-1099/ten-chats/` (`run-chats.mjs`,
+`chats.mjs`); the before run's summary is `before-summary.json` there. G5 runs
+`node run-chats.mjs after <a folder outside the repository>` and commits only its summary, after
+a look.
+
 ## 1. The chats
 
 | Id | Language | What it checks |

@@ -1,0 +1,355 @@
+{
+  "label": "before",
+  "runtime": "d521a6427929a9ab179101f49dc27f0a5ea1e5f6",
+  "at": "2026-12-02T09:09Z to 09:13Z",
+  "path": "POST /api/ai/parse-beo on the ZZ TEST Mila party",
+  "results": [
+    {
+      "id": "C01",
+      "status": 200,
+      "bar": "14:30",
+      "kidsFood": "14:45",
+      "adultsFood": null,
+      "shows": [
+        {
+          "name": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves)",
+          "time": "15:00",
+          "onTheList": false
+        }
+      ],
+      "typedRows": [
+        "15:00 Magician performance (ZZ TEST Magic Co, booked by the family)"
+      ],
+      "requests": [
+        "allergy: One child is allergic to peanuts",
+        "activity: Magician performance at 15:00 by an outside company (ZZ TEST Magic Co), booked by the family themselves."
+      ],
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Party starts",
+        "14:30 Drinks served",
+        "14:45 Kids' menu served",
+        "15:00 Magician performance (ZZ TEST Magic Co, booked by the family)",
+        "16:00 Cake (family's own cake)",
+        "17:00 Party ends"
+      ]
+    },
+    {
+      "id": "C02",
+      "status": 200,
+      "bar": "15:00",
+      "kidsFood": "15:00",
+      "adultsFood": "15:30",
+      "shows": [
+        {
+          "name": "Pinata",
+          "time": "16:15",
+          "onTheList": true
+        }
+      ],
+      "typedRows": [
+        "17:00 Party ends / bar closes"
+      ],
+      "requests": [],
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30"
+      },
+      "adultsLines": [
+        "pad thai",
+        "spring rolls"
+      ],
+      "formTimeline": [
+        "14:00 Party starts",
+        "15:00 Kids' food served: pizza and fries",
+        "15:00 Bar for the parents opens",
+        "15:30 Adults' food served: pad thai and spring rolls",
+        "16:15 Piñata",
+        "16:30 Park cake served",
+        "17:00 Party ends / bar closes"
+      ]
+    },
+    {
+      "id": "C03",
+      "status": 200,
+      "bar": "14:30",
+      "kidsFood": "15:00",
+      "adultsFood": null,
+      "shows": [
+        {
+          "name": "โชว์มายากลจากบริษัทภายนอก (ZZ TEST เมจิกโชว์ ลูกค้าจ้างเอง)",
+          "time": "15:30",
+          "onTheList": false
+        }
+      ],
+      "typedRows": [
+        "15:30 Magic show by external company (ZZ TEST Magic Show, hired by customer)"
+      ],
+      "requests": [
+        "allergy: มีเด็กแพ้กุ้ง 1 คน",
+        "special_request: One child is allergic to shrimp.",
+        "activity: Magic show by an external company (ZZ TEST Magic Show, hired directly by the customer) at 15:30"
+      ],
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Party starts",
+        "14:30 Drinks served",
+        "15:00 Kids' food served",
+        "15:30 Magic show by external company (ZZ TEST Magic Show, hired by customer)",
+        "16:30 Cake blowing (customer's own cake)",
+        "17:00 Party ends"
+      ]
+    },
+    {
+      "id": "C04",
+      "status": 200,
+      "bar": "14:30",
+      "kidsFood": "15:00",
+      "adultsFood": null,
+      "shows": [
+        {
+          "name": "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15",
+          "time": "15:30",
+          "onTheList": false
+        }
+      ],
+      "typedRows": [
+        "15:30 Animator program starts (external company ZZ TEST Vesyolye Druzya)",
+        "16:15 Animator program ends"
+      ],
+      "requests": [
+        "allergy: У одного ребёнка аллергия на орехи",
+        "special_request: One child has a nut allergy",
+        "activity: Animator from the external company \"ZZ TEST Vesyolye Druzya\" (Funny Friends) from 15:30 to 16:15"
+      ],
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Party start",
+        "14:30 Drinks",
+        "15:00 Kids menu served",
+        "15:30 Animator program starts (external company ZZ TEST Vesyolye Druzya)",
+        "16:15 Animator program ends",
+        "16:30 Cake presentation (guest's own cake)",
+        "17:00 Party end"
+      ]
+    },
+    {
+      "id": "C05",
+      "status": 200,
+      "bar": "14:30",
+      "kidsFood": "15:00",
+      "adultsFood": null,
+      "shows": [
+        {
+          "name": "Bubble show",
+          "time": "15:45",
+          "onTheList": true
+        }
+      ],
+      "typedRows": [
+        "14:00 photos at the photo zone",
+        "16:45 goody bags and goodbye"
+      ],
+      "requests": [
+        "activity: Photos at the photo zone, bubble show, cake and candles, goody bags"
+      ],
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:15"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Guests arrive, photos at the photo zone",
+        "14:30 Drinks served",
+        "15:00 Kids' food",
+        "15:45 Bubble show",
+        "16:15 Cake and candles (park cake)",
+        "16:45 Goody bags and goodbye",
+        "17:00 Party ends"
+      ]
+    },
+    {
+      "id": "C06",
+      "status": 200,
+      "bar": "15:30",
+      "kidsFood": "15:00",
+      "adultsFood": "15:30",
+      "shows": [],
+      "typedRows": [],
+      "requests": [],
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Party starts",
+        "15:00 Kids' lunch served",
+        "15:30 Drinks served",
+        "15:30 Adults' food served",
+        "16:00 Cake (family's own cake)",
+        "17:00 Party ends"
+      ]
+    },
+    {
+      "id": "C07",
+      "status": 200,
+      "bar": "15:00",
+      "kidsFood": "14:30",
+      "adultsFood": null,
+      "shows": [
+        {
+          "name": "Face painting",
+          "time": "15:30",
+          "onTheList": true
+        }
+      ],
+      "typedRows": [
+        "16:00 ล่าสมบัติ"
+      ],
+      "requests": [
+        "activity: ล่าสมบัติ 16:00",
+        "allergy: มีเด็กแพ้นมวัว 1 คน",
+        "special_request: 1 child is allergic to cow's milk",
+        "activity: Face painting at 15:30; treasure hunt at 16:00"
+      ],
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Event starts",
+        "14:30 Kids food",
+        "15:00 Adult drinks bar opens (until 16:30)",
+        "15:30 Face painting",
+        "16:00 Treasure hunt",
+        "16:30 Cake (venue-provided)",
+        "17:00 Event ends"
+      ]
+    },
+    {
+      "id": "C08",
+      "status": 200,
+      "bar": "15:00",
+      "kidsFood": "15:00",
+      "adultsFood": "15:30",
+      "shows": [
+        {
+          "name": "Фокусник от внешней компании",
+          "time": "16:00",
+          "onTheList": false
+        },
+        {
+          "name": "Pinata",
+          "time": "16:30",
+          "onTheList": true
+        }
+      ],
+      "typedRows": [
+        "15:00 Kids' food served: pizza and french fries",
+        "15:30 Adult menu served: pasta and Caesar salad",
+        "16:00 Magician (external company)",
+        "16:30 Piñata",
+        "17:00 Party ends / bar closes"
+      ],
+      "requests": [
+        "activity: Magician from an external company at 16:00; piñata at 16:30"
+      ],
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:45"
+      },
+      "adultsLines": [
+        "паста",
+        "салат Цезарь"
+      ],
+      "formTimeline": [
+        "14:00 Party starts",
+        "15:00 Kids' food served: pizza and french fries",
+        "15:00 Bar opens",
+        "15:30 Adult menu served: pasta and Caesar salad",
+        "16:00 Magician (external company)",
+        "16:30 Piñata",
+        "16:45 Cake from the park",
+        "17:00 Party ends / bar closes"
+      ]
+    },
+    {
+      "id": "C09",
+      "status": 200,
+      "bar": null,
+      "kidsFood": "15:30",
+      "adultsFood": null,
+      "shows": [
+        {
+          "name": "Bubble show",
+          "time": "15:00",
+          "onTheList": true
+        }
+      ],
+      "typedRows": [],
+      "requests": [],
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Party starts",
+        "15:00 Bubble show",
+        "15:30 Kids' food",
+        "16:30 Cake (brought by the family)",
+        "17:00 Party ends"
+      ]
+    },
+    {
+      "id": "C10",
+      "status": 200,
+      "bar": "14:00",
+      "kidsFood": "14:45",
+      "adultsFood": null,
+      "shows": [
+        {
+          "name": "Face painting",
+          "time": "15:00",
+          "onTheList": true
+        }
+      ],
+      "typedRows": [
+        "16:15 Treasure hunt"
+      ],
+      "requests": [
+        "allergy: please no nuts in anything: one boy has a severe nut allergy",
+        "activity: Treasure hunt at 16:15",
+        "special_request: No nuts in anything - one boy has a severe nut allergy."
+      ],
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30"
+      },
+      "adultsLines": [],
+      "formTimeline": [
+        "14:00 Guests arrive, welcome drinks for the kids; bar opens for adults",
+        "14:45 Kids' menu served (nut-free)",
+        "15:00 Face painting begins (ZZ TEST Paint Studio, outside company)",
+        "16:00 Face painting ends",
+        "16:15 Treasure hunt",
+        "16:30 Park cake",
+        "17:00 Event ends"
+      ]
+    }
+  ]
+}
