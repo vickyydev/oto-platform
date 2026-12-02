@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each with
  * its severity and the prescribed fix (the contract:
  * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 14). The F2 and F3 FINDINGs of
- * the first half are flipped; the two left are the client lane's (the record's More menu, D5's
- * Day-of view). The checks of the lane run in the HR app: tests/beo-kitchen-lines.check.ts (the
+ * the first half are flipped, and so is the record's More menu item (the record landed beside the
+ * lane); the one left is the client lane's D5 (the Day-of view). The checks of the lane run in the HR app: tests/beo-kitchen-lines.check.ts (the
  * builder, pure), tests/set-menu-kitchen-names-ui.check.ts (Settings under jsdom, and the server's
  * check of the set menu's items), tests/beo-staff-print.check.ts and tests/beo-kitchen-sheet.check.ts
  * (the two papers).
@@ -31,6 +31,7 @@ const pdf = source('server/pdf.ts');
 const beoRoutes = source('server/beo-routes.ts');
 const editor = source('client/src/components/beo/beo-event-editor.tsx');
 const viewOnly = source('client/src/components/beo/beo-view-only.tsx');
+const record = source('client/src/components/beo/record/BeoRecord.tsx');
 const dayOf = source('client/src/components/beo/beo-day-of-view.tsx');
 const schema = source('server/db/coreSchema.ts');
 const settings = source('client/src/components/beo/set-menu-templates-settings.tsx');
@@ -196,13 +197,14 @@ describe('SCRUM-1098 review: the Kitchen sheet (F3)', () => {
 });
 
 describe('SCRUM-1098 review: what stands for the client lane', () => {
-  // FINDING (LOW, client lane; BUILD_PLAN 5.2 "In More: Print the kitchen sheet"; R8): the record's
-  // More menu is not on main, so the Kitchen sheet opens from a button beside Print in today's editor
-  // and the view-only page. Prescribed fix: when the record (SCRUM-1094) lands, its More menu gets
-  // "Print the kitchen sheet" opening GET /api/events/:eventId/beo/kitchen-pdf, and this pin flips.
-  it.fails("FINDING (LOW, client lane): the record's More menu opens the Kitchen sheet", () => {
-    const files = readdirSync(APP('client/src/components/beo')).filter((f) => f.endsWith('.tsx') && !['beo-event-editor.tsx', 'beo-view-only.tsx'].includes(f));
-    expect(files.some((f) => source(`client/src/components/beo/${f}`).includes('/beo/kitchen-pdf'))).toBe(true);
+  // Flipped from this lane's own FINDING (LOW; BUILD_PLAN 5.2 "In More: Print the kitchen sheet"):
+  // the record (SCRUM-1094) landed while the lane was open, so its More menu now holds the item, first
+  // of its group as MINIMAL_BRIEF 2.7 orders it; a phone's More stays the Day-of view and the PDF (D3).
+  it("pin: the record's More menu opens the Kitchen sheet on a computer and a tablet", () => {
+    const more = between(record, 'const moreItems: MoreItem[] = !beo', '];\n');
+    expect(more).toContain('{ id: "kitchen-sheet", label: "Print the kitchen sheet", group: 2, onSelect: printKitchen },');
+    expect(between(more, ': phone', ': [\n          ...(canEdit')).not.toContain('kitchen-sheet');
+    expect(code(record)).toContain('const printKitchen = () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank");');
   });
 
   // FINDING (LOW, client lane D5; PART_ROUTES 13.6): the Staff BEO prints the one list ("Drinks",
