@@ -11,6 +11,11 @@ import type { RecordLayout } from "./useRecordLayout";
 export interface RecordDraft {
   /** Saves the window; resolves true when it was saved (the window then closes itself), false to stay. */
   save: () => Promise<boolean>;
+  /**
+   * SCRUM-1095: "Close without saving" drops the draft: the window forgets the copy it kept on the
+   * device (useWindowDraft.ts), so a reload no longer offers it back.
+   */
+  discard?: () => void;
 }
 
 export interface RecordContextValue {
@@ -35,8 +40,9 @@ export interface RecordContextValue {
    */
   mode: "record" | "details";
   /**
-   * The way into a part's edit window: the pane's outline "Edit" button calls it. In story B it
-   * opens today's side-sheet editor over the record (R9); story C makes it open the part's window.
+   * The way into a part's edit window: the pane's outline "Edit" button calls it. It opens the
+   * part's window (windows/index.tsx, story C) and, for a part with no window yet, today's
+   * side-sheet editor over the record (R9).
    */
   edit: (part: RecordPart) => void;
   /** Show another part in the pane (the summary cells and the list do this). */

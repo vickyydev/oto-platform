@@ -1,0 +1,234 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { queryClient } from "@/lib/queryClient";
+import { beoRecordReadKey, useRecord, type RecordDraft } from "../RecordContext";
+import { RECORD_PART_INFO, type BeoRead } from "../recordModel";
+import { useWindowDraft, windowDraftKey, type PartVersions, type WindowDraftState } from "../useWindowDraft";
+
+/**
+ * SCRUM-1095 (BEO redesign story C, the frame every window shares; BUILD_PLAN.md 4.4, 2.1, R1;
+ * PART_ROUTES.md 2, 3, 14.2, 14.3): WHAT AN EDIT WINDOW DOES, WHATEVER ITS PART.
+ *
+ *   - **Opens** from the part's Edit (the record's `edit(part)`), seeded once from the record's
+ *     read with the part's version (useWindowDraft.ts); a draft the device kept is offered back.
+ *   - **Saves only its part** through the part's route, with the version it opened with, and
+ *     only what changed (the window's `bodyOf`); nothing is saved without Save.
+ *   - **A refusal keeps the typing.** `409 BEO_PART_CHANGED` shows the server's words as they are
+ *     ("Changed by ZZ TEST Host A at 15:40") with **Load the newest**, which reads the part again
+ *     and puts the person's own changes back on top, listed; any other refusal shows its words.
+ *     The draft stays on screen and on the device in every case.
+ *   - **After a Save** the record's read takes the versions the Save left and reads the party
+ *     again (`refresh()`), so the part shows what was stored; the device's copy goes; the window
+ *     closes with the toast ("Saved.").
+ *   - **Closing** (×, Cancel, Esc) with unsaved changes asks the leave question (Stay / Close
+ *     without saving / Save and close). The record knows of the draft while there is one
+ *     (`setDraft`), so its own leave question (the browser's Back) can save or drop it too.
+ *
+ * Each window (windows/EventWindow.tsx, and the later Food & Drinks, Notes and Programme
+ * windows) gives only what is its own: how its draft is read from the BEO, what its Save sends,
+ * what it refuses before sending, and the words for its fields.
+ */
+
+/** A part that has an edit window and a route of its own. */
+export type WindowPart = "event" | "food" | "notes" | "programme";
+
+export interface PartWindowSpec<D extends object> {
+  part: WindowPart;
+  /** The window's draft from the record's read (taken once, when the window opens). */
+  seedOf: (beo: BeoRead & Record<string, unknown>) => D;
+  /** The Save's body from the draft (with the versions it opened with); null when there is nothing to send. */
+  bodyOf: (args: { draft: D; seed: D; versions: PartVersions }) => Record<string, unknown> | null;
+  /** The window's own refusal in words, before anything is sent; null when it may be sent. */
+  refusalOf?: (draft: D) => string | null;
+  /** The part's route (PUT). */
+  path: string;
+  /** The toast after a Save ("Saved.", "Saved. The POS uses this plan now."). */
+  savedWords: string;
+  /** A changed field's words, for "Your changes are on top: start, kids". */
+  fieldWords: (key: string) => string;
+  /** The window closes (the record forgets it). */
+  onClose: () => void;
+}
+
+/** A line across the top of the window's body: a refusal, an error, or what "Load the newest" did. */
+export interface WindowBanner {
+  kind: "refused" | "error" | "loaded";
+  words: string;
+}
+
+export interface PartWindowController<D extends object> extends Omit<WindowDraftState<D>, "loadNewest"> {
+  part: WindowPart;
+  saving: boolean;
+  loading: boolean;
+  banner: WindowBanner | null;
+  /** The leave question is asked (Cancel with unsaved changes). */
+  asking: boolean;
+  /** Save: resolves true when it went through (the window then closes). */
+  save: () => Promise<boolean>;
+  /** ×, Cancel, Esc: closes, or asks first when there are unsaved changes. */
+  requestClose: () => void;
+  stay: () => void;
+  discardAndClose: () => void;
+  saveAndClose: () => Promise<void>;
+  /** After a refusal: the newest part with the person's changes on top. */
+  loadNewest: () => Promise<void>;
+  setBanner: (banner: WindowBanner | null) => void;
+}
+
+const PART_LABELS: Record<string, string> = { event: "Event", food: "Food & Drinks", notes: "Notes", programme: "Programme" };
+
+export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWindowController<D> {
+  const { eventId, beo, setDraft, refresh, toast } = useRecord();
+  const { user } = useAuth();
+  const specRef = useRef(spec);
+  specRef.current = spec;
+  // Seeded once from the read of this moment (the hook keeps its first values).
+  const [opening] = useState(() => ({ seed: spec.seedOf(beo), versions: { ...(beo.partVersions ?? {}) } as PartVersions }));
+  const draftState = useWindowDraft<D>({ storageKey: windowDraftKey(user?.id, eventId, spec.part), seed: opening.seed, versions: opening.versions });
+  const stateRef = useRef(draftState);
+  stateRef.current = draftState;
+
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [loading, setLoading] = useState(false);
+  const [banner, setBanner] = useState<WindowBanner | null>(null);
+  const [asking, setAsking] = useState(false);
+  const label = PART_LABELS[spec.part] ?? RECORD_PART_INFO[spec.part].label;
+
+  const close = useCallback(() => {
+    setDraft(specRef.current.part, null);
+    specRef.current.onClose();
+  }, [setDraft]);
+
+  const save = useCallback(async (): Promise<boolean> => {
+    if (savingRef.current) return false;
+    const { draft, seed, versions, dirty } = stateRef.current;
+    const s = specRef.current;
+    if (!dirty) {
+      stateRef.current.forget();
+      close();
+      return true;
+    }
+    const refused = s.refusalOf?.(draft) ?? null;
+    if (refused) {
+      setBanner({ kind: "error", words: refused });
+      return false;
+    }
+    const body = s.bodyOf({ draft, seed, versions });
+    if (!body) {
+      stateRef.current.forget();
+      close();
+      return true;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      let res: Response;
+      try {
+        res = await fetch(s.path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "include" });
+      } catch {
+        setBanner({ kind: "error", words: "The Save did not reach the app. Your changes are kept on this device: try again." });
+        return false;
+      }
+      const answer = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      if (res.ok) {
+        stateRef.current.forget();
+        // The versions the Save left at once, then the party read again: the part shows what was stored.
+        const left = answer?.partVersions;
+        if (left && typeof left === "object") {
+          queryClient.setQueryData(beoRecordReadKey(eventId), (old: unknown) => (old && typeof old === "object" ? { ...(old as Record<string, unknown>), partVersions: left } : old));
+        }
+        setBanner(null);
+        close();
+        toast(s.savedWords);
+        await refresh();
+        return true;
+      }
+      const words = typeof answer?.error === "string" ? answer.error : typeof answer?.message === "string" ? answer.message : `The ${label} was not saved. Try again.`;
+      if (res.status === 409 && answer?.code === "BEO_PART_CHANGED") {
+        const other = typeof answer.part === "string" && answer.part !== s.part ? `${PART_LABELS[answer.part] ?? answer.part}: ` : "";
+        setBanner({ kind: "refused", words: `${other}${words}. Nothing was saved; your changes are still here.` });
+      } else {
+        setBanner({ kind: "error", words });
+      }
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }, [close, eventId, label, refresh, toast]);
+
+  const discard = useCallback(() => {
+    stateRef.current.forget();
+  }, []);
+
+  // The record knows of the draft while there is one (its part reads "Changed"; its leave question can save or drop it).
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const recordDraft = useMemo<RecordDraft>(() => ({ save: () => saveRef.current(), discard: () => discard() }), [discard]);
+  useEffect(() => {
+    setDraft(spec.part, draftState.dirty ? recordDraft : null);
+  }, [draftState.dirty, recordDraft, setDraft, spec.part]);
+  useEffect(() => () => setDraft(specRef.current.part, null), [setDraft]);
+
+  const requestClose = useCallback(() => {
+    if (stateRef.current.dirty) {
+      setAsking(true);
+      return;
+    }
+    stateRef.current.forget();
+    close();
+  }, [close]);
+
+  const discardAndClose = useCallback(() => {
+    setAsking(false);
+    stateRef.current.forget();
+    close();
+  }, [close]);
+
+  const saveAndClose = useCallback(async () => {
+    const ok = await save();
+    if (ok) setAsking(false);
+    else setAsking(false);
+  }, [save]);
+
+  const loadNewest = useCallback(async () => {
+    setLoading(true);
+    try {
+      await queryClient.refetchQueries({ queryKey: beoRecordReadKey(eventId), exact: true });
+      const fresh = queryClient.getQueryData<BeoRead & Record<string, unknown>>(beoRecordReadKey(eventId));
+      if (!fresh) {
+        setBanner({ kind: "error", words: `The newest ${label} could not be read. Your changes are still here: try again.` });
+        return;
+      }
+      const kept = stateRef.current.loadNewest(specRef.current.seedOf(fresh), { ...(fresh.partVersions ?? {}) });
+      const fields = [...new Set(kept.map((key) => specRef.current.fieldWords(key)))];
+      setBanner({
+        kind: "loaded",
+        words: fields.length
+          ? `The newest ${label} is loaded, with your changes on top: ${fields.join(", ")}. Check them, then Save.`
+          : `The newest ${label} is loaded.`,
+      });
+    } catch {
+      setBanner({ kind: "error", words: `The newest ${label} could not be read. Your changes are still here: try again.` });
+    } finally {
+      setLoading(false);
+    }
+  }, [eventId, label]);
+
+  return {
+    ...draftState,
+    part: spec.part,
+    saving,
+    loading,
+    banner,
+    asking,
+    save,
+    requestClose,
+    stay: () => setAsking(false),
+    discardAndClose,
+    saveAndClose,
+    loadNewest,
+    setBanner,
+  };
+}

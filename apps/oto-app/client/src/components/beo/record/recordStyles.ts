@@ -250,6 +250,68 @@ ${FONTS}
 .beo-rec.br-ask{position:fixed;left:50%;top:50%;z-index:61;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));padding:32px;background:var(--br-surface);border-radius:16px;box-shadow:var(--br-shadow-modal)}
 .beo-rec .br-ask-actions{margin-top:32px;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px}
 
+/* SCRUM-1095 (story C): an edit window over the dimmed record (boards/C-Overview, C-Tablet,
+   C-TabletUpright: "Edit window: only that part's fields, one Save"). Wide: centred, the part's
+   own width, at most 904 tall; a tablet: 24 px in from each edge; upright: 16 px. Its height
+   follows the visible part of the screen (--br-vvh, --br-vvt: the on-screen keyboard), so the
+   footer with Save stays above the keyboard (risk C2). */
+.beo-rec-scrim.br-win-scrim{z-index:55;background:rgba(29,29,27,.32)}
+.beo-rec.br-win{position:fixed;z-index:56;left:50%;top:calc(var(--br-vvt,0px) + var(--br-vvh,100vh) / 2);transform:translate(-50%,-50%);width:min(var(--br-win-w,1088px),calc(100vw - 32px));max-height:min(904px,calc(var(--br-vvh,100vh) - 32px));display:flex;flex-direction:column;overflow:hidden;background:var(--br-surface);border-radius:16px;box-shadow:var(--br-shadow-modal)}
+.beo-rec.br-win.br-win-tall{height:min(904px,calc(var(--br-vvh,100vh) - 32px))}
+.beo-rec.br-win:focus,.beo-rec.br-win:focus-visible{outline:none}
+.beo-rec .br-win-head{flex:none;height:72px;padding:0 24px 0 32px;border-bottom:1px solid var(--br-line);display:flex;align-items:center;gap:8px}
+.beo-rec .br-win-head .br-h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-rec .br-win-body{position:relative;flex:1 1 auto;min-height:0;overflow:auto;padding:32px}
+.beo-rec .br-win-foot{flex:none;height:80px;padding:0 32px;border-top:1px solid var(--br-line);display:flex;align-items:center;gap:8px}
+.beo-rec .br-win-foot .br-mu{flex:1;min-width:0}
+.beo-rec .br-win-banner{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:12px 32px;border-bottom:1px solid var(--br-line);background:var(--br-subtle);font:400 16px/24px var(--br-font);color:var(--br-ink)}
+.beo-rec .br-win-banner .br-win-banner-words{flex:1 1 320px;min-width:0}
+.beo-rec .br-win-banner.br-refused .br-win-banner-words{font-weight:600}
+.beo-rec .br-win-banner .br-dot{margin-right:8px;vertical-align:2px}
+.beo-rec .br-win-cols{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px 48px}
+.beo-rec .br-win-col{flex:1 1 400px;min-width:0;max-width:488px;display:flex;flex-direction:column;gap:24px}
+.beo-rec .br-fld{display:flex;flex-direction:column;gap:8px;min-width:0}
+.beo-rec .br-fld-row{display:flex;gap:16px;align-items:flex-end}
+.beo-rec .br-fld-row>.br-fld{flex:1;min-width:0}
+.beo-rec .br-fld-row>.br-fld.br-fit{flex:none}
+.beo-rec .br-fld .br-lb{display:inline-flex;align-items:center;gap:8px}
+.beo-rec .br-pick{position:relative;display:block}
+.beo-rec .br-pick select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer}
+.beo-rec .br-pick .br-pick-icon{position:absolute;right:12px;top:14px;pointer-events:none;color:var(--br-ink-2)}
+.beo-rec .br-seg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;align-self:flex-start;min-height:44px;padding:4px;border-radius:8px;background:var(--br-subtle)}
+.beo-rec .br-seg button{height:36px;padding:0 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--br-ink-2);font:400 16px/24px var(--br-font);white-space:nowrap}
+.beo-rec .br-seg button[aria-pressed="true"]{border-color:var(--br-control);background:var(--br-surface);color:var(--br-ink);font-weight:600}
+.beo-rec .br-ask-box{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:8px;background:var(--br-subtle)}
+.beo-rec .br-ask-box .br-ask-q{font:600 16px/24px var(--br-font);color:var(--br-ink)}
+.beo-rec .br-ask-box .br-actions{margin-top:0}
+.beo-rec .br-addon{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:56px;padding:4px 0}
+.beo-rec .br-addon-name{flex:1 1 160px;min-width:0;display:flex;flex-direction:column}
+.beo-rec .br-addon-price{display:inline-flex;align-items:center;gap:4px}
+.beo-rec .br-check{display:inline-flex;align-items:center;gap:8px;font:400 13px/18px var(--br-font);color:var(--br-muted);cursor:pointer}
+.beo-rec .br-check input{width:16px;height:16px;margin:0;accent-color:var(--br-accent)}
+.beo-rec .br-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.beo-rec .br-swatch-pick{width:44px;height:44px;padding:0;border:2px solid transparent;border-radius:50%;background:transparent;display:inline-flex;align-items:center;justify-content:center}
+.beo-rec .br-swatch-pick[aria-pressed="true"]{border-color:var(--br-ink)}
+.beo-rec .br-swatch-pick span{display:block;width:28px;height:28px;border-radius:50%}
+.beo-rec .br-alert-line{display:flex;align-items:center;gap:8px;font:400 13px/18px var(--br-font);color:var(--br-ink)}
+.beo-rec .br-alert-line svg{flex:none;color:var(--br-accent)}
+.beo-rec .br-in.br-wrong{border:2px solid var(--br-accent);padding-left:11px;padding-right:11px}
+@media (max-width: 1279px){
+  .beo-rec.br-win{left:24px;right:24px;top:calc(var(--br-vvt,0px) + 24px);transform:none;width:auto;max-height:calc(var(--br-vvh,100vh) - 48px)}
+  .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 48px)}
+  .beo-rec.br-win.br-win-small{left:50%;right:auto;top:calc(var(--br-vvt,0px) + var(--br-vvh,100vh) / 2);transform:translate(-50%,-50%);width:min(720px,calc(100vw - 48px));height:auto}
+  .beo-rec .br-win-head{height:64px;padding:0 16px 0 24px}
+  .beo-rec .br-win-body{padding:24px}
+  .beo-rec .br-win-foot{height:72px;padding:0 24px}
+  .beo-rec .br-win-banner{padding:12px 24px}
+}
+@media (max-width: 1023px){
+  .beo-rec.br-win{left:16px;right:16px;top:calc(var(--br-vvt,0px) + 16px);max-height:calc(var(--br-vvh,100vh) - 32px)}
+  .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 32px)}
+  .beo-rec.br-win.br-win-small{width:min(720px,calc(100vw - 32px))}
+  .beo-rec .br-win-col{max-width:none}
+}
+
 /* A short line at the foot of the screen (2.14: "Saved." and the like). */
 .beo-rec .br-toast{position:absolute;left:50%;bottom:32px;z-index:30;transform:translateX(-50%);padding:12px 16px;border-radius:8px;background:var(--br-ink);color:#FFFFFF;font:400 16px/24px var(--br-font);white-space:nowrap;box-shadow:var(--br-shadow-pop)}
 
