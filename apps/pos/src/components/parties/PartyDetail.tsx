@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { newId, type PartyKitchenChange, type PartyKitchenChoicesAnswer } from '@oto/shared';
+import { PARTY_DEPOSIT_EDIT_PERMISSION, newId, type PartyKitchenChange, type PartyKitchenChoicesAnswer } from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -394,6 +394,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   // SCRUM-907 — a manager or an admin changes the kitchen plan on the Edit form, written to the BEO.
   // Asked only while the form is open: the page itself shows the plan to everyone.
   const mayEditKitchen = editing && can('pos:party:kitchen_update');
+  // SCRUM-1100 (H2, D34 A) — the base price, the deposit and its date: a manager's or an admin's.
+  const mayEditMoney = editing && can(PARTY_DEPOSIT_EDIT_PERMISSION);
   const [kitchenChoices, setKitchenChoices] = useState<PartyKitchenChoicesAnswer | null>(null);
   useEffect(() => {
     if (!editing || !mayEditKitchen) return;
@@ -917,6 +919,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
         kitchenPlan={kitchenPlan}
         mayEditKitchen={mayEditKitchen}
         kitchenChoices={kitchenChoices}
+        mayEditMoney={mayEditMoney}
       />
     );
   }

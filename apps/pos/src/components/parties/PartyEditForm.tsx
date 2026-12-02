@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { PartyKitchenChange, PartyKitchenChoicesAnswer, PartyKitchenPlan } from '@oto/shared';
+import { PARTY_MONEY_READ_ONLY, type PartyKitchenChange, type PartyKitchenChoicesAnswer, type PartyKitchenPlan } from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/shared/PhoneInput';
@@ -64,6 +64,12 @@ interface PartyEditFormProps {
   mayEditKitchen?: boolean;
   /** The set menu's choice groups, from the OTO App; null while asked or not asked. */
   kitchenChoices?: PartyKitchenChoicesAnswer | null;
+  /**
+   * SCRUM-1100 (H2, D34 A) — a manager or an admin (`pos:party:deposit_update`)
+   * changes the base price, the deposit and its date; anyone else sees the three
+   * read-only, and Save never sends them.
+   */
+  mayEditMoney?: boolean;
 }
 
 const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).substring(2, 9)}`;
@@ -162,7 +168,15 @@ function QtyItemListEditor({
   );
 }
 
-export function PartyEditForm({ party, onSave, onCancel, kitchenPlan: planRead = null, mayEditKitchen = false, kitchenChoices = null }: PartyEditFormProps) {
+export function PartyEditForm({
+  party,
+  onSave,
+  onCancel,
+  kitchenPlan: planRead = null,
+  mayEditKitchen = false,
+  kitchenChoices = null,
+  mayEditMoney = false,
+}: PartyEditFormProps) {
   // SCRUM-907 — the kitchen plan as the form opened on it: its draft, its sections and what Save
   // sends all stand on this one read, so a read of the page landing while the form is open never
   // turns into a change the manager did not make.
@@ -247,7 +261,11 @@ export function PartyEditForm({ party, onSave, onCancel, kitchenPlan: planRead =
       lastEditedAt: _lea,
       ...patch
     } = draft;
-    onSave(patch, kitchenChanges);
+    // SCRUM-1100 (H2): without the permission the three stay as the party has them.
+    onSave(
+      mayEditMoney ? patch : { ...patch, basePrice: party.basePrice, deposit: party.deposit, depositDate: party.depositDate },
+      kitchenChanges,
+    );
   };
 
   return (
@@ -401,7 +419,9 @@ export function PartyEditForm({ party, onSave, onCancel, kitchenPlan: planRead =
                   <Input
                     type="number"
                     value={draft.basePrice}
-                    onChange={(e) => set('basePrice', Number(e.target.value) || 0)}
+                    readOnly={!mayEditMoney}
+                    disabled={!mayEditMoney}
+                    onChange={(e) => mayEditMoney && set('basePrice', Number(e.target.value) || 0)}
                   />
                 </Field>
               </Grid2>
@@ -410,17 +430,22 @@ export function PartyEditForm({ party, onSave, onCancel, kitchenPlan: planRead =
                   <Input
                     type="number"
                     value={draft.deposit}
-                    onChange={(e) => set('deposit', Number(e.target.value) || 0)}
+                    readOnly={!mayEditMoney}
+                    disabled={!mayEditMoney}
+                    onChange={(e) => mayEditMoney && set('deposit', Number(e.target.value) || 0)}
                   />
                 </Field>
                 <Field label="Deposit date">
                   <Input
                     type="date"
                     value={draft.depositDate ?? ''}
-                    onChange={(e) => set('depositDate', e.target.value || undefined)}
+                    readOnly={!mayEditMoney}
+                    disabled={!mayEditMoney}
+                    onChange={(e) => mayEditMoney && set('depositDate', e.target.value || undefined)}
                   />
                 </Field>
               </Grid2>
+              {!mayEditMoney && <p className="text-sm text-muted-foreground">{PARTY_MONEY_READ_ONLY}</p>}
               <div>
                 <span className="text-sm text-muted-foreground">Add-on line items</span>
                 <div className="mt-1 space-y-2">
