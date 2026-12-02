@@ -143,7 +143,50 @@ await check("(a) a name over the limit keeps its leading words up to a break, at
   assert.equal(SHORT_NAME_CHARS, 24);
 });
 
+await check("(a) a break is a word of its own: a Thai เวลา only before a time, \"run\" a name's word, a closing quote the name's (TH, EN, RU)", () => {
+  assert.deepEqual(shortNameOf("ช่วงเวลาถ่ายรูปกับมาสคอตสำหรับเด็กทุกคน"), { name: "ช่วงเวลาถ่ายรูปกับมาสคอต", rest: "สำหรับเด็กทุกคน" }, "เวลา inside ช่วงเวลา is no break");
+  assert.deepEqual(shortNameOf("โชว์มายากล เวลา 15.30 น. จากบริษัทภายนอก"), { name: "โชว์มายากล", rest: "เวลา 15.30 น. จากบริษัทภายนอก" }, "เวลา before a time is");
+  assert.deepEqual(shortNameOf("Fun run for every child at the end of the party"), { name: "Fun run", rest: "for every child at the end of the party" });
+  assert.deepEqual(shortNameOf("Fun run around the play zone"), { name: "Fun run around", rest: "the play zone" }, "four words at most, never ending on a joining word");
+  assert.deepEqual(shortNameOf("Face painting runs from 15:00 to 16:00 by ZZ TEST Paint Studio"), { name: "Face painting", rest: "runs from 15:00 to 16:00 by ZZ TEST Paint Studio" }, "\"runs\" is a break");
+  assert.deepEqual(shortNameOf('"Bubble Magic" show by ZZ TEST Co for the kids'), { name: '"Bubble Magic" show', rest: "by ZZ TEST Co for the kids" });
+  assert.deepEqual(shortNameOf("Аниматор «ZZ TEST Весёлые Друзья» от сторонней компании"), { name: "Аниматор", rest: "«ZZ TEST Весёлые Друзья» от сторонней компании" }, "a quote that opens after a word is a break");
+  for (const name of ["Fun run for every child at the end of the party", "Fun run around the play zone", '"Bubble Magic" show by ZZ TEST Co for the kids']) {
+    assert.ok(keepsEveryWord(name, shortNameOf(name)), `nothing is dropped: ${name}`);
+  }
+});
+
+await check("(a) a show the read named in short keeps the chat's other words for it in its note (EN, RU)", () => {
+  const catalogue: BeoCatalogue = { packages: [], setMenus: [], entertainment: [], food: [] };
+  const text = "Kids' pizza at 15:00. A magician from ZZ TEST Magic Co performs at 15:00. Фокусник ZZ TEST в 16:00. Мыльное шоу в 16:30.";
+  const p = resolveCatalogueAnswer(
+    {
+      entertainment: [
+        { templateId: null, name: "Magician", said: "A magician from ZZ TEST Magic Co performs at 15:00", outsideCompany: true, time: "15:00", line: 1 },
+        { templateId: null, name: "Фокусник", said: "Фокусник ZZ TEST", outsideCompany: true, time: "16:00", line: 1 },
+        { templateId: null, name: "Мыльное шоу", said: "мыльное шоу", outsideCompany: true, time: "16:30", line: 1 },
+      ],
+    },
+    catalogue,
+    pasted(text),
+  );
+  withProgrammeWording(p, lineOf(text));
+  assert.deepEqual(p.entertainment.map((e) => [e.name, e.note ?? null]), [
+    ["Magician", "from ZZ TEST Magic Co performs at 15:00"],
+    ["Фокусник", "ZZ TEST"],
+    ["Мыльное шоу", null],
+  ], "the company the chat names is in the note: never only in the quote");
+});
+
 // --- (b) A note says only what its field does not ------------------------------------------------
+
+await check("(b) \"outside\" on its own may say where: only the company's words are what the Outside company mark says (EN, TH, RU)", () => {
+  assert.deepEqual(namedWording({ name: "Bubble show", time: "15:45", note: "outside", outsideCompany: true }), { name: "Bubble show", note: "outside" });
+  assert.deepEqual(namedWording({ name: "โชว์ฟองสบู่", time: "15:45", note: "ภายนอก", outsideCompany: true }), { name: "โชว์ฟองสบู่", note: "ภายนอก" });
+  assert.deepEqual(namedWording({ name: "Bubble show", time: "15:45", note: "by an outside company", outsideCompany: true }), { name: "Bubble show", note: null });
+  assert.deepEqual(namedWording({ name: "โชว์ฟองสบู่", time: "15:45", note: "จากบริษัทภายนอก", outsideCompany: true }), { name: "โชว์ฟองสบู่", note: null });
+  assert.deepEqual(namedWording({ name: "Шоу мыльных пузырей", time: "15:45", note: "от сторонней компании", outsideCompany: true }), { name: "Шоу мыльных пузырей", note: null });
+});
 
 await check("(b) a show's note that says its name or its time again is left out (EN, TH, RU)", () => {
   // C01: the note is a piece of the name the model gave.
@@ -269,6 +312,18 @@ await check("(c) a quote that shows its value stands; none or several lines that
   assert.equal(quoteFromItsLine("Cake at 16:00 as planned, the family's own cake.", { time: "15:30", words: "drinks" }, C06), "drinks at 3.30 pm please");
   assert.equal(quoteFromItsLine("anything", { time: "15:00" }, null), "anything", "no line to read: as it was");
   assert.equal(quoteFromItsLine("anything", {}, C02), "anything", "nothing to tell the value by: as it was");
+});
+
+await check("(c) a show named in short in another language: the chat's own words for it tell its quote (RU)", () => {
+  const ru = "Детям пицца в 15:00. Бар 15:00-17:00. Фокусник от внешней компании в 15:00.";
+  const said = "Фокусник от внешней компании";
+  assert.equal(quoteFromItsLine(said, { time: "15:00", words: "Magician", said }, ru), said, "the chat's words for the show stand, though three sentences hold 15:00");
+  assert.equal(quoteFromItsLine("Бар 15:00-17:00.", { time: "15:00", words: "Magician", said }, ru), "Фокусник от внешней компании в 15:00.", "another topic's quote: the show's own sentence");
+  const p = emptyProposal();
+  p.entertainment = [{ templateId: null, name: "Magician", said, quantity: 1, chatPrice: null, notInCatalogue: true, time: "15:00", outsideCompany: true, from: team1(said) }];
+  withProgrammeWording(p, lineOf(ru));
+  assert.equal(p.entertainment[0]!.from.quote, said);
+  assert.equal(p.entertainment[0]!.note, said, "the chat's words in its own language stay with the show");
 });
 
 await check("(c) the main word is the longest word that is no joining word or time; the sentences are the line's own", () => {

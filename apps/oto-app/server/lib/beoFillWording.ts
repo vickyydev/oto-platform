@@ -16,18 +16,19 @@ import { chatClocksIn } from "@shared/beoClock";
  *       over 24 characters (Thai writes no spaces between words), keeps its leading words up to the
  *       first break (a bracket, a comma or a dash, a time, or a joining word such as "from", "by",
  *       "จาก", "от"), at most four, a leading "A", "An" or "The" aside; the rest of it leads the
- *       note. Nothing is dropped.
+ *       note. Nothing is dropped: a show the read named in short itself keeps in its note what the
+ *       chat's words for it ("said") say beyond that name and the note.
  *   (b) A note says only what its field does not. A part of a note (the parts are what "; " joins)
  *       that, with case, spacing, punctuation and joining words set aside, says nothing beyond its
  *       field's value is left out: the show's or activity's name and time (and "outside company" on a
- *       show the list lacks); for words on a moment, its time and what Food & Drinks holds for it (the
+ *       show the list lacks, never "outside" alone, which may say where); for words on a moment, its time and what Food & Drinks holds for it (the
  *       dishes of that menu, the cake's type and notes). So is a part that says nothing the note's
  *       earlier parts did not ("с 15:30 до 16:15; until 16:15").
  *   (c) A quote from the line the value was read from. The "chat says" quote beside a show, an
  *       activity, words on a moment and the food, drinks and cake times story G places must show
  *       the value's telling words:
  *       its name's main word (its longest word, joining words aside) when the chat writes that
- *       word, else its time in any form the reader accepts ("16.30 น.", "3.30 pm", a range's
+ *       word (for a show, else that of the chat's own words for it), else its time in any form the reader accepts ("16.30 น.", "3.30 pm", a range's
  *       start). A quote that does not is replaced by the one sentence of the chat's line that does
  *       (its clause when the sentence is too long to quote; of several holding the word, the one
  *       with the time too), and left out when none or several do: never a quote of another topic.
@@ -66,11 +67,14 @@ const JOINING = new Set(
 /** Thai joining words inside a run of Thai (it writes no spaces between words): taken out wherever they stand. */
 const THAI_JOINING = ["เวลา", "นาฬิกา", "และ", "จาก", "โดย", "ของ"].map(fold);
 
-/** What the "Outside company" mark already says. */
+/**
+ * What the "Outside company" mark already says: the company's words, never "outside" on its own
+ * ("outside", "ภายนอก" may say where a show is, which the mark does not).
+ */
 export const OUTSIDE_COMPANY_WORDS = [
-  "an outside company", "outside company", "external company", "outside", "external",
-  "บริษัทภายนอก", "ภายนอก",
-  "сторонней компании", "сторонняя компания", "внешней компании", "внешняя компания", "сторонней", "внешней",
+  "an outside company", "outside company", "outside companies", "external company",
+  "บริษัทภายนอก",
+  "сторонней компании", "сторонняя компания", "внешней компании", "внешняя компания",
 ];
 /** The cake moment's own words, and what each type of cake says of who brings it. */
 const CAKE_WORDS = ["cake", "cakes", "เค้ก", "торт", "торта", "торты"];
@@ -89,6 +93,8 @@ const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A field's value as a note is measured against: the words it holds and its times. */
 export interface NoteField {
   names?: ReadonlyArray<string | null | undefined>;
+  /** Words a mark says, taken out only whole ("outside company"): a word of them alone ("outside") is no part of them. */
+  phrases?: ReadonlyArray<string>;
   times?: ReadonlyArray<string | null | undefined>;
 }
 
@@ -111,7 +117,8 @@ function contentOf(part: string, field: NoteField): string[] {
   }
   let folded = ` ${fold(text).replace(POSSESSIVE, "")} `;
   const names = [...new Set((field.names ?? []).filter((n): n is string => !!n?.trim()).map((n) => fold(n).replace(POSSESSIVE, "")))];
-  for (const name of [...names].sort((a, b) => b.length - a.length)) {
+  const phrases = (field.phrases ?? []).map(fold).filter(Boolean);
+  for (const name of [...names, ...phrases].sort((a, b) => b.length - a.length)) {
     folded = THAI.test(name)
       ? folded.split(name).join(" ")
       : folded.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(name)}(?![\\p{L}\\p{N}])`, "gu"), " ");
@@ -143,12 +150,17 @@ export function noteBeyond(note: string | null | undefined, field: NoteField): s
 }
 
 const ARTICLE = /^(?:a|an|the)\s+/iu;
-/** Where a name's description starts: a bracket, a comma or a dash, a time, a joining word (EN, RU), a Thai one inside a run. */
+/**
+ * Where a name's description starts: a bracket, a quote that opens after a word (a closing one is
+ * the name's own: "\"Bubble Magic\" show"), a comma or a dash, a time, a joining word (EN, RU), a
+ * Thai one inside a run ("เวลา" only before a time: "ช่วงเวลา" is a word of its own). "runs" is a
+ * break, "run" a name's word ("Fun run").
+ */
 const BREAKS = [
-  /\s*[([«“"]|[,;:](?=\s|$)|\s[-–—/]\s|[–—]/gu,
+  /\s*[([]|\s+[«“"]|[,;:](?=\s|$)|\s[-–—/]\s|[–—]/gu,
   /(?<![\p{N}])\d{1,2}[:.]\d{2}(?![\p{N}])/gu,
-  /(?<![\p{L}\p{M}\p{N}])(?:from|by|with|for|at|who|which|that|until|till|performs?|performing|performed|booked|hired|runs?|organi[sz]ed|provided|starting|starts|begins|от|из|для|во?|со?|до)(?![\p{L}\p{M}\p{N}])/giu,
-  /จาก|โดย|สำหรับ|เวลา/gu,
+  /(?<![\p{L}\p{M}\p{N}])(?:from|by|with|for|at|who|which|that|until|till|performs?|performing|performed|booked|hired|runs|organi[sz]ed|provided|starting|starts|begins|от|из|для|во?|со?|до)(?![\p{L}\p{M}\p{N}])/giu,
+  /จาก|โดย|สำหรับ|เวลา(?=\s*\p{N})/gu,
 ];
 
 /**
@@ -179,8 +191,11 @@ export function shortNameOf(name: string): { name: string; rest: string | null }
   let rest = at > 0 ? body.slice(at).trim() : "";
   const words = head.split(" ");
   if (words.length > SHORT_NAME_WORDS) {
-    head = words.slice(0, SHORT_NAME_WORDS).join(" ");
-    rest = [words.slice(SHORT_NAME_WORDS).join(" "), rest].filter(Boolean).join(" ");
+    // At most four words, never ending on a joining word ("Fun run around", not "Fun run around the").
+    let keep = SHORT_NAME_WORDS;
+    while (keep > 1 && JOINING.has(fold(words[keep - 1]!).replace(/[^\p{L}\p{N}]+/gu, ""))) keep -= 1;
+    head = words.slice(0, keep).join(" ");
+    rest = [words.slice(keep).join(" "), rest].filter(Boolean).join(" ");
   }
   rest = rest.replace(/^[\s,;:\-–—/]+/u, "").trim();
   if (!/\p{L}/u.test(head) || head === said) return { name, rest: null };
@@ -205,12 +220,33 @@ function joinNote(rest: string | null, note: string | null): string | null {
  * note, measured again against the short name.
  */
 export function namedWording(item: { name: string; time?: string | null; note?: string | null; outsideCompany?: boolean }): { name: string; note: string | null } {
-  const outside = item.outsideCompany ? OUTSIDE_COMPANY_WORDS : [];
+  const phrases = item.outsideCompany ? OUTSIDE_COMPANY_WORDS : [];
   const times = item.time ? [item.time] : [];
-  let note = noteBeyond(item.note, { names: [item.name, ...outside], times });
+  let note = noteBeyond(item.note, { names: [item.name], phrases, times });
   const short = shortNameOf(item.name);
-  if (short.rest) note = noteBeyond(joinNote(short.rest, note), { names: [short.name, ...outside], times });
+  if (short.rest) note = noteBeyond(joinNote(short.rest, note), { names: [short.name], phrases, times });
   return { name: short.name, note };
+}
+
+/**
+ * (a) What the chat's own words for a show (`said`, its quote) say beyond the short name the read
+ * gave it, its note and its time, for the note to keep: the rest after that name when the words
+ * start with it ("Magician ZZ TEST" is "ZZ TEST"), else the rest of their own short name when that
+ * name says nothing more ("A magician from ZZ TEST Magic Co" is "from ZZ TEST Magic Co"), else the
+ * words whole (another language's name: nothing is dropped); null when they say nothing more.
+ */
+export function saidBeyondName(said: string | null | undefined, name: string, note: string | null | undefined, time: string | null | undefined): string | null {
+  const words = said?.replace(/\s+/g, " ").trim();
+  if (!words || fold(words) === fold(name)) return null;
+  if (noteBeyond(words, { names: [name, note], phrases: OUTSIDE_COMPANY_WORDS, times: time ? [time] : [] }) === null) return null;
+  const saidWords = words.replace(ARTICLE, "").split(" ");
+  const nameWords = name.replace(/\s+/g, " ").trim().replace(ARTICLE, "").split(" ");
+  if (nameWords.length < saidWords.length && nameWords.every((w, i) => fold(w) === fold(saidWords[i]!))) {
+    return saidWords.slice(nameWords.length).join(" ").replace(/^[\s,;:\-–—/]+/u, "") || null;
+  }
+  const cut = shortNameOf(words);
+  if (cut.rest && noteBeyond(cut.name, { names: [name] }) === null) return cut.rest;
+  return words;
 }
 
 /** The dishes of a menu, as the review names them. */
@@ -296,16 +332,17 @@ function quoteOfSentence(sentence: string, place: { start: number; end: number }
  */
 export function quoteFromItsLine(
   quote: string | null | undefined,
-  value: { time?: string | null; words?: string | null },
+  value: { time?: string | null; words?: string | null; said?: string | null },
   lineText: string | null | undefined,
 ): string | null {
   const given = quote?.trim() || null;
   if (!lineText?.trim()) return given;
   const line = lineText.normalize("NFC");
   // The main word only when the chat writes it (the model's English for a Thai or Russian chat is
-  // no word of the chat's); else the time, in whichever form the chat writes it.
-  const main = mainWordOf(value.words);
-  const word = main && foldKeep(line).text.includes(main) ? main : null;
+  // no word of the chat's): the value's own, else that of the chat's words for it (`said`, a show's);
+  // else the time, in whichever form the chat writes it.
+  const inLine = (main: string | null) => (main && foldKeep(line).text.includes(main) ? main : null);
+  const word = inLine(mainWordOf(value.words)) ?? inLine(mainWordOf(value.said));
   const time = value.time?.trim() || null;
   if (!word && !time) return given;
   const tells = (s: string) => (word ? foldKeep(s).text.includes(word) : !!timeIn(s, time!));
@@ -331,7 +368,7 @@ export function quoteFromItsLine(
 }
 
 /** `from` with the quote (c) gives it: a new object, never the one another value shares. */
-function requoted(from: BeoAiFrom, value: { time?: string | null; words?: string | null }, lineOf: (from: BeoAiFrom) => string | null | undefined): BeoAiFrom {
+function requoted(from: BeoAiFrom, value: { time?: string | null; words?: string | null; said?: string | null }, lineOf: (from: BeoAiFrom) => string | null | undefined): BeoAiFrom {
   if (!from.quote) return from;
   const quote = quoteFromItsLine(from.quote, value, lineOf(from));
   if (quote === from.quote) return from;
@@ -354,7 +391,10 @@ function requoted(from: BeoAiFrom, value: { time?: string | null; words?: string
 export function withProgrammeWording(p: BeoAiProposal, lineOf: (from: BeoAiFrom) => string | null | undefined, opts: { dishes?: Dishes } = {}): void {
   for (const e of p.entertainment) {
     const listed = !!e.templateId && !e.notInCatalogue;
-    const named = listed ? { name: e.name, note: noteBeyond(e.note, { names: [e.name, e.said], times: [e.time] }) } : namedWording({ name: e.name, time: e.time, note: e.note, outsideCompany: true });
+    // A show the list lacks named in short by the read: what the chat's words for it say beyond that
+    // name and its note leads the note, so nothing of them is dropped.
+    const note = listed ? e.note : joinNote(saidBeyondName(e.said, e.name, e.note, e.time), e.note?.trim() || null);
+    const named = listed ? { name: e.name, note: noteBeyond(e.note, { names: [e.name, e.said], times: [e.time] }) } : namedWording({ name: e.name, time: e.time, note, outsideCompany: true });
     e.name = named.name;
     if (named.note) e.note = named.note;
     else delete e.note;
@@ -377,7 +417,7 @@ export function withProgrammeWording(p: BeoAiProposal, lineOf: (from: BeoAiFrom)
   // (c) on the values story G places: a time a step gave (`timeFrom`) is that step's line's to show,
   // never the show's own line's.
   for (const e of p.entertainment) {
-    e.from = requoted(e.from, { time: e.timeFrom ? null : e.time, words: e.name }, lineOf);
+    e.from = requoted(e.from, { time: e.timeFrom ? null : e.time, words: e.name, said: e.said }, lineOf);
     if (e.timeFrom) e.timeFrom = requoted(e.timeFrom, { time: e.time }, lineOf);
   }
   for (const a of d.activities ?? []) a.from = requoted(a.from, { time: a.time, words: a.name }, lineOf);
