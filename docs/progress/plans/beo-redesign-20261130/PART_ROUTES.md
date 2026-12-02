@@ -1783,6 +1783,7 @@ with the record's fonts named again so it reads the same over today's editor), a
 | Where | Button | Through |
 |---|---|---|
 | Record, Family links (`panes/FamilyPane.tsx`), every width and the phone's page | Send the menu link | the send window |
+| Record, the Food & Drinks window (`windows/FoodWindow.tsx`, story C's C4), beside the set menu | Send the menu link | "Save first?" while the window has changes, the link made for the saved set menu ("Send a new menu link?" when it is for another, its answer now "Make a new link"), then the send window, held by the record (`FamilySendHost.tsx`) so it stays when the edit window has saved and closed |
 | Record, Money (`panes/MoneyPane.tsx`), every width and the phone's page | Ask for the deposit by link / another payment: the amount, then **Continue** | the send window |
 | | Resend | the send window |
 | | Cancel the request | the send window with its cancel words: "Cancel the request for ฿3,000? The link stops working. Nothing is said to the family.", Keep it / Cancel the request (while its preview is read, or when it is refused: "Cancel the request?", never "Send to the family?") |
@@ -1796,6 +1797,11 @@ opening, Escape and Cancel close it, and the focus goes back to the button that 
 id is the caller's (`usePressId`): an answer that never came (no connection, a 5xx) keeps the window
 open with the same id for the next Send; an answer closes it, and a refusal is said where the button
 is, as before; `PARTY_SEND_CHANGED` keeps it open on the new preview with its words.
+
+Story C's "Save first?" (16.10) is asked before the window opens, never instead of it: Family links' and the
+Food & Drinks window's menu link and Money's ask and Resend ask it first; Cancel the request does not.
+`familyLinks.ts` gets the link ready (`linkForSavedSetMenu`) and names the preview and the send
+(`menuLinkSendAsk`); it posts no send of its own.
 
 Not a send, left as they are: today's editor's Parent Experience (`beo-parent-experience-module.tsx`)
 only copies the message and the links; the `wa.me` links (the Day-of view, the editor's WhatsApp
@@ -1814,12 +1820,12 @@ until Send, Cancel and Escape post nothing, Send once, the changed preview, the 
 `tests/party-deposit-ui.check.ts` and `tests/beo-record-panes-ui.check.ts` walk their presses through
 the window.
 
-## 17. Light colour on the important details (SCRUM-1116, part 2)
+## 18. Light colour on the important details (SCRUM-1116, part 2)
 
 The record was almost all black and grey. It now carries light tints, one meaning per colour, always
 beside the words (a colour is never the only signal). Nothing on the two prints changes.
 
-### 17.1 The tones (`client/src/components/beo/record/recordTones.ts`)
+### 18.1 The tones (`client/src/components/beo/record/recordTones.ts`)
 
 | Tone | Means | Tint | Edge | Words on it | Icon | Words on the tint |
 |---|---|---|---|---|---|---|
@@ -1844,7 +1850,7 @@ a figure at the size of its words), `.br-note` (a note box with its icon), `.br-
 strong ink), `.br-cell-tile` (a key fact's tile), `.br-part-band` (a part's heading), `.br-tick` (✓).
 `Tone.tsx` draws them: `Chip`, `Note`, `NoteIcon`, `StrongTimes`.
 
-### 17.2 Where the tone is decided (models) and drawn
+### 18.2 Where the tone is decided (models) and drawn
 
 The tone is decided beside the words, so a screen built later colours the same fact the same way:
 
@@ -1873,7 +1879,7 @@ In the windows: who a message goes to on the neutral tint; a deposit's amount an
 part made on Send marked amber; "This changed since you looked. Look again." and an answer that never
 came amber notes; a refusal of the preview a red note; "Nothing is sent" (copy) a neutral note.
 
-### 17.3 Checks
+### 18.3 Checks
 
 `apps/oto-app/tests/beo-record-tones.check.ts` (pure: the contrast table measured, the rules
 scoped, each state's tone from the models); the record's screen checks read the tones on screen

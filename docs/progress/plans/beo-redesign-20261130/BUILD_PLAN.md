@@ -446,7 +446,7 @@ Event, Food & Drinks and Money show "Edit on a tablet or computer".
 The Allergy cell in the summary bar, the full line at the top of Food & Drinks, the Allergy box
 in its window, and nowhere else on one screen. With nothing recorded: "No allergy recorded. Ask
 the family." in grey, never green, never "all clear" (D8). Since SCRUM-1116 (the owner's colour
-rule) "not recorded" is amber, a person asks the family; still never green (PART_ROUTES.md 17).
+rule) "not recorded" is amber, a person asks the family; still never green (PART_ROUTES.md 18).
 
 ### 4.7 B "Steps" for a new party
 
@@ -493,7 +493,7 @@ app (no outside font host at run time). Sizes: 1440 and 1366 two columns in Food
 SCRUM-1116 adds light tints, one meaning per colour beside the words: green settled, amber waiting
 or needs a person (a choice not made moves here from red), red an allergy recorded or refused, grey
 no information yet; the section colours also as a light band on each part's heading
-(PART_ROUTES.md 17).
+(PART_ROUTES.md 18).
 
 ---
 
