@@ -350,6 +350,53 @@ ${FONTS}
 .beo-rec .br-win-col.br-nw{max-width:none}
 .beo-rec .br-nw-amount{display:flex;align-items:flex-start;gap:8px;padding:12px 16px;border-radius:8px;background:var(--br-subtle);font:400 13px/18px var(--br-font);color:var(--br-ink)}
 .beo-rec .br-nw-amount .br-dot{flex:none;margin-top:5px}
+/* SCRUM-1096 (D4, boards/C-Programme "the Programme window"): the one list on the left (Time · Moment ·
+   Who runs it, a time box on a row whose time is changed here, the row a press that chooses it), "Add to
+   the programme" under it; the chosen moment on the right; the window's count beside its title. */
+.beo-rec.br-win[data-testid="beo-window-programme"] .br-win-head .br-h2{flex:none}
+.beo-rec .br-pw-count{flex:1;min-width:0;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-rec .br-pw{display:grid;grid-template-columns:minmax(0,560px) minmax(0,400px);column-gap:64px;row-gap:32px;align-items:start}
+.beo-rec .br-pw-offer{margin-bottom:24px}
+.beo-rec .br-pw-list,.beo-rec .br-pw-side{min-width:0}
+.beo-rec .br-pw-head{display:flex;align-items:center;gap:8px;height:24px}
+.beo-rec .br-pw-head-time{width:88px;flex:none;text-align:center}
+.beo-rec .br-pw-head-moment{flex:1;padding-left:8px}
+.beo-rec .br-pw-head-who{width:172px;flex:none}
+.beo-rec .br-pw-row{display:flex;align-items:center;gap:8px;min-height:48px;margin:0 -8px;padding:0 8px;border-radius:8px}
+.beo-rec .br-pw-row.br-on{background:var(--br-subtle)}
+.beo-rec .br-pw-time{width:88px;flex:none;text-align:center;font:600 16px/24px var(--br-font);font-variant-numeric:tabular-nums;color:var(--br-ink-2)}
+.beo-rec .br-pw-pick{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:8px;padding:4px 8px;border:0;border-radius:8px;background:transparent;text-align:left;color:var(--br-ink)}
+.beo-rec .br-pw-pick:hover{background:var(--br-subtle)}
+.beo-rec .br-pw-words{flex:1;min-width:0;display:flex;flex-direction:column}
+.beo-rec .br-pw-name{font:400 16px/24px var(--br-font);color:var(--br-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-rec .br-pw-name.br-made{color:var(--br-ink-2)}
+.beo-rec .br-pw-name.br-hid{color:var(--br-muted)}
+.beo-rec .br-pw-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-rec .br-pw-who{width:140px;flex:none;font:400 16px/24px var(--br-font);color:var(--br-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-rec .br-pw-chev{flex:none;color:var(--br-muted);transform:rotate(-90deg)}
+.beo-rec .br-pw-addh{margin-top:16px}
+.beo-rec .br-pw-add{display:flex;align-items:center;gap:8px;margin-top:8px}
+.beo-rec .br-pw-add-name{flex:1;min-width:0}
+.beo-rec .br-pw-add-who{width:168px;flex:none}
+.beo-rec .br-pw-add-alert,.beo-rec .br-pw-list .br-ask-box{margin-top:8px}
+.beo-rec .br-pw-same{display:flex;align-items:center;gap:8px}
+.beo-rec .br-pw-chosen{display:flex;flex-direction:column;gap:16px}
+.beo-rec .br-pw-none{margin:0;font:400 16px/24px var(--br-font);color:var(--br-muted)}
+.beo-rec .br-pw-rule{margin:24px 0}
+.beo-rec .br-pw-notes{display:flex;flex-direction:column;gap:8px}
+.beo-rec .br-pw-notes p{margin:0}
+.beo-rec .br-pw-chips{display:flex;flex-wrap:wrap;gap:8px}
+.beo-rec .br-pw-chip{display:inline-flex;align-items:center;gap:0;min-height:44px;padding:0 0 0 12px;border:1px solid var(--br-line);border-radius:22px;background:var(--br-subtle);font:400 16px/24px var(--br-font);color:var(--br-ink)}
+.beo-rec .br-pw-chip-words{padding-right:4px;white-space:nowrap}
+.beo-rec .br-pw-step{width:40px;height:40px}
+.beo-rec .br-pw-outside{font-size:16px;line-height:24px;color:var(--br-ink);min-height:44px}
+.beo-rec .br-pw-outside input{width:20px;height:20px}
+@media (max-width: 1279px){
+  .beo-rec .br-pw{grid-template-columns:minmax(0,1fr) minmax(0,400px);column-gap:48px}
+}
+@media (max-width: 1023px){
+  .beo-rec .br-pw{grid-template-columns:minmax(0,1fr)}
+}
 @media (max-width: 1279px){
   .beo-rec.br-win{left:24px;right:24px;top:calc(var(--br-vvt,0px) + 24px);transform:none;width:auto;max-height:calc(var(--br-vvh,100vh) - 48px)}
   .beo-rec.br-win.br-win-tall,.beo-rec.br-win.br-win-full{height:calc(var(--br-vvh,100vh) - 48px)}

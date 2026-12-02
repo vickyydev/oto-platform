@@ -4,6 +4,7 @@ import type { RecordLayout } from "../useRecordLayout";
 import { EventWindow } from "./EventWindow";
 import { FoodWindow } from "./FoodWindow";
 import { NotesWindow } from "./NotesWindow";
+import { ProgrammeWindow } from "./ProgrammeWindow";
 
 /**
  * SCRUM-1095 (BEO redesign story C): THE EDIT WINDOW OF EACH PART.
@@ -14,9 +15,10 @@ import { NotesWindow } from "./NotesWindow";
  * file in this folder, takes `onClose`, reads the record through `useRecord()` and is built on the
  * shared frame (PartWindow.tsx, usePartWindow.ts; the device draft: ../useWindowDraft.ts).
  *
- * Built: Event (C1), Food & Drinks (C2, with the phone's allergy and kitchen-notes sheets) and
- * Notes (C3, the phone's notes sheet). Still to come: the Programme (story D's D4), named here the
- * same way (`programme: ProgrammeWindow`); until then its Edit opens today's side sheet.
+ * Built: Event (C1), Food & Drinks (C2, with the phone's allergy and kitchen-notes sheets), Notes
+ * (C3, the phone's notes sheet) and the Programme (SCRUM-1096, story D's D4: the one list and its
+ * one Save; not on a phone, D3). Every part with an Edit has its window now; today's side sheet is
+ * reached from More's "Edit in the older BEO form" (R9) until K4 retires it.
  */
 export interface RecordWindowProps {
   onClose: () => void;
@@ -31,6 +33,7 @@ export const RECORD_WINDOWS: Readonly<Partial<Record<RecordPart, ComponentType<R
   event: EventWindow,
   food: FoodWindow,
   notes: NotesWindow,
+  programme: ProgrammeWindow,
 };
 
 /**

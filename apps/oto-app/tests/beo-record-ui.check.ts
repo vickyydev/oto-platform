@@ -409,12 +409,32 @@ await check("markers follow the data: no allergy and no host open on Event with 
   assert.doesNotMatch(record()!.textContent ?? "", /all clear/i);
 });
 
-await check("a part with no window yet opens today's side-sheet editor over the record (R9); the record stays underneath", async () => {
-  // Event and Food & Drinks have their own windows now (SCRUM-1095); the Programme has none yet (story D's D4).
+/** More's "Edit in the older BEO form": today's side-sheet editor over the record (R9). */
+async function openOlderForm() {
+  const trigger = byTestId("beo-record-more")!;
+  await act(async () => {
+    trigger.dispatchEvent(new PointerEventStub("pointerdown", { bubbles: true, button: 0 }));
+    trigger.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+  });
+  await settle();
+  await waitFor("the More menu", () => !!byTestId("beo-record-more-older-form"));
+  await act(async () => { byTestId("beo-record-more-older-form")!.click(); });
+  await settle();
+}
+
+await check("today's side-sheet editor opens over the record from More (R9), every part's Edit opening its own window; the record stays underneath", async () => {
+  // Every part with an Edit has its window now (SCRUM-1095; the Programme's, SCRUM-1096 D4): today's
+  // side sheet is reached from More's "Edit in the older BEO form" until K4.
   await act(async () => { byTestId("beo-record-part-programme")!.click(); });
   await settle(2);
   await act(async () => { byTestId("beo-record-edit-programme")!.click(); });
   await settle();
+  await waitFor("the Programme's own window", () => !!byTestId("beo-window-programme") || !!byTestId("beo-window-programme-reading"));
+  assert.equal(byTestId("beo-record-older-form"), null, "never the side sheet from a part's Edit");
+  await act(async () => { doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+  await settle();
+  await waitFor("the window closed", () => !byTestId("beo-window-programme") && !byTestId("beo-window-programme-reading"));
+  await openOlderForm();
   await waitFor("the older form over the record", () => !!byTestId("beo-record-older-form"));
   assert.ok(record(), "the record stays");
   assert.equal(addressNow(), `/studio/events/kanban?beo=${BARE}`);
@@ -440,11 +460,8 @@ await check("today's editor over the record keeps what is typed: the BEO is not 
   };
   await pressCard(MILA);
   await waitFor("the record", recordRead);
-  // A part with no window yet opens today's editor over the record (R9): the Programme's (story D's D4).
-  await act(async () => { byTestId("beo-record-part-programme")!.click(); });
-  await settle(2);
-  await act(async () => { byTestId("beo-record-edit-programme")!.click(); });
-  await settle();
+  // Today's editor over the record (R9), from More's "Edit in the older BEO form".
+  await openOlderForm();
   await waitFor("the older form filled from the read", () => titleShown() === "ZZ TEST Mila turns 6");
   await act(async () => { byTestId("input-event-title")!.click(); });
   await settle(2);
