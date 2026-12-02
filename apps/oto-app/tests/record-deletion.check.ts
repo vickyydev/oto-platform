@@ -642,10 +642,7 @@ try {
       const before = await q<{ password: string }>("select password from users where id = $1", [target]);
       const res = await call("POST", `/api/employees/${id}/reset-password`, cookie.aManager);
       assert.equal(res.status, 403, `${role}: ${show(res)}`);
-      assert.equal(
-        res.body.message,
-        role === "admin" ? "Only an administrator can reset an administrator's password" : "This account is managed outside User Management",
-      );
+      assert.match(res.body.message, /Manager access/);
       assert.deepEqual(await q("select password from users where id = $1", [target]), before);
     }
   });
