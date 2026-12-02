@@ -24,7 +24,7 @@ to `apps/oto-app/`.
 | The Programme part reading the one list and the Programme window (story D's D4, SCRUM-1096) | section 20 |
 | The Day-of view, Party Details, the calendar preview and the side sheet's preview reading the one list; the Activities box and the POS Name's readers (story D's D5, SCRUM-1096); the review of D4 and D5, and what the record's switch does not hold | section 21 (21.7) |
 | A new party's steps: New Event, the steps frame on the record's windows, where the steps stand, Finish, the Inbox's party (story I, SCRUM-1101) | section 23 |
-| Activities leave the POS's Edit party and the POS lists the programme; no screen types a party's deposit; Edit Event's money read-only; the Events page's figures from the POS or "app estimate" (story H part 2, H3 and H5, SCRUM-1100) | section 23 |
+| Activities leave the POS's Edit party and the POS lists the programme; no screen types a party's deposit; Edit Event's money read-only; the Events page's figures from the POS or "app estimate" (story H part 2, H3 and H5, SCRUM-1100) | section 24 |
 
 ---
 
@@ -795,7 +795,7 @@ is open is the 409's business at Save, not the draft's.
 | B6, B7 (the rest of story B) | **Built** (section 14.8): the tablet sizes, the phone's own overview and part pages (D3), the read-only Party Details aligned |
 | C | **Built** (section 16): `windows/*` and `useWindowDraft.ts`; `edit(part)` opens the Event, Food & Drinks and Notes windows (the Programme's is D4's, on the same frame, 16.14); Print, the kitchen sheet, the PDF, the menu link and a payment link ask "Save first?" while a draft is open (16.10); More gains Rename, Change park, Archive… (16.11) |
 | D | the Programme pane's list from the one builder: D4 swaps `programmeReadOf` (`programmeRead.ts`) and nothing else |
-| H | **Built** (section 23): H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
+| H | **Built** (section 24): H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
 | F | More gains "Print the kitchen sheet (large type)" |
 | G | More gains "Fill from the chat (AI Fill)" and "Open the chat"; an inbox link (`fill=inbox`) runs AI Fill in the record instead of in today's editor over it |
 | I | Steps for a party whose `beoStepsDoneAt` is empty |
@@ -874,7 +874,7 @@ hidden count; the older Activities box). Its `madeRowSourceOf` already names the
 **For story H (H5):** the managers' typed deposit (`TypedDeposit`, R4) is the one money write on
 the record; it goes the day the POS takes a party's deposit, and the Money part's words become the
 board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes with it. **Built**
-(section 23).
+(section 24).
 
 ### 14.7 Decisions taken while building B4 and B5
 
@@ -2857,10 +2857,10 @@ five of its parts done on this one (23.6, decision 5).
 
 ---
 
-## 23. Story H, part 2: activities leave the POS, no typed deposit, the Events page from the POS (H3, H5; SCRUM-1100)
+## 24. Story H, part 2: activities leave the POS, no typed deposit, the Events page from the POS (H3, H5; SCRUM-1100)
 
 3 December 2026. The plan is `BUILD_PLAN.md` 3.5, 2.6, 4.8, R4, R5, R7 (D31, D32 A, D34, D36 A);
-where this section is more specific it records a decision taken while building (23.4). Part 1
+where this section is more specific it records a decision taken while building (24.4). Part 1
 (H1, H2, H4) is on main and staging; the adults' view M7 that publishes `programme` is section 22.
 
 | What | Where |
@@ -2874,7 +2874,7 @@ where this section is more specific it records a decision taken while building (
 | The Events page from the POS (H5, R5, D31) | `GET /api/till-billing/parties?eventIds=…` (`server/party-billing-routes.ts`, `server/lib/tillBilling.ts` `readTillBillingBatch`, `tillBatchesOf`); `client/src/lib/events-pos-money.ts` (`cardMoneyOf`, `monthMoneyOf`, `previewMoneyOf`); the page (`pages/studio/events.tsx`) |
 | Checks | `apps/pos/test/s1100-h3-programme.test.ts` (11), `apps/api/test/s1100-h3-programme.test.ts` (7, through the view 0065 and the app's own write); `tests/beo-deposit-manager.check.ts` (3 added, 9), `tests/events-pos-money.check.ts` (5, new), `tests/deposit-save.check.ts`, `deposit-save-ui`, `billing-deposit-ui`, `till-billing` (4 added, 21) and the record's checks, changed with it |
 
-### 23.1 What the POS reads (H3)
+### 24.1 What the POS reads (H3)
 
 `GET /parties/:id` adds `programme`, the view's rows in its order (timed rows by minute, then the
 rest): `{ id, time, name, outsideCompany }`. Read as every seam field is: a row that is not an
@@ -2886,7 +2886,7 @@ company"; a row with no time says "No time". None from a platform or a view befo
 none planned, draw nothing: the page reads as it did. An older Activities text stays on the page
 as its own row ("Activities"), beside the programme.
 
-### 23.2 No typed deposit (H5)
+### 24.2 No typed deposit (H5)
 
 A birthday's or a private event's deposit is paid by payment link or taken at the POS (H1); no
 screen of this app types it. Every door is closed at the server as well as on screen:
@@ -2920,7 +2920,7 @@ Other events (a school group, a camp, a workshop) keep their Prepayment and Tota
 Events page under SCRUM-840's rule; its `gateway` words now send a paid deposit's correction to
 "a manager at the POS (Edit party)".
 
-### 23.3 The Events page from the POS (H5, R5)
+### 24.3 The Events page from the POS (H5, R5)
 
 `GET /api/till-billing/parties?eventIds=a,b,…` (signed in; at most 200 ids, each a uuid, else 400):
 each party the person may see (their park group, a park they may open; any other is left out,
@@ -2938,7 +2938,7 @@ on the board and the list this month and the next 62 days), at most 200, kept a 
 | The calendar preview | Deposit and **Still to pay** from the POS ("Paid" once settled with nothing left); without an answer the app's deposit marked "app estimate" and Still to pay in words |
 | A camp, a workshop | the app's own figure, unmarked, as before: its money is the app's |
 
-### 23.4 Decisions taken while building (where the plan left room)
+### 24.4 Decisions taken while building (where the plan left room)
 
 1. **"For birthdays" is the BEO's parties:** birthdays and private events (`partyMoneyIsThePos`).
    A school group's Prepayment and Total Value stay on the Events page (no BEO door types them,
