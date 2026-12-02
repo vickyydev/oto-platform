@@ -297,6 +297,11 @@ const catalogueCounts = (p: BeoAiProposal, c?: BeoCatalogue | null) => ({
   ...countOf("event", (["eventDate", "childAge", "whatsapp", "kidsFoodTime", "adultsFoodTime", "barServiceTime", "expectedExtraKids", "expectedExtraAdults", "socks"] as const).filter((k) => p.event[k] !== undefined).length),
   ...countOf("allergies", p.details.requests.filter((r) => r.kind === "allergy").length),
   ...countOf("acts", p.entertainment.filter((e) => e.time).length),
+  // SCRUM-1099: the steps put in their place, as counts: activities proposed, moments given words,
+  // and the shows the chat says an outside company runs.
+  ...countOf("activities", p.details.activities?.length ?? 0),
+  ...countOf("stepWords", p.details.stepWords?.length ?? 0),
+  ...countOf("outsideCompany", p.entertainment.filter((e) => e.outsideCompany).length),
   // SCRUM-944: the dishes and drinks matched to the till's menu, as a count. SCRUM-958 (the proof read
   // 3 for 4 coded lines): every one, a code a set menu names too among them; an adults' SET line of a
   // set-menu dish is the set menu's, not a till line.

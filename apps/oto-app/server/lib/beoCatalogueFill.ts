@@ -7,6 +7,7 @@ import {
   packageLineItemTemplates,
 } from "@shared/schema";
 import {
+  BEO_AI_ADULTS_MODES,
   BEO_AI_CAKE_MODES,
   BEO_AI_MENUS,
   BEO_AI_QUOTE_MAX,
@@ -33,7 +34,10 @@ import {
   type BeoAiSetMenuItem,
   type BeoAiSource,
   type BeoAiSourced,
+  type BeoAiStepKey,
 } from "@shared/beoAiFill";
+import { chatClockOf } from "@shared/beoClock";
+import { momentWordsIn } from "@shared/beoSameMoment";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX } from "@shared/beoGuestsSocks";
 import { isTillPartyEventType } from "@shared/tillBilling";
 import { BeoFillSchema, parkClockAt, type BeoFill } from "./aiFill";
@@ -514,6 +518,7 @@ export const BEO_CONVERSATION_OUTPUT_FORMAT = `"event": {
     "kidsFoodTime": { "value": "HH:MM", "said": "the conversation's words", "line": 0, "source": "team | family" },
     "adultsFoodTime": { "value": "HH:MM", "said": "the conversation's words", "line": 0, "source": "team | family" },
     "barServiceTime": { "value": "HH:MM", "said": "the conversation's words", "line": 0, "source": "team | family" },
+    "adultsMode": { "value": "own | same | none", "said": "the conversation's words", "line": 0, "source": "team | family" },
     "expectedExtraKids": { "value": 0, "said": "the family's words", "line": 0, "source": "family" },
     "expectedExtraAdults": { "value": 0, "said": "the family's words", "line": 0, "source": "family" },
     "socks": { "value": "birthday_parent | guests | other", "note": "the conversation's words, only for other", "said": "the conversation's words", "line": 0, "source": "team | family" }
@@ -536,7 +541,7 @@ export const BEO_CONVERSATION_OUTPUT_FORMAT = `"event": {
   "cake": { "quantity": 1, "included": true, "price": 0 },
   "menuLines": [ { "notes": "the conversation's note on that dish", "option": "the catalogue's own name for the dish when its food code carries several names" } ],
   "setMenu": { "choices": [ { "notes": "the conversation's note on that dish" } ] },
-  "entertainment": [ { "time": "HH:MM" } ],
+  "entertainment": [ { "time": "HH:MM", "outsideCompany": false, "note": "the conversation's other words about the show" } ],
   "requests": [ { "kind": "allergy" } ],
   "kitchenNotes": { "value": "the conversation's words for how the kitchen handles or serves the food", "said": "the conversation's words", "line": 0, "source": "team | family" }`;
 
@@ -557,7 +562,8 @@ Read every field of the form below from the conversation too, from the family's 
 - "event.eventDate": the party's date as YYYY-MM-DD. A day and month with no year is its next occurrence on or after the day its line was written; a weekday alone is the next such day after it. Never the date of a deposit, a payment or a call
 - "event.childAge": the age the child turns at this party, a whole number
 - "event.whatsapp": a phone number the conversation writes out for reaching the family on WhatsApp, its digits exactly as written; never a number of the park's
-- "event.kidsFoodTime" and "event.adultsFoodTime": when the kids' and the adults' food is served, HH:MM; "event.barServiceTime": when the drinks are served, HH:MM
+- "event.kidsFoodTime" and "event.adultsFoodTime": when the kids' and the adults' food is served, HH:MM; "event.barServiceTime": when the drinks are served, HH:MM. A time the conversation gives as a range ("the bar 15:00-17:00") is its start
+- "event.adultsMode": the adults' food itself: "own" when the conversation gives the adults food of their own, "same" only when it says the adults eat what the kids eat, "none" when it says the adults have no food. Left out when the conversation says nothing of the adults' food: never assume they eat the kids' menu
 - "event.expectedExtraKids" and "event.expectedExtraAdults": how many more children and adults than the party's planned guests the family says may come, a whole number, only a number the family itself writes, with the family's own line that writes it even when the team repeats it later: "My sister may bring her 2 kids too" is 2 children. A number the team offers or asks about ("We can welcome up to 5 more kids", "How many extra guests?") is not given unless a line of the family's writes it, and words with no number ("a few friends may come") give none. Never the planned guests themselves
 - "event.socks": how the socks are paid for, as the family stated or agreed it: "birthday_parent" when the birthday child's family pays for every child's socks, "guests" when each guest pays for their own, "other" for any other arrangement, with "note", the conversation's own words for it in at most 200 characters: "The guests will buy their own socks" is "guests". An offer or a question of the team's that nobody answered ("Shall we put all the socks on your bill?") is not an arrangement
 - "setup": "readyBy", the time the room must be ready, HH:MM; "responsible", a person or a role the conversation names for the setup, as written, without a role word or "the" before it; "notes", what the conversation says about the setup that is not a task; "tasks", each setup task ("a balloon arch", "a long table for 12") with its notes
@@ -569,6 +575,7 @@ Read every field of the form below from the conversation too, from the family's 
 - An allergy or a food intolerance (nuts, gluten, lactose, seafood) is a "requests" entry of the kind "allergy", one for each, in the conversation's own words; it is not given again as a "special_request"
 - "kitchenNotes": what the conversation says the kitchen must know about handling or serving the food as a whole, in the conversation's own words, joined in one text: "no chilli", "no pork", "serve the fruit after the cake", "cut everything small for the little ones". A note about one dish stays that dish's "notes". An allergy or an intolerance is its "allergy" request only, never repeated here
 - A show or an act the conversation gives a time for ("the bubble show at 15:00") keeps its "entertainment" entry with that time as its "time", HH:MM, and is not given again as a "timeline" step
+- An outside company's show keeps its "time" like any other. "note" is the conversation's other words about a show (who brings it, until when), in its own words
 
 Add these keys inside "catalogue", beside the ones above (the "event", "cake", "menuLines", "setMenu" choices, "entertainment" and "requests" entries take the keys shown here as well as their own):
 ${BEO_CONVERSATION_OUTPUT_FORMAT}`;
@@ -580,7 +587,7 @@ export const BEO_CATALOGUE_OUTPUT_FORMAT = `"catalogue": {
   "setMenu": { "templateId": "a set menu id, or null", "said": "the conversation's words", "line": 0, "source": "team | family",
     "choices": [ { "itemId": "a choice group id of that set menu", "option": "one of its options, exactly as listed", "said": "the conversation's words", "line": 0, "source": "team | family" } ] },
   "menuLines": [ { "productCode": "a food code, or null", "itemName": "the conversation's words", "menu": "kids | adults | bar", "quantity": 1, "notInMenu": false, "chatPrice": 0, "line": 0, "source": "team | family" } ],
-  "entertainment": [ { "templateId": "an entertainment id, or null", "said": "the conversation's words", "quantity": 1, "chatPrice": 0, "line": 0, "source": "team | family" } ],
+  "entertainment": [ { "templateId": "an entertainment id, or null", "said": "the conversation's words", "quantity": 1, "chatPrice": 0, "outsideCompany": false, "line": 0, "source": "team | family" } ],
   "event": {
     "childName": { "value": "the child's name", "line": 0, "source": "team | family" },
     "numChildren": { "value": 0, "line": 0, "source": "team | family" },
@@ -611,6 +618,7 @@ ${JSON.stringify(catalogueForModel(catalogue))}
 
 Matching to the catalogue:
 - Name a package, an add-on, a set menu, a set-menu choice and an entertainment line only by an id from this catalogue. When nothing in it fits, give null for the id and keep the conversation's own words in "said" or "itemName": staff decide
+- A show or an act an outside company runs (the conversation says so, or the family books it themselves) is never one of the park's entertainment lines, whatever its name: give null for its id and "outsideCompany": true
 - An add-on is one of the chosen package's lines whose "included" is false; a line the package includes is not an add-on
 - A set-menu choice names a choice group ("itemId") of the chosen set menu and one of its "options", written exactly as listed there
 - A dish or drink beyond the set menu is a menu line: "productCode" is the code from "food" it is, else null with "notInMenu": true. "menu" is "kids", "adults" or "bar" (drinks)
@@ -622,7 +630,7 @@ Matching to the catalogue:
 - A deposit is "paid": true only when the conversation says it was received
 - The cake's "mode" is NOT_SAID when the conversation gives a cake time or cake details but does not say whether the park or the family brings the cake: never guess it
 - "requests": each wish or instruction the conversation gives beyond the catalogue, one entry each, in the conversation's own words — "special_request" for a request or a need (an allergy, a quiet corner, a surprise), "decoration" for a decoration wish (a theme, colours, balloons), "activity" for something planned that is not an entertainment line (games, a treasure hunt). A wish repeated or changed later is one entry, the later line's; a wish the team declined is left out
-- "timeline": each other moment the conversation gives a clock time for (a piñata at 13:30, a photo session at 15:00), with that time as HH:MM and the conversation's words for it. The BEO makes its own timeline step for the setup being ready, the guests arriving, the food and the drinks being served, the cake and each show of "entertainment": a time for one of those goes in that thing's own field where one is asked for below (its ready-by, the start, the food or bar time, the cake's "time", the show's "time"), never as a "timeline" step as well. Never invent a time or a step${catalogue.till && catalogue.till.length > 0 ? BEO_TILL_MENU_RULES : ""}
+- "timeline": each other moment the conversation gives a clock time for (a piñata at 13:30, a photo session at 15:00), with that time as HH:MM and the conversation's words for it. The BEO makes its own timeline step for the setup being ready, the guests arriving, the food and the drinks being served, the cake and each show of "entertainment": a time for one of those goes in that thing's own field where one is asked for below (its ready-by, the start, the food or bar time, the cake's "time", the show's "time"), never as a "timeline" step as well. Words the conversation adds to one of those moments ("guests arrive, photos at the photo zone") are a "timeline" step at its time naming the moment and the words, and the app puts the words on that moment. Never invent a time or a step${catalogue.till && catalogue.till.length > 0 ? BEO_TILL_MENU_RULES : ""}
 
 Add this key at the top level of the JSON object, leaving out any entry the conversation does not speak to:
 ${BEO_CATALOGUE_OUTPUT_FORMAT}` +
@@ -654,11 +662,9 @@ const optSource = z.preprocess((v) => {
   const s = v.trim().toLowerCase();
   return s === "team" || s === "staff" ? "team" : s === "family" || s === "customer" ? "family" : undefined;
 }, z.enum(["team", "family"]).optional());
-const optTime = z.preprocess((v) => {
-  if (typeof v !== "string") return undefined;
-  const m = /^\s*([01]?\d|2[0-3])[:.]([0-5]\d)\s*$/.exec(v);
-  return m ? `${m[1]!.padStart(2, "0")}:${m[2]}` : undefined;
-}, z.string().optional()).describe("a time as HH:MM on the 24-hour clock");
+// SCRUM-1099 (D29): the start of a range ("15:30-17:00") and a 12-hour time ("3.30 pm") are read
+// as the time too (`chatClockOf`); anything else is no time, as before.
+const optTime = z.preprocess((v) => chatClockOf(v, { twelveHour: true })?.time, z.string().optional()).describe("a time as HH:MM on the 24-hour clock");
 const optDay = z.preprocess((v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : undefined), z.string().optional()).describe("a date as YYYY-MM-DD");
 const ref = { line: optInt(1).describe("a whole number: the number of the conversation line it comes from"), source: optSource };
 // The descriptions below are what the prompt's "fields the app requires" block says of each key (SCRUM-816).
@@ -696,7 +702,17 @@ const MenuLineAnswer = z.object({
   chatPrice,
   ...ref,
 });
-const EntertainmentAnswer = z.object({ templateId: catalogueId("an entertainment id from the park's catalogue"), said, quantity: optInt(1), chatPrice, ...ref });
+const EntertainmentAnswer = z.object({
+  templateId: catalogueId("an entertainment id from the park's catalogue"),
+  said,
+  quantity: optInt(1),
+  chatPrice,
+  // SCRUM-1099 (D28): a show an outside company runs is never the park's own line, whatever its name.
+  outsideCompany: z.preprocess((v) => (typeof v === "boolean" ? v : undefined), z.boolean().optional()).describe(
+    "true or false: true when an outside company runs the show or the family books it themselves",
+  ),
+  ...ref,
+});
 const SourcedText = z.object({ value: optStr(200), ...ref });
 const SourcedCount = z.object({ value: optInt(0), ...ref });
 const SourcedTime = z.object({ value: optTime, ...ref });
@@ -790,7 +806,19 @@ const MenuLineWithNotes = MenuLineAnswer.extend({
   notes: dishNotes,
   option: optStr(300).describe('one of that food code\'s "names", exactly as listed, when it carries several; left out when the conversation does not say which'),
 });
-const EntertainmentWithTime = EntertainmentAnswer.extend({ time: optTime });
+const EntertainmentWithTime = EntertainmentAnswer.extend({
+  time: optTime,
+  // SCRUM-1099 (D28): the show's own words ride with it, as its activity's note.
+  note: optStr(500).describe("the conversation's other words about the show, exactly as written"),
+});
+/** SCRUM-1099 (D6): the adults' food as the conversation says it; nothing said is not chosen. */
+const SaidAdultsMode = z.object({
+  value: z
+    .preprocess((v) => (typeof v === "string" ? v.trim().toLowerCase() : undefined), z.enum(BEO_AI_ADULTS_MODES).optional())
+    .describe('one of "own", "same", "none"'),
+  said: saidWords,
+  ...ref,
+});
 /**
  * SCRUM-1031: the socks arrangement as the editor's Socks field stores it — one of its three
  * options, case and spaces aside (anything else is no arrangement); "note" the conversation's own
@@ -831,6 +859,7 @@ export const BeoConversationAnswerShape = BeoCatalogueAnswerShape.extend({
       kidsFoodTime: SaidTime,
       adultsFoodTime: SaidTime,
       barServiceTime: SaidTime,
+      adultsMode: SaidAdultsMode,
       // SCRUM-1031: the expected extra guests (only a count the family writes) and the socks arrangement.
       expectedExtraKids: SaidCount,
       expectedExtraAdults: SaidCount,
@@ -883,6 +912,13 @@ function readOne<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown): 
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const parsed = schema.safeParse(raw);
   return parsed.success ? parsed.data : null;
+}
+/**
+ * SCRUM-1099 (D29; AI_FILL_AND_PRINT.md 1.3, cause 7): a time the read gives bare ("barServiceTime":
+ * "15:30") rather than as `{ value, said, line }` is read as its value, with no line of its own.
+ */
+function readTimeOne<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown): T | null {
+  return readOne(schema, typeof raw === "string" ? { value: raw } : raw);
 }
 function readMany<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown, max = 60): T[] {
   if (!Array.isArray(raw)) return [];
@@ -1135,12 +1171,20 @@ export function resolveCatalogueAnswer(
     );
   }
   // Entertainment: one line per entertainment the menu has; a free line as said.
-  for (const e of readMany(EntertainmentWithTime, answer.entertainment, 30)) {
-    const t = e.templateId ? catalogue.entertainment.find((x) => x.id === e.templateId) : undefined;
+  for (const raw of (Array.isArray(answer.entertainment) ? answer.entertainment : []).slice(0, 30)) {
+    const e = readOne(EntertainmentWithTime, raw);
+    if (!e) continue;
+    // SCRUM-1099 (D28): a show an outside company runs is never the park's own line (nor its charge on
+    // the POS bill), whatever id the read gave it: it is a free line, an activity marked "Outside company".
+    const outside = e.outsideCompany === true;
+    const t = e.templateId && !outside ? catalogue.entertainment.find((x) => x.id === e.templateId) : undefined;
     const name = t?.name ?? e.said;
     if (!name) continue;
     // SCRUM-904: the show's time, when the chat gives one: the Entertainment Act's time.
     const time = e.time;
+    // SCRUM-1099: a show given as a range ("15:00-16:00") keeps its end in its words ("until 16:00").
+    const until = chatClockOf((raw as Record<string, unknown>).time, { twelveHour: true })?.until ?? null;
+    const note = joinWords([e.note, until && time && until !== time ? `until ${until}` : null]);
     const entry = {
       templateId: t?.id ?? null,
       name,
@@ -1149,6 +1193,8 @@ export function resolveCatalogueAnswer(
       chatPrice: e.chatPrice ?? null,
       notInCatalogue: !t,
       ...(time ? { time } : {}),
+      ...(outside ? { outsideCompany: true as const } : {}),
+      ...(note ? { note } : {}),
       from: fromOf(e, e.said),
     };
     if (t) merge(proposal.entertainment, entry, (x) => x.templateId === t.id);
@@ -1166,7 +1212,7 @@ export function resolveCatalogueAnswer(
     if (v && v.value !== undefined) proposal.event[key] = { value: v.value, from: fromOf(v, null, ...words.map((w) => `${v.value} ${w}`), v.value) };
   }
   for (const key of ["startTime", "endTime"] as const) {
-    const v = readOne(SourcedTime, ev[key]);
+    const v = readTimeOne(SourcedTime, ev[key]);
     if (v?.value) proposal.event[key] = { value: v.value, from: fromOf(v, null, v.value) };
   }
   // SCRUM-904: the rest of the event the conversation gives, each with the chat's words for it.
@@ -1180,9 +1226,12 @@ export function resolveCatalogueAnswer(
   const phone = readOne(SaidText(60, ""), ev.whatsapp);
   if (phone?.value && phoneInLine(phone.value, lineTextOf(phone))) proposal.event.whatsapp = { value: phone.value, from: fromOf(phone, phone.said ?? phone.value) };
   for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
-    const v = readOne(SaidTime, ev[key]);
+    const v = readTimeOne(SaidTime, ev[key]);
     if (v?.value) proposal.event[key] = { value: v.value, from: fromOf(v, v.said, v.value) };
   }
+  // SCRUM-1099 (D6): the adults' food as the chat says it ("same" only when it says so).
+  const adultsMode = readOne(SaidAdultsMode, ev.adultsMode);
+  if (adultsMode?.value) proposal.adultsMode = { value: adultsMode.value, said: adultsMode.said ?? null, from: fromOf(adultsMode, adultsMode.said) };
   // SCRUM-1031: the expected extra children and adults, only a count the family itself writes
   // (`guestCountStated`: never the team's offer or question, never a number the model worked out),
   // and the socks arrangement, one of the editor's options, its note only with "other".
@@ -1402,7 +1451,7 @@ export function resolveCatalogueAnswer(
   const locationText = sourced(readOne(SaidText(300, ""), ev.locationText));
   if (locationText) proposal.details.locationText = locationText;
   const setup = answer.setup && typeof answer.setup === "object" ? (answer.setup as Record<string, unknown>) : {};
-  const readyBy = readOne(SaidTime, setup.readyBy);
+  const readyBy = readTimeOne(SaidTime, setup.readyBy);
   if (readyBy?.value) proposal.details.setup.readyBy = { value: readyBy.value, from: fromOf(readyBy, readyBy.said, readyBy.value) };
   const responsible = sourced(readOne(SaidText(200, ""), setup.responsible));
   if (responsible) proposal.details.setup.responsible = responsible;
@@ -1438,23 +1487,304 @@ export function resolveCatalogueAnswer(
     proposal.details.hosts = { ...(partyHost ? { partyHost } : {}), ...(entertainmentHost ? { entertainmentHost } : {}) };
   }
 
-  // The chat's timed steps, one per step, in clock order.
-  // SCRUM-904: a show the entertainment carries at the same time is that act, not a second step
-  // (and the drinks at the bar's time are the bar's service): `timedElsewhere`. SCRUM-946: read
-  // after the setup plan, so a setup task (which the Timeline places itself) is not a step again.
+  // SCRUM-1099 (D6): "no food for the adults" beside a dish of the adults' own is no choice the chat
+  // made: staff choose in the review.
+  if (proposal.adultsMode?.value === "none" && proposal.menuLines.some((l) => l.menu === "adults")) delete proposal.adultsMode;
+
+  // The chat's timed steps. SCRUM-946: read after the setup plan, so a setup task (which the
+  // Timeline places itself) is not a step again. SCRUM-1099 (D22, D29): no step is a typed timeline
+  // row any more — it times its own field when that is empty (the drinks, a menu, the cake, a show),
+  // puts its other words on the moment the BEO makes, or is an activity proposal (`placeStep`).
   for (const t of readMany(TimelineAnswer, answer.timeline, 60)) {
     if (!t.time || !t.label) continue;
-    // SCRUM-1050: a step that only names a show of the entertainment with a time of its own is
-    // that show's step, never a typed step beside it; the show keeps its own time.
-    // A show with no time makes no step of its own, so the chat's step for it stays a typed step
-    // at its time: nothing moves into the show (SCRUM-1035 review).
-    if (proposal.entertainment.some((e) => !!e.time && namesOnlyShows(t.label!, [e]))) continue;
-    if (timedElsewhere({ time: t.time, label: t.label }, proposal)) continue;
-    const entry = { time: t.time, label: t.label, from: fromOf(t, t.label, t.time) };
-    merge(proposal.details.timeline, entry, (x) => fold(x.label) === fold(entry.label));
+    placeStep({ time: t.time, label: t.label }, fromOf(t, t.label, t.time), proposal);
   }
-  proposal.details.timeline.sort((a, b) => a.time.localeCompare(b.time));
+  sortPlacedSteps(proposal.details);
+  withoutActivityRepeats(proposal);
   return proposal;
+}
+
+// --- SCRUM-1099: the chat's timed steps, put in their place (BUILD_PLAN 2.5; D22, D23, D29) -------
+
+/** The longest words on a moment the BEO makes (the programme's `words`) and the longest activity's name. */
+export const STEP_WORDS_MAX = 500;
+export const STEP_ACTIVITY_NAME_MAX = 200;
+
+/** What the BEO already holds, for a step of the form's own read (`detailsFromFill`): its fields' times. */
+export interface StepHeld {
+  startTime?: string | null;
+  endTime?: string | null;
+  readyBy?: string | null;
+  kidsFoodTime?: string | null;
+  adultsFoodTime?: string | null;
+  barServiceTime?: string | null;
+  cakeTime?: string | null;
+  cakeMode?: string | null;
+}
+
+/** Where one timed step went. */
+export type StepPlaced =
+  | { to: "moment"; key: BeoAiStepKey; moved: boolean; words: string | null }
+  | { to: "show"; index: number; moved: boolean }
+  | { to: "setup" }
+  | { to: "activity" };
+
+/** The moments whose time comes from a field of Food & Drinks, which a step may put its time in. */
+const MOVABLE_MOMENTS: ReadonlySet<BeoAiStepKey> = new Set(["setup_ready", "bar_service", "kids_food", "adults_food", "cake"]);
+
+/** The time the proposal (else the BEO) holds for a moment the BEO makes; null when none. */
+function momentTimeOf(p: BeoAiProposal, key: BeoAiStepKey, held: StepHeld): string | null {
+  switch (key) {
+    case "setup_ready":
+      return p.details.setup.readyBy?.value ?? held.readyBy ?? null;
+    case "guests_arrive":
+      return p.event.startTime?.value ?? held.startTime ?? null;
+    case "party_end":
+      return p.event.endTime?.value ?? held.endTime ?? null;
+    case "bar_service":
+      return p.event.barServiceTime?.value ?? held.barServiceTime ?? null;
+    case "kids_food":
+      return p.event.kidsFoodTime?.value ?? held.kidsFoodTime ?? null;
+    case "adults_food":
+      return p.event.adultsFoodTime?.value ?? held.adultsFoodTime ?? null;
+    case "cake":
+      return p.cake?.time ?? held.cakeTime ?? null;
+  }
+}
+
+/** A step's time put in the empty field of the moment it names, with the step's line as its source. */
+function moveIntoMoment(p: BeoAiProposal, key: BeoAiStepKey, time: string, from: BeoAiFrom): void {
+  switch (key) {
+    case "setup_ready":
+      p.details.setup.readyBy = { value: time, from };
+      return;
+    case "bar_service":
+      p.event.barServiceTime = { value: time, from };
+      return;
+    case "kids_food":
+      p.event.kidsFoodTime = { value: time, from };
+      return;
+    case "adults_food":
+      p.event.adultsFoodTime = { value: time, from };
+      return;
+    case "cake":
+      if (p.cake) {
+        p.cake.time = time;
+        p.cake.timeFrom = from;
+      } else {
+        // A cake the chat times and says nothing more of: who brings it is "not said" (SCRUM-787).
+        p.cake = { mode: null, notes: null, time, from };
+      }
+      return;
+    case "guests_arrive":
+    case "party_end":
+      // The party's start and end are the Event's: never moved by a step.
+      return;
+  }
+}
+
+/** Words that only join a moment's name to the rest of a step ("served", "at", "and"). */
+const STEP_FILLER = new Set([
+  "served", "serve", "serving", "service", "is", "are", "starts", "start", "begins", "begin", "opens", "open", "ready", "time", "at", "on",
+  "the", "a", "an", "and", "with", "then", "for", "of", "our", "my", "kids", "kid", "children", "adults", "adult", "everyone", "all",
+  "guests", "guest", "party", "birthday", "park", "venue", "h", "pm", "am",
+  "เสิร์ฟ", "เวลา", "และ", "и", "в", "с", "подача", "для",
+]);
+/** Marks at the start (an opening bracket is kept, for a pair around what is left) and at the end (a closing one is kept). */
+const STEP_EDGE = /^[\s,;:.!?\-–—/|·+&)\]]+|[\s,;:.!?\-–—/|·+&([]+$/gu;
+/** A time at the start or the end of a step's words ("15:00 Lunch", "Lunch 15:00-16:00"); one inside ("until 16:30") stays. */
+const STEP_TIME_AT_EDGE =
+  /^\s*\d{1,2}[:.]\d{2}(?:\s*(?:-|–|—|to|до|ถึง)\s*\d{1,2}[:.]\d{2})?(?:\s*(?:น\.|นาฬิกา|ч\.?))?|\d{1,2}[:.]\d{2}(?:\s*(?:-|–|—|to|до|ถึง)\s*\d{1,2}[:.]\d{2})?(?:\s*(?:น\.|นาฬิกา|ч\.?))?\s*$/gu;
+
+/**
+ * The words of a step left once the moment it names is taken out ("guests arrive, photos at the
+ * photo zone" is "photos at the photo zone"; "cake and candles (park cake)" is "candles (park
+ * cake)"); null when nothing of its own is left ("drinks served", "Kids' lunch").
+ */
+export function stepWordsBeside(label: string, named: { start: number; end: number } | null): string | null {
+  const text = label.normalize("NFC");
+  let rest = named ? `${text.slice(0, named.start)} ${text.slice(named.end)}` : text;
+  rest = rest.trim().replace(STEP_TIME_AT_EDGE, " ").replace(/\s+/g, " ");
+  // Joining words and marks at both ends, then a whole pair of brackets around what is left.
+  for (let i = 0; i < 6; i += 1) {
+    const before = rest;
+    rest = rest.replace(STEP_EDGE, "").trim();
+    const lead = /^([\p{L}\p{M}]+)(?![\p{L}\p{M}\p{N}])/u.exec(rest);
+    if (lead && STEP_FILLER.has(lead[1]!.toLowerCase())) rest = rest.slice(lead[0].length);
+    if (rest === before) break;
+  }
+  if (/^\(([^()]*)\)$/.test(rest)) rest = rest.slice(1, -1).trim();
+  const words = foldStepWordsOf(rest);
+  if (words.length === 0 || words.every((w) => /^\d+$/.test(w) || STEP_FILLER.has(w))) return null;
+  return clipWords(rest, STEP_WORDS_MAX);
+}
+
+const foldStepWordsOf = (text: string): string[] => fold(text).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+const clipWords = (text: string, max: number): string => (text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`);
+
+/** Distinct words joined ("Photo after the show; until 16:00"), each once; null when none. */
+export function joinWords(parts: ReadonlyArray<string | null | undefined>, max = STEP_WORDS_MAX): string | null {
+  let out = "";
+  for (const part of parts) {
+    const words = part?.replace(/\s+/g, " ").trim();
+    if (!words) continue;
+    if (out && foldQuote(out).includes(foldQuote(words))) continue;
+    out = out ? `${out}; ${words}` : words;
+  }
+  return out ? clipWords(out, max) : null;
+}
+
+/** Words on a moment the BEO makes, one entry per moment (a second step's words joined to the first's). */
+function addStepWords(p: BeoAiProposal, key: BeoAiStepKey, time: string, words: string, from: BeoAiFrom): void {
+  const list = (p.details.stepWords ??= []);
+  const at = list.find((w) => w.key === key);
+  if (!at) list.push({ key, time, words, from });
+  else at.words = joinWords([at.words, words]) ?? at.words;
+}
+
+/** An activity proposal, once per name (the later line's, SCRUM-826's rule). */
+function addActivity(p: BeoAiProposal, step: { time: string; label: string }, from: BeoAiFrom): void {
+  const list = (p.details.activities ??= []);
+  const entry = { name: clipWords(step.label.replace(/\s+/g, " ").trim(), STEP_ACTIVITY_NAME_MAX), time: step.time, from };
+  const at = list.findIndex((a) => fold(a.name) === fold(entry.name));
+  if (at < 0) list.push(entry);
+  else if (laterLineWins(entry.from, list[at]!.from)) list[at] = entry;
+}
+
+/** The proposal's words and activities in clock order. */
+export function sortPlacedSteps(d: BeoAiDetails): void {
+  d.activities?.sort((a, b) => a.time.localeCompare(b.time));
+  d.stepWords?.sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** A show's name as compared with a step's words: case, spacing and accents aside ("Piñata" is "Pinata"). */
+const foldName = (s: string | null | undefined): string => (s ? fold(s).normalize("NFD").replace(/\p{M}/gu, "") : "");
+
+/** Words a show or an act is called by, in the park's three languages. */
+const SHOW_WORDS =
+  /(^|[^\p{L}])(shows?|magic|magicians?|animators?|animation|performances?|performers?|clowns?|puppets?|bubbles?|painting|painters?|disco|dj|entertainers?|entertainment|mascots?)([^\p{L}]|$)|โชว์|มายากล|แอนิเมเตอร์|ระบายสี|ตัวตลก|หุ่นกระบอก|шоу|аниматор|фокусник|клоун|аквагрим|представлен|выступлен/iu;
+/** Words saying a show ends ("16:15 Animator program ends"). */
+const END_OF_SHOW = /(^|[^\p{L}])(ends?|ending|finish(es)?|over|until|till)([^\p{L}]|$)|จบ|สิ้นสุด|конец|заканчива|окончан/iu;
+
+/** Whether a step and a show's words share a word of their own (four letters or more, joining words aside). */
+function sharesAWord(step: string, names: ReadonlyArray<string | null | undefined>): boolean {
+  const words = (s: string) => foldName(s).split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length >= 4 && !SHOW_FILLER.has(w) && !STEP_FILLER.has(w));
+  const own = new Set(words(step));
+  return names.some((n) => !!n && words(n).some((w) => own.has(w)));
+}
+
+/**
+ * The show of the proposal a step names (its name or the chat's words for it), the one at the step's
+ * minute first. SCRUM-1099 (the ten check chats: the model wrote a timed show's step in other words,
+ * often in another language than the show's own — "15:00 Magician performance" beside "A magician
+ * from an outside company", "15:30 Magic show by external company" beside the Thai words): a step
+ * naming no moment of the BEO, that calls itself a show or shares a word with one, is the one show
+ * at its minute, or the one show before it when it says the show ends.
+ */
+function showOfStep(step: { time: string; label: string }, shows: BeoAiProposal["entertainment"]): number {
+  const label = foldName(step.label);
+  if (!label) return -1;
+  const all = shows.map((e, i) => ({ e, i }));
+  const named = all.filter(
+    ({ e }) => [e.name, e.said].some((n) => { const show = foldName(n); return !!show && (show.includes(label) || label.includes(show)); }) || namesOnlyShows(step.label, [e]),
+  );
+  if (named.length > 0) return (named.find(({ e }) => e.time === step.time) ?? named.find(({ e }) => !e.time) ?? named[0])!.i;
+  if (momentWordsIn(step.label).length > 0) return -1;
+  const kin = all.filter(({ e }) => !!e.time && (SHOW_WORDS.test(step.label) || sharesAWord(step.label, [e.name, e.said])));
+  // Of several, the one sharing a word with the step; else none (at one minute) or the latest (its end).
+  const sharing = (list: typeof kin) => list.filter(({ e }) => sharesAWord(step.label, [e.name, e.said]));
+  const atMinute = kin.filter(({ e }) => e.time === step.time);
+  if (atMinute.length > 0) {
+    const one = atMinute.length === 1 ? atMinute : sharing(atMinute);
+    return one.length === 1 ? one[0]!.i : -1;
+  }
+  if (!END_OF_SHOW.test(step.label)) return -1;
+  const before = kin.filter(({ e }) => e.time! < step.time);
+  const shared = sharing(before);
+  const latest = [...(shared.length > 0 ? shared : before)].sort((a, b) => b.e.time!.localeCompare(a.e.time!))[0];
+  return latest?.i ?? -1;
+}
+
+/**
+ * SCRUM-1099 (BUILD_PLAN 2.5; D22, D23, D29) — where one of the chat's timed steps goes, done on the
+ * proposal itself. None is a typed timeline row any more:
+ *   - a setup task before the party is the setup plan's (the Timeline places it): nothing more;
+ *   - a step naming a show of the proposal is that show's: it gives the show its time when the show
+ *     has none (with the step's line, `timeFrom`); at the show's time, or naming nothing but the
+ *     show, it adds nothing; with words of its own at another time it is a moment of its own;
+ *   - the party's start or end alone at their time ("Party starts", "17:00 the end"): nothing more;
+ *   - a step naming a moment the BEO makes (the setup being ready, the guests arriving, the drinks,
+ *     the kids' or the adults' food, the cake, the party's end; the word list of
+ *     shared/beoSameMoment.ts, in English, Thai and Russian), or saying nothing but the food: at
+ *     that moment's time, its other words go on the moment (`stepWords`); when that field has no
+ *     time yet (and it is one of Food & Drinks, never the party's start or end), the step's time
+ *     goes in it, with the step's line as its source, and its other words on the moment;
+ *   - anything else (a piñata, goody bags, the moment at another time) is an activity proposal.
+ * `held` is what the BEO already holds (the form's own read, `detailsFromFill`): a moment it times
+ * already takes the step's words, and is never timed again.
+ */
+export function placeStep(step: { time: string; label: string }, from: BeoAiFrom, p: BeoAiProposal, held: StepHeld = {}): StepPlaced {
+  const label = fold(step.label);
+  if (!label) return { to: "setup" };
+  // A setup task, which the Timeline places before the start itself (SCRUM-946's rule).
+  const setup = p.details.setup;
+  const start = p.event.startTime?.value ?? held.startTime ?? null;
+  const readyBy = setup.readyBy?.value ?? held.readyBy ?? null;
+  const beforeParty = (!!start && step.time <= start) || readyBy === step.time;
+  if (beforeParty && setup.tasks.some((t) => { const task = fold(t.itemLabel); return !!task && label.includes(task); })) return { to: "setup" };
+
+  // A show of the proposal.
+  const show = showOfStep(step, p.entertainment);
+  if (show >= 0) {
+    const e = p.entertainment[show]!;
+    if (!e.time) {
+      e.time = step.time;
+      e.timeFrom = from;
+      return { to: "show", index: show, moved: true };
+    }
+    if (e.time === step.time || namesOnlyShows(step.label, [e])) return { to: "show", index: show, moved: false };
+    // Its end, said after it ("16:15 Animator program ends"): in its words.
+    if (step.time > e.time && END_OF_SHOW.test(step.label)) {
+      e.note = joinWords([e.note, `until ${step.time}`]) ?? e.note;
+      return { to: "show", index: show, moved: false };
+    }
+  }
+
+  // The party's start or end, said alone at its time.
+  const end = p.event.endTime?.value ?? held.endTime ?? null;
+  if (start === step.time && saysOnly(step.label, START_WORDS)) return { to: "moment", key: "guests_arrive", moved: false, words: null };
+  if (end === step.time && saysOnly(step.label, END_WORDS)) return { to: "moment", key: "party_end", moved: false, words: null };
+
+  // A moment the BEO makes, by the words the step names it with.
+  const cakeless = (p.cake?.mode ?? held.cakeMode) === "NONE";
+  let named = momentWordsIn(step.label).filter((m) => !(m.key === "cake" && cakeless));
+  // "Lunch for the adults": the food the step names is the adults'.
+  if (ADULT_WORDS.test(step.label) && !KID_WORDS.test(step.label) && !named.some((m) => m.key === "adults_food")) {
+    named = named.map((m) => (m.key === "kids_food" ? { ...m, key: "adults_food" as const } : m));
+  }
+  // A step saying nothing but the food ("15:30 Nuggets", a dish of the menus): the kids' or the adults' food.
+  if (named.length === 0 && saysOnlyFood(step.label, p)) {
+    named = [{ key: ADULT_WORDS.test(step.label) && !KID_WORDS.test(step.label) ? "adults_food" : "kids_food", start: 0, end: 0 }];
+  }
+  const text = step.label.normalize("NFC");
+  const wordsOf = (m: { start: number; end: number }) => (m.end > m.start ? stepWordsBeside(text, m) : null);
+  const same = named.find((m) => momentTimeOf(p, m.key, held) === step.time);
+  if (same) {
+    const words = wordsOf(same);
+    if (words) addStepWords(p, same.key, step.time, words, from);
+    return { to: "moment", key: same.key, moved: false, words };
+  }
+  const empty = named.find((m) => MOVABLE_MOMENTS.has(m.key) && momentTimeOf(p, m.key, held) === null);
+  if (empty) {
+    moveIntoMoment(p, empty.key, step.time, from);
+    const words = wordsOf(empty);
+    if (words) addStepWords(p, empty.key, step.time, words, from);
+    return { to: "moment", key: empty.key, moved: true, words };
+  }
+
+  // A moment of its own: an activity of the programme, proposed (D22).
+  addActivity(p, step, from);
+  return { to: "activity" };
 }
 
 /** Words for the drinks or the bar, in the languages the park's chats are written in. */
@@ -1520,19 +1850,32 @@ const SHOW_FILLER = new Set(["at", "the", "a", "an", "show", "shows", "and", "wi
  * hunt", or a show beside one) stays.
  */
 export function namesOnlyShows(text: string, entertainment: BeoAiProposal["entertainment"]): boolean {
+  return namesOnlyThese(text, entertainment.flatMap((e) => [e.name, e.said]));
+}
+
+/** `namesOnlyShows` over any names: these words name one of them at least, and nothing else of their own. */
+function namesOnlyThese(text: string, names: ReadonlyArray<string | null | undefined>): boolean {
   let rest = ` ${fold(text)} `;
   let named = false;
-  for (const e of entertainment) {
-    for (const n of [e.name, e.said]) {
-      const show = n ? fold(n) : "";
-      if (show && rest.includes(show)) {
-        rest = rest.split(show).join(" ");
-        named = true;
-      }
+  for (const n of names) {
+    const show = n ? fold(n) : "";
+    if (show && rest.includes(show)) {
+      rest = rest.split(show).join(" ");
+      named = true;
     }
   }
   if (!named) return false;
   return rest.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).every((w) => /^\d+$/.test(w) || SHOW_FILLER.has(w));
+}
+
+/**
+ * SCRUM-1099 (D22): an Activities wish that only names the shows and the activities the proposal
+ * holds with their times ("Treasure hunt at 16:15" beside the activity "Treasure hunt") is those:
+ * the same moment is not written twice.
+ */
+function withoutActivityRepeats(p: Pick<BeoAiProposal, "entertainment"> & { details: BeoAiDetails }): void {
+  const names = [...p.entertainment.flatMap((e) => [e.name, e.said]), ...(p.details.activities ?? []).map((a) => a.name)];
+  p.details.requests = p.details.requests.filter((r) => r.kind !== "activity" || !namesOnlyThese(r.text, names));
 }
 
 /** SCRUM-946: words saying a thing comes with the package, is included or free. */
@@ -2118,11 +2461,13 @@ const START_WORDS = new Set([
   "begin", "begins", "beginning", "from", "at", "of", "birthday", "time", "open", "opens", "doors", "h", "pm", "am",
   // SCRUM-1050: the guests' arrival in other words ("welcome the guests", "check-in").
   "welcome", "welcoming", "check", "in", "checkin", "come", "comes", "coming",
+  // SCRUM-1099: "Event starts" (the ten check chats' form read wrote it so).
+  "event",
   "เริ่ม", "เริ่มงาน", "งาน", "เวลา", "начало", "начинается", "праздник", "вечеринка", "гости", "приходят", "с", "в",
 ]);
 const END_WORDS = new Set([
   "party", "the", "guests", "kids", "children", "everyone", "end", "ends", "ending", "finish", "finishes", "finished", "over", "close",
-  "closes", "until", "till", "to", "at", "of", "birthday", "time", "leave", "leaves", "goodbye", "bye", "h", "pm", "am",
+  "closes", "until", "till", "to", "at", "of", "birthday", "time", "leave", "leaves", "goodbye", "bye", "h", "pm", "am", "event",
   "เลิก", "จบ", "จบงาน", "เลิกงาน", "งาน", "เวลา", "สิ้นสุด", "конец", "заканчивается", "праздник", "вечеринка", "до", "в",
 ]);
 /** Whether a label holds only these words and numbers (its time): "party starts", "from 14:00". */
@@ -2498,6 +2843,14 @@ export function withoutUnansweredQuestions(
     }
   }
   p.entertainment = keep(p.entertainment, (e) => [e.said, e.name, e.time]);
+  // SCRUM-1099 (D29): a show's time a step gave (`timeFrom`) is that step's: left out on its own when
+  // the team only asked it ("Shall we do the bubble show at 15:10?"); the show the family asked stays.
+  for (const e of p.entertainment) {
+    if (e.timeFrom && asked(e.timeFrom, e.time)) {
+      delete e.time;
+      delete e.timeFrom;
+    }
+  }
   p.otherLines = keep(p.otherLines, (o) => [o.text]);
 
   const ev = p.event;
@@ -2522,6 +2875,13 @@ export function withoutUnansweredQuestions(
   if (ev.socks && askedOf(ev.socks.from, [ev.socks.note, "socks", "sock"], [ev.socks.note])) delete ev.socks;
 
   if (p.cake && asked(p.cake.from, p.cake.notes, p.cake.time)) p.cake = null;
+  // SCRUM-1099: the cake's time a step gave, the same way.
+  if (p.cake?.timeFrom && asked(p.cake.timeFrom, p.cake.time)) {
+    p.cake.time = null;
+    delete p.cake.timeFrom;
+  }
+  // SCRUM-1099 (D6): the adults' food the team only asked about ("Shall the adults have the same?") is not chosen.
+  if (p.adultsMode && askedOf(p.adultsMode.from, [p.adultsMode.said], [p.adultsMode.said])) delete p.adultsMode;
 
   const d = p.details;
   d.bookingName = one(d.bookingName) ?? null;
@@ -2535,6 +2895,9 @@ export function withoutUnansweredQuestions(
   d.pos.notes = one(d.pos.notes) ?? null;
   d.pos.items = keep(d.pos.items, (i) => [i.description]);
   d.timeline = keep(d.timeline, (t) => [t.label, t.time]);
+  // SCRUM-1099 (D22, D23): an activity proposed, or words on a moment, from a step nobody agreed.
+  if (d.activities) d.activities = keep(d.activities, (a) => [a.name, a.time]);
+  if (d.stepWords) d.stepWords = keep(d.stepWords, (w) => [w.words, w.time]);
   if (d.kitchenNotes) d.kitchenNotes = one(d.kitchenNotes) ?? null;
   if (d.hosts) {
     const partyHost = one(d.hosts.partyHost);
@@ -2602,7 +2965,13 @@ export function fillWithoutUnansweredQuestions(fill: BeoFill, messageText: strin
     }
     if (event.numChildren !== undefined && asks(`${event.numChildren} kid`, `${event.numChildren} child`, event.numChildren)) delete event.numChildren;
     if (event.numAdults !== undefined && asks(`${event.numAdults} adult`, event.numAdults)) delete event.numAdults;
+    // SCRUM-1099: the times and the allergies the form read has a place for now.
+    for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime", "allergies"] as const) {
+      if (event[key] !== undefined && asks(event[key])) delete event[key];
+    }
   }
+  // SCRUM-1099 (D28): a show the team only asked about ("Would you like the bubble show at 15:00?").
+  if (fill.shows) fill.shows = fill.shows.filter((s) => !asks(s.name, s.time));
   const setup = fill.setupPlan;
   if (setup) {
     if (setup.readyBy !== undefined && asks(setup.readyBy)) delete setup.readyBy;
@@ -2617,6 +2986,8 @@ export function fillWithoutUnansweredQuestions(fill: BeoFill, messageText: strin
     if (cakeKeys.some((key) => kitchen[key] !== undefined) && cakeAsked(kitchen.cakeNotes ?? undefined, kitchen.cakeTime ?? undefined)) {
       for (const key of cakeKeys) delete kitchen[key];
     }
+    // SCRUM-1099 (D6): the adults' food the team only asked about ("Shall the adults have the same?") is not chosen.
+    if (kitchen.adultsMode !== undefined && asks("the same as the kids", "the same", "for the adults", "adults")) delete kitchen.adultsMode;
   }
   const party = fill.partyDetails;
   if (party) {
@@ -2731,41 +3102,62 @@ export function detailsFromFill(
     if (kind === "activity" && namesOnlyShows(value, proposal.entertainment)) continue;
     details.requests.push({ kind, text: value, from: fromFor(value) });
   }
-  details.timeline = [...proposal.details.timeline];
-  if (details.timeline.length === 0) {
-    for (const t of fill.timeline ?? []) {
-      if (details.timeline.some((x) => sameText(x.label, t.label))) continue;
-      // SCRUM-904: a show the conversation times, or the drinks at the bar's time, is not a step twice.
-      // SCRUM-946: nor the party's start or end, the cake, or a setup task (the ruling's own too).
-      const timed = (key: "startTime" | "endTime") => {
-        const v = proposal.event[key]?.value ?? (typeof fill.event?.[key] === "string" ? fill.event[key] : undefined);
-        return v ? { [key]: { value: v, from: input.from } } : {};
-      };
-      if (timedElsewhere(t, { ...proposal, details, event: { ...proposal.event, ...timed("startTime"), ...timed("endTime") } })) continue;
-      details.timeline.push({ time: t.time, label: t.label, from: fromFor(t.label) });
-    }
-    details.timeline.sort((a, b) => a.time.localeCompare(b.time));
+  // SCRUM-1099 (D8): the ruling's allergies (the form read's own field now), only when the
+  // conversation's read names none: one allergy is never proposed twice in two languages.
+  const allergies = fill.event?.allergies;
+  if (allergies && !details.requests.some((r) => r.kind === "allergy") && !covered(allergies)) {
+    details.requests.push({ kind: "allergy", text: allergies, from: fromFor(allergies) });
   }
-  // SCRUM-1050: nor a step the Timeline makes from what the BEO already holds (the form's start, its
-  // setup's ready-by, its cake), when the fill gives no time of its own for it.
+  details.timeline = [...proposal.details.timeline];
+
+  // SCRUM-1099 (G1): the times and the adults' food the form read now has a place for fill only what
+  // the conversation's read left empty, each the ruling's with its words; a show the conversation
+  // names with no time takes the ruling's time for it (the same show, by its name). The form read's
+  // shows are never added as shows of their own: only the conversation's read matches the park's list.
+  for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
+    const value = fill.event?.[key];
+    if (value && !proposal.event[key]) proposal.event[key] = { value, from: fromFor(value) };
+  }
+  for (const s of fill.shows ?? []) {
+    if (!s.time) continue;
+    const e = proposal.entertainment.find((x) => !x.time && [x.name, x.said].some((n) => !!n && foldName(n) === foldName(s.name)));
+    if (e) {
+      e.time = s.time;
+      e.timeFrom = fromFor(s.time);
+    }
+  }
+  const mode = fill.kitchenPlan?.adultsMode;
+  if (mode && !proposal.adultsMode) proposal.adultsMode = { value: mode, said: null, from: input.from };
+
+  // SCRUM-1099 (D22, D29; SCRUM-1050): the steps, against what the BEO already holds too (its start,
+  // end, ready-by and cake): the conversation's activity proposals once more (at the BEO's own start,
+  // "Welcome, photos" is words on Guests arrive), then the ruling's own steps, only when the
+  // conversation's read gave none (SCRUM-904's rule). None is a typed timeline row.
   const formKitchen = asRecord(existing.kitchenPlan);
-  const heldTime = (v: unknown): BeoAiSourced<string> | undefined => {
+  const heldTime = (v: unknown): string | null => {
     const t = heldText(v);
-    return t && /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? { value: t, from: input.from } : undefined;
+    return t && /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : null;
   };
-  const start = proposal.event.startTime ?? heldTime(formEvent.startTime);
-  const end = proposal.event.endTime ?? heldTime(formEvent.endTime);
-  const readyBy = details.setup.readyBy ?? heldTime(formSetup.readyBy) ?? null;
-  const cakeMode = heldText(formKitchen.cakeMode);
-  const heldCake = cakeMode && cakeMode !== "NONE" && heldTime(formKitchen.cakeTime)
-    ? { mode: null, notes: null, time: heldTime(formKitchen.cakeTime)!.value, from: input.from }
-    : null;
-  const made = {
-    ...proposal,
-    cake: proposal.cake ?? heldCake,
-    details: { ...details, setup: { ...details.setup, readyBy } },
-    event: { ...proposal.event, ...(start ? { startTime: start } : {}), ...(end ? { endTime: end } : {}) },
+  const held: StepHeld = {
+    startTime: heldTime(formEvent.startTime),
+    endTime: heldTime(formEvent.endTime),
+    readyBy: heldTime(formSetup.readyBy),
+    cakeTime: heldTime(formKitchen.cakeTime),
+    cakeMode: heldText(formKitchen.cakeMode),
   };
-  details.timeline = details.timeline.filter((t) => !timedElsewhere(t, made));
+  // The steps are placed on the proposal as it stands, with these details (a cake a step times is put back on it).
+  const view: BeoAiProposal = { ...proposal, details };
+  const conversationGave = (details.activities?.length ?? 0) + (details.stepWords?.length ?? 0);
+  const proposed = details.activities ?? [];
+  if (proposed.length > 0) details.activities = [];
+  for (const a of proposed) placeStep({ time: a.time, label: a.name }, a.from, view, held);
+  if (conversationGave === 0) {
+    const ruled: StepHeld = { ...held, startTime: held.startTime ?? fill.event?.startTime ?? null, endTime: held.endTime ?? fill.event?.endTime ?? null };
+    for (const t of fill.timeline ?? []) placeStep(t, fromFor(t.label), view, ruled);
+  }
+  proposal.cake = view.cake;
+  if (details.activities?.length === 0) delete details.activities;
+  sortPlacedSteps(details);
+  withoutActivityRepeats(view);
   return details;
 }
