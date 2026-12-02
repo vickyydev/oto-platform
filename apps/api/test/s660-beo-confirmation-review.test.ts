@@ -102,23 +102,24 @@ describe('SCRUM-660 review: nothing is saved until Save', () => {
     const apply = handlerBody(editor, 'handleAiFillApply');
     expect(apply).not.toContain('/beo/timeline');
     expect(apply).not.toContain('timelineStepsToPost');
-    expect(apply).toContain('writeLoadedProgramme(eventId, placed)');
+    expect(apply).toContain('loadedProgrammeToSave.current = placedTogether(loadedProgrammeToSave.current, placed);');
   });
 
   /**
-   * FINDING (medium; owner question, stands; BUILD_PLAN 2.5 and the
-   * SCRUM-1099 record): Load into Editor still writes before the form's Save,
-   * as the timeline rows were written: the read's shows and own moments as
-   * activities of the programme, and its words on a moment that has none,
-   * through the programme's one Save (`PUT …/beo/programme`, ids minted on the
-   * device, so a second press or a second Load adds nothing). Every other
-   * field waits for Save. Prescribed fix: hold them in the form and send them
-   * with Save; it changes the approved Load into Editor behaviour (the
-   * SCRUM-488 ruling), and the side sheet itself writes its activities at
-   * once, so the owner decides (with K4, when the side sheet retires).
+   * Was a FINDING (medium): Load into Editor wrote the read's shows, own
+   * moments and words to the programme at once (`PUT …/beo/programme`),
+   * before the form's Save. BUILD_PLAN 2.5, approved by the owner on
+   * 1 December 2026, retires Load into Editor's direct posting; the SCRUM-1099
+   * review held them in the form: the form's Save writes them, after the BEO's
+   * own fields, and closing without Save writes nothing.
    */
-  it.fails('FINDING: Load into Editor writes the programme before the form is saved', () => {
+  it('pin: Load into Editor writes nothing itself; the programme it read waits for the form\'s Save (SCRUM-1099)', () => {
     const apply = handlerBody(editor, 'handleAiFillApply');
     expect(apply).not.toContain('writeLoadedProgramme(');
+    expect(apply).not.toMatch(/apiRequest\("(POST|PUT|PATCH|DELETE)"/);
+    const save = editor.slice(editor.indexOf('const saveMutation = useMutation({'), editor.indexOf('const handleSave = async () => {'));
+    expect(save).toContain('const held = loadedProgrammeToSave.current;');
+    expect(save).toContain('programmeNotice = await writeLoadedProgramme(eventId, held);');
+    expect(save.indexOf('apiRequest("PUT", `/api/events/${eventId}/beo`, payload)')).toBeLessThan(save.indexOf('writeLoadedProgramme(eventId, held)'));
   });
 });

@@ -134,14 +134,18 @@ describe('SCRUM-1099 review: the review, Fetch from chat and Load into Editor (G
     expect(between(fetchLib, 'export function applyFetchChanges(', '\n}\n')).not.toContain('programme');
   });
 
-  it('pin: Load into Editor places the form read\'s steps on the server and writes them through the programme\'s one Save, ids minted on the device, no typed row', () => {
+  it('pin: Load into Editor places the form read\'s steps on the server and holds them for the form\'s Save, which writes them through the programme\'s one Save, ids minted on the device, no typed row', () => {
     expect(resolver).toContain('export function placedFromFill(fill: BeoFill, existingData: unknown): BeoFillPlaced {');
     expect(aiRoutes.split('placedKeyOf(').length - 1).toBe(2);
     expect(loadLib).toContain('await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/programme`, loaded.body);');
     expect(loadLib).toContain('keepAsActivity: true');
     const apply = between(editor, 'const handleAiFillApply = async () => {', '\n  };\n');
     expect(apply).not.toContain('/beo/timeline');
-    expect(apply).toContain('writeLoadedProgramme(eventId, placed)');
+    // The review's finding (BUILD_PLAN 2.5 retires the direct posting): nothing is written by the Load itself.
+    expect(apply).not.toContain('writeLoadedProgramme(');
+    expect(apply).toContain('loadedProgrammeToSave.current = placedTogether(loadedProgrammeToSave.current, placed);');
+    const save = between(editor, 'const saveMutation = useMutation({', 'const handleSave = async () => {');
+    expect(save).toContain('programmeNotice = await writeLoadedProgramme(eventId, held);');
   });
 
   it('pin: the form read\'s schema-generated required-fields block carries the new fields, so a park\'s saved output format still asks for them (risk row G)', () => {

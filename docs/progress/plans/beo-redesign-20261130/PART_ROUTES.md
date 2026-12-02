@@ -2049,12 +2049,15 @@ listed as "· Outside company".
 `fill.placed` (`placedFromFill`, only when something is placed) with the form read's steps put in
 their place by `placeStep`: `times` (a food or bar time, the setup's ready-by, the cake's time an
 empty field takes), `shows`, `activities`, `stepWords`. Load into Editor puts the times and the
-allergies (merged into the box's value) in the form, written by Save, and writes the shows and
-activities (new ids minted on the device, `keepAsActivity`) and the words (only on a moment with
-none) at once through one `PUT …/beo/programme` (`client/src/lib/beo-load-programme.ts`); an
-activity the plan holds is not sent again. Nothing is posted as a typed timeline row; the SCRUM-1092
-filter for those rows is gone. A show with no time, and words for a moment not on the programme
-yet, are named in the toast.
+allergies (merged into the box's value) in the form, and holds the shows, the activities and the
+words for the form's Save (BUILD_PLAN 2.5 retires its direct posting; the review's finding): Load
+into Editor itself writes nothing, and its toast says "The programme takes … when you save." The
+form's Save writes the BEO first, then the held programme through one `PUT …/beo/programme`
+(`client/src/lib/beo-load-programme.ts`): new activities with ids minted on the device
+(`keepAsActivity`), words only on a moment with none; an activity the plan holds is not sent again,
+and a second Load's are joined to the first's. Closed without Save, nothing is written. Nothing is
+posted as a typed timeline row; the SCRUM-1092 filter for those rows is gone. A show with no time,
+and words for a moment not on the programme yet, are named in the Save's toast.
 
 ### 17.6 Decisions taken while building G3 and G4 (where the plan left room)
 
@@ -2068,9 +2071,9 @@ yet, are named in the toast.
 4. **The review sends only the allergy lines the box lacks**, and the server merges them under what
    the box holds at the approval: a line removed meanwhile does not come back, a long box is never
    cut.
-5. **Load into Editor still writes the programme at once**, as it wrote the typed rows and as the
-   side sheet writes its activities; holding them for Save stays the SCRUM-660 finding, now about the
-   programme (`s660-beo-confirmation-review`).
+5. **Load into Editor writes the programme with the form's Save**, never at once (changed by the
+   review: BUILD_PLAN 2.5, approved on 1 December, retires Load into Editor's direct posting, and the
+   SCRUM-660 finding prescribed exactly this). The SCRUM-660 finding is a pin now.
 6. **Words for a moment the party does not make yet are kept** for when it does (a cake with no
    type); the programme route itself refuses those, the approval writes them by the seven moment
    keys only.

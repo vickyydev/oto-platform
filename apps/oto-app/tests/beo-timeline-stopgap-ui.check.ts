@@ -14,13 +14,14 @@
 //      second POST;
 //   3. the blur that can follow Enter as the box closes stores nothing more;
 //   4. SCRUM-1099 (BEO redesign story G, D22): Load into Editor posts no typed
-//      step at all any more: the read's own moments, put in their place on
-//      the server (`placed`), are written through the programme's one Save as
+//      step at all any more, and writes nothing itself: the read's own
+//      moments, put in their place on the server (`placed`), wait for the
+//      form's Save, which writes them through the programme's one Save as
 //      activities with ids minted on the device, words only on a moment that
 //      has none;
-//   5. Load into Editor a second time with the same answer sends nothing the
-//      plan holds;
-//   6. a double press on Load into Editor stores each new activity once.
+//   5. Load into Editor a second time with the same answer, then Save, sends
+//      nothing the plan holds;
+//   6. a double press on Load into Editor, then Save, stores each new activity once.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-timeline-stopgap-ui.check.ts
@@ -293,6 +294,12 @@ const loadIntoEditor = async (message: string, presses = 1) => {
   assert.equal(byTestId("button-ai-fill-confirm"), null, "Load into Editor closed the dialog");
 };
 const saves = () => asked.filter((a) => a.method === "PUT" && a.path === `/api/events/${E_LOAD}/beo/programme`);
+const beoSaves = () => asked.filter((a) => a.method === "PUT" && a.path === `/api/events/${E_LOAD}/beo`);
+/** The side sheet's own Save: the BEO first, then the programme Load into Editor held for it. */
+const saveBeo = async () => {
+  await click(required("button-save-beo"));
+  await settle(12);
+};
 
 await check("Load into Editor posts no typed step: the read's own moments go to the programme's one Save", async () => {
   await mount(React.createElement(BeoEventEditor, { key: E_LOAD, eventId: E_LOAD, onClose: () => undefined }));
@@ -314,7 +321,13 @@ await check("Load into Editor posts no typed step: the read's own moments go to 
   asked.length = 0;
   await loadIntoEditor("ZZ TEST Mila turns 6: games at 15:00, cake at 16:00. NO-CATALOGUE");
   assert.deepEqual(posts(E_LOAD), [], "no typed step posted");
-  assert.equal(saves().length, 1, "one Save of the Programme");
+  // SCRUM-1099 review: nothing is written before the person saves (the plan retires Load into Editor's
+  // direct posting); the read's programme waits for the form's Save, as every other field does.
+  assert.equal(saves().length, 0, "nothing written by Load into Editor itself");
+  assert.equal(programme.acts.length, 0, "the programme as it was until Save");
+  await saveBeo();
+  assert.equal(beoSaves().length, 1, "the form's Save");
+  assert.equal(saves().length, 1, "one Save of the Programme, with the form's");
   const sent = saves()[0]!.body as { activities: Array<{ id: string; name: string; time: string; keepAsActivity: boolean }>; words: unknown };
   assert.deepEqual(sent.activities.map((a) => [a.time, a.name, a.keepAsActivity]), [["15:00", "ZZ TEST Games", true], ["16:00", "ZZ TEST Cake", true]]);
   assert.ok(sent.activities.every((a) => typeof a.id === "string" && a.id.length > 8), "each with an id minted on the device");
@@ -325,6 +338,7 @@ await check("Load into Editor posts no typed step: the read's own moments go to 
 await check("Load into Editor a second time with the same answer sends nothing the plan holds", async () => {
   asked.length = 0;
   await loadIntoEditor("ZZ TEST Mila turns 6: games at 15:00, cake at 16:00. NO-CATALOGUE");
+  await saveBeo();
   assert.equal(saves().length, 0, "nothing new: no Save");
   assert.deepEqual(posts(E_LOAD), []);
   assert.equal(programme.acts.length, 2, "the activities as they were");
@@ -338,6 +352,8 @@ await check("a double press on Load into Editor stores each new activity once", 
   };
   asked.length = 0;
   await loadIntoEditor("ZZ TEST Mila turns 6: and a goodbye song at 17:00. NO-CATALOGUE", 2);
+  assert.equal(saves().length, 0, "nothing before Save");
+  await saveBeo();
   assert.equal(saves().length, 1, "one Save");
   assert.deepEqual(programme.acts.map((a) => a.name), ["ZZ TEST Games", "ZZ TEST Cake", "ZZ TEST Goodbye song"], "the one new activity, once");
   assert.deepEqual(posts(E_LOAD), []);

@@ -124,7 +124,7 @@ import { beoExtraChargeOf, beoKitchenChargesOf, type BeoExtraCharge } from "@sha
 import { BeoExtrasTotal, BeoPartyDateContext, ExtraPriceBox } from "./beo-extra-price";
 import { ONE_OFF_EVENT_COLOR_OPTIONS } from "@/lib/event-types";
 import { aiFillDateLine, dayLabel } from "@/lib/beo-ai-date";
-import { writeLoadedProgramme, type FillPlaced } from "@/lib/beo-load-programme";
+import { placedForSaveWords, placedTogether, writeLoadedProgramme, type FillPlaced } from "@/lib/beo-load-programme";
 import AssignmentSearchBar, { type AssignmentValue } from "@/components/core/AssignmentSearchBar";
 import type { 
   Event, 
@@ -822,8 +822,10 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   const [aiFillAccepted, setAiFillAccepted] = useState<Set<AiTeamField>>(new Set());
   // SCRUM-814: the date the message names replaces the booked one only where a person ticks it.
   const [aiFillUseDate, setAiFillUseDate] = useState(false);
-  // SCRUM-1092: Load into Editor is writing the answer's timed steps (one Load at a time).
-  const aiFillWritingTimeline = useRef(false);
+  // SCRUM-1099 (the review's finding; BUILD_PLAN 2.5 retires Load into Editor's direct posting): the
+  // read's shows, own moments and words Load into Editor put in their place, held until the form's
+  // Save writes them through the programme's one Save; closed without Save, nothing is written.
+  const loadedProgrammeToSave = useRef<FillPlaced | null>(null);
   // SCRUM-660: Create BEO's AI Fill — the inbox message it read, and why it did not run.
   const [aiFillSource, setAiFillSource] = useState<AiFillInboxSource | null>(null);
   const [aiFillNotice, setAiFillNotice] = useState<string | null>(null);
@@ -1381,9 +1383,28 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       };
       const res = await apiRequest("PUT", `/api/events/${eventId}/beo`, payload);
       if (!res.ok) throw new Error("Failed to save BEO data");
-      return res.json();
+      const saved = await res.json();
+      // SCRUM-1099: what Load into Editor put in the programme, written with this Save, after the
+      // BEO's own fields (its times stand when the programme is read). A failure is said, and the
+      // programme waits for the next Save.
+      const held = loadedProgrammeToSave.current;
+      if (!held) return saved;
+      let programmeNotice: string | null;
+      try {
+        programmeNotice = await writeLoadedProgramme(eventId, held);
+        loadedProgrammeToSave.current = null;
+        await Promise.all(
+          [["/api/events", eventId, "beo", "programme"], ["/api/events", eventId, "beo", "entertainment-items"], ["/api/events", eventId, "beo", "timeline"]].map((queryKey) =>
+            queryClient.invalidateQueries({ queryKey }),
+          ),
+        );
+      } catch (err: unknown) {
+        const said = err instanceof Error && err.message ? err.message : "the server could not be reached just now";
+        programmeNotice = `The programme was not changed: ${said.replace(/[.\s]+$/, "")}. Save again to add it.`;
+      }
+      return saved && typeof saved === "object" && !Array.isArray(saved) ? { ...saved, programmeNotice } : { programmeNotice };
     },
-    onSuccess: (saved: { additionalBilling?: AdditionalBillingResult; oneDeposit?: OneDeposit; depositSave?: DepositSaveNote; paidLinesKept?: BeoPaidLineKept[] } | null) => {
+    onSuccess: (saved: { additionalBilling?: AdditionalBillingResult; oneDeposit?: OneDeposit; depositSave?: DepositSaveNote; paidLinesKept?: BeoPaidLineKept[]; programmeNotice?: string | null } | null) => {
       // The deposit as it stands after the Save: the field shows it at once, and the read that
       // follows brings the rest of the form.
       if (saved?.oneDeposit) {
@@ -1393,12 +1414,17 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       }
       queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+      // SCRUM-1099: what the programme took from Load into Editor (or why not), said in the Save's own toast.
+      const programme = saved?.programmeNotice ? ` ${saved.programmeNotice}` : "";
       // SCRUM-1002 ruling 3: a paid line the Save lowered or deleted was kept as billed; the BEO's read shows it.
-      if (saved?.paidLinesKept?.length) toast({ title: BEO_PAID_LINE_REFUSAL, description: paidLinesKeptWords(saved.paidLinesKept), variant: "destructive" });
-      else if (saved?.additionalBilling?.status === "pending") toast({ title: "Plan saved; additional bill needs resolution", description: saved.additionalBilling.message, variant: "destructive" });
-      else if (saved?.depositSave) toast({ title: "BEO saved. The deposit was not changed", description: saved.depositSave.message });
+      if (saved?.paidLinesKept?.length) toast({ title: BEO_PAID_LINE_REFUSAL, description: `${paidLinesKeptWords(saved.paidLinesKept)}${programme}`, variant: "destructive" });
+      else if (saved?.additionalBilling?.status === "pending") toast({ title: "Plan saved; additional bill needs resolution", description: `${saved.additionalBilling.message}${programme}`, variant: "destructive" });
+      else if (saved?.depositSave) toast({ title: "BEO saved. The deposit was not changed", description: `${saved.depositSave.message}${programme}` });
       // SCRUM-1001: "linked to the additional bill" only when the till made a charge; else "nothing new to bill".
-      else toast(additionalBillingToastOf(saved?.additionalBilling) ?? { title: "BEO data saved successfully" });
+      else {
+        const done = additionalBillingToastOf(saved?.additionalBilling) ?? { title: "BEO data saved successfully" };
+        toast(programme ? { ...done, description: `${"description" in done && done.description ? done.description : ""}${programme}`.trim() } : done);
+      }
       onSave?.();
     },
     onError: (error: Error) => {
@@ -2085,9 +2111,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   };
 
   const handleAiFillApply = async () => {
-    // SCRUM-1092: a second press while the first still writes the timeline would read the same
-    // stored rows and post the same steps again; it waits for nothing and does nothing.
-    if (!aiFillParsed || aiFillWritingTimeline.current) return;
+    // SCRUM-1099: Load into Editor writes nothing itself (a second press only fills the form again).
+    if (!aiFillParsed) return;
     const p = aiFillParsed;
 
     if (p.event) {
@@ -2238,27 +2263,16 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       }
     }
 
-    // SCRUM-1099 (D22, D23, D28): the read's steps are no longer posted as typed timeline rows (the
-    // SCRUM-1092 stopgap's path retires with them). Its shows (an outside company's marked) and its own
-    // moments are written as activities of the programme, at once as the rows were, and its words go
-    // on a moment the BEO makes that has none: one Save of the Programme, its ids minted here, so a
-    // second press or a second Load adds nothing the plan holds.
+    // SCRUM-1099 (D22, D23, D28; BUILD_PLAN 2.5 retires Load into Editor's direct posting): the read's
+    // steps are no longer posted as typed timeline rows (the SCRUM-1092 stopgap's path retires with
+    // them), and nothing is written here. Its shows (an outside company's marked), its own moments and
+    // its words on a moment the BEO makes wait for the form's Save, which writes them through the
+    // programme's one Save, ids minted on the device: a second press or a second Load adds nothing the
+    // plan holds, and closing without Save writes nothing.
     let programmeNotice: string | null = null;
     if (placed && (placed.shows.length > 0 || placed.activities.length > 0 || placed.stepWords.length > 0)) {
-      aiFillWritingTimeline.current = true;
-      try {
-        programmeNotice = await writeLoadedProgramme(eventId, placed);
-        await Promise.all(
-          [["/api/events", eventId, "beo", "programme"], ["/api/events", eventId, "beo", "entertainment-items"], ["/api/events", eventId, "beo", "timeline"]].map((queryKey) =>
-            queryClient.invalidateQueries({ queryKey }),
-          ),
-        );
-      } catch (err: unknown) {
-        const said = err instanceof Error && err.message ? err.message : "the server could not be reached just now";
-        programmeNotice = `The programme was not changed: ${said.replace(/[.\s]+$/, "")}.`;
-      } finally {
-        aiFillWritingTimeline.current = false;
-      }
+      loadedProgrammeToSave.current = placedTogether(loadedProgrammeToSave.current, placed);
+      programmeNotice = placedForSaveWords(loadedProgrammeToSave.current);
     }
 
     setShowAiFill(false);
