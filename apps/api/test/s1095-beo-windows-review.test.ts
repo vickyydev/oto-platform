@@ -194,6 +194,11 @@ describe('SCRUM-1095 review: the Event window (C1)', () => {
       expect(pure, time).toContain(time);
     }
     expect(pure).not.toMatch(/slips/i);
+    // Keys of before a move apart are rewritten latest first (earliest first moving back): the words' key
+    // is unique per party (the review of the lane).
+    const write = between(code(move), 'export async function movePlanIn(', '\n}\n');
+    expect(write).toContain('for (const w of moveOrderOf(words, minutes)) {');
+    expect(write).toContain('for (const r of moveOrderOf(rows, minutes)) {');
   });
 
   it('pin: the window asks once when the start moves (D25) and Save waits for the answer', () => {

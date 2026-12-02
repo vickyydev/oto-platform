@@ -128,7 +128,7 @@ await check("4. a time carried past midnight is answered, the first one, with no
   assert.deepEqual(movedPlanOf({ ...edge, kitchenPlan: { ...edge.kitchenPlan, menus: {}, serviceSchedule: [] }, barPlan: null, setupPlan: null, activities: [] }, 61).pastMidnight, { what: "The cake", time: "22:59" });
 });
 
-await check("5. a serving time's key of before moves with its time; every other key is kept", () => {
+await check("5. a serving time's key of before moves with its time; every other key is kept; keys a move apart are moved in an order that never puts two on one key", async () => {
   assert.equal(movedKeyOf("kids_food::13:00", 60), "kids_food::14:00");
   assert.equal(movedKeyOf("bar_service::9:30", -30), "bar_service::09:00");
   assert.equal(movedKeyOf("adults_food::23:30", 60), null, "past midnight");
@@ -138,6 +138,22 @@ await check("5. a serving time's key of before moves with its time; every other 
   const plan = mila();
   plan.hiddenKeys = ["kids_food::16:15", "cake", "bar_service::grp:coffee"];
   assert.deepEqual(movedPlanOf(plan, 60).hiddenKeys, ["kids_food::17:15", "cake", "bar_service::grp:coffee"]);
+  // The review of the lane: the words' key is unique per party, and each row is moved on its own, so two
+  // keys of before a move apart ("13:00" and "14:00", +60) are moved in an order where no key takes
+  // another's place before that one has moved on (else the Save failed on the database's rule).
+  const { moveOrderOf } = await import("../server/lib/beoMovePlan");
+  for (const minutes of [60, -60, 30]) {
+    const rows = ["kids_food::13:00", "cake", "kids_food::14:00", "bar_service::14:30", "kids_food::12:00", "bar_service::15:00"].map((sourceKey, i) => ({ id: `w${i}`, sourceKey }));
+    const held = new Map(rows.map((r) => [r.sourceKey, r.id]));
+    for (const row of moveOrderOf(rows, minutes)) {
+      const key = movedKeyOf(row.sourceKey, minutes);
+      if (!key || key === row.sourceKey) continue;
+      assert.equal(held.has(key), false, `${minutes}: ${row.sourceKey} → ${key} while ${key} is still held`);
+      held.delete(row.sourceKey);
+      held.set(key, row.id);
+    }
+    assert.equal(held.size, rows.length, "every row kept");
+  }
 });
 
 if (failed.length > 0) {

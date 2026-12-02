@@ -74,6 +74,20 @@ export function movedKeyOf(key: string, minutes: number): string | null {
   return moved.ok ? `${m[1]}::${String(moved.value)}` : null;
 }
 
+/**
+ * The order a move rewrites rows under keys of before in: the latest time first when the plan moves
+ * later, the earliest first when it moves earlier. The words' key is unique per party and each row is
+ * moved on its own, so "kids_food::13:00" may take "kids_food::14:00" only once that one has moved on
+ * (the review of the lane: in the order read, the Save failed on the database's rule).
+ */
+export function moveOrderOf<T extends { sourceKey: string | null }>(rows: readonly T[], minutes: number): T[] {
+  const at = (key: string | null): number => {
+    const m = key ? TIME_KEY.exec(key) : null;
+    return m ? beoClockOf(m[2])?.minute ?? -1 : -1;
+  };
+  return [...rows].sort((a, b) => (minutes > 0 ? at(b.sourceKey) - at(a.sourceKey) : at(a.sourceKey) - at(b.sourceKey)));
+}
+
 /** The rows of a plan as stored, as far as the move reads them. */
 export interface StoredPlan {
   kitchenPlan: { menus?: unknown; simplifiedMenus?: unknown; cakeTime?: string | null; serviceSchedule?: unknown } | null;
@@ -236,7 +250,7 @@ export async function movePlanIn(ex: DbExecutor, eventId: string, minutes: numbe
   }
   // The words on a row, and the stored rows the Day-of view ticks, under a key of before that names a time.
   const words = await ex.select({ id: beoTimelineStepWords.id, sourceKey: beoTimelineStepWords.sourceKey }).from(beoTimelineStepWords).where(eq(beoTimelineStepWords.eventId, eventId));
-  for (const w of words) {
+  for (const w of moveOrderOf(words, minutes)) {
     const key = movedKeyOf(w.sourceKey, minutes);
     if (key && key !== w.sourceKey) {
       await ex.update(beoTimelineStepWords).set({ sourceKey: key, updatedAt: now }).where(eq(beoTimelineStepWords.id, w.id));
@@ -245,7 +259,7 @@ export async function movePlanIn(ex: DbExecutor, eventId: string, minutes: numbe
   }
   const rows = await ex.select({ id: beoTimelineItems.id, sourceKey: beoTimelineItems.sourceKey }).from(beoTimelineItems)
     .where(and(eq(beoTimelineItems.eventId, eventId), eq(beoTimelineItems.isSystemGenerated, true)));
-  for (const r of rows) {
+  for (const r of moveOrderOf(rows, minutes)) {
     const key = r.sourceKey ? movedKeyOf(r.sourceKey, minutes) : null;
     if (key && key !== r.sourceKey) await ex.update(beoTimelineItems).set({ sourceKey: key }).where(eq(beoTimelineItems.id, r.id));
   }
