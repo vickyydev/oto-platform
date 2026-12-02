@@ -9,9 +9,10 @@
  *
  *   - **One line per dish** (D19): its name and its count, "Margherita × 2". The same dish in the
  *     same list at the same time is one line with the total (D17), a set dish and an extra of it
- *     included: the same printed name (case and spacing aside), or the same till code where
- *     neither line prints a slot label. A dish's own note prints under it, with how many it is
- *     for when it is not all of them ("3 of them: no chilli").
+ *     included: the same printed name, case and spacing aside. Two names of one till code stay
+ *     two lines, so no word a person typed into a dish's name is lost ("Margherita no cheese").
+ *     A dish's own note prints under it, with how many it is for when it is not all of them
+ *     ("3 of them: no chilli").
  *   - **A dish with a time of its own** (SCRUM-1033) is listed under that time ("At 16:00",
  *     with the group's name when it has one), after the menu's own dishes.
  *   - **Slot labels** (D13): a set-menu line is matched to its group by its `groupId` (an older
@@ -46,7 +47,7 @@ import { NO_ALLERGY_RECORDED, beoAllergyOf, type BeoAllergyState } from "@shared
 import { beoClockOf } from "@shared/beoClock";
 import { beoQuantityOf } from "@shared/beoQuantity";
 import { lineServingOf, sameServingGroup } from "@shared/beoServingTimes";
-import { adultsModeOf, foldDishName, kitchenLinesOf, setMenuCodeOfLine, type AdultsMode, type KitchenLineLike } from "@shared/kitchenAdults";
+import { adultsModeOf, foldDishName, kitchenLinesOf, type AdultsMode, type KitchenLineLike } from "@shared/kitchenAdults";
 import {
   foldOptionText,
   kitchenNameOf,
@@ -287,7 +288,6 @@ interface ListContext {
   template: TemplateItem[];
   /** Whether the set menu prints with its kitchen names. */
   kitchenNames: boolean;
-  templateItems: readonly unknown[];
 }
 
 function printedOf(line: KitchenLineLike, ctx: ListContext, choicesWith: (line: KitchenLineLike) => number): Printed | null {
@@ -296,7 +296,6 @@ function printedOf(line: KitchenLineLike, ctx: ListContext, choicesWith: (line: 
   const menuMinute = beoClockOf(ctx.menuTime)?.minute;
   const time = own && (own.minute !== menuMinute || own.group) ? own : null;
   const isSet = line.source === "set_menu";
-  const storedCode = textOf(line.productCode);
 
   if (!isSet || ctx.area === "bar") {
     // A dish or a drink as stored: its name ("Adult Waffles" for the package's waffles, food
@@ -308,8 +307,7 @@ function printedOf(line: KitchenLineLike, ctx: ListContext, choicesWith: (line: 
       if (inName) [name, count] = [inName.rest, inName.count];
     }
     if (!name) return null;
-    const keys = [`n:${foldDishName(name)}`, ...(storedCode ? [`c:${storedCode.toLowerCase()}`] : [])];
-    return { name, count, note: textOf(line.notes), keys, kitchenNamed: false, time };
+    return { name, count, note: textOf(line.notes), keys: [`n:${foldDishName(name)}`], kitchenNamed: false, time };
   }
 
   const group = groupOfLine(ctx.template, line);
@@ -318,7 +316,6 @@ function printedOf(line: KitchenLineLike, ctx: ListContext, choicesWith: (line: 
   const option = group?.type === "choice_group" ? optionOfItem(group, line.itemName) : null;
   const kitchenName = ctx.kitchenNames && group ? kitchenNameOf(group, group.type === "choice_group" ? option : null) : null;
   const setOwn = setMenuOwnCount(group, choicesWith(line));
-  const code = setMenuCodeOfLine(ctx.templateItems, line) || storedCode;
 
   if (kitchenName) {
     // The kitchen's way (D13, D14 C): the option's kitchen name, no label; its portions, unless a
@@ -336,8 +333,7 @@ function printedOf(line: KitchenLineLike, ctx: ListContext, choicesWith: (line: 
       else count = inName?.count ?? inLabel?.count ?? 1;
     }
     if (isPackageWafflesLine(line)) name = BEO_ADULT_WAFFLES;
-    const keys = [`n:${foldDishName(name)}`, ...(code ? [`c:${code.toLowerCase()}`] : [])];
-    return { name, count, note, keys, kitchenNamed: true, time };
+    return { name, count, note, keys: [`n:${foldDishName(name)}`], kitchenNamed: true, time };
   }
 
   // As before (R6): the dish's own name and its slot label in brackets; a count written in the
@@ -354,8 +350,7 @@ function printedOf(line: KitchenLineLike, ctx: ListContext, choicesWith: (line: 
   if (!name) return null;
   const printed = label ? `${name} (${label})` : name;
   // A line printed with its label is its slot's: it adds up only with a line printed the same.
-  const keys = [`n:${foldDishName(printed)}`, ...(!label && code ? [`c:${code.toLowerCase()}`] : [])];
-  return { name: printed, count, note, keys, kitchenNamed: false, time };
+  return { name: printed, count, note, keys: [`n:${foldDishName(printed)}`], kitchenNamed: false, time };
 }
 
 interface Building {
@@ -473,7 +468,6 @@ export function beoKitchenBlockOf(source: BeoKitchenSource): BeoKitchenBlock {
     menuTime,
     template,
     kitchenNames: names.state === "complete",
-    templateItems,
   });
 
   const kidsTime = beoClockOf(menus.kidsFoodTime)?.time ?? null;

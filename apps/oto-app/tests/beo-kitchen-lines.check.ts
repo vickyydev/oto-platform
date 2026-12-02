@@ -145,7 +145,7 @@ await check("the kitchen notes print as written with the kitchen needed; the kit
 
 // ── 2. Adding up, notes, times of their own ──────────────────────────────────
 
-await check("D17: the same dish adds up in one line, a set dish and an extra of it included; its notes under it with how many", () => {
+await check("D17: the same dish adds up in one line, a set dish and an extra of it included; its notes under it with how many; one till code, two names, two lines", () => {
   const kids = [
     ...milaKids,
     dish("Chicken Fried Rice", 1, { notes: "no chilli" }),
@@ -162,9 +162,9 @@ await check("D17: the same dish adds up in one line, a set dish and an extra of 
   ]);
   // A note on every one of them is said once, with no count.
   assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids: [dish("Nuggets", 3, { notes: "no sauce" }), dish("nuggets ", 2, { notes: "No sauce" })] })).kids).filter((l) => !l.startsWith("!")), ["Nuggets × 5", "  · no sauce"]);
-  // The same till code adds up too: the set menu's code for its option, a line's own code.
-  const byCode = [chosenLine("zz_mila_rice", "Chicken", "Fried Rice"), dish("Fried rice (Chicken)", 1, { productCode: "ZZ-CFR", price: 160 })];
-  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids: byCode })).kids).slice(0, 1), ["Chicken Fried Rice × 4"]);
+  // Two names of one till code stay two lines: a word typed into a dish's name is never lost.
+  const byCode = [chosenLine("zz_mila_rice", "Chicken", "Fried Rice"), dish("Fried rice (Chicken)", 1, { productCode: "ZZ-CFR", price: 160 }), dish("Margherita", 1, { productCode: "ZZ-MAR" }), dish("Margherita no cheese", 1, { productCode: "ZZ-MAR" })];
+  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids: byCode })).kids).filter((l) => !l.startsWith("!")), ["Chicken Fried Rice × 3", "Fried rice (Chicken) × 1", "Margherita × 1", "Margherita no cheese × 1"]);
 });
 
 await check("a dish with a time of its own prints under 'At 16:00' (with its group), after the menu's own; the same dish at two times is two lines", () => {
