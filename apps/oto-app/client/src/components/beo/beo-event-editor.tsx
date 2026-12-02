@@ -2375,6 +2375,19 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
               <Printer className="h-4 w-4 mr-1" />
               Print
             </Button>
+            {/* SCRUM-1098 (F3): the Kitchen sheet, large type for the pass, from the Staff BEO's kitchen builder. */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                window.open(`/api/events/${eventId}/beo/kitchen-pdf`, '_blank');
+              }}
+              title="Print the kitchen sheet"
+              data-testid="button-print-kitchen-sheet"
+            >
+              <UtensilsCrossed className="h-4 w-4 mr-1" />
+              Kitchen sheet
+            </Button>
             <Button
               variant="outline"
               size="sm"

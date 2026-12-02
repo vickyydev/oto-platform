@@ -38,7 +38,8 @@ import { BeoBillingModule } from "./beo-billing-module";
  * screen of the BEO that shows a party's money reads the same figures from it
  * (shared/tillBilling.ts) — the Billing section's "From the till" panel, the
  * Party Details box, the Day-of view's POS section, the view-only page's Party
- * Details (and, on paper, the BEO PDF: server/lib/beoPdfMoney.ts). None of
+ * Details (on paper, the Quote PDF; the Staff BEO prints no money since
+ * SCRUM-1098, D16). None of
  * them adds anything up; when the till cannot be reached they say "Till not
  * reachable", and for an event the till never settles (a camp, a workshop)
  * "Not settled at the till" (tillProblemOf).
