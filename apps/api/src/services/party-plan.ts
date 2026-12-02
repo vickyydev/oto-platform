@@ -5,6 +5,7 @@ import {
   PartyKitchenPlanSchema,
   PartyPlanSchema,
   clockMinutes,
+  isPartyAdultsMode,
   isPartyMenuCode,
   type PartyKitchenPlan,
   type PartyMenuOrigin,
@@ -38,6 +39,12 @@ import type { Exec } from './tx';
  * the menu as before. A party with a kitchen plan and no package has a
  * KITCHEN PLAN (`PartyKitchenPlan`) and no plan: the party page shows it and
  * its slips print, and settling it still needs a package (decision 8).
+ *
+ * SCRUM-1097 — THE ADULTS' FOOD (D6): where the view publishes it (app
+ * migration 0065), the plan carries the mode the BEO chose (`adultsMode`:
+ * own, same, none, or unset for not chosen yet). It moves no line and no
+ * charge; the party page and the kitchen slip say "not chosen yet", and a
+ * view without it reads the party as before.
  */
 
 type Json = Record<string, unknown>;
@@ -176,8 +183,17 @@ function cakeOf(v: unknown): PartyPlanCake | null {
   return { type, qty: qty !== null && qty > 0 ? lineQty(qty) : 1, time: clock(c.time), note: text(c.notes) };
 }
 
+/**
+ * SCRUM-1097 (BEO redesign E3, D6): the adults' food as the view publishes it
+ * (app migration 0065, `kitchen_plan.adults_mode`). Nothing from a view before
+ * it, or a value the platform does not know: the party reads as before.
+ */
+function adultsModeOf(kp: Json): Pick<PartyKitchenPlan, 'adultsMode'> {
+  return isPartyAdultsMode(kp.adults_mode) ? { adultsMode: kp.adults_mode } : {};
+}
+
 /** The menu, the bar, the cake and the times of a row, from the whole kitchen plan when the view gives it. */
-function kitchenPartsOf(row: SeamEventPackage): Pick<PartyKitchenPlan, 'setMenu' | 'barItems' | 'kitchen' | 'cake'> {
+function kitchenPartsOf(row: SeamEventPackage): Pick<PartyKitchenPlan, 'setMenu' | 'barItems' | 'kitchen' | 'cake' | 'adultsMode'> {
   const kp = kitchenPlanOf(row);
   const kitchen = rec(row.kitchen);
   const records = (v: unknown) => list(v).map(rec).filter((r): r is Json => r !== null);
@@ -208,6 +224,7 @@ function kitchenPartsOf(row: SeamEventPackage): Pick<PartyKitchenPlan, 'setMenu'
         }
       : null,
     cake: cakeOf(kp.cake),
+    ...adultsModeOf(kp),
   };
 }
 
@@ -296,6 +313,7 @@ export function partyKitchenOfRow(
         barItems: plan.barItems,
         kitchen: plan.kitchen,
         ...(plan.cake === undefined ? {} : { cake: plan.cake }),
+        ...(plan.adultsMode === undefined ? {} : { adultsMode: plan.adultsMode }),
       }
     : kitchenPartsOf(row);
   if (!plan && parts.setMenu.length === 0 && parts.barItems.length === 0 && !parts.cake) return null;

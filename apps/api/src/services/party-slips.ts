@@ -296,7 +296,7 @@ export const PARTY_NO_PLAN = {
 
 type BaselineRow = typeof partySlipBaseline.$inferSelect;
 const ComposePlanSchema = PartyKitchenPlanSchema.pick({
-  setMenu: true, barItems: true, kitchen: true, counts: true, cake: true,
+  setMenu: true, barItems: true, kitchen: true, counts: true, cake: true, adultsMode: true,
 }).extend({
   setMenu: z.array(PartyPlanMenuItemSchema.omit({ lineId: true, unitPriceSatang: true, onTillMenu: true })),
   barItems: z.array(PartyPlanBarItemSchema.pick({ productCode: true, name: true, qty: true, note: true })),
@@ -323,6 +323,26 @@ export function partySlipComposeInputOf(value: unknown): ComposeInput | null {
   const input = parsed.data;
   if (input.plan && codesOf(input.plan).some((code) => !Object.hasOwn(input.prepStations, code))) return null;
   return input;
+}
+
+/**
+ * SCRUM-1097 — a snapshot recorded before the plan named the adults' food (a
+ * slip composed by an earlier composer, or by this one from a view before app
+ * migration 0065) takes the mode the plan names now. The mode was not on the
+ * plan then, so nobody changed it: the release, or the OTO App's view arriving,
+ * is not a change, and the kitchen is not sent the warning for it alone. A
+ * snapshot that names a mode keeps its own, so a real change of it is one.
+ */
+function withAdultsModeSince(recorded: ComposeInput, now: ComposeInput): ComposeInput {
+  if (!recorded.plan || recorded.plan.adultsMode !== undefined || now.plan?.adultsMode === undefined) return recorded;
+  return { ...recorded, plan: { ...recorded.plan, adultsMode: now.plan.adultsMode } };
+}
+
+/** Whether a station's snapshot was recorded before the plan named the adults' food, which it names now. */
+function adultsModeNewSince(mark: BaselineRow | undefined, now: ComposeInput): boolean {
+  if (now.plan?.adultsMode === undefined) return false;
+  const recorded = partySlipComposeInputOf((mark?.held as HeldLines | null)?.composeInput);
+  return !!recorded?.plan && recorded.plan.adultsMode === undefined;
 }
 
 function composeInputOf(
@@ -742,7 +762,8 @@ export async function printPartySlipChanges(
   for (const st of PARTY_SLIP_STATIONS) {
     const mark = marks[st];
     const composer = composerOf(st);
-    if (mark && mark.composer === composer && mark.source === sources[st]) {
+    // SCRUM-1097: a snapshot from before the plan named the adults' food is normalized once, as a release is.
+    if (mark && mark.composer === composer && mark.source === sources[st] && !adultsModeNewSince(mark, afterInput)) {
       if (mark.rebased && !cancelled) {
         const held = mark.held as HeldLines | null;
         before[st] = mark.fingerprint === partySlipFingerprint(null) || !held
@@ -758,7 +779,7 @@ export async function printPartySlipChanges(
     // Even a valid snapshot cannot reconstruct those fields without a staff edit.
     const recordedInput = matchingSource
       ? partySlipComposeInputOf((mark?.held as HeldLines | null)?.composeInput) : null;
-    const priorInput = samePublication ? recordedInput : null;
+    const priorInput = samePublication && recordedInput ? withAdultsModeSince(recordedInput, afterInput) : null;
     // Ordinary empty station content can also gain lines from publication alone.
     // Across formats trust only explicit null-plan input or an actual cancellation VOID.
     const knownEmpty = before[st] === null && sources[st].startsWith('change:')

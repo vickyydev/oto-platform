@@ -154,18 +154,23 @@ interface AppParty {
   times?: [string, string];
 }
 
-/** A party written into the OTO App's own tables, as the BEO writes it. */
+/**
+ * A party written into the OTO App's own tables, as the BEO writes it. A party
+ * of before the BEO's new-party steps (its steps stamped done, as app migration
+ * 0064 stamps every party it finds): its adults' food reads as it always has,
+ * never "not chosen yet" (SCRUM-1097; that case is held in s1097-adults-food).
+ */
 async function appParty(p: AppParty): Promise<string> {
   await ctx.db.execute(sql`
     insert into otoapp.core_events (
       id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
       total_value, prepayment_amount, child_name, parent_name, whatsapp_phone_e164,
-      kid_turning_age, num_children, num_adults, location_text, status, created_at, updated_at)
+      kid_turning_age, num_children, num_adults, location_text, status, created_at, updated_at, beo_steps_done_at)
     values (
       ${p.id}, ${appTenant}, ${p.appBranch ?? appCentral}, 'birthday', ${p.title}, ${p.date}, ${p.times?.[0] ?? '13:00'}, ${p.times?.[1] ?? '16:00'},
       16900, 3000, 'Mali', 'Nok', '+66812345678',
       6, 10, 4, 'Party room 1', ${p.status ?? 'upcoming'},
-      (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour')`);
+      (now() at time zone 'UTC') - interval '1 hour', (now() at time zone 'UTC') - interval '1 hour', now())`);
   if (p.withPackage === false) return p.id;
   await ctx.db.execute(sql`
     insert into otoapp.beo_package_snapshots (id, event_id, package_name, base_price, slips_time)

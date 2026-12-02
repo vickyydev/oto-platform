@@ -8,6 +8,7 @@ import {
   PARTY_SETTLE_REFUSALS,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
   isPartyDepositAttempt,
+  partyAdultsPreorderOf,
   partySettleFormDefaults,
   partySettlementLive,
   receiptTenderLabel,
@@ -55,6 +56,10 @@ import type { Exec } from './tx';
  *     payment taken on it (the deposit among them), its totals, when it was
  *     settled and at which till. A voided or refunded settlement releases the
  *     party, so it is quoted again.
+ *
+ * SCRUM-1097 (E4, D7): with either, the adults' preorder as the POS prices it
+ * (`partyAdultsPreorderOf`, off the same lines), so the BEO shows the POS's
+ * total for the adults' own menu and adds nothing up itself.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -304,13 +309,15 @@ async function billingOfParty(db: Exec, scope: BillingScope, found: FoundParty, 
       .where(eq(partySettlement.id, settlement.id))
       .limit(1);
     const packageName = (row?.plan as { package?: { name?: unknown } } | null)?.package?.name;
+    const sold = await saleOf(db, settlement);
     return {
       ...base,
       state: 'sale',
       party: party(typeof packageName === 'string' ? packageName : null, settlement.kids, settlement.adults),
       quote: null,
-      sale: await saleOf(db, settlement),
+      sale: sold,
       noQuote: null,
+      adultsPreorder: partyAdultsPreorderOf(sold.lines),
     };
   }
 
@@ -327,6 +334,7 @@ async function billingOfParty(db: Exec, scope: BillingScope, found: FoundParty, 
       quote: null,
       sale: null,
       noQuote: { code: PARTY_SETTLE_REFUSALS.NO_PLAN.code, message: PARTY_SETTLE_REFUSALS.NO_PLAN.message },
+      adultsPreorder: null,
     };
   }
   const form = partySettleFormDefaults(plan, event);
@@ -345,6 +353,7 @@ async function billingOfParty(db: Exec, scope: BillingScope, found: FoundParty, 
       quote,
       sale: null,
       noQuote: null,
+      adultsPreorder: partyAdultsPreorderOf(quote.lines),
     };
   } catch (err) {
     // The till's own refusal of these counts: said, as the Settle form says it.
@@ -356,6 +365,7 @@ async function billingOfParty(db: Exec, scope: BillingScope, found: FoundParty, 
         quote: null,
         sale: null,
         noQuote: { code: err.code, message: err.message },
+        adultsPreorder: null,
       };
     }
     throw err;
