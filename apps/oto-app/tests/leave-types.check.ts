@@ -501,9 +501,9 @@ try {
     assert.equal((await call("GET", `/api/employees/${after}/leave-balances-dynamic`, { cookie: cookie.b })).status, 404);
     assert.equal((await call("DELETE", `/api/employees/${after}/leave-overrides/${yearly.id}`, { cookie: cookie.b })).status, 404);
     assert.equal(await overrides(), n);
-    // A's manager limited to X: reads X's people, not Y's; writes nothing.
+    // Individual leave settings belong to HR. Daily balances keep their branch limits.
     const onY = await employee(A, A.y, "on-y", "2020-01-01");
-    assert.equal((await call("GET", `/api/employees/${after}/leave-overrides`, { cookie: cookie.aLimited })).status, 200);
+    assert.equal((await call("GET", `/api/employees/${after}/leave-overrides`, { cookie: cookie.aLimited })).status, 403);
     assert.equal((await call("GET", `/api/employees/${onY}/leave-overrides`, { cookie: cookie.aLimited })).status, 403);
     assert.equal((await call("GET", `/api/employees/${onY}/leave-balances-dynamic`, { cookie: cookie.aLimited })).status, 403);
     assert.equal((await call("PUT", `/api/employees/${after}/leave-overrides/${yearly.id}`, { cookie: cookie.aLimited, body: { annualDays: 1 } })).status, 403);

@@ -196,10 +196,14 @@ try {
   for (const role of roles) {
     for (const path of reads) {
       const res = await call(role, "GET", path);
+      if (role === "manager" && path === `/api/employees/${worker}`) {
+        assert.equal(res.status, 403); passed++; continue;
+      }
       assert.equal(res.status, 200, `${role} GET ${path}: ${res.status} ${JSON.stringify(res.body)}`);
       const row = Array.isArray(res.body) ? res.body.find((e: { id: string }) => e.id === worker) : res.body;
       assert.ok(row, `${role} GET ${path}: the employee is listed`);
-      assert.equal(row.defaultMergeData?.positionTitle, "ZZ TEST Receptionist", `${role} ${path}: ordinary HR fields stay`);
+      if (role === "manager") assert.equal(row.defaultMergeData, undefined);
+      else assert.equal(row.defaultMergeData?.positionTitle, "ZZ TEST Receptionist", `${role} ${path}: ordinary HR fields stay`);
       if (PAYROLL.includes(role)) {
         assert.equal(row.defaultMergeData.salaryThb, SALARY, `${role} ${path}: sees salary`);
         assert.deepEqual([row.incentiveClauseText, row.foodAllowancePerDay, row.dailyRate], [INCENTIVE, 60, 900], `${role} ${path}: sees pay`);
@@ -210,6 +214,7 @@ try {
       passed++;
     }
     const history = await call(role, "GET", `/api/employees/${worker}/changes`);
+    if (role === "manager") { assert.equal(history.status, 403); passed++; continue; }
     assert.equal(history.status, 200);
     const salaryRow = history.body.find((c: { id: string }) => c.id === salaryChange);
     const titleRow = history.body.find((c: { id: string }) => c.id === titleChange);
@@ -235,7 +240,7 @@ try {
     ]) {
       const res = await call(role, "PATCH", `/api/employees/${worker}`, body);
       assert.equal(res.status, 403, `${role} PATCH ${JSON.stringify(body)}: ${res.status}`);
-      assert.match(res.body.message, /hr\.view_salary/);
+      assert.match(res.body.message, /Manager access/);
       passed++;
     }
   }
@@ -246,13 +251,8 @@ try {
     nickname: "ZZ-559",
     defaultMergeData: { positionTitle: "ZZ TEST Senior Receptionist", startDate: "2026-01-05" },
   });
-  assert.equal(ordinary.status, 200, JSON.stringify(ordinary.body));
-  assert.deepEqual(payKeysIn(ordinary.body), [], "the saved answer is withheld too");
-  const afterOrdinary = await stored();
-  assert.equal(afterOrdinary.default_merge_data.positionTitle, "ZZ TEST Senior Receptionist");
-  assert.equal(afterOrdinary.default_merge_data.salaryThb, SALARY, "a redacted save never wipes stored salary");
-  assert.equal(afterOrdinary.default_merge_data.incentiveClause, INCENTIVE, "nor the merge-data incentive");
-  assert.deepEqual([afterOrdinary.incentive_clause_text, afterOrdinary.food_allowance_per_day, afterOrdinary.daily_rate], [INCENTIVE, 60, 900]);
+  assert.equal(ordinary.status, 403);
+  assert.deepEqual(await stored(), before, "a restricted HR profile edit writes nothing");
   passed++;
 
   // An admin's save without the pay keys keeps them too; with one, it changes.
@@ -281,7 +281,7 @@ try {
   assert.equal(refusedNew.status, 403, JSON.stringify(refusedNew.body));
   assert.equal((await q("select 1 from employees where email = $1", [`zz-559-new-refused-${run}@example.com`])).length, 0);
   const managerNew = await call("manager", "POST", "/api/employees", newEmployee("manager", false));
-  assert.equal(managerNew.status, 201, JSON.stringify(managerNew.body));
+  assert.equal(managerNew.status, 403, JSON.stringify(managerNew.body));
   const adminNew = await call("admin", "POST", "/api/employees", newEmployee("admin", true));
   assert.equal(adminNew.status, 201, JSON.stringify(adminNew.body));
   assert.equal(adminNew.body.defaultMergeData.salaryThb, 20_000);
@@ -289,7 +289,6 @@ try {
 
   // ── The bulk upload ──
   const workerEmail = (await q<{ email: string }>("select email from employees where id = $1", [worker]))[0]!.email;
-  const BULK_PAY_REFUSAL = "This upload contains pay fields. Only payroll roles can change pay.";
   const sheet = (rows: unknown[][]) => {
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), "ZZ");
@@ -310,17 +309,14 @@ try {
     const book = XLSX.read(Buffer.from(await res.arrayBuffer()), { type: "buffer" });
     return (XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1 }) as unknown[][])[0] as string[];
   };
-  assert.ok(!(await template("manager")).some(h => /salary|incentive|food/i.test(h)), "the manager's template has no pay columns");
+  assert.equal((await call("manager", "GET", "/api/employees/bulk-template")).status, 403);
   assert.ok((await template("admin")).includes("Monthly Salary (THB)"), "the admin's template keeps them");
   passed++;
 
   const refusedPreview = await preview("manager", withPay);
-  assert.deepEqual([refusedPreview.status, refusedPreview.body.message], [403, BULK_PAY_REFUSAL], JSON.stringify(refusedPreview.body));
+  assert.equal(refusedPreview.status, 403);
   const managerPreview = await preview("manager", withoutPay);
-  assert.equal(managerPreview.status, 200, JSON.stringify(managerPreview.body));
-  assert.equal(managerPreview.body.previewRows[0].matchedEmployeeId, worker);
-  assert.deepEqual(payKeysIn(managerPreview.body), [], "the preview's current values are withheld");
-  assert.ok(!mentionsSalary(managerPreview.body));
+  assert.equal(managerPreview.status, 403);
   const adminPreview = await preview("admin", withPay);
   assert.equal(adminPreview.status, 200);
   assert.equal(adminPreview.body.previewRows[0].currentData.salary, SALARY, "an admin sees current pay");
@@ -332,14 +328,12 @@ try {
     { rowNumber: 2, data: { fullName: "ZZ TEST 559 worker", position: "ZZ TEST Receptionist" }, branchId: null, matchedEmployeeId: worker, isNew: false },
     { rowNumber: 3, data: { fullName: `ZZ TEST 559 bulk ${run}`, email: `zz-559-bulk-${run}@example.com`, foodAllowancePerDay: 80 }, branchId: branch, matchedEmployeeId: null, isNew: true },
   ] });
-  assert.deepEqual([refusedApply.status, refusedApply.body.message], [403, BULK_PAY_REFUSAL], JSON.stringify(refusedApply.body));
+  assert.equal(refusedApply.status, 403);
   assert.deepEqual(await stored(), beforeBulk, "a refused upload changes nobody");
   assert.equal((await q("select 1 from employees where email = $1", [`zz-559-bulk-${run}@example.com`])).length, 0, "and creates nobody");
-  const managerApply = await call("manager", "POST", "/api/employees/bulk-update", { rows: managerPreview.body.previewRows });
-  assert.equal(managerApply.status, 200, JSON.stringify(managerApply.body));
-  const afterBulk = await stored();
-  assert.equal(afterBulk.default_merge_data.positionTitle, "ZZ TEST Head Receptionist", "an upload without pay applies");
-  assert.equal(afterBulk.default_merge_data.salaryThb, SALARY, "and leaves pay alone");
+  const managerApply = await call("manager", "POST", "/api/employees/bulk-update", { rows: adminPreview.body.previewRows });
+  assert.equal(managerApply.status, 403);
+  assert.deepEqual(await stored(), beforeBulk);
   passed += 2;
 
   // ── Employment-term changes (server/employee-action-routes.ts) ──
@@ -360,10 +354,8 @@ try {
   const title = await call("manager", "POST", `/api/employees/${worker}/changes`, {
     changeType: "title_change", effectiveDate: "2026-11-01", newTitle: "ZZ TEST Lead", newSalary: 77_777,
   });
-  assert.equal(title.status, 201, JSON.stringify(title.body));
-  assert.deepEqual(payKeysIn(title.body), [], "the recorded change comes back withheld");
-  const [recorded] = await q<{ new_salary: number | null }>("select new_salary from employee_changes where id = $1", [title.body.id]);
-  assert.equal(recorded!.new_salary, SALARY, "the manager's pay value was not recorded");
+  assert.equal(title.status, 403);
+  assert.equal(await countChanges(), changesBefore);
   passed++;
 
   // The admin's salary change works and comes back whole.
@@ -379,7 +371,7 @@ try {
   assert.equal(statusOnPay.status, 403, JSON.stringify(statusOnPay.body));
   assert.equal((await q<{ contract_generated: boolean }>("select contract_generated from employee_changes where id = $1", [salaryChange]))[0]!.contract_generated, false);
   const statusOnTitle = await call("manager", "PATCH", `/api/employees/${worker}/changes/${titleChange}`, { contractGenerated: true });
-  assert.equal(statusOnTitle.status, 200, JSON.stringify(statusOnTitle.body));
+  assert.equal(statusOnTitle.status, 403, JSON.stringify(statusOnTitle.body));
   assert.deepEqual(payKeysIn(statusOnTitle.body), []);
   const statusByAdmin = await call("admin", "PATCH", `/api/employees/${worker}/changes/${salaryChange}`, { contractGenerated: true });
   assert.equal(statusByAdmin.status, 200);
@@ -408,6 +400,20 @@ try {
       role, permissions: { "hr:salary:view": salaryView } };
     const sessions = await q("update session set sess = jsonb_set(sess, '{platform}', $2::jsonb) where sess->'passport'->>'user' = $1 returning sid", [accounts[role].id, JSON.stringify({ accountId, otoApp: context })]);
     assert.equal(sessions.length, 1, "only this fixture's existing signed-in session is mapped");
+    if (role === "manager") {
+      const roster = await call(role, "GET", "/api/employees");
+      assert.equal(roster.status, 200);
+      assert.deepEqual(payKeysIn(roster.body), []);
+      for (const path of [`/api/employees/${worker}`, `/api/employees/${worker}/changes`, "/api/employees/bulk-template", "/api/payroll/setup"]) {
+        assert.equal((await call(role, "GET", path)).status, 403, path);
+      }
+      const beforePay = await stored();
+      assert.equal((await call(role, "PATCH", `/api/employees/${worker}`, { dailyRate: 1 })).status, 403);
+      assert.deepEqual(await stored(), beforePay);
+      assert.equal((await call(role, "POST", "/api/payroll/setup/entities", { name: "ZZ TEST denied" })).status, 403);
+      passed += 7;
+      continue;
+    }
     for (const path of reads) {
       const response = await call(role, "GET", path);
       assert.equal(response.status, 200, role + " mapped employee read");

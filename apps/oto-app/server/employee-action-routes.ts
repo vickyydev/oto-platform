@@ -1,3 +1,5 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { managerRosterMember } from "./lib/managerHrAccess";
 import { createHash, randomUUID } from "node:crypto";
 import type { Express, Request, RequestHandler } from "express";
 import { and, eq, sql } from "drizzle-orm";
@@ -43,6 +45,9 @@ function managerAction(name: string, fields: string[], action: Action, afterComm
         const [employee] = await tx.select().from(employees)
           .where(and(eq(employees.id, employeeId), eq(employees.tenantId, actor.tenantId!))).for("update");
         if (!employee) return failure(404, "Employee not found");
+        if (name === "complete-review" && hasManagerHrRestrictions(actor) && !canUserAccessBranch(actor, employee.branchId)) {
+          return failure(403, "Access denied to this employee");
+        }
         const [receipt] = await tx.select().from(employeeActionReceipts).where(eq(employeeActionReceipts.id, requestId));
         if (receipt) {
           if (receipt.employeeId !== employee.id || receipt.tenantId !== actor.tenantId || receipt.actorId !== actor.id || receipt.action !== name || receipt.payloadHash !== payloadHash) {
@@ -63,6 +68,11 @@ function managerAction(name: string, fields: string[], action: Action, afterComm
       if (committed) afterCommit?.(employeeId);
       // The receipt keeps the whole answer; what goes out is withheld below
       // payroll roles (SCRUM-559), a replay included.
+      if (name === "complete-review" && result.status === 200 && hasManagerHrRestrictions(actor) &&
+          result.body && typeof result.body === "object") {
+        res.status(200).json(managerRosterMember(result.body));
+        return;
+      }
       res.status(result.status).json(hrPayResponse(result.body, paySubject(req)));
     } catch (error) { next(error); }
   };

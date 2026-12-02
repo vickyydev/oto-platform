@@ -330,7 +330,7 @@ try {
       cookie: cookie.manager,
       body: loginBody(loginByManagerGlobal.email, "GLOBAL_ADMIN"),
     });
-    assert.equal(res.status, 400, show(res));
+    assert.equal(res.status, 403, show(res));
     assert.equal(await loginFor(loginByManagerGlobal.email), undefined);
   });
 
@@ -416,13 +416,13 @@ try {
 
   // ─── 3. The honest path is unchanged ──────────────────────────────────────
 
-  await check("a manager still makes a MANAGER login in the dialog", async () => {
+  await check("a manager cannot create another manager login", async () => {
     const res = await call("POST", `/api/employees/${loginByManagerManager.employeeId}/enable-login`, {
       cookie: cookie.manager,
       body: loginBody(loginByManagerManager.email, "MANAGER"),
     });
-    assert.equal(res.status, 200, show(res));
-    assert.equal((await loginFor(loginByManagerManager.email))?.role, "manager");
+    assert.equal(res.status, 403, show(res));
+    assert.equal(await loginFor(loginByManagerManager.email), undefined);
   });
 
   // ─── 4. Overrides never open an admin-only module ─────────────────────────
@@ -436,7 +436,7 @@ try {
   await check("a manager with a settings override is refused too", async () => {
     const res = await call("POST", "/api/settings", { cookie: cookie.managerOverride, body: {} });
     assert.equal(res.status, 403, show(res));
-    assert.equal(res.body.error, "Module access denied", show(res));
+    assert.match(res.body.message, /Manager access/);
   });
 
   await check("their effective permissions show settings and HR Admin closed", async () => {

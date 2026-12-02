@@ -200,10 +200,18 @@ try {
     return res.body as { logs: { id: string; activityType: string; summaryText: string; metadataJson: string | null }[]; totalCount: number };
   };
   const payFree = (text: string) => assert.doesNotMatch(text, /10,000|11,000|10000|11000|salaryThb/, text);
-  const readers: [string, string][] = [["staff", asStaff], ["a manager", asManager]];
+  const readers: [string, string][] = [["staff", asStaff]];
 
   console.log("activity log pay (SCRUM-1058):");
-  await check("staff and a manager get the log without its salary changes, the count too; an administrator gets them", async () => {
+  await check("staff can read the redacted log, managers receive redacted dashboard updates, and an administrator sees pay entries", async () => {
+    const managerLog = await fetch(`${origin}/api/activity-logs`, { headers: { cookie: asManager } });
+    assert.equal(managerLog.status, 403);
+    const receipt = await fetch(`${origin}/api/dashboard/recent-updates?branchId=${BRANCH}`, { headers: { cookie: asManager } });
+    assert.equal(receipt.status, 200);
+    const recent = await receipt.json();
+    assert.ok(recent.logs.some((entry: {id: string}) => entry.id === PLAIN_ENTRY));
+    assert.ok(!recent.logs.some((entry: {id: string}) => entry.id === SALARY_ENTRY));
+    payFree(JSON.stringify(recent));
     const all = await logs(asAdmin, `&branchId=${BRANCH}`);
     assert.deepEqual(all.logs.map((l) => l.id).sort(), [SALARY_ENTRY, CONTRACT_ENTRY, PLAIN_ENTRY].sort(), "the administrator reads all three");
     assert.equal(all.totalCount, 3);
