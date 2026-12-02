@@ -552,7 +552,12 @@ describe('A. fences and seams', () => {
       // labels only until its kitchen names are filled, a choice not made in bold, the adults by their
       // mode, and the party's one allergy at the top of the Kitchen and of every page it runs onto; PDF
       // generation and where the BEO's documents live are unchanged.
-      'pdf.ts': 'c30c1b78b058808f6470d64ca117a606c61fcf3c6b1c363df59a6693fe6b6856',
+      // SCRUM-1098 (F2, F3): the Staff BEO carries no money (no badge, price, mark or POS money box;
+      // beoPdfMoney.ts removed), prints the Programme from the one list, the Bar from the kitchen builder
+      // and coloured blocks whose placeholder colours live in one place; the Kitchen sheet's HTML is built
+      // beside it from the same builder; both papers are made by one Chromium call (beoPrintPdf), A4 with
+      // the footer on every page, as generateBeoPdf made them. Where the BEO's documents live is unchanged.
+      'pdf.ts': 'bb644179f6b74575558bc4eee7078175e93625d3c1ec1a263c70f14b634cee10',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the
@@ -658,7 +663,12 @@ describe('A. fences and seams', () => {
       // group, and hands the print them, the Day-of dietary notes and the steps mark, after the event's
       // own access check; no PDF, file, bucket or public-folder door is added; where the BEO's documents
       // live is unchanged.
-      'beo-routes.ts': 'ef3497a1bbfe3f9e38f876e7863a7bc560cc665ef7600af5016ae858e70df2df',
+      // SCRUM-1098 (F2, F3): the PDF route's reads move into one reader both papers use (beoPrintDataOf,
+      // after each route's own access check), which reads the programme and no money (no till figures, no
+      // till menu); one door is added, GET /api/events/:eventId/beo/kitchen-pdf, the Staff BEO's twin: the
+      // same access check, its PDF kept in the same beo-pdfs folder under "<event id>-kitchen.pdf" and
+      // handed out by the same five-minute signed link; no file, bucket or public folder is added.
+      'beo-routes.ts': '9a41fdd5ac359d860a20e4f93a8a624b7cc6e5c5ccc31d63630c9a2f3fb6ffe3',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);
@@ -1613,6 +1623,8 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       `/api/contracts/${cA}/download-signed-pdf-auth`,
       `/api/employees/${eAc}/letters/${letterA}/download`,
       `/api/events/${eventA}/beo/pdf`,
+      // SCRUM-1098 (F3): the Kitchen sheet, the Staff BEO's twin door.
+      `/api/events/${eventA}/beo/kitchen-pdf`,
     ];
     for (const path of doors) {
       const out = await call('GET', path);

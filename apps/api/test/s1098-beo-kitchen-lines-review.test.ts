@@ -1,20 +1,22 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * SCRUM-1098 house review: the Staff BEO and the Kitchen sheet (BEO redesign story F), its first
- * half: F1 the one kitchen builder both kitchen papers print from, and F4 the set menu's kitchen
- * names and portions in Settings.
+ * SCRUM-1098 house review: the Staff BEO and the Kitchen sheet (BEO redesign story F): F1 the one
+ * kitchen builder both kitchen papers print from, F4 the set menu's kitchen names and portions in
+ * Settings, F2 the Staff BEO rebuilt (no money, coloured blocks, the Programme from the one list)
+ * and F3 the Kitchen sheet with its route.
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each with
  * its severity and the prescribed fix (the contract:
- * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 14). The two FINDINGs left are
- * F2's and F3's own work: when they are built, their pins flip. The checks of the lane run in the
- * HR app: tests/beo-kitchen-lines.check.ts (the builder, pure) and
- * tests/set-menu-kitchen-names-ui.check.ts (Settings under jsdom, and the server's check of the
- * set menu's items).
+ * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 14). The F2 and F3 FINDINGs of
+ * the first half are flipped; the two left are the client lane's (the record's More menu, D5's
+ * Day-of view). The checks of the lane run in the HR app: tests/beo-kitchen-lines.check.ts (the
+ * builder, pure), tests/set-menu-kitchen-names-ui.check.ts (Settings under jsdom, and the server's
+ * check of the set menu's items), tests/beo-staff-print.check.ts and tests/beo-kitchen-sheet.check.ts
+ * (the two papers).
  */
 
 const APP = (path: string) => fileURLToPath(new URL(`../../oto-app/${path}`, import.meta.url));
@@ -27,6 +29,9 @@ const builder = source('server/lib/beoKitchenLines.ts');
 const names = source('shared/setMenuKitchenNames.ts');
 const pdf = source('server/pdf.ts');
 const beoRoutes = source('server/beo-routes.ts');
+const editor = source('client/src/components/beo/beo-event-editor.tsx');
+const viewOnly = source('client/src/components/beo/beo-view-only.tsx');
+const dayOf = source('client/src/components/beo/beo-day-of-view.tsx');
 const schema = source('server/db/coreSchema.ts');
 const settings = source('client/src/components/beo/set-menu-templates-settings.tsx');
 
@@ -76,13 +81,17 @@ describe('SCRUM-1098 review: one kitchen builder for both papers (F1)', () => {
     expect(pdf).toContain('.kitchen-frame > tbody > tr { break-inside: auto; page-break-inside: auto; }');
   });
 
-  it("pin: the PDF route reads the party's set menu of its own park group only, after the event's own access check", () => {
-    const route = between(code(beoRoutes), 'app.get("/api/events/:eventId/beo/pdf"', 'generateBeoPdf(pdfData)');
-    expect(route).toContain('.where(and(eq(beoSetMenuTemplates.id, resolvedSetMenuTemplateId), eq(beoSetMenuTemplates.tenantId, event.tenantId)));');
-    expect(route.indexOf('verifyEventAccess(eventId, req.userWithAccess)')).toBeLessThan(route.indexOf('beoSetMenuTemplates.items'));
-    expect(route).toContain('setMenuItems: pdfSetMenuItems,');
-    expect(route).toContain('dietaryNotes: kitchenPlan.dietaryNotes || undefined,');
-    expect(route).toContain('beoStepsDoneAt: event.beoStepsDoneAt ?? null,');
+  it("pin: both papers read the party's set menu of its own park group only, through one reader, after the event's own access check", () => {
+    const reader = between(code(beoRoutes), 'async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<BeoPdfData> {', '\n}\n');
+    expect(reader).toContain('.where(and(eq(beoSetMenuTemplates.id, resolvedSetMenuTemplateId), eq(beoSetMenuTemplates.tenantId, event.tenantId)));');
+    expect(reader).toContain('setMenuItems: pdfSetMenuItems,');
+    expect(reader).toContain('dietaryNotes: kitchenPlan.dietaryNotes || undefined,');
+    expect(reader).toContain('beoStepsDoneAt: event.beoStepsDoneAt ?? null,');
+    for (const [path, maker] of [['/api/events/:eventId/beo/pdf', 'generateBeoPdf(pdfData)'], ['/api/events/:eventId/beo/kitchen-pdf', 'generateBeoKitchenPdf(pdfData)']]) {
+      const route = between(code(beoRoutes), `app.get("${path}", requireAuth, async (req, res, next) => {`, maker);
+      expect(route.indexOf('verifyEventAccess(eventId, req.userWithAccess)'), path).toBeGreaterThan(-1);
+      expect(route.indexOf('verifyEventAccess(eventId, req.userWithAccess)'), path).toBeLessThan(route.indexOf('const pdfData = await beoPrintDataOf(event);'));
+    }
   });
 
   // Run where the HR app is installed (its own lockfile); CI's app job runs the same check itself.
@@ -118,20 +127,90 @@ describe('SCRUM-1098 review: the kitchen names and portions in Settings (F4)', (
   }, 200_000);
 });
 
-describe('SCRUM-1098 review: what stands for F2 and F3', () => {
-  // FINDING (MEDIUM, F2; D16 A "In every option the Kitchen and Bar blocks carry no money"): the
-  // Staff BEO's Bar still prints each drink's EXTRA badge, its price words and the "*" mark, and the
-  // POS money box stays in the header. Prescribed fix: print the Bar from the builder's `bar`
-  // (dish x count, no money), drop the print's money code (foodRow, foodTable, the EXTRA badges, the
-  // mark and its words, beoPdfMoney.ts's box), and flip this pin.
-  it.fails('FINDING (MEDIUM, F2): the Staff BEO carries no money anywhere (D16)', () => {
-    expect(code(pdf)).not.toMatch(/extraBadgeOf|beoPdfTillMoneyHtml|UNRESOLVED_MARK/);
+describe('SCRUM-1098 review: the Staff BEO rebuilt (F2)', () => {
+  // Flipped from the first half's FINDING (MEDIUM, F2; D16 A): the Bar printed each drink's EXTRA
+  // badge, its price words and the "*" mark, and the POS money box stood in the header.
+  it('pin: the Staff BEO carries no money anywhere (D16): no badge, price words, mark or POS money box; the money box module is gone', () => {
+    expect(code(pdf)).not.toMatch(/extraBadgeOf|beoPdfTillMoneyHtml|UNRESOLVED_MARK|beoExtraChargeOf|beoExtraPrintWordsOf|tillFiguresOf|formatCurrency|cakePrice|cakeIncluded/);
+    expect(existsSync(APP('server/lib/beoPdfMoney.ts'))).toBe(false);
+    // The papers' reader reads no money: not the POS's figures, not the POS's menu, not a typed price.
+    const reader = between(code(beoRoutes), 'async function beoPrintDataOf(', '\n}\n');
+    expect(reader).not.toMatch(/readingFor\(|readFillTillMenu\(|tillMenuIndexOf\(|\.price\b|prepaymentReceived|packageBasePrice|depositDate/);
   });
 
-  // FINDING (LOW, F3; BUILD_PLAN 2.7, 5.2, V3): the Kitchen sheet is not built. Prescribed fix:
-  // GET /api/events/:eventId/beo/kitchen-pdf, the same access check and reads as /beo/pdf, drawn
-  // from beoKitchenBlockOf in large type per boards/Print-KitchenSheet, and flip this pin.
-  it.fails('FINDING (LOW, F3): the Kitchen sheet has its route, printed from the one builder', () => {
-    expect(code(beoRoutes)).toContain('"/api/events/:eventId/beo/kitchen-pdf"');
+  it('pin: the Bar prints from the one kitchen builder, as the Kitchen does (D16, D19)', () => {
+    const body = code(pdf);
+    expect(body).toContain('const bar = kitchen.bar;');
+    expect(body).toContain('${kitchenRows(bar, null)}');
+  });
+
+  it("pin: the Programme is the one list (D22), read by the papers' reader as the record reads it; Time, Moment, Who, Note", () => {
+    expect(code(beoRoutes)).toContain('const programme = await readBeoProgramme(eventId, event.tenantId);');
+    expect(code(pdf)).toContain(`'<tr class="cols"><th>Time</th><th>Moment</th><th>Who</th><th>Note</th></tr>'`);
+    expect(code(pdf)).not.toMatch(/beoPdfTimelineOf|buildBeoTimeline|timelineStepLine/);
+  });
+
+  it('pin: the block colours are placeholders in one place (D21 B, Q1), every block bordered in ink so it reads in black and white', () => {
+    const tints = between(code(pdf), 'export const BEO_PRINT_TINTS = {', '} as const;');
+    const colours = [...tints.matchAll(/#[0-9A-F]{6}/g)].map(([c]) => c);
+    expect(colours.length).toBe(9);
+    for (const colour of new Set(colours)) expect(code(pdf).split(colour).length - 1, colour).toBe(colours.filter((c) => c === colour).length);
+    expect(pdf).toContain('.block { border: 1px solid var(--ink);');
+    expect(pdf).toContain('print-color-adjust: exact;');
+  });
+
+  it.skipIf(!existsSync(runner))("pin: the Staff BEO's check passes in the HR app (the board's party, no money, the one list, the blocks)", () => {
+    const run = spawnSync(process.execPath, [runner, 'tests/beo-staff-print.check.ts'], {
+      cwd: APP(''), encoding: 'utf8', env: { ...process.env, TZ: 'UTC' }, timeout: 180_000,
+    });
+    expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+    expect(run.stdout).toMatch(/\n27 checks passed/);
+  }, 200_000);
+});
+
+describe('SCRUM-1098 review: the Kitchen sheet (F3)', () => {
+  // Flipped from the first half's FINDING (LOW, F3; BUILD_PLAN 2.7, 5.2, V3): the Kitchen sheet was not built.
+  it('pin: the Kitchen sheet has its route, printed from the one builder, kept under its own name', () => {
+    const route = between(code(beoRoutes), 'app.get("/api/events/:eventId/beo/kitchen-pdf", requireAuth, async (req, res, next) => {', '\n  });\n');
+    expect(route).toContain('const pdfBuffer = await generateBeoKitchenPdf(pdfData);');
+    expect(route).toContain('const objectName = `${eventId}-kitchen.pdf`;');
+    const sheet = between(code(pdf), 'export async function beoKitchenSheetHtml(data: BeoPdfData): Promise<string> {', '\n}\n');
+    expect(sheet).toContain('const kitchen = beoKitchenBlockOf(data);');
+    expect(sheet).toContain("const times = kitchen.times.filter((t) => t.key !== 'bar');");
+  });
+
+  it("pin: today's editor and the view-only page open the Kitchen sheet beside Print", () => {
+    for (const page of [editor, viewOnly]) {
+      expect(page).toContain('/api/events/${eventId}/beo/kitchen-pdf');
+      expect(page).toContain('data-testid="button-print-kitchen-sheet"');
+    }
+  });
+
+  it.skipIf(!existsSync(runner))("pin: the Kitchen sheet's check passes in the HR app (the board's sheet, the same lines as the Staff BEO)", () => {
+    const run = spawnSync(process.execPath, [runner, 'tests/beo-kitchen-sheet.check.ts'], {
+      cwd: APP(''), encoding: 'utf8', env: { ...process.env, TZ: 'UTC' }, timeout: 180_000,
+    });
+    expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+    expect(run.stdout).toMatch(/\n12 checks passed/);
+  }, 200_000);
+});
+
+describe('SCRUM-1098 review: what stands for the client lane', () => {
+  // FINDING (LOW, client lane; BUILD_PLAN 5.2 "In More: Print the kitchen sheet"; R8): the record's
+  // More menu is not on main, so the Kitchen sheet opens from a button beside Print in today's editor
+  // and the view-only page. Prescribed fix: when the record (SCRUM-1094) lands, its More menu gets
+  // "Print the kitchen sheet" opening GET /api/events/:eventId/beo/kitchen-pdf, and this pin flips.
+  it.fails("FINDING (LOW, client lane): the record's More menu opens the Kitchen sheet", () => {
+    const files = readdirSync(APP('client/src/components/beo')).filter((f) => f.endsWith('.tsx') && !['beo-event-editor.tsx', 'beo-view-only.tsx'].includes(f));
+    expect(files.some((f) => source(`client/src/components/beo/${f}`).includes('/beo/kitchen-pdf'))).toBe(true);
+  });
+
+  // FINDING (LOW, client lane D5; PART_ROUTES 13.6): the Staff BEO prints the one list ("Drinks",
+  // "Party ends", food and drinks at one minute joined) while the Day-of view still reads the timeline
+  // of before (GET …/beo/timeline/built: "Drinks Service", no "Party ends"), so the paper and the screen
+  // can word one moment differently until D5. Prescribed fix: D5 moves the Day-of view to
+  // GET …/beo/programme, and this pin flips.
+  it.fails('FINDING (LOW, client lane D5): the Day-of view reads the one list the Staff BEO prints', () => {
+    expect(dayOf).toContain('/beo/programme');
   });
 });
