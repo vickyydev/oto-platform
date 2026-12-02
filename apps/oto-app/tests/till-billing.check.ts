@@ -71,6 +71,7 @@ process.env.LOG_LEVEL ??= "warn";
 const { QUOTE_VALIDITY_NOTE, partyQuoteContent, quoteDayOf } = await import("../server/lib/partyQuote");
 const { beoPdfHtml } = await import("../server/pdf");
 const { readTillBilling, tillBatchesOf } = await import("../server/lib/tillBilling");
+const { TILL_BATCH_READ_PARTIES } = await import("../shared/tillBilling");
 const { DepositBuffer, beoBillingMutationScope } = await import("../client/src/lib/beo-deposit-buffer");
 const { MutationObserver, QueryClient } = await import("@tanstack/react-query");
 
@@ -644,14 +645,44 @@ try {
   const parties = (origin: string, cookie: string, ids: readonly string[]) => get(origin, `/api/till-billing/parties?eventIds=${ids.join(",")}`, cookie);
   const batchesAsked = () => asked.filter((a) => a.url.startsWith("/otoapp/parties/billing?"));
 
-  await check("H5: the reads are cut by day and size: at most 200 parties and 28 days a read; a party with no readable day alone", () => {
+  await check("H5: the reads are cut by day and size: at most 8 parties and 28 days a read; a party with no readable day alone", () => {
     const day = (n: number) => new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10);
     const rows = (dates: string[]) => dates.map((eventDate, i) => ({ id: `p-${String(i).padStart(4, "0")}`, eventDate }));
     assert.deepEqual(tillBatchesOf(rows([day(0), day(10), day(28)])).map((b) => b.length), [3]);
     assert.deepEqual(tillBatchesOf(rows([day(0), day(29), day(30), day(60)])).map((b) => b.map((e) => e.eventDate)), [[day(0)], [day(29), day(30)], [day(60)]]);
-    assert.deepEqual(tillBatchesOf(rows(Array.from({ length: 450 }, () => day(3)))).map((b) => b.length), [200, 200, 50]);
+    // SCRUM-1100 (H5, seen on staging 3 Dec): the platform prices each party as the till's Settle
+    // preview, about a second each; a read of 12 took 13 s, and a read must answer within the app's 30 s.
+    assert.equal(TILL_BATCH_READ_PARTIES, 8);
+    assert.deepEqual(tillBatchesOf(rows(Array.from({ length: 20 }, () => day(3)))).map((b) => b.length), [8, 8, 4]);
+    const many = tillBatchesOf(rows(Array.from({ length: 450 }, () => day(3))));
+    assert.ok(many.every((b) => b.length <= 8) && many.reduce((n, b) => n + b.length, 0) === 450, "450 parties in reads of at most 8");
     assert.deepEqual(tillBatchesOf(rows(["not a day", day(1)])).map((b) => b.length), [1, 1]);
     assert.deepEqual(tillBatchesOf([]), []);
+  });
+
+  await check("H5: two Events pages at once never ask the platform two reads at once (seen on staging 3 Dec: both passed the app's wait)", async () => {
+    let inFlight = 0;
+    let most = 0;
+    reply = (req, res) => {
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      setTimeout(() => {
+        inFlight -= 1;
+        answer(req, res);
+      }, 150);
+    };
+    try {
+      const before = batchesAsked().length;
+      const [a, b] = await Promise.all([parties(keyed, manager, [quoted, settled]), parties(keyed, manager, [unpriced, privateEvent])]);
+      assert.equal(a.status, 200);
+      assert.equal(b.status, 200);
+      assert.equal(a.body.parties[quoted].status, "ok");
+      assert.equal(b.body.parties[privateEvent].status, "ok");
+      assert.equal(batchesAsked().length - before, 2, "each page's read is asked");
+      assert.equal(most, 1, "one platform read at a time");
+    } finally {
+      reply = answer;
+    }
   });
 
   await check("H5: one read for the Events page: each party's deposit, still to pay and total as the platform's batch read answers them, asked with the key; why not, where not", async () => {
@@ -722,5 +753,5 @@ try {
   await pool.end();
 }
 // SCRUM-1098: the BEO PDF's two money checks are one, its paper carrying no money (17, was 18).
-// SCRUM-1100 (H5): the Events page's one read, four checks more (21).
-process.exit(checks === 21 ? 0 : 1);
+// SCRUM-1100 (H5): the Events page's one read, four checks more (21); one platform read at a time, one more (22).
+process.exit(checks === 22 ? 0 : 1);

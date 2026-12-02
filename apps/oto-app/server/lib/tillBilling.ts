@@ -1,4 +1,4 @@
-import { TILL_BATCH_DAYS, TILL_BATCH_MAX, TillBillingBatchSchema, TillBillingSchema, type TillBilling, type TillBillingBatch } from "@shared/tillBilling";
+import { TILL_BATCH_DAYS, TILL_BATCH_READ_PARTIES, TillBillingBatchSchema, TillBillingSchema, type TillBilling, type TillBillingBatch } from "@shared/tillBilling";
 import { log } from "./logger";
 import type { SuiteProvisionConfig } from "./suiteSignIn";
 
@@ -123,9 +123,10 @@ const dayNumber = (day: string): number => {
 };
 
 /**
- * The reads the platform is asked in: by day, each at most `TILL_BATCH_MAX` parties and
- * `TILL_BATCH_DAYS` days from its first party to its last. A party with no readable day is read
- * on its own.
+ * The reads the platform is asked in: by day, each at most `TILL_BATCH_READ_PARTIES` parties
+ * (SCRUM-1100, H5: about a second of the platform's each, so a read answers within the 30 s wait)
+ * and `TILL_BATCH_DAYS` days from its first party to its last. A party with no readable day is
+ * read on its own.
  */
 export function tillBatchesOf<T extends { id: string; eventDate: string }>(events: readonly T[]): T[][] {
   const sorted = [...events].sort((a, b) => (a.eventDate < b.eventDate ? -1 : a.eventDate > b.eventDate ? 1 : a.id < b.id ? -1 : 1));
@@ -138,7 +139,7 @@ export function tillBatchesOf<T extends { id: string; eventDate: string }>(event
       batches.push([e]);
       continue;
     }
-    if (current.length === 0 || current.length >= TILL_BATCH_MAX || day - first > TILL_BATCH_DAYS) {
+    if (current.length === 0 || current.length >= TILL_BATCH_READ_PARTIES || day - first > TILL_BATCH_DAYS) {
       if (current.length) batches.push(current);
       current = [];
       first = day;

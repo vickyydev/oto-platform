@@ -272,6 +272,13 @@ export type TillBillingBatch = z.infer<typeof TillBillingBatchSchema>;
 export const TILL_BATCH_MAX = 200;
 /** Kept under the platform's 31 so a party a till moved by a day never tips a read over. */
 export const TILL_BATCH_DAYS = 28;
+/**
+ * Parties the app asks the platform in one read (SCRUM-1100, H5; seen on staging 3 Dec 2026): the
+ * platform prices each party as the till's Settle preview, about a second each, so a read of 12
+ * took 13 s and a read must answer within the app's 30 s wait. The Events page still asks the app
+ * once (up to `TILL_BATCH_MAX`); the app asks the platform in reads of this many, one at a time.
+ */
+export const TILL_BATCH_READ_PARTIES = 8;
 
 /**
  * One party's figures on the Events page (`GET /api/till-billing/parties`):

@@ -113,6 +113,21 @@ export async function readingFor(
 
 type BatchEvent = { id: string; branchId: string | null; eventType: string; eventDate: string };
 
+/**
+ * ONE PLATFORM READ AT A TIME (SCRUM-1100, H5; seen on staging 3 Dec 2026). The platform prices
+ * each party as the till's Settle preview, about a second each; two Events pages read at once (a
+ * person's first park, then the park they chose) made both platform reads pass this app's 30 s
+ * wait, and every card said "POS not reachable". The Events page's reads of this process take turns,
+ * read by read, so each platform read answers in its own few seconds. A read that fails lets the
+ * next one go.
+ */
+let platformTurn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(read: () => Promise<T>): Promise<T> {
+  const mine = platformTurn.then(read, read);
+  platformTurn = mine.catch(() => undefined);
+  return mine;
+}
+
 /** Each party's figures, or why there are none: asked of the platform for the linked parties only. */
 async function posMoneyOf(tenantId: string, events: readonly BatchEvent[], requestId?: string): Promise<PosMoneyReading> {
   const parties: Record<string, PosMoneyParty> = {};
@@ -131,7 +146,7 @@ async function posMoneyOf(tenantId: string, events: readonly BatchEvent[], reque
   }
   if (config) {
     for (const batch of tillBatchesOf(ask)) {
-      const read = await readTillBillingBatch(config, batch.map((e) => e.id), requestId);
+      const read = await inTurn(() => readTillBillingBatch(config, batch.map((e) => e.id), requestId));
       if (!read.ok) {
         for (const e of batch) parties[e.id] = { status: "not_reachable", message: read.message };
         continue;
