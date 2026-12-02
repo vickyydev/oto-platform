@@ -143,9 +143,13 @@ try {
 
   // ── 1. Role fences in plain words ──
   await okAsync("roles: staff and managers cannot confirm, an admin cannot lock, reopen or mark paid; the words name the key", async () => {
-    for (const role of ["staff", "manager"] as const) {
+    // SCRUM-1115: a manager is held to daily work before payroll's own key is read.
+    for (const [role, message] of [
+      ["staff", "GM confirmation is for payroll managers only (payroll.confirm required)."],
+      ["manager", "Manager access is limited to Daily Operations and assigned branches in HR."],
+    ] as const) {
       const r = await as(A, role)("POST", `${base}/confirm`);
-      assert.deepEqual([r.status, r.body.message], [403, "GM confirmation is for payroll managers only (payroll.confirm required)."], role);
+      assert.deepEqual([r.status, r.body.message], [403, message], role);
     }
     for (const path of ["lock", "paid", "reopen"]) {
       const r = await as(A, "admin")("POST", `${base}/${path}`);

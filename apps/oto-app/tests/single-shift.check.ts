@@ -784,8 +784,10 @@ try {
     assert.equal(res.status, 200, show(res));
     return res.body as { logs: { id: string; activityType: string; summaryText: string; metadataJson: string | null }[]; totalCount: number };
   };
-  const readers: [string, string][] = [["staff", asStaffNow], ["a manager", asManagerNow]];
-  await check("staff and a manager get the log without the shift's pay switch, the count too; its invitations reach them; an administrator gets it whole", async () => {
+  // SCRUM-1115: a manager is held to daily work and is refused the log itself.
+  const readers: [string, string][] = [["staff", asStaffNow]];
+  await check("staff get the log without the shift's pay switch, the count too; its invitations reach them; a manager is refused the log; an administrator gets it whole", async () => {
+    assert.equal((await call(origin, "GET", `/api/activity-logs?limit=500&branchId=${BRANCH}`, asManagerNow)).status, 403);
     const all = await logs(asAdminNow, `&branchId=${BRANCH}`);
     const switches = all.logs.filter((l) => l.activityType === PAY_SWITCH);
     assert.equal(switches.length, 1, "the one switch back to the old contract");

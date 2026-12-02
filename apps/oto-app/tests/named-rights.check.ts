@@ -11,12 +11,13 @@
 //      guards (the reception kiosk's reads, the check-in and camp check-in
 //      reads), where a signed-in manager still reads as before.
 //   2. hr.terminate_employee: a manager is refused a termination (the
-//      offboarding create and edit, and marking the employee terminated) and
-//      still records a resignation; an operator admin terminates.
+//      offboarding create and edit, and marking the employee terminated) and,
+//      held to daily work since SCRUM-1115, a resignation too; an operator
+//      admin terminates.
 //   3. hr.edit_contract_templates: an operator admin still reaches the
 //      contract template routes (the gate passes; the body is what answers).
-//   4. The employee PIN: set as a salted scrypt hash, refused for an employee
-//      of a branch the manager does not reach; an old unsalted sha256 PIN is
+//   4. The employee PIN: set as a salted scrypt hash (by an operator admin),
+//      refused for an employee of a branch the manager does not reach; an old unsalted sha256 PIN is
 //      verified once at the kiosk, re-hashed, and verified again the new way;
 //      a wrong PIN still fails.
 //
@@ -340,10 +341,14 @@ try {
     assert.equal(rows.length, 0);
   });
 
-  await check("a manager still records a resignation", async () => {
+  // SCRUM-1115: a manager is held to daily work, so offboarding of any kind is
+  // refused before the named right is read.
+  await check("a manager records no resignation either; the employee stays active and nothing is written", async () => {
     const res = await offboard("manager", resigning, "resignation");
-    assert.ok(res.status === 200 || res.status === 201, show(res));
-    assert.deepEqual(await offboardedAs(resigning), { status: "active", employment_state: "LEAVING", offboarding_type: "resignation" });
+    assert.equal(res.status, 403, show(res));
+    assert.match(String(res.body?.message), /^Manager access is limited/);
+    assert.equal(await statusOf(resigning), "active");
+    assert.equal((await q("select 1 from employee_offboarding where employee_id = $1", [resigning])).length, 0);
   });
 
   await check("an operator admin terminates", async () => {
@@ -385,12 +390,14 @@ try {
   const clock = (employeeId: string, pin: string) =>
     call("POST", "/api/kiosk/clock-pin", { body: { employeeId, pin, photoEvidenceUrl: "", deviceSecret } });
 
+  // SCRUM-1115: a manager no longer sets a PIN (the check above is refused at
+  // the manager limit), so the operator administrator sets it here.
   await check("a PIN set now is stored salted and clocks in", async () => {
-    const res = await call("POST", `/api/employees/${pinHome}/pin`, { cookie: cookie.manager, body: { pin: "2468" } });
+    const res = await call("POST", `/api/employees/${pinHome}/pin`, { cookie: cookie.opAdmin, body: { pin: "2468" } });
     assert.equal(res.status, 200, show(res));
     const stored = await pinOf(pinHome);
     assert.match(stored ?? "", SALTED);
-    const again = await call("POST", `/api/employees/${pinHome}/pin`, { cookie: cookie.manager, body: { pin: "2468" } });
+    const again = await call("POST", `/api/employees/${pinHome}/pin`, { cookie: cookie.opAdmin, body: { pin: "2468" } });
     assert.equal(again.status, 200, show(again));
     assert.notEqual(await pinOf(pinHome), stored, "the same PIN gave the same stored value twice");
     const ok = await clock(pinHome, "2468");

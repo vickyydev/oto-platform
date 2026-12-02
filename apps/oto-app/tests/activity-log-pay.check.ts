@@ -244,6 +244,9 @@ try {
       assert.equal(summary.status, 200, `${who}: ${show(summary)}`);
       assert.equal(summary.body.salary_change, 0, `${who}: ${show(summary)}`);
     }
+    // SCRUM-1115: the summary is the one door of the log a manager keeps; it counts no salary change for them either.
+    const managerSummary = await call(origin, `/api/activity-logs/summary?branchId=${BRANCH}&sinceDays=30`, asManager);
+    assert.deepEqual([managerSummary.status, managerSummary.body.salary_change], [200, 0], show(managerSummary));
     const adminSummary = await call(origin, `/api/activity-logs/summary?branchId=${BRANCH}&sinceDays=30`, asAdmin);
     assert.deepEqual([adminSummary.status, adminSummary.body.salary_change], [200, 1], show(adminSummary));
     const adminFiltered = await logs(asAdmin, `&types=salary_change&branchId=${BRANCH}`);

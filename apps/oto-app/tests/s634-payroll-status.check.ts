@@ -124,7 +124,9 @@ try {
   const A = await group("own"), B = await group("foreign"), empty = await group("empty");
   const admin = await user(A, "legacy-admin", "admin"), foreign = await user(B, "foreign-admin", "admin"), emptyAdmin = await user(empty, "empty-admin", "admin");
   const manager = await user(A, "legacy-manager", "manager"), staff = await user(A, "legacy-staff", "staff"), unplaced = await user(A, "unplaced-admin", "admin", false, false);
-  const mappedAdmin = await user(A, "mapped-admin-denied", "admin", true), mappedManager = await user(A, "mapped-manager-allowed", "manager", true);
+  const mappedAdmin = await user(A, "mapped-admin-denied", "admin", true), mappedManager = await user(A, "mapped-manager-limited", "manager", true);
+  // SCRUM-1115 holds a manager to daily work whatever its claim says, so a staff role carries the claim that opens payroll.
+  const mappedStaff = await user(A, "mapped-staff-allowed", "staff", true);
   const advisor = await user(A, "mapped-advisor", "advisor", true);
   const expected = new Map<string, { id: string; name: string; version: number | null; status: string }>();
   for (const status of ["draft", "gm-confirmed", "locked", "paid", "superseded"]) {
@@ -151,7 +153,8 @@ try {
   origin = await serve();
   const adminCookie = await signIn(admin), foreignCookie = await signIn(foreign), emptyCookie = await signIn(emptyAdmin);
   const managerCookie = await signIn(manager), staffCookie = await signIn(staff), unplacedCookie = await signIn(unplaced);
-  const deniedCookie = await signIn(mappedAdmin, { role: "admin", salary: false }), allowedCookie = await signIn(mappedManager, { role: "manager", salary: true });
+  const deniedCookie = await signIn(mappedAdmin, { role: "admin", salary: false }), allowedCookie = await signIn(mappedStaff, { role: "staff", salary: true });
+  const limitedCookie = await signIn(mappedManager, { role: "manager", salary: true });
   const advisorCookie = await signIn(advisor, { role: "admin", salary: true });
 
   await check("current Bangkok month preserves all five current statuses and exposes only four safe entity fields", async () => {
@@ -182,8 +185,10 @@ try {
   await check("anonymous and legacy manager/staff callers retain existing payroll refusals", async () => {
     assert.equal((await get()).status, 401); assert.equal((await get(managerCookie)).status, 403); assert.equal((await get(staffCookie)).status, 403);
   });
-  await check("mapped salary visibility allows manager claim but denies admin claim without falling back to role", async () => {
+  await check("mapped salary visibility allows a staff claim but denies admin claim without falling back to role; a manager's claim stays limited", async () => {
     assert.equal((await get(deniedCookie)).status, 403); const allowed = await get(allowedCookie); assert.equal(allowed.status, 200); statusBody(allowed.body);
+    const limited = await get(limitedCookie); assert.equal(limited.status, 403);
+    assert.match(String((limited.body as { message?: unknown } | null)?.message), /^Manager access is limited/);
   });
   await check("raw advisor identity remains excluded even with mapped admin and salary visibility", async () => {
     assert.equal((await get(advisorCookie)).status, 403);

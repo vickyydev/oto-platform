@@ -100,7 +100,8 @@ try {
       assert.deepEqual(life.refusals["lock before confirm"], { status: 409, message: "GM confirmation is required before Owner lock." });
       assert.deepEqual(life.refusals["admin locks"], { status: 403, message: "Only the Owner can lock, reopen or mark a payroll month paid (payroll.lock required)." });
       assert.deepEqual(life.refusals["staff confirms"], { status: 403, message: "GM confirmation is for payroll managers only (payroll.confirm required)." });
-      assert.deepEqual(life.refusals["manager confirms"], { status: 403, message: "GM confirmation is for payroll managers only (payroll.confirm required)." });
+      // SCRUM-1115: a manager is held to daily work before payroll's own key is read.
+      assert.deepEqual(life.refusals["manager confirms"], { status: 403, message: "Manager access is limited to Daily Operations and assigned branches in HR." });
     });
     check("lifecycle: upload details (Thai ID, SSO title, given name) move no number", () => assert.equal(life.previewUnchanged, true));
     check("lifecycle: the GM confirms (admin), the Owner locks (operator_admin); locking again changes nothing", () => {

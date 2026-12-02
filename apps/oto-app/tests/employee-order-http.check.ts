@@ -81,6 +81,18 @@ await q(
 await q("insert into user_branch_access (tenant_id, user_id, branch_id, access_scope) values ($1, $2, $3, 'selected_branches')", [
   PARK.tenant, MANAGER, PARK.branch,
 ]);
+// SCRUM-1115: a manager keeps the drag (reorder) but no longer makes employees,
+// so the new employee is made by an administrator of the same park group.
+const adminEmail = `zz-s1036-admin-${run}@example.com`;
+const ADMIN = randomUUID();
+await q(
+  `insert into users (id, email, password, full_name, role, is_active, must_change_password)
+   values ($1, $2, $3, $4, 'admin', true, false)`,
+  [ADMIN, adminEmail, hash(PASSWORD), `ZZ TEST s1036 admin ${run}`],
+);
+await q("insert into user_branch_access (tenant_id, user_id, branch_id, access_scope) values ($1, $2, null, 'all_branches')", [
+  PARK.tenant, ADMIN,
+]);
 
 async function employee(at: { tenant: string; branch: string; department: string }, label: string, place: number): Promise<string> {
   const id = randomUUID();
@@ -172,11 +184,12 @@ const check = async (name: string, fn: () => void | Promise<void>) => {
 try {
   const origin = await serve();
   const asManager = await signIn(origin, managerEmail);
+  const asAdmin = await signIn(origin, adminEmail);
 
   console.log("1. a new employee takes a place at the end:");
   let made = "";
   await check("made through POST /api/employees, the new employee's place is after the last of the park group", async () => {
-    const res = await call(origin, "POST", "/api/employees", asManager, {
+    const res = await call(origin, "POST", "/api/employees", asAdmin, {
       fullName: `ZZ TEST s1036 new ${run}`,
       nickname: "zznew",
       email: `zz-s1036-new-${run}@example.com`,

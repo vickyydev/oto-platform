@@ -123,10 +123,15 @@ let phoneSequence = 10;
 try {
   const A = await group("a"), B = await group("b");
   const admin = await actor(A, "admin"), manager = await actor(A, "manager", false);
+  // SCRUM-1115: a manager is held to daily work and makes no logins, so the
+  // caller and branch bindings are proved by a second administrator and by an
+  // operator administrator, whose branches are its operator's.
+  const otherAdmin = await actor(A, "admin"), operatorAdmin = await actor(A, "operator_admin", false);
   await new Promise<void>(resolve => platform.listen(0, "127.0.0.1", resolve));
   const apiUrl = `http://127.0.0.1:${(platform.address() as AddressInfo).port}`;
   const legacy = await serve(true, apiUrl), closed = await serve(false, apiUrl), unkeyed = await serve(false, apiUrl, false);
   const adminCookie = await login(legacy, admin), managerCookie = await login(legacy, manager);
+  const otherAdminCookie = await login(legacy, otherAdmin), operatorAdminCookie = await login(legacy, operatorAdmin);
 
   await check("nonlegacy Create Login provisions once through the platform and links one exact local graph", async () => {
     const e = await employee(A, "success"), body = payload(A, e.email), before = asked.length;
@@ -168,7 +173,7 @@ try {
     assert.equal(pending.phase, "prepared"); assert.equal(pending.actionId, body.actionId); assert.equal(pending.userId, before.user_id);
     assert.deepEqual(pending.request, body); assert.equal(JSON.stringify(pending).includes("ZZ633-ONCE-ONLY"), false);
     assert.equal(asked.length, count, "reading pending work never calls platform");
-    const denied = await fetch(closed + `/api/employees/${e.id}/login-provisioning`, { headers: { cookie: managerCookie } });
+    const denied = await fetch(closed + `/api/employees/${e.id}/login-provisioning`, { headers: { cookie: otherAdminCookie } });
     assert.equal(denied.status, 403, "only original actor can recover this request");
     const resumed = await call(closed, freshCookie, e.id, pending.request);
     assert.equal(resumed.status, 200); assert.equal(resumed.body.temporaryPassword, null); assert.equal(resumed.body.replayed, true);
@@ -209,15 +214,13 @@ try {
       assert.deepEqual(await footprint(e.id), before); assert.equal(asked.length, count);
     }
   });
-  await check("manager keeps own-branch manager creation but cannot grant ADMIN or all branches", async () => {
-    for (const overrides of [{ accessLevel: "ADMIN" }, { accessLevel: "MANAGER", branchScope: "ALL", branchIds: [] }]) {
+  await check("manager makes no login, own-branch MANAGER, ADMIN or all branches alike (SCRUM-1115)", async () => {
+    for (const overrides of [{ accessLevel: "ADMIN" }, { accessLevel: "MANAGER", branchScope: "ALL", branchIds: [] }, { accessLevel: "MANAGER", enableHrModule: true }]) {
       const e = await employee(A, "manager-refused"), before = await footprint(e.id), count = asked.length;
-      assert.equal((await call(closed, managerCookie, e.id, payload(A, e.email, randomUUID(), overrides))).status, 403);
+      const response = await call(closed, managerCookie, e.id, payload(A, e.email, randomUUID(), overrides));
+      assert.equal(response.status, 403); assert.match(String(response.body.message), /^Manager access is limited/);
       assert.deepEqual(await footprint(e.id), before); assert.equal(asked.length, count);
     }
-    const e = await employee(A, "manager-allowed");
-    const response = await call(closed, managerCookie, e.id, payload(A, e.email, randomUUID(), { accessLevel: "MANAGER", enableHrModule: true }));
-    assert.equal(response.status, 200); assert.equal(response.body.platformManaged, false); assert.equal((await graph(e.id)).role, "manager");
   });
   await check("same action cannot change payload, employee or caller on replay", async () => {
     const e = await employee(A, "binding"), other = await employee(A, "binding-other"), body = payload(A, e.email);
@@ -225,15 +228,18 @@ try {
     const before = await graph(e.id), otherBefore = await footprint(other.id), count = asked.length;
     assert.equal((await call(closed, adminCookie, e.id, { ...body, enableOpsModule: true })).status, 409);
     assert.equal((await call(closed, adminCookie, other.id, { ...body, email: other.email })).status, 409);
-    assert.equal((await call(closed, managerCookie, e.id, body)).status, 409);
+    assert.equal((await call(closed, otherAdminCookie, e.id, body)).status, 409);
     assert.deepEqual(await graph(e.id), before); assert.deepEqual(await footprint(other.id), otherBefore); assert.equal(asked.length, count);
   });
-  await check("replay reauthorizes the manager's present employee branch access", async () => {
+  await check("replay reauthorizes the operator administrator's present employee branch access", async () => {
     const e = await employee(A, "reauthorize"), body = payload(A, e.email); dropAfterCommit = String(body.actionId);
-    assert.equal((await call(closed, managerCookie, e.id, body)).status, 502); const count = asked.length;
-    await q("delete from user_branch_access where user_id=$1", [manager.id]);
-    try { assert.equal((await call(closed, managerCookie, e.id, body)).status, 403); assert.equal(asked.length, count); }
-    finally { await q("insert into user_branch_access (tenant_id,user_id,branch_id,access_scope) values ($1,$2,$3,'selected_branches')", [A.tenant, manager.id, A.branch]); }
+    assert.equal((await call(closed, operatorAdminCookie, e.id, body)).status, 502); const count = asked.length;
+    // Its branches are its operator's: another operator of the park group, with none, takes A's branch away.
+    const elsewhere = randomUUID();
+    await q("insert into operators (id,tenant_id,name,status,platform_roles_enabled) values ($1,$2,'ZZ TEST 633 elsewhere','active',false)", [elsewhere, A.tenant]);
+    await q("update users set operator_id=$1 where id=$2", [elsewhere, operatorAdmin.id]);
+    try { assert.equal((await call(closed, operatorAdminCookie, e.id, body)).status, 403); assert.equal(asked.length, count); }
+    finally { await q("update users set operator_id=$1 where id=$2", [A.operator, operatorAdmin.id]); }
   });
   await check("mapped employee entity returns platform-managed staff without creating platform role grants", async () => {
     const op = randomUUID(), branch = randomUUID();
