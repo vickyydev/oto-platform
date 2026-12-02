@@ -367,6 +367,20 @@ await check("every moment has words in the three languages; whole words only; th
   assert.equal(namesMoment("Pancake race", "cake"), false, "but not a word it ends");
 });
 
+await check("the Thai and Russian words keep up with the English: lunch, pizza, happy birthday, the candles, check in, goodbye; \"บาร์บี้\" (Barbie) is not the bar", () => {
+  const moments = programmeMomentRows(buildBeoProgramme(mila()));
+  const hit = (name: string, clock: string) => {
+    const [h, m] = clock.split(":").map(Number);
+    return sameMomentOf(name, h! * 60 + m!, moments)?.key ?? null;
+  };
+  for (const name of ["Lunch", "อาหารกลางวัน", "Обед", "Pizza time", "พิซซ่า", "Пицца"]) assert.equal(hit(name, "14:45"), "kids_food", name);
+  for (const name of ["Happy birthday", "ร้องเพลงสุขสันต์วันเกิด", "С днём рождения", "Candles", "จุดเทียน", "Свечи"]) assert.equal(hit(name, "16:00"), "cake", name);
+  for (const name of ["Check-in", "เช็คอินแขก", "Сбор гостей"]) assert.equal(hit(name, "14:00"), "guests_arrive", name);
+  for (const name of ["Goodbye", "ลาก่อนเพื่อนๆ", "До свидания"]) assert.equal(hit(name, "17:00"), PARTY_END_KEY, name);
+  for (const name of ["Bar", "บาร์", "บาร์เครื่องดื่ม", "Бар"]) assert.equal(hit(name, "14:30"), "bar_service", name);
+  for (const name of ["Barbie show", "โชว์บาร์บี้", "ปาร์ตี้บาร์บีคิว", "Барби шоу", "Барбекю"]) assert.equal(hit(name, "14:30"), null, `${name}: not the bar`);
+});
+
 await check("in a joined food row the guard names the row it matches; a hidden row and a dish's own time are compared by their list's words", () => {
   const p = buildBeoProgramme(mila({ barPlan: { serviceTime: "15:30", items: [line("ZZ Lemonade")] } }));
   const moments = programmeMomentRows(p);

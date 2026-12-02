@@ -15,7 +15,8 @@ import { foldStepWords } from "./beoTimeline";
  * word is matched, after case, spacing and punctuation are set aside (`foldStepWords`):
  *   - English and Russian: as a whole word or phrase ("bar" is not "Barbie"); a word ending in "*"
  *     is a stem and matches any word it begins ("arriv*" is "arrival", "торт*" is "торта");
- *   - Thai, written without spaces between words: anywhere in the name.
+ *   - Thai, written without spaces between words: anywhere in the name, unless a longer word that
+ *     names something else begins with it ("บาร์" is not "บาร์บี้", Barbie; `THAI_NOT_FOLLOWED_BY`).
  * Only the minute decides which row: words alone never join an activity to a row at another time.
  */
 
@@ -37,7 +38,7 @@ export const SAME_MOMENT_WORDS: Record<SameMomentKey, SameMomentWords> = {
   },
   guests_arrive: {
     en: ["arriv*", "welcome*", "guests come", "check in"],
-    th: ["มาถึง", "ต้อนรับ", "แขกมา"],
+    th: ["มาถึง", "ต้อนรับ", "แขกมา", "เช็คอิน"],
     ru: ["прибыт*", "встреч*", "приход*", "сбор гостей"],
   },
   bar_service: {
@@ -47,8 +48,8 @@ export const SAME_MOMENT_WORDS: Record<SameMomentKey, SameMomentWords> = {
   },
   kids_food: {
     en: ["kids menu", "kids food", "kid s menu", "kids meal*", "children s menu", "children s food", "lunch", "pizza*"],
-    th: ["อาหารเด็ก", "เมนูเด็ก"],
-    ru: ["детск* меню", "детск* еда", "детск* обед*", "пицц*"],
+    th: ["อาหารเด็ก", "เมนูเด็ก", "อาหารกลางวัน", "พิซซ่า"],
+    ru: ["детск* меню", "детск* еда", "обед*", "пицц*"],
   },
   adults_food: {
     en: ["adults menu", "adults food", "adult menu", "adult food", "adults meal*"],
@@ -57,24 +58,35 @@ export const SAME_MOMENT_WORDS: Record<SameMomentKey, SameMomentWords> = {
   },
   cake: {
     en: ["cake*", "candle*", "birthday song", "happy birthday"],
-    th: ["เค้ก", "เป่าเทียน", "เพลงวันเกิด"],
+    th: ["เค้ก", "เป่าเทียน", "จุดเทียน", "เพลงวันเกิด", "สุขสันต์วันเกิด"],
     ru: ["торт*", "свеч*", "с днем рождения", "с днём рождения"],
   },
   party_end: {
     en: ["party ends", "party end", "end of the party", "goodbye*", "finish*", "farewell*"],
-    th: ["จบงาน", "ปิดงาน", "เลิกงาน"],
-    ru: ["конец*", "окончан*", "заверш*", "прощан*"],
+    th: ["จบงาน", "ปิดงาน", "เลิกงาน", "ลาก่อน"],
+    ru: ["конец*", "окончан*", "заверш*", "прощан*", "до свидания"],
   },
 };
 
 const THAI = /\p{Script=Thai}/u;
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * Thai has no spaces between words, so a Thai entry is found anywhere in a name; where a longer
+ * word begins with it and names something else, the letters that follow are listed here and that
+ * word is not a match: "บาร์" (bar) is not "บาร์บี้" (Barbie) nor "บาร์บีคิว" (barbecue), as the
+ * English "bar" is not "Barbie".
+ */
+const THAI_NOT_FOLLOWED_BY: Readonly<Record<string, readonly string[]>> = { "บาร์": ["บี"] };
+
 /** One entry of the word list as a matcher of a folded name. */
 function matcherOf(entry: string): (folded: string) => boolean {
   if (THAI.test(entry)) {
     const thai = foldStepWords(entry).replace(/\s+/g, "");
-    return (folded) => thai !== "" && folded.replace(/\s+/g, "").includes(thai);
+    if (thai === "") return () => false;
+    const not = THAI_NOT_FOLLOWED_BY[thai] ?? [];
+    const pattern = new RegExp(`${escape(thai)}${not.length ? `(?!${not.map(escape).join("|")})` : ""}`, "u");
+    return (folded) => pattern.test(folded.replace(/\s+/g, ""));
   }
   const words = entry
     .split(/\s+/)
