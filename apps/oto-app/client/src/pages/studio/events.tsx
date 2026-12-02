@@ -82,6 +82,7 @@ import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { fetchPersonBirthdays, type PersonBirthday } from "@/lib/person-birthdays";
 import { beoEventIdFrom, beoFillFrom, withoutBeoParam, withoutFillParam } from "@/lib/beo-deep-link";
 import { useBeoRecordView } from "@/lib/beo-record-view";
+import { newEventStartOf, newEventStartRefusal } from "@/components/beo/record/steps/stepsModel";
 
 // Color options for status columns
 const STATUS_COLORS = [
@@ -429,6 +430,23 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
     },
   });
 
+  // SCRUM-1101 (story I, D37): New Event for a park whose record is on asks the start time and has no
+  // preset guests, and Create opens the new party's steps; for any other park the dialog is as before.
+  const newEventRecordOn = !editingEvent && recordView.on(selectedBranchId || activeBranchId);
+  const [newEventStartSaid, setNewEventStartSaid] = useState<string | null>(null);
+  /** The park chosen in New Event changed: the fields still holding the old park's start values take the new park's. */
+  const newEventParkChanged = (from: string | null, to: string | null) => {
+    const was = newEventStartOf(recordView.on(from));
+    const now = newEventStartOf(recordView.on(to));
+    setNewEventStartSaid(null);
+    setFormData((prev) => ({
+      ...prev,
+      startTime: prev.startTime === was.startTime ? now.startTime : prev.startTime,
+      numChildren: (prev.numChildren ?? null) === was.numChildren ? now.numChildren : prev.numChildren,
+      numAdults: (prev.numAdults ?? null) === was.numAdults ? now.numAdults : prev.numAdults,
+    }));
+  };
+
   // Calendar event preview state
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
 
@@ -569,6 +587,11 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
       setSelectedBranchId(activeBranchId);
       resetTaskForm();
       toast({ title: "Event created successfully" });
+      // SCRUM-1101 (D37, BUILD_PLAN.md 4.7): where the party's park opens the record, Create opens the new
+      // party's steps (the record frame shows Steps while its steps are open). Elsewhere, as before.
+      if (typeof createdEvent?.id === "string" && recordView.on(createdEvent.branchId) && (createdEvent.eventType === "birthday" || createdEvent.eventType === "private_event")) {
+        beoRecord.open(createdEvent.id);
+      }
     },
     onError: (error: Error) => {
       toast({ title: "Failed to create event", description: error.message, variant: "destructive" });
@@ -1264,6 +1287,12 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
   };
 
   const handleSubmit = () => {
+    // SCRUM-1101 (D37): where the chosen park opens the record, New Event asks the start time (no preset).
+    if (!editingEvent) {
+      const startRefused = newEventStartRefusal(newEventRecordOn, formData.startTime);
+      setNewEventStartSaid(startRefused);
+      if (startRefused) return;
+    }
     // Normalize and combine country code and phone number for storage
     let normalizedPhone: string | null = null;
     if (formData.whatsappPhoneRaw) {
@@ -2589,9 +2618,12 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
             {branches && branches.length > 1 && (
               <div className="space-y-2">
                 <Label>Branch <span className="text-destructive">*</span></Label>
-                <Select 
-                  value={selectedBranchId || activeBranchId || ""} 
-                  onValueChange={(v) => setSelectedBranchId(v || null)}
+                <Select
+                  value={selectedBranchId || activeBranchId || ""}
+                  onValueChange={(v) => {
+                    if (!editingEvent) newEventParkChanged(selectedBranchId || activeBranchId, v || null);
+                    setSelectedBranchId(v || null);
+                  }}
                 >
                   <SelectTrigger data-testid="select-branch">
                     <SelectValue placeholder="Select branch" />
@@ -2616,6 +2648,25 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
               <Label>Date <span className="text-destructive">*</span></Label>
               <DatePicker value={formData.eventDate} onChange={(date) => setFormData(prev => ({ ...prev, eventDate: date }))} data-testid="input-event-date" />
             </div>
+            {newEventRecordOn ? (
+              // SCRUM-1101 (D37): the start is asked, never preset; Create then opens the new party's steps.
+              <div className="space-y-2">
+                <Label htmlFor="input-new-event-start">Start time <span className="text-destructive">*</span></Label>
+                <Input
+                  id="input-new-event-start"
+                  type="time"
+                  value={formData.startTime || ""}
+                  onChange={(e) => {
+                    setNewEventStartSaid(null);
+                    setFormData(prev => ({ ...prev, startTime: e.target.value }));
+                  }}
+                  className="w-32"
+                  aria-invalid={newEventStartSaid ? true : undefined}
+                  data-testid="input-new-event-start"
+                />
+                {newEventStartSaid ? <p className="text-sm text-destructive" role="alert" data-testid="text-new-event-start-needed">{newEventStartSaid}</p> : null}
+              </div>
+            ) : null}
             <div className="space-y-2">
               <Label>Child Name</Label>
               <Input value={formData.childName || ""} onChange={(e) => setFormData(prev => ({ ...prev, childName: e.target.value }))} placeholder="Birthday child's name" data-testid="input-child-name" />
@@ -2907,7 +2958,9 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
               className="justify-start"
               onClick={() => {
                 setShowTypeSelector(false);
-                setFormData(defaultFormData);
+                // SCRUM-1101 (D37): no preset start or guests where the park opens the record; as before elsewhere.
+                setFormData({ ...defaultFormData, ...newEventStartOf(recordView.on(activeBranchId)) });
+                setNewEventStartSaid(null);
                 setPendingTasks([]);
                 resetTaskForm();
                 setSelectedBranchId(activeBranchId);
