@@ -11,7 +11,10 @@ import { describe, expect, it } from 'vitest';
  * version, one Save through the part's own route, the refusal kept on screen with the typing,
  * the leave question, the device draft, the part read again after a Save) and C1, the Event
  * window (the package applied at Save in one transaction, add-ons D11, Other extra D10, the
- * contact line D4, the whole plan moved with the start D25).
+ * contact line D4, the whole plan moved with the start D25); and C2, the Food & Drinks window (the
+ * one Allergies value, typed counts, Add a dish from the POS menu, the adults' own menu D6, the
+ * cake without a price D12, a price only for a dish not on the POS menu D16, today's paid-line
+ * refusal and additional-bill question, the phone's two sheets D3).
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each
  * with its severity and the prescribed fix (the contract:
@@ -19,7 +22,8 @@ import { describe, expect, it } from 'vitest';
  * lane's checks run in the HR app: tests/beo-move-plan.check.ts and
  * tests/beo-event-window.check.ts (pure), tests/beo-event-window-routes.check.ts (the route
  * against a private database), tests/beo-event-window-ui.check.ts (the record and the window
- * under jsdom, in CI).
+ * under jsdom, in CI); C2's tests/beo-food-window.check.ts (pure), tests/beo-food-window-routes.check.ts
+ * (the Food & Drinks route against a private database) and tests/beo-food-window-ui.check.ts.
  */
 
 const APP = (path: string) => fileURLToPath(new URL(`../../oto-app/${path}`, import.meta.url));
@@ -41,6 +45,9 @@ const eventWindow = record('windows/EventWindow.tsx');
 const partRoutes = source('server/beo-part-routes.ts');
 const bodies = source('server/lib/beoPartBodies.ts');
 const move = source('server/lib/beoMovePlan.ts');
+const foodModel = record('windows/foodWindowModel.ts');
+const foodWindow = record('windows/FoodWindow.tsx');
+const editor = source('client/src/components/beo/beo-event-editor.tsx');
 
 /** The text of a function or a handler, from its opening to the next marker. */
 const between = (text: string, from: string, to: string): string => {
@@ -158,10 +165,96 @@ describe('SCRUM-1095 review: the Event window (C1)', () => {
   });
 });
 
+describe('SCRUM-1095 review: the Food & Drinks window (C2)', () => {
+  it('pin: Food & Drinks\' Edit opens its own window; on a phone the allergy and the kitchen notes each open a sheet that sends only that box (D3)', () => {
+    expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('food: FoodWindow,');
+    expect(code(foodWindow)).toContain('if (layout === "phone") return <FoodPhoneSheet onClose={onClose} focus={focus ?? "allergy"} />;');
+    const sheet = between(code(foodWindow), 'function FoodPhoneSheet(', '\n}\n');
+    expect(sheet).toContain('if (allergy) body.allergies = allergy.allergies;');
+    expect(sheet).toContain('if (full && "kitchenNotes" in full) body.kitchenNotes = full.kitchenNotes;');
+    expect(sheet).not.toMatch(/body\.(kids|adults|bar|cake|setup|setMenu|foodRequired|slipsTime)\b/);
+    expect(code(record('panes/FoodPane.tsx'))).toContain('onClick={() => edit("food", "kitchenNotes")}');
+  });
+
+  it('pin: the Save sends only the Food & Drinks part, its version and what changed; never another part\'s field, a deposit or a cake price', () => {
+    const body = between(code(foodModel), 'export function foodBodyOf(', '\n}\n');
+    expect(body).toContain('const body: Record<string, unknown> = { version: versions.food ?? "" };');
+    expect(body).not.toMatch(/prepayment|deposit|cakePrice|specialRequests|finalMessage|startTime|eventDate|childName/i);
+    expect(code(foodWindow)).toContain('path: `/api/events/${encodeURIComponent(eventId)}/beo/parts/food`,');
+  });
+
+  it('pin: the Allergy box is the one Allergies value: seeded from its own place among the value\'s sources, written as allergies; the older places are named, never copied in (D8)', () => {
+    expect(code(foodModel)).toContain('allergy: (beo.allergy?.sources ?? []).find((s) => s.source === "allergies")?.text ?? "",');
+    expect(between(code(foodModel), 'export function foodBodyOf(', '\n}\n')).toContain('if (notesDiffer("allergy")) body.allergies = notesOrNull(draft.allergy);');
+    expect(code(foodWindow)).toContain('const elsewhere = (read.allergy?.sources ?? []).filter((s) => s.source !== "allergies");');
+  });
+
+  it('pin: the adults\' food is its own (D6): Own starts with their own dishes only; nothing copies the kids\' menu into it (the sales team\'s report)', () => {
+    expect(code(foodModel)).toContain('adults: adultsMode === "own" ? storedAdults : [],');
+    const body = between(code(foodModel), 'export function foodBodyOf(', '\n}\n');
+    expect(body).toContain('...(adultsDishes ? { lines: draft.adults } : {}),');
+    expect(between(body, 'body.adults = {', '};')).not.toContain('kids');
+    expect(code(foodWindow)).not.toMatch(/adults:\s*\[?\s*\.\.\.d(raft)?\.kids/);
+  });
+
+  it('pin: no money is typed but a dish\'s price the POS menu does not have (D16); the cake has no price (D12)', () => {
+    expect((code(foodWindow).match(/inputMode="decimal"/g) ?? []).length).toBe(2);
+    expect(code(foodWindow)).toContain('const priced = !inTheSet(line) && !codeOf(line);');
+    expect(code(foodModel) + code(foodWindow)).not.toMatch(/cakePrice|cakeIncluded/);
+    // A dish picked from the POS menu takes the POS's name, code and price (today's pick, shared/tillMenu.ts).
+    expect(between(code(foodModel), 'export function lineFromMenu(', '\n}\n')).toContain('lineWithTillItem(');
+  });
+
+  it('pin: a line the POS has taken money for is never lowered, removed or put in the set, and the window says why in today\'s words (SCRUM-1002)', () => {
+    expect(between(code(foodModel), 'export function paidLinesHeldOf(', '\n}\n')).toContain('paidLinesOf({ kids: seed.kids, adults: seed.adults, adultsDiffer: seed.adultsMode === "own" }, seed.bar, paid)');
+    expect(between(code(foodModel), 'export function paidChangeRefusal(', '\n}\n')).toContain('if (next === null || inTheSet(next) || beoQuantityOf(next.quantity) < paid) return paidRefusalWords(line, paid);');
+    expect(code(foodModel)).toContain('return `${BEO_PAID_LINE_REFUSAL} ${nameOf(line) || "This item"}: ${paid} billed and paid at the POS.`;');
+    const change = between(code(foodWindow), 'const changeLine = (', '\n  };\n');
+    expect(change.indexOf('const refused = paidChangeRefusal(was, next, held);')).toBeGreaterThan(-1);
+    expect(change.indexOf('const refused = paidChangeRefusal(was, next, held);')).toBeLessThan(change.indexOf('update('));
+    expect(code(foodWindow)).toContain('const refused = adultsModeRefusal(draft, to, held);');
+  });
+
+  it('pin: a settled party asks today\'s additional-bill question before the Save, word for word, only when the Save may bill (SCRUM-1001)', () => {
+    const question = /export const BILL_AT_SAVE_QUESTION = "([^"]+)";/.exec(foodModel)![1]!;
+    expect(editor).toContain(`window.confirm("${question}")`);
+    expect(code(foodWindow)).toContain('bodyBillsAtSave(body) && mayBillOf(draft, readsRef.current.till)');
+    expect(between(code(foodModel), 'export function mayBillOf(', '\n}\n')).toContain('return mayBillAtSave(approved, reading);');
+    const save = between(code(partWindow), 'const save = useCallback(', '}, [close, eventId, label, refresh, toast]);');
+    const ask = save.indexOf('const ask = answeredYes.current ? null : s.askBeforeSave?.({ draft, seed, body }) ?? null;');
+    expect(ask).toBeGreaterThan(-1);
+    expect(ask).toBeLessThan(save.indexOf('res = await fetch(s.path'));
+  });
+
+  it('pin: + Add a dish searches the POS menu, a tap picks, Enter never does; an older party\'s lists are kept by the route (the older copy read)', () => {
+    const add = between(code(foodWindow), 'function AddDish(', '\n}\n');
+    expect(add).toContain('tillMenuSearch(pool, search)');
+    expect(add).toContain('if (e.key === "Enter") e.preventDefault();');
+    expect(add).toContain('onClick={() => pick(item)}');
+    const save = between(partRoutes, 'async function saveFoodPart(', '\n}\n');
+    expect(save).toContain('const storedKids = Array.isArray(menus.kids) ? menus.kids : linesIn(older.kids);');
+    expect(save).toContain('kids: body.kids?.lines ?? storedKids,');
+    expect(save).toContain('adults: mode === undefined ? storedAdults : mode === "own" ? body.adults?.lines ?? (storedMode === "own" ? storedAdults : []) : [],');
+  });
+});
+
 describe('SCRUM-1095 review: what still stands after this lane', () => {
-  it.fails('FINDING (MEDIUM, story C2 and C3, the next lanes): Food & Drinks, Notes and the Programme have no window yet, so their Edit still opens today\'s side sheet over the record; prescribed fix: their windows join RECORD_WINDOWS on the same frame (Food & Drinks with the phone\'s allergy-only sheet, Notes a sheet on a phone, the Programme from story D4)', () => {
+  it.fails('FINDING (MEDIUM, story C3 and story D4, the next lanes): Notes and the Programme have no window yet, so their Edit still opens today\'s side sheet over the record; prescribed fix: their windows join RECORD_WINDOWS on the same frame (Notes a sheet on a phone, the Programme from story D4)', () => {
     const named = between(windows, 'export const RECORD_WINDOWS', '};');
-    for (const part of ['food:', 'notes:', 'programme:']) expect(named).toContain(part);
+    for (const part of ['notes:', 'programme:']) expect(named).toContain(part);
+  });
+
+  it.fails('FINDING (LOW, C4, the next lane): the Food & Drinks window has no "Send the menu link" beside the set menu and no "Reset the family\'s choices" in its options (BUILD_PLAN 4.4): both write at once to the family\'s link, which a window that saves nothing without Save may not do unasked; prescribed fix: C4 adds both, asking "Save first?" while the window holds changes', () => {
+    expect(code(foodWindow)).toContain('Send the menu link');
+    expect(code(foodWindow)).toContain('Reset the family');
+  });
+
+  it.fails('FINDING (LOW, owner, B20): a drink\'s "Who drinks it" (Everyone, Kids, Adults) is kept on the drink as the approved board draws it, but no print or POS reads it until the owner rules; prescribed fix: the owner rules; yes, the Staff BEO and the Kitchen sheet print it on the bar line (story F or L); no, the control goes and the key is left unread', () => {
+    expect(source('server/pdf.ts')).toMatch(/audience/);
+  });
+
+  it.fails('FINDING (LOW, pre-existing, SCRUM-1002): the server keeps a paid line from being lowered or removed but not from being put in the set (its SET mark), so a client other than this window (today\'s editor\'s SET badge) can take a paid extra off the bill\'s approved lines; the window refuses it; prescribed fix: keepPaidBeoLines (shared/beoPaidLines.ts) keeps a held line\'s source too', () => {
+    expect(between(source('shared/beoPaidLines.ts'), 'const keepIn = (', '\n  };\n')).toMatch(/source/);
   });
 
   it.fails('FINDING (LOW, owner\'s ruling): an add-on changed on a party already settled at the POS changes nothing on its sale and refunds nothing; the window says so but lets it be changed, as today\'s editor does (no rule exists for add-ons, SCRUM-1002 covers the kitchen and bar lines); prescribed fix: the owner rules whether add-ons lock once the party is settled', () => {
@@ -174,26 +267,28 @@ describe('SCRUM-1095 review: what still stands after this lane', () => {
 });
 
 it.skipIf(!existsSync(runner))(
-  'SCRUM-1095: the move and the Event window\'s model pure (tests/beo-move-plan.check.ts, tests/beo-event-window.check.ts); the route against a private database (tests/beo-event-window-routes.check.ts)',
+  'SCRUM-1095: the move and the windows\' models pure (tests/beo-move-plan.check.ts, tests/beo-event-window.check.ts, tests/beo-food-window.check.ts); the Event and the Food & Drinks routes against a private database (tests/beo-event-window-routes.check.ts, tests/beo-food-window-routes.check.ts)',
   async () => {
-    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 7 checks passed']]) {
+    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 7 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 7 checks passed']]) {
       const pure = spawnSync(process.execPath, [runner, file!], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
       expect(pure.status, pure.stderr || pure.stdout).toBe(0);
       expect(pure.stdout).toContain(passed);
     }
     const { url, drop } = await createTestDatabase({ otoapp: true });
     try {
-      const result = spawnSync(process.execPath, [runner, 'tests/beo-event-window-routes.check.ts'], {
-        cwd: APP(''),
-        env: { ...process.env, DATABASE_URL: url, OBJECT_STORAGE: 'local', APP_ENV: 'dev', TZ: 'UTC', STORAGE_ENV_PREFIX: 'test', SESSION_SECRET: randomUUID() },
-        encoding: 'utf8',
-        timeout: 240_000,
-      });
-      expect(result.status, `${result.stdout}\n${result.stderr}`.slice(-4000)).toBe(0);
-      expect(result.stdout).toContain('beo-event-window-routes.check: 7 checks passed');
+      for (const [file, passed] of [['tests/beo-event-window-routes.check.ts', 'beo-event-window-routes.check: 7 checks passed'], ['tests/beo-food-window-routes.check.ts', 'beo-food-window-routes.check: 6 checks passed']]) {
+        const result = spawnSync(process.execPath, [runner, file!], {
+          cwd: APP(''),
+          env: { ...process.env, DATABASE_URL: url, OBJECT_STORAGE: 'local', APP_ENV: 'dev', TZ: 'UTC', STORAGE_ENV_PREFIX: 'test', SESSION_SECRET: randomUUID() },
+          encoding: 'utf8',
+          timeout: 240_000,
+        });
+        expect(result.status, `${result.stdout}\n${result.stderr}`.slice(-4000)).toBe(0);
+        expect(result.stdout).toContain(passed);
+      }
     } finally {
       await drop();
     }
   },
-  300_000,
+  540_000,
 );
