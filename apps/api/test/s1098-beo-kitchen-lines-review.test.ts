@@ -177,7 +177,10 @@ describe('SCRUM-1098 review: the Kitchen sheet (F3)', () => {
     expect(route).toContain('const objectName = `${eventId}-kitchen.pdf`;');
     const sheet = between(code(pdf), 'export async function beoKitchenSheetHtml(data: BeoPdfData): Promise<string> {', '\n}\n');
     expect(sheet).toContain('const kitchen = beoKitchenBlockOf(data);');
-    expect(sheet).toContain("const times = kitchen.times.filter((t) => t.key !== 'bar');");
+    expect(sheet).toContain("...kitchen.times.filter((t) => t.key !== 'bar'),");
+    // The review's fix: the cake keeps its count on the sheet, and a cake with no time is still there.
+    expect(sheet).toContain("...(cake && !cake.time ? [{ key: 'cake', label: 'Cake', time: null, detail: kitchenCakeWords(cake) }] : []),");
+    expect(sheet).toContain('(!kitchen.kids && !adults && !kitchen.kitchenNotes && !cake)');
   });
 
   it("pin: today's editor and the view-only page open the Kitchen sheet beside Print", () => {
