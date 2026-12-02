@@ -1,6 +1,9 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { branch, operator, partySettlement, paymentAttempt, sale, saleLine, station } from '@oto/db';
 import {
+  PARTY_BILLING_BATCH_DAYS,
+  PARTY_BILLING_BATCH_MAX,
+  PARTY_BILLING_BATCH_REFUSALS,
   PARTY_LINE_ROLES,
   PARTY_SETTLE_REFUSALS,
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
@@ -9,8 +12,12 @@ import {
   partySettlementLive,
   receiptTenderLabel,
   type PartyBillingAnswer,
+  type PartyBillingBatchAnswer,
+  type PartyBillingBatchItem,
   type PartyBillingSale,
   type PartyLineRole,
+  type PartyLineSource,
+  type PartySettleLine,
   type PartySettlementView,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
@@ -18,7 +25,7 @@ import { beoBilledLinesOf } from './beo-additional-charges';
 import { eventPackagesNotGranted, getEventAtBranches } from './otoapp-events';
 import { seamRead } from './parties';
 import { readPartyPlan } from './party-plan';
-import { quotePartySettlement } from './party-settlement';
+import { partyLineSourceOf, quotePartySettlement } from './party-settlement';
 import { overlayPartyEdits, partyLedgersOf } from './party-tab';
 import type { Exec } from './tx';
 
@@ -59,26 +66,51 @@ const roleOf = (payload: unknown): PartyLineRole | null => {
   return typeof role === 'string' && (PARTY_LINE_ROLES as readonly string[]).includes(role) ? (role as PartyLineRole) : null;
 };
 
+/**
+ * SCRUM-1100 (H4) — each line of the settlement sale with its source: the
+ * settlement's priced snapshot names it (`plan.quote.lines`, in the sale's own
+ * order of its party lines), so a kitchen or bar charge names the BEO lines it
+ * covered when it was settled; a snapshot from before names none, and the line
+ * is named by its component key alone.
+ */
+function saleLineSourcesOf(
+  lines: readonly { role: PartyLineRole | null; label: string; grossSatang: number; componentKey: string | null }[],
+  snapshot: readonly PartySettleLine[] | undefined,
+): (PartyLineSource | undefined)[] {
+  let next = 0;
+  return lines.map((line) => {
+    if (!line.role) return undefined;
+    const kept = snapshot?.[next];
+    next += 1;
+    if (kept?.source && kept.label === line.label && kept.totalSatang === line.grossSatang) return kept.source;
+    return partyLineSourceOf({ role: line.role, componentKey: line.componentKey }, new Map());
+  });
+}
+
 /** The settlement sale, read live: its lines, the payments taken on it, and the till it was settled at. */
 async function saleOf(db: Exec, s: PartySettlementView): Promise<PartyBillingSale> {
   const [row] = await db
-    .select({ receiptNumber: sale.receiptNumber, stationName: station.name })
+    .select({ receiptNumber: sale.receiptNumber, stationName: station.name, plan: partySettlement.plan })
     .from(partySettlement)
     .innerJoin(sale, eq(sale.id, partySettlement.saleId))
     .leftJoin(station, eq(station.id, partySettlement.stationId))
     .where(eq(partySettlement.id, s.id))
     .limit(1);
-  const lines = await db
+  const read = await db
     .select({
       label: saleLine.label,
       quantity: saleLine.quantity,
       unitSatang: saleLine.unitSatang,
       grossSatang: saleLine.grossSatang,
       payload: saleLine.payload,
+      componentKey: saleLine.componentKey,
     })
     .from(saleLine)
     .where(eq(saleLine.saleId, s.saleId))
     .orderBy(asc(saleLine.lineNo));
+  const roled = read.map((l) => ({ ...l, role: roleOf(l.payload) }));
+  const sources = saleLineSourcesOf(roled, (row?.plan as { quote?: { lines?: PartySettleLine[] } } | null)?.quote?.lines);
+  const lines = roled.map((l, i) => ({ ...l, source: sources[i] }));
   const taken = await db
     .select()
     .from(paymentAttempt)
@@ -90,11 +122,12 @@ async function saleOf(db: Exec, s: PartySettlementView): Promise<PartyBillingSal
     state: s.state,
     receiptNumber: row?.receiptNumber ?? s.receiptNumber,
     lines: lines.map((l) => ({
-      role: roleOf(l.payload),
+      role: l.role,
       label: l.label,
       quantity: l.quantity,
       unitSatang: l.unitSatang,
       totalSatang: l.grossSatang,
+      ...(l.source ? { source: l.source } : {}),
     })),
     payments: taken.map((a) => ({
       id: a.id,
@@ -116,6 +149,32 @@ async function saleOf(db: Exec, s: PartySettlementView): Promise<PartyBillingSal
   };
 }
 
+/** The operator's name and parks, the two things every billing read of its parties starts from. */
+interface BillingScope {
+  operatorId: string;
+  operatorName: string;
+  parks: { id: string; name: string; address: string | null }[];
+}
+
+async function billingScopeOf(db: Exec, operatorId: string): Promise<BillingScope | null> {
+  const [op] = await db.select({ name: operator.name }).from(operator).where(eq(operator.id, operatorId)).limit(1);
+  if (!op) return null;
+  const parks = await db
+    .select({ id: branch.id, name: branch.name, address: branch.address })
+    .from(branch)
+    .where(eq(branch.operatorId, operatorId));
+  return { operatorId, operatorName: op.name, parks };
+}
+
+type FoundParty = NonNullable<Awaited<ReturnType<typeof getEventAtBranches>>>;
+
+/** One of the operator's parties, as the seam reads it; null for anything else. */
+async function findParty(db: Exec, scope: BillingScope, eventId: string): Promise<FoundParty | null> {
+  if (!UUID.test(eventId)) return null;
+  const found = await seamRead(() => getEventAtBranches(db, { branchIds: scope.parks.map((p) => p.id), eventId }));
+  return found && found.type === 'party' ? found : null;
+}
+
 /** `GET /otoapp/parties/:eventId/billing` — the quote before settlement, the sale after it. */
 export async function partyBillingForOtoApp(
   db: Exec,
@@ -123,15 +182,98 @@ export async function partyBillingForOtoApp(
   now: Date = new Date(),
 ): Promise<PartyBillingAnswer> {
   if (!UUID.test(q.eventId)) throw partyNotFound();
-  const [op] = await db.select({ name: operator.name }).from(operator).where(eq(operator.id, q.operatorId)).limit(1);
-  if (!op) throw partyNotFound();
-  const parks = await db
-    .select({ id: branch.id, name: branch.name, address: branch.address })
-    .from(branch)
-    .where(eq(branch.operatorId, q.operatorId));
-  const found = await seamRead(() => getEventAtBranches(db, { branchIds: parks.map((p) => p.id), eventId: q.eventId }));
-  if (!found || found.type !== 'party') throw partyNotFound();
-  const park = parks.find((p) => p.id === found.branchId)!;
+  const scope = await billingScopeOf(db, q.operatorId);
+  if (!scope) throw partyNotFound();
+  const found = await findParty(db, scope, q.eventId);
+  if (!found) throw partyNotFound();
+  return billingOfParty(db, scope, found, now);
+}
+
+/**
+ * SCRUM-1100 (H4) — `GET /otoapp/parties/billing?eventIds=…`: each party's
+ * deposit and still to pay, from the single read's own answer party by party
+ * (`billingOfParty`), so the Events cards and the month's totals are the
+ * record's figures. Every party is found first: a set of parties spread over
+ * more than a month, or more than `PARTY_BILLING_BATCH_MAX`, is refused with
+ * nothing priced; ids that are not the operator's parties are named back.
+ */
+export async function partyBillingBatchForOtoApp(
+  db: Exec,
+  q: { operatorId: string; eventIds: readonly string[] },
+  now: Date = new Date(),
+): Promise<PartyBillingBatchAnswer> {
+  const ids = [...new Set(q.eventIds.map((id) => id.toLowerCase()))];
+  if (ids.length === 0) throw new AppError(400, PARTY_BILLING_BATCH_REFUSALS.NONE.code, PARTY_BILLING_BATCH_REFUSALS.NONE.message);
+  if (ids.length > PARTY_BILLING_BATCH_MAX) {
+    throw new AppError(400, PARTY_BILLING_BATCH_REFUSALS.TOO_MANY.code, PARTY_BILLING_BATCH_REFUSALS.TOO_MANY.message, {
+      asked: ids.length,
+      max: PARTY_BILLING_BATCH_MAX,
+    });
+  }
+  const scope = await billingScopeOf(db, q.operatorId);
+  if (!scope) return { parties: [], notFound: ids };
+  const found: FoundParty[] = [];
+  const notFound: string[] = [];
+  for (const id of ids) {
+    const party = await findParty(db, scope, id);
+    if (party) found.push(party);
+    else notFound.push(id);
+  }
+  const days = found.map((p) => p.startDate).sort();
+  if (days.length > 1) {
+    const spread = (Date.parse(`${days[days.length - 1]}T00:00:00Z`) - Date.parse(`${days[0]}T00:00:00Z`)) / 86_400_000;
+    if (spread > PARTY_BILLING_BATCH_DAYS) {
+      throw new AppError(400, PARTY_BILLING_BATCH_REFUSALS.TOO_WIDE.code, PARTY_BILLING_BATCH_REFUSALS.TOO_WIDE.message, {
+        from: days[0],
+        to: days[days.length - 1],
+        maxDays: PARTY_BILLING_BATCH_DAYS,
+      });
+    }
+  }
+  const parties: PartyBillingBatchItem[] = [];
+  for (const party of found) {
+    parties.push(batchItemOf(await billingOfParty(db, scope, party, now)));
+  }
+  return { parties, notFound };
+}
+
+/**
+ * The two figures of one party as its single read answers them, and as the BEO
+ * says them (`tillFiguresOf`, `partyBillStateOf` in the app's shared/tillBilling.ts):
+ * before settlement the quote's deposit and balance; once settled the sale's
+ * deposit, and its outstanding plus every additional bill still open.
+ */
+export function batchItemOf(answer: PartyBillingAnswer): PartyBillingBatchItem {
+  const base = { eventId: answer.eventId, state: answer.state, date: answer.party.date };
+  if (answer.state === 'quote' && answer.quote) {
+    return {
+      ...base,
+      depositSatang: answer.quote.depositSatang,
+      stillToPaySatang: answer.quote.balanceSatang,
+      totalSatang: answer.quote.totalSatang,
+      noQuote: null,
+    };
+  }
+  if (answer.state === 'sale' && answer.sale) {
+    const openBills = (answer.additionalBills ?? [])
+      .filter((bill) => bill.state === 'open')
+      .reduce((sum, bill) => sum + bill.outstandingSatang, 0);
+    return {
+      ...base,
+      depositSatang: answer.sale.depositSatang,
+      stillToPaySatang: answer.sale.outstandingSatang + openBills,
+      totalSatang: answer.sale.grossSatang,
+      noQuote: null,
+    };
+  }
+  return { ...base, depositSatang: null, stillToPaySatang: null, totalSatang: null, noQuote: answer.noQuote };
+}
+
+/** One party's billing answer: the quote before settlement, the sale after it. */
+async function billingOfParty(db: Exec, scope: BillingScope, found: FoundParty, now: Date): Promise<PartyBillingAnswer> {
+  const q = { operatorId: scope.operatorId };
+  const op = { name: scope.operatorName };
+  const park = scope.parks.find((p) => p.id === found.branchId)!;
   const branchId = park.id;
   const ledgers = (await partyLedgersOf(db, { branchId, eventIds: [found.id] })).get(found.id)!;
   // The party as the till shows it: the app's, under a till's edits it has not taken yet.

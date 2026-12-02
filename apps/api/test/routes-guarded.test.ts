@@ -199,6 +199,17 @@ describe('route guards (S2-01b)', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  it('binds the OTO App’s batch read of its parties’ money to its operator credential before the query is read (SCRUM-1100)', async () => {
+    const url = '/otoapp/parties/billing';
+    const route = ctx.app.routeRegistry.find(r => r.method === 'GET' && r.url === url);
+    expect(route?.config.credential).toBe('otoapp-provision');
+    expect(route?.config.public).not.toBe(true);
+    expect(route?.config.permission).toBeUndefined();
+    // Refused as no key before the ids are validated: an anonymous probe learns nothing of the shape.
+    const response = await ctx.app.inject({ method: 'GET', url: `${url}?eventIds=not-a-uuid` });
+    expect(response.statusCode).toBe(401);
+  });
+
   it('binds the OTO App’s party additional-bill, deposit and menu doors to its operator credential, and the deposit return to no session (SCRUM-825, SCRUM-990)', async () => {
     const doors = ctx.app.routeRegistry
       .filter((r) => r.url.startsWith('/otoapp/parties/:eventId/') && r.url !== '/otoapp/parties/:eventId/billing' && r.method !== 'HEAD' && r.method !== 'OPTIONS')
@@ -389,6 +400,8 @@ describe('route guards (S2-01b)', () => {
       'POST /members/:id/children',
       'POST /members/:id/tier-verification',
       'POST /parties/:id/charges',
+      // SCRUM-1100 (H1): a deposit taken at the counter is cloud trading, as a party payment is.
+      'POST /parties/:id/deposits',
       'POST /parties/:id/payments',
       'POST /parties/:id/payments/tender',
       // SCRUM-804: a party settled as one sale rings that sale up here, online

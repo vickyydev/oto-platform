@@ -3,6 +3,7 @@ import { PartyAdditionalBillSchema, PartyChargeViewSchema, PartyPaymentViewSchem
 import {
   PARTY_LINE_ROLES,
   PARTY_SETTLEMENT_STATES,
+  PartyLineSourceSchema,
   PartySettleQuoteSchema,
   partySocksIncludedFor,
   type PartyPlan,
@@ -73,6 +74,12 @@ export const PartyBillingSaleLineSchema = z.object({
   quantity: z.number().int(),
   unitSatang: z.number().int(),
   totalSatang: z.number().int(),
+  /**
+   * SCRUM-1100 (H4): where the line comes from, as the quote names it
+   * (`PartyLineSourceSchema`). The BEO lines a charge covers are the ones the
+   * settlement priced; a party settled before this names the kind only.
+   */
+  source: PartyLineSourceSchema.optional(),
 });
 export type PartyBillingSaleLine = z.infer<typeof PartyBillingSaleLineSchema>;
 
@@ -156,6 +163,68 @@ export const PartyBillingAnswerSchema = z.object({
 export type PartyBillingAnswer = z.infer<typeof PartyBillingAnswerSchema>;
 
 export const PartyBillingParamsSchema = z.object({ eventId: z.string().uuid() });
+
+/**
+ * SCRUM-1100 (H4, decision D31) — `GET /otoapp/parties/billing?eventIds=…`:
+ * each party's deposit and what is still to pay, for the Events cards and the
+ * month's totals, in ONE read. The figures are the single read's, party by
+ * party (`GET /otoapp/parties/:eventId/billing`), so a card never disagrees
+ * with the record: the deposit is the quote's (with every deposit the platform
+ * took or confirmed that the app has not confirmed yet) or the sale's; still to
+ * pay is the quote's balance, or the sale's outstanding plus every additional
+ * bill still open (the BEO's `partyBillStateOf`).
+ *
+ * At most `PARTY_BILLING_BATCH_MAX` parties, and parties of at most one month
+ * (`PARTY_BILLING_BATCH_DAYS` days from the first to the last): a wider ask is
+ * refused (`PARTY_BILLING_BATCH_TOO_WIDE`), nothing read.
+ */
+export const PARTY_BILLING_BATCH_MAX = 200;
+export const PARTY_BILLING_BATCH_DAYS = 31;
+
+export const PARTY_BILLING_BATCH_REFUSALS = {
+  NONE: { code: 'PARTY_BILLING_BATCH_EMPTY', message: 'Name at least one party (eventIds).' },
+  TOO_MANY: { code: 'PARTY_BILLING_BATCH_TOO_MANY', message: `Ask for at most ${PARTY_BILLING_BATCH_MAX} parties at a time.` },
+  TOO_WIDE: { code: 'PARTY_BILLING_BATCH_TOO_WIDE', message: `Ask for at most one month of parties at a time (${PARTY_BILLING_BATCH_DAYS} days).` },
+} as const;
+
+const UUID_PART = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+
+/** `eventIds`: the parties' ids, comma-separated. */
+export const PartyBillingBatchQuerySchema = z.object({
+  eventIds: z
+    .string()
+    .max(PARTY_BILLING_BATCH_MAX * 40)
+    .regex(new RegExp(`^${UUID_PART}(,${UUID_PART})*$`), 'Event ids, each a uuid, comma-separated'),
+});
+
+/** The ids a batch read names, lower case, each once, in the order first named. */
+export const partyBillingBatchIdsOf = (raw: string): string[] => [
+  ...new Set(raw.split(',').map((id) => id.trim().toLowerCase()).filter((id) => id.length > 0)),
+];
+
+/** One party's two figures, as the single read answers them. */
+export const PartyBillingBatchItemSchema = z.object({
+  eventId: z.string(),
+  state: z.enum(PARTY_BILLING_STATES),
+  /** The party's day. */
+  date: IsoDate,
+  /** The deposit paid in advance; null when the POS cannot price the party (`no_quote`). */
+  depositSatang: z.number().int().nullable(),
+  /** What is left to take; null when the POS cannot price the party. */
+  stillToPaySatang: z.number().int().nullable(),
+  /** What the party comes to (the quote's total, or the sale's gross); null as above. */
+  totalSatang: z.number().int().nullable(),
+  /** The till's refusal of the counts, as the single read says it; null otherwise. */
+  noQuote: z.object({ code: z.string(), message: z.string() }).nullable(),
+});
+export type PartyBillingBatchItem = z.infer<typeof PartyBillingBatchItemSchema>;
+
+export const PartyBillingBatchAnswerSchema = z.object({
+  parties: z.array(PartyBillingBatchItemSchema),
+  /** Ids that are not one of the operator's parties (another operator's, a camp, a deleted event). */
+  notFound: z.array(z.string()),
+});
+export type PartyBillingBatchAnswer = z.infer<typeof PartyBillingBatchAnswerSchema>;
 
 /** Newly staff-approved BEO extras, synchronized by source line identity and target quantity. */
 export const BeoAdditionalChargesBodySchema = z.object({

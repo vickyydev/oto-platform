@@ -23,6 +23,8 @@ import {
   partySettlementLive,
   type PartyComposition,
   type PartyLineRole,
+  type PartyLineSource,
+  type PartyMenuAudience,
   type PartyPlan,
   type PartySettleAnswer,
   type PartySettleBody,
@@ -140,7 +142,18 @@ interface PartyMenuCharge {
   qty: number;
   unitSatang: number;
   taxCategory: TaxableCategory;
+  /** SCRUM-1100 (H4): the BEO lines this charge covers, each with its area, who it is for and its count. */
+  beoLines: BeoLineSource[];
 }
+
+type BeoLineSource = NonNullable<PartyLineSource['beoLines']>[number];
+
+/** A kitchen-plan line as a source of a charge (SCRUM-1100, H4). */
+const beoLineOf = (
+  line: { lineId?: string | undefined; audience?: PartyMenuAudience | undefined },
+  area: 'food' | 'bar',
+  qty: number,
+): BeoLineSource => ({ lineId: line.lineId ?? null, area, audience: area === 'food' ? (line.audience ?? null) : null, qty });
 
 /**
  * SCRUM-828 — the items the BEO added to the party that the till's catalogue
@@ -188,6 +201,7 @@ async function partyMenuChargesOf(
     const held = charges.get(row.code);
     if (held) {
       held.qty += qty;
+      held.beoLines.push(beoLineOf(line, 'food', qty));
       continue;
     }
     charges.set(row.code, {
@@ -197,6 +211,7 @@ async function partyMenuChargesOf(
       qty,
       unitSatang: rateMode === 'weekend' ? (row.priceWeekendSatang ?? row.priceSatang) : row.priceSatang,
       taxCategory: itemTaxCategory(row.kind === 'merch' ? 'merch' : 'menu', areas.get(row.id)),
+      beoLines: [beoLineOf(line, 'food', qty)],
     });
   }
   return [...charges.values()];
@@ -234,7 +249,14 @@ async function partyExtraChargesOf(
   plan: Pick<PartyPlan, 'setMenu' | 'barItems'>,
   rateMode: RateMode,
 ): Promise<{ charges: PartyMenuCharge[]; notCharged: PartySettleExtra[] }> {
-  type Extra = { productCode: string | null; name: string; qty: number; unitPriceSatang?: number | undefined; lineId?: string | undefined };
+  type Extra = {
+    productCode: string | null;
+    name: string;
+    qty: number;
+    unitPriceSatang?: number | undefined;
+    lineId?: string | undefined;
+    audience?: PartyMenuAudience | undefined;
+  };
   const extras: { line: Extra; area: 'fnb' | 'bar'; place: number }[] = [
     ...plan.setMenu.flatMap((m, i) =>
       m.origin === 'extra' ? [{ line: { ...m, qty: m.qty ?? 1 }, area: 'fnb' as const, place: i }] : [],
@@ -265,9 +287,11 @@ async function partyExtraChargesOf(
       continue;
     }
     const key = row?.code ? `code:${row.code}:${unit}` : `line:${area}:${line.lineId ?? place}`;
+    const source = beoLineOf(line, area === 'fnb' ? 'food' : 'bar', qty);
     const held = charges.get(key);
     if (held) {
       held.qty += qty;
+      held.beoLines.push(source);
       continue;
     }
     charges.set(key, {
@@ -277,6 +301,7 @@ async function partyExtraChargesOf(
       qty,
       unitSatang: unit,
       taxCategory: row ? itemTaxCategory(row.kind === 'merch' ? 'merch' : 'menu', areas.get(row.id)) : area,
+      beoLines: [source],
     });
   }
   return { charges: [...charges.values()], notCharged };
@@ -306,6 +331,8 @@ interface BuiltSettlement {
   socksProductId: string | null;
   /** SCRUM-950: the kitchen plan's extras, each named, as Settle party lists them. */
   extras: (PartySettleExtra & { componentKey?: string; cartLineId?: string })[];
+  /** SCRUM-1100 (H4): the BEO lines each charged kitchen or bar line covers, by its component key. */
+  beoSources: Map<string, BeoLineSource[]>;
 }
 
 function refuse(result: { code: string; message: string; details?: Record<string, unknown> }): never {
@@ -476,7 +503,47 @@ async function buildSettlement(
     cart: { eventId: event.id, settlementId, hours: pkg.hours, lines },
     socksProductId,
     extras: namedExtras,
+    beoSources: new Map(partyMenu.map((m) => [m.id, m.beoLines])),
   };
+}
+
+/**
+ * SCRUM-1100 (H4) — where a priced line of the settlement comes from, read off
+ * its component key (the cart's add-on ids are named by their source) and its
+ * role; the BEO lines a kitchen or bar charge covers from the build.
+ */
+export function partyLineSourceOf(
+  line: { role: PartyLineRole; componentKey: string | null },
+  beoSources: ReadonlyMap<string, readonly BeoLineSource[]>,
+): PartyLineSource {
+  const key = line.componentKey ?? '';
+  const after = (prefix: string) => key.slice(prefix.length);
+  if (key === PARTY_PACKAGE_COMPONENT) return { kind: 'package', planId: null };
+  if (key === PARTY_INCLUDED_COMPONENT) return { kind: 'included', planId: null };
+  if (key.startsWith('party_add_on:')) return { kind: 'add_on', planId: after('party_add_on:') };
+  if (key.startsWith('party_entertainment_extra:')) {
+    return { kind: 'show', planId: after('party_entertainment_extra:'), extraChildren: true };
+  }
+  if (key.startsWith('party_entertainment:')) return { kind: 'show', planId: after('party_entertainment:') };
+  if (key.startsWith('party_menu:') || key.startsWith('party_extra:') || key.startsWith('party_extra_line:')) {
+    const covered = beoSources.get(key);
+    return { kind: 'beo_line', planId: null, ...(covered ? { beoLines: [...covered] } : {}) };
+  }
+  switch (line.role) {
+    case 'package':
+      return { kind: 'package', planId: null };
+    case 'included':
+      return { kind: 'included', planId: null };
+    case 'guests':
+    case 'extra_children':
+    case 'extra_adults':
+    case 'socks':
+      return { kind: line.role, planId: null };
+    case 'entertainment':
+      return { kind: 'show', planId: null };
+    case 'add_on':
+      return { kind: 'add_on', planId: null };
+  }
 }
 
 /** The sale a settlement is, for the engine. */
@@ -531,7 +598,17 @@ function quoteOf(
   const shown: PartySettleLine[] = lines.flatMap((line) => {
     const role = partyRoleOf(line);
     return role
-      ? [{ role, label: line.label, quantity: line.quantity, unitSatang: line.unitSatang, totalSatang: line.grossSatang }]
+      ? [
+          {
+            role,
+            label: line.label,
+            quantity: line.quantity,
+            unitSatang: line.unitSatang,
+            totalSatang: line.grossSatang,
+            // SCRUM-1100 (H4): where it comes from, so the BEO reads a part's amount off the POS.
+            source: partyLineSourceOf({ role, componentKey: line.componentKey ?? null }, built.beoSources),
+          },
+        ]
       : [];
   });
   const sum = (role: PartyLineRole) => shown.filter((l) => l.role === role).reduce((total, l) => total + l.totalSatang, 0);

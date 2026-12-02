@@ -1001,9 +1001,25 @@ describe('SCRUM-828: a priced item the BEO added is charged on the settlement; a
     const res = await preview(party, { kids: 10, adults: 4, socksGiven: 0 });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const q = res.body.quote;
+    // SCRUM-1100 (H4): each names the BEO lines it covers; the cake on both lists is one charge of two lines.
+    const food = (qty: number) => ({ lineId: null, area: 'food', audience: null, qty });
     expect(q.lines.filter((l) => l.label.startsWith('ZZ TEST'))).toEqual([
-      { role: 'add_on', label: 'ZZ TEST unicorn cake', quantity: 2, unitSatang: 45_000, totalSatang: 90_000 },
-      { role: 'included', label: 'ZZ TEST free juice', quantity: 3, unitSatang: 0, totalSatang: 0 },
+      {
+        role: 'add_on',
+        label: 'ZZ TEST unicorn cake',
+        quantity: 2,
+        unitSatang: 45_000,
+        totalSatang: 90_000,
+        source: { kind: 'beo_line', planId: null, beoLines: [food(1), food(1)] },
+      },
+      {
+        role: 'included',
+        label: 'ZZ TEST free juice',
+        quantity: 3,
+        unitSatang: 0,
+        totalSatang: 0,
+        source: { kind: 'beo_line', planId: null, beoLines: [food(3)] },
+      },
     ]);
     expect(q.addOnsSatang).toBe(90_000);
     expect(q.totalSatang).toBe(plainTotal + 90_000);
@@ -1369,11 +1385,17 @@ describe('SCRUM-906: an EXTRA line is charged at its entered price, else a till 
     const res = await preview(weekday, { kids: 10, adults: 4, socksGiven: 0 });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const q = res.body.quote;
+    // SCRUM-1100 (H4): each charge names the BEO line it covers, its area and its count.
+    const beo = (lineId: string, area: 'food' | 'bar', qty: number) => ({
+      kind: 'beo_line',
+      planId: null,
+      beoLines: [{ lineId, area, audience: null, qty }],
+    });
     expect(extrasOf(q)).toEqual([
-      { role: 'add_on', label: 'ZZ TEST French fries', quantity: 2, unitSatang: 9_000, totalSatang: 18_000 },
-      { role: 'add_on', label: 'ZZ TEST French fries', quantity: 1, unitSatang: 15_000, totalSatang: 15_000 },
-      { role: 'add_on', label: 'ZZ TEST mango sticky rice', quantity: 2, unitSatang: 12_000, totalSatang: 24_000 },
-      { role: 'add_on', label: 'ZZ TEST Cranberry mors', quantity: 3, unitSatang: 6_000, totalSatang: 18_000 },
+      { role: 'add_on', label: 'ZZ TEST French fries', quantity: 2, unitSatang: 9_000, totalSatang: 18_000, source: beo('m1', 'food', 2) },
+      { role: 'add_on', label: 'ZZ TEST French fries', quantity: 1, unitSatang: 15_000, totalSatang: 15_000, source: beo('m2', 'food', 1) },
+      { role: 'add_on', label: 'ZZ TEST mango sticky rice', quantity: 2, unitSatang: 12_000, totalSatang: 24_000, source: beo('m3', 'food', 2) },
+      { role: 'add_on', label: 'ZZ TEST Cranberry mors', quantity: 3, unitSatang: 6_000, totalSatang: 18_000, source: beo('b1', 'bar', 3) },
     ]);
     expect(q.addOnsSatang).toBe(75_000);
     expect(q.totalSatang).toBe(plainTotal + 75_000);
@@ -1404,8 +1426,8 @@ describe('SCRUM-906: an EXTRA line is charged at its entered price, else a till 
     const res = await preview(weekend, { kids: 10, adults: 4, socksGiven: 0 });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(extrasOf(res.body.quote).slice(0, 2)).toEqual([
-      { role: 'add_on', label: 'ZZ TEST French fries', quantity: 2, unitSatang: 11_000, totalSatang: 22_000 },
-      { role: 'add_on', label: 'ZZ TEST French fries', quantity: 1, unitSatang: 15_000, totalSatang: 15_000 },
+      expect.objectContaining({ role: 'add_on', label: 'ZZ TEST French fries', quantity: 2, unitSatang: 11_000, totalSatang: 22_000 }),
+      expect.objectContaining({ role: 'add_on', label: 'ZZ TEST French fries', quantity: 1, unitSatang: 15_000, totalSatang: 15_000 }),
     ]);
   });
 

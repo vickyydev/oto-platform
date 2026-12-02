@@ -1,9 +1,17 @@
 import { syncBeoAdditionalCharges } from "../services/beo-additional-charges";
 import { opCtx } from "../services/tx";
-import { BeoAdditionalChargesAnswerSchema, BeoAdditionalChargesBodySchema, PartyBillingAnswerSchema, PartyBillingParamsSchema } from '@oto/shared';
+import {
+  BeoAdditionalChargesAnswerSchema,
+  BeoAdditionalChargesBodySchema,
+  PartyBillingAnswerSchema,
+  PartyBillingBatchAnswerSchema,
+  PartyBillingBatchQuerySchema,
+  PartyBillingParamsSchema,
+  partyBillingBatchIdsOf,
+} from '@oto/shared';
 import type { App } from '../app';
 import { otoAppProvisionerOf } from '../plugins/credential';
-import { partyBillingForOtoApp } from '../services/party-billing';
+import { partyBillingBatchForOtoApp, partyBillingForOtoApp } from '../services/party-billing';
 
 /**
  * SCRUM-822 — the OTO App's read of a party's money, from the till.
@@ -19,6 +27,28 @@ import { partyBillingForOtoApp } from '../services/party-billing';
  */
 export async function otoAppPartyBillingRoutes(app: App): Promise<void> {
   app.get(
+    '/parties/billing',
+    {
+      config: { credential: 'otoapp-provision' },
+      schema: {
+        description:
+          "OTO App server only (provisioning key), SCRUM-1100: each party's deposit and what is still to pay, in one read, " +
+          "for the Events cards and the month's totals. `eventIds` names the parties, comma-separated (at most 200, " +
+          'and parties of at most one month from the first to the last: a wider ask is refused 400 ' +
+          'PARTY_BILLING_BATCH_TOO_WIDE with nothing read). Each figure is the single read\'s for that party: the ' +
+          "deposit is the quote's or the sale's, still to pay the quote's balance or the sale's outstanding plus its open " +
+          "additional bills; null with the till's refusal (`noQuote`) where the POS cannot price the party. Ids that are " +
+          "not the key's operator's parties are named in `notFound`. Read only.",
+        querystring: PartyBillingBatchQuerySchema,
+        response: { 200: PartyBillingBatchAnswerSchema },
+      },
+    },
+    async (req) => {
+      const { operatorId } = otoAppProvisionerOf(req);
+      return partyBillingBatchForOtoApp(app.db, { operatorId, eventIds: partyBillingBatchIdsOf(req.query.eventIds) });
+    },
+  );
+  app.get(
     '/parties/:eventId/billing',
     {
       config: { credential: 'otoapp-provision' },
@@ -32,7 +62,9 @@ export async function otoAppPartyBillingRoutes(app: App): Promise<void> {
           'Once a settlement sale holds it (`state: sale`): the receipt number, the lines, every payment taken (the ' +
           'deposit among them), the totals, when it was settled and at which till. `state: no_quote` with the till\'s ' +
           'own refusal where it cannot price the party (no package in the OTO App, an extra the package names no price ' +
-          "for). The operator is the key's: an event at none of its branches is 404. Read only.",
+          "for). The operator is the key's: an event at none of its branches is 404. Read only. SCRUM-1100 — each quote " +
+          'and sale line names its source (`source`: the package, an add-on, a show, or the BEO kitchen or bar lines ' +
+          'it covers with who they are for), so the BEO reads a part\'s amount off the POS.',
         params: PartyBillingParamsSchema,
         response: { 200: PartyBillingAnswerSchema },
       },

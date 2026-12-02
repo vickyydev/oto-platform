@@ -382,12 +382,72 @@ export type PartySettleBody = z.infer<typeof PartySettleBodySchema>;
 
 // --- The answer ----------------------------------------------------------------------
 
+/**
+ * SCRUM-1100 (H4, decisions D7, D26, D31) — WHERE A LINE OF THE PARTY'S BILL
+ * COMES FROM, so the BEO shows the POS's amount for a part of the party (the
+ * adults' preorder, a billed show) without adding anything up itself:
+ *
+ *   - `package`        the package's own price;
+ *   - `included`       a 0-baht line the package covers (the table, the cake);
+ *   - `guests`, `extra_children`, `extra_adults`, `socks`  the admission lines;
+ *   - `add_on`         an add-on the plan bought (`planId`: the plan's add-on id);
+ *   - `show`           an entertainment line, or its extra children
+ *                      (`planId`: the plan's entertainment id; `extraChildren`);
+ *   - `beo_line`       a kitchen or bar line the BEO added (an EXTRA, or an item
+ *                      made for the party alone): `beoLines` names each BEO line
+ *                      the charge covers, its area (`food` the kitchen, `bar`
+ *                      the bar), who it is for (`kids`, `adults`, or null on a
+ *                      party whose BEO keeps one list) and its count. One charge
+ *                      may cover several BEO lines: the same dish at the same
+ *                      price is one line on the receipt.
+ *
+ * Absent on a line priced by a platform from before (and on the sale of a party
+ * settled before), read as "not named".
+ */
+export const PARTY_LINE_SOURCE_KINDS = [
+  'package',
+  'included',
+  'guests',
+  'extra_children',
+  'extra_adults',
+  'socks',
+  'add_on',
+  'show',
+  'beo_line',
+] as const;
+export type PartyLineSourceKind = (typeof PARTY_LINE_SOURCE_KINDS)[number];
+
+export const PARTY_BEO_LINE_AREAS = ['food', 'bar'] as const;
+
+export const PartyLineSourceSchema = z.object({
+  kind: z.enum(PARTY_LINE_SOURCE_KINDS),
+  /** The plan's id of the add-on or the show; null otherwise. */
+  planId: z.string().nullable(),
+  /** A show's extra-children line. */
+  extraChildren: z.boolean().optional(),
+  /** `beo_line` only: the BEO lines the charge covers. */
+  beoLines: z
+    .array(
+      z.object({
+        /** The BEO line's own id; null for a line from before the BEO named one. */
+        lineId: z.string().nullable(),
+        area: z.enum(PARTY_BEO_LINE_AREAS),
+        audience: z.enum(PARTY_MENU_AUDIENCES).nullable(),
+        qty: z.number().int(),
+      }),
+    )
+    .optional(),
+});
+export type PartyLineSource = z.infer<typeof PartyLineSourceSchema>;
+
 export const PartySettleLineSchema = z.object({
   role: z.enum(PARTY_LINE_ROLES),
   label: z.string(),
   quantity: z.number().int(),
   unitSatang: z.number().int(),
   totalSatang: z.number().int(),
+  /** SCRUM-1100 (H4): where the line comes from. */
+  source: PartyLineSourceSchema.optional(),
 });
 export type PartySettleLine = z.infer<typeof PartySettleLineSchema>;
 
