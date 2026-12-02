@@ -2,7 +2,7 @@ import { asksForMore, beoAiMatchLabel, foodNamesFor, laterLineWins, setMenuOptio
 import { isSocksArrangement, socksWordsOf } from "@shared/beoGuestsSocks";
 import { aiFillDateLine, dayLabel } from "./beo-ai-date";
 import { AI_FILL_CAKE_TYPE } from "./beo-ai-preview";
-import { namesPhone, requestLineText, requestsOfField, reviewDateLine, samePhone, thb, tillMatchOf, type ApprovedMarks } from "./beo-ai-review";
+import { allergyRequestsOf, momentLabelOf, namesPhone, requestLineText, requestsOfField, reviewDateLine, saidWordsOf, samePhone, saysAlready, thb, tillMatchOf, timeOfferWords, type ApprovedMarks } from "./beo-ai-review";
 
 /**
  * "FETCH FROM CHAT" ON THE BEO FORM (SCRUM-826) — the diff and the memory.
@@ -92,6 +92,11 @@ export interface FetchFormValues {
   /** SCRUM-1030: the kitchen plan's Kitchen Notes. */
   kitchenNotes?: string;
   /**
+   * SCRUM-1099 (D8): the party's one Allergies box (`core_events.allergies_notes`), which the chat's
+   * allergies are offered beside, never Special requests. Absent from a caller before this rule.
+   */
+  allergiesNotes?: string;
+  /**
    * SCRUM-1031: the expected extra children and adults (null: none), and the socks arrangement
    * ("" none) with its note, which only "other" keeps (null: none). The note is never offered on
    * its own: it comes with the arrangement (`FetchChange.note`).
@@ -167,7 +172,8 @@ export interface FetchAnswer {
  * are chosen in their own sections, or through AI Fill's review).
  */
 export interface FetchCatalogueChange {
-  section: "package" | "addOn" | "setMenu" | "choice" | "food" | "entertainment" | "other";
+  /** SCRUM-1099: "programme", the chat's own moments, its words on a moment and a time offered for an activity. */
+  section: "package" | "addOn" | "setMenu" | "choice" | "food" | "entertainment" | "programme" | "other";
   label: string;
   /** What the BEO holds, as a person reads it ("—" when nothing). */
   was: string;
@@ -199,6 +205,8 @@ export const FETCH_LABELS: Record<FetchField, string> = {
   setupReadyBy: "Setup ready by",
   setupResponsible: "Setup who",
   setupNotes: "Setup notes",
+  // SCRUM-1099 (D8): the Allergies box first in Food & Drinks, as the record's part has it.
+  allergiesNotes: "Allergies",
   // SCRUM-1030: Food & Drinks holds the Kitchen Notes before the menus and the cake.
   kitchenNotes: "Kitchen notes",
   cakeMode: "Cake",
@@ -236,32 +244,9 @@ const time = (v: unknown): string | null => {
 const sameText = (a: string, b: string) => a.normalize("NFC").trim() === b.normalize("NFC").trim();
 /** SCRUM-904: whether typed text already holds a line, case and spacing aside (an allergy's line with or without its "Allergy: "). */
 const foldText = (t: string) => t.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
-/**
- * SCRUM-946: the words a line says, in order, case and punctuation aside (a
- * Thai word keeps its marks), with the lead-in words before what it says left
- * out: "Allergy: Important: she is allergic to peanuts" says "she is allergic
- * to peanuts".
- */
-const LEAD_IN = new Set(["allergy", "allergies", "important", "note", "notes", "nb", "please", "pls", "also", "and", "ps", "fyi", "btw", "attention", "reminder", "สำคัญ", "หมายเหตุ", "важно", "внимание", "также", "примечание"]);
-const wordsOf = (t: string): string[] => t.normalize("NFC").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
-export function saidWordsOf(line: string): string[] {
-  const words = wordsOf(line);
-  let at = 0;
-  while (at < words.length - 1 && LEAD_IN.has(words[at]!)) at += 1;
-  return words.slice(at);
-}
-/**
- * SCRUM-946: whether typed text already says a line — the line's words (its
- * lead-in aside) stand in the text in that order, whatever the case, the
- * punctuation or the lead-in either is written with (the 12 November proof:
- * "Allergy: Important: she is allergic to peanuts" was offered beside
- * "Allergy: she is allergic to peanuts").
- */
-export function saysAlready(held: string, line: string): boolean {
-  const said = saidWordsOf(line).join(" ");
-  if (!said) return true;
-  return ` ${wordsOf(held).join(" ")} `.includes(` ${said} `);
-}
+// SCRUM-946's `saidWordsOf` and `saysAlready` live with the review now (SCRUM-1099: its Special
+// requests leave out a line that only says an allergy again), and are this module's as before.
+export { saidWordsOf, saysAlready };
 const holds = saysAlready;
 const CAKE_INCLUDED: Record<"included" | "extra", string> = { included: "In the package", extra: "Extra" };
 const shownText = (v: string) => (v.trim() ? v.trim() : NONE);
@@ -300,7 +285,7 @@ export function fetchChangesOf(answer: Pick<FetchAnswer, "fill" | "review">, for
    * stays, the chat's lines it lacks are added under it — never in its
    * place; nothing when the form holds every line already.
    */
-  const beside = (field: Extract<FetchField, "specialRequests" | "activities" | "decoration" | "setupNotes" | "kitchenNotes" | "packageNotes">, lines: Array<{ text: string; from: BeoAiFrom }>) => {
+  const beside = (field: Extract<FetchField, "specialRequests" | "activities" | "decoration" | "setupNotes" | "kitchenNotes" | "packageNotes" | "allergiesNotes">, lines: Array<{ text: string; from: BeoAiFrom }>) => {
     const held = (form[field] ?? "").trim();
     // SCRUM-946: by what is said, never twice (two lines of the chat saying one thing are one).
     const missing: typeof lines = [];
@@ -424,6 +409,12 @@ export function fetchChangesOf(answer: Pick<FetchAnswer, "fill" | "review">, for
   // what is typed, never in its place.
   const kitchenNotes = proposal?.details.kitchenNotes;
   if (kitchenNotes?.value.trim()) beside("kitchenNotes", [{ text: kitchenNotes.value.trim(), from: kitchenNotes.from }]);
+  // SCRUM-1099 (D8): the chat's allergies beside what the Allergies box holds (the conversation's read,
+  // else the form read's own field), each line on its own, never in Special requests.
+  const allergies = proposal
+    ? allergyRequestsOf(proposal.details.requests).map((r) => ({ text: r.text.trim(), from: r.from }))
+    : str(event.allergies) ? [{ text: str(event.allergies)!, from: ruling ?? TEAM }] : [];
+  if (allergies.length > 0) beside("allergiesNotes", allergies);
 
   // The cake: whose it is only when the chat says so, its notes and its time.
   // The whole conversation's reading leaves the cake out when the chat does
@@ -571,10 +562,34 @@ export function fetchCatalogueChangesOf(
     list("food", MENU_LABEL[l.menu], line ? withQty(line.itemName, line.quantity) : NONE, now, l.from);
   }
 
+  // SCRUM-1099 (D27, D29): an activity the programme holds by a name, and its time.
+  const heldActs = review.held?.activities ?? [];
+  const heldActOf = (name: string) => heldActs.find((a) => sameName(a.name, name)) ?? null;
   for (const e of p.entertainment) {
-    if (held.entertainment.some((h) => (e.templateId && h.templateId === e.templateId) || sameName(h.name, e.name))) continue;
-    // SCRUM-904: a show the chat times, with its time.
-    list("entertainment", "Entertainment", NONE, withQty(e.name, e.quantity) + (e.notInCatalogue ? " (not on the menu)" : "") + (e.time ? ` at ${e.time}` : ""), e.from);
+    const act = heldActOf(e.name);
+    // A show the chat times at another time than its activity's: offered, never moved here.
+    if (act?.time && e.time && act.time !== e.time) {
+      list("programme", "Programme", `${act.name} at ${act.time}`, `${timeOfferWords(e.time, act.time)} for ${act.name}`, e.timeFrom ?? e.from);
+      continue;
+    }
+    if (act || held.entertainment.some((h) => (e.templateId && h.templateId === e.templateId) || sameName(h.name, e.name))) continue;
+    // SCRUM-904: a show the chat times, with its time. SCRUM-1099 (D28): one the park's list lacks is an outside company's.
+    const outside = e.notInCatalogue || e.outsideCompany === true;
+    list("entertainment", "Entertainment", NONE, withQty(e.name, e.quantity) + (outside ? " · Outside company" : "") + (e.time ? ` at ${e.time}` : ""), e.from);
+  }
+
+  // SCRUM-1099 (D22): the chat's own moments, as activities of the programme.
+  for (const a of p.details.activities ?? []) {
+    const act = heldActOf(a.name);
+    if (act && act.time === a.time) continue;
+    if (act?.time) list("programme", "Programme", `${act.name} at ${act.time}`, `${timeOfferWords(a.time, act.time)} for ${act.name}`, a.from);
+    else list("programme", "Programme", NONE, `${a.time} ${a.name}`, a.from);
+  }
+  // SCRUM-1099 (D23): the chat's words on a moment the BEO makes, beside the words a manager put there.
+  for (const w of p.details.stepWords ?? []) {
+    const had = review.held?.stepWords?.[w.key] ?? null;
+    if (had && saysAlready(had, w.words)) continue;
+    list("programme", `Words on ${momentLabelOf(w.key)}`, had ?? NONE, w.words, w.from);
   }
 
   for (const o of p.otherLines) {
@@ -659,7 +674,7 @@ export const catalogueChangesCount = (n: number) => `${n} change${n === 1 ? "" :
 
 /** The standing line under the catalogue changes: what a fetch does with them. */
 export const CATALOGUE_CHANGES_LINE =
-  "Listed to read, not applied here: the package, set menu, food and entertainment are chosen in their own sections, or by pasting the line into AI Fill.";
+  "Listed to read, not applied here: the package, set menu, food, entertainment and programme are chosen in their own sections, or by pasting the line into AI Fill.";
 
 /**
  * A change's identity for the memory and the list: its FIELD. A fetch offers
@@ -756,6 +771,8 @@ export const FETCH_MARK_KEYS: Record<FetchField, string> = {
   whatsappPhoneRaw: "whatsapp",
   // SCRUM-1030, SCRUM-1031: as the approval's sources key them.
   kitchenNotes: "kitchenNotes",
+  // SCRUM-1099 (D8).
+  allergiesNotes: "allergies",
   expectedExtraKids: "expectedExtraKids",
   expectedExtraAdults: "expectedExtraAdults",
   socksArrangement: "socksArrangement",

@@ -6,13 +6,18 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { AlertCircle, CalendarDays, CheckCircle2, ClipboardPaste, Gift, ListTodo, Loader2, MessageSquare, Music, Settings, Sparkles, Trash2, Users, Utensils, Wallet } from "lucide-react";
-import { BEO_AI_MENUS, adultsSetMenuLineWords, beoAiMatchLabel, beoAiSourceLabel, chatTotalWords, type BeoAiApproveBody, type BeoAiCakeMode, type BeoAiFrom, type BeoAiMenu, type BeoAiReview } from "@shared/beoAiFill";
+import { BEO_AI_ADULTS_MODES, BEO_AI_MENUS, adultsSetMenuLineWords, beoAiMatchLabel, beoAiSourceLabel, chatTotalWords, type BeoAiAdultsMode, type BeoAiApproveBody, type BeoAiCakeMode, type BeoAiFrom, type BeoAiMenu, type BeoAiReview } from "@shared/beoAiFill";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_ARRANGEMENT_LABELS, SOCKS_NOTE_MAX, isSocksArrangement } from "@shared/beoGuestsSocks";
 import { dayLabel } from "@/lib/beo-ai-date";
 import { aiReviewCakeNotSaidNote } from "@/lib/beo-ai-preview";
 import {
+  ADULTS_MODE_LABELS,
   APPROVAL_WRITES,
+  OUTSIDE_SHOW_KEEP,
+  OUTSIDE_SHOW_WORDS,
   REVIEW_TEAM_FIELDS,
+  momentLabelOf,
+  timeOfferWords,
   addOnLinesOf,
   approvalResultWords,
   approveBodyOf,
@@ -50,7 +55,9 @@ import {
   type ApprovedMarks,
   type BeoAiDecision,
   type BeoAiReviewState,
+  type ReviewActivity,
   type ReviewDetails,
+  type ReviewStepWords,
   type ReviewHeld,
   type ReviewLine,
   type ReviewText,
@@ -169,6 +176,7 @@ function TextRow({
   type,
   testId,
   says,
+  merged,
 }: {
   label: string;
   field: ReviewText;
@@ -178,8 +186,13 @@ function TextRow({
   testId: string;
   /** SCRUM-903: the lines the chat's text came from, each with its words (the field's own line when not given). */
   says?: BeoAiFrom[];
+  /**
+   * SCRUM-1099 (D8): a field the chat's lines are added to (the Allergies box): the value already
+   * holds them under what is held, so nothing is offered "in place of" it.
+   */
+  merged?: boolean;
 }) {
-  const offered = chatOffered(field);
+  const offered = !merged && chatOffered(field);
   const offer = chatOfferWords(field);
   return (
     <div className="space-y-0.5" data-testid={`ai-review-detail-${testId}`}>
@@ -266,6 +279,70 @@ function LineRow({ line, onChange, onRemove, extraLabel, testId }: {
         </Button>
       </div>
       <ChatSays from={line.from} indent={false} />
+    </div>
+  );
+}
+
+/**
+ * SCRUM-1099 (D27, D29): a chat time for an activity the BEO already holds at another time, offered
+ * ("AI suggests 16:00, now 15:00"): the held time stays unless the person ticks to take the chat's.
+ */
+function TimeOffer({ chat, held, taken, onTake }: { chat: string; held: string; taken: boolean; onTake: (take: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-200 cursor-pointer" data-testid="ai-review-time-offer">
+      <input type="checkbox" checked={taken} onChange={(e) => onTake(e.target.checked)} data-testid="checkbox-ai-review-time-offer" />
+      <span>{`${timeOfferWords(chat, held)}. Tick to move it to ${chat}; unticked, it stays at ${held}.`}</span>
+    </label>
+  );
+}
+
+/** SCRUM-1099 (D22): one of the chat's own moments, an activity of the programme at its time; removable. */
+function ActivityRow({ activity, onChange, onRemove }: { activity: ReviewActivity; onChange: (next: ReviewActivity) => void; onRemove: () => void }) {
+  return (
+    <div className="space-y-0.5" data-testid="ai-review-activity">
+      <div className="flex items-center gap-2 text-sm flex-wrap">
+        <span className="text-muted-foreground w-28 shrink-0">Activity:</span>
+        <Input type="time" className="h-8 w-28" value={activity.time} onChange={(e) => onChange({ ...activity, time: e.target.value, changed: true })} data-testid="input-ai-review-activity-time" />
+        <Input className="h-8 flex-1 min-w-[8rem]" maxLength={200} value={activity.name} onChange={(e) => onChange({ ...activity, name: e.target.value, changed: true })} data-testid="input-ai-review-activity-name" />
+        <SourceMark field={activity} />
+        <Button type="button" size="icon" variant="ghost" className="h-7 w-7" onClick={onRemove} aria-label="Leave the activity out">
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+      {activity.heldTime && activity.time && (
+        <TimeOffer chat={activity.time} held={activity.heldTime} taken={activity.moveTime === true} onTake={(moveTime) => onChange({ ...activity, moveTime })} />
+      )}
+      <ChatSays from={activity.from} indent={false} />
+    </div>
+  );
+}
+
+/** SCRUM-1099 (D23): the chat's words on a moment the BEO makes; kept off a moment that has a manager's words. */
+function StepWordsRow({ words, onChange, onRemove }: { words: ReviewStepWords; onChange: (next: ReviewStepWords) => void; onRemove: () => void }) {
+  const label = momentLabelOf(words.moment);
+  return (
+    <div className="space-y-0.5" data-testid="ai-review-step-words">
+      <div className="flex items-center gap-2 text-sm flex-wrap">
+        <span className="text-muted-foreground w-28 shrink-0">{`${label}:`}</span>
+        <Input
+          className="h-8 flex-1 min-w-[8rem]"
+          maxLength={500}
+          value={words.words}
+          disabled={!!words.held}
+          onChange={(e) => onChange({ ...words, words: e.target.value, changed: true })}
+          data-testid="input-ai-review-step-words"
+        />
+        <SourceMark field={words} />
+        <Button type="button" size="icon" variant="ghost" className="h-7 w-7" onClick={onRemove} aria-label="Leave the words out">
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground" data-testid="text-ai-review-step-words">
+        {words.held
+          ? `${label} already has words of the team's ("${words.held}"): they stay, and these are not added.`
+          : `Words on ${label} at ${words.time}, not a row of their own.`}
+      </p>
+      <ChatSays from={words.from} indent={false} />
     </div>
   );
 }
@@ -386,7 +463,7 @@ function ReviewSections({
   const setDetails = (patch: Partial<ReviewDetails>) => set({ details: { ...d, ...patch } });
   // SCRUM-903: a request field's reasons are each request's own line, not only the latest's.
   const REQUEST_KIND = { specialRequests: "special_request", activities: "activity", decoration: "decoration" } as const;
-  const textRow = (field: keyof ReviewHeld, label: string, opts: { multiline?: boolean; type?: "text" | "time" } = {}) => (
+  const textRow = (field: Exclude<keyof ReviewHeld, "allergies">, label: string, opts: { multiline?: boolean; type?: "text" | "time" } = {}) => (
     <TextRow
       label={label}
       field={d[field]}
@@ -725,8 +802,48 @@ function ReviewSections({
       </Section>
 
       <Section title="Kitchen Plan" icon={<Utensils className="h-4 w-4" />}>
+        {/* SCRUM-1099 (D8): the party's one Allergies box: the chat's allergies added under what it holds, never Special requests. */}
+        {d.allergies && (d.allergies.value || d.allergies.chat) && (
+          <div className="space-y-0.5" data-testid="ai-review-allergies">
+            <TextRow
+              label="Allergies"
+              field={d.allergies}
+              onChange={(next) => setDetails({ allergies: next })}
+              testId="allergies"
+              says={review.proposal.details.requests.filter((r) => r.kind === "allergy").map((r) => r.from)}
+              multiline
+              merged
+            />
+            <p className="pl-[7.5rem] text-xs text-muted-foreground" data-testid="text-ai-review-allergies-merged">
+              Added to the party&apos;s Allergies box. Nothing already there is taken away.
+            </p>
+          </div>
+        )}
         {/* SCRUM-1030: the Kitchen Notes, first as the Staff BEO prints them; held text never overwritten. */}
         {(d.kitchenNotes.value || d.kitchenNotes.chat) && textRow("kitchenNotes", "Kitchen notes", { multiline: true })}
+        {/* SCRUM-1099 (D6): the adults' food as the chat says it; nothing said is not chosen, never "Same as kids". */}
+        <Row label="Adults' menu" field={state.adultsMode?.value ? state.adultsMode : null} says={state.adultsMode?.value ? state.adultsMode.from : null}>
+          <select
+            className={cn(SELECT, "w-48 max-w-full")}
+            value={state.adultsMode?.value ?? ""}
+            onChange={(e) => {
+              const value = (BEO_AI_ADULTS_MODES as readonly string[]).includes(e.target.value) ? (e.target.value as BeoAiAdultsMode) : null;
+              set({ adultsMode: edited(state.adultsMode ?? null, value) });
+            }}
+            aria-label="Adults' menu"
+            data-testid="select-ai-review-adults-mode"
+          >
+            <option value="">Not chosen</option>
+            {BEO_AI_ADULTS_MODES.map((m) => (
+              <option key={m} value={m}>{ADULTS_MODE_LABELS[m]}</option>
+            ))}
+          </select>
+          {!state.adultsMode?.value && (
+            <span className="text-xs text-muted-foreground" data-testid="text-ai-review-adults-mode-not-chosen">
+              The chat does not say: the BEO keeps its own.
+            </span>
+          )}
+        </Row>
         <Row
           label="Set menu"
           field={state.setMenuId.value ? state.setMenuId : null}
@@ -1024,10 +1141,11 @@ function ReviewSections({
             <span className="text-xs text-muted-foreground">THB</span>
           </div>
         )}
-        {/* SCRUM-904: when the kids' and the adults' food is served, and when the bar serves the drinks. */}
-        {(state.kidsFoodTime || review.proposal.event.kidsFoodTime) && time(state.kidsFoodTime, "kidsFoodTime", "Kids' food")}
-        {(state.adultsFoodTime || review.proposal.event.adultsFoodTime) && time(state.adultsFoodTime, "adultsFoodTime", "Adults' food")}
-        {(state.barServiceTime || review.proposal.event.barServiceTime) && time(state.barServiceTime, "barServiceTime", "Bar service")}
+        {/* SCRUM-904: when the kids' and the adults' food is served, and when the bar serves the drinks.
+            SCRUM-1099 (D29): the three rows always, empty where the chat gives no time, so a time can be typed in its field. */}
+        {time(state.kidsFoodTime, "kidsFoodTime", "Kids' food")}
+        {time(state.adultsFoodTime, "adultsFoodTime", "Adults' food")}
+        {time(state.barServiceTime, "barServiceTime", "Bar service")}
       </Section>
 
       <Section title="Entertainment" icon={<Music className="h-4 w-4" />}>
@@ -1069,7 +1187,7 @@ function ReviewSections({
                 </Button>
               </div>
               <ChatSays from={e.from} indent={false} />
-              {/* Matched shows become Entertainment Acts; unlisted shows remain unresolved requests. */}
+              {/* Matched shows become Entertainment Acts. SCRUM-1099 (D28): a show the list lacks is an activity marked Outside company. */}
               {!e.notInCatalogue && <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap" data-testid="ai-review-entertainment-act">
                 <span>Act at</span>
                 <Input type="time" className="h-8 w-28" value={e.time ?? ""} onChange={(ev) => update({ time: ev.target.value })} data-testid="input-ai-review-entertainment-time" />
@@ -1079,17 +1197,35 @@ function ReviewSections({
                     : "— added to Entertainment Acts with no time: the chat gives none."}
                 </span>
               </div>}
-              {e.notInCatalogue && <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap" data-testid="ai-review-entertainment-request-time">
-                <span>Requested time</span>
-                <Input type="time" className="h-8 w-28" value={e.time ?? ""} onChange={(ev) => update({ time: ev.target.value })} data-testid="input-ai-review-entertainment-request-time" />
-                <span>Kept with the unresolved request; no act is scheduled.</span>
-              </div>}
-              <PriceBeside chat={e.chatPrice} catalogue={t ? [t.price] : []} />
+              {e.notInCatalogue && (
+                <div className="space-y-1" data-testid="ai-review-outside-activity">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+                    <span className="inline-flex items-center rounded-full border px-1.5 text-[10px] font-medium" data-testid="text-ai-review-outside-company">Outside company</span>
+                    <span>Activity at</span>
+                    <Input type="time" className="h-8 w-28" value={e.time ?? ""} onChange={(ev) => update({ time: ev.target.value })} data-testid="input-ai-review-outside-time" />
+                    <span>{e.time ? "— on the programme at this time." : "— on the programme with no time: the chat gives none."}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">Note:</span>
+                    <Input
+                      className="h-8 flex-1 min-w-[8rem]"
+                      maxLength={500}
+                      placeholder="Who brings it, until when"
+                      value={e.note ?? ""}
+                      onChange={(ev) => update({ note: ev.target.value })}
+                      data-testid="input-ai-review-outside-note"
+                    />
+                  </div>
+                </div>
+              )}
+              {/* SCRUM-1099 (D27, D29): a chat time for an activity held at another time is offered, never applied silently. */}
+              {e.heldTime && e.time && <TimeOffer chat={e.time} held={e.heldTime} taken={e.moveTime === true} onTake={(moveTime) => update({ moveTime })} />}
+              {!e.notInCatalogue && <PriceBeside chat={e.chatPrice} catalogue={t ? [t.price] : []} />}
               {e.notInCatalogue && (
                 <div className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200 flex-wrap">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span className="flex-1">Not on the entertainment menu: keep it in Other requests with entertainment and price unresolved, or leave it out.</span>
-                  <Decide decision={e.decision} onDecide={(decision) => update({ decision })} keepLabel="Keep as an unresolved request" />
+                  <span className="flex-1" data-testid="text-ai-review-outside-words">{OUTSIDE_SHOW_WORDS}</span>
+                  <Decide decision={e.decision} onDecide={(decision) => update({ decision })} keepLabel={OUTSIDE_SHOW_KEEP} />
                 </div>
               )}
             </div>
@@ -1121,12 +1257,38 @@ function ReviewSections({
         </Section>
       )}
 
-      {/* SCRUM-827: the chat's timed steps; the BEO's own steps are added from itself on approval. */}
-      <Section title="Timeline" icon={<ListTodo className="h-4 w-4" />}>
-        {d.timeline.length === 0 && <p className="text-xs text-muted-foreground" data-testid="text-ai-review-no-timeline">The chat gives no timed steps.</p>}
-        {lines("timeline", "time", "ai-review-timeline-step")}
+      {/* SCRUM-1099 (D22, D23): the programme. The chat's own moments are activities at their time and its words go on
+          the moments the BEO makes; no typed timeline row is written. The BEO's own moments come from its fields. */}
+      <Section title="Programme" icon={<ListTodo className="h-4 w-4" />}>
+        {(d.programmeActivities ?? []).length === 0 && (d.stepWords ?? []).length === 0 && (
+          <p className="text-xs text-muted-foreground" data-testid="text-ai-review-no-timeline">The chat gives no other moments.</p>
+        )}
+        {(d.programmeActivities ?? []).map((a, i) => (
+          <ActivityRow
+            key={a.key}
+            activity={a}
+            onChange={(next) => {
+              const list = [...(d.programmeActivities ?? [])];
+              list[i] = next;
+              setDetails({ programmeActivities: list });
+            }}
+            onRemove={() => setDetails({ programmeActivities: (d.programmeActivities ?? []).filter((_, j) => j !== i) })}
+          />
+        ))}
+        {(d.stepWords ?? []).map((w, i) => (
+          <StepWordsRow
+            key={w.key}
+            words={w}
+            onChange={(next) => {
+              const list = [...(d.stepWords ?? [])];
+              list[i] = next;
+              setDetails({ stepWords: list });
+            }}
+            onRemove={() => setDetails({ stepWords: (d.stepWords ?? []).filter((_, j) => j !== i) })}
+          />
+        ))}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap" data-testid="text-ai-review-timeline-auto">
-          The park's own steps (guests arrive, the setup, the cake, the food) are added from the BEO when you approve.
+          The park's own moments (the setup, guests arrive, the food and drinks, the cake, the party's end) come from their fields above: each once, never a second row.
           <SourceMark field={{ from: { source: "template", at: null, line: null }, changed: false }} />
         </p>
       </Section>
@@ -1241,6 +1403,9 @@ export function BeoAiReviewDialog({
           ["/api/beo/events", eventId, "entertainment-selections"],
           // SCRUM-904: the shows approved are Entertainment Acts as well.
           ["/api/events", eventId, "beo", "entertainment-items"],
+          // SCRUM-1099: the programme the approval wrote (activities, words on its moments).
+          ["/api/events", eventId, "beo", "programme"],
+          ["/api/events", eventId, "beo", "timeline", "built"],
           ["/api/beo/set-menu-selections", eventId],
           ["/api/admin/events"],
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),

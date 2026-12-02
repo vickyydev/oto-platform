@@ -3,10 +3,12 @@ import {
   adultsFoldedOnOwnMenuWords,
   adultsFoldedWords,
   adultsLinesRepeatKids,
+  allergyLinesOf,
   foodNamesFor,
   laterLineWins,
   setMenuOptionOf,
   tillItemOf,
+  type BeoAiAdultsMode,
   type BeoAiApproveBody,
   type BeoAiCakeMode,
   type BeoAiFrom,
@@ -16,9 +18,11 @@ import {
   type BeoAiRequestKind,
   type BeoAiReview,
   type BeoAiSetMenuItem,
+  type BeoAiStepKey,
 } from "@shared/beoAiFill";
 import { EXPECTED_EXTRA_MAX, type SocksArrangement } from "@shared/beoGuestsSocks";
 import { paidLinesKeptWords, type BeoPaidLineKept } from "@shared/beoPaidLines";
+import { PROGRAMME_ROW_WORDS } from "@shared/beoProgramme";
 import { aiFillDateLine, type AiFillDateLine } from "./beo-ai-date";
 
 /**
@@ -133,6 +137,51 @@ export interface ReviewEntertainment {
   decision: BeoAiDecision;
   /** SCRUM-904: the show's time (HH:MM): approved, an Entertainment Act at that time too. */
   time?: string;
+  /**
+   * SCRUM-1099 (D28): a show the park's list does not have (the chat says an outside company runs
+   * it, or the family books it): kept, it is an activity of the programme marked "Outside company",
+   * with its time and `note`, never charged and never Special Requests text.
+   */
+  outsideCompany?: boolean;
+  /** SCRUM-1099 (D28): the activity's note (the chat's other words about the show, "until 16:15"). */
+  note?: string;
+  /**
+   * SCRUM-1099 (D27, D29): the time of the activity the BEO already holds by this name, when the
+   * chat gives another ("AI suggests 16:00, now 15:00"); absent when none or the same.
+   */
+  heldTime?: string;
+  /** SCRUM-1099: the person took the chat's time over the held one; until then the held time stays. */
+  moveTime?: boolean;
+}
+
+/**
+ * SCRUM-1099 (D22): a moment of the chat's own that no field holds (a piñata at 13:30), proposed as an
+ * activity of the programme at its time; removed from the list when left out.
+ */
+export interface ReviewActivity {
+  key: string;
+  name: string;
+  time: string;
+  from: BeoAiFrom | null;
+  changed: boolean;
+  /** The time of the activity the BEO holds by this name, when it is another (offered, never applied silently). */
+  heldTime?: string;
+  moveTime?: boolean;
+}
+
+/**
+ * SCRUM-1099 (D23): the chat's words on a moment the BEO makes ("photos at the photo zone" on Guests
+ * arrive), written only where the moment has none (`held` names what it has).
+ */
+export interface ReviewStepWords {
+  key: string;
+  moment: BeoAiStepKey;
+  time: string;
+  words: string;
+  from: BeoAiFrom | null;
+  changed: boolean;
+  /** The words a manager already put on the moment: they stay, and these are not written. */
+  held: string | null;
 }
 
 export interface ReviewOtherLine {
@@ -206,7 +255,20 @@ export interface ReviewDetails {
   posName: ReviewText;
   posNotes: ReviewText;
   posItems: ReviewLine[];
+  /**
+   * Before SCRUM-1099: the chat's timed steps as typed rows. Always empty now (D22): a step of a
+   * proposal from before the rule opens as an activity (`programmeActivities`).
+   */
   timeline: ReviewLine[];
+  /** SCRUM-1099 (D22): the chat's own moments, as activities of the programme. Optional: a state made before this rule holds none. */
+  programmeActivities?: ReviewActivity[];
+  /** SCRUM-1099 (D23): the chat's words on the moments the BEO makes. */
+  stepWords?: ReviewStepWords[];
+  /**
+   * SCRUM-1099 (D8): the party's one Allergies box: what it holds, with the chat's allergies it does
+   * not hold yet added under it. Approve and create adds them; nothing there is taken away.
+   */
+  allergies?: ReviewText;
   /** The people the message named, matched to the park's roster; assigned only where ticked. */
   team: { proposals: ReviewTeamProposals; accepted: ReviewTeamField[] };
   /** SCRUM-904: the family's WhatsApp number and the setup plan's notes, held text never overwritten. */
@@ -259,6 +321,11 @@ export interface BeoAiReviewState {
   expectedExtraKids?: Reviewed<number> | null;
   expectedExtraAdults?: Reviewed<number> | null;
   socks?: Reviewed<{ arrangement: SocksArrangement | null; note: string }> | null;
+  /**
+   * SCRUM-1099 (D6): the adults' food as the chat says it (Own menu, Same as kids, No adults' food),
+   * or null: not chosen, and the BEO's own mode stays. Optional: a state made before this rule.
+   */
+  adultsMode?: Reviewed<BeoAiAdultsMode | null>;
   /** The read date replaces the booked one only when this is ticked (and they differ). */
   useDate: boolean;
   /** SCRUM-827: the rest of the BEO, in the same pass. */
@@ -282,6 +349,11 @@ export interface ReviewHeld {
   setupNotes?: string;
   /** SCRUM-1030: the kitchen plan's Kitchen Notes (absent from a caller before this rule: nothing held). */
   kitchenNotes?: string;
+  /**
+   * SCRUM-1099 (D8): the party's Allergies box. Absent: what the review was read with
+   * (`BeoAiReview.held.allergies`), the box being no field of the side-sheet form.
+   */
+  allergies?: string;
 }
 export const NOTHING_HELD: ReviewHeld = {
   title: "",
@@ -321,20 +393,83 @@ function reviewText(
   const isChats = chatText !== null && (heldText === null || sameText(heldText, chatText));
   return { value, from: isChats ? chat!.from : null, changed: false, held: heldText, saved: savedText, chat: chatText, chatFrom: chat?.from ?? null, froms };
 }
-const HELD_OF_KIND: Record<BeoAiRequestKind, keyof ReviewHeld> = { special_request: "specialRequests", decoration: "decoration", activity: "activities", allergy: "specialRequests" };
+/**
+ * SCRUM-1099 (D8): the Allergies box as the review shows it: what the box holds, with each allergy
+ * the chat names that it does not hold yet added under it ("merged, never overwritten"). Its mark is
+ * the chat's latest line when the chat adds one; the value is what Approve and create adds.
+ */
+function allergiesText(held: string, chat: Array<{ text: string; from: BeoAiFrom }>, saved: string): ReviewText {
+  const heldText = held.trim() ? held.trim() : null;
+  const known = new Set(allergyLinesOf(heldText).map((l) => l.toLowerCase().replace(/\s+/g, " ")));
+  const added = chat.filter((r) => allergyLinesOf(r.text).some((l) => !known.has(l.toLowerCase().replace(/\s+/g, " "))));
+  const chatText = chat.length > 0 ? chat.map((r) => r.text.trim()).join("\n") : null;
+  const latest = chat.length > 0 ? chat.reduce((a, r) => (laterLineWins(r.from, a) ? r.from : a), chat[0]!.from) : null;
+  const value = [heldText, ...added.map((r) => r.text.trim())].filter(Boolean).join("\n");
+  return {
+    value,
+    from: added.length > 0 ? latest : null,
+    changed: false,
+    held: heldText,
+    saved: saved.trim() ? saved.trim() : null,
+    chat: chatText,
+    chatFrom: latest,
+    froms: distinctFroms(chat.map((r) => r.from)),
+  };
+}
+
+/**
+ * SCRUM-946: the words a line says, in order, case and punctuation aside (a
+ * Thai word keeps its marks), with the lead-in words before what it says left
+ * out: "Allergy: Important: she is allergic to peanuts" says "she is allergic
+ * to peanuts".
+ */
+const LEAD_IN = new Set(["allergy", "allergies", "important", "note", "notes", "nb", "please", "pls", "also", "and", "ps", "fyi", "btw", "attention", "reminder", "สำคัญ", "หมายเหตุ", "важно", "внимание", "также", "примечание"]);
+const wordsOf = (t: string): string[] => t.normalize("NFC").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+export function saidWordsOf(line: string): string[] {
+  const words = wordsOf(line);
+  let at = 0;
+  while (at < words.length - 1 && LEAD_IN.has(words[at]!)) at += 1;
+  return words.slice(at);
+}
+/**
+ * SCRUM-946: whether typed text already says a line — the line's words (its
+ * lead-in aside) stand in the text in that order, whatever the case, the
+ * punctuation or the lead-in either is written with (the 12 November proof:
+ * "Allergy: Important: she is allergic to peanuts" was offered beside
+ * "Allergy: she is allergic to peanuts").
+ */
+export function saysAlready(held: string, line: string): boolean {
+  const said = saidWordsOf(line).join(" ");
+  if (!said) return true;
+  return ` ${wordsOf(held).join(" ")} `.includes(` ${said} `);
+}
+
+/** SCRUM-1099 (D8): an allergy is the Allergies box's, no longer Special Requests'. */
+const HELD_OF_KIND: Record<BeoAiRequestKind, keyof ReviewHeld> = { special_request: "specialRequests", decoration: "decoration", activity: "activities", allergy: "allergies" };
 
 type ChatRequest = BeoAiReview["proposal"]["details"]["requests"][number];
 /**
- * SCRUM-904: the chat's requests a field holds, in the order it shows them:
- * Special Requests holds the allergies FIRST, then the special requests (the
- * owner's decision of 12 November: an allergy keeps no field of its own).
+ * SCRUM-904: the chat's requests a field holds, in the order it shows them.
+ * SCRUM-1099 (D8, in place of the 12 November decision that put the allergies FIRST in Special
+ * Requests): Special Requests holds the special requests only; the allergies are the Allergies
+ * box's (`allergyRequestsOf`).
  */
 export function requestsOfField(requests: ChatRequest[], kind: Exclude<BeoAiRequestKind, "allergy">): ChatRequest[] {
   if (kind !== "special_request") return requests.filter((r) => r.kind === kind);
-  return [...requests.filter((r) => r.kind === "allergy"), ...requests.filter((r) => r.kind === "special_request")];
+  // A special request that only says an allergy again ("Also: one of the kids is lactose intolerant!")
+  // is that allergy's, in the Allergies box: never a Special requests line as well.
+  const allergies = requests.filter((r) => r.kind === "allergy");
+  return requests.filter((r) => r.kind === "special_request" && !allergies.some((a) => saysAlready(a.text, r.text)));
 }
-/** SCRUM-904: a request's line as the field holds it: an allergy says so ("Allergy: no nuts"). */
-export const requestLineText = (r: Pick<ChatRequest, "kind" | "text">): string => (r.kind === "allergy" ? `Allergy: ${r.text}` : r.text);
+/** SCRUM-1099 (D8): the chat's allergies, each in its own words, for the Allergies box. */
+export function allergyRequestsOf(requests: ChatRequest[]): ChatRequest[] {
+  return requests.filter((r) => r.kind === "allergy");
+}
+/**
+ * SCRUM-904: a request's line as the field holds it. SCRUM-1099 (D8): an allergy is a line of the
+ * Allergies box in its own words; the box needs no "Allergy:" in front of it.
+ */
+export const requestLineText = (r: Pick<ChatRequest, "kind" | "text">): string => r.text;
 
 /** The chat's requests of one kind, joined one per line, with every line they came from. */
 function requestsText(requests: BeoAiReview["proposal"]["details"]["requests"], kind: Exclude<BeoAiRequestKind, "allergy">): { value: string; from: BeoAiFrom } | null {
@@ -385,6 +520,12 @@ export function initialReviewState(
     return reviewText(held[field], requestsText(requests, kind), distinctFroms(requestsOfField(requests, kind).map((r) => r.from)), saved[field]);
   };
   const text = (field: keyof ReviewHeld, chat: { value: string; from: BeoAiFrom } | null) => reviewText(held[field], chat, undefined, saved[field]);
+  // SCRUM-1099 (D27): an activity the BEO holds by a name, and its time, for a chat time offered beside it.
+  const heldActivities = review.held?.activities ?? [];
+  const heldTimeOf = (name: string, time: string | undefined): { heldTime?: string } => {
+    const at = heldActivities.find((a) => sameText(a.name, name))?.time ?? null;
+    return at && time && at !== time ? { heldTime: at } : {};
+  };
   const proposals = asRecord(asRecord(opts.fill)?.proposals);
   const teamProposals: ReviewTeamProposals = { partyHost: null, entertainmentHost: null, setupResponsible: null };
   for (const { field } of REVIEW_TEAM_FIELDS) {
@@ -432,6 +573,9 @@ export function initialReviewState(
       changed: false,
       decision: null,
       ...(e.time ? { time: e.time } : {}),
+      // SCRUM-1099 (D28): a show the park's list does not have is an outside company's, with its note.
+      ...(e.notInCatalogue || e.outsideCompany ? { outsideCompany: true, note: e.note ?? "" } : {}),
+      ...heldTimeOf(e.name, e.time),
     })),
     otherLines: p.otherLines.map((o) => ({ key: key("other"), text: o.text, chatPrice: o.chatPrice, from: o.from, decision: null })),
     childName: sourced(p.event.childName),
@@ -454,6 +598,8 @@ export function initialReviewState(
       : null,
     deposit: p.deposit ? fresh({ amount: p.deposit.amount, paid: depositOpensPaid(review), date: p.deposit.date ?? "" }, p.deposit.from) : null,
     date: reviewDateLine(review, opts.fill, opts.bookedDate),
+    // SCRUM-1099 (D6): only what the chat says; nothing said is not chosen.
+    adultsMode: p.adultsMode ? fresh<BeoAiAdultsMode | null>(p.adultsMode.value, p.adultsMode.from) : fresh<BeoAiAdultsMode | null>(null, null),
     useDate: false,
     childAge: sourced(p.event.childAge),
     kidsFoodTime: sourced(p.event.kidsFoodTime),
@@ -476,7 +622,20 @@ export function initialReviewState(
       posName: text("posName", d.pos.name),
       posNotes: text("posNotes", d.pos.notes),
       posItems: d.pos.items.map((i) => ({ key: key("pos"), label: i.description, extra: i.type, from: i.from, changed: false, ...(i.price !== undefined ? { price: i.price } : {}) })),
-      timeline: d.timeline.map((t) => ({ key: key("step"), label: t.label, extra: t.time, from: t.from, changed: false })),
+      // SCRUM-1099 (D22): no typed rows; a step of a proposal from before the rule is an activity.
+      timeline: [],
+      programmeActivities: [...(d.activities ?? []).map((a) => ({ name: a.name, time: a.time, from: a.from })), ...d.timeline.map((t) => ({ name: t.label, time: t.time, from: t.from }))].map(
+        (a) => ({ key: key("activity"), name: a.name, time: a.time, from: a.from, changed: false, ...heldTimeOf(a.name, a.time) }),
+      ),
+      // SCRUM-1099 (D23): the chat's words on the moments, beside the words a manager put there.
+      stepWords: (d.stepWords ?? []).map((w) => ({
+        key: key("words"), moment: w.key, time: w.time, words: w.words, from: w.from, changed: false, held: review.held?.stepWords?.[w.key] ?? null,
+      })),
+      allergies: allergiesText(
+        held.allergies ?? review.held?.allergies ?? "",
+        allergyRequestsOf(d.requests),
+        saved.allergies ?? review.held?.allergies ?? "",
+      ),
       team: { proposals: teamProposals, accepted: [] },
       whatsapp: text("whatsapp", chatPhone),
       setupNotes: text("setupNotes", d.setup.notes ?? null),
@@ -551,9 +710,21 @@ function laterFrom(a: BeoAiFrom | null, b: BeoAiFrom): BeoAiFrom {
   return laterLineWins(b, a) ? b : a;
 }
 
+/** SCRUM-1099 (D27, D29): the offer beside a chat time for an activity the BEO holds at another time. */
+export const timeOfferWords = (chat: string, held: string): string => `AI suggests ${chat}, now ${held}`;
+/** SCRUM-1099 (D23): the name of the moment a review row puts words on, as the programme names it. */
+export const momentLabelOf = (key: string): string => PROGRAMME_ROW_WORDS[key] ?? key;
+/** SCRUM-1099 (D6): the adults' food, in the words the record's Food & Drinks uses. */
+export const ADULTS_MODE_LABELS: Record<BeoAiAdultsMode, string> = { own: "Own menu", same: "Same as kids", none: "No adults' food" };
+/** SCRUM-1099 (D28): the line under a show the park's list does not have. */
+export const OUTSIDE_SHOW_WORDS =
+  "Not on the park's entertainment list: added to the programme as an activity marked Outside company, with its time and note. The park does not run it and the POS does not charge it.";
+/** SCRUM-1099 (D28): the button that keeps such a show. */
+export const OUTSIDE_SHOW_KEEP = "Add as an activity · Outside company";
+
 /** What Approve and create writes, in the words the review says it (SCRUM-827: everything, in one pass). */
 export const APPROVAL_WRITES =
-  "the event's name and details, the counts, the times, the date when ticked, the package, the kitchen plan, the bar, the entertainment, the setup plan, the POS box, the timeline's steps, the team you ticked and the deposit";
+  "the event's name and details, the counts, the times, the date when ticked, the package, the kitchen plan, the allergies, the bar, the entertainment, the programme's activities and words, the setup plan, the POS box, the team you ticked and the deposit";
 
 /**
  * SCRUM-843: the approval's answer as the review's result reads it — what it
@@ -568,6 +739,10 @@ export interface ApproveAnswer {
   notWritten?: {
     timeline?: { message: string; steps: Array<{ time: string; label: string }> };
     deposit?: { reason?: string; message: string; amountThb?: number; date?: string | null };
+    /** SCRUM-1099 (D27): a chat time for an activity held at another time, not taken: the held time stays. */
+    times?: Array<{ name: string; chat: string; held: string }>;
+    /** SCRUM-1099 (D23): words for a moment that holds a manager's words: kept as they are. */
+    stepWords?: Array<{ key: string; reason?: string }>;
   };
   /** SCRUM-1002 ruling 3: billed and paid lines the review would have lowered, kept as stored. */
   paidLinesKept?: BeoPaidLineKept[];
@@ -582,11 +757,19 @@ const WRITTEN_SECTIONS: Array<[string, (w: Record<string, number | boolean>) => 
   ["the event's details (name, counts, times)", (w) => w.event === true],
   ["the date", (w) => w.eventDate === true],
   ["the package", (w) => w.package === true],
-  ["the kitchen plan", (w) => w.setMenu === true || Number(w.kitchenLines) > 0 || Number(w.adultsKidsLinesCopied) > 0 || w.cake === true || w.foodTimes === true || w.kitchenNotes === true],
+  ["the kitchen plan", (w) => w.setMenu === true || Number(w.kitchenLines) > 0 || Number(w.adultsKidsLinesCopied) > 0 || w.cake === true || w.foodTimes === true || w.kitchenNotes === true || w.adultsMode === true],
+  // SCRUM-1099 (D8): the party's one Allergies box.
+  ["the allergies", (w) => w.allergies === true],
   ["the bar", (w) => Number(w.barLines) > 0 || w.barServiceTime === true],
   ["the entertainment", (w) => Number(w.entertainment) > 0],
+  // SCRUM-1099 (D22, D23, D28): the shows' activities, an outside company's among them, the chat's own moments and its words.
+  [
+    "the programme",
+    (w) => ["entertainmentActs", "outsideShows", "activities", "activitiesAsWords", "stepWords", "timesMoved"].some((k) => Number(w[k]) > 0),
+  ],
   ["the setup plan", (w) => w.setup === true],
   ["the POS box", (w) => w.pos === true],
+  // Before SCRUM-1099 only: the chat's steps as typed rows (an answer from a server before story G).
   ["the timeline's steps", (w) => Number(w.timelineLines) > 0],
   ["the team you ticked", (w) => Number(w.team) > 0],
   ["the deposit", (w) => w.deposit === true],
@@ -610,6 +793,11 @@ export function approvalResultWords(answer: ApproveAnswer): string {
     ? ` Not written: ${missing.steps.length === 1 ? "the timeline's step" : `the timeline's ${missing.steps.length} steps`} (${missing.steps.map((s) => `${s.time} ${s.label}`).join(", ")}) — ${missing.message}. Set the start time, then add them to the Timeline.`
     : "";
   const deposit = kept ? ` Not written: the deposit — ${kept.message}.` : "";
+  // SCRUM-1099 (D27): a time offered and not taken is said, never moved in silence.
+  const times = (answer.notWritten?.times ?? []).map((t) => ` Not moved: ${t.name} stays at ${t.held} (the chat says ${t.chat}).`).join("");
+  // SCRUM-1099 (D23): a manager's words on a moment are kept.
+  const kepts = (answer.notWritten?.stepWords ?? []).map((w) => PROGRAMME_ROW_WORDS[w.key] ?? w.key);
+  const wordsKept = kepts.length > 0 ? ` Kept: the words already on ${kepts.join(", ")}.` : "";
   // SCRUM-946: adults' lines folded into the kids' menu are said, never left unseen. SCRUM-958:
   // with the adults' menu their own all the same, said so (`adultsMenuOwn`).
   const folded = Number(answer.written?.adultsLinesFolded) || 0;
@@ -618,7 +806,7 @@ export function approvalResultWords(answer: ApproveAnswer): string {
   const copied = Number(answer.written?.adultsKidsLinesCopied) || 0;
   // SCRUM-1002 ruling 3: a paid line kept as billed is said, as after the BEO's Save.
   const paidKept = answer.paidLinesKept?.length ? ` ${paidLinesKeptWords(answer.paidLinesKept)}` : "";
-  return `${answer.additionalBilling?.status === "pending" ? `${answer.additionalBilling.message} ` : ""}Saved: ${saved}.${folded > 0 ? ` ${foldWords}` : ""}${copied > 0 ? ` ${adultsFoldedAsKidsLineWords(copied)}` : ""}${steps}${deposit}${paidKept}`;
+  return `${answer.additionalBilling?.status === "pending" ? `${answer.additionalBilling.message} ` : ""}Saved: ${saved}.${folded > 0 ? ` ${foldWords}` : ""}${copied > 0 ? ` ${adultsFoldedAsKidsLineWords(copied)}` : ""}${steps}${deposit}${times}${wordsKept}${paidKept}`;
 }
 
 /**
@@ -1033,7 +1221,7 @@ export function approveDetailsOf(
 ): NonNullable<BeoAiApproveBody["details"]> {
   const d = state.details;
   const out: NonNullable<BeoAiApproveBody["details"]> = {};
-  const text = (field: Exclude<keyof ReviewHeld, "whatsapp">, into: keyof NonNullable<BeoAiApproveBody["details"]>) => {
+  const text = (field: Exclude<keyof ReviewHeld, "whatsapp" | "allergies">, into: keyof NonNullable<BeoAiApproveBody["details"]>) => {
     const f = d[field];
     const value = f.value.trim();
     if (!value) return;
@@ -1075,12 +1263,33 @@ export function approveDetailsOf(
       return { description: i.label.trim(), type: i.extra === "extra" ? "extra" : "included", ...price };
     });
   }
-  const steps = d.timeline.filter((s) => s.label.trim() && TIME.test(s.extra));
-  if (steps.length > 0) {
-    out.timeline = steps.map((s, i) => {
-      note(`timeline:${i}`, s);
-      return { time: s.extra, label: s.label.trim() };
+  // SCRUM-1099 (D22): no typed timeline row is sent any more. The chat's own moments are activities of
+  // the programme at their time; a held activity's other time moves only where the person took the chat's.
+  const activities = [...(d.programmeActivities ?? []), ...d.timeline.map((s) => ({ key: s.key, name: s.label, time: s.extra, from: s.from, changed: s.changed }))]
+    .filter((a) => a.name.trim() && TIME.test(a.time));
+  if (activities.length > 0) {
+    out.programmeActivities = activities.map((a, i) => {
+      note(`activity:${i}`, a);
+      return { name: a.name.trim().slice(0, 200), time: a.time, ...("moveTime" in a && a.moveTime ? { moveTime: true as const } : {}) };
     });
+  }
+  // SCRUM-1099 (D23): the chat's words on a moment, only where the moment has no words of a manager's.
+  const words = (d.stepWords ?? []).filter((w) => w.words.trim() && !w.held);
+  if (words.length > 0) {
+    out.stepWords = words.map((w) => {
+      note(`stepWords:${w.moment}`, w);
+      return { key: w.moment, words: w.words.trim().slice(0, 500) };
+    });
+  }
+  // SCRUM-1099 (D8): the allergies added to the Allergies box (the server adds only the lines it lacks).
+  const allergies = d.allergies;
+  if (allergies && allergies.value.trim()) {
+    const lines = allergyLinesOf(allergies.value);
+    const savedLines = new Set(allergyLinesOf(allergies.saved).map((l) => l.toLowerCase().replace(/\s+/g, " ")));
+    if (lines.some((l) => !savedLines.has(l.toLowerCase().replace(/\s+/g, " ")))) {
+      out.allergies = allergies.value.trim().slice(0, 4000);
+      note("allergies", allergies);
+    }
   }
   const team: NonNullable<NonNullable<BeoAiApproveBody["details"]>["team"]> = {};
   for (const { field } of REVIEW_TEAM_FIELDS) {
@@ -1176,7 +1385,14 @@ export function approveBodyOf(
       const t = e.templateId ? review.catalogue.entertainment.find((x) => x.id === e.templateId) : undefined;
       // SCRUM-904: a show with a time is an Entertainment Act at that time as well.
       const time = e.time && TIME.test(e.time) ? { time: e.time } : {};
-      return { templateId: t?.id ?? null, name: (t?.name ?? e.name).trim(), quantity: Math.round(e.quantity), notes: null, ...time };
+      // SCRUM-1099 (D27): the chat's time over an activity held at another time, only where the person took it.
+      const moved = e.heldTime && e.moveTime ? { moveTime: true as const } : {};
+      if (!t) {
+        // SCRUM-1099 (D28): a show the park's list does not have: an activity marked "Outside company", with its note.
+        const showNote = e.note?.trim() ? e.note.trim().slice(0, 500) : null;
+        return { templateId: null, name: e.name.trim(), quantity: Math.round(e.quantity), notes: showNote, ...time, outsideCompany: true, ...moved };
+      }
+      return { templateId: t.id, name: t.name.trim(), quantity: Math.round(e.quantity), notes: null, ...time, ...moved };
     });
 
   const otherLines = state.otherLines.filter((o) => o.decision === "keep").map((o, i) => {
@@ -1278,6 +1494,9 @@ export function approveBodyOf(
 
   // SCRUM-827: the rest of the BEO, in the same pass.
   const details = approveDetailsOf(state, note);
+  // SCRUM-1099 (D6): the adults' food only where the chat (or the reviewer) chose it; not chosen sends nothing.
+  const adultsMode = state.adultsMode?.value ?? null;
+  if (adultsMode) note("adultsMode", state.adultsMode ?? null);
 
   return {
     conversationId: ids.conversationId,
@@ -1288,6 +1507,7 @@ export function approveBodyOf(
     menuLines,
     ...(foldedBefore > 0 ? { adultsFolded: foldedBefore } : {}),
     entertainment,
+    ...(adultsMode ? { adultsMode } : {}),
     otherLines,
     event,
     ...(Object.keys(service).length > 0 ? { service } : {}),
@@ -1317,12 +1537,15 @@ export const APPROVED_SECTIONS: Record<string, (field: string) => boolean> = {
   // SCRUM-1031: the expected extra guests and the socks arrangement are Event Info's too.
   "event-info": (f) => ["title", "childName", "numChildren", "numAdults", "startTime", "endTime", "eventDate", "bookingName", "locationText", "specialRequests", "activities", "decoration", "kidTurningAge", "whatsapp", "expectedExtraKids", "expectedExtraAdults", "socksArrangement"].includes(f),
   // SCRUM-904: the shows approved are the Party Host section's Entertainment Acts too.
-  "party-host": (f) => f.startsWith("team:partyHost") || f.startsWith("team:entertainmentHost") || f.startsWith("entertainment:"),
+  // SCRUM-1099 (D22): the chat's own moments are activities too, beside the shows' acts.
+  "party-host": (f) => f.startsWith("team:partyHost") || f.startsWith("team:entertainmentHost") || f.startsWith("entertainment:") || f.startsWith("activity:"),
   "birthday-package": (f) => f === "package" || f.startsWith("addOn:") || f.startsWith("entertainment:"),
   "party-details": (f) => f.startsWith("pos") || f === "deposit",
   "setup-plan": (f) => f.startsWith("setup") || f === "team:setupResponsible",
-  "kitchen-plan": (f) => f === "setMenu" || f === "cake" || f.startsWith("choice:") || f.startsWith("menu:") || f === "kidsFoodTime" || f === "adultsFoodTime" || f === "barServiceTime" || f === "kitchenNotes",
-  timeline: (f) => f.startsWith("timeline:"),
+  // SCRUM-1099 (D6, D8): the adults' food and the allergies are Food & Drinks'.
+  "kitchen-plan": (f) => f === "setMenu" || f === "cake" || f.startsWith("choice:") || f.startsWith("menu:") || f === "kidsFoodTime" || f === "adultsFoodTime" || f === "barServiceTime" || f === "kitchenNotes" || f === "adultsMode" || f === "allergies",
+  // SCRUM-1099 (D23): the words on the moments the timeline shows.
+  timeline: (f) => f.startsWith("timeline:") || f.startsWith("stepWords:") || f.startsWith("activity:"),
 };
 
 /** The sections the approval filled, for the chip and for opening them. */
