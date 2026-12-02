@@ -13,10 +13,10 @@ link was made.**
   before any step). Parts 1 and 2 proved here, and AI Fill's ten chats run once. That run found one
   thing to fix: the read now names a show in short ("magician"), and the rest of the chat's words
   for it, which lead its note, ended on the show's own time said again ("… performs at 15:00").
-- The fix, `615595ba2` (a note part that ends on its field's own time said again loses that time;
-  a range's end stays) and its contract `9fdb1344f`, went through the gates again and to main.
+- The fix, `42f18cf88` (a note part that ends on its field's own time said again loses that time;
+  a range's end stays) and its contract `6664330eb`, went through the gates again and to main.
 - `attempt-02`: oto-app-staging at `7f5086733be634fe97f6281b722b584e2a0658d4` (deploy
-  `dep-dc87e5t9fdbs73at1sfg`, live 19:56 UTC; it holds the fix `6664330eb` and the new party's
+  `dep-dc87e5t9fdbs73at1sfg`, live 19:56 UTC; it holds the fix and its contract, up to `6664330eb`, and the new party's
   steps of SCRUM-1101, landed in between). Part 3 proved again here.
 
 **How.** `driver.mjs` signed in through the launcher with the staging admin (credentials only through
