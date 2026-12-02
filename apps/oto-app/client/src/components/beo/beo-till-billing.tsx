@@ -401,7 +401,7 @@ export function useDepositRequest(eventId: string, options: { refetchInterval?: 
  * a refused press is over, and the next press is a new one, not a replay of a
  * request the platform closed.
  */
-function usePressId() {
+export function usePressId() {
   const held = useRef<string | null>(null);
   return {
     take: () => (held.current ??= globalThis.crypto.randomUUID()),
@@ -425,13 +425,13 @@ export const depositAskedWords = (baht: number): string =>
   `The BEO asks a ฿${baht.toLocaleString("en-US")} deposit. No payment link has been sent yet: request it below and the assistant posts the link in the family's chat and confirms when it is paid.`;
 
 /** apiRequest throws an ApiError carrying the status when the server answered; a 4xx is the press refused, and over. */
-const pressRefused = (err: unknown): boolean => {
+export const pressRefused = (err: unknown): boolean => {
   const status = err instanceof Error ? (err as { status?: unknown }).status : undefined;
   return typeof status === "number" && status >= 400 && status < 500;
 };
 
 /** The message the server put on a refusal, in its own words. */
-function refusalWords(err: unknown, fallback: string): string {
+export function refusalWords(err: unknown, fallback: string): string {
   const said = err instanceof Error ? err.message : "";
   // apiRequest throws "<status>: <message>"; the words after the status are the server's.
   const m = /^\d{3}:\s*(.*)$/s.exec(said);

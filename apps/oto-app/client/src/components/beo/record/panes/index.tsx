@@ -1,30 +1,26 @@
 import type { ComponentType } from "react";
-import { PartHeading } from "../PartHeading";
-import { RECORD_PART_INFO, type RecordPart } from "../recordModel";
+import type { RecordPart } from "../recordModel";
+import { EventPane } from "./EventPane";
+import { FoodPane } from "./FoodPane";
+import { ProgrammePane } from "./ProgrammePane";
+import { NotesPane } from "./NotesPane";
+import { MoneyPane } from "./MoneyPane";
+import { FamilyPane } from "./FamilyPane";
 
 /**
  * SCRUM-1094 (BEO redesign story B): the read-only pane of each part, shown on the record's
- * right. B4 (Event, Food & Drinks, Programme, Notes, Family links) and B5 (Money) put each part's
- * body in its own file in this folder and name it here; every pane reads the record through
- * `useRecord()` and starts with its `PartHeading`.
+ * right. Each part's body is its own file in this folder (B4: Event, Food & Drinks, Programme,
+ * Notes, Family links; B5: Money); every pane reads the record through `useRecord()`, starts with
+ * its `PartHeading` (whose outline "Edit" is where story C mounts the part's window) and draws
+ * what `paneModel.ts` (and, for the Programme, `programmeRead.ts`) answers.
  */
-const headingOnly = (part: RecordPart): ComponentType => {
-  const Pane = () => <PartHeading part={part} />;
-  Pane.displayName = `${RECORD_PART_INFO[part].label} pane`;
-  return Pane;
-};
-
-function MoneyHeadingPane() {
-  return <PartHeading part="money" aside="from the POS · read-only" />;
-}
-
 export const RECORD_PANES: Readonly<Record<RecordPart, ComponentType>> = {
-  event: headingOnly("event"),
-  food: headingOnly("food"),
-  programme: headingOnly("programme"),
-  notes: headingOnly("notes"),
-  money: MoneyHeadingPane,
-  family: headingOnly("family"),
+  event: EventPane,
+  food: FoodPane,
+  programme: ProgrammePane,
+  notes: NotesPane,
+  money: MoneyPane,
+  family: FamilyPane,
 };
 
 /** The chosen part, read-only. `panes` replaces some parts' panes (a check's own, say). */
