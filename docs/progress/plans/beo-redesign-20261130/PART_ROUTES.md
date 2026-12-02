@@ -2157,14 +2157,20 @@ it is an outside company's; no row, time or value is added; nothing is sent. In 
 1. **(b) The note against the chat's name.** A part of a show's or an activity's note (the parts are
    what "; " joins) that, with case, spacing, punctuation and joining words (EN, TH, RU) set aside,
    says nothing beyond the name as the chat gave it and its time (in any form the reader accepts;
-   "Outside company" too, on a show the list lacks) is left out, and so is a part that says nothing
+   "Outside company" too, on a show the list lacks: the company's words whole, never "outside" or
+   "ภายนอก" alone, which may say where) is left out, and so is a part that says nothing
    the note's earlier parts did not ("с 15:30 до 16:15; until 16:15" keeps the first).
 2. **(a) A short name.** A show the park's list lacks, and an activity of the chat's own, named in
    more than four words or 24 characters keep the leading words up to the first break (a bracket, a
-   comma or a dash, a time, a joining word: "from", "by", "for", "จาก", "สำหรับ", "от", "в"), at
-   most four, a leading "A", "An" or "The" aside, its first letter a capital where the name's was;
+   quote that opens after a word, a comma or a dash, a time, a joining word: "from", "by", "for",
+   "runs", "จาก", "สำหรับ", "เวลา" before a time, "от", "в"), at most four and never ending on a
+   joining word, a leading "A", "An" or "The" aside, its first letter a capital where the name's was;
    the rest leads the note, so nothing is dropped ("A magician from an outside company (…)" is
-   "Magician", note "from an outside company (…)"). A show of the park's list keeps the list's name.
+   "Magician", note "from an outside company (…)"; "Fun run for every child" is "Fun run", a closing
+   quote is the name's own, "ช่วงเวลา" a word of its own). A show the conversation's read named in
+   short itself keeps in its note what the chat's words for it (`said`) say beyond that name and its
+   note: the rest after the name ("Фокусник ZZ TEST" is "ZZ TEST"), or the words whole when the name
+   is in another language. A show of the park's list keeps the list's name.
 3. **(b) again**, on the joined note, against the short name.
 4. **(b) Words on a moment.** Words that say nothing beyond what Food & Drinks holds for that moment
    (its time; the dishes of that menu; for the cake its type in words, "the family's own", "from the
@@ -2172,7 +2178,8 @@ it is an outside company's; no row, time or value is added; nothing is sent. In 
 5. **(c) The quote.** The "chat says" quote of what story G places (a show, an activity, words on a
    moment, the kids', adults' and bar times, and the step that gave a show or the cake its time,
    `timeFrom`) must show the value's telling words: its main word (the longest, joining words aside)
-   when the chat writes it, else its time (a show's own quote is judged without a time a step gave
+   when the chat writes it (a show's, else that of the chat's own words for it, `said`), else its
+   time (a show's own quote is judged without a time a step gave
    it; the quotes of before, such as the cake's own and the setup's ready-by, are as they were). One that does stands, narrowed to its one sentence that does when
    it spans several; one that does not is replaced by the one sentence of the value's own chat line
    that does (its clause when longer than 120 characters; of several with the word, the one with
@@ -2182,7 +2189,9 @@ it is an outside company's; no row, time or value is added; nothing is sent. In 
 An activity proposal now carries `note` (absent when none): the review shows it in a Note row under
 the activity (`input-ai-review-activity-note`), the approval body's `programmeActivities[].note`
 (500) writes it as the activity's note, and an activity that is a moment's words keeps it with its
-name ("Drinks for the parents with a toast"); Load into Editor's `placed.activities[].note` rides
+name ("Drinks for the parents with a toast"), and the moment it names is found by its name and
+note together, as by the long name before it was short ("Toast", note "for the grown-ups with lemonade
+at the bar", is the drinks' words at their minute); Load into Editor's `placed.activities[].note` rides
 to the programme's one Save. Checks: `tests/beo-fill-wording.check.ts` (no database: each guard with
 the ten chats' staging cases in English, Thai and Russian, and that nothing is placed elsewhere),
 `tests/beo-fill-approve-places.check.ts` (the note through the review, the approval and Load into
