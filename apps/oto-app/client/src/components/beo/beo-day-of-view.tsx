@@ -53,14 +53,17 @@ import {
   X,
   Link2,
   RefreshCw,
+  EyeOff,
 } from "lucide-react";
 import type { BeoEventWithDetails } from "@shared/schema";
-import { beoClockOf, untimedBesideTimeline, timelineStepLine } from "@shared/beoTimeline";
+import { beoClockOf } from "@shared/beoTimeline";
+import type { BeoProgrammeRow } from "@shared/beoProgramme";
 import { ADULTS_SAME_AS_KIDS, adultsDifferOf, kitchenListsEqual } from "@shared/kitchenAdults";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
 import { DayOfPosSection, type DayOfPartyDetails } from "./beo-day-of-pos";
 import { useTillBilling } from "./beo-till-billing";
-import { useBuiltTimeline } from "./beo-built-timeline";
+import { programmeAfterMomentOf, programmeMomentOf, programmeRowDone, programmeUntimedLines, tickPathsOf, useProgrammeList } from "./beo-programme-list";
+import { repeatWords } from "./record/programmeRead";
 
 interface BeoDayOfViewProps {
   eventId: string;
@@ -129,22 +132,6 @@ function StaffAssignSelect({
     </Select>
   );
 }
-
-const ROLE_ICONS: Record<string, typeof User> = {
-  PARTY_HOST: User,
-  SETUP_RESPONSIBLE: Settings,
-  KITCHEN_RESPONSIBLE: UtensilsCrossed,
-  ENTERTAINMENT: Music,
-  SPECIFIC_USER: User,
-};
-
-const ROLE_LABELS: Record<string, string> = {
-  PARTY_HOST: "Party Host",
-  SETUP_RESPONSIBLE: "Setup",
-  KITCHEN_RESPONSIBLE: "Kitchen",
-  ENTERTAINMENT: "Entertainment",
-  SPECIFIC_USER: "Assigned",
-};
 
 type KitchenMenuLine = {
   id: string;
@@ -297,6 +284,17 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
   const [newSetupTask, setNewSetupTask] = useState("");
   const [addingSetupTask, setAddingSetupTask] = useState(false);
   const [localTimelineItems, setLocalTimelineItems] = useState<Array<{ id: string; label: string; offsetFromStartMinutes: number; assignedToType: string; isLocal: true }>>([]);
+  // SCRUM-1096 (D5): the Day-of view's own "Add" row stores its step ONCE, as SCRUM-1092 made the
+  // side-sheet editor's. Enter saves the row and closes its box, and the blur that follows as the box
+  // closes saved it a second time (two rows of one step). A row once posted is never posted again, the
+  // list of rows not stored yet is changed from the list as it stands, and each new row has an id of
+  // its own even within one millisecond.
+  const postedLocalIds = useRef(new Set<string>());
+  const nextLocalId = useRef(0);
+  const newLocalId = () => {
+    nextLocalId.current += 1;
+    return `local-${Date.now()}-${nextLocalId.current}`;
+  };
   const [menuTab, setMenuTab] = useState<"kids" | "adults">("kids");
   const [localKidsMenu, setLocalKidsMenu] = useState<KitchenMenuLine[]>([]);
   const [localAdultsMenu, setLocalAdultsMenu] = useState<KitchenMenuLine[]>([]);
@@ -373,8 +371,10 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
     refetchInterval: 30000,
     refetchOnWindowFocus: true,
   });
-  // SCRUM-1027: the party's one timeline, made by the system from the stored BEO, read as often as the BEO.
-  const builtTimeline = useBuiltTimeline(eventId, { refetchInterval: 30000 });
+  // SCRUM-1096 (D5): the party's programme, the ONE list the record and the Staff BEO read
+  // (GET …/beo/programme, shared/beoProgramme.ts), read as often as the BEO. Its key is under the
+  // BEO's, so every change below (and a Save on the record) reads it again.
+  const programmeList = useProgrammeList(eventId, { refetchInterval: 30000 });
 
   useEffect(() => {
     const isAwaiting = setMenuSelection?.isSubmitted === false;
@@ -390,37 +390,46 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
     enabled: !!eventId,
   });
 
-  const completeMutation = useMutation({
-    mutationFn: async (itemId: string) => {
-      const res = await apiRequest("POST", `/api/events/${eventId}/beo/timeline/${itemId}/complete`);
-      if (!res.ok) throw new Error("Failed to update item");
-      return res.json();
+  // SCRUM-1096 (D5, PART_ROUTES.md 13.6): one press on a row's tick. A row of the one list stands for
+  // one stored row or several (food and drinks at one minute); ticking sends each part not done yet,
+  // unticking each part done (`tickPathsOf`), because a stored row's route toggles: sent for every part
+  // of a row half done, it would untick the part done already. A part stored already ticks through its
+  // row; one the BEO's last Save did not store yet (SCRUM-1050) through its key, which stores its row
+  // under the generator's own source key, ticked, so the next Save keeps the tick and stores no second row.
+  const tickMutation = useMutation({
+    mutationFn: async (row: { key: string; ticks: BeoProgrammeRow["ticks"] }) => {
+      const ticking = !programmeRowDone(row);
+      for (const path of tickPathsOf(eventId, row)) {
+        const res = await apiRequest("POST", path);
+        if (!res.ok) throw new Error("Failed to update item");
+      }
+      return { isCompleted: ticking };
     },
     onSuccess: (data: { isCompleted: boolean }) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo"] });
       toast({ title: data.isCompleted ? "Step marked complete" : "Step marked incomplete" });
     },
     onError: (error: Error) => {
       toast({ title: "Failed to update", description: error.message, variant: "destructive" });
     },
+    // A part may have been sent before a later one failed: read the list again either way.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo"] }),
   });
 
-  // SCRUM-1050: an automatic step the BEO's last Save did not store yet (its row is made on the next
-  // Save) is ticked straight away: the server stores its row under the generator's own source key,
-  // ticked, so the next Save keeps the tick and stores no second row.
-  const completeStepMutation = useMutation({
-    mutationFn: async (key: string) => {
-      const res = await apiRequest("POST", `/api/events/${eventId}/beo/timeline/steps/${encodeURIComponent(key)}/complete`);
-      if (!res.ok) throw new Error("Failed to update item");
-      return res.json();
+  // SCRUM-1096 (13.4): a row the BEO makes, or an activity, is hidden from the timeline by its keys (a
+  // joined row: each of its parts); its stored row and its tick are kept, so shown again (Programme,
+  // in the record) it comes back ticked as it was. Before, the row's delete removed its stored row.
+  const hideMutation = useMutation({
+    mutationFn: async (keys: readonly string[]) => {
+      for (const key of keys) {
+        const res = await apiRequest("POST", `/api/events/${eventId}/beo/timeline/hidden`, { key });
+        if (!res.ok) throw new Error("Failed to hide the step");
+      }
     },
-    onSuccess: (data: { isCompleted: boolean }) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo"] });
-      toast({ title: data.isCompleted ? "Step marked complete" : "Step marked incomplete" });
-    },
+    onSuccess: () => toast({ title: "Hidden from the timeline", description: "Show it again from Programme in the BEO." }),
     onError: (error: Error) => {
       toast({ title: "Failed to update", description: error.message, variant: "destructive" });
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo"] }),
   });
 
   const toggleBeoTaskMutation = useMutation({
@@ -665,25 +674,31 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
   };
 
   const currentOffset = getCurrentMinuteOffset(beoData.startTime);
-  // SCRUM-1027: the one timeline (shared/beoTimeline.ts), in its own order, each step once. A step the
-  // system makes follows the BEO's own fields, so its time and words are not typed here; it is ticked
-  // or removed through its stored row once the BEO's Save has stored it. A row typed by hand is edited
-  // here as before.
+  // SCRUM-1096 (D5): the ONE list (shared/beoProgramme.ts), in its own order, each moment once: food and
+  // drinks at one minute one row (its parts ticked together), the words a manager put on a row, an
+  // activity's people and its outside company, "Party ends" with no tick. A row the BEO makes follows
+  // the BEO's own fields, so its time and words are changed in the record (Programme, Food & Drinks,
+  // Event), not here; it is ticked here, and hidden (its tick kept). A row typed by hand on an older
+  // party is edited and removed here as before.
   const startMinute = beoClockOf(beoData.startTime)?.minute ?? null;
-  const sortedTimeline = (builtTimeline.data?.steps ?? []).map((step) => ({
-    id: step.rowId ?? step.key,
-    key: step.key,
-    rowId: step.rowId,
-    time: step.time,
-    label: step.label,
-    detail: step.detail,
-    person: step.person,
-    offsetFromStartMinutes: startMinute === null ? step.minuteOfDay : step.minuteOfDay - startMinute,
-    assignedToType: step.assignedToType,
-    isSystemGenerated: step.generated,
-    isCompleted: step.isCompleted,
+  const programme = programmeList.programme;
+  const sortedTimeline = (programme?.rows ?? []).map((row) => ({
+    id: row.key,
+    key: row.key,
+    row,
+    time: row.time ?? "",
+    label: row.label,
+    typedRowId: row.origin === "typed" ? row.ticks[0]?.rowId ?? null : null,
+    offsetFromStartMinutes: startMinute === null ? (row.minuteOfDay ?? 0) : (row.minuteOfDay ?? 0) - startMinute,
+    isCompleted: programmeRowDone(row),
   }));
-  const untimedTimeline = builtTimeline.data?.untimed ? untimedBesideTimeline(builtTimeline.data) : [];
+  const untimedTimeline = programme ? programmeUntimedLines(programme) : [];
+  // D36: the Activities box is no longer a home of the programme; an older party's text stays readable
+  // (and printed), read-only, under the timeline, as the record shows it under "From older boxes".
+  const olderActivities = typeof beoData.activities === "string" ? beoData.activities.trim() : "";
+  /** A row the BEO makes, or an activity, is hidden by its keys; the start and the end are changed in Event. */
+  const hideKeysOf = (row: BeoProgrammeRow): string[] =>
+    (row.origin === "beo" || row.origin === "activity") && !row.keys.some((k) => k === "guests_arrive" || k === "party_end") ? row.keys : [];
 
   const findCurrentIndex = () => {
     for (let i = sortedTimeline.length - 1; i >= 0; i--) {
@@ -734,12 +749,6 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
               <div className="flex items-center gap-2">
                 <Cake className="h-4 w-4 text-primary" />
                 <span className="text-sm font-medium" data-testid="text-kid-turning-age">Turning {(beoData as any).kidTurningAge}</span>
-              </div>
-            )}
-            {beoData.activities && (
-              <div className="flex items-center gap-2">
-                <Music className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm" data-testid="text-activities">{beoData.activities}</span>
               </div>
             )}
             {(() => {
@@ -901,7 +910,7 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
               canEdit ? (
                 <div
                   className="text-sm text-muted-foreground text-center py-4 border border-dashed rounded-md cursor-pointer hover:bg-accent/30 hover:border-border transition-colors"
-                  onClick={() => setLocalTimelineItems([{ id: `local-${Date.now()}`, label: "", offsetFromStartMinutes: 0, assignedToType: "PARTY_HOST", isLocal: true }])}
+                  onClick={() => setLocalTimelineItems((current) => (current.length ? current : [{ id: newLocalId(), label: "", offsetFromStartMinutes: 0, assignedToType: "PARTY_HOST", isLocal: true }]))}
                   data-testid="button-add-first-timeline-item"
                 >
                   Click here to add first timeline step
@@ -911,13 +920,15 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
               )
             ) : (
               <div className="space-y-1">
-                {[...sortedTimeline, ...localTimelineItems].map((item, index) => {
-                  const isLocalItem = "isLocal" in item && item.isLocal;
-                  const realItem = isLocalItem ? null : (item as typeof sortedTimeline[number]);
-                  const Icon = ROLE_ICONS[item.assignedToType] || User;
-                  const isCurrent = !isLocalItem && index === currentIndex;
-                  const isNext = !isLocalItem && index === currentIndex + 1;
-                  const typed = canEdit && (isLocalItem || !realItem?.isSystemGenerated);
+                {sortedTimeline.map((item, index) => {
+                  const { row } = item;
+                  const isCurrent = index === currentIndex;
+                  const isNext = index === currentIndex + 1;
+                  // An older row typed by hand keeps its time and words here, as before (D24: never hidden, removed by a person).
+                  const typed = canEdit && !!item.typedRowId;
+                  const after = programmeAfterMomentOf(row);
+                  const hideKeys = canEdit ? hideKeysOf(row) : [];
+                  const ticking = tickMutation.isPending && tickMutation.variables?.key === row.key;
 
                   return (
                     <div
@@ -927,33 +938,29 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                           ? "bg-primary/10 border-l-4 border-l-primary"
                           : isNext
                           ? "bg-muted/50"
-                          : realItem?.isCompleted
+                          : item.isCompleted
                           ? "opacity-60"
                           : ""
                       }`}
-                      data-testid={`timeline-item-${index}`}
+                      data-testid="day-of-programme-row"
+                      data-key={row.key}
+                      data-time={row.time ?? ""}
+                      data-label={row.label}
                     >
-                      <div className="flex flex-col items-center">
+                      <div className="flex flex-col items-center" data-testid={`timeline-item-${index}`}>
                         {typed ? (
                           <EditableText
                             type="time"
                             className="w-[70px] text-xs font-mono text-center"
                             value={getTimeFromOffset(beoData.startTime, item.offsetFromStartMinutes)}
                             onChange={(v) => {
-                              if (!v) return;
-                              const offset = timeToOffset(beoData.startTime, v);
-                              if (isLocalItem) {
-                                setLocalTimelineItems((prev) => prev.map((li) => li.id === item.id ? { ...li, offsetFromStartMinutes: offset } : li));
-                              } else {
-                                updateTimelineMutation.mutate({ id: item.id, offsetFromStartMinutes: offset });
-                              }
+                              if (!v || !item.typedRowId) return;
+                              updateTimelineMutation.mutate({ id: item.typedRowId, offsetFromStartMinutes: timeToOffset(beoData.startTime, v) });
                             }}
                             data-testid={`input-timeline-time-${index}`}
                           />
                         ) : (
-                          <span className="text-sm font-mono font-medium">
-                            {formatTime(realItem ? realItem.time : getTimeFromOffset(beoData.startTime, item.offsetFromStartMinutes))}
-                          </span>
+                          <span className="text-sm font-mono font-medium">{item.time ? formatTime(item.time) : ""}</span>
                         )}
                         {isCurrent && (
                           <Badge variant="default" className="text-xs mt-1">NOW</Badge>
@@ -966,70 +973,71 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                             value={item.label}
                             placeholder="What happens at this time..."
                             onChange={(v) => {
-                              if (isLocalItem) {
-                                if (!v.trim()) {
-                                  setLocalTimelineItems((prev) => prev.filter((li) => li.id !== item.id));
-                                  return;
-                                }
-                                addTimelineMutation.mutate({
-                                  label: v.trim(),
-                                  offsetFromStartMinutes: item.offsetFromStartMinutes,
-                                  assignedToType: item.assignedToType,
-                                });
-                                setLocalTimelineItems((prev) => prev.filter((li) => li.id !== item.id));
-                              } else if (v.trim() && v !== item.label) {
-                                updateTimelineMutation.mutate({ id: item.id, label: v.trim() });
-                              }
+                              if (item.typedRowId && v.trim() && v !== item.label) updateTimelineMutation.mutate({ id: item.typedRowId, label: v.trim() });
                             }}
                             data-testid={`input-timeline-label-${index}`}
                           />
                         ) : (
-                          <p className={`font-medium ${realItem?.isCompleted ? "line-through text-muted-foreground" : ""}`}>
-                            {item.label}
+                          <p className={`font-medium ${item.isCompleted ? "line-through text-muted-foreground" : ""}`} data-moment>
+                            {programmeMomentOf(row)}
                           </p>
                         )}
-                        {realItem && (realItem.detail || realItem.person) && (
-                          <p className="text-xs text-muted-foreground" data-testid={`text-timeline-detail-${index}`}>
-                            {[realItem.detail, realItem.person].filter(Boolean).join(" · ")}
-                          </p>
+                        {typed && <span className="sr-only" data-moment>{programmeMomentOf(row)}</span>}
+                        {after && (
+                          <p className="text-xs text-muted-foreground" data-testid={`text-timeline-detail-${index}`}>{after}</p>
                         )}
-                        {realItem && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Icon className="h-3 w-3" />
-                            <span>{ROLE_LABELS[item.assignedToType]}</span>
-                            {realItem.isSystemGenerated ? (
-                              <span className="text-[10px] opacity-50 ml-1">· auto</span>
-                            ) : (
-                              <span className="text-[10px] opacity-50 ml-1">· manual</span>
-                            )}
-                          </div>
+                        {row.repeatOf && (
+                          <p className="text-xs text-amber-700" data-testid={`text-timeline-repeat-${index}`}>{repeatWords(row.repeatOf)}. Both print until one is removed.</p>
                         )}
+                        <p className="text-[10px] text-muted-foreground/60">
+                          {row.origin === "beo" ? "From the BEO" : row.origin === "typed" ? "Typed on the timeline" : row.billedShow ? "Activity · on the POS bill" : "Activity"}
+                        </p>
                       </div>
-                      {!isLocalItem && realItem && (realItem.rowId || realItem.isSystemGenerated) && (
+                      {(row.ticks.length > 0 || hideKeys.length > 0 || typed) && (
                         <div className="flex items-center gap-0.5">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => (realItem.rowId ? completeMutation.mutate(realItem.rowId) : completeStepMutation.mutate(realItem.key))}
-                            disabled={completeMutation.isPending || completeStepMutation.isPending}
-                            className="h-8 w-8"
-                            data-testid={`button-complete-${index}`}
-                          >
-                            {completeMutation.isPending || completeStepMutation.isPending ? (
-                              <Loader2 className="h-5 w-5 animate-spin" />
-                            ) : realItem?.isCompleted ? (
-                              <CheckCircle2 className="h-6 w-6 text-green-500" />
-                            ) : (
-                              <Circle className="h-5 w-5" />
-                            )}
-                          </Button>
-                          {canEdit && realItem.rowId && (
+                          {row.ticks.length > 0 && (
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => deleteTimelineMutation.mutate(item.id)}
+                              onClick={() => tickMutation.mutate({ key: row.key, ticks: row.ticks })}
+                              disabled={tickMutation.isPending}
+                              className="h-8 w-8"
+                              aria-label={item.isCompleted ? "Mark not done" : "Mark done"}
+                              data-testid={`button-complete-${index}`}
+                            >
+                              {ticking ? (
+                                <Loader2 className="h-5 w-5 animate-spin" />
+                              ) : item.isCompleted ? (
+                                <CheckCircle2 className="h-6 w-6 text-green-500" />
+                              ) : (
+                                <Circle className="h-5 w-5" />
+                              )}
+                            </Button>
+                          )}
+                          {/* The start's row ticks but is not hidden here (Event's): its tick keeps the column of the others. */}
+                          {canEdit && row.ticks.length > 0 && hideKeys.length === 0 && !typed && <span className="h-8 w-8" aria-hidden="true" />}
+                          {hideKeys.length > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => hideMutation.mutate(hideKeys)}
+                              disabled={hideMutation.isPending}
+                              className="h-8 w-8 text-muted-foreground"
+                              aria-label="Hide from the timeline"
+                              title="Hide from the timeline (its tick is kept)"
+                              data-testid={`button-hide-timeline-${index}`}
+                            >
+                              <EyeOff className="h-4 w-4" />
+                            </Button>
+                          )}
+                          {typed && item.typedRowId && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => deleteTimelineMutation.mutate(item.typedRowId!)}
                               disabled={deleteTimelineMutation.isPending}
                               className="h-8 w-8 text-destructive hover:text-destructive"
+                              aria-label="Remove this step"
                               data-testid={`button-delete-timeline-${index}`}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -1040,15 +1048,54 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                     </div>
                   );
                 })}
+                {localTimelineItems.map((item, index) => (
+                  <div key={item.id} className="flex items-center gap-3 p-3 rounded-lg" data-testid="day-of-programme-local">
+                    <div className="flex flex-col items-center">
+                      <EditableText
+                        type="time"
+                        className="w-[70px] text-xs font-mono text-center"
+                        value={getTimeFromOffset(beoData.startTime, item.offsetFromStartMinutes)}
+                        onChange={(v) => {
+                          if (!v) return;
+                          const offset = timeToOffset(beoData.startTime, v);
+                          setLocalTimelineItems((current) => current.map((li) => (li.id === item.id ? { ...li, offsetFromStartMinutes: offset } : li)));
+                        }}
+                        data-testid={`input-timeline-time-new-${index}`}
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <EditableText
+                        className="font-medium text-sm"
+                        value={item.label}
+                        placeholder="What happens at this time..."
+                        onChange={(v) => {
+                          // Stored once: Enter saves it, and the blur that follows as the box closes finds it posted.
+                          if (postedLocalIds.current.has(item.id)) return;
+                          if (!v.trim()) {
+                            setLocalTimelineItems((current) => current.filter((li) => li.id !== item.id));
+                            return;
+                          }
+                          postedLocalIds.current.add(item.id);
+                          addTimelineMutation.mutate({ label: v.trim(), offsetFromStartMinutes: item.offsetFromStartMinutes, assignedToType: item.assignedToType });
+                          setLocalTimelineItems((current) => current.filter((li) => li.id !== item.id));
+                        }}
+                        data-testid={`input-timeline-label-new-${index}`}
+                      />
+                    </div>
+                  </div>
+                ))}
                 {canEdit && (
                   <Button
                     variant="outline"
                     size="sm"
                     className="w-full mt-1"
                     onClick={() => {
-                      const all = [...sortedTimeline, ...localTimelineItems];
-                      const nextOffset = all.length > 0 ? all[all.length - 1].offsetFromStartMinutes + 15 : 0;
-                      setLocalTimelineItems((prev) => [...prev, { id: `local-${Date.now()}`, label: "", offsetFromStartMinutes: nextOffset, assignedToType: "PARTY_HOST", isLocal: true }]);
+                      const id = newLocalId();
+                      setLocalTimelineItems((current) => {
+                        const last = current.length ? current[current.length - 1] : sortedTimeline[sortedTimeline.length - 1];
+                        const nextOffset = last ? last.offsetFromStartMinutes + 15 : 0;
+                        return [...current, { id, label: "", offsetFromStartMinutes: nextOffset, assignedToType: "PARTY_HOST", isLocal: true }];
+                      });
                     }}
                     data-testid="button-add-timeline-step"
                   >
@@ -1060,8 +1107,15 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
             )}
             {untimedTimeline.length > 0 && (
               <p className="text-xs text-muted-foreground pt-1" data-testid="text-timeline-untimed">
-                No time set: {untimedTimeline.map(timelineStepLine).join("; ")}
+                No time set: {untimedTimeline.join("; ")}
               </p>
+            )}
+            {olderActivities && (
+              <div className="mt-2 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground" data-testid="day-of-older-activities">
+                <p className="font-medium">From older boxes</p>
+                <p className="whitespace-pre-wrap"><span className="font-medium">Activities:</span> {olderActivities}</p>
+                <p className="text-[10px]">Still printed. The programme above is the party&apos;s plan.</p>
+              </div>
             )}
           </div>
 
@@ -1128,9 +1182,10 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
             const billingData = beoData.billing;
             const posLineItems = beoData.lineItems || [];
             const posPartyDetails = partyDetails as DayOfPartyDetails | null;
-            const hasPosData = !!packageSnapshotData || posLineItems.length > 0 || billingData?.packagePrice != null || !!posPartyDetails?.packageName || (!!posPartyDetails?.items && posPartyDetails.items.length > 0);
+            const hasPosData = !!packageSnapshotData || posLineItems.length > 0 || billingData?.packagePrice != null || (!!posPartyDetails?.items && posPartyDetails.items.length > 0);
             // SCRUM-822 / SCRUM-833: the POS section's money is the till's (DayOfPosSection), never worked out here.
-            const posPackageName = packageSnapshotData?.packageName || posPartyDetails?.packageName || null;
+            // SCRUM-1096 (D36): the package is the party's package (its snapshot), never the POS Name box.
+            const posPackageName = packageSnapshotData?.packageName || null;
 
             return (
               <div className="space-y-3">

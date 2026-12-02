@@ -14,6 +14,11 @@
 //   2. a stored step and a typed row tick through their row as before;
 //   3. a step with no stored row offers no delete (there is no row to remove).
 //
+// SCRUM-1096 (D5): the view reads the one list (GET …/beo/programme, made here by the
+// server's own builder, shared/beoProgramme.ts) in place of the built timeline; a row the
+// BEO makes is hidden (its tick kept) rather than deleted, and only a typed row is removed
+// (tests/beo-day-of-programme-ui.check.ts holds the rest of D5).
+//
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-day-of-tick-ui.check.ts
 import assert from "node:assert/strict";
@@ -66,6 +71,7 @@ const built = buildSync({
       export { queryClient } from './client/src/lib/queryClient';
       export { AuthContext } from './client/src/hooks/use-auth';
       export { BeoDayOfView } from './client/src/components/beo/beo-day-of-view';
+      export { buildBeoProgramme } from './shared/beoProgramme';
     `,
   },
 });
@@ -74,7 +80,7 @@ const compiled = new Module(APP + "tests/beo-day-of-tick-ui.native.cjs") as any;
 compiled.filename = APP + "tests/beo-day-of-tick-ui.native.cjs";
 compiled.paths = nativeRequire.resolve.paths("react");
 compiled._compile(built.outputFiles[0].text, compiled.filename);
-const { React, act, createRoot, QueryClientProvider, queryClient, AuthContext, BeoDayOfView } = compiled.exports;
+const { React, act, createRoot, QueryClientProvider, queryClient, AuthContext, BeoDayOfView, buildBeoProgramme } = compiled.exports;
 
 // ─── The server, as the view sees it ─────────────────────────────────────────
 
@@ -82,17 +88,18 @@ const EVENT = "11111111-1111-4111-8111-000000001050";
 type Asked = { method: string; path: string };
 const asked: Asked[] = [];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-type Step = { key: string; time: string; minuteOfDay: number; kind: string; label: string; detail: null; person: null; assignedToType: string; generated: boolean; rowId: string | null; isCompleted: boolean };
-const step = (key: string, time: string, label: string, o: Partial<Step> = {}): Step => {
-  const [h, m] = time.split(":").map(Number);
-  return { key, time, minuteOfDay: h! * 60 + m!, kind: "party", label, detail: null, person: null, assignedToType: "PARTY_HOST", generated: true, rowId: null, isCompleted: false, ...o };
-};
-/** The timeline as the server makes it: the kids' menu's step not stored until it is ticked. */
-const steps: Step[] = [
-  step("guests_arrive", "13:00", "Guests arrive", { rowId: "row-arrive" }),
-  step("kids_food", "13:30", "Kids' menu served", { kind: "food", assignedToType: "KITCHEN_RESPONSIBLE" }),
-  step("row:row-typed", "14:00", "ZZ TEST pinata", { kind: "other", generated: false, rowId: "row-typed" }),
+type Row = { id: string; label: string; offsetFromStartMinutes: number; isSystemGenerated: boolean; sourceKey: string | null; isCompleted: boolean; sortOrder: number; assignedToType: string };
+/** The rows the server stores: the guests' arrival and a typed row; the kids' menu's step not stored until it is ticked. */
+const rows: Row[] = [
+  { id: "row-arrive", label: "Guests arrive", offsetFromStartMinutes: 0, isSystemGenerated: true, sourceKey: "guests_arrive", isCompleted: false, sortOrder: 0, assignedToType: "PARTY_HOST" },
+  { id: "row-typed", label: "ZZ TEST pinata", offsetFromStartMinutes: 60, isSystemGenerated: false, sourceKey: null, isCompleted: false, sortOrder: 1, assignedToType: "PARTY_HOST" },
 ];
+/** The one list as the server makes it from the stored BEO (13:00 to 16:00, the kids' menu at 13:30). */
+const programme = () => buildBeoProgramme({
+  startTime: "13:00", endTime: "16:00",
+  kitchenPlan: { foodRequired: true, cakeMode: "NONE", serviceSchedule: [], menus: { kids: [], adults: [], kidsFoodTime: "13:30" } },
+  rows,
+});
 const beo = {
   id: EVENT, title: "ZZ TEST 1050", eventDate: "2099-03-14", startTime: "13:00", endTime: "16:00", numChildren: 10, numAdults: 4,
   branchId: "33333333-3333-4333-8333-333333333333", eventType: "birthday",
@@ -105,19 +112,18 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const method = init?.method ?? "GET";
   asked.push({ method, path: url.pathname });
   if (url.pathname === `/api/events/${EVENT}/beo` && method === "GET") return json(beo);
-  if (url.pathname === `/api/events/${EVENT}/beo/timeline/built`) return json({ steps, untimed: [] });
+  if (url.pathname === `/api/events/${EVENT}/beo/programme`) return json({ version: "v1", partVersions: { programme: "v1" }, programme: programme() });
   const made = new RegExp(`^/api/events/${EVENT}/beo/timeline/steps/([^/]+)/complete$`).exec(url.pathname);
   if (made && method === "POST") {
-    const s = steps.find((x) => x.key === decodeURIComponent(made[1]!))!;
-    s.rowId = "row-kids";
-    s.isCompleted = true;
-    return json({ id: "row-kids", sourceKey: s.key, isCompleted: true });
+    const key = decodeURIComponent(made[1]!);
+    rows.push({ id: "row-kids", label: "Kids' menu served", offsetFromStartMinutes: 30, isSystemGenerated: true, sourceKey: key, isCompleted: true, sortOrder: 0, assignedToType: "KITCHEN_RESPONSIBLE" });
+    return json({ id: "row-kids", sourceKey: key, isCompleted: true });
   }
   const stored = new RegExp(`^/api/events/${EVENT}/beo/timeline/([^/]+)/complete$`).exec(url.pathname);
   if (stored && method === "POST") {
-    const s = steps.find((x) => x.rowId === stored[1])!;
-    s.isCompleted = !s.isCompleted;
-    return json({ id: s.rowId, isCompleted: s.isCompleted });
+    const r = rows.find((x) => x.id === stored[1])!;
+    r.isCompleted = !r.isCompleted;
+    return json({ id: r.id, isCompleted: r.isCompleted });
   }
   if (/\/beo\/till-billing$/.test(url.pathname)) return json({ status: "not_reachable", message: "The till did not answer." });
   if (url.pathname === "/api/user") return json(USER);
@@ -156,11 +162,18 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
   console.log(`  ok  ${title}`);
 };
 
+/** The view's row of one key (its time box carries `timeline-item-<index>`; the row carries the key). */
+const rowText = (key: string) => doc.querySelector(`[data-testid="day-of-programme-row"][data-key="${key}"]`)?.textContent ?? "";
+
 await check("a step the timeline makes and no Save stored yet shows its tick, with no delete", () => {
-  assert.ok(byTestId("timeline-item-1")?.textContent?.includes("Kids' menu served"));
+  assert.ok(rowText("kids_food").includes("Kids' menu served"));
   assert.equal(ticked("button-complete-1"), false);
   assert.equal(byTestId("button-delete-timeline-1"), null, "no stored row to remove");
-  assert.ok(byTestId("button-delete-timeline-0"), "a stored step keeps its delete");
+  // SCRUM-1096 (D5, PART_ROUTES 13.4): a row the BEO makes is hidden, its stored row and tick kept;
+  // only a typed row is removed through its row.
+  assert.equal(byTestId("button-delete-timeline-0"), null, "a stored step the BEO makes is hidden, not deleted");
+  assert.ok(byTestId("button-hide-timeline-1"), "the kids' menu can be hidden from the timeline");
+  assert.ok(byTestId("button-delete-timeline-2"), "a typed row keeps its delete");
 });
 
 await check("pressed, its row is stored under the step's own key, ticked, and the view shows it ticked", async () => {
@@ -168,7 +181,7 @@ await check("pressed, its row is stored under the step's own key, ticked, and th
   await click("button-complete-1");
   assert.deepEqual(posts(), [`/api/events/${EVENT}/beo/timeline/steps/kids_food/complete`]);
   assert.equal(ticked("button-complete-1"), true, "read again: ticked");
-  assert.ok(byTestId("button-delete-timeline-1"), "its row exists now");
+  assert.ok(rows.some((r) => r.sourceKey === "kids_food" && r.isCompleted), "its row exists now, ticked");
 });
 
 await check("a stored step and a typed row tick through their own row, as before", async () => {
