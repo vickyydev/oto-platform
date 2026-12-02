@@ -1,0 +1,16 @@
+oto-app-staging deploy dep-dc7nq9dg1s2s73fhub30 at ce2dd1366911907422d11b944fcd571faecfafa9, polled every 30 s (Render API), then the service's log lines that mention migrations over the deploy's window.
+
+2026-12-02T02:06:34.543Z build_in_progress ce2dd1366911
+2026-12-02T02:07:04.932Z build_in_progress ce2dd1366911
+2026-12-02T02:07:35.325Z build_in_progress ce2dd1366911
+2026-12-02T02:08:05.692Z build_in_progress ce2dd1366911
+2026-12-02T02:08:36.080Z update_in_progress ce2dd1366911
+2026-12-02T02:09:06.426Z live ce2dd1366911
+{"id":"dep-dc7nq9dg1s2s73fhub30","status":"live","commit":"ce2dd1366911907422d11b944fcd571faecfafa9","createdAt":"2026-12-02T02:06:29.19693Z","finishedAt":"2026-12-02T02:09:03.011331Z"}
+LOG 2026-12-02T02:08:14.370343525Z #20 [runtime  6/11] COPY migrations/ ./migrations/
+LOG 2026-12-02T02:08:14.370348762Z #21 [runtime  7/11] COPY script/migrate.mjs ./script/migrate.mjs
+LOG 2026-12-02T02:08:21.032863137Z ==> Starting pre-deploy: npm run db:migrate
+LOG 2026-12-02T02:08:26.572646952Z > rest-express@1.0.0 db:migrate
+LOG 2026-12-02T02:08:26.572652369Z > node script/migrate.mjs
+LOG 2026-12-02T02:08:27.348637237Z migrate: applied 0064_beo_parts_data
+LOG 2026-12-02T02:08:27.34866642Z migrate: otoapp now at 63 of 63 migration(s).

@@ -1,0 +1,428 @@
+{
+  "unit": "SCRUM-1093",
+  "startedAt": "2026-12-02T02:10:56.268Z",
+  "mustContain": "ce2dd1366911907422d11b944fcd571faecfafa9",
+  "phase": "ready",
+  "sessions": {
+    "A": {
+      "ok": true,
+      "role": "global_admin",
+      "credential": "STAGING_ADMIN",
+      "signedInAt": "2026-12-02T02:10:59.029Z"
+    },
+    "B": {
+      "ok": true,
+      "role": "global_admin",
+      "credential": "STAGING_ADMIN",
+      "signedInAt": "2026-12-02T02:11:02.709Z"
+    }
+  },
+  "results": [],
+  "images": [
+    {
+      "name": "p1-session-a-reads.png",
+      "session": "A",
+      "at": "2026-12-02T02:11:13.296Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p1-session-b-reads.png",
+      "session": "B",
+      "at": "2026-12-02T02:11:16.121Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p2-session-a-saves-200.png",
+      "session": "A",
+      "at": "2026-12-02T02:11:22.242Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p3-session-b-refused-409.png",
+      "session": "B",
+      "at": "2026-12-02T02:11:25.055Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p4-logbook-after-a-save.png",
+      "session": "B",
+      "at": "2026-12-02T02:11:35.601Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p5a-old-editor-open.png",
+      "session": "A",
+      "at": "2026-12-02T02:11:45.067Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p5b-old-editor-saved.png",
+      "session": "A",
+      "at": "2026-12-02T02:11:47.997Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p6-restored.png",
+      "session": "A",
+      "at": "2026-12-02T02:12:18.491Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p7-logbook-final.png",
+      "session": "B",
+      "at": "2026-12-02T02:12:26.304Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    },
+    {
+      "name": "p8-old-editor-reopened.png",
+      "session": "A",
+      "at": "2026-12-02T02:12:38.684Z",
+      "masked": "every signed-in account name, the account menu, and every party card in the list behind"
+    }
+  ],
+  "partRequests": [
+    {
+      "at": "2026-12-02T02:11:22.187Z",
+      "session": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "mark": "a-saves"
+    },
+    {
+      "at": "2026-12-02T02:11:24.916Z",
+      "session": "B",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 409,
+      "mark": "b-refused"
+    },
+    {
+      "at": "2026-12-02T02:11:45.927Z",
+      "session": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo",
+      "status": 200,
+      "mark": "old-editor"
+    },
+    {
+      "at": "2026-12-02T02:12:18.338Z",
+      "session": "A",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "mark": "restore"
+    }
+  ],
+  "failures": [],
+  "sessionBFallback": {
+    "tried": "STAGING_MANAGER",
+    "failedAt": "app handoff",
+    "status": 403,
+    "then": "a second, separate session of the staging admin"
+  },
+  "runtimeAtAuth": "ce2dd1366911907422d11b944fcd571faecfafa9",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "party": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "startTime": "14:00",
+    "endTime": "17:00",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+  },
+  "before": {
+    "allergiesNotes": null,
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    },
+    "partVersions": {
+      "event": "af0c59d7de29360c1aabe62a8ee4767013503d09b9b49eda56822e48e64a7871",
+      "food": "faca71736b4145282977b09593e90735dc40d72705cc1222b3c00beab3509e50",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "beoStepsDoneAt": "2026-12-02T02:08:27.294Z",
+    "kitchenPlan": {
+      "exists": false
+    },
+    "specialRequests": null,
+    "readAt": "2026-12-02T02:11:10.365Z"
+  },
+  "sessionsRead": {
+    "A": {
+      "status": 200,
+      "food": "faca71736b4145282977b09593e90735dc40d72705cc1222b3c00beab3509e50"
+    },
+    "B": {
+      "status": 200,
+      "food": "faca71736b4145282977b09593e90735dc40d72705cc1222b3c00beab3509e50"
+    },
+    "sameFoodVersion": true
+  },
+  "mark": "editor-reopen",
+  "readA": {
+    "at": "2026-12-02T02:11:13.206Z",
+    "food": "faca71736b4145282977b09593e90735dc40d72705cc1222b3c00beab3509e50",
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    }
+  },
+  "readB": {
+    "at": "2026-12-02T02:11:16.046Z",
+    "food": "faca71736b4145282977b09593e90735dc40d72705cc1222b3c00beab3509e50",
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    }
+  },
+  "saveA": {
+    "at": "2026-12-02T02:11:22.188Z",
+    "status": 200,
+    "version": "827f26d4b8918023b1d07864e6314cd544ec3036f8b63f4e44b11bb906a5a8e3",
+    "changed": [
+      "allergiesNotes"
+    ],
+    "allergy": {
+      "text": "ZZ TEST peanuts",
+      "sources": [
+        {
+          "source": "allergies",
+          "text": "ZZ TEST peanuts"
+        }
+      ],
+      "state": "recorded"
+    },
+    "allergiesNotes": "ZZ TEST peanuts",
+    "error": null
+  },
+  "refusalB": {
+    "at": "2026-12-02T02:11:25.004Z",
+    "status": 409,
+    "code": "BEO_PART_CHANGED",
+    "part": "food",
+    "errorWords": "Changed by [session A account name] at 09:11",
+    "namesSessionA": true,
+    "changedAt": "2026-12-02T02:11:22.151Z",
+    "versionNow": "827f26d4b8918023b1d07864e6314cd544ec3036f8b63f4e44b11bb906a5a8e3",
+    "sameAsAsSave": true,
+    "readBack": {
+      "allergiesNotes": "ZZ TEST peanuts",
+      "allergy": {
+        "text": "ZZ TEST peanuts",
+        "sources": [
+          {
+            "source": "allergies",
+            "text": "ZZ TEST peanuts"
+          }
+        ],
+        "state": "recorded"
+      },
+      "food": "827f26d4b8918023b1d07864e6314cd544ec3036f8b63f4e44b11bb906a5a8e3"
+    }
+  },
+  "logbook": [
+    {
+      "shot": "p4-logbook-after-a-save.png",
+      "at": "2026-12-02T02:11:31.505Z",
+      "total": 1,
+      "rowsOfParty": [
+        {
+          "type": "beo_part_saved",
+          "createdAt": "2026-12-02T02:11:22.151Z",
+          "summary": "BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies)",
+          "part": "food",
+          "fields": [
+            "allergiesNotes"
+          ],
+          "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+        }
+      ],
+      "onScreen": [
+        "BEO Part Saved Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies) 02-12-2026 less than a minute ago",
+        "BEO AI Fill Oto Play Park, Central Floresta AI Fill read a pasted message for the BEO of \"ZZ TEST Mila turns 6\" 02-12-2026 about 4 hours ago",
+        "BEO AI Fill Oto Play Park, Central Floresta AI Fill read a pasted message for the BEO of \"ZZ TEST Mila turns 6\" 02-12-2026 about 4 hours ago"
+      ]
+    },
+    {
+      "shot": "p7-logbook-final.png",
+      "at": "2026-12-02T02:12:22.183Z",
+      "total": 3,
+      "rowsOfParty": [
+        {
+          "type": "beo_part_saved",
+          "createdAt": "2026-12-02T02:12:18.316Z",
+          "summary": "BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies)",
+          "part": "food",
+          "fields": [
+            "allergiesNotes"
+          ],
+          "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+        },
+        {
+          "type": "beo_part_saved",
+          "createdAt": "2026-12-02T02:11:45.914Z",
+          "summary": "BEO \"ZZ TEST Mila turns 6\": saved in the editor (Event: hosts; Food & Drinks: kitchen plan, bar, setup)",
+          "part": "beo",
+          "fields": [
+            "partyHost",
+            "kitchenPlan",
+            "barPlan",
+            "setupPlan"
+          ],
+          "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+        },
+        {
+          "type": "beo_part_saved",
+          "createdAt": "2026-12-02T02:11:22.151Z",
+          "summary": "BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies)",
+          "part": "food",
+          "fields": [
+            "allergiesNotes"
+          ],
+          "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+        }
+      ],
+      "onScreen": [
+        "BEO Part Saved Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies) 02-12-2026 less than a minute ago",
+        "BEO Part Saved Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": saved in the editor (Event: hosts; Food & Drinks: kitchen plan, bar, setup) 02-12-2026 1 minute ago",
+        "BEO Part Saved Oto Play Park, Central Floresta BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies) 02-12-2026 1 minute ago",
+        "BEO AI Fill Oto Play Park, Central Floresta AI Fill read a pasted message for the BEO of \"ZZ TEST Mila turns 6\" 02-12-2026 about 4 hours ago",
+        "BEO AI Fill Oto Play Park, Central Floresta AI Fill read a pasted message for the BEO of \"ZZ TEST Mila turns 6\" 02-12-2026 about 4 hours ago"
+      ]
+    }
+  ],
+  "oldEditor": {
+    "at": "2026-12-02T02:11:48.093Z",
+    "putStatus": 200,
+    "saves": [
+      {
+        "at": "2026-12-02T02:11:45.927Z",
+        "status": 200
+      }
+    ],
+    "versionsBefore": {
+      "event": "af0c59d7de29360c1aabe62a8ee4767013503d09b9b49eda56822e48e64a7871",
+      "food": "827f26d4b8918023b1d07864e6314cd544ec3036f8b63f4e44b11bb906a5a8e3",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "versionsAfter": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "aaf1d5d140923887d79f0cbe6b6a09a377109c93d82b0022586ee8fde3d3a042",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "movedParts": [
+      "event",
+      "food"
+    ],
+    "allergiesNotesAfter": "ZZ TEST peanuts"
+  },
+  "editorRow": {
+    "createdAt": "2026-12-02T02:11:45.914Z",
+    "summary": "BEO \"ZZ TEST Mila turns 6\": saved in the editor (Event: hosts; Food & Drinks: kitchen plan, bar, setup)",
+    "part": "beo",
+    "parts": [
+      "event",
+      "food"
+    ],
+    "fields": [
+      "partyHost",
+      "kitchenPlan",
+      "barPlan",
+      "setupPlan"
+    ],
+    "before": null,
+    "after": null
+  },
+  "editorRowAll": [
+    {
+      "createdAt": "2026-12-02T02:11:45.914Z",
+      "summary": "BEO \"ZZ TEST Mila turns 6\": saved in the editor (Event: hosts; Food & Drinks: kitchen plan, bar, setup)",
+      "part": "beo",
+      "parts": [
+        "event",
+        "food"
+      ],
+      "fields": [
+        "partyHost",
+        "kitchenPlan",
+        "barPlan",
+        "setupPlan"
+      ],
+      "before": null,
+      "after": null
+    },
+    {
+      "createdAt": "2026-12-02T02:11:22.151Z",
+      "summary": "BEO \"ZZ TEST Mila turns 6\": Food & Drinks saved (allergies)",
+      "part": "food",
+      "parts": null,
+      "fields": [
+        "allergiesNotes"
+      ],
+      "before": null,
+      "after": null
+    }
+  ],
+  "restore": {
+    "at": "2026-12-02T02:12:18.423Z",
+    "status": 200,
+    "changed": [
+      "allergiesNotes"
+    ],
+    "allergiesNotes": null,
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    },
+    "versionsAfter": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "sameAsBefore": {
+      "allergiesNotes": true,
+      "allergyState": true,
+      "foodVersion": false,
+      "eventVersion": false,
+      "notesVersion": true,
+      "programmeVersion": true
+    }
+  },
+  "reopen": {
+    "at": "2026-12-02T02:12:38.618Z",
+    "status": 200,
+    "allergiesNotes": null,
+    "allergyState": "none_recorded",
+    "versions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    }
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200,
+      "appReadback": 401
+    },
+    "B": {
+      "app": 200,
+      "launcher": 200,
+      "appReadback": 401
+    },
+    "at": "2026-12-02T02:12:44.661Z"
+  },
+  "browserClosedAt": "2026-12-02T02:12:44.892Z"
+}
