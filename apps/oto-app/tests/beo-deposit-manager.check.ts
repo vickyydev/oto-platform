@@ -118,7 +118,7 @@ await check("the BEO's Save holds the rule before it writes anything, in those w
 
 const PAID = { amountThb: 3000, date: "2099-05-01" };
 const NONE = { amountThb: 0, date: null };
-const POS_WORDS = /^The deposit was not changed \(it stays ฿3,000\): a deposit is paid by payment link or taken at the POS, and this (BEO|page) only shows it\. Your other changes were saved\.$/;
+const POS_WORDS = /^The deposit was not changed \(it stays ฿3,000\): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this (BEO|page) only shows it\. Your other changes were saved\.$/;
 
 await check("H5: a party's deposit is the POS's — raised, lowered, cleared or re-dated from a form, it is kept and said; never lost or zeroed", () => {
   assert.deepEqual([...POS_MONEY_EVENT_TYPES], ["birthday", "private_event"]);
@@ -143,8 +143,8 @@ await check("H5: a party's deposit is the POS's — raised, lowered, cleared or 
   assert.equal(decideDepositSave({ was: PAID, said: NONE, expected: NONE, closed: true }).note?.reason, "moved");
   // Another event keeps the rule of before: a deliberate raise is written.
   assert.deepEqual(decideDepositSave({ was: PAID, said: { amountThb: 4000, date: "2099-05-01" }, expected: PAID }).write, { amountThb: 4000, date: "2099-05-01" });
-  assert.equal(BEO_DEPOSIT_AT_THE_POS, "Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken.");
-  assert.equal(BEO_DEPOSIT_AT_THE_POS_SHORT, "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
+  assert.equal(BEO_DEPOSIT_AT_THE_POS, "Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.");
+  assert.equal(BEO_DEPOSIT_AT_THE_POS_SHORT, "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.");
 });
 
 await check("H5: the Events page never writes a party's Total Value or payment method, and says so in words; New Event makes a party without them", () => {
@@ -154,7 +154,7 @@ await check("H5: the Events page never writes a party's Total Value or payment m
   assert.deepEqual(changed.kept?.fields, ["totalValue", "prepaymentMethod"]);
   assert.equal(
     changed.kept?.message,
-    "The Total Value and the payment method were not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS). Your other changes were saved.",
+    "The Total Value and the payment method were not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with “Take a deposit”). Your other changes were saved.",
   );
   // The stored values sent back (or blank as 0): dropped, nothing said.
   assert.deepEqual(eventMoneyKeptOf({ eventType: "private_event", fields: { totalValue: "16900", prepaymentMethod: "cash" }, stored }), { drop: ["totalValue", "prepaymentMethod"], kept: null });
@@ -166,7 +166,7 @@ await check("H5: the Events page never writes a party's Total Value or payment m
   assert.deepEqual(eventMoneyKeptOf({ eventType: "school_group", fields: { totalValue: 9000 }, stored }), { drop: [], kept: null });
   const made = newEventMoneyOf({ eventType: "birthday", fields: { title: "x", totalValue: 16900, prepaymentAmount: 3000, prepaymentDate: "2099-05-01", prepaymentMethod: null } });
   assert.deepEqual(made.drop, ["totalValue", "prepaymentAmount", "prepaymentDate", "prepaymentMethod"]);
-  assert.equal(made.kept?.message, "The Total Value, the prepayment and the prepayment's day were not saved: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS). The party was made.");
+  assert.equal(made.kept?.message, "The Total Value, the prepayment and the prepayment's day were not saved: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with “Take a deposit”). The party was made.");
   assert.deepEqual(newEventMoneyOf({ eventType: "birthday", fields: { totalValue: null, prepaymentAmount: null } }), { drop: ["totalValue", "prepaymentAmount"], kept: null });
   assert.deepEqual(newEventMoneyOf({ eventType: "workshop", fields: { totalValue: 500 } }), { drop: [], kept: null });
 });

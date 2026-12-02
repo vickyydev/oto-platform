@@ -74,7 +74,7 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
 };
 
 const MOVED_3000 = "The deposit changed while this BEO was open (now ฿3,000). Your other changes were saved.";
-const POS_3000 = "The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the POS, and this BEO only shows it. Your other changes were saved.";
+const POS_3000 = "The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this BEO only shows it. Your other changes were saved.";
 const DAY = "2099-03-02";
 
 function paidRequest(eventId: string, amountSatang: number, over: Partial<PartyDepositRequest> = {}): PartyDepositRequest {
@@ -528,7 +528,7 @@ try {
       assert.equal(saved.body.depositSave?.reason, "pos", what);
       assert.equal(
         saved.body.depositSave.message,
-        "The deposit was not changed (it stays ฿2,500): a deposit is paid by payment link or taken at the POS, and this BEO only shows it. Your other changes were saved.",
+        "The deposit was not changed (it stays ฿2,500): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this BEO only shows it. Your other changes were saved.",
       );
       assert.deepEqual(saved.body.oneDeposit, { amountThb: 2500, date: DAY });
       const after = await homes(id);
@@ -635,7 +635,7 @@ try {
     assert.equal(stale.body.prepaymentAmount, 3000);
     assert.deepEqual(await depositOf(id), PAID);
     // SCRUM-1100 (H5): from an old page, or opened again and changed on purpose: kept and said, the rest saved.
-    const POS_PAGE = "The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the POS, and this page only shows it. Your other changes were saved.";
+    const POS_PAGE = "The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this page only shows it. Your other changes were saved.";
     const old = await patch({ prepaymentAmount: null, prepaymentDate: null });
     assert.equal(old.body.depositSave?.reason, "pos", show(old));
     const fresh = await listed(id);
@@ -654,7 +654,7 @@ try {
     assert.equal(total.status, 200, show(total));
     assert.deepEqual(total.body.moneyKept, {
       fields: ["totalValue", "prepaymentMethod"],
-      message: "The Total Value and the payment method were not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS). Your other changes were saved.",
+      message: "The Total Value and the payment method were not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with “Take a deposit”). Your other changes were saved.",
     });
     assert.equal(total.body.totalValue, 16900);
     assert.equal(total.body.decoration, "ZZ TEST total");

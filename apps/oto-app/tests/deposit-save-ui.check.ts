@@ -283,7 +283,7 @@ await check("H5: no Deposit field to type in, for a manager too: the deposit wit
   assert.equal(depositField(), "3000");
   assert.equal(byTestId("input-prepayment"), null);
   assert.equal(byTestId("datepicker-deposit-date"), null);
-  assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
+  assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.");
   assert.equal(byTestId("text-deposit-managers-only"), null);
   await click("button-save-beo");
   const sent = saves(id)[0]!;

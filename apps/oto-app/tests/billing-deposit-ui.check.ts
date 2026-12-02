@@ -205,7 +205,7 @@ await check("H5: no Deposit Paid field and no Date Paid picker, for a manager to
   assert.equal(doc.querySelector('[data-testid="text-deposit-paid-day"]')?.textContent, "· 1 Nov 2026");
   assert.equal(
     doc.querySelector('[data-testid="text-deposit-at-the-pos"]')?.textContent,
-    "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.",
+    "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
   );
   const block = doc.querySelector('[data-testid="billing-deposit-read-only"]') as HTMLElement;
   assert.equal(block.querySelector("input, button"), null, "nothing to type or press there");

@@ -442,7 +442,7 @@ if (!RECORD) {
     assert.equal(byTestId("input-prepayment"), null, "no field to type in, for a manager too");
     assert.equal(byTestId("datepicker-deposit-date"), null);
     assert.equal(text("text-prepayment"), "฿3,000");
-    assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
+    assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.");
     auth = authOf({ ...MANAGER, role: "staff", fullName: "ZZ TEST staff" });
     try {
       await open();
@@ -450,7 +450,7 @@ if (!RECORD) {
       assert.equal(byTestId("datepicker-deposit-date"), null);
       assert.equal(text("text-prepayment"), "฿3,000");
       assert.equal(text("text-deposit-date"), "1 May 2099");
-      assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
+      assert.equal(text("text-deposit-at-the-pos"), "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.");
       await click("button-save-beo");
       const body = saves()[0]!.body;
       assert.equal(body.depositChanged, false);

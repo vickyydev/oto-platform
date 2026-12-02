@@ -1,4 +1,4 @@
-import { partyMoneyIsThePos } from "@shared/beoDepositManager";
+import { POS_TAKE_A_DEPOSIT, partyMoneyIsThePos } from "@shared/beoDepositManager";
 
 /**
  * THE EVENTS PAGE'S MONEY FIELDS ON A PARTY ARE THE POS'S (SCRUM-1100, story H, H5; BUILD_PLAN.md
@@ -55,7 +55,7 @@ const listOf = (items: string[]) => (items.length <= 1 ? items[0] ?? "" : `${ite
 export function eventMoneyKeptWords(fields: readonly string[]): string {
   const named = listOf(fields.map((f) => LABELS[f as keyof typeof LABELS] ?? f));
   const what = named.charAt(0).toUpperCase() + named.slice(1);
-  return `${what} ${fields.length === 1 ? "was" : "were"} not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS). Your other changes were saved.`;
+  return `${what} ${fields.length === 1 ? "was" : "were"} not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with ${POS_TAKE_A_DEPOSIT}). Your other changes were saved.`;
 }
 
 /**
@@ -89,7 +89,7 @@ export function newEventMoneyOf(input: { eventType: string | null | undefined; f
     drop: [...drop],
     kept: {
       fields: carried,
-      message: `${listOf(carried.map((f) => LABELS[f])).replace(/^./, (c) => c.toUpperCase())} ${carried.length === 1 ? "was" : "were"} not saved: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS). The party was made.`,
+      message: `${listOf(carried.map((f) => LABELS[f])).replace(/^./, (c) => c.toUpperCase())} ${carried.length === 1 ? "was" : "were"} not saved: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with ${POS_TAKE_A_DEPOSIT}). The party was made.`,
     },
   };
 }

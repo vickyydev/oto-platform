@@ -326,7 +326,7 @@ await check("a phone's Money: from the POS, the payment link stays, a cash or ba
   assert.ok(byTestId("beo-record-money-ask"), "Ask for another payment by link stays on a phone (C-Phone)");
   assert.equal(byTestId("beo-record-money-typed-open"), null, "no typed deposit on a phone (D3)");
   // SCRUM-1100 (H5, boards/C-Phone): the board's short words; nothing typed here.
-  assert.equal(textOf(byTestId("beo-record-money-at-the-pos-words")), "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.");
+  assert.equal(textOf(byTestId("beo-record-money-at-the-pos-words")), "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.");
   assert.equal(byTestId("beo-record-money-on-a-tablet"), null);
   assert.equal(textOf(byTestId("beo-record-money-still-amount")), "฿14,025", "the same POS figure as the overview's cell");
   await click(byTestId("beo-record-phone-back"));

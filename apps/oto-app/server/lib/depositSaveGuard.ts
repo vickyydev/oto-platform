@@ -1,5 +1,6 @@
 import type { DepositSaveNote, DepositSaveReason, OneDeposit, PartyDepositAnswer } from "@shared/partyDeposit";
 import { depositMovedWords, depositWordsOf, posDepositSatangOf } from "@shared/partyDeposit";
+import { POS_TAKE_A_DEPOSIT } from "@shared/beoDepositManager";
 import { dayOf, depositOfBillingColumns, sameDeposit, wholeBahtOf, type PartyDeposit } from "./partyDeposit";
 
 /**
@@ -95,7 +96,7 @@ unconfirmed: (stays) =>
   unchecked: (stays) =>
     `The deposit was not lowered (it stays ${stays}): the till could not be asked whether it was paid through the chat. Your other changes were saved. Try again in a moment.`,
   pos: (stays, screen) =>
-    `The deposit was not changed (it stays ${stays}): a deposit is paid by payment link or taken at the POS, and this ${screen === "event" ? "page" : "BEO"} only shows it. Your other changes were saved.`,
+    `The deposit was not changed (it stays ${stays}): a deposit is paid by payment link or taken at the POS with ${POS_TAKE_A_DEPOSIT}, and this ${screen === "event" ? "page" : "BEO"} only shows it. Your other changes were saved.`,
 };
 
 export interface DepositSaveDecision {

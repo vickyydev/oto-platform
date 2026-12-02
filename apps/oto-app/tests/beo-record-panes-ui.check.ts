@@ -428,7 +428,7 @@ await check("H5: no deposit is typed in the record: the Money part says the boar
   assert.ok(atThePos, "the board's block");
   assert.equal(
     textOf(atThePos),
-    "Deposit in cash or by bank transfer Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+    "Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
   );
   for (const gone of ["beo-record-money-typed-deposit", "beo-record-money-typed-open", "beo-record-money-typed-dialog", "beo-record-money-typed-managers-only"]) {
     assert.equal(byTestId(gone), null, gone);
@@ -566,7 +566,7 @@ await check("staff who are not managers read every part, with no money actions a
   await mount(MILA, STAFF);
   await show("money");
   // SCRUM-1100 (H5): the same words for everyone; nobody types a deposit here.
-  assert.match(textOf(byTestId("beo-record-money-at-the-pos"))!, /Take it at the POS as a party payment\./);
+  assert.match(textOf(byTestId("beo-record-money-at-the-pos"))!, /Take it at the POS with “Take a deposit” on the party's page\./);
   assert.equal(byTestId("beo-record-money-typed-open"), null);
   assert.equal(byTestId("beo-record-money-ask"), null);
   assert.equal(byTestId("beo-record-money-link-resend"), null);

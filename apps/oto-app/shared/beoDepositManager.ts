@@ -43,17 +43,26 @@ export function partyMoneyIsThePos(eventType: string | null | undefined): boolea
   return typeof eventType === "string" && (POS_MONEY_EVENT_TYPES as readonly string[]).includes(eventType);
 }
 
+/**
+ * The POS party page's button that takes a deposit (H1, apps/pos PartyDetail.tsx), as every
+ * sentence here names it. The boards' "as a party payment" named no button of the POS: its party
+ * page has "Take a deposit" and "Take balance", and Take balance settles the party. So the words
+ * name the button (review of H5): a deposit a family already paid in cash or by transfer, with
+ * no box to type it in here any more, is taken with it.
+ */
+export const POS_TAKE_A_DEPOSIT = "“Take a deposit”";
+
 /** The heading where the typed deposit was (boards C-Money, C-Overview). */
 export const BEO_DEPOSIT_AT_THE_POS_HEADING = "Deposit in cash or by bank transfer";
-/** The board's words under it (boards C-Money, C-Overview, D32 A). */
+/** The board's words under it (boards C-Money, C-Overview, D32 A), naming the POS's button. */
 export const BEO_DEPOSIT_AT_THE_POS =
-  "Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken.";
+  `Take it at the POS with ${POS_TAKE_A_DEPOSIT} on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.`;
 /** The short form, where there is less room (boards C-Phone, C-Tablet, the older BEO form). */
-export const BEO_DEPOSIT_AT_THE_POS_SHORT = "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.";
+export const BEO_DEPOSIT_AT_THE_POS_SHORT = `Cash or bank deposit? Take it at the POS with ${POS_TAKE_A_DEPOSIT}. It shows here after.`;
 
 /** The Edit Event dialog's words beside a party's read-only money (DESIGN.md section 3, D31, D32). */
 export const EVENT_MONEY_FROM_THE_POS =
-  "A party's price and deposit are the POS's. The deposit is paid by payment link or taken at the POS; the POS prices the party from its package.";
+  `A party's price and deposit are the POS's. The deposit is paid by payment link or taken at the POS with ${POS_TAKE_A_DEPOSIT} on the party's page; the POS prices the party from its package.`;
 
 /** The Events page's mark on a figure the POS could not give, so the app's own figure stands in (R5, D31). */
 export const APP_ESTIMATE = "app estimate";
