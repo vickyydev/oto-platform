@@ -1133,6 +1133,9 @@ async function sendPartyEdit(
             eq(partyEdit.syncState, 'pending'),
             sql`${partyEdit.createdAt} <= ${row.createdAt}`,
             ne(partyEdit.id, row.id),
+            // SCRUM-1100 (H1) — a deposit fact goes alone, as a fact, never inside a
+            // till's edit where the order rule could refuse it or its figure overwrite one.
+            sql`not (${partyEdit.fields} ? 'fact')`,
           ),
         )
         .orderBy(asc(partyEdit.createdAt), asc(partyEdit.id));
