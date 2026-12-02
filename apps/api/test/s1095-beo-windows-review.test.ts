@@ -109,10 +109,15 @@ describe('SCRUM-1095 review: the window frame', () => {
     expect(posted).toEqual([
       'GET `/api/beo/set-menu-selections/${encodeURIComponent(eventId)}`',
       'POST "/api/beo/set-menu-selections"',
-      'POST `/api/events/${encodeURIComponent(eventId)}/beo/menu-link`',
       'POST "/api/beo/set-menu-selections"',
       'POST `/api/beo/set-menu-selections/${encodeURIComponent(eventId)}/reset`',
     ]);
+    // SCRUM-1116: the link reaches the family's chat only through the send window's Send (who receives
+    // it and the exact words first): familyLinks.ts names the preview and the send and posts neither;
+    // the Food & Drinks window opens the record's send window (FamilySendHost), never the send.
+    expect(code(familyLinks)).toContain('return { previewPath: `${path}/preview`, sendPath: path, fallback: "The menu link was not sent." };');
+    expect(code(foodWindow)).toContain('openFamilySend(menuLinkSendAsk(eventId), (outcome) => {');
+    expect(code(foodWindow)).not.toMatch(/\/beo\/menu-link/);
   });
 
   it('pin: the device draft is kept per person, party and part, in try/catch, never written over while the one of before waits for its answer, and gone after Save or Close without saving', () => {

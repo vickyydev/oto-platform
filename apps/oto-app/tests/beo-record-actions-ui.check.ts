@@ -9,10 +9,12 @@
 //      "Save first?": Cancel prints nothing, "Print the saved version" prints without saving, "Save
 //      and print" saves the window's part, then prints;
 //   2. the Food & Drinks window's "Send the menu link" (beside the set menu): with nothing unsaved it
-//      makes the family's link for the saved set menu when there is none and posts it, and says so in
-//      the window; with changes it asks "Save first?": Cancel sends nothing and keeps the typing, "Save
-//      and continue" saves, closes the window and then sends;
-//   3. a link for another set menu is never replaced unasked ("Send a new menu link?");
+//      makes the family's link for the saved set menu when there is none and opens the send window
+//      (SCRUM-1116: who receives it and the exact words); only its Send posts it, said in the window;
+//      with changes it asks "Save first?": Cancel sends nothing and keeps the typing, "Save and
+//      continue" saves and closes the window, then the record's send window asks before it is sent;
+//   3. a link for another set menu is never replaced unasked ("Send a new menu link?"); the send
+//      window's Cancel posts nothing;
 //   4. ⋯ "Reset the family's choices" asks first, then resets through today's route;
 //   5. More (a manager, not a phone): Rename, Change park · <park> and Archive… after the prints; Rename
 //      saves the party's name through the Event part's route with its version, nothing else;
@@ -174,6 +176,14 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
       return json({ part: "event", version: versions.event, partVersions: versions, changed: ["title"], additionalBilling: null, paidLinesKept: [] });
     }
     if (rest === "/menu-link" && method === "POST") return json({ posted: true, replayed: false });
+    // SCRUM-1116: the send window's preview (who receives it and the exact words), read before any Send.
+    if (rest === "/menu-link/preview" && method === "GET") {
+      return json({
+        action: "menu_link", eventId: beo[1], amountSatang: null, requestId: null, fingerprint: "zz-fp-menu-4095",
+        recipient: { conversationId: "zz-chat-1", name: "ZZ TEST Family", channel: "whatsapp", channelName: "WhatsApp", handleEnding: "0001" },
+        message: { text: "ZZ TEST: choose the party menu here: http://localhost/menu-select/zz-token", language: "en", templateKey: "party_menu_link", placeholders: [] },
+      });
+    }
     if (rest === "/till-billing") return json({ status: "ok", billing: quoteAnswer(beo[1]!), readAt: new Date().toISOString() });
     if (rest === "/deposit-request") return json({ status: "ok", readAt: "2099-12-01T08:42:00.000Z", answer: { eventId: beo[1], hasConversation: hasChat, current: null, history: [] } });
     if (rest === "/timeline/built") return json({ steps: [], untimed: [] });
@@ -316,17 +326,31 @@ await check("1. Print: at once with nothing unsaved; with a window's changes \"S
   assert.deepEqual(opened, [`/api/events/${MILA}/beo/pdf`]);
 });
 
-await check("2. \"Send the menu link\" in the Food & Drinks window: nothing unsaved, the link for the saved set menu is made and posted, said in the window; with changes \"Save first?\": Cancel sends nothing, Save and continue saves and sends", async () => {
+/** SCRUM-1116: the record's send window, read and ready (who receives it and the exact words). */
+const sendWindowReady = async () => {
+  await waitFor("the send window", () => !!byTestId("beo-send-window"));
+  await waitFor("its preview", () => !!byTestId("beo-send-window-message"));
+  assert.equal(textOf(byTestId("beo-send-window-title")), "Send to the family?");
+  assert.equal(textOf(byTestId("beo-send-window-to")), "ZZ TEST Family · WhatsApp · number ending 0001");
+};
+
+await check("2. \"Send the menu link\" in the Food & Drinks window: nothing unsaved, the link for the saved set menu is made and the send window opens; only its Send posts it, said in the window; with changes \"Save first?\": Cancel sends nothing, Save and continue saves, then the window asks", async () => {
   reset({ selection: null });
   await mountRecord();
   await openFoodWindow();
   assert.equal(textOf(byTestId("fw-menu-link")), "Send the menu link");
   await press("fw-menu-link");
+  await sendWindowReady();
+  assert.deepEqual(writes(), ["POST /api/beo/set-menu-selections"], "the link made for the saved set menu; nothing sent before Send");
+  assert.deepEqual(bodyOf("POST", "/api/beo/set-menu-selections"), [{ eventId: MILA, templateId: SET }], "for the set menu the BEO has saved");
+  await press("beo-send-window-send");
   await waitFor("said", () => !!byTestId("fw-link-said"));
   assert.equal(textOf(byTestId("fw-link-said")), "The menu link is in the family's chat.");
   assert.deepEqual(writes(), ["POST /api/beo/set-menu-selections", `POST /api/events/${MILA}/beo/menu-link`]);
-  assert.deepEqual(bodyOf("POST", "/api/beo/set-menu-selections"), [{ eventId: MILA, templateId: SET }], "for the set menu the BEO has saved");
-  assert.match((bodyOf("POST", `/api/events/${MILA}/beo/menu-link`)[0] as { actionId: string }).actionId, /^[0-9a-f-]{36}$/, "one press, one id");
+  const sent = bodyOf("POST", `/api/events/${MILA}/beo/menu-link`)[0] as { actionId: string; previewFingerprint: string };
+  assert.match(sent.actionId, /^[0-9a-f-]{36}$/, "one press, one id");
+  assert.equal(sent.previewFingerprint, "zz-fp-menu-4095", "the press carries what was shown");
+  assert.equal(byTestId("beo-send-window"), null, "the send window closed");
   assert.ok(foodWindow(), "the window stays");
   // Making the link moved the Food & Drinks part (an empty link, set-menu dishes cleared): the window took it as it is now.
   await waitFor("the window follows the saved part", () => asked.filter((a) => a.method === "GET" && a.path === `/api/events/${MILA}/beo`).length >= 2);
@@ -342,13 +366,17 @@ await check("2. \"Send the menu link\" in the Food & Drinks window: nothing unsa
   await press("fw-menu-link");
   await waitFor("asked again", () => !!question());
   await press("beo-record-question-save");
+  await waitFor("the window closed", () => !foodWindow());
+  // The Food & Drinks window saved and closed; the record's send window asks before anything goes.
+  await sendWindowReady();
+  assert.deepEqual(writes(), [`PUT /api/events/${MILA}/beo/parts/food`], "saved first; nothing sent before Send");
+  await press("beo-send-window-send");
   await waitFor("sent after the Save", () => writes().includes(`POST /api/events/${MILA}/beo/menu-link`));
   assert.deepEqual(writes(), [`PUT /api/events/${MILA}/beo/parts/food`, `POST /api/events/${MILA}/beo/menu-link`], "saved first, then sent; the link already the saved set menu's");
-  await waitFor("the window closed", () => !foodWindow());
   await waitFor("the record says it", () => textOf(doc.querySelector(".br-toast")) === "The menu link is in the family's chat.");
 });
 
-await check("3. a link for another set menu is never replaced unasked: \"Send a new menu link?\" Cancel sends nothing; yes makes the new link and sends it", async () => {
+await check("3. a link for another set menu is never replaced unasked: \"Send a new menu link?\" Cancel sends nothing; yes makes the new link, and the send window's Cancel posts nothing; its Send sends it once", async () => {
   reset({ selection: { templateId: OTHER_SET, isSubmitted: true } });
   await mountRecord();
   await openFoodWindow();
@@ -361,7 +389,18 @@ await check("3. a link for another set menu is never replaced unasked: \"Send a 
   assert.equal(byTestId("fw-link-said"), null);
   await press("fw-menu-link");
   await waitFor("asked again", () => !!question());
+  assert.deepEqual([...question()!.querySelectorAll("button")].map((b) => textOf(b)), ["Cancel", "Make a new link"]);
   await press("beo-record-question-new");
+  await sendWindowReady();
+  await press("beo-send-window-cancel");
+  assert.equal(byTestId("beo-send-window"), null, "Cancel closes the send window");
+  assert.deepEqual(writes(), ["POST /api/beo/set-menu-selections"], "the new link made; nothing sent");
+  assert.equal(byTestId("fw-link-said"), null);
+  // The link is the saved set menu's now: pressed again, the window opens at once, and Send sends it once.
+  await press("fw-menu-link");
+  assert.equal(question(), null, "nothing to replace now");
+  await sendWindowReady();
+  await press("beo-send-window-send");
   await waitFor("sent", () => !!byTestId("fw-link-said"));
   assert.deepEqual(writes(), ["POST /api/beo/set-menu-selections", `POST /api/events/${MILA}/beo/menu-link`]);
 });

@@ -134,6 +134,8 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
   asked.push({ method, path, body });
   if (path === "/api/admin/event-statuses") return json([{ id: "s1", name: "Confirmed", value: "confirmed" }]);
+  // The family's menu link as it stands (SCRUM-1095's familyLinks reads it before the window opens): the party has one.
+  if (path === `/api/beo/set-menu-selections/${EVENT}` && method === "GET") return json({ eventId: EVENT, templateId: null, isSubmitted: false });
   const m = /^\/api\/events\/([^/]+)\/(.*)$/.exec(path);
   if (!m || m[1] !== EVENT) return json({ message: "Event not found" }, 404);
   const rest = m[2]!;

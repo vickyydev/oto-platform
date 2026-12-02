@@ -13,6 +13,7 @@ import { PartList } from "./PartList";
 import { LeaveQuestion } from "./LeaveQuestion";
 import { RecordQuestionDialog } from "./RecordQuestionDialog";
 import { ChangeParkDialog } from "./ChangeParkDialog";
+import { FamilySendHost } from "./FamilySendHost";
 import { RecordPane } from "./panes";
 import { PhoneRecord } from "./PhoneRecord";
 import { useRecordLayout } from "./useRecordLayout";
@@ -435,6 +436,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                 )}
                 {toastWords ? <div role="status" className="br-toast">{toastWords}</div> : null}
                 {OpenWindow ? <OpenWindow key={openWindow} onClose={closeWindow} focus={windowFocus} /> : null}
+                <FamilySendHost />{/* SCRUM-1116: a window's send to the family, asked first */}
                 {renaming && !OpenWindow ? <RenameWindow onClose={() => setRenaming(false)} /> : null}
                 <ChangeParkDialog
                   open={changingPark}

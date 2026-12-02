@@ -23,7 +23,9 @@ import type { SendAsk } from "./SendToFamilyWindow";
  *   - `POST /api/beo/set-menu-selections/:eventId/reset`: clears the family's choices and the
  *     set-menu dishes, and gives the link a new address;
  *   - `POST /api/events/:eventId/beo/menu-link` `{ actionId }`: the assistant posts the link in the
- *     family's chat (one press, one post: the press's own id).
+ *     family's chat (one press, one post: the press's own id). SCRUM-1116: never from here; only
+ *     the send window's Send makes it (`menuLinkSendAsk`, `SendToFamilyWindow`), after its preview
+ *     `GET /api/events/:eventId/beo/menu-link/preview` showed who receives it and the exact words.
  */
 
 interface MenuSelectionRead {
@@ -97,23 +99,6 @@ export function menuLinkSendAsk(eventId: string): SendAsk {
 export function menuLinkAnswered(eventId: string): void {
   void queryClient.invalidateQueries({ queryKey: beoRecordReadKey(eventId) });
   void queryClient.invalidateQueries({ queryKey: depositRequestKey(eventId) });
-}
-
-/**
- * "Send the menu link": the assistant posts the family's link for the saved set menu in their chat.
- * Answers the words to show, or null when the person chose not to send. A refusal throws with the
- * server's words.
- */
-export async function sendMenuLink(eventId: string, actionId: string, ask: (q: RecordQuestion) => Promise<string | null>): Promise<string | null> {
-  if (!(await linkForSavedSetMenu(eventId, ask))) return null;
-  try {
-    await apiRequest("POST", `/api/events/${encodeURIComponent(eventId)}/beo/menu-link`, { actionId });
-  } finally {
-    // A new link may have cleared the set-menu dishes; the deposit request's read names the chat's state.
-    void queryClient.invalidateQueries({ queryKey: beoRecordReadKey(eventId) });
-    void queryClient.invalidateQueries({ queryKey: depositRequestKey(eventId) });
-  }
-  return "The menu link is in the family's chat.";
 }
 
 /**

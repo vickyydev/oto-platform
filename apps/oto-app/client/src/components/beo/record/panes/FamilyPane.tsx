@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, generateWhatsAppMessage, type ParentExperienceLanguage } from "@shared/localization";
@@ -53,7 +53,7 @@ export function FamilyPane() {
   const party = beo as PaneRead;
   const queryClient = useQueryClient();
   const [language, setLanguage] = useState<ParentExperienceLanguage>("en");
-  const [busy, setBusy] = useState<"portal" | "rsvp" | "menu" | null>(null);
+  const [busy, setBusy] = useState<"portal" | "rsvp" | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const press = usePressId();
 
@@ -156,19 +156,22 @@ export function FamilyPane() {
   // "Send the menu link". C4: the link works from the saved BEO ("Save first?" while a window holds
   // changes), for the set menu the BEO has saved: made when the party has none yet, asked first when
   // it is for another set menu (familyLinks.ts). Then the window reads who receives it and the exact
-  // words; only its Send posts it.
+  // words; only its Send posts it. The button stays as it is while the link is got ready (a second
+  // press meanwhile does nothing), so it keeps the focus the window gives back when it closes.
   const [sendAsk, setSendAsk] = useState<SendAsk | null>(null);
+  const preparing = useRef(false);
   const openMenuLink = async () => {
-    if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;
-    setBusy("menu");
-    setRefused(null);
+    if (preparing.current) return;
+    preparing.current = true;
     try {
+      if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;
+      setRefused(null);
       if (!(await linkForSavedSetMenu(eventId, ask))) return;
       setSendAsk(menuLinkSendAsk(eventId));
     } catch (err) {
       setRefused(refusalWords(err, "The menu link was not sent."));
     } finally {
-      setBusy(null);
+      preparing.current = false;
     }
   };
 

@@ -7,10 +7,11 @@ import { sameNameCategories, tillMenuSearch, type TillMenuItem } from "@shared/t
 import { bahtOfSatang, tillFiguresOf } from "@shared/tillBilling";
 import { NO_CONVERSATION_WORDS } from "@shared/partyDeposit";
 import { useTillMenu } from "../../till-menu-picker";
-import { pressRefused, refusalWords, usePressId } from "../../beo-till-billing";
+import { refusalWords } from "../../beo-till-billing";
 import { queryClient } from "@/lib/queryClient";
 import { beoRecordReadKey, useRecord } from "../RecordContext";
-import { resetFamilyChoices, sendMenuLink } from "../familyLinks";
+import { linkForSavedSetMenu, menuLinkAnswered, menuLinkSendAsk, resetFamilyChoices } from "../familyLinks";
+import { openFamilySend } from "../FamilySendHost";
 import { AttentionDot } from "../panes/parts";
 import { dayWordsOf } from "../paneModel";
 import { PartWindow } from "./PartWindow";
@@ -347,8 +348,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
       mounted.current = false;
     };
   }, []);
-  const linkPress = usePressId();
-  const [linkBusy, setLinkBusy] = useState(false);
+  const linkBusy = useRef(false);
   const [linkSaid, setLinkSaid] = useState<{ words: string; refused: boolean } | null>(null);
   /** The words in the window while it stays open; at the record's foot once it saved and closed. */
   const say = (words: string, refused: boolean, closed: boolean) => {
@@ -376,20 +376,27 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
     setLinkSaid(null);
     // With changes, going on means the window was saved (and closes): the rest is said by the record.
     const closed = c.dirty;
-    if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;
-    if (!closed) setLinkBusy(true);
+    // SCRUM-1116: the button stays as it is while the link is got ready (a second press meanwhile does
+    // nothing), so it keeps the focus the send window gives back when it closes.
+    if (linkBusy.current) return;
+    linkBusy.current = true;
     try {
-      const sent = await sendMenuLink(eventId, linkPress.take(), ask);
-      linkPress.spend();
-      if (!sent) return;
+      if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;
+      if (!(await linkForSavedSetMenu(eventId, ask))) return;
       await followTheSaved(closed);
-      say(sent, false, closed);
     } catch (err) {
       say(refusalWords(err, "The menu link was not sent."), true, closed);
-      if (pressRefused(err)) linkPress.spend();
+      return;
     } finally {
-      if (!closed && mounted.current) setLinkBusy(false);
+      linkBusy.current = false;
     }
+    // SCRUM-1116: the record's send window shows who receives it and the exact words; only its Send
+    // posts the link (FamilySendHost, which stays when this window has saved and closed).
+    openFamilySend(menuLinkSendAsk(eventId), (outcome) => {
+      menuLinkAnswered(eventId);
+      if (outcome.ok) say("The menu link is in the family's chat.", false, closed);
+      else say(outcome.words, true, closed);
+    });
   };
   const resetTheChoices = async () => {
     setOptionsOpen(false);
@@ -506,8 +513,8 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                 <div className="br-fw-setrow">
                   <p className="br-mu" data-testid="fw-set-menu-words">{setMenuWords}</p>
                   {draft.setMenuOn && draft.setMenuId ? (
-                    <button type="button" className="br-tb" onClick={() => void sendTheLink()} disabled={linkBusy} data-testid="fw-menu-link">
-                      {linkBusy ? "Sending…" : "Send the menu link"}
+                    <button type="button" className="br-tb" onClick={() => void sendTheLink()} data-testid="fw-menu-link">
+                      Send the menu link
                     </button>
                   ) : null}
                 </div>
