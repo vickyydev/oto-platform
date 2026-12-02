@@ -1,0 +1,35 @@
+// (a) The Food & Drinks window: Margherita (Pizza) typed from 2 to 3, Save. The record shows 3
+// and the BEO holds 3; the POS's reads follow in 03b and 03c. At 1440, signed in as the admin.
+const { A, st, save, APP, shot } = S;
+st.phase = '03-a-food-window';
+const id = st.party.id;
+const page = A.page;
+await page.setViewportSize({ width: 1440, height: 1000 });
+await page.goto(`${APP}/studio/events/list?beo=${id}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+await page.getByTestId('beo-record').waitFor({ timeout: 90000 });
+await page.getByTestId('beo-record-part-food').click();
+await page.getByTestId('beo-record-edit-food').click();
+await page.getByTestId('beo-window-food-fields').waitFor({ timeout: 60000 });
+const row = page.getByTestId('fw-dish').filter({ hasText: 'Margherita' }).first();
+await row.waitFor({ timeout: 30000 });
+const count = row.getByTestId('fw-dish-count');
+const before = await count.inputValue();
+await count.fill('3');
+await S.sleep(600);
+await row.scrollIntoViewIfNeeded();
+await shot(page, 'p01-food-window-margherita-3.png', { what: 'the Food & Drinks window, Margherita (Pizza) typed from 2 to 3, before Save' });
+const put = page.waitForResponse((r) => r.url().includes(`/api/events/${id}/beo/parts/food`) && r.request().method() === 'PUT', { timeout: 120000 });
+await page.getByTestId('beo-window-save').click();
+const res = await put;
+const body = await res.json().catch(() => null);
+const sent = JSON.parse(res.request().postData() ?? '{}');
+await page.getByTestId('beo-window-food-fields').waitFor({ state: 'detached', timeout: 60000 });
+await S.sleep(2500);
+const toast = (await page.locator('[role="status"]').allInnerTexts().catch(() => [])).join(' | ').replace(/\s+/g, ' ').slice(0, 300);
+await shot(page, 'p02-record-food-after-save.png', { what: 'the record after Save: Food & Drinks reads Margherita × 3, with the toast' });
+const beo = await A.call('GET', `/events/${id}/beo`);
+const kids = (beo.body.kitchenPlan?.menus?.kids ?? []).map((l) => ({ id: l.id, itemName: l.itemName, quantity: l.quantity }));
+const pane = (await page.getByTestId('beo-record-food-kids').innerText().catch(async () => await page.locator('main').innerText().catch(() => ''))).replace(/\s+/g, ' ').slice(0, 1200);
+st.a = { at: new Date().toISOString(), before, status: res.status(), sentKeys: Object.keys(sent), sentKids: sent.kids?.lines?.map((l) => ({ itemName: l.itemName, quantity: l.quantity })) ?? null, changed: body?.changed ?? null, toast, kids, partVersions: beo.body.partVersions };
+save();
+return { ...st.a, paneHasThree: /Margherita\s*×\s*3/.test(pane), pane: pane.slice(0, 500) };

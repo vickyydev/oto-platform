@@ -1,0 +1,1549 @@
+{
+  "unit": "SCRUM-1095",
+  "startedAt": "2026-12-02T11:29:29.875Z",
+  "mustContain": "8febf4dee247eefb1a88737209ad1419ee8cec58",
+  "phase": "10-cleanup",
+  "images": [
+    {
+      "name": "p01-food-window-margherita-3.png",
+      "at": "2026-12-02T11:29:59.833Z",
+      "what": "the Food & Drinks window, Margherita (Pizza) typed from 2 to 3, before Save",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-record-food-after-save.png",
+      "at": "2026-12-02T11:30:03.207Z",
+      "what": "the record after Save: Food & Drinks reads Margherita × 3, with the toast",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-pos-party-page-a.png",
+      "at": "2026-12-02T11:30:21.121Z",
+      "what": "the POS party page for the same party: its Kitchen plan card, the lines and counts the kitchen slip prints",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-second-window-refused.png",
+      "at": "2026-12-02T11:30:43.523Z",
+      "what": "the second session: Save refused \"Changed by ████ at …\", nothing saved, its typing still in the box, Load the newest offered",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-second-window-loaded-newest.png",
+      "at": "2026-12-02T11:30:44.820Z",
+      "what": "the second session after Load the newest: its own kitchen note kept on top of the newest, listed",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-reload-offers-the-draft.png",
+      "at": "2026-12-02T11:31:01.102Z",
+      "what": "after a reload with no Save: the Notes window opens again and offers \"Restore your unsaved changes from …?\"",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-draft-restored.png",
+      "at": "2026-12-02T11:31:02.114Z",
+      "what": "Restore: the typed words are back in the box",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p09-after-save-and-reload.png",
+      "at": "2026-12-02T11:31:10.205Z",
+      "what": "after Save and another reload: no window, nothing offered; the Notes part shows the saved words",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p10-programme-before-move.png",
+      "at": "2026-12-02T11:31:21.737Z",
+      "what": "the Programme part before the move: setup 13:30, guests 14:00, drinks 14:30, kids 14:45, Magician 15:00, cake 16:00, end 17:00",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p11-event-window-move-question.png",
+      "at": "2026-12-02T11:31:21.991Z",
+      "what": "the Event window: start 14:00 → 15:00, \"The start moved from 14:00 to 15:00. Move the whole plan by +60 min?\"",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p12-event-window-move-all.png",
+      "at": "2026-12-02T11:31:22.744Z",
+      "what": "Move all chosen: the end moved to 18:00 in the window, before Save",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p13-programme-after-move.png",
+      "at": "2026-12-02T11:31:28.173Z",
+      "what": "the Programme part after the Save: every time one hour later",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p14-food-window-extra-added.png",
+      "at": "2026-12-02T11:31:47.212Z",
+      "what": "an extra dish picked from the POS menu in the Food & Drinks window, with its POS price, before Save",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p15-pos-settle-party-form.png",
+      "at": "2026-12-02T11:32:36.381Z",
+      "what": "the POS: Settle party for the ZZ TEST party at the invented till, the package, the counts and the extra, before Confirm",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p15b-pos-settle-party-form-no-socks.png",
+      "at": "2026-12-02T11:33:02.920Z",
+      "what": "the same form with socks given set to 0, the figure to pay, before Confirm",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p16-pos-settle-cash-chosen.png",
+      "at": "2026-12-02T11:33:07.373Z",
+      "what": "the POS payment step for the settlement: Cash chosen, before Confirm Payment Received",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p17-pos-party-settled-cash.png",
+      "at": "2026-12-02T11:33:39.791Z",
+      "what": "the POS: the party settled in cash at the invented till, its receipt number",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p18-food-window-paid-line-refused.png",
+      "at": "2026-12-02T11:33:58.747Z",
+      "what": "the paid extra: \"paid at the POS\" under it; a lower count (or Remove) refused under the row in today's words, the count kept",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p19-food-window-bill-question.png",
+      "at": "2026-12-02T11:34:00.087Z",
+      "what": "food added on the settled party: Save asks today's additional-bill question first (Save and bill / Cancel), nothing sent yet",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p20-food-window-bill-cancelled.png",
+      "at": "2026-12-02T11:34:01.732Z",
+      "what": "Cancel: nothing sent, \"Save cancelled before billing. Your changes are still here.\"",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p21-event-window-820.png",
+      "at": "2026-12-02T11:34:22.877Z",
+      "what": "the Event window on an upright tablet, 820 × 1180",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p22-notes-sheet-390.png",
+      "at": "2026-12-02T11:34:29.731Z",
+      "what": "a phone, 390 × 844: the notes sheet \"Edit the notes\"",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p23-other-park-side-sheet.png",
+      "at": "2026-12-02T11:34:41.760Z",
+      "what": "Robinson Chalong (switch off): the party opens in today's side sheet, no record and no window",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T11:29:33.228Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T11:30:00.575Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "03-a-food-window"
+    },
+    {
+      "at": "2026-12-02T11:30:11.829Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "03b-pos-party-page"
+    },
+    {
+      "at": "2026-12-02T11:30:12.866Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03b-pos-party-page"
+    },
+    {
+      "at": "2026-12-02T11:30:13.108Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03b-pos-party-page"
+    },
+    {
+      "at": "2026-12-02T11:30:14.011Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "03b-pos-party-page"
+    },
+    {
+      "at": "2026-12-02T11:30:14.106Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "03b-pos-party-page"
+    },
+    {
+      "at": "2026-12-02T11:30:21.086Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "03b-pos-party-page"
+    },
+    {
+      "at": "2026-12-02T11:30:36.458Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "04-b-two-sessions"
+    },
+    {
+      "at": "2026-12-02T11:30:41.465Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "04-b-two-sessions"
+    },
+    {
+      "at": "2026-12-02T11:30:42.852Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 409,
+      "step": "04-b-two-sessions"
+    },
+    {
+      "at": "2026-12-02T11:30:45.728Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "04-b-two-sessions"
+    },
+    {
+      "at": "2026-12-02T11:31:02.247Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/notes",
+      "status": 200,
+      "step": "05-c-device-draft"
+    },
+    {
+      "at": "2026-12-02T11:31:14.121Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-c-device-draft"
+    },
+    {
+      "at": "2026-12-02T11:31:22.989Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/event",
+      "status": 200,
+      "step": "06-d-move-all"
+    },
+    {
+      "at": "2026-12-02T11:31:48.039Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "07a-e-extra"
+    },
+    {
+      "at": "2026-12-02T11:31:57.519Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "07b-e-settle-open"
+    },
+    {
+      "at": "2026-12-02T11:31:57.609Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07b-e-settle-open"
+    },
+    {
+      "at": "2026-12-02T11:32:05.080Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "07b-e-settle-open"
+    },
+    {
+      "at": "2026-12-02T11:32:05.519Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "07b-e-settle-open"
+    },
+    {
+      "at": "2026-12-02T11:32:57.619Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07b-e-settle-open"
+    },
+    {
+      "at": "2026-12-02T11:33:01.148Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "07c-e-settle-cash"
+    },
+    {
+      "at": "2026-12-02T11:33:04.887Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle",
+      "status": 200,
+      "step": "07c-e-settle-cash"
+    },
+    {
+      "at": "2026-12-02T11:33:07.872Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/sales/:id/finalise",
+      "status": 200,
+      "step": "07c-e-settle-cash"
+    },
+    {
+      "at": "2026-12-02T11:33:57.623Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07d-e-paid-line"
+    },
+    {
+      "at": "2026-12-02T11:34:57.632Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09-g-other-park"
+    }
+  ],
+  "reads": {},
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "8febf4dee247eefb1a88737209ad1419ee8cec58",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "mila": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    },
+    "beoStepsDoneAt": "2026-12-02T02:08:27.294Z"
+  },
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "parks": [
+    {
+      "id": "57927bae-1d48-4797-8489-8c8aa3810fa5",
+      "name": "Head Office"
+    },
+    {
+      "id": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+      "name": "Oto Play Park, Robinson Chalong"
+    },
+    {
+      "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "name": "Oto Play Park, Central Floresta "
+    }
+  ],
+  "recordViewBefore": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "packages": [
+    {
+      "id": "391b269d-159a-4039-89a2-51ac132da747",
+      "name": "Birthday package, Central Floresta",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "lines": 0
+    },
+    {
+      "id": "0a8137c3-2775-491d-ac4d-567e7332b3ad",
+      "name": "After School Birthday Package, Central (10 kids)",
+      "branchId": null,
+      "lines": 0
+    },
+    {
+      "id": "842004d6-6cb9-4910-9755-f1d2e7d9ecad",
+      "name": "After School Birthday Package, Central (20 kids)",
+      "branchId": null,
+      "lines": 0
+    }
+  ],
+  "setMenus": [
+    {
+      "id": "3f02f557-1050-4c6e-9926-9f40e86b1adb",
+      "name": "Set Central",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1779426462301_oq08",
+          "type": "choice_group",
+          "label": "Pizza 1",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426500484_j3xv",
+          "type": "choice_group",
+          "label": "Pizza 2",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426518901_0c8h",
+          "type": "choice_group",
+          "label": "Pizza 3",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426543083_dh1a",
+          "type": "choice_group",
+          "label": "Fried Rice",
+          "options": [
+            "Chicken",
+            "Shrimp",
+            "Veggie"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426571867_gw3n",
+          "type": "choice_group",
+          "label": "Sweets x2",
+          "options": [
+            "Mini Waffles",
+            "Mini Pancakes"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1780203493785_ux2y",
+          "type": "choice_group",
+          "label": "Mains 1",
+          "options": [
+            "Chicken schnitzel",
+            "Fish Fingers (Sea Bass)"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1780212654502_213c",
+          "type": "choice_group",
+          "label": "Mains 2",
+          "options": [
+            "Chicken Schnitzel",
+            "Fish Fingers (Sea Bass)"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1789881350664_ef5j",
+          "type": "always_included",
+          "label": "French fries x3",
+          "qty": null
+        },
+        {
+          "id": "item_1789881397798_s9eg",
+          "type": "always_included",
+          "label": "Fruit skewers x2",
+          "qty": null
+        },
+        {
+          "id": "item_1789881408491_94vv",
+          "type": "always_included",
+          "label": "Vegetable sticks x2",
+          "qty": null
+        },
+        {
+          "id": "item_1789881875725_b86k",
+          "type": "choice_group",
+          "label": "Drink 1",
+          "options": [
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice",
+            "Mors (Berry Juice)",
+            "Lemonade"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1789881938226_u2om",
+          "type": "choice_group",
+          "label": "Drink 2",
+          "options": [
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice",
+            "Mors (Berry Juice)",
+            "Lemonade"
+          ],
+          "qty": null
+        }
+      ]
+    },
+    {
+      "id": "05305846-1ad2-4af9-aecc-b10459cc312b",
+      "name": "Set at Robinson",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1779439320138_uvid",
+          "type": "always_included",
+          "label": "Fruit Skewers x2",
+          "qty": null
+        },
+        {
+          "id": "item_1779439330603_kr5h",
+          "type": "always_included",
+          "label": "Veggie Sticks x2",
+          "qty": null
+        },
+        {
+          "id": "item_1779439340538_37o2",
+          "type": "always_included",
+          "label": "French Fries x2",
+          "qty": null
+        },
+        {
+          "id": "item_1779439353007_my84",
+          "type": "always_included",
+          "label": "Chicken Satay x2",
+          "qty": null
+        },
+        {
+          "id": "item_1779439387122_ywnr",
+          "type": "always_included",
+          "label": "Pizza Margharita x3",
+          "qty": null
+        },
+        {
+          "id": "item_1779439419453_h029",
+          "type": "always_included",
+          "label": "Waffles x2",
+          "qty": null
+        },
+        {
+          "id": "item_1779439437237_zgox",
+          "type": "choice_group",
+          "label": "Drinks",
+          "options": [
+            "Homemade Lemonade",
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice"
+          ],
+          "qty": null
+        }
+      ]
+    },
+    {
+      "id": "adac1610-27b5-453b-b96f-b5a463a78233",
+      "name": "Cake (under 10 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1780566034455_79cm",
+          "type": "choice_group",
+          "label": "Dairy Queen ",
+          "options": [
+            "Pink glaze",
+            "Chocolate glaze"
+          ],
+          "qty": null
+        }
+      ]
+    },
+    {
+      "id": "19cec0eb-debd-4647-8a79-9216e6b54818",
+      "name": "Cake (over 10 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1780566076770_r93e",
+          "type": "choice_group",
+          "label": "Swensens",
+          "options": [
+            "Strawberry",
+            "Chocolate",
+            "Mix (vanilla, strawberry, chocolate)"
+          ],
+          "qty": null
+        }
+      ]
+    },
+    {
+      "id": "959c4c52-6395-43c2-acd7-14583a0d1a53",
+      "name": "After school 10 kids chalong",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1790235091848_d65u",
+          "type": "always_included",
+          "label": "Pizza margarita x3",
+          "qty": null
+        },
+        {
+          "id": "item_1790235092947_udjm",
+          "type": "always_included",
+          "label": "Veggie sticks x2",
+          "qty": null
+        },
+        {
+          "id": "item_1790235093561_7rrr",
+          "type": "always_included",
+          "label": "Fruit skewers x2",
+          "qty": null
+        },
+        {
+          "id": "item_1790235094176_mv1f",
+          "type": "always_included",
+          "label": "French fries x2",
+          "qty": null
+        },
+        {
+          "id": "item_1790235147216_ttae",
+          "type": "choice_group",
+          "label": "Main",
+          "options": [
+            "Chicken Schnitzel",
+            "Fish & chips"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1790235207035_6kk6",
+          "type": "always_included",
+          "label": "White rice x2",
+          "qty": null
+        }
+      ]
+    },
+    {
+      "id": "43dbbf67-dfd7-4f13-9ad3-30cc551c9123",
+      "name": "After school central 20pax",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1791450766706_wd26",
+          "type": "always_included",
+          "label": "French fries x5",
+          "qty": null
+        },
+        {
+          "id": "item_1791450780024_ia0l",
+          "type": "always_included",
+          "label": "Margherita pizza x3",
+          "qty": null
+        },
+        {
+          "id": "item_1791450780923_dqf2",
+          "type": "always_included",
+          "label": "Hawaiian pizza x1",
+          "qty": null
+        },
+        {
+          "id": "item_1791450781634_cggw",
+          "type": "always_included",
+          "label": "Pepperoni pizza x1",
+          "qty": null
+        },
+        {
+          "id": "item_1791450817066_76qs",
+          "type": "always_included",
+          "label": "Vegetable sticks x3",
+          "qty": null
+        },
+        {
+          "id": "item_1791450817611_axws",
+          "type": "always_included",
+          "label": "Belgian waffles x4",
+          "qty": null
+        },
+        {
+          "id": "item_1791450818177_nwc4",
+          "type": "always_included",
+          "label": "Chicken schnitzel x2",
+          "qty": null
+        },
+        {
+          "id": "item_1791450851043_csqo",
+          "type": "always_included",
+          "label": "Fish and chips x1",
+          "qty": null
+        },
+        {
+          "id": "item_1791450852690_kcoc",
+          "type": "always_included",
+          "label": "Fruit skewers x3",
+          "qty": null
+        },
+        {
+          "id": "item_1791450853258_gnst",
+          "type": "always_included",
+          "label": "Fried rice x2",
+          "qty": null
+        }
+      ]
+    },
+    {
+      "id": "0b1db99d-296a-4418-abb8-9d6071a367c4",
+      "name": "Birthday set menu, Central Floresta",
+      "active": true,
+      "items": [
+        {
+          "id": "item_cf_bday_pizza",
+          "type": "choice_group",
+          "label": "Pizza",
+          "options": [
+            "Margherita",
+            "Hawaiian",
+            "Pepperoni"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_cf_bday_hot_dish",
+          "type": "choice_group",
+          "label": "Hot dish",
+          "options": [
+            "Chicken schnitzel",
+            "Fish fingers"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_cf_bday_fries",
+          "type": "always_included",
+          "label": "French fries",
+          "qty": null
+        },
+        {
+          "id": "item_cf_bday_waffles_pancakes",
+          "type": "choice_group",
+          "label": "Waffles or pancakes",
+          "options": [
+            "Waffles",
+            "Pancakes"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_cf_bday_fried_rice",
+          "type": "choice_group",
+          "label": "Fried rice",
+          "options": [
+            "Veggie",
+            "Chicken",
+            "Shrimp"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_cf_bday_veggie_sticks",
+          "type": "always_included",
+          "label": "Veggie sticks",
+          "qty": null
+        },
+        {
+          "id": "item_cf_bday_fruit_skewers",
+          "type": "always_included",
+          "label": "Fruit skewers",
+          "qty": null
+        },
+        {
+          "id": "item_cf_bday_drinks",
+          "type": "choice_group",
+          "label": "Drinks pitcher",
+          "options": [
+            "Juice",
+            "Mors"
+          ],
+          "qty": null
+        }
+      ]
+    },
+    {
+      "id": "87e49b75-754f-4e5a-9336-995d5307b135",
+      "name": "After School food set (10 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_as10_fries",
+          "type": "always_included",
+          "label": "French Fries",
+          "qty": 3
+        },
+        {
+          "id": "item_as10_margherita",
+          "type": "always_included",
+          "label": "Margherita Pizza",
+          "qty": 3
+        },
+        {
+          "id": "item_as10_veg_sticks",
+          "type": "always_included",
+          "label": "Vegetable Sticks",
+          "qty": 2
+        },
+        {
+          "id": "item_as10_waffles",
+          "type": "always_included",
+          "label": "Belgian Waffles",
+          "qty": 2
+        },
+        {
+          "id": "item_as10_schnitzel",
+          "type": "always_included",
+          "label": "Chicken Schnitzel",
+          "qty": 1
+        },
+        {
+          "id": "item_as10_fish_chips",
+          "type": "always_included",
+          "label": "Fish & Chips",
+          "qty": 1
+        },
+        {
+          "id": "item_as10_fruit_skewers",
+          "type": "always_included",
+          "label": "Fruit Skewers",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "f6c4d307-44ac-412d-80a4-b0467e9d8d27",
+      "name": "After School food set (20 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_as20_fries",
+          "type": "always_included",
+          "label": "French Fries",
+          "qty": 5
+        },
+        {
+          "id": "item_as20_margherita",
+          "type": "always_included",
+          "label": "Margherita Pizza",
+          "qty": 3
+        },
+        {
+          "id": "item_as20_hawaiian",
+          "type": "always_included",
+          "label": "Hawaiian Pizza",
+          "qty": 1
+        },
+        {
+          "id": "item_as20_pepperoni",
+          "type": "always_included",
+          "label": "Pepperoni Pizza",
+          "qty": 1
+        },
+        {
+          "id": "item_as20_veg_sticks",
+          "type": "always_included",
+          "label": "Vegetable Sticks",
+          "qty": 3
+        },
+        {
+          "id": "item_as20_waffles",
+          "type": "always_included",
+          "label": "Belgian Waffles",
+          "qty": 4
+        },
+        {
+          "id": "item_as20_schnitzel",
+          "type": "always_included",
+          "label": "Chicken Schnitzel",
+          "qty": 2
+        },
+        {
+          "id": "item_as20_fish_chips",
+          "type": "always_included",
+          "label": "Fish & Chips",
+          "qty": 1
+        },
+        {
+          "id": "item_as20_fruit_skewers",
+          "type": "always_included",
+          "label": "Fruit Skewers",
+          "qty": 3
+        },
+        {
+          "id": "item_as20_fried_rice",
+          "type": "always_included",
+          "label": "Fried Rice",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "deec7820-379d-497f-805f-7f2b8df27139",
+      "name": "ZZ TEST Set Central (kitchen names)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1779426462301_oq08",
+          "type": "choice_group",
+          "label": "Pizza 1",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426500484_j3xv",
+          "type": "choice_group",
+          "label": "Pizza 2",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426518901_0c8h",
+          "type": "choice_group",
+          "label": "Pizza 3",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426543083_dh1a",
+          "type": "choice_group",
+          "label": "Fried Rice",
+          "options": [
+            "Chicken",
+            "Shrimp",
+            "Veggie"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1779426571867_gw3n",
+          "type": "choice_group",
+          "label": "Sweets x2",
+          "options": [
+            "Mini Waffles",
+            "Mini Pancakes"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1780203493785_ux2y",
+          "type": "choice_group",
+          "label": "Mains 1",
+          "options": [
+            "Chicken schnitzel",
+            "Fish Fingers (Sea Bass)"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1780212654502_213c",
+          "type": "choice_group",
+          "label": "Mains 2",
+          "options": [
+            "Chicken Schnitzel",
+            "Fish Fingers (Sea Bass)"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1789881350664_ef5j",
+          "type": "always_included",
+          "label": "French fries x3",
+          "qty": null
+        },
+        {
+          "id": "item_1789881397798_s9eg",
+          "type": "always_included",
+          "label": "Fruit skewers x2",
+          "qty": null
+        },
+        {
+          "id": "item_1789881408491_94vv",
+          "type": "always_included",
+          "label": "Vegetable sticks x2",
+          "qty": null
+        },
+        {
+          "id": "item_1789881875725_b86k",
+          "type": "choice_group",
+          "label": "Drink 1",
+          "options": [
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice",
+            "Mors (Berry Juice)",
+            "Lemonade"
+          ],
+          "qty": null
+        },
+        {
+          "id": "item_1789881938226_u2om",
+          "type": "choice_group",
+          "label": "Drink 2",
+          "options": [
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice",
+            "Mors (Berry Juice)",
+            "Lemonade"
+          ],
+          "qty": null
+        }
+      ]
+    }
+  ],
+  "created": {
+    "id": "c5813916-f26f-446a-b993-d327fb9cad93",
+    "title": "ZZ TEST SCRUM-1095 windows",
+    "at": "2026-12-02T11:29:52.545Z"
+  },
+  "party": {
+    "id": "c5813916-f26f-446a-b993-d327fb9cad93",
+    "title": "ZZ TEST SCRUM-1095 windows",
+    "eventDate": "2026-12-12",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+  },
+  "margLineId": "menu_320620fd-b0a0-4e0e-8b74-55a51ce46f4a",
+  "packageUsed": {
+    "id": "391b269d-159a-4039-89a2-51ac132da747",
+    "name": "Birthday package, Central Floresta"
+  },
+  "setMenuUsed": {
+    "id": "0b1db99d-296a-4418-abb8-9d6071a367c4",
+    "name": "Birthday set menu, Central Floresta",
+    "pizza1": "item_cf_bday_pizza"
+  },
+  "made": {
+    "at": "2026-12-02T11:29:53.863Z",
+    "partVersions": {
+      "event": "1d12f01934f105e369ba19bed389288ef757ddac8b8a826e3c8b21659bd43332",
+      "food": "96db74b70ea9a444e737bcc96a9f0f972f8b7dee5b3df2555649ad7b3a77ba18",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "51ebddd090947b884b61dd433ff724f0dd7df846b616317a21e27a597cb5d0cd"
+    },
+    "kids": [
+      {
+        "id": "menu_320620fd-b0a0-4e0e-8b74-55a51ce46f4a",
+        "itemName": "Margherita",
+        "quantity": 2,
+        "source": "set_menu"
+      }
+    ],
+    "times": {
+      "start": "14:00",
+      "end": "17:00",
+      "kids": null,
+      "cake": "16:00",
+      "bar": "14:30"
+    },
+    "programme": [
+      "13:30 Setup ready",
+      "14:00 Guests arrive",
+      "14:30 Drinks",
+      "14:45 Kids' menu served",
+      "15:00 Magician",
+      "16:00 Cake moment",
+      "17:00 Party ends"
+    ],
+    "packageSnapshot": 201
+  },
+  "a": {
+    "at": "2026-12-02T11:30:03.447Z",
+    "before": "2",
+    "status": 200,
+    "sentKeys": [
+      "version",
+      "kids"
+    ],
+    "sentKids": [
+      {
+        "itemName": "Margherita",
+        "quantity": 3
+      }
+    ],
+    "changed": [
+      "kitchenPlan"
+    ],
+    "toast": "Saved. The POS uses this plan now.",
+    "kids": [
+      {
+        "id": "menu_320620fd-b0a0-4e0e-8b74-55a51ce46f4a",
+        "itemName": "Margherita",
+        "quantity": 3
+      }
+    ],
+    "partVersions": {
+      "event": "1d12f01934f105e369ba19bed389288ef757ddac8b8a826e3c8b21659bd43332",
+      "food": "2d65dd20435b5bdf2ff8e8dcff316e29cb75555ebb74174071a1767d9452fff5",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "51ebddd090947b884b61dd433ff724f0dd7df846b616317a21e27a597cb5d0cd"
+    }
+  },
+  "tillStation": {
+    "picked": true,
+    "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+    "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+  },
+  "pos": {
+    "a": {
+      "at": "2026-12-02T11:30:21.122Z",
+      "daysAhead": 10,
+      "cardText": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nReady\n20 min before\nSlips print\n11:00\nPizza · Margherita\n×3\nHot dish\nFrench fries\nWaffles or pancakes\nFried rice\nVeggie sticks\nFruit skewers · not on the till menu\nDrinks pitcher\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "margharita": [],
+      "kpKeys": [
+        "eventId",
+        "partyDate",
+        "startTime",
+        "endTime",
+        "counts",
+        "setMenu",
+        "barItems",
+        "kitchen",
+        "cake"
+      ]
+    }
+  },
+  "b": {
+    "at": "2026-12-02T11:30:45.873Z",
+    "versionBefore": "2d65dd20435b5bdf2ff8e8dcff316e29cb75555ebb74174071a1767d9452fff5",
+    "first": {
+      "status": 200
+    },
+    "second": {
+      "status": 409,
+      "code": "BEO_PART_CHANGED",
+      "error": "Changed by [name] at 18:30",
+      "bannerWords": "Changed by [name] at 18:30. Nothing was saved; your changes are still here. Load the newest",
+      "stillTypedSame": true
+    },
+    "storedAfterRefusal": {
+      "kitchenNotes": "ZZ TEST note from the first window"
+    },
+    "loaded": {
+      "words": "The newest Food & Drinks is loaded, with your changes on top: kitchen notes. Check them, then Save.",
+      "keptOnTop": true
+    },
+    "secondSave": {
+      "status": 200
+    },
+    "finalKitchenNotes": "ZZ TEST typed in the second window"
+  },
+  "c": {
+    "at": "2026-12-02T11:31:10.349Z",
+    "keysBeforeReload": 1,
+    "storedBefore": null,
+    "offerWords": "Restore your unsaved changes from 18:30? Restore Discard",
+    "restoredSame": true,
+    "saveStatus": 200,
+    "keysAfterSave": 0,
+    "offeredAgain": false,
+    "windowOpenAfterReload": false,
+    "storedAfterSame": true
+  },
+  "d": {
+    "at": "2026-12-02T11:31:28.377Z",
+    "question": "The start moved from 14:00 to 15:00. Move the whole plan by +60 min? Setup, both menus, the bar, the cake, the shows and the end move with it. Move all Only the start",
+    "endInWindow": "18:00",
+    "said": "The whole plan moved by +60 min. Save to keep it.",
+    "status": 200,
+    "sentMovePlan": {
+      "minutes": 60
+    },
+    "sentEvent": {
+      "startTime": "15:00",
+      "endTime": "18:00"
+    },
+    "changed": [
+      "startTime",
+      "endTime"
+    ],
+    "diff": {
+      "start": {
+        "before": "14:00",
+        "after": "15:00",
+        "moved": 60
+      },
+      "end": {
+        "before": "17:00",
+        "after": "18:00",
+        "moved": 60
+      },
+      "setupReadyBy": {
+        "before": "13:30",
+        "after": "14:30",
+        "moved": 60
+      },
+      "kidsFood": {
+        "before": null,
+        "after": null,
+        "moved": "both empty"
+      },
+      "adultsFood": {
+        "before": null,
+        "after": null,
+        "moved": "both empty"
+      },
+      "cake": {
+        "before": "16:00",
+        "after": "17:00",
+        "moved": 60
+      },
+      "bar": {
+        "before": "14:30",
+        "after": "15:30",
+        "moved": 60
+      },
+      "slips": {
+        "before": "11:00:00",
+        "after": "11:00:00",
+        "moved": 0
+      }
+    },
+    "programme": [
+      {
+        "label": "Setup ready",
+        "before": "13:30",
+        "after": "14:30",
+        "afterLabel": "Setup ready",
+        "moved": 60
+      },
+      {
+        "label": "Guests arrive",
+        "before": "14:00",
+        "after": "15:00",
+        "afterLabel": "Guests arrive",
+        "moved": 60
+      },
+      {
+        "label": "Drinks",
+        "before": "14:30",
+        "after": "15:30",
+        "afterLabel": "Drinks",
+        "moved": 60
+      },
+      {
+        "label": "Kids' menu served",
+        "before": "14:45",
+        "after": "15:45",
+        "afterLabel": "Kids' menu served",
+        "moved": 60
+      },
+      {
+        "label": "Magician",
+        "before": "15:00",
+        "after": "16:00",
+        "afterLabel": "Magician",
+        "moved": 60
+      },
+      {
+        "label": "Cake moment",
+        "before": "16:00",
+        "after": "17:00",
+        "afterLabel": "Cake moment",
+        "moved": 60
+      },
+      {
+        "label": "Party ends",
+        "before": "17:00",
+        "after": "18:00",
+        "afterLabel": "Party ends",
+        "moved": 60
+      }
+    ]
+  },
+  "extra": {
+    "id": "menu_5a5f4767-c6b4-43c9-9049-7be0d1d730c1",
+    "itemName": "French fries",
+    "quantity": 2,
+    "price": 175,
+    "productCode": "CF-11",
+    "chargeApproved": true,
+    "included": false
+  },
+  "e1": {
+    "at": "2026-12-02T11:31:50.383Z",
+    "search": "fries",
+    "matches": [
+      "French fries\n฿175",
+      "Sweet potato fries\n฿175"
+    ],
+    "addedName": "French fries Extra · ฿175 each on the POS",
+    "questionShown": false,
+    "status": 200,
+    "changed": [
+      "kitchenPlan"
+    ],
+    "additionalBilling": {
+      "status": "plan_only",
+      "message": "Items remain in the plan until the main party is settled."
+    },
+    "extra": [
+      {
+        "id": "menu_5a5f4767-c6b4-43c9-9049-7be0d1d730c1",
+        "itemName": "French fries",
+        "quantity": 2,
+        "price": 175,
+        "productCode": "CF-11",
+        "chargeApproved": true,
+        "included": false
+      }
+    ],
+    "readingBefore": {
+      "status": "ok",
+      "state": "quote",
+      "quoteTotal": 2190000,
+      "beoLines": [],
+      "noQuote": null
+    },
+    "readingAfter": {
+      "status": "ok",
+      "state": "quote",
+      "quoteTotal": 2225000,
+      "beoLines": [],
+      "noQuote": null
+    }
+  },
+  "stationRead": {
+    "status": 200,
+    "name": "ZZ TEST SCRUM-718 path",
+    "kind": "till",
+    "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+    "boxId": "01a19ba8-d8d5-76cc-923b-aca24002ab7f",
+    "devices": []
+  },
+  "e2": {
+    "at": "2026-12-02T11:32:36.382Z",
+    "label": "Settle party",
+    "confirmWords": "Confirm · ฿22,250 to pay",
+    "dialogText": ""
+  },
+  "e3": {
+    "at": "2026-12-02T11:33:41.981Z",
+    "confirmWords": "Confirm · ฿22,250 to pay",
+    "doneText": "",
+    "reading": {
+      "status": "ok",
+      "state": "sale",
+      "beoLines": [
+        {
+          "lineId": "menu_320620fd-b0a0-4e0e-8b74-55a51ce46f4a",
+          "billedQuantity": 3,
+          "paidQuantity": 3
+        },
+        {
+          "lineId": "menu_5a5f4767-c6b4-43c9-9049-7be0d1d730c1",
+          "billedQuantity": 2,
+          "paidQuantity": 2
+        }
+      ],
+      "receipt": "Z718-000008"
+    }
+  },
+  "e4": {
+    "at": "2026-12-02T11:34:01.990Z",
+    "sub": "Extra · ฿175 each on the POS · 2 paid at the POS",
+    "countBefore": "2",
+    "triedLower": 1,
+    "refusal": "Already billed and paid: this item cannot be reduced or removed. French fries: 2 billed and paid at the POS.",
+    "removeRefusal": null,
+    "countAfterTry": "2",
+    "stillThere": true,
+    "countRaised": "3",
+    "question": "Save the BEO and bill newly added priced items to this same party if its main receipt is already paid? Included/free items stay included. The original receipt stays unchanged. Save and bill Cancel",
+    "putsAfterCancel": 0,
+    "banner": "Save cancelled before billing. Your changes are still here.",
+    "storedQuantity": 2,
+    "beoLines": [
+      {
+        "lineId": "menu_320620fd-b0a0-4e0e-8b74-55a51ce46f4a",
+        "billedQuantity": 3,
+        "paidQuantity": 3
+      },
+      {
+        "lineId": "menu_5a5f4767-c6b4-43c9-9049-7be0d1d730c1",
+        "billedQuantity": 2,
+        "paidQuantity": 2
+      }
+    ],
+    "state": "sale"
+  },
+  "e5": {
+    "at": "2026-12-02T11:34:17.780Z",
+    "leaveQuestion": "Leave with unsaved changes? Your changes are kept on this device until you save them or close without saving. Stay Close without saving Save and close",
+    "draftsLeft": 0,
+    "friesStored": 2
+  },
+  "f": {
+    "at": "2026-12-02T11:34:30.625Z",
+    "w820": {
+      "window": {
+        "x": 16,
+        "y": 16,
+        "w": 788,
+        "h": 1148
+      },
+      "saveVisible": true
+    },
+    "w390": {
+      "window": {
+        "x": 0,
+        "y": 48,
+        "w": 390,
+        "h": 796
+      },
+      "title": "Edit the notes",
+      "saveVisible": true
+    }
+  },
+  "createdOther": {
+    "id": "807c6028-8e62-438f-8615-f829661fd37a",
+    "title": "ZZ TEST SCRUM-1095 Chalong side sheet",
+    "branch": "Oto Play Park, Robinson Chalong",
+    "at": "2026-12-02T11:34:37.049Z"
+  },
+  "g": {
+    "at": "2026-12-02T11:34:41.612Z",
+    "sideSheet": true,
+    "record": false,
+    "window": false,
+    "partPuts": 0
+  },
+  "cleanup": {
+    "at": "2026-12-02T11:35:06.711Z",
+    "otherDeleted": {
+      "delete": 204,
+      "readBack": 404
+    },
+    "windowsParty": {
+      "archive": 200,
+      "readBack": {
+        "status": 200,
+        "archived": true,
+        "title": "ZZ TEST SCRUM-1095 windows"
+      },
+      "inEventsList": false
+    },
+    "mila": {
+      "partVersionsSame": true,
+      "beoStepsDoneAtSame": true,
+      "allergySame": true
+    },
+    "switch": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ],
+      "sameAsFound": true
+    },
+    "writes": [
+      "app POST /api/auth/handoff 200 (auth)",
+      "app PUT /api/events/:id/beo/parts/food 200 (03-a-food-window)",
+      "till POST /api/auth/sign-in 200 (03b-pos-party-page)",
+      "till PUT /api/me/session/station 200 (03b-pos-party-page)",
+      "till POST /api/me/station/heartbeat 200 (03b-pos-party-page)",
+      "till PUT /api/me/session/station 200 (03b-pos-party-page)",
+      "till POST /api/me/station/heartbeat 200 (03b-pos-party-page)",
+      "till POST /api/parties/:id/settle/preview 200 (03b-pos-party-page)",
+      "app POST /api/auth/handoff 200 (04-b-two-sessions)",
+      "app PUT /api/events/:id/beo/parts/food 200 (04-b-two-sessions)",
+      "app PUT /api/events/:id/beo/parts/food 409 (04-b-two-sessions)",
+      "app PUT /api/events/:id/beo/parts/food 200 (04-b-two-sessions)",
+      "app PUT /api/events/:id/beo/parts/notes 200 (05-c-device-draft)",
+      "till POST /api/me/station/heartbeat 200 (05-c-device-draft)",
+      "app PUT /api/events/:id/beo/parts/event 200 (06-d-move-all)",
+      "app PUT /api/events/:id/beo/parts/food 200 (07a-e-extra)",
+      "till PUT /api/me/session/station 200 (07b-e-settle-open)",
+      "till POST /api/me/station/heartbeat 200 (07b-e-settle-open)",
+      "till POST /api/parties/:id/settle/preview 200 (07b-e-settle-open)",
+      "till POST /api/parties/:id/settle/preview 200 (07b-e-settle-open)",
+      "till POST /api/me/station/heartbeat 200 (07b-e-settle-open)",
+      "till POST /api/parties/:id/settle/preview 200 (07c-e-settle-cash)",
+      "till POST /api/parties/:id/settle 200 (07c-e-settle-cash)",
+      "till POST /api/sales/:id/finalise 200 (07c-e-settle-cash)",
+      "till POST /api/me/station/heartbeat 200 (07d-e-paid-line)",
+      "till POST /api/me/station/heartbeat 200 (09-g-other-park)"
+    ]
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "B": {
+      "app": 200,
+      "launcher": 200
+    },
+    "pos": {
+      "signOut": 200
+    },
+    "at": "2026-12-02T11:35:11.854Z"
+  },
+  "browserClosedAt": "2026-12-02T11:35:12.126Z"
+}

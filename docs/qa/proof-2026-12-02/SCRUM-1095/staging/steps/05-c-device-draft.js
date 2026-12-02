@@ -1,0 +1,46 @@
+// (c) The device draft: words typed in the Notes window, the page reloaded with no Save. The
+// window opens again and offers "Restore your unsaved changes from …?"; Restore puts the typing
+// back; Save stores it and the device's copy goes (a second reload offers nothing).
+const { A, st, save, APP, shot } = S;
+st.phase = '05-c-device-draft';
+const id = st.party.id;
+const page = A.page;
+await page.setViewportSize({ width: 1440, height: 1000 });
+await page.goto(`${APP}/studio/events/list?beo=${id}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+await page.getByTestId('beo-record').waitFor({ timeout: 90000 });
+await page.getByTestId('beo-record-part-notes').click();
+await page.getByTestId('beo-record-edit-notes').click();
+await page.getByTestId('nw-requests').waitFor({ timeout: 60000 });
+const typed = 'ZZ TEST words typed, then the page reloaded before Save';
+await page.getByTestId('nw-requests').fill(typed);
+await S.sleep(1500);
+const draftKeys = async () => page.evaluate(() => { try { return Object.keys(localStorage).filter((k) => k.startsWith('beo-window-draft:')); } catch { return ['(storage not readable)']; } });
+const keysBeforeReload = await draftKeys();
+const storedBefore = (await A.call('GET', `/events/${id}/beo`)).body.specialRequests ?? null;
+await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
+await page.getByTestId('beo-window-restore').waitFor({ timeout: 90000 });
+await S.sleep(800);
+const offerWords = (await page.getByTestId('beo-window-restore').innerText()).replace(/\s+/g, ' ').trim();
+await shot(page, 'p07-reload-offers-the-draft.png', { what: 'after a reload with no Save: the Notes window opens again and offers "Restore your unsaved changes from …?"' });
+await page.getByTestId('beo-window-restore-yes').click();
+await S.sleep(800);
+const restored = await page.getByTestId('nw-requests').inputValue();
+await shot(page, 'p08-draft-restored.png', { what: 'Restore: the typed words are back in the box' });
+const put = page.waitForResponse((r) => r.url().includes(`/api/events/${id}/beo/parts/notes`) && r.request().method() === 'PUT', { timeout: 120000 });
+await page.getByTestId('beo-window-save').click();
+const res = await put;
+await page.getByTestId('nw-requests').waitFor({ state: 'detached', timeout: 60000 });
+await S.sleep(1500);
+const keysAfterSave = await draftKeys();
+await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
+await page.getByTestId('beo-record').waitFor({ timeout: 90000 });
+await S.sleep(4000);
+const offeredAgain = await page.getByTestId('beo-window-restore').isVisible().catch(() => false);
+const windowOpen = await page.getByTestId('nw-requests').isVisible().catch(() => false);
+await page.getByTestId('beo-record-part-notes').click();
+await S.sleep(1000);
+await shot(page, 'p09-after-save-and-reload.png', { what: 'after Save and another reload: no window, nothing offered; the Notes part shows the saved words' });
+const storedAfter = (await A.call('GET', `/events/${id}/beo`)).body.specialRequests ?? null;
+st.c = { at: new Date().toISOString(), keysBeforeReload: keysBeforeReload.length, storedBefore, offerWords, restoredSame: restored === typed, saveStatus: res.status(), keysAfterSave: keysAfterSave.length, offeredAgain, windowOpenAfterReload: windowOpen, storedAfterSame: storedAfter === typed };
+save();
+return st.c;
