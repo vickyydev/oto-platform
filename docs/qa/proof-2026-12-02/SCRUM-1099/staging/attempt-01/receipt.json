@@ -1,0 +1,344 @@
+{
+  "unit": "SCRUM-1099",
+  "startedAt": "2026-12-02T13:43:06.814Z",
+  "mustContain": "4b32fb5818d7e5ba9dba5e5a29ce704af9d86c1a",
+  "phase": "06-cleanup",
+  "images": [
+    {
+      "name": "p1-record-before.png",
+      "at": "2026-12-02T13:43:20.550Z",
+      "what": "the record of the ZZ TEST Mila party before AI Fill",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p2-programme-before.png",
+      "at": "2026-12-02T13:43:22.181Z",
+      "what": "the Programme part before AI Fill",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p3-ai-fill-pasted.png",
+      "at": "2026-12-02T13:43:31.168Z",
+      "what": "AI Fill on the older form with the ZZ TEST chat pasted",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p4-review-top.png",
+      "at": "2026-12-02T13:43:41.802Z",
+      "what": "the review as it opens",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p5-review-kitchen-plan.png",
+      "at": "2026-12-02T13:43:42.778Z",
+      "what": "the review's Kitchen Plan section",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p6-review-entertainment.png",
+      "at": "2026-12-02T13:43:43.727Z",
+      "what": "the review's Entertainment section",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p7-review-programme.png",
+      "at": "2026-12-02T13:43:44.671Z",
+      "what": "the review's Programme section",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p7b-review-show-kept.png",
+      "at": "2026-12-02T13:44:28.923Z",
+      "what": "the outside company's show kept as an activity, named Magician",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p8-approved-older-form.png",
+      "at": "2026-12-02T13:44:37.074Z",
+      "what": "the older form after Approve and create",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p9-record-after.png",
+      "at": "2026-12-02T13:44:42.926Z",
+      "what": "the record after the approval: the allergy in the summary bar",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p10-record-food.png",
+      "at": "2026-12-02T13:44:44.557Z",
+      "what": "the record's Food & Drinks part after the approval",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T13:43:10.141Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T13:43:39.610Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "status": 200,
+      "step": "03-ai-fill-review"
+    },
+    {
+      "at": "2026-12-02T13:44:33.942Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/ai-fill/approve",
+      "status": 200,
+      "step": "04-approve"
+    }
+  ],
+  "reads": {},
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "4b32fb5818d7e5ba9dba5e5a29ce704af9d86c1a",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "mila": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "startTime": "14:00",
+    "endTime": "17:00",
+    "numChildren": 12,
+    "numAdults": 10,
+    "childName": "ZZ TEST Mila",
+    "kidTurningAge": 6,
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "beoStepsDoneAt": "2026-12-02T02:08:27.294Z",
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    },
+    "allergiesNotes": null,
+    "specialRequests": null,
+    "activities": null,
+    "internalStaffNotes": null,
+    "barServiceTime": null,
+    "kidsFoodTime": "",
+    "adultsFoodTime": "",
+    "adultsMode": "same",
+    "cake": {
+      "mode": "NONE",
+      "time": null,
+      "notes": null
+    },
+    "kitchenNotes": null,
+    "programme": [
+      {
+        "key": "guests_arrive",
+        "time": "14:00",
+        "label": "Guests arrive",
+        "origin": "beo",
+        "words": null
+      },
+      {
+        "key": "party_end",
+        "time": "17:00",
+        "label": "Party ends",
+        "origin": "beo",
+        "words": null
+      }
+    ],
+    "hidden": []
+  },
+  "recordViewBefore": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "chat": "ZZ TEST confirmation for Mila's 6th birthday party on Saturday 12 December, 14:00 to 17:00. Drinks at 14:30. A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00. One child is allergic to peanuts. Thank you!",
+  "parse": {
+    "status": 200,
+    "review": true,
+    "bar": "14:30",
+    "kidsFood": null,
+    "shows": [
+      {
+        "name": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00",
+        "time": "15:00",
+        "notInCatalogue": true,
+        "outsideCompany": true,
+        "note": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves)"
+      }
+    ],
+    "activities": [],
+    "stepWords": [],
+    "timeline": 0,
+    "requests": [
+      "allergy: One child is allergic to peanuts"
+    ],
+    "held": {
+      "activities": [],
+      "stepWords": {},
+      "allergies": null,
+      "adultsMode": "same"
+    }
+  },
+  "decide": {
+    "childBefore": "Mila",
+    "showNameBefore": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00",
+    "noteKept": "1",
+    "approveEnabled": true
+  },
+  "approve": {
+    "status": 200,
+    "written": {
+      "allergies": true,
+      "event": true,
+      "barServiceTime": true,
+      "outsideShows": 1
+    },
+    "notWritten": null
+  },
+  "after": {
+    "allergiesNotes": "One child is allergic to peanuts",
+    "allergy": {
+      "text": "One child is allergic to peanuts",
+      "sources": [
+        {
+          "source": "allergies",
+          "text": "One child is allergic to peanuts"
+        }
+      ],
+      "state": "recorded"
+    },
+    "barServiceTime": "14:30",
+    "kidsFoodTime": "",
+    "specialRequests": null,
+    "activities": null,
+    "internalStaffNotes": null,
+    "numChildren": 12,
+    "numAdults": 10,
+    "childName": "ZZ TEST Mila",
+    "kidTurningAge": 6,
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "startTime": "14:00",
+    "endTime": "17:00",
+    "cake": {
+      "mode": "NONE",
+      "time": null
+    },
+    "adultsMode": "same",
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "42ce7f1bdb74f83f9eb7fcbe67d0e39c4bd36c57eb96d04828015a75fad581fd",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "b7c7ceb0b95807f1676ba4e1f9cb9dc22b3426cd2e17835a0d1ccc9043fdf3e4"
+    },
+    "programme": [
+      {
+        "time": "14:00",
+        "label": "Guests arrive",
+        "origin": "beo",
+        "outsideCompany": false,
+        "words": null,
+        "key": "guests_arrive"
+      },
+      {
+        "time": "14:30",
+        "label": "Drinks",
+        "origin": "beo",
+        "outsideCompany": false,
+        "words": null,
+        "key": "bar_service"
+      },
+      {
+        "time": "15:00",
+        "label": "Magician",
+        "origin": "activity",
+        "outsideCompany": true,
+        "words": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves)",
+        "key": "entertainment::7c7b31af-49ee-49b2-9c80-4658424f4ec9"
+      },
+      {
+        "time": "17:00",
+        "label": "Party ends",
+        "origin": "beo",
+        "outsideCompany": false,
+        "words": null,
+        "key": "party_end"
+      }
+    ],
+    "hidden": [],
+    "untimed": [],
+    "typedTimelineRows": []
+  },
+  "cleanup": {
+    "at": "2026-12-02T13:45:18.098Z",
+    "food": {
+      "status": 200,
+      "error": null
+    },
+    "programme": {
+      "status": 200,
+      "removed": 1,
+      "error": null
+    },
+    "readBack": {
+      "allergiesNotes": null,
+      "allergyState": "none_recorded",
+      "barServiceTime": null,
+      "kidsFoodTime": "",
+      "adultsMode": "same",
+      "specialRequests": null,
+      "activities": null,
+      "childName": "ZZ TEST Mila",
+      "title": "ZZ TEST Mila turns 6",
+      "numChildren": 12,
+      "numAdults": 10,
+      "startTime": "14:00",
+      "endTime": "17:00",
+      "cakeMode": "NONE",
+      "programme": [
+        "14:00 Guests arrive (beo)",
+        "17:00 Party ends (beo)"
+      ]
+    },
+    "sameAsFound": {
+      "allergiesNotes": true,
+      "allergy": true,
+      "barServiceTime": true,
+      "kidsFoodTime": true,
+      "adultsMode": true,
+      "specialRequests": true,
+      "activities": true,
+      "childName": true,
+      "title": true,
+      "guests": true,
+      "times": true,
+      "cake": true,
+      "programme": true,
+      "eventVersion": true,
+      "notesVersion": true
+    },
+    "droppedDuplicate": "p11-record-programme.png",
+    "writes": [
+      "POST /api/auth/handoff 200 (auth)",
+      "POST /api/ai/parse-beo 200 (03-ai-fill-review)",
+      "POST /api/events/:id/beo/ai-fill/approve 200 (04-approve)"
+    ]
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-02T13:45:24.674Z"
+  },
+  "browserClosedAt": "2026-12-02T13:45:24.920Z"
+}

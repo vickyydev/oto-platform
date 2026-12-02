@@ -1,0 +1,732 @@
+{
+  "label": "after",
+  "runtime": "4b32fb5818d7e5ba9dba5e5a29ce704af9d86c1a",
+  "at": "2026-12-02T13:41:58.003Z",
+  "results": [
+    {
+      "id": "C01",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "kidsFood": "14:45",
+      "adultsFood": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves)",
+          "time": "15:00",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "ZZ TEST Magic Co, the family booked him themselves"
+        }
+      ],
+      "steps": [],
+      "stepWords": null,
+      "activityProposals": null,
+      "adultsMode": null,
+      "requests": [
+        "allergy: One child is allergic to peanuts"
+      ],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Party starts",
+          "14:30 Drinks",
+          "14:45 Kids' menu",
+          "15:00 Magician performs (outside company)",
+          "16:00 Cake",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": null,
+        "cake": {
+          "mode": "EXTERNAL",
+          "time": "16:00"
+        },
+        "adultsMenu": [],
+        "times": "14:30"
+      }
+    },
+    {
+      "id": "C02",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:00",
+      "kidsFood": "15:00",
+      "adultsFood": "15:30",
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Pinata",
+          "time": "16:15",
+          "outside": false
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "kids_food",
+          "time": "15:00",
+          "words": "pizza and fries",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:39:41.585Z",
+            "line": 1,
+            "quote": "Kids: pizza and fries at 15:00."
+          }
+        },
+        {
+          "key": "bar_service",
+          "time": "15:00",
+          "words": "parents starts (until 17:00)",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:39:41.585Z",
+            "line": 1,
+            "quote": "Bar for the parents 15:00-17:00."
+          }
+        },
+        {
+          "key": "adults_food",
+          "time": "15:30",
+          "words": "pad thai and spring rolls",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:39:41.585Z",
+            "line": 1,
+            "quote": "ZZ TEST booking for Noah, turning 7, Saturday 12 December 14:00-17:00, 12 kids and 8 adults."
+          }
+        }
+      ],
+      "activityProposals": null,
+      "adultsMode": "own",
+      "requests": [],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30"
+      },
+      "kids": [
+        "pizza x1",
+        "fries x1"
+      ],
+      "adults": [
+        "pad thai x1",
+        "spring rolls x1"
+      ],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Party starts",
+          "15:00 Kids' food: pizza and fries",
+          "15:00 Bar service for the parents starts (until 17:00)",
+          "15:30 Adults' food: pad thai and spring rolls",
+          "16:15 Piñata",
+          "16:30 Park cake",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": "Piñata at 16:15",
+        "cake": {
+          "mode": "INTERNAL",
+          "time": "16:30"
+        },
+        "adultsMenu": [
+          "Pad thai",
+          "Spring rolls"
+        ],
+        "times": "15:00"
+      }
+    },
+    {
+      "id": "C03",
+      "lang": "TH",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "kidsFood": "15:00",
+      "adultsFood": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "โชว์มายากลจากบริษัทภายนอก (ZZ TEST เมจิกโชว์ ลูกค้าจ้างเอง)",
+          "time": "15:30",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "ลูกค้าจ้างเอง"
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "cake",
+          "time": "16:30",
+          "words": "candle blowing",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:40:02.539Z",
+            "line": 1,
+            "quote": "ยืนยันงานวันเกิด ZZ TEST น้องมีนา ครบ 5 ขวบ วันเสาร์ที่ 12 ธันวาคม เวลา 14.00-17.00 น. เด็ก 12 คน ผู้ใหญ่ 8 คน - เครื่อ…"
+          }
+        }
+      ],
+      "activityProposals": null,
+      "adultsMode": null,
+      "requests": [
+        "allergy: มีเด็กแพ้กุ้ง 1 คน"
+      ],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Party starts",
+          "14:30 Drinks served",
+          "15:00 Kids' food served",
+          "15:30 Magic show (external company, booked by the client)",
+          "16:30 Cake / candle blowing",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": null,
+        "cake": {
+          "mode": "EXTERNAL",
+          "time": "16:30"
+        },
+        "adultsMenu": [],
+        "times": "14:30"
+      }
+    },
+    {
+      "id": "C04",
+      "lang": "RU",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "kidsFood": "15:00",
+      "adultsFood": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья»",
+          "time": "15:30",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "с 15:30 до 16:15; until 16:15"
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "cake",
+          "time": "16:30",
+          "words": "brought out",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:40:16.181Z",
+            "line": 1,
+            "quote": "Подтверждение ZZ TEST: день рождения Саши, 7 лет, суббота 12 декабря, с 14:00 до 17:00. 10 детей и 6 взрослых. Напитки…"
+          }
+        }
+      ],
+      "activityProposals": null,
+      "adultsMode": null,
+      "requests": [
+        "allergy: У одного ребёнка аллергия на орехи"
+      ],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Party starts",
+          "14:30 Drinks served",
+          "15:00 Kids menu served",
+          "15:30 Animator from external company «ZZ TEST Весёлые Друзья» starts",
+          "16:15 Animator programme ends",
+          "16:30 Cake brought out",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": null,
+        "cake": {
+          "mode": "EXTERNAL",
+          "time": "16:30"
+        },
+        "adultsMenu": [],
+        "times": "14:30"
+      }
+    },
+    {
+      "id": "C05",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "kidsFood": "15:00",
+      "adultsFood": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Bubble show",
+          "time": "15:45",
+          "outside": false
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "guests_arrive",
+          "time": "14:00",
+          "words": "photos at the photo zone",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:40:26.773Z",
+            "line": 1,
+            "quote": "guests arrive, photos at the photo zone"
+          }
+        }
+      ],
+      "activityProposals": [
+        {
+          "name": "goody bags and goodbye",
+          "time": "16:45",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:40:26.773Z",
+            "line": 1,
+            "quote": "goody bags and goodbye"
+          }
+        }
+      ],
+      "adultsMode": null,
+      "requests": [
+        "activity: Photos at the photo zone on arrival, bubble show, cake and candles, goody bags"
+      ],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:15"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Guests arrive, photos at the photo zone",
+          "14:30 Drinks served",
+          "15:00 Kids' food",
+          "15:45 Bubble show",
+          "16:15 Cake and candles (park cake)",
+          "16:45 Goody bags and goodbye",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": "Photos at the photo zone on arrival, bubble show, cake and candles, goody bags",
+        "cake": {
+          "mode": "INTERNAL",
+          "time": "16:15"
+        },
+        "adultsMenu": [],
+        "times": "14:30"
+      }
+    },
+    {
+      "id": "C06",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:30",
+      "kidsFood": "15:00",
+      "adultsFood": "15:30",
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "cake",
+          "time": "16:00",
+          "words": "family's own cake",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:40:38.591Z",
+            "line": 1,
+            "quote": "Cake at 16:00 as planned, the family's own cake."
+          }
+        }
+      ],
+      "activityProposals": null,
+      "adultsMode": null,
+      "requests": [],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Party starts",
+          "15:00 Kids' lunch served",
+          "15:30 Drinks served",
+          "15:30 Adults' food served",
+          "16:00 Cake (family's own cake)",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": null,
+        "cake": {
+          "mode": "EXTERNAL",
+          "time": "16:00"
+        },
+        "adultsMenu": [],
+        "times": "15:30"
+      }
+    },
+    {
+      "id": "C07",
+      "lang": "TH",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:00",
+      "kidsFood": "14:30",
+      "adultsFood": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Face painting",
+          "time": "15:30",
+          "outside": false
+        }
+      ],
+      "steps": [],
+      "stepWords": null,
+      "activityProposals": [
+        {
+          "name": "ล่าสมบัติ",
+          "time": "16:00",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:40:47.773Z",
+            "line": 1,
+            "quote": "ล่าสมบัติ"
+          }
+        }
+      ],
+      "adultsMode": null,
+      "requests": [
+        "allergy: มีเด็กแพ้นมวัว 1 คน",
+        "activity: Face painting at 15:30, treasure hunt at 16:00"
+      ],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Event starts",
+          "14:30 Kids' food",
+          "15:00 Adult drinks bar (until 16:30)",
+          "15:30 Face painting",
+          "16:00 Treasure hunt",
+          "16:30 Cake",
+          "17:00 Event ends"
+        ],
+        "specialRequests": null,
+        "activities": "Face painting at 15:30, treasure hunt at 16:00",
+        "cake": {
+          "mode": "INTERNAL",
+          "time": "16:30"
+        },
+        "adultsMenu": [],
+        "times": "15:00"
+      }
+    },
+    {
+      "id": "C08",
+      "lang": "RU",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:00",
+      "kidsFood": "15:00",
+      "adultsFood": "15:30",
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Фокусник от внешней компании",
+          "time": "16:00",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "Фокусник от внешней компании в 16:00"
+        },
+        {
+          "name": "Pinata",
+          "time": "16:30",
+          "outside": false
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "kids_food",
+          "time": "15:00",
+          "words": "pizza and french fries",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:41:08.374Z",
+            "line": 1,
+            "quote": "ZZ TEST: праздник Марка, 12 декабря, 14:00–17:00, 12 детей, 10 взрослых. Детям пицца и картошка фри в 15:00. Взрослым о…"
+          }
+        },
+        {
+          "key": "adults_food",
+          "time": "15:30",
+          "words": "pasta and Caesar salad",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:41:08.374Z",
+            "line": 1,
+            "quote": "ZZ TEST: праздник Марка, 12 декабря, 14:00–17:00, 12 детей, 10 взрослых. Детям пицца и картошка фри в 15:00. Взрослым о…"
+          }
+        },
+        {
+          "key": "cake",
+          "time": "16:45",
+          "words": "from the park",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:41:08.374Z",
+            "line": 1,
+            "quote": "ZZ TEST: праздник Марка, 12 декабря, 14:00–17:00, 12 детей, 10 взрослых. Детям пицца и картошка фри в 15:00. Взрослым о…"
+          }
+        }
+      ],
+      "activityProposals": null,
+      "adultsMode": "own",
+      "requests": [
+        "activity: Magician from an external company at 16:00; piñata at 16:30"
+      ],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:45"
+      },
+      "kids": [
+        "пицца x1",
+        "картошка фри x1"
+      ],
+      "adults": [
+        "паста x1",
+        "салат Цезарь x1"
+      ],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Party starts",
+          "15:00 Kids' food served: pizza and french fries",
+          "15:00 Bar service starts (15:00-17:00)",
+          "15:30 Adults' food served: pasta and Caesar salad",
+          "16:00 Magician (external company)",
+          "16:30 Piñata",
+          "16:45 Cake from the park",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": "Magician from an external company at 16:00; piñata at 16:30",
+        "cake": {
+          "mode": "INTERNAL",
+          "time": "16:45"
+        },
+        "adultsMenu": [
+          "Pasta",
+          "Caesar salad"
+        ],
+        "times": "15:00"
+      }
+    },
+    {
+      "id": "C09",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": null,
+      "kidsFood": "15:30",
+      "adultsFood": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Bubble show",
+          "time": "15:00",
+          "outside": false
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "cake",
+          "time": "16:30",
+          "words": "brought by the family",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:41:24.048Z",
+            "line": 1,
+            "quote": "Family: Yes please!"
+          }
+        }
+      ],
+      "activityProposals": null,
+      "adultsMode": null,
+      "requests": [],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Party starts",
+          "15:00 Bubble show",
+          "15:30 Kids' food",
+          "16:30 Cake (brought by the family)",
+          "17:00 Party ends"
+        ],
+        "specialRequests": null,
+        "activities": null,
+        "cake": {
+          "mode": "EXTERNAL",
+          "time": "16:30"
+        },
+        "adultsMenu": [],
+        "times": null
+      }
+    },
+    {
+      "id": "C10",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:00",
+      "kidsFood": "14:45",
+      "adultsFood": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Face painting",
+          "time": "15:00",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "15:00-16:00 by an outside company (ZZ TEST Paint Studio)"
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "guests_arrive",
+          "time": "14:00",
+          "words": "welcome drinks for the kids right away",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:41:37.277Z",
+            "line": 1,
+            "quote": "ZZ TEST final confirmation, Ella turns 8, Saturday 12 December 14:00-17:00, 14 kids, 9 adults."
+          }
+        }
+      ],
+      "activityProposals": [
+        {
+          "name": "Treasure hunt",
+          "time": "16:15",
+          "from": {
+            "source": "team",
+            "at": "2026-12-02T13:41:37.277Z",
+            "line": 1,
+            "quote": "Treasure hunt"
+          }
+        }
+      ],
+      "adultsMode": null,
+      "requests": [
+        "allergy: please no nuts in anything: one boy has a severe nut allergy",
+        "special_request: Welcome drinks for the kids right away on arrival at 14:00",
+        "activity: Face painting 15:00-16:00 by an outside company (ZZ TEST Paint Studio); treasure hunt at 16:15"
+      ],
+      "kitchenNotes": null,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30"
+      },
+      "kids": [],
+      "adults": [],
+      "barLines": [
+        "welcome drinks for the kids x1"
+      ],
+      "setupReadyBy": null,
+      "form": {
+        "timeline": [
+          "14:00 Guests arrive, welcome drinks for the kids",
+          "14:00 Bar open for the adults",
+          "14:45 Kids' menu served",
+          "15:00 Face painting (until 16:00)",
+          "16:15 Treasure hunt",
+          "16:30 Park cake",
+          "17:00 Event ends"
+        ],
+        "specialRequests": "Welcome drinks for the kids right away on arrival at 14:00",
+        "activities": "Face painting 15:00-16:00 by an outside company (ZZ TEST Paint Studio); treasure hunt at 16:15",
+        "cake": {
+          "mode": "INTERNAL",
+          "time": "16:30"
+        },
+        "adultsMenu": [],
+        "times": "14:00"
+      }
+    }
+  ]
+}

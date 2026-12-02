@@ -17,7 +17,8 @@ name, number or allergy.
 
 - **Before:** staging at `d521a6427929a9ab179101f49dc27f0a5ea1e5f6`, 2 December 2026, 16:09 to
   16:13 at the park (09:09 to 09:13 UTC).
-- **After:** G5, once G1 to G4 run on staging (the same ten chats, the same party, the same path).
+- **After:** G5, staging at `4b32fb581` once G1 to G4 ran there, 2 December 2026, 20:39 to 20:42 at
+  the park (section 4).
 
 The runner and the chats are `docs/qa/proof-2026-12-02/SCRUM-1099/ten-chats/` (`run-chats.mjs`,
 `chats.mjs`); the before run's summary is `before-summary.json` there. G5 runs
@@ -149,4 +150,63 @@ also put the bar in the adults' dishes ("Adult drinks bar", "Bar"), having no pl
 | C09 | As before: no bar time, the bubble show at 15:00, kids 15:30 |
 | C10 | Bar 14:00, kids 14:45; face painting 15:00 an Outside company activity, **not** the park's billed show; the treasure hunt 16:15 an activity proposal; "welcome drinks for the kids" as words on Guests arrive; the nut allergy once |
 
-The after table is filled in by G5 with what staging gives, chat by chat, beside this one.
+## 4. After (G5): what staging gave once story G ran there
+
+- **After:** staging at `4b32fb5818d7e5ba9dba5e5a29ce704af9d86c1a` (story G on main, deploy
+  `dep-dc81t7jm8hqs73duq3a0`), 2 December 2026, 20:39 to 20:42 at the park (13:39 to 13:42 UTC);
+  the same ten chats, the same party (empty again: no allergy, no bar time, the programme only
+  Guests arrive and Party ends), the same path, the same login. The summary is
+  `docs/qa/proof-2026-12-02/SCRUM-1099/ten-chats/after-summary.json`.
+- **The park's AI format** (read before the release, the plan's risk row): of the 169 `beo_ai_fill`
+  rows of the last 30 days on staging, 123 name the prompt as the park's saved advice and saved
+  output format with the built-in model (121 of them with the app's required-fields block
+  appended, the latest among them: 09:12 UTC today), 46 have no prompt record (older rows). So
+  the staging park's saved format replaces the built-in one, and the new fields reach the model
+  through the appended required-fields block, which is generated from the schema
+  (`savedFormatStillCarriesTheFieldsTheAppReads` in `tests/ai-fill.check.ts`). The ten answers
+  below are that path.
+
+| Id | Bar | Kids' food | Adults' food | Shows | Typed rows | Words on a moment, activities | Allergy | Cake |
+|---|---|---|---|---|---|---|---|---|
+| C01 | 14:30 | 14:45 | none | magician 15:00, **Outside company**, note "ZZ TEST Magic Co, the family booked him themselves" | **none** | none | once, an allergy (the Allergies box) | the family's, 16:00 |
+| C02 | 15:00 | 15:00 | 15:30, **Own** (pad thai, spring rolls) | Pinata 16:15, on the list | **none** | words: kids' food "pizza and fries", drinks "parents starts (until 17:00)", adults' food "pad thai and spring rolls" | none | the park's, 16:30 |
+| C03 | 14:30 | 15:00 | none | magic show 15:30, **Outside company**, note "ลูกค้าจ้างเอง" (the customer hired it) | **none** | words: cake "candle blowing" | **once**, the Thai words | the family's, 16:30 |
+| C04 | 14:30 | 15:00 | none | animator 15:30, **Outside company**, note "с 15:30 до 16:15; until 16:15" | **none** | words: cake "brought out" | **once**, the Russian words | the family's, 16:30 |
+| C05 | 14:30 | 15:00 | none | Bubble show 15:45, on the list | **none** | words: Guests arrive "photos at the photo zone"; activity: 16:45 "goody bags and goodbye" | none | the park's, 16:15 |
+| C06 | 15:30 (from "3.30 pm") | 15:00 | 15:30, mode **not chosen** | none | **none** | words: cake "family's own cake" | none | the family's, 16:00 |
+| C07 | 15:00 | 14:30 | none | Face painting 15:30, on the list | **none** | activity: 16:00 "ล่าสมบัติ" (treasure hunt) | **once**, the Thai words | the park's, 16:30 |
+| C08 | 15:00 | 15:00 | 15:30, **Own** (паста, салат Цезарь) | magician 16:00, **Outside company**; Pinata 16:30, on the list | **none** (five before) | words: kids' food "pizza and french fries", adults' food "pasta and Caesar salad", cake "from the park" | none | the park's, 16:45 |
+| C09 | none (the unanswered question left out) | 15:30 | none | Bubble show 15:00, on the list (answered) | **none** | words: cake "brought by the family" | none | the family's, 16:30 |
+| C10 | 14:00 | 14:45 | none | Face painting 15:00, **Outside company**, not the park's billed show, note "15:00-16:00 by an outside company (ZZ TEST Paint Studio)" | **none** | words: Guests arrive "welcome drinks for the kids right away"; activity: 16:15 "Treasure hunt" | **once** | the park's, 16:30 |
+
+**Verdict, chat by chat, against section 3.** All ten give what section 3 expects: every food and
+drinks time in its own field, the 12-hour and range times read as before (C02, C04, C06, C07, C08),
+every outside company's show an Outside company activity and never matched to the park's list (C10
+included), the moments with no field of their own as activities (C05, C07, C10), words on the
+moments the BEO makes instead of rows (C05, C10), **no typed timeline row in any chat** (fourteen
+before), each allergy once and as an allergy (four were twice before), the adults' mode only
+where the chat says it (C02, C08 Own; C06 not chosen), and SCRUM-1035's answered offer kept and
+unanswered question left out (C09). None is wrong because of story G.
+
+**What reads oddly, and stays as it is for now** (each is a proposal a person reads and edits in
+the review before Approve and create; none puts a value in the wrong place):
+
+1. **Words that only repeat what the field holds** (C02 and C08: the dishes on the food moments;
+   C06 and C09: "family's own cake", "brought by the family" beside a cake already marked the
+   family's), and one clumsy remainder: C02's drinks "parents starts (until 17:00)", what is left of
+   the model's step "Bar service for the parents starts (until 17:00)" once its moment's words are
+   taken out. A remove button sits beside each.
+2. **An outside show's note can repeat its name or its end** (C04 "с 15:30 до 16:15; until 16:15").
+   In the staging proof (`docs/qa/proof-2026-12-02/SCRUM-1099/staging/`) the model named the
+   magician with the whole sentence ("A magician from an outside company (…) performs at 15:00");
+   the review's name box took "Magician" before the approval. The model's naming varies run to run.
+3. **"The chat says" beside words on a moment can quote another part of the pasted message**
+   (C09 quotes "Family: Yes please!" for the cake's words; C10 quotes the message's first line):
+   the model rewords the step, so the quoting (SCRUM-904's, unchanged) finds the nearest words.
+4. **Not story G's, unchanged by it:** the Activities box text still lists the shows and activities
+   (C05, C07, C08, C10, as before); C10's welcome drinks are also a special request and a bar line
+   the catalogue lacks (the conversation read's own lines; the review asks a decision on such a
+   line before approving).
+
+Items 1 to 3 go to the owner as a note on SCRUM-1099 (a cleaner remainder and quote are a later
+change to the words rule, not a fault of the places).
