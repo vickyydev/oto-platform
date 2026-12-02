@@ -669,7 +669,17 @@ export interface EventEditInput {
    * SCRUM-1100 (H1) — `pos_deposit`: a deposit taken at the POS, taken the same way, and never lowering the deposit.
    */
   fact?: "gateway_deposit" | "pos_deposit";
+  /**
+   * SCRUM-1100 (H2, D34 A) — the platform says the till's edit of the base
+   * price, the deposit or its date was made by an account holding
+   * `pos:party:deposit_update` (a branch manager, an administrator). Without
+   * it a till's edit naming any of the three is refused; a fact needs none.
+   */
+  depositUpdate?: true;
 }
+
+/** SCRUM-1100 (H2): the till's fields a manager's edit alone may change (the base price, the deposit and its day). */
+export const TILL_MONEY_EDIT_FIELDS = ["totalValueThb", "prepaymentAmountThb", "prepaymentDate"] as const;
 
 export interface EventEditResult {
   edit: { id: string; eventId: string; editedAt: string; fields: string[] };
@@ -812,6 +822,14 @@ async function mirrorDepositToBilling(tx: PoolClient, eventId: string) {
  * link that landed first and already counted it, a second deposit at the POS
  * whose fact arrived before this one) is the fact already said: a replay,
  * nothing written.
+ *
+ * THE BASE PRICE AND THE DEPOSIT ARE A MANAGER'S (SCRUM-1100, D34 A). A till's
+ * edit naming the base price, the deposit or its day is refused
+ * (`deposit_update_not_allowed`, nothing written) unless the platform says it
+ * was made by an account holding `pos:party:deposit_update`
+ * (`depositUpdate`): the platform refuses such an edit from anyone else
+ * first, and this is the second lock on the same door. A deposit FACT is money
+ * the platform took or confirmed, not a till's change, and needs none.
  */
 export async function editPartyEvent(
   pool: Pool,
@@ -829,6 +847,17 @@ export async function editPartyEvent(
     (input.fact === "gateway_deposit" || input.fact === "pos_deposit") &&
     keys.every((key) => key === "prepaymentAmountThb" || key === "prepaymentDate");
   const posDeposit = depositFact && input.fact === "pos_deposit";
+  if (
+    !depositFact &&
+    input.depositUpdate !== true &&
+    keys.some((key) => (TILL_MONEY_EDIT_FIELDS as readonly string[]).includes(key))
+  ) {
+    return refuse(
+      409,
+      "deposit_update_not_allowed",
+      "Only a manager changes a party's base price, deposit or deposit date from the till, so the edit was not applied",
+    );
+  }
 
   return inTransaction(pool, async (tx) => {
     if (settlementOnly) {

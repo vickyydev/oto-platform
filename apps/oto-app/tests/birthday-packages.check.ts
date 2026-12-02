@@ -702,10 +702,14 @@ try {
   await q("insert into directory_clients (tenant_id, name, key_hash, scopes, is_active) values ($1, $2, $3, $4, true)", [
     B.tenant, `ZZ TEST bday till B ${run}`, hashDirectoryKey(keyB), ["events:write"],
   ]);
+  // SCRUM-1100 (H2): a till's edit of the base price or the deposit arrives marked as a manager's
+  // (`depositUpdate`), as the platform sends it once it checked pos:party:deposit_update.
+  const namesMoney = (fields: Record<string, unknown>) =>
+    ["totalValueThb", "prepaymentAmountThb", "prepaymentDate"].some((k) => fields[k] !== undefined);
   const edit = (eventId: string, fields: Record<string, unknown>, editedAt: string, bearer = key) =>
     call("POST", `/api/directory/events/${eventId}/edits`, {
       headers: { authorization: `Bearer ${bearer}` },
-      body: { id: randomUUID(), editedAt, fields },
+      body: { id: randomUUID(), editedAt, fields, ...(namesMoney(fields) ? { depositUpdate: true } : {}) },
     });
   const saleOf = async (eventId: string) =>
     ((await q<{ settlement: { pos_sale_id: string | null } }>("select settlement from otoapp_v.event_packages where event_id = $1", [eventId]))[0])
@@ -792,11 +796,43 @@ try {
     const plain = await edit(party, { prepaymentAmountThb: 9000 }, "2000-01-01T00:00:00Z");
     assert.equal(plain.status, 409, show(plain));
     assert.equal(plain.body.error, "edit_superseded");
-    // Marked but naming another field, it follows the order rule.
+    // Marked but naming another field, it is a till's edit: without a manager's mark it is refused
+    // (SCRUM-1100), and with it it follows the order rule.
     const mixed = await factEdit(party, { prepaymentAmountThb: 9000, decoration: "ZZ TEST" }, "2000-01-01T00:00:00Z");
     assert.equal(mixed.status, 409, show(mixed));
-    assert.equal(mixed.body.error, "edit_superseded");
+    assert.equal(mixed.body.error, "deposit_update_not_allowed");
+    const mixedManaged = await call("POST", `/api/directory/events/${party}/edits`, {
+      headers: { authorization: `Bearer ${key}` },
+      body: { id: randomUUID(), editedAt: "2000-01-01T00:00:00Z", fields: { prepaymentAmountThb: 9000, decoration: "ZZ TEST" }, fact: "gateway_deposit", depositUpdate: true },
+    });
+    assert.equal(mixedManaged.status, 409, show(mixedManaged));
+    assert.equal(mixedManaged.body.error, "edit_superseded");
     assert.equal((await depositNow(party)).amount, 3500);
+  });
+
+  await check("a till's edit of the base price, the deposit or its date is a manager's: refused without the platform's mark, a deposit fact needs none (SCRUM-1100)", async () => {
+    const plainEdit = (fields: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+      call("POST", `/api/directory/events/${party}/edits`, {
+        headers: { authorization: `Bearer ${key}` },
+        body: { id: randomUUID(), editedAt: new Date(Date.now() + 60_000).toISOString(), fields, ...extra },
+      });
+    const before = (await q<{ total: number | null; amount: number | null; day: string | null }>(
+      "select total_value as total, prepayment_amount as amount, prepayment_date as day from core_events where id = $1", [party]))[0];
+    for (const fields of [{ totalValueThb: 1 }, { prepaymentAmountThb: 1 }, { prepaymentDate: "2099-03-09" }, { decoration: "ZZ TEST", prepaymentAmountThb: 1 }]) {
+      const refused = await plainEdit(fields);
+      assert.equal(refused.status, 409, show(refused));
+      assert.equal(refused.body.error, "deposit_update_not_allowed");
+    }
+    // The mark is the literal true, nothing else.
+    const notTrue = await plainEdit({ prepaymentAmountThb: 1 }, { depositUpdate: false });
+    assert.equal(notTrue.status, 400, show(notTrue));
+    const after = (await q<{ total: number | null; amount: number | null; day: string | null }>(
+      "select total_value as total, prepayment_amount as amount, prepayment_date as day from core_events where id = $1", [party]))[0];
+    assert.deepEqual(after, before, "nothing written");
+    // A deposit taken at the POS is a fact: taken without the mark, and never lowering the deposit.
+    const fact = await plainEdit({ prepaymentAmountThb: (before!.amount ?? 0) + 500, prepaymentDate: "2099-03-09" }, { fact: "pos_deposit" });
+    assert.equal(fact.status, 200, show(fact));
+    assert.equal((await q<{ amount: number }>("select prepayment_amount as amount from core_events where id = $1", [party]))[0]!.amount, (before!.amount ?? 0) + 500);
   });
 
   // ── 3b. one deposit (SCRUM-813) ───────────────────────────────────────────

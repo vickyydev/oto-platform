@@ -91,6 +91,12 @@ export const editBodySchema = z
      * by bank transfer, is the same kind of fact and never lowers the deposit.
      */
     fact: z.enum(["gateway_deposit", "pos_deposit"]).optional(),
+    /**
+     * SCRUM-1100 (H2): the till's edit of the base price, the deposit or its
+     * date was made by a manager or an administrator (`pos:party:deposit_update`
+     * on the platform). Without it such an edit is refused.
+     */
+    depositUpdate: z.literal(true).optional(),
     fields: z
       .object({
         title: z.string().trim().min(1).max(500),
