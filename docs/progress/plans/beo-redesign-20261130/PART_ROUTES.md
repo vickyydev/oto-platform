@@ -1810,3 +1810,70 @@ fingerprint refused, a matching one forwarded without it, none as before);
 until Send, Cancel and Escape post nothing, Send once, the changed preview, the phone);
 `tests/party-deposit-ui.check.ts` and `tests/beo-record-panes-ui.check.ts` walk their presses through
 the window.
+
+## 17. Light colour on the important details (SCRUM-1116, part 2)
+
+The record was almost all black and grey. It now carries light tints, one meaning per colour, always
+beside the words (a colour is never the only signal). Nothing on the two prints changes.
+
+### 17.1 The tones (`client/src/components/beo/record/recordTones.ts`)
+
+| Tone | Means | Tint | Edge | Words on it | Icon | Words on the tint |
+|---|---|---|---|---|---|---|
+| green | settled: paid, confirmed, complete, replies in | `#EAF6EE` | `#BCE0C7` | `#1B5E34` | `#2F7D4A` | 7.01:1 |
+| amber | waiting, or needs a person: tentative, not recorded, not in yet, still to pay, asked and unpaid, link expired | `#FFF4DB` | `#EFD49A` | `#7A4600` | `#A0640A` | 7.11:1 |
+| red | an allergy recorded, refused, a cancelled party (the record's own allergy red) | `#FFF1EF` | `#F3C7C1` | `#7A1209` | `#9B1B12` | 9.95:1 |
+| grey | no information yet: no quote from the POS, POS not reachable, no deposit taken | `#F1F0EE` | `#DCD8D3` | `#575049` | `#6B6259` | 6.96:1 |
+| neutral | a plain fact (When, Guests), its value in strong ink; who a message goes to | `#F2F5F9` | `#D7DFEA` | `#3A4657` | `#56657A` | 8.75:1 |
+
+The record's ink (`#1D1D1B`) is 14.82:1 or more on every tint, ink-2 (`#4A433D`) 8.53:1 or more, muted
+(`#6B6259`) 5.24:1 or more (`RECORD_TONE_CONTRAST`, measured again by
+`tests/beo-record-tones.check.ts`). Each part keeps its dot colour as a light band on its heading with
+the dot's colour as the left edge (`PART_BAND_FILL`: Event `#FAF0F5`, Food & Drinks `#EEF4FA`,
+Programme `#F4F2FB`, Notes `#F8F4EB`, Money `#F3F2F1`; Family links, with no dot, the record's subtle
+`#F6F3EF` with its line as the edge), the phone's part pages the same on their bar.
+
+The style sheet is a string rendered once beside the record's own (`BeoRecord.tsx`,
+`BeoRecordReadOnly.tsx`) and inside the send and copy windows' (`sendWindowStyles.ts`, so the
+windows read the same over today's editor). Every rule is under `.beo-rec` or `.beo-send`. Classes:
+`.br-chip` with `.br-tone-<tone>` (a short state; `.br-chip-wrap` for two lines, `.br-chip-amount` for
+a figure at the size of its words), `.br-note` (a note box with its icon), `.br-strong` (a value in
+strong ink), `.br-cell-tile` (a key fact's tile), `.br-part-band` (a part's heading), `.br-tick` (✓).
+`Tone.tsx` draws them: `Chip`, `Note`, `NoteIcon`, `StrongTimes`.
+
+### 17.2 Where the tone is decided (models) and drawn
+
+The tone is decided beside the words, so a screen built later colours the same fact the same way:
+
+| Model | Field | Rule |
+|---|---|---|
+| `recordModel.headerOf` | `state: { words, tone }`, `rest` (`status` unchanged) | `partyStatusToneOf(value, name)`: cancelled red; tentative, pending, an enquiry, on hold amber; confirmed, upcoming, booked, completed green; else (In progress) neutral. The park's own status names are read too |
+| `recordModel.summaryOf` | `SummaryCell.tone` | When, Guests neutral; Allergy red recorded, amber none ("Not recorded · Ask the family"), never green; Deposit green paid, amber asked by a link and unpaid, its newest link expired, or the BEO asking one ("The BEO asks ฿3,000"), grey none taken or no figure; Still to pay amber owed, green nothing owed ("Paid", or ฿0), grey no figure |
+| `recordModel.moneyCellsOf` | no quote | the cells say "No quote from the POS" / "Why: see Money" (`NO_QUOTE_WHY`), never the POS's long reason cut; a narrow cell (`upright`, `phone`) "No POS quote"; the reason is in the cell's spoken words and whole in Money's note. Not billed at the POS: "Not at the POS" / "Not billed there" narrow. The deposit has a short line in every state ("Link sent 23 Nov", "Link expired", "BEO asks ฿3,000", "None taken yet") |
+| `recordModel.markerToneOf` | the list's markers | "1 open", "2 to check" amber (a small pill); ✓ green; Changed and none untinted |
+| `paneModel.ReadRow` | `tone`, `strong` | a required value not set (the attention dot's rows) an amber "Not set"; When and Guests in strong ink |
+| `paneModel.allergyLineOf` | `tone` | red recorded; amber none ("No allergy recorded. Ask the family.", grey before), never green |
+| `paneModel.foodPaneOf` | `kids.setMenuParts`, `adults.lineTone` | the family's set-menu choices green when in, amber while waiting (`setMenu` unchanged); adults' food not chosen an amber note |
+| `paneModel.moneyPaneOf` | `MoneyRow.tone`, `state`; `DepositLink.chipTone`; `AdditionalBill.chipTone` | as the cells; a figure drawn as a chip of the row's tone, with no figure a short state ("Asked ฿3,000", "Link expired"), with neither the words (grey "POS not reachable"); the link: paid green, asked, overdue, expired amber, not made (`gateway_refused`) red, cancelled or closed grey (`depositLinkToneOf`); an open additional bill amber, a paid one green |
+| `paneModel.menuChoicesToneOf`, `rsvpToneOf` | Family links | choices in green, not in yet amber, no set menu untinted; RSVP replies green, none amber |
+
+Drawn as the model says, on the record at every width, the phone's overview and pages, and the
+read-only Party Details. The key facts keep their heights (88 wide, 80 on a tablet, 72 on a phone):
+each fact is a tile inside its cell, white between the tiles. On a landscape tablet the two money
+cells are the narrow columns and take their short lines. In the parts: the header's status a chip
+beside the kind ("Birthday party [Confirmed] · Booked from the inbox, 22 Nov · Saved 15:42"; on a
+phone the chip leads, no dot after it); a choice not made and an extra with no price amber (red
+before, BUILD_PLAN 4.9: the owner's colour rule moves "not in yet" to amber); the no-quote reason, the
+BEO's asked deposit and adults' food not chosen in note boxes; served times in strong ink.
+
+In the windows: who a message goes to on the neutral tint; a deposit's amount an amber chip; the
+part made on Send marked amber; "This changed since you looked. Look again." and an answer that never
+came amber notes; a refusal of the preview a red note; "Nothing is sent" (copy) a neutral note.
+
+### 17.3 Checks
+
+`apps/oto-app/tests/beo-record-tones.check.ts` (pure: the contrast table measured, the rules
+scoped, each state's tone from the models); the record's screen checks read the tones on screen
+(`beo-record-ui`, `beo-record-layouts-ui`, `beo-record-panes-ui`, `beo-send-window-ui`), and
+`beo-record-view` and `beo-record-panes` hold the models' new fields; `apps/api/test/s1094-beo-record-review.test.ts`
+pins the allergy line's amber.
