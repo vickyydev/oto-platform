@@ -39,6 +39,18 @@ export const pool = new Pool({
   application_name: "oto-app",
 });
 
+/**
+ * A connection the database closed while it sat idle in the pool (SCRUM-1100, seen on staging
+ * 3 December 2026: "Connection terminated unexpectedly") is reported on the pool as an 'error'
+ * event. With no listener, node-postgres throws it and the whole app stops. It is said in the log
+ * and the app carries on: the pool has already dropped that connection, and the next query opens a
+ * new one. As the platform's pool does (packages/db/src/index.ts). The message only: never the
+ * connection string.
+ */
+pool.on("error", (err) => {
+  console.error(JSON.stringify({ level: "error", msg: "pg pool error", code: (err as { code?: string }).code ?? null, error: err.message }));
+});
+
 export const db = drizzle(pool, { schema });
 
 /**

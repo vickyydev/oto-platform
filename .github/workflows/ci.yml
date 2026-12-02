@@ -1846,6 +1846,12 @@ jobs:
       - name: The app's Events page POS money check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/events-pos-money.check.ts
+      # SCRUM-1100 (seen on staging 3 Dec): an idle database connection the
+      # server closed is said in the log; the app carries on instead of
+      # stopping. No database.
+      - name: The app's database pool error check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/db-pool-error.check.ts
       # SCRUM-825: a party's deposit asked from the BEO through the platform —
       # the amount rule and the state words, the client asking with the
       # provision key and the press as the Idempotency-Key, the state read for
