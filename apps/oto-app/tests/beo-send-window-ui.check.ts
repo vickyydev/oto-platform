@@ -116,6 +116,8 @@ let menuPreview: Record<string, unknown> = {
   message: { text: MENU_WORDS, language: "en", templateKey: "party_menu_link", placeholders: [] },
 };
 let menuPreviewRefusal: { status: number; message: string } | null = null;
+/** The Cancel request preview's refusal words, when it is refused. */
+let cancelPreviewRefusal: string | null = null;
 const RESEND_WORDS = "To confirm your party we kindly ask for a deposit of ฿3,000. You can pay it securely here: https://pay.zz-test.example/hosted/abc (valid until 5 Dec, 15:02).";
 /** What the next press of the menu link answers, and a wait before it answers. */
 let menuPress: () => Response = () => json({ conversationId: "conv-1116", messageId: "m1", language: "en", replayed: false });
@@ -147,6 +149,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     return json({ action: "deposit_resend", eventId: EVENT, amountSatang: 300_000, requestId: REQUEST, fingerprint: "zz-fp-resend", recipient: recipient("ZZ TEST Family", "0001"), message: { text: RESEND_WORDS, language: "en", templateKey: "party_deposit_request", placeholders: [] } });
   }
   if (rest === `beo/deposit-request/${REQUEST}/cancel/preview`) {
+    if (cancelPreviewRefusal) return json({ code: "DEPOSIT_REQUEST_NOT_OPEN", message: cancelPreviewRefusal }, 409);
     return json({ action: "deposit_cancel", eventId: EVENT, amountSatang: 300_000, requestId: REQUEST, fingerprint: "zz-fp-cancel", recipient: recipient("ZZ TEST Family", "0001"), message: null });
   }
   if (rest === `beo/deposit-request/${REQUEST}/resend` && method === "POST") return json({ request: openRequest, replayed: false });
@@ -330,6 +333,17 @@ await check("Money: Resend shows the words as they go again; 'Cancel the request
   await press("beo-send-window-cancel");
   await waitFor("the window closed", () => !byTestId("beo-send-window"));
   assert.equal(posts(`beo/deposit-request/${REQUEST}/cancel`).length, 0, "Keep it posts nothing");
+  // A Cancel request whose preview is refused still reads as a cancel: never "Send to the family?".
+  cancelPreviewRefusal = "This deposit request is no longer open.";
+  await press("beo-record-money-link-cancel");
+  await windowRead();
+  assert.equal(textOf(byTestId("beo-send-window-title")), "Cancel the request?");
+  assert.equal(textOf(byTestId("beo-send-window-unread")), "This deposit request is no longer open.");
+  assert.equal(textOf(byTestId("beo-send-window-cancel")), "Keep it");
+  assert.equal((byTestId("beo-send-window-send") as HTMLButtonElement).disabled, true);
+  await press("beo-send-window-cancel");
+  await waitFor("the window closed", () => !byTestId("beo-send-window"));
+  cancelPreviewRefusal = null;
   await press("beo-record-money-link-cancel");
   await windowRead();
   await press("beo-send-window-send");

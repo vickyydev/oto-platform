@@ -54,6 +54,9 @@ interface Press {
   spend: () => void;
 }
 
+/** A Cancel request press: `…/deposit-request/:requestId/cancel`. */
+const CANCEL_PRESS = /\/deposit-request\/[^/]+\/cancel$/;
+
 /** The server's words on a refusal, or the fallback. */
 const wordsOf = (body: unknown, fallback: string): string => {
   const said = body && typeof body === "object" ? (body as { message?: unknown }).message : null;
@@ -190,9 +193,11 @@ export function SendToFamilyWindow({
   };
 
   const preview = phase.kind === "ready" ? phase.preview : null;
-  const cancelling = preview?.action === "deposit_cancel";
+  // Cancel request is known from its press before its preview is read (or when the preview is
+  // refused), so the window never asks "Send to the family?" over a cancel.
+  const cancelling = preview ? preview.action === "deposit_cancel" : CANCEL_PRESS.test(ask?.sendPath ?? "");
   const amount = preview?.amountSatang != null ? bahtOfSatang(preview.amountSatang) : null;
-  const title = cancelling ? cancelRequestTitleOf(amount ?? "this deposit") : W.title;
+  const title = cancelling ? (amount ? cancelRequestTitleOf(amount) : W.cancelTitle) : W.title;
 
   return (
     <DialogPrimitive.Root open={ask !== null} onOpenChange={(next) => { if (!next) close(); }}>

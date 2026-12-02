@@ -72,6 +72,7 @@ export const SEND_WINDOW_WORDS = {
   lookAgain: "Look again",
   unread: "The message could not be read, so nothing can be sent from here yet.",
   noAnswer: "The server did not answer. Look again in a moment.",
+  cancelTitle: "Cancel the request?",
   cancelKeep: "Keep it",
   cancelConfirm: "Cancel the request",
   cancelling: "Cancelling…",
