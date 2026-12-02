@@ -17,6 +17,7 @@ to `apps/oto-app/`.
 | Migration M1 to M4 | `migrations/0064_beo_parts_data.sql` |
 | The checks | `tests/beo-part-routes.check.ts` (database, real routes), `tests/beo-adults-mode.check.ts` and `tests/beo-allergy.check.ts` (pure); the house review `apps/api/test/s1093-beo-parts-review.test.ts` |
 | The programme as one list, its Save, hide and show (story D's server part, SCRUM-1096) | section 13 |
+| The one kitchen builder of both kitchen papers, and a set menu's kitchen names in Settings (story F, F1 and F4, SCRUM-1098) | section 14 |
 
 ---
 
@@ -1027,3 +1028,141 @@ Noted for the owner, not changed:
 - **"Saved 18:59" at 11:59** in a local run is most likely the embedded Postgres writing `now()`
   on the laptop's Bangkok clock into a column without a time zone (the app's own writes store UTC);
   not verified here. The staging proof confirms the "Saved" time.
+
+## 15. The kitchen's lines: one builder for both kitchen papers (story F, F1 and F4; SCRUM-1098)
+
+2 December 2026. What F1 (the shared kitchen builder) and F4 (Settings: kitchen names and
+portions) built for F2 (the Staff BEO rebuilt) and F3 (the Kitchen sheet). The plan is
+`BUILD_PLAN.md` 2.7, 5.1, 5.2, 5.3, M6 and R6 (D6, D8, D13, D14 C, D16, D17, D18, D19, D20);
+the approved looks are `boards/Print-Staff.dc.html` and `boards/Print-KitchenSheet.dc.html`.
+Where this section is more specific it records a decision taken while building (15.5).
+
+| What | Where |
+|---|---|
+| The builder (pure: reads, never writes) | `server/lib/beoKitchenLines.ts` (`beoKitchenBlockOf`, and the words `kitchenCountWords` "× 2", `kitchenNoteWords` "3 of them: no chilli", `kitchenTimeWords` "At 16:00 · Dessert", `kitchenMenuHeading`) |
+| A set menu's kitchen names and portions, for the print and Settings | `shared/setMenuKitchenNames.ts` (`setMenuKitchenNamesOf`, `kitchenNameOf`, `portionsOf`, `optionOfItem`, `kitchenNamesMissingWords`, `KITCHEN_NAMES_MISSING`) |
+| Their keys on a set menu's items, checked by the server | `server/db/coreSchema.ts` (`SetMenuTemplateItem`, `setMenuTemplateItemsSchema`) |
+| Settings > Set menu templates | `client/src/components/beo/set-menu-templates-settings.tsx`, under Event settings (`client/src/pages/studio/event-settings.tsx`) |
+| The Staff BEO's Kitchen block, printed from the builder | `server/pdf.ts` (`beoPdfHtml`, section 3 "Kitchen"); the route `GET /api/events/:eventId/beo/pdf` hands it the set menu's items, the Day-of dietary notes and the steps mark |
+| The checks | `tests/beo-kitchen-lines.check.ts` (pure, 19), `tests/set-menu-kitchen-names-ui.check.ts` (jsdom, 5), and the print's checks that changed with it (5.3): `beo-staff-print`, `beo-print-fields`, `beo-activities-times`, `beo-extra-price`, `beo-left-978`, `kitchen-adults`, `beo-fill-read-shapes` |
+| The ZZ TEST Mila party of the boards, with its set menu named and unnamed | `tests/fixtures/beo-staff-print.ts` (`milaParty`, `milaSetMenu`, `milaSetMenuUnnamed`, `milaKids`, `chosenLine`, `alwaysLine`) |
+
+No migration: the kitchen names are JSON keys on `beo_set_menu_templates.items` (M6).
+
+### 15.1 `beoKitchenBlockOf(source)`
+
+`source` is the stored BEO as the Staff BEO's data holds it (`BeoPdfData` is one): `numChildren`,
+`numAdults`, `expectedExtraKids`, `expectedExtraAdults`, `allergiesNotes`, `specialRequests`,
+`beoStepsDoneAt` (only when the reader knows it), `setMenuItems` (the party's set menu's `items`),
+`kitchenPlan` (`required`, `menus`, `simplifiedMenus`, `setMenuEnabled`, `notes`, `dietaryNotes`,
+the cake's four fields), `barPlan`. It answers:
+
+| Key | What it holds |
+|---|---|
+| `food` | `needed`, `not_needed` (the kitchen set to Not Needed), `no_plan` (no kitchen plan: nothing is inferred) |
+| `allergy` | `{ text, state, words }`: the party's one Allergies value (`beoAllergyOf`: the box, the Day-of view's dietary notes, Special Requests' "Allergy:" lines); `words` is the text or "No allergy recorded. Ask the family." Never "all clear" |
+| `kitchenNotes` | The Kitchen Notes, with the kitchen needed only |
+| `kids` | The kids' menu (with the kitchen needed and a list or the set menu on): `title` "Kids' menu", `facts` ["12 kids, 2 more may come", "served 14:45"], `servedAt`, `times` (the menu's own dishes first, `time: null`, then each time of its own in clock order, each with its serving groups and `lines`), `openChoices`, `portions` (every count added) |
+| `adults` | `{ mode: "own", menu }` (facts start "own menu"; `emptyWords` "No dishes listed for the adults." with no dish), or `{ mode: "same", line: "Adults eat the kids' menu: the quantities above are for 12 kids and 10 adults", servedAt }` (only under a kids' menu), `{ mode: "none", line: "No adults' food" }`, `{ mode: "unset", line: "Adults' food not chosen yet: ask the birthday manager", bold: true }`, by `adultsModeOf` |
+| `bar` | The bar's lines by the same rules (no "Adult Waffles", a count in a name only on a set-menu drink), `servedAt`. **Not printed from the builder yet** (F2) |
+| `cake` | `{ kind: "own" or "ours", words: "Own cake" or "Our cake", quantity, time, notes }`, with the kitchen needed and a cake |
+| `times` | The Kitchen sheet's strip in clock order: Drinks, Kids' menu ("12 kids"), Adults' menu ("Own menu · 7 portions" or "Same as kids"), Cake ("Own cake · candles") |
+| `setMenu` | `{ kitchenNames: "complete" or "missing" or "no_set_menu" }` when a set menu is in play, else null |
+| `printsKitchen` | Whether the Kitchen block has anything to print (a plan with nothing on it prints none, as before) |
+
+A line is `{ name, count, notes: [{ count, text }], from }`; a note's `count` is null when it is for
+all of the line.
+
+### 15.2 The rules it holds (BUILD_PLAN 5.1 and 5.2)
+
+- One line per dish, its name and "× n" (D19); no "1x", no SET or EXTRA badge, no price, no "*"
+  (D13, D16). The same dish (the same printed name, case and spacing aside) in the same list at
+  the same time is one line with the total, a set dish and an extra of it included (D17).
+- A dish's own note under it, "3 of them: no chilli", or the note alone when it is for all of
+  them; a set line's leading "(Pizza 2)" is its slot label, never a note.
+- A dish with a time of its own (SCRUM-1033) under "At 16:00" (with its group's name), after the
+  menu's own dishes; a group named at the menu's own time gets its heading too.
+- Slot labels by the line's `groupId` matched to the set menu's item (an older line by its note
+  "(<label>)", an item always included by its name). **Once every item and option of the set
+  menu has a kitchen name** (R6), a choice prints its option's kitchen name with no label, and its
+  count is the option's portions; **until then** the set menu prints as before: the dish's name
+  and its label, "Margherita (Pizza 2) × 1". A choice whose option has no kitchen name (an option
+  removed since) prints as before in either case.
+- A count written in a name or label ("French fries x3", "Sweets x2") is the count when the line
+  holds none of its own, printed once ("French fries × 3", "Mini Pancakes (Sweets) × 2"); a
+  label's count only for its group's one choice (two choices of "Sweets x2" are one each, as
+  `resolveSetMenuLines` reads it); a count a person raised above the set menu's own stands.
+- A choice not made: "Pizza 2: not chosen yet, ask the birthday manager"; with no set menu to read
+  and nothing of it stored, "Set menu: not chosen yet, ask the birthday manager".
+- "Adult Waffles" (D20) last, over a kitchen name too; drinks never renamed. A line with no name is
+  not printed. The stored lines are never changed.
+
+### 15.3 The Staff BEO's Kitchen block as printed now (F1), and what F2 and F3 take from it
+
+The block is a table, `.kitchen-frame`, whose head is the allergy band (`data-allergy="recorded"`,
+or `"none_recorded"` in grey) and whose one body row holds the Kitchen notes and one table per
+menu (`.kitchen-menu`, `data-menu="kids"` and `data-adults="own"`), each headed by its heading
+(`h3 data-menu-heading`). Chromium prints a table's head again on every page the table runs onto,
+so the allergy and the menu's heading open every page the Kitchen runs onto (checked on a three-page
+ZZ TEST order). Rows: `tr[data-kitchen-line]` (a dish, its notes inside its own row as
+`div.dish-note[data-kitchen-note]`, so a page never parts them), `tr[data-kitchen-at]`,
+`tr[data-open-choice]` (bold). The adults' line is `p.adults-line[data-adults="same|none|unset"]`
+(bold for `unset`). The kitchen set to Not Needed prints its heading and the allergy, nothing else.
+
+**Left for F2** (the Staff BEO): the Bar from `block.bar` with no money, then the money code of the
+print goes (`foodRow`, `foodTable`, the EXTRA badges, the `*` mark and its words, `beoPdfMoney.ts`'s
+box, D16), and the pins that still read the Bar's prices with it (`beo-print-fields` R24 Bar part,
+`beo-extra-price`'s drink price, `beo-fill-read-shapes`' Bar cells, `beo-left-978`'s 983 drink row,
+`beo-staff-print`'s Bar check, `till-billing`'s package box); the header's allergy band under the
+facts; the Programme block from the one list (section 13); the coloured blocks with placeholder
+colours in one place (Q1); the Cake block from `block.cake`; the time stays in the headings (D18,
+done). The Kitchen block keeps its frame and tables when it is restyled, or the page-2 repeat goes.
+
+**Left for F3** (the Kitchen sheet): `GET /api/events/:eventId/beo/kitchen-pdf`, the same access check
+and the same reads as `/beo/pdf` (the set menu's items of the party's own park group, the Day-of
+dietary notes, the steps mark), drawn from the same `beoKitchenBlockOf` in large type per its
+board: header, allergy band, kitchen notes, `times` (the board shows the kids', the adults' and the
+cake's; the bar is not on the sheet), the kids' and the adults' menus in the same frame-and-tables
+shape so the allergy and the heading repeat, a footer with the print time. "Print the kitchen sheet"
+lives in the record's More (client lane); until that is on main, a link from today's editor beside
+"Print BEO" opens the route.
+
+### 15.4 Settings (F4)
+
+Under each item always included and each option of a choice group: **Kitchen print** with a kitchen
+name (up to 120 characters) and portions (a whole number 1 to 1,000). Stored as `kitchenName` and
+`portions` on the item, `optionKitchenNames` and `optionPortions` (keyed by the option's exact text)
+on the group; blank ones are not stored, an option retyped keeps its name and portions, a removed one
+drops them. The existing **Qty** stays what it was (the count the POS and the stored line take);
+the portions are the print's only. A set menu not every choice of which has a kitchen name shows
+**Kitchen names missing** in the list, and, opened or in its form, "Kitchen names missing: 3 of 4
+choices have no kitchen name yet. Until each has one, the kitchen print shows this set menu as before,
+with its slot labels." The set-menu routes (`requireManager`) check the keys; an item without them
+reads and saves as before.
+
+### 15.5 Decisions taken while building (where the plan left room)
+
+1. **The builder is pure and lives where the plan put it** (`server/lib/beoKitchenLines.ts`); the
+   reading of a set menu's kitchen names is in `shared/` because Settings shows the same warning.
+2. **"The same dish" is the same printed name.** Two lines of one till code with different names
+   (a POS name, a name a person changed: "Margherita no cheese") stay two lines, so no typed word is
+   lost; AI_FILL_AND_PRINT 2.3's till-code key is not used (BUILD_PLAN 5.1 speaks of the same dish).
+3. **Portions replace the set menu's own count** (its `qty` as `resolveSetMenuLines` writes it, or 1);
+   **a count a person raised above it stands as typed**, never multiplied by the portions (the record's
+   counts read as the counts; a question for the operations lead with Q18 if she means "picks").
+4. **A count written in a label is read for its group's one choice only**, and taken out of the label
+   so it prints once: "Mini Pancakes (Sweets) × 2" while the set menu is unnamed.
+5. **A choice whose option has no kitchen name prints as before** even in a set menu otherwise named.
+6. **A choice not made names its slot label** ("Pizza 2: …"): it is the only name the choice has.
+7. **A dish's note sits in its own row**, under its name, so a page break never parts them.
+8. **The Kitchen's allergy prints with the kitchen Not Needed too** (the cake and the bar may still
+   be served); no kitchen plan prints no Kitchen, as before.
+9. **The Kitchen notes' label is "Kitchen notes:"**, as the board writes it (it was "Kitchen Notes:").
+10. **The PDF route reads the set menu of the party's own park group only** (the template id is the
+    party's; a park-group crossing is never followed).
+11. **A party made since app migration 0064 whose steps are open** reads its adults' food by
+    `adultsModeOf` with its steps mark: with no mode stored, or "unset" stored by the side-sheet
+    editor's Save with the switch off (section 7), the print says "Adults' food not chosen yet" in
+    bold. Story E decides whether the side-sheet editor stores "same" for its switch off (section 7).
+12. **Settings keeps the existing Qty beside the new Portions**: Qty feeds the POS and the stored
+    line; Portions only the print (D14 C, "used only by the print").
