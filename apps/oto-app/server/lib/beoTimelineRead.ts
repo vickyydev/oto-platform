@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   beoAssignmentTargets,
   beoBarPlans,
@@ -192,6 +192,8 @@ export interface MadeStepRow {
   label: string;
   offsetMinutes: number;
   assignedToType: string;
+  /** SCRUM-1096: a serving time's key of before ("kids_food::13:00"), still matched for one release. */
+  legacyKey?: string;
 }
 
 /**
@@ -208,9 +210,61 @@ export function madeStepRowsOf(startTime: string | null, src: BeoTimelineSource)
   for (const step of beoTimedMadeSteps(src)) {
     const offsetMinutes = step.clock.minute - startTotalMin;
     if (Number.isNaN(offsetMinutes)) continue;
-    rows.set(step.key, { label: step.label, offsetMinutes, assignedToType: step.assignedToType });
+    rows.set(step.key, {
+      label: step.label,
+      offsetMinutes,
+      assignedToType: step.assignedToType,
+      ...(step.legacyKey && step.legacyKey !== step.key ? { legacyKey: step.legacyKey } : {}),
+    });
   }
   return rows;
+}
+
+/**
+ * SCRUM-1096 (D1): the step a key names: its own stable key, or for one release a serving time's
+ * key of before ("kids_food::13:00", which a Day-of page opened before the release still holds).
+ */
+export function madeStepOfKey(rows: Map<string, MadeStepRow>, key: string): { key: string; row: MadeStepRow } | null {
+  const own = rows.get(key);
+  if (own) return { key, row: own };
+  for (const [stepKey, row] of rows) if (row.legacyKey === key) return { key: stepKey, row };
+  return null;
+}
+
+/**
+ * SCRUM-1096 (D1, BUILD_PLAN.md 2.2 point 4): the hidden rows with each serving time's key of
+ * before moved to its step's stable key; null when none moved. A key of before whose time no step
+ * has now is left as it is (nothing of it is lost).
+ */
+export function movedHiddenKeys(hidden: readonly string[], rows: Map<string, MadeStepRow>): string[] | null {
+  const byLegacy = new Map<string, string>();
+  for (const [key, row] of rows) if (row.legacyKey) byLegacy.set(row.legacyKey, key);
+  let moved = false;
+  const next: string[] = [];
+  for (const key of hidden) {
+    const to = rows.has(key) ? key : byLegacy.get(key) ?? key;
+    if (to !== key) moved = true;
+    if (!next.includes(to)) next.push(to);
+  }
+  return moved ? next : null;
+}
+
+/**
+ * SCRUM-1096 (D1): the party's hidden rows moved from a serving time's key of before to its stable
+ * key, under the BEO's write lock and the party's row lock (the hide and show routes hold the same),
+ * so nothing hidden meanwhile is written over. Not an edit: the party's `updated_at` is left as it
+ * is. Answers the hidden rows as they stand.
+ */
+export async function moveHiddenStepKeys(eventId: string, rows: Map<string, MadeStepRow>): Promise<string[]> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`);
+    const [held] = await tx.select({ hidden: coreEvents.suppressedTimelineSources }).from(coreEvents).where(eq(coreEvents.id, eventId)).for("update");
+    const hidden = held?.hidden ?? [];
+    const moved = movedHiddenKeys(hidden, rows);
+    if (!moved) return hidden;
+    await tx.update(coreEvents).set({ suppressedTimelineSources: moved }).where(eq(coreEvents.id, eventId));
+    return moved;
+  });
 }
 
 type StoredTimelineRow = typeof beoTimelineItems.$inferSelect;
@@ -221,29 +275,36 @@ type StoredTimelineRow = typeof beoTimelineItems.$inferSelect;
  * from the start and role), ticked done by this person; the generator's next run finds it by its
  * source key, keeps the tick and stores no second row. A step already stored is ticked done (a
  * tick already there stays as it is). Null when the timeline makes no such step with a time, or
- * staff removed it from the timeline.
+ * staff removed it from the timeline. SCRUM-1096: a serving time's key of before finds its step
+ * (`madeStepOfKey`), and a row still stored under it takes the stable key with its tick.
  */
 export async function tickMadeStep(
   event: BeoTimelineEvent,
   key: string,
   userId: string,
 ): Promise<StoredTimelineRow | null> {
-  if ((event.suppressedTimelineSources ?? []).includes(key)) return null;
-  const made = madeStepRowsOf(event.startTime, await beoTimelineSourceOf(event)).get(key);
-  if (!made) return null;
+  // SCRUM-1096: a serving time's key of before (a Day-of page opened before the release) still finds its step.
+  const step = madeStepOfKey(madeStepRowsOf(event.startTime, await beoTimelineSourceOf(event)), key);
+  if (!step) return null;
+  const made = step.row;
+  const hidden = event.suppressedTimelineSources ?? [];
+  if (hidden.includes(step.key) || (made.legacyKey && hidden.includes(made.legacyKey))) return null;
   return db.transaction(async (tx) => {
     // The event's row is held: two first ticks of the same step store one row.
     await tx.select({ id: coreEvents.id }).from(coreEvents).where(eq(coreEvents.id, event.id)).for("update");
-    const [stored] = await tx.select().from(beoTimelineItems).where(and(
+    const held = await tx.select().from(beoTimelineItems).where(and(
       eq(beoTimelineItems.eventId, event.id),
       eq(beoTimelineItems.isSystemGenerated, true),
-      eq(beoTimelineItems.sourceKey, key),
+      inArray(beoTimelineItems.sourceKey, made.legacyKey ? [step.key, made.legacyKey] : [step.key]),
     ));
+    const stored = held.find((r) => r.sourceKey === step.key) ?? held[0];
     const now = new Date();
     if (stored) {
-      if (stored.isCompleted) return stored;
+      // A row still under the key of before takes its stable key with the tick (the move of BUILD_PLAN 2.2 point 4).
+      const rekey = stored.sourceKey !== step.key ? { sourceKey: step.key } : {};
+      if (stored.isCompleted && !rekey.sourceKey) return stored;
       const [ticked] = await tx.update(beoTimelineItems)
-        .set({ isCompleted: true, completedAt: now, completedByUserId: userId, updatedAt: now })
+        .set(stored.isCompleted ? { ...rekey, updatedAt: now } : { ...rekey, isCompleted: true, completedAt: now, completedByUserId: userId, updatedAt: now })
         .where(eq(beoTimelineItems.id, stored.id))
         .returning();
       return ticked ?? null;
@@ -254,7 +315,7 @@ export async function tickMadeStep(
       offsetFromStartMinutes: made.offsetMinutes,
       assignedToType: made.assignedToType as StoredTimelineRow["assignedToType"],
       isSystemGenerated: true,
-      sourceKey: key,
+      sourceKey: step.key,
       sortOrder: 0,
       isCompleted: true,
       completedAt: now,

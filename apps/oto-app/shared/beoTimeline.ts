@@ -1,7 +1,7 @@
 import { beoQuantityOf } from "./beoQuantity";
 import { adultsDifferOf, kitchenLinesOf, type KitchenLineLike } from "./kitchenAdults";
 import { beoClockOf, clockAtMinute } from "./beoClock";
-import { servingTimesOf } from "./beoServingTimes";
+import { lineServingOf, servingTimesOf } from "./beoServingTimes";
 
 export { beoClockOf } from "./beoClock";
 
@@ -195,6 +195,12 @@ const SERVICE_BLOCK_DISHES = 3;
 
 interface MadeStep {
   key: string;
+  /**
+   * SCRUM-1096 (D1): the key a dish's own serving time was stored under before its key became
+   * stable ("kids_food::13:00"), still matched for one release so a stored row's tick and a hidden
+   * row are found under either (BUILD_PLAN.md 1.2, 2.2 point 4). Only a serving time's step has one.
+   */
+  legacyKey?: string;
   kind: BeoTimelineKind;
   label: string;
   detail: string | null;
@@ -204,6 +210,28 @@ interface MadeStep {
   clock: { time: string; minute: number } | null;
   home: BeoUntimedHome;
 }
+/** A step the system makes from the BEO's own fields (`beoMadeSteps`). */
+export type BeoMadeStep = MadeStep;
+
+/** A group's name as its step's key holds it: case and spacing aside, as two names are the same group. */
+const groupKeyOf = (value: unknown): string => (typeof value === "string" ? value.trim().replace(/\s+/g, " ").toLowerCase() : "");
+
+/**
+ * SCRUM-1096 (D1, BUILD_PLAN.md 2.2 point 4): the stable key of the step a serving time makes, from
+ * the first dish of the list served then: its group ("kids_food::grp:dessert") or, with no group,
+ * its own line ("kids_food::line:<line id>"). A re-timed group or dish keeps its key, so its stored
+ * row keeps its tick, its words and its hidden state. A line of before with neither a group nor an
+ * id keeps the time's key ("kids_food::13:00"), as it was stored.
+ */
+export function servingStepKeyOf(list: string, first: { id?: unknown; serviceGroup?: unknown } | null | undefined, time: string): string {
+  const group = groupKeyOf(first?.serviceGroup);
+  if (group) return `${list}::grp:${group}`;
+  const id = typeof first?.id === "string" ? first.id.trim() : "";
+  return id ? `${list}::line:${id}` : `${list}::${time}`;
+}
+
+/** The key a serving time's step was stored under before SCRUM-1096: the list's step and the time. */
+export const legacyServingKeyOf = (list: string, time: string): string => `${list}::${time}`;
 
 /** SCRUM-1032: an activity's people as said, in their order: its own list, else the one person stored for it. */
 function activityPeopleOf(act: BeoTimelineActivity): string[] {
@@ -216,12 +244,23 @@ function activityPeopleOf(act: BeoTimelineActivity): string[] {
  * SCRUM-1033: the food steps of one list's own serving times (shared/beoServingTimes.ts): one step
  * at each time a dish or a group of the list stores, other than the menu's own; short, as the
  * menu's step (the dishes print in the Kitchen and the Bar), saying the groups' names when the time
- * has any ("Kids' menu served: Dessert"). Keyed by the list's step and the time ("kids_food::13:00"),
- * so the step's stored row (its tick) follows the time.
+ * has any ("Kids' menu served: Dessert"). SCRUM-1096: keyed by the first dish served then, by its
+ * group or its line (`servingStepKeyOf`), so a re-timed group keeps its stored row; the time's key
+ * of before ("kids_food::13:00") is kept beside it as `legacyKey`.
  */
 function servingSteps(key: string, label: string, lines: readonly KitchenLineLike[], menuTime: unknown, home: BeoUntimedHome): MadeStep[] {
+  const used = new Set<string>();
+  // One key per step: a group stored at two times (a group's dishes share one time, but nothing
+  // older enforced it) keys its second time by the time, as before, never twice by the group.
+  const keyAt = (at: { time: string; minute: number }) => {
+    const stable = servingStepKeyOf(key, lines.find((line) => lineServingOf(line)?.minute === at.minute), at.time);
+    const chosen = used.has(stable) ? legacyServingKeyOf(key, at.time) : stable;
+    used.add(chosen);
+    return chosen;
+  };
   return servingTimesOf(lines, menuTime).map((at) => ({
-    key: `${key}::${at.time}`,
+    key: keyAt(at),
+    legacyKey: legacyServingKeyOf(key, at.time),
     kind: "food",
     label,
     detail: at.groups.length ? at.groups.join(", ") : null,
@@ -370,8 +409,9 @@ export function buildBeoTimeline(src: BeoTimelineSource): BeoTimeline {
   const steps: BeoTimelineStep[] = [];
   const untimed: BeoUntimedStep[] = [];
   for (const s of beoMadeSteps(src)) {
-    if (suppressed.has(s.key)) continue;
-    const row = storedAuto.get(s.key) ?? null;
+    // SCRUM-1096: a serving time's step is found under its stable key or, for one release, the time's key of before.
+    if (suppressed.has(s.key) || (s.legacyKey && suppressed.has(s.legacyKey))) continue;
+    const row = storedAuto.get(s.key) ?? (s.legacyKey ? storedAuto.get(s.legacyKey) : undefined) ?? null;
     if (!s.clock) {
       untimed.push({ key: s.key, kind: s.kind, label: s.label, detail: s.detail, person: s.person, people: s.people, home: s.home, rowId: null });
       continue;

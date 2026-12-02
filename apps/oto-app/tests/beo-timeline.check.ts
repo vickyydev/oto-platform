@@ -333,7 +333,8 @@ await check("the generator that stores the automatic rows takes them from the ti
   const rowsOf = sliceFrom(code(read("server/lib/beoTimelineRead.ts")), "export function madeStepRowsOf(", "\n}\n");
   assert.match(rowsOf, /for \(const step of beoTimedMadeSteps\(src\)\)/);
   assert.doesNotMatch(gen, /sourceMap\.set\("guests_arrive"|sourceMap\.set\("setup_ready"|sourceMap\.set\("cake"/, "no second set of rules");
-  assert.match(gen, /if \(suppressed\.has\(sourceKey\)\) continue;/, "a removed step stays removed");
+  // SCRUM-1096: under its stable key, or for one release a serving time's key of before.
+  assert.match(gen, /if \(suppressed\.has\(sourceKey\) \|\| \(legacyKey && suppressed\.has\(legacyKey\)\)\) continue;/, "a removed step stays removed");
 });
 
 await check("the PDF route prints the timeline the system makes, not the stored rows", () => {

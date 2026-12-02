@@ -59,7 +59,7 @@ import {
 import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DepositSaveNote } from "@shared/partyDeposit";
 import { OBJECT_STORAGE } from "./config/env";
-import { activityPeopleOf, beoActivitiesOf, beoTimelineSourceOf, madeStepRowsOf, readBeoTimeline, tickMadeStep } from "./lib/beoTimelineRead";
+import { activityPeopleOf, beoActivitiesOf, beoTimelineSourceOf, madeStepRowsOf, moveHiddenStepKeys, readBeoTimeline, tickMadeStep } from "./lib/beoTimelineRead";
 import { writeActivityPeople } from "./lib/beoActivityPeopleWrite";
 import { activityPeopleOfBody } from "@shared/beoActivityPeople";
 import { servingRefusal } from "@shared/beoServingTimes";
@@ -414,8 +414,6 @@ export async function generateTimelineFromBeo(eventId: string): Promise<void> {
 
   if (!event) return;
 
-  const suppressed = new Set<string>(event.suppressedTimelineSources || []);
-
   // SCRUM-1027: the automatic rows are the steps the one timeline makes (shared/beoTimeline.ts), stored
   // for the Day-of view's ticks; a step whose time the BEO does not store is not stored (no time is
   // invented: a setup task is no longer placed 30 minutes before the start, a service block with no
@@ -423,6 +421,15 @@ export async function generateTimelineFromBeo(eventId: string): Promise<void> {
   // SCRUM-1050: the rows are made by madeStepRowsOf (server/lib/beoTimelineRead.ts), which the Day-of
   // view's first tick of a step not stored yet stores its row with, under the same source key.
   const sourceMap = madeStepRowsOf(event.startTime, await beoTimelineSourceOf(event));
+
+  // SCRUM-1096 (D1): a dish's own serving time is keyed by its group or line now, not by its time. A
+  // hidden row and a stored row still under the time's key of before move to the stable key here,
+  // with their hidden state and their tick; until they have, every reader matches either key.
+  const legacyKeys = new Set([...sourceMap.values()].map((row) => row.legacyKey).filter((key): key is string => !!key));
+  const hiddenNow = event.suppressedTimelineSources || [];
+  const suppressed = new Set<string>(
+    hiddenNow.some((key) => legacyKeys.has(key)) ? await moveHiddenStepKeys(eventId, sourceMap) : hiddenNow,
+  );
 
   // Fetch all existing system-generated timeline items for this event
   const existingSystemItems = await db.select().from(beoTimelineItems)
@@ -448,18 +455,25 @@ export async function generateTimelineFromBeo(eventId: string): Promise<void> {
   }
 
   // Process each source key
-  for (const [sourceKey, { label, offsetMinutes, assignedToType }] of sourceMap.entries()) {
+  for (const [sourceKey, { label, offsetMinutes, assignedToType, legacyKey }] of sourceMap.entries()) {
     // Skip suppressed sources
-    if (suppressed.has(sourceKey)) continue;
+    if (suppressed.has(sourceKey) || (legacyKey && suppressed.has(legacyKey))) continue;
 
-    const existing = existingBySourceKey.get(sourceKey);
+    // SCRUM-1096: a row still under the time's key of before is this step's row: it takes the stable key, keeping its tick.
+    let existing = existingBySourceKey.get(sourceKey);
+    let movedFrom: string | null = null;
+    if (!existing && legacyKey && !sourceMap.has(legacyKey) && existingBySourceKey.has(legacyKey)) {
+      existing = existingBySourceKey.get(legacyKey);
+      movedFrom = legacyKey;
+    }
     if (existing) {
       // Update if label or offset changed (never touch isCompleted or sortOrder)
-      if (existing.label !== label || existing.offsetFromStartMinutes !== offsetMinutes) {
+      if (movedFrom || existing.label !== label || existing.offsetFromStartMinutes !== offsetMinutes) {
         await db.update(beoTimelineItems)
-          .set({ label, offsetFromStartMinutes: offsetMinutes, updatedAt: new Date() })
+          .set({ label, offsetFromStartMinutes: offsetMinutes, ...(movedFrom ? { sourceKey } : {}), updatedAt: new Date() })
           .where(eq(beoTimelineItems.id, existing.id));
       }
+      if (movedFrom) existingBySourceKey.delete(movedFrom);
       existingBySourceKey.delete(sourceKey); // Mark as handled
     } else {
       // Insert new system-generated item

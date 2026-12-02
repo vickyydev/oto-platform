@@ -302,10 +302,11 @@ try {
     assert.equal(barRow!.items[0]!.serviceTime, "13:30");
     const built = await call("GET", `/api/events/${event}/beo/timeline/built`);
     const food = built.body.steps.filter((s: { kind: string }) => s.kind === "food").map((s: { key: string; time: string; detail: string | null }) => [s.key, s.time, s.detail]);
-    assert.deepEqual(food, [["kids_food", "11:30", null], ["bar_service", "11:30", null], ["kids_food::13:00", "13:00", "ZZ Dessert"], ["bar_service::13:30", "13:30", null]]);
+    // SCRUM-1096: a serving time's step is keyed by its group, or with no group by its line.
+    assert.deepEqual(food, [["kids_food", "11:30", null], ["bar_service", "11:30", null], ["kids_food::grp:zz dessert", "13:00", "ZZ Dessert"], ["bar_service::line:zz-b1", "13:30", null]]);
     // The generator stored the new steps' rows, under their own keys, for the Day-of view's ticks.
     const rows = await q<{ source_key: string }>("select source_key from beo_timeline_items where event_id = $1 and is_system_generated order by source_key", [event]);
-    assert.ok(rows.some((r) => r.source_key === "kids_food::13:00") && rows.some((r) => r.source_key === "bar_service::13:30"), JSON.stringify(rows));
+    assert.ok(rows.some((r) => r.source_key === "kids_food::grp:zz dessert") && rows.some((r) => r.source_key === "bar_service::line:zz-b1"), JSON.stringify(rows));
     // A time of no day: refused in words; nothing written.
     const refused = await save([{ ...kids[1], serviceTime: "25:00" }], bar);
     assert.equal(refused.status, 400, JSON.stringify(refused.body));

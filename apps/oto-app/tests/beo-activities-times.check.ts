@@ -230,23 +230,25 @@ await check("what a Save's dishes and drinks may hold: every line of before; a t
 // ── 4. The timeline ──────────────────────────────────────────────────────────
 
 await check("a dish's own time is a short food step at that time; a group's time says the group; no time and the menu's time make none", () => {
+  const juice = line("ZZ Juice", { serviceTime: "12:15" });
   const t = buildBeoTimeline({
     ...party,
     kitchenPlan: kitchen({ kids: [
       line("ZZ Pizza"),
       line("ZZ Fries", { serviceTime: "11:30" }),
-      line("ZZ Juice", { serviceTime: "12:15" }),
+      juice,
       line("ZZ Skewers", { serviceTime: "13:00", serviceGroup: "ZZ Dessert" }),
       line("ZZ Waffles", { serviceTime: "13:00", serviceGroup: "ZZ Dessert" }),
     ] }),
   });
   const food = t.steps.filter((s) => s.kind === "food").map((s) => [s.key, s.time, s.label, s.detail]);
+  // SCRUM-1096: a serving time's step is keyed by its group, or with no group by its dish's line, not by its time.
   assert.deepEqual(food, [
     ["kids_food", "11:30", STEP_KIDS_MENU, null],
-    ["kids_food::12:15", "12:15", STEP_KIDS_MENU, null],
-    ["kids_food::13:00", "13:00", STEP_KIDS_MENU, "ZZ Dessert"],
+    [`kids_food::line:${juice.id}`, "12:15", STEP_KIDS_MENU, null],
+    ["kids_food::grp:zz dessert", "13:00", STEP_KIDS_MENU, "ZZ Dessert"],
   ], "one step at each other time; no dish named; the menu's own time once");
-  assert.equal(timelineStepLine(t.steps.find((s) => s.key === "kids_food::13:00")!), `${STEP_KIDS_MENU}: ZZ Dessert`);
+  assert.equal(timelineStepLine(t.steps.find((s) => s.key === "kids_food::grp:zz dessert")!), `${STEP_KIDS_MENU}: ZZ Dessert`);
   const plain = buildBeoTimeline({ ...party, kitchenPlan: kitchen({ kids: [line("ZZ Pizza"), line("ZZ Fries")] }) });
   assert.deepEqual(plain.steps.filter((s) => s.kind === "food").map((s) => s.key), ["kids_food"], "no time of their own: as before");
 });
@@ -261,18 +263,21 @@ await check("the adults' own list and the bar make their own steps; the kids' ti
     ["kids_food", "11:30", STEP_KIDS_MENU, null],
     ["bar_service", "11:30", STEP_DRINKS, null],
     ["adults_food", "12:15", STEP_ADULTS_MENU, null],
-    ["adults_food::12:45", "12:45", STEP_ADULTS_MENU, "ZZ Starters"],
-    ["bar_service::13:30", "13:30", STEP_DRINKS, "ZZ Coffee & tea"],
+    ["adults_food::grp:zz starters", "12:45", STEP_ADULTS_MENU, "ZZ Starters"],
+    ["bar_service::grp:zz coffee & tea", "13:30", STEP_DRINKS, "ZZ Coffee & tea"],
   ]);
-  const same = buildBeoTimeline({ ...party, kitchenPlan: kitchen({ kids: [line("ZZ Pizza"), line("ZZ Skewers", { serviceTime: "13:00" })], adults: [], adultsDiffer: false, adultsFoodTime: "11:30" }) });
-  assert.deepEqual(same.steps.filter((s) => s.kind === "food").map((s) => s.key), ["kids_food", "kids_food::13:00"], "Same as kids: no adults' step of the kids' dish");
+  const skewers = line("ZZ Skewers", { serviceTime: "13:00" });
+  const same = buildBeoTimeline({ ...party, kitchenPlan: kitchen({ kids: [line("ZZ Pizza"), skewers], adults: [], adultsDiffer: false, adultsFoodTime: "11:30" }) });
+  assert.deepEqual(same.steps.filter((s) => s.kind === "food").map((s) => s.key), ["kids_food", `kids_food::line:${skewers.id}`], "Same as kids: no adults' step of the kids' dish");
   const noFood = buildBeoTimeline({ ...party, kitchenPlan: { ...kitchen({ kids: [line("ZZ Skewers", { serviceTime: "13:00" })] }), foodRequired: false } });
   assert.equal(noFood.steps.some((s) => s.key.startsWith("kids_food")), false, "No food for this party: no food step, as before");
 });
 
 await check("the generator stores each serving time's step under its own key; a time with no menu time of its own is still a step", () => {
-  const made = beoTimedMadeSteps({ ...party, kitchenPlan: kitchen({ kidsFoodTime: "", kids: [line("ZZ Pizza"), line("ZZ Skewers", { serviceTime: "13:00" })] }) });
-  assert.deepEqual(made.filter((s) => s.kind === "food").map((s) => [s.key, s.clock.time, s.assignedToType]), [["kids_food::13:00", "13:00", "KITCHEN_RESPONSIBLE"]]);
+  const skewers = line("ZZ Skewers", { serviceTime: "13:00" });
+  const made = beoTimedMadeSteps({ ...party, kitchenPlan: kitchen({ kidsFoodTime: "", kids: [line("ZZ Pizza"), skewers] }) });
+  // SCRUM-1096: under its stable key, with the time's key of before kept beside it for one release.
+  assert.deepEqual(made.filter((s) => s.kind === "food").map((s) => [s.key, s.legacyKey, s.clock.time, s.assignedToType]), [[`kids_food::line:${skewers.id}`, "kids_food::13:00", "13:00", "KITCHEN_RESPONSIBLE"]]);
   const t = buildBeoTimeline({ ...party, kitchenPlan: kitchen({ kidsFoodTime: "", kids: [line("ZZ Pizza"), line("ZZ Skewers", { serviceTime: "13:00" })] }) });
   assert.deepEqual(t.untimed.map((u) => [u.key, u.home]), [["kids_food", "kitchen"]], "the menu's own step still has no time: none is invented");
 });
