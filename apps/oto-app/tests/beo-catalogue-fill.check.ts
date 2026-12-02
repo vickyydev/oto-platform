@@ -745,7 +745,9 @@ try {
     assert.ok(html.includes('data-testid="input-ai-review-title"') && html.includes(`value="${WORDS.ru.child}&#x27;s Birthday"`), "the title, as the app names a party");
     assert.ok(html.includes('data-testid="ai-review-detail-specialRequests"') && html.includes(">ZZ no nuts</textarea>"), "the special requests");
     assert.ok(html.includes('data-testid="ai-review-detail-decoration"') && html.includes(`>${WORDS.ru.deco}</textarea>`), "the family's decoration wish");
-    assert.ok(html.includes('data-testid="ai-review-timeline-step"') && html.includes(`value="${WORDS.ru.cakeStep}"`), "the chat's step");
+    // SCRUM-1099 (D29): the chat's "16:00 торт" step is the cake's time, never a typed step row.
+    assert.ok(!html.includes('data-testid="ai-review-timeline-step"'), "no typed step");
+    assert.equal(state.cake?.value.time, "16:00", "the cake's time from the chat's step");
     assert.ok(html.includes('data-testid="input-ai-review-setupReadyBy"') && html.includes('value="13:30"'), "the setup plan");
     assert.ok(html.includes('data-testid="input-ai-review-posName"') && html.includes(`value="${WORDS.ru.pkg}"`), "the POS box");
     assert.ok(html.includes('data-testid="text-ai-review-no-team"'), "nobody named for the team: said in words");
@@ -815,7 +817,10 @@ try {
     assert.equal(setup?.setup_tasks?.readyBy, "13:30");
     assert.deepEqual(setup?.setup_tasks?.simplifiedTasks, []);
     const step = (await q("select label, offset_from_start_minutes, is_system_generated from beo_timeline_items where event_id = $1 and label = $2", [ev.ru, WORDS.ru.cakeStep]))[0];
-    assert.deepEqual(step, { label: WORDS.ru.cakeStep, offset_from_start_minutes: 120, is_system_generated: false }, "the chat's 16:00 step, two hours after the 14:00 start, the timeline's own line");
+    // SCRUM-1099 (D29): no typed row for the chat's cake step; its 16:00 is the kitchen plan's cake time.
+    assert.equal(step, undefined, "no typed step");
+    const [cakeRow] = await q("select cake_time from beo_kitchen_plans where event_id = $1", [ev.ru]);
+    assert.equal(cakeRow?.cake_time, "16:00", "the cake's time from the chat's step");
     assert.ok(!rows.billing?.deposit_paid, "a paid chat claim is informational");
     assert.ok(!(Number(rows.billing?.deposit_paid_amount ?? 0) > 0));
     assert.equal(res.body.notWritten?.deposit?.reason, "chat_claim");
@@ -836,10 +841,12 @@ try {
     assert.ok(meta.sources.some((s: any) => s.field === "eventDate" && s.source === "team"), "the date is the team's confirmation's");
     assert.ok(meta.sources.some((s: any) => s.field === "title" && s.source === "default"), "SCRUM-827: the title is the park's default");
     assert.ok(meta.sources.some((s: any) => s.field === "decoration" && s.source === "family"), "the decoration is the family's line");
-    assert.ok(meta.sources.some((s: any) => s.field === "timeline:0" && s.source === "team"));
+    // SCRUM-1099: the chat's step is the cake's time, the team's line; no typed step is written.
+    assert.ok(meta.sources.some((s: any) => s.field === "cake" && s.source === "team"));
+    assert.ok(!meta.sources.some((s: { field: string }) => s.field.startsWith("timeline:")));
     assert.equal(meta.written.setup, true);
     assert.equal(meta.written.pos, true);
-    assert.equal(meta.written.timelineLines, 1);
+    assert.ok(!meta.written.timelineLines, "no typed step");
     assert.ok(meta.sources.some((s: any) => s.field.startsWith("entertainment:") && s.source === "family"), "the family's wish is recorded as the family's");
     assert.ok(meta.matches.some((m: any) => m.kind === "choice" && m.option === "Margherita" && m.code === "CF-24"));
     assert.ok(meta.matches.some((m: any) => m.kind === "package" && m.id === cat.floresta));
@@ -864,7 +871,9 @@ try {
     );
     assert.equal(ruApproved!.details!.setupReadyBy, "13:30");
     assert.equal(ruApproved!.details!.posName, WORDS.ru.pkg);
-    assert.deepEqual(ruApproved!.details!.timeline, [{ time: "16:00", label: WORDS.ru.cakeStep }]);
+    // SCRUM-1099: no typed step is sent; the cake's step is the cake's time.
+    assert.equal(ruApproved!.details!.timeline, undefined);
+    assert.equal(ruApproved!.cake?.time, "16:00");
     assert.ok(!fills.ru.event?.title || fills.ru.event.title === "ZZ party ru", "the free-text fill still carries the model's title, for Load into Editor instead");
     const written = await beoRows(ev.ru);
     assert.equal(written.event.title, "Маша's Birthday");
@@ -877,7 +886,7 @@ try {
     const once = await approve(ev.ru, { ...ruApproved!, otherLines: ["суши"] });
     assert.equal(once.status, 200);
     const steps = await q("select label from beo_timeline_items where event_id = $1 and label = $2", [ev.ru, WORDS.ru.cakeStep]);
-    assert.equal(steps.length, 1, "the chat's step once");
+    assert.equal(steps.length, 0, "no typed step, approved twice (SCRUM-1099)");
     assert.equal((await beoRows(ev.ru)).event.special_requests, "ZZ no nuts\nсуши", "the free line once");
     // The editor's Save after the approval keeps both: what it wrote, and what the form sends again.
     const rest = { event: { title: "ZZ party ru", activities: WORDS.ru.activities, specialRequests: "ZZ no nuts\nсуши" }, setupPlan: { readyBy: "13:30" }, partyDetails: { packageName: WORDS.ru.pkg } };

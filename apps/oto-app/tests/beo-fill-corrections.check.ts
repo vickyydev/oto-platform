@@ -757,15 +757,18 @@ try {
     // an invented time (it was 30 minutes before the start).
     assert.equal(labels.filter((l) => l === "Setup ready").length, 1, `the setup's ready-by once: ${JSON.stringify(labels)}`);
     assert.equal(labels.filter((l) => /balloons/i.test(l)).length, 0, `the setup task is no timed step: ${JSON.stringify(labels)}`);
-    assert.ok(labels.includes("Games") && labels.includes("welcome drinks"), "the chat's own steps stay");
+    // SCRUM-1099 (D22, D29): "welcome drinks" at 15:00 is the drinks' time, its row the BEO's own, never a
+    // typed row. "Games", an activity proposal, is written by the approval of story G (G3): its row
+    // joins this list there.
+    assert.ok(!labels.includes("welcome drinks") && labels.includes("Drinks Service"), `the drinks once, as the bar's: ${JSON.stringify(labels)}`);
     // SCRUM-1027: the party's one timeline as every reader shows it, read from the route, in time order.
     const madeRes = await fetch(`${base}/api/events/${ev.timeline}/beo/timeline/built`, { headers: { "x-test-as": "manager" } });
     assert.equal(madeRes.status, 200);
     const made = (await madeRes.json()) as { steps: Array<{ time: string; label: string }>; untimed: Array<{ label: string; home: string }> };
-    const known = new Set(["Setup ready", "Guests arrive", "welcome drinks", "Cake moment", "Games"]);
+    const known = new Set(["Setup ready", "Guests arrive", "Drinks Service", "Cake moment"]);
     assert.deepEqual(
-      made.steps.filter((s) => known.has(s.label)).map((s) => [s.time, s.label]),
-      [["14:30", "Setup ready"], ["15:00", "Guests arrive"], ["15:00", "welcome drinks"], ["16:00", "Cake moment"], ["16:30", "Games"]],
+      made.steps.filter((s) => known.has(s.label)).map((s) => [s.time, s.label]).sort(),
+      [["14:30", "Setup ready"], ["15:00", "Drinks Service"], ["15:00", "Guests arrive"], ["16:00", "Cake moment"]],
       JSON.stringify(made.steps),
     );
     assert.equal(new Set(made.steps.map((s) => `${s.time} ${s.label}`)).size, made.steps.length, "each step once");
