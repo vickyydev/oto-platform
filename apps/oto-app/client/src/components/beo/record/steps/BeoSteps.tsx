@@ -284,6 +284,7 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished, heldD
             <div key={fact.id} className="br-steps-fact" data-testid={`beo-steps-fact-${fact.id}`} data-tone={fact.tone}>
               <p className="br-steps-fact-label">{fact.label}</p>
               <div className={`br-steps-fact-tile ${toneClass(fact.tone)}`}>
+                {fact.valueLabel ? <p className="br-steps-fact-label br-steps-fact-label-in">{fact.valueLabel}</p> : null}
                 <p className="br-steps-fact-value">{fact.value}</p>
                 <p className="br-steps-fact-sub">{fact.sub}</p>
               </div>

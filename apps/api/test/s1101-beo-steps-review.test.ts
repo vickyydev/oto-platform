@@ -124,6 +124,11 @@ describe('SCRUM-1101 review: the steps are the record\'s windows, each saving on
     expect(steps).toContain('const held = STEP_PARTS.filter((p) => hasStoredDraft(user?.id, eventId, p));');
     expect(steps).toContain('setStep(resumeStepOf(passed, stepsRead.data?.saved ?? [], held));');
   });
+
+  it('pin (review): the summary names the deposit inside its tile, as the board does ("Deposit: none yet")', () => {
+    expect(code(record('steps/stepsModel.ts'))).toContain('valueLabel: "Deposit",');
+    expect(steps).toContain('{fact.valueLabel ? <p className="br-steps-fact-label br-steps-fact-label-in">{fact.valueLabel}</p> : null}');
+  });
 });
 
 describe('SCRUM-1101 review: the routes', () => {

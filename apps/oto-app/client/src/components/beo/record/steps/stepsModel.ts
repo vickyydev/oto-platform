@@ -246,6 +246,8 @@ export interface StepsSummaryFact {
   value: string;
   sub: string;
   tone: RecordTone;
+  /** Money: what the first figure is ("Deposit"; the board's "Deposit: none yet"), said inside its tile. */
+  valueLabel?: string;
   /** Money: the second line ("Still to pay"), the POS's figure. */
   second?: { label: string; value: string; sub: string; tone: RecordTone };
 }
@@ -277,6 +279,7 @@ export function stepsSummaryOf(reads: RecordReads): StepsSummaryFact[] {
     {
       id: "money",
       label: "Money · from the POS",
+      valueLabel: "Deposit",
       value: deposit.value,
       sub: deposit.sub,
       tone: deposit.tone,

@@ -368,6 +368,8 @@ await check("2. the switch on: the start asked with no preset and no preset gues
   // The POS's own reason, said here (the steps have no Money part to point to), never ฿0.
   assert.deepEqual(fact("money"), ["Money · from the POS", "No quote from the POS", "This party has no package in the OTO App, so it cannot be settled here"]);
   assert.equal(textOf(byTestId("beo-steps-fact-money-second")!.querySelector(".br-steps-fact-value")), "No quote from the POS");
+  // The board's "Deposit: none yet": each money figure says which it is.
+  assert.deepEqual([...byTestId("beo-steps-fact-money")!.querySelectorAll(".br-steps-fact-label-in")].map(textOf), ["Deposit", "Still to pay"]);
 });
 
 // ─── 3. Each step saves only its part ───────────────────────────────────────

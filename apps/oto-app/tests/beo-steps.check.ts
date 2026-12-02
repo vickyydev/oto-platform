@@ -22,7 +22,7 @@
 //     the record, exactly as before elsewhere; the start asked in the server's own words;
 //   - the review of the lane: a part whose typing this device kept unsaved is where a person comes
 //     back (its step offers it back); New Event with no park chosen asks as a park that opens the
-//     record does when any park does.
+//     record does when any park does; the summary names the deposit, as the board does.
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-steps.check.ts
@@ -237,6 +237,9 @@ check("the summary: When, Guests, Allergy and the money from the POS, the record
   assert.equal(noQuote[3]!.value, "No quote from the POS", "a new party with no package: the POS cannot price it yet, said, never ฿0");
   assert.equal(noQuote[3]!.sub, "This party has no package in the OTO App, so it cannot be settled here", "the POS's reason itself: the steps have no Money part to point to");
   assert.equal(noQuote[3]!.second!.sub, noQuote[3]!.sub);
+  // The review of the lane: the summary names the deposit (boards/B-NewParty: "Deposit: none yet"), so "No quote
+  // from the POS" is never read alone.
+  assert.deepEqual([noQuote[3]!.valueLabel, noQuote[3]!.second!.label], ["Deposit", "Still to pay"]);
   const priced = stepsSummaryOf(readsOf(fresh({ allergy: beoAllergyOf({ allergiesNotes: "One child, peanuts\nNo nuts at the table" }), locationText: "Party Room A" }), { till: { status: "ok", billing: quoteAnswer(EVENT) as never, readAt: NOW.toISOString() } }));
   assert.deepEqual([priced[0]!.sub, priced[2]!.value, priced[2]!.sub, priced[2]!.tone], ["14:00–17:00 · Party Room A", "One child, peanuts", "No nuts at the table", "red"]);
   assert.match(priced[3]!.second!.value, /^฿[\d,]+$/, "the POS's balance");
