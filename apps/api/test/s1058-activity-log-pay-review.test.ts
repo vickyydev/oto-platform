@@ -49,7 +49,9 @@ describe('SCRUM-1058: pay entries of the activity log reach the salary roles onl
   });
 
   it('HIGH fixed: the dashboard summary counts a salary change for the salary roles only', () => {
-    expect(routes).toContain('{ parkGroup, withheldTypes: activityTypesWithheldFrom(req.userWithAccess ?? req.user) };');
+    // SCRUM-1115: the summary's own signed-in reader, a manager under the HR
+    // restriction counted as staff (lib/managerHrAccess.ts).
+    expect(routes).toMatch(/app\.get\("\/api\/activity-logs\/summary", requireAuth, async \(req, res, next\) => \{\s+try \{\s+const user = req\.userWithAccess;(?:(?!app\.(?:get|post|put|patch|delete)\()[\s\S])*?\{ parkGroup, withheldTypes: activityTypesWithheldFrom\(hasManagerHrRestrictions\(user\) \? "staff" : user\) \};/);
     expect(storage).toMatch(/types: employeeChangeTypes,\s+withheldTypes: options\?\.withheldTypes,/);
   });
 

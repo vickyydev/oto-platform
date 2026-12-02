@@ -6,6 +6,8 @@ import ts from 'typescript';
 const client = (path: string) => readFileSync(new URL(`../../oto-app/client/src/${path}`, import.meta.url), 'utf8');
 const appText = client('App.tsx');
 const app = ts.createSourceFile('App.tsx', appText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const managerHrAccess = ts.createSourceFile('manager-hr-access.ts',
+  readFileSync(new URL('../../oto-app/shared/manager-hr-access.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const oldAddresses = [
   ['/core/dashboard', '/core/today'],
   ['/core/troubleshoot', '/core/fix'],
@@ -68,11 +70,17 @@ describe('SCRUM-633 unsupported navigation release review', () => {
   });
 
   it('keeps the actual sign-in, password-change and original Studio role gates on the old addresses', () => {
-    const guard = ['userHasAccess', 'ProtectedRoute'].map(name => {
-      const found = matches(app, ts.isFunctionDeclaration, node => node.name?.text === name);
-      expect(found).toHaveLength(1);
-      return found[0]!.getText(app);
-    }).join('\n');
+    // SCRUM-1115: the guard also holds a manager to the pages of daily work,
+    // through the app's shared rule, so the rule is read as it is.
+    expect(appText).toContain('import { hasManagerHrRestrictions } from "@shared/manager-hr-access";');
+    const restriction = matches(managerHrAccess, ts.isFunctionDeclaration, node => node.name?.text === 'hasManagerHrRestrictions');
+    expect(restriction).toHaveLength(1);
+    const guard = [restriction[0]!.getText(managerHrAccess).replace(/^export /, ''),
+      ...['userHasAccess', 'managerMayOpenPage', 'ProtectedRoute'].map(name => {
+        const found = matches(app, ts.isFunctionDeclaration, node => node.name?.text === name);
+        expect(found).toHaveLength(1);
+        return found[0]!.getText(app);
+      })].join('\n');
     for (const [path] of oldAddresses) {
       const roles = requiredRole(route(path));
       expect(roles).toEqual(path.startsWith('/studio/') ? ['manager', 'admin'] : undefined);
