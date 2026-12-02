@@ -759,9 +759,11 @@ the part's fields and `partVersions`), `setDraft(part, null)` and `toast("Saved.
 
 | Story | Adds |
 |---|---|
-| B4, B5 (the rest of story B) | each part's read-only pane in `panes/` (Event, Food & Drinks, Programme, Notes, Family links; Money with the managers' typed deposit kept as one action, R4), named in `RECORD_PANES`; the read-only Party Details aligned; the phone's own overview page (D3) and the tablet sizes |
+| B4, B5 | **Built** (section 13.6): each part's read-only pane in `panes/`, named in `RECORD_PANES` |
+| B6, B7 (the rest of story B) | the read-only Party Details aligned; the phone's own overview page (D3) and the tablet sizes |
 | C | `windows/*` and `useWindowDraft.ts`; `edit(part)` opens them; Print and the menu link ask "Save first?" while a draft is open; More gains Rename, Change park, Archive… |
-| D | the Programme pane's list from the one builder |
+| D | the Programme pane's list from the one builder: D4 swaps `programmeReadOf` (`programmeRead.ts`) and nothing else |
+| H | H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
 | F | More gains "Print the kitchen sheet (large type)" |
 | G | More gains "Fill from the chat (AI Fill)" and "Open the chat"; an inbox link (`fill=inbox`) runs AI Fill in the record instead of in today's editor over it |
 | I | Steps for a party whose `beoStepsDoneAt` is empty |
@@ -803,3 +805,87 @@ the part's fields and `partVersions`), `setDraft(part, null)` and `toast("Saved.
     elsewhere that names "Inter" (the hiring post templates) keeps the font it had.
 11. **The look is a style string the record renders**, not an imported CSS file: the app's
     screen checks bundle with esbuild without an output folder, where a CSS import fails.
+
+### 13.6 The read-only parts (B4, B5): where story C's windows and story D's list go
+
+Every pane is its own file in `panes/`, named in `RECORD_PANES`; it reads `useRecord()`, starts
+with its `PartHeading` (whose outline **Edit** calls `edit(part)`) and draws only what a pure
+function answers, so the checks hold the words without a browser.
+
+| Part | Pane | What it draws, from | Attention keys it places |
+|---|---|---|---|
+| Event | `panes/EventPane.tsx` | `eventPaneOf(beo, attention)` (`paneModel.ts`): two groups of label rows; "From older boxes": the POS name | `childName`/`kidTurningAge` (Birthday child), `eventDate`/`startTime` (When), `room` (Where), `numChildren` (Guests), `partyHost`, `bookingName` (Family contact) |
+| Food & Drinks | `panes/FoodPane.tsx` | `foodPaneOf(beo, attention, now)`: the slips line, the allergy line (`allergyLineOf(beo.allergy)`), two columns (`.br-cols`/`.br-col`, stacking under about 860 px of pane) | `allergy` (on the grey line), `choice:<group>` (a red row per open choice), `adultsMode` (beside "Adults' food"), `setupResponsible` (Who sets up) |
+| Programme | `panes/ProgrammePane.tsx` | `programmeReadOf({ beo, timeline, activities, till })` (`programmeRead.ts`): today's built timeline (`GET …/beo/timeline/built`) joined with the activities | `activity:<id>` (the time cell of an activity with no time) |
+| Notes | `panes/NotesPane.tsx` | `notesPaneOf(beo)`: the three boxes with who reads each; "From older boxes": POS notes, the cake notes column | none |
+| Money | `panes/MoneyPane.tsx` | `moneyPaneOf(beo, till, deposit, now)`: the two rows (the summary cells' figures), the POS's breakdown folded in place, additional bills, the payment link, the typed deposit (until H), the older invoice rows "not the bill" | none (a read-only part) |
+| Family links | `panes/FamilyPane.tsx` | `menuChoicesWordsOf`, `rsvpWordsOf`; the same reads and writes as `beo-parent-experience-module.tsx` | none |
+
+Shared pieces: `panes/parts.tsx` (`AttentionDot`, `ReadRows`, `GroupTitle`, `DishRows`,
+`AllergyLineView`, `Rule`, `OlderBoxes`); the look is `recordStyles.ts` ("The read-only parts").
+A window of story C draws its fields in the read pane's places, from the same `paneModel`
+readers for its starting values where it can.
+
+**Reads added by the parts** (all live, all refreshed by `refresh()` unless marked):
+
+| Read | Key |
+|---|---|
+| The built timeline | `["/api/events", eventId, "beo", "timeline", "built"]` (`builtTimelineKey`): under the BEO prefix, so a Save's `refresh()` reads it again |
+| The parent portal and RSVP links, the RSVP replies | `["/api/events", eventId, "parent-portal-token" \| "guest-invite-token" \| "rsvp-summary"]`: **outside** the BEO prefix, as today's Parent Experience keeps them; a window never changes them |
+
+**For story D (D4):** swap `programmeReadOf` for the one list's reader with the same answer
+(`ProgrammeRead`: rows of time, name, words, who, made, source, mark, attention key; a summary; the
+hidden count; the older Activities box). Its `madeRowSourceOf` already names the "Party ends" row
+(`party_end`). The pane needs no change.
+
+**For story H (H5):** the managers' typed deposit (`TypedDeposit`, R4) is the one money write on
+the record; it goes the day the POS takes a party's deposit, and the Money part's words become the
+board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes with it.
+
+### 13.7 Decisions taken while building B4 and B5
+
+1. **The Programme part reads today's programme**, the built timeline and the activities, through one
+   reader (`programmeRead.ts`) that story D swaps. Its labels are today's ("Drinks Service"); a row
+   with no time is shown here only when the programme is its home (an activity, a typed row on a
+   party with no start): a dish, the bar, the cake or a setup task with no time stays in Food &
+   Drinks, where its time is set.
+2. **A billed show (D26 B)** is an activity whose name is one of the party's billable
+   `beo_entertainment_selections` (AI approval writes both under one name); it reads "On the POS bill"
+   with the amount of the POS's own `entertainment` line of that name, and with no amount when the POS
+   names none. An outside company's activity is never on the POS bill. A billed show with no activity
+   (written before shows became activities) is a row of its own with no time.
+3. **Money rows are the cells' figures**: the deposit row's amount is the cell's ("฿3,000" / "฿3,000
+   paid"), Still to pay the same value; the breakdown's last row is "Still to pay on the main bill" when
+   the party has additional bills, which follow it. The till's shared words read "POS" on the record.
+4. **The typed deposit (R4) uses the Billing section's own write** (`PUT …/beo/billing`, the path the
+   server's words already name for correcting a paid deposit), with `expectedDeposit` from the
+   record's read (SCRUM-840: a deposit that moved is kept and said). It is typed as the party's one
+   deposit in total. **It is never lowered below what was paid by payment link, nor lowered while
+   that cannot be read** (the rule the BEO's Save keeps, `depositSaveGuard.ts` rules 2 and 3; the
+   Billing section's own field never asked). Raising it or changing its day always goes through.
+   Managers only (`canEdit`: the same roles as `BEO_DEPOSIT_ROLES`).
+5. **Until story H the Money part does not say "Take it at the POS"**: the POS cannot take a party's
+   deposit yet (settling refuses a party paid on its tab), so the words say a manager records a cash
+   or transfer deposit here, as the plan's R4 keeps it.
+6. **"Ask for another payment by link" (D33)** is today's deposit request (`POST …/deposit-request`,
+   one open request per party, each press its own id kept for a retry after a lost answer); "Ask for
+   the deposit by link" while no deposit is paid. Resend and Cancel are today's routes.
+7. **The allergy line names where else it was read from** ("Also read from the Day-of view's Dietary
+   Notes and Requests and notes for the team") until story K moves those places into the box, so
+   staff can find the words the box alone does not hold. Its text is only `beo.allergy`'s.
+8. **The kids' list hides a set-menu slot label** (a note that is "(Pizza 1)") and reads the same
+   dish chosen in two slots once, counted together ("Margherita × 2"); extras are never merged. The
+   always-included items are those whose group is the set menu's `always_included` item.
+9. **"Adults' preorder · 3 dishes, 7 portions · priced at the POS"** carries no figure: the POS's total
+   for it needs the billing answer's line sources (story H4, plan E4).
+10. **"No adults' food"** reads "No food for the adults." only: the POS reads the mode from story E on,
+    so "the POS and the print say so" (the board's words) would not be true yet.
+11. **An extra with neither a price nor a POS code** reads "No price yet · not charged" (R24, the
+    editor's mark, `beoExtraChargeOf`), with no attention dot: it is not among the marks of BUILD_PLAN 4.2.
+12. **A bar with drinks shows on a party with no food**, so no drink is hidden.
+13. **Family links make a link on first use**, as today's "Generate Link" does, and "Copy the WhatsApp
+    message" makes the RSVP link once and logs the message, as today. "Send the menu link" is for
+    managers, with the party's chat.
+14. **Who sets up is read from the editor's own field** (`setupTasks.responsible` or its id), or an
+    older plan's columns ("Named in the older setup plan"); the marker reads the same
+    (`setupResponsibleSetOf`), so a Save of the editor's "Who" clears the mark.
