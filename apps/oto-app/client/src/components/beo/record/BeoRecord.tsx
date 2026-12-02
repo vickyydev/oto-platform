@@ -260,15 +260,22 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   // checked step by step (BUILD_PLAN.md 4.7; story J ticks them in place later).
   const stepsStartAt = useRef<"event" | null>(autoFill === "inbox" ? "event" : null);
 
+  const heldSince = useRef(0);
+
   /** Today's editor closes: the record reads the party afresh (what it saved, what changed elsewhere meanwhile). */
   const closeOlderForm = useCallback(() => {
     setOlderForm(null);
+    heldSince.current = Date.now();
     setStepsHeld(true);
-    void refresh().finally(() => {
-      setStepsGeneration((n) => n + 1);
-      setStepsHeld(false);
-    });
+    void refresh();
   }, [refresh]);
+  // The steps go on once that read is in (or could not be made): the step shown is drawn afresh from it.
+  useEffect(() => {
+    if (!stepsHeld || beoRead.isFetching) return;
+    if (beoRead.dataUpdatedAt < heldSince.current && beoRead.errorUpdatedAt < heldSince.current) return;
+    setStepsGeneration((n) => n + 1);
+    setStepsHeld(false);
+  }, [stepsHeld, beoRead.isFetching, beoRead.dataUpdatedAt, beoRead.errorUpdatedAt]);
 
   // ─── Story C: each part's edit window (windows/index.tsx), one open at a time ───
   const [openWindow, setOpenWindow] = useState<RecordPart | null>(null);
