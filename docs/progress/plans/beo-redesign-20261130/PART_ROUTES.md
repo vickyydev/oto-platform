@@ -21,7 +21,7 @@ to `apps/oto-app/`.
 | The one kitchen builder of both kitchen papers, and a set menu's kitchen names in Settings (story F, F1 and F4, SCRUM-1098) | section 15 |
 | The edit windows' frame, the Event window and moving the whole plan, the Food & Drinks window, the Notes window, "Save first?" and More's Rename, Change park and Archive (story C, SCRUM-1095); how the Programme window mounts (D4) | section 16 |
 | The Programme part reading the one list and the Programme window (story D's D4, SCRUM-1096) | section 20 |
-| The Day-of view, Party Details, the calendar preview and the side sheet's preview reading the one list; the Activities box and the POS Name's readers (story D's D5, SCRUM-1096) | section 21 |
+| The Day-of view, Party Details, the calendar preview and the side sheet's preview reading the one list; the Activities box and the POS Name's readers (story D's D5, SCRUM-1096); the review of D4 and D5, and what the record's switch does not hold | section 21 (21.7) |
 
 ---
 
@@ -2326,3 +2326,48 @@ Day-of view with the app's style sheet, every answer local and invented; the Sta
   ten rows of the invented party.
 - The print's Programme matches board `Print-Staff`.
 - Fixed after looking: the tick of Guests arrive (no hide there) keeps the others' column.
+
+### 21.7 The independent review of D4 and D5 (one pass)
+
+2 December 2026. The lane's diff read against BUILD_PLAN 4.5, 4.8, 2.2 and row D. Each finding has a check
+that failed before its fix:
+
+1. **HIGH, older parties: a typed step and its Day-of tick left the screens.** The one list said an older
+   typed row once when it matched the list's own words ("Drinks") or "Party ends". The timeline of before
+   compared only the BEO's own words ("Drinks Service") and had no "Party ends". Once the Day-of view,
+   Party Details and the side sheet's preview read the one list, such a row was gone from them with its
+   tick, without a person removing it. Fixed in `shared/beoProgramme.ts` (13.2): it stays shown with its
+   tick, marked as a likely repeat (D24 A). `tests/beo-programme-readers.check.ts` (10 checks) holds it on
+   the record, the screens and the print; the pinned case of `tests/beo-programme.check.ts` follows.
+2. **MEDIUM: the Programme window refused every Save of a party holding an activity with no name.** The
+   side sheet's "Add Act" stores one at once. Fixed in `programmeWindowModel.ts` (20.3 point 8): a stored
+   activity is checked only in what the Save sends of it, it is said "Entertainment" as every reader says
+   it, and "Already in the plan" compares activities by their own names, as the route does.
+   `tests/beo-programme-window.check.ts` (11 checks).
+3. **LOW: the Day-of view's Add Step started a new step after the party's end**, because "Party ends" is
+   now the list's last row. It follows the last moment before the end again.
+   `tests/beo-day-of-programme-ui.check.ts`.
+4. **LOW: the Day-of view's hide sent every host to "Programme in the BEO"**, which a park with the record
+   off does not have. Its words also name the older form's "Restore auto items", and say the tick is kept
+   (s1096 pin).
+
+Read and found as the plan says: a tick on a joined row sends only the parts not done (the stored row's
+route toggles), Party ends has no tick, a stored tick under a key of before is kept; the Day-of Add row
+posts a step once; the window sends only what changed, a new row under its device id, a new time with
+the Food & Drinks version, and keeps another person's change through the version and "Load the newest";
+a show on the POS bill keeps its name and charge (no Name box, no Remove, no outside-company switch; its
+time, people and note may change, 20.3 point 4) and nothing about money is ever sent; the same-moment
+guard is the shared word list (English, Thai, Russian) on both sides, and the server's own refusal is
+answered in the window; the POS's screens are not touched (story H); no phone number, email, real name or
+secret is in a check, a picture or this file.
+
+**What the switch does not hold.** `beo_record_view` chooses between the record and the side sheet, and
+nothing else. D5 changes, for every park, the switch on or off: the Day-of view (the one list: Party ends,
+food and drinks at one minute as one row, the words on a row; hide in place of the bin for a row the BEO
+makes; no Activities line in its header; the POS section names the package from its snapshot), the
+read-only Party Details page, the side sheet's "The timeline as saved" preview, the calendar preview (the
+programme rows in place of the Activities text) and the Events card's package mark (a POS Name alone no
+longer marks it). The Staff BEO has read the one list for every park since story F. This is the plan's
+reading (2.2: every reader through one builder; 4.8; row D's D5 names no switch), but it means these
+screens change in every park at once when the release goes live, not park by park (section 8, point 4).
+The side sheet's fields and saves are unchanged; only its preview reads the one list.
