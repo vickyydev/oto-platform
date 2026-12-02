@@ -729,7 +729,8 @@ try {
     assert.equal((await engagementOf(original)).length, 1);
   });
   await check("the profile page reads the plan, and the onboarding steps show basic info, login and face already set up", async () => {
-    const read = await call("GET", `/api/employees/${original}/onboard-again`, as.manager);
+    assert.equal((await call("GET", `/api/employees/${original}/onboard-again`, as.manager)).status, 403);
+    const read = await call("GET", `/api/employees/${original}/onboard-again`, as.admin);
     assert.equal(read.status, 200, show(read));
     assert.deepEqual(
       [read.body.engagement.startDate, read.body.engagement.department.id, read.body.engagement.contract.id, read.body.engagement.contract.status],
@@ -913,11 +914,11 @@ try {
     await q("update login_lifecycle_events set state = 'delivered', settled_at = now() where user_id = $1 and state = 'pending'", [deliveredLogin.id]);
     const res = await call("POST", `/api/employees/${delivered}/onboard-again`, as.admin, { ...onboardBody, startDate: plus(30) });
     assert.deepEqual([res.status, res.body.started, res.body.platformSignInOff], [201, false, true], show(res));
-    const read = await call("GET", `/api/employees/${delivered}/onboard-again`, as.manager);
+    const read = await call("GET", `/api/employees/${delivered}/onboard-again`, as.admin);
     assert.equal(read.body.engagement.platformSignInOff, true, show(read));
     // A platform administrator's reactivation switches the app login back on (activateOtoAppUser): then nothing is asked.
     await q("update users set is_active = true where id = $1", [deliveredLogin.id]);
-    const after = await call("GET", `/api/employees/${delivered}/onboard-again`, as.manager);
+    const after = await call("GET", `/api/employees/${delivered}/onboard-again`, as.admin);
     assert.equal(after.body.engagement.platformSignInOff, false, show(after));
   });
 
@@ -1020,11 +1021,11 @@ try {
     assert.equal((await review(offShiftDay.issue)).issue_status, "OPEN");
   });
   await check("a manager's rematch resolves exactly the pending item whose day now has a shift", async () => {
-    const before = await call("POST", `/api/employees/${original}/review/rematch`, as.manager);
+    const before = await call("POST", `/api/employees/${original}/review/rematch`, as.admin);
     assert.deepEqual([before.status, before.body], [200, { matched: 0, stillPending: 1 }], show(before));
     const second = await unscheduled(original, day(6));
     await shift(original, day(5));
-    const res = await call("POST", `/api/employees/${original}/review/rematch`, as.manager);
+    const res = await call("POST", `/api/employees/${original}/review/rematch`, as.admin);
     assert.deepEqual([res.status, res.body], [200, { matched: 1, stillPending: 1 }], show(res));
     assert.deepEqual(await review(offShiftDay.issue), {
       issue_status: "RESOLVED", resolved_by: manager.id, resolution_note: REMATCH_NOTE, entry_status: "APPROVED", approved_by: manager.id,
