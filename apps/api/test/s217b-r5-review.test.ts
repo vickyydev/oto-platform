@@ -999,7 +999,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('B to E. over HTTP against the app’s routes'
     expect(r.after.status).toBe(200);
   });
 
-  it('E4. finding 6 over HTTP, as the app (no branch rule, so it stands until the owner says otherwise): a manager limited to X reads Y’s checklist history, lists Y’s reception tablets and revokes one', async () => {
+  it('E4. checklist history keeps its existing scope, while managers cannot list or revoke reception tablets', async () => {
     const template = randomUUID();
     await q('insert into checklist_templates (id, tenant_id, branch_id, name) values ($1, $2, $3, $4)', [template, A.tenant, A.y, `ZZ R5RV y ${run}`]);
     const runId = randomUUID();
@@ -1015,27 +1015,18 @@ describe.skipIf(!HAS_APP_RUNTIME)('B to E. over HTTP against the app’s routes'
     expect((history.body.runs as { id: string; branchId: string }[]).map((r) => [r.id, r.branchId])).toEqual([[runId, A.y]]);
     const tablet = await receptionTablet();
     const listed = await call('GET', `/api/branches/${A.y}/kiosk-devices`, { cookie: A.limited.cookie });
-    expect(listed.status, listed.text).toBe(200);
-    expect((listed.body as { id: string }[]).map((d) => d.id)).toContain(tablet.device);
+    expect(listed.status, listed.text).toBe(403);
     const revoked = await call('DELETE', `/api/kiosk-devices/${tablet.device}/revoke`, { cookie: A.limited.cookie });
-    expect(revoked.status, revoked.text).toBe(200);
-    expect(await q('select is_active from kiosk_devices where id = $1', [tablet.device])).toEqual([{ is_active: false }]);
+    expect(revoked.status, revoked.text).toBe(403);
+    expect(await q('select is_active from kiosk_devices where id = $1', [tablet.device])).toEqual([{ is_active: true }]);
   });
 
-  // FINDING 6 stands as Q46's record (PLAN.md section 11). The plan half is
-  // done (Q46 names the three doors, the app as default; the arrangement in
-  // section A reads it), so this pin now asserts Q46's ALTERNATIVE, the
-  // manager's own branches only: it stays `it.fails` while the app's default
-  // stands, and flips only if the owner answers Q46 with that rule and the app
-  // is changed. The current reach is E4 here and FINDING Q46 in
-  // tests/attendance.check.ts.
-  it.fails('FINDING 6 (low, standing — Q46): a manager limited to X is refused Y’s checklist history and Y’s reception tablets, to list or to revoke', async () => {
+  // SCRUM-1115 resolved the tablet portion. The original checklist question remains.
+  it.fails('FINDING 6 (Q46): a manager limited to X is refused checklist history from Y', async () => {
     const template = randomUUID();
     await q('insert into checklist_templates (id, tenant_id, branch_id, name) values ($1, $2, $3, $4)', [template, A.tenant, A.y, `ZZ R5RV y2 ${run}`]);
     expect([403, 404]).toContain((await call('GET', `/api/checklists/checker-history/${template}`, { cookie: A.limited.cookie })).status);
     expect((await call('GET', `/api/branches/${A.y}/kiosk-devices`, { cookie: A.limited.cookie })).status).toBe(403);
-    const tablet = await receptionTablet();
-    expect((await call('DELETE', `/api/kiosk-devices/${tablet.device}/revoke`, { cookie: A.limited.cookie })).status).toBe(403);
   });
 
   it('E5. the builder’s "no rule" claims, re-driven with writes: a manager limited to X assigns onto Y’s rota and retires Y’s row (Q39), and the leave-policy read allows X and refuses Y (Q40, the field read fixed by SCRUM-544)', async () => {
