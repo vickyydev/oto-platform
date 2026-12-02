@@ -206,11 +206,16 @@ describe('route guards (S2-01b)', () => {
       .sort();
     expect(doors).toEqual([
       'GET /otoapp/parties/:eventId/deposit-request',
+      // SCRUM-1116: the previews of the sends, under the same key.
+      'GET /otoapp/parties/:eventId/deposit-request/:requestId/cancel/preview',
+      'GET /otoapp/parties/:eventId/deposit-request/:requestId/resend/preview',
       'POST /otoapp/parties/:eventId/beo-additions',
       'POST /otoapp/parties/:eventId/deposit-request',
       'POST /otoapp/parties/:eventId/deposit-request/:requestId/cancel',
       'POST /otoapp/parties/:eventId/deposit-request/:requestId/resend',
+      'POST /otoapp/parties/:eventId/deposit-request/preview',
       'POST /otoapp/parties/:eventId/menu-link',
+      'POST /otoapp/parties/:eventId/menu-link/preview',
       'POST /otoapp/parties/:eventId/menu-received',
     ]);
     for (const key of doors) {

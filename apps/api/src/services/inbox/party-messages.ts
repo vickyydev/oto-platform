@@ -14,7 +14,7 @@ import { deriveId, formatTHB, renderTemplate } from '@oto/shared';
 import { AppError, errors } from '../../lib/errors';
 import { audit } from '../audit';
 import type { FileStorage } from '../files';
-import type { Tx } from '../tx';
+import type { Exec, Tx } from '../tx';
 import type { InboxChannels } from './channels';
 import { sendAfterCommit } from './send';
 
@@ -156,10 +156,10 @@ export async function lockedConversation(tx: Tx, operatorId: string, conversatio
  * them (`templatesForThread`).
  */
 async function usableTemplate(
-  tx: Tx,
+  exec: Exec,
   q: { operatorId: string; key: InboxTemplateKey; language: PartyMessageLanguage; channel: string | null; branchId: string | null },
 ): Promise<TemplateRow | null> {
-  const rows = await tx
+  const rows = await exec
     .select()
     .from(template)
     .where(
@@ -179,6 +179,58 @@ async function usableTemplate(
 }
 
 const previewOf = (text: string): string => (text.length > 140 ? `${text.slice(0, 137)}…` : text);
+
+/** What a party line would say in a thread: the template row it is worded from, its words, and the channel it goes on. */
+export interface PartyLineWords {
+  template: TemplateRow;
+  text: string;
+  /** The account's channel (`whatsapp`, `telegram`, …); null when the account cannot be read. */
+  channel: string | null;
+}
+
+/**
+ * THE WORDS OF ONE PARTY LINE, as `postPartyMessage` writes them: the thread's
+ * language picks the template row (the caller's ladder of keys, English the
+ * floor), the variables fill it, and a placeholder left unfilled is refused.
+ * A read only: SCRUM-1116's preview asks it with the same thread and the same
+ * variables the send then uses, so the words shown are the words sent.
+ */
+export async function partyLineWordsOf(
+  exec: Exec,
+  operatorId: string,
+  conv: Pick<typeof conversation.$inferSelect, 'channelAccountId' | 'branchId' | 'language'>,
+  input: Pick<PartyMessageInput, 'key' | 'fallbackKeys' | 'variables'>,
+): Promise<PartyLineWords> {
+  const [account] = await exec
+    .select({ channel: channelAccount.channel })
+    .from(channelAccount)
+    .where(and(eq(channelAccount.operatorId, operatorId), eq(channelAccount.id, conv.channelAccountId)))
+    .limit(1);
+  const language = partyMessageLanguageOf(conv.language);
+  const scope = { operatorId, channel: account?.channel ?? null, branchId: conv.branchId };
+  let row: TemplateRow | null = null;
+  for (const key of [input.key, ...(input.fallbackKeys ?? [])]) {
+    row = await usableTemplate(exec, { ...scope, key, language });
+    if (!row && language !== 'en') row = await usableTemplate(exec, { ...scope, key, language: 'en' });
+    if (row) break;
+  }
+  if (!row) {
+    throw new AppError(
+      409,
+      'PARTY_TEMPLATE_MISSING',
+      `No usable "${input.key}" message template in ${language} or English — run platform-sync, or restore the template in the Inbox settings`,
+      { key: input.key, language },
+    );
+  }
+  const rendered = renderTemplate(row.body, input.variables);
+  if (rendered.missing.length > 0) {
+    throw new AppError(409, 'PARTY_TEMPLATE_INCOMPLETE', `The "${row.key}" template names ${rendered.missing.join(', ')}, which this line cannot fill`, {
+      key: row.key,
+      missing: rendered.missing,
+    });
+  }
+  return { template: row, text: rendered.text, channel: account?.channel ?? null };
+}
 
 /**
  * Post one party line as the assistant, inside the caller's transaction.
@@ -206,34 +258,7 @@ export async function postPartyMessage(tx: Tx, operatorId: string, input: PartyM
     };
   }
 
-  const [account] = await tx
-    .select({ channel: channelAccount.channel })
-    .from(channelAccount)
-    .where(and(eq(channelAccount.operatorId, operatorId), eq(channelAccount.id, conv.channelAccountId)))
-    .limit(1);
-  const language = partyMessageLanguageOf(conv.language);
-  const scope = { operatorId, channel: account?.channel ?? null, branchId: conv.branchId };
-  let row: TemplateRow | null = null;
-  for (const key of [input.key, ...(input.fallbackKeys ?? [])]) {
-    row = await usableTemplate(tx, { ...scope, key, language });
-    if (!row && language !== 'en') row = await usableTemplate(tx, { ...scope, key, language: 'en' });
-    if (row) break;
-  }
-  if (!row) {
-    throw new AppError(
-      409,
-      'PARTY_TEMPLATE_MISSING',
-      `No usable "${input.key}" message template in ${language} or English — run platform-sync, or restore the template in the Inbox settings`,
-      { key: input.key, language },
-    );
-  }
-  const rendered = renderTemplate(row.body, input.variables);
-  if (rendered.missing.length > 0) {
-    throw new AppError(409, 'PARTY_TEMPLATE_INCOMPLETE', `The "${row.key}" template names ${rendered.missing.join(', ')}, which this line cannot fill`, {
-      key: row.key,
-      missing: rendered.missing,
-    });
-  }
+  const { template: row, text } = await partyLineWordsOf(tx, operatorId, conv, input);
 
   const at = input.now;
   await tx.insert(message).values({
@@ -243,7 +268,7 @@ export async function postPartyMessage(tx: Tx, operatorId: string, input: PartyM
     channelAccountId: conv.channelAccountId,
     direction: 'outbound',
     authorKind: 'ai',
-    body: rendered.text,
+    body: text,
     bodyLanguage: row.language,
     templateId: row.id,
     mediaFileIds: [],
@@ -259,7 +284,7 @@ export async function postPartyMessage(tx: Tx, operatorId: string, input: PartyM
     .update(conversation)
     .set({
       lastMessageAt: sql`greatest(coalesce(${conversation.lastMessageAt}, ${at.toISOString()}::timestamptz), ${at.toISOString()}::timestamptz)`,
-      lastMessagePreview: previewOf(rendered.text),
+      lastMessagePreview: previewOf(text),
       updatedAt: at,
     })
     .where(and(eq(conversation.operatorId, operatorId), eq(conversation.id, conv.id)));
@@ -292,7 +317,7 @@ export async function postPartyMessage(tx: Tx, operatorId: string, input: PartyM
       eventId,
       templateKey: row.key,
       language: row.language,
-      length: [...rendered.text].length,
+      length: [...text].length,
     },
   });
   return {

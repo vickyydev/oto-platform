@@ -185,7 +185,7 @@ export function partyDepositRequestId(operatorId: string, idempotencyKey: string
 const partyNotFound = () => errors.notFound('Party not found');
 
 /** The party, at one of the operator's branches: the tenant fence of every read here. */
-async function partyOfOperator(db: Exec, operatorId: string, eventId: string): Promise<SeamEvent> {
+export async function partyOfOperator(db: Exec, operatorId: string, eventId: string): Promise<SeamEvent> {
   if (!UUID.test(eventId)) throw partyNotFound();
   const parks = await db.select({ id: branch.id }).from(branch).where(eq(branch.operatorId, operatorId));
   const found = await seamRead(() => getEventAtBranches(db, { branchIds: parks.map((p) => p.id), eventId }));
@@ -208,7 +208,7 @@ async function partyOfRow(exec: Exec, row: Pick<RequestRow, 'operatorId' | 'otoa
  * The family's thread for the party: the conversation Book Date linked to it, the newest when several.
  * A thread cleared with Start over (SCRUM-908, `archived_at`) is no family's chat any more.
  */
-async function conversationOfParty(db: Exec, operatorId: string, eventId: string): Promise<ConversationRow | null> {
+export async function conversationOfParty(db: Exec, operatorId: string, eventId: string): Promise<ConversationRow | null> {
   const [row] = await db
     .select()
     .from(conversation)
@@ -299,14 +299,14 @@ export async function latestPartyDepositOf(
 
 // --- The words -----------------------------------------------------------------------------
 
-interface BranchClock {
+export interface BranchClock {
   id: string;
   name: string;
   timezone: string;
   dayStart: string;
 }
 
-async function clockOf(db: Exec, operatorId: string, branchId: string): Promise<BranchClock> {
+export async function clockOf(db: Exec, operatorId: string, branchId: string): Promise<BranchClock> {
   const [row] = await db
     .select({ id: branch.id, name: branch.name, timezone: branch.timezone, dayStart: branch.businessDayStart })
     .from(branch)
@@ -317,7 +317,7 @@ async function clockOf(db: Exec, operatorId: string, branchId: string): Promise<
 }
 
 /** The request line's placeholders, in the family's language. */
-function requestVariables(
+export function requestVariables(
   row: Pick<RequestRow, 'amountSatang' | 'paymentLink' | 'linkExpiresAt'>,
   party: Pick<SeamEvent, 'startDate'>,
   clock: BranchClock,
@@ -804,7 +804,7 @@ async function refuseForRemovedParty(
 }
 
 /** A request of the operator, by id, for the party named; 404 for anyone else's. */
-async function requestOfParty(db: Exec, operatorId: string, eventId: string, requestId: string): Promise<RequestRow> {
+export async function requestOfParty(db: Exec, operatorId: string, eventId: string, requestId: string): Promise<RequestRow> {
   const [row] = await db
     .select()
     .from(partyDepositRequest)
@@ -1469,6 +1469,11 @@ export interface PartyMenuLinkInput {
   actorAppUserId: string;
 }
 
+/** The menu link line's placeholders, in the family's language: the party's day and the parent's link (SCRUM-1116's preview reads the same). */
+export function menuLinkVariables(party: Pick<SeamEvent, 'startDate'>, language: string | null, link: string): Record<string, string> {
+  return { date: partyDateWords(party.startDate, partyMessageLanguageOf(language)), link };
+}
+
 /** `POST /otoapp/parties/:eventId/menu-link` — the parent's selection link, posted by the assistant with the right words, once per press. */
 export async function postPartyMenuLink(
   db: Db,
@@ -1489,7 +1494,7 @@ export async function postPartyMenuLink(
       messageId: partyMessageId(party.id, `menu-link:${input.idempotencyKey}`),
       conversationId: locked.id,
       key: 'party_menu_link',
-      variables: { date: partyDateWords(party.startDate, partyMessageLanguageOf(locked.language)), link: input.link },
+      variables: menuLinkVariables(party, locked.language, input.link),
       event: { kind: 'menu_link_sent', payload: { eventId: party.id } },
       audit: { action: 'party_menu.link', entityType: 'otoapp_event', entityId: party.id, detail: { via: 'otoapp_provision_key', actorAppUserId: input.actorAppUserId } },
       actorAccountId,

@@ -54,6 +54,7 @@ import { otoAppPartyMenuRoutes } from './routes/otoapp-party-menu';
 import { otoAppPartyBillingRoutes } from './routes/otoapp-party-billing';
 import { otoAppPayrollBoothRoutes } from './routes/otoapp-payroll-booth';
 import { otoAppPartyDepositRoutes } from './routes/otoapp-party-deposit';
+import { otoAppPartySendPreviewRoutes } from './routes/otoapp-party-send-preview';
 import { stockRoutes } from './routes/stock';
 import { auditRoutes } from './routes/audit';
 import { fileRoutes } from './routes/files';
@@ -512,6 +513,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<App> {
   // SCRUM-825 — the OTO App server's doors for a party's deposit request, the
   // parent's menu link and their choices (its provisioning key).
   await app.register(otoAppPartyDepositRoutes, { prefix: '/otoapp' });
+  // SCRUM-1116 — the previews of those sends: who receives it and the exact words, writing nothing.
+  await app.register(otoAppPartySendPreviewRoutes, { prefix: '/otoapp' });
   // S2-14b — the stock read routes the till and the stock screens read.
   await app.register(stockRoutes);
   // No prefix, like the catalogue: the fleet's branch-scoped resources are

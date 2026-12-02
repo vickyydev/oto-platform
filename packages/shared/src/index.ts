@@ -74,6 +74,8 @@ export * from './party-settlement';
 // SCRUM-822: the party's money as the till holds it, read by the OTO App.
 export * from './party-billing';
 export * from './party-deposit';
+// SCRUM-1116: what a send to a family says, and to whom, before it is sent.
+export * from './party-send-preview';
 export * from './event-checkin';
 export * from './booking-event-passes';
 export * from './benefit-credential';

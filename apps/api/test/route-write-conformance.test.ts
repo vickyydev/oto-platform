@@ -941,6 +941,15 @@ const OUTSIDE_THE_REPLAY_STORE = [
   'POST /otoapp/parties/:eventId/menu-link [credential:otoapp-provision]',
   'POST /otoapp/parties/:eventId/menu-received [credential:otoapp-provision]',
   /**
+   * SCRUM-1116 — the previews of two of those sends, posted so the parent's
+   * link and the amount travel as the sends carry them, never in an address.
+   * They read and write nothing (no row, no line, no lock), so there is
+   * nothing a replay could repeat: a retry asks the same question again
+   * (`party-send-preview.test.ts` holds that they write nothing).
+   */
+  'POST /otoapp/parties/:eventId/deposit-request/preview [credential:otoapp-provision]',
+  'POST /otoapp/parties/:eventId/menu-link/preview [credential:otoapp-provision]',
+  /**
    * S2-10a — what the card terminal did, reported by the box that drove it.
    *
    * On this list for the same reason `POST /box/v1/print-jobs/:id/result` is:
