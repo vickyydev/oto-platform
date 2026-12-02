@@ -199,7 +199,7 @@ describe('SCRUM-1093 review: what still stands after story A', () => {
 it.skipIf(!existsSync(runner))(
   'SCRUM-1093: the part routes, their records, the Allergies value and the old timeline routes against a private database (tests/beo-part-routes.check.ts); the adults\' mode and the Allergies value pure (tests/beo-adults-mode.check.ts, tests/beo-allergy.check.ts)',
   async () => {
-    for (const [file, passed] of [['tests/beo-adults-mode.check.ts', 'beo-adults-mode.check: 11 checks passed'], ['tests/beo-allergy.check.ts', 'beo-allergy.check: 6 checks passed']]) {
+    for (const [file, passed] of [['tests/beo-adults-mode.check.ts', 'beo-adults-mode.check: 11 checks passed'], ['tests/beo-allergy.check.ts', 'beo-allergy.check: 7 checks passed']]) {
       const pure = spawnSync(process.execPath, [runner, file!], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
       expect(pure.status, pure.stderr || pure.stdout).toBe(0);
       expect(pure.stdout).toContain(passed);
