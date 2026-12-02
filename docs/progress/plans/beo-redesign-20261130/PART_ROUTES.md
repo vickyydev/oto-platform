@@ -2399,7 +2399,7 @@ view without the new keys reads the party as before. **The HR app deploys first.
 
 | Key | Shape | Rule |
 |---|---|---|
-| `kitchen_plan.adults_mode` | `"own"` \| `"same"` \| `"none"` \| `"unset"` | Exactly `adultsModeOf` on the lists the record reads (the plan's own, else its older copy `simplified_menus`): a stored mode, unless a writer of before flipped the switch alone (on is Own, off over a stored Own is Same); with no mode stored, an adults' list of their own (or the switch saved on) is Own, a party whose new-party steps are not finished (`core_events.beo_steps_done_at` empty, made since the release) is `unset`, every other `same`. An older party never reads `unset` unless that was stored. A party with no kitchen plan reads `same` (older) or `unset` (new). Absent on a view before 0065: read the party as today |
+| `kitchen_plan.adults_mode` | `"own"` \| `"same"` \| `"none"` \| `"unset"` | Exactly `adultsModeOf` on the lists the record reads (the plan's own, else its older copy `simplified_menus`): a stored mode, unless a writer of before flipped the switch alone (on is Own, off over a stored Own is Same); with no mode stored, an adults' list of their own (or the switch saved on) is Own, a party whose new-party steps are not finished (`core_events.beo_steps_done_at` empty, made since the release) is `unset`, every other `same`. An older party never reads `unset` unless that was stored. A party with no kitchen plan reads `same` (older) or `unset` (new). A party whose kitchen plan says no food ("Kitchen required" off) never reads `unset` but `same` (the record asks nothing of the adults' food then, 22.8). Absent on a view before 0065: read the party as today |
 | `programme` (a new column, the last) | `[{ "id": "<activity uuid>", "time": "HH:MM" \| null, "name": "...", "outside_company": true \| false }]` | Each activity of the programme (`beo_entertainment_items`, the party's own park group) not hidden from the timeline (`entertainment::<id>` in `core_events.suppressed_timeline_sources`); `time` as the BEO reads a clock (`H:MM`, `HH:MM` or with seconds, trimmed; past 23:59 or no time is `null`); `name` the activity's own, trimmed, else "Entertainment" (the BEO list's word); timed rows by minute, then the rest, each in the BEO's own order. `[]` with none. The rows the BEO makes from its own fields (setup, guests arrive, food, drinks, cake, party ends) are not in it: the view's other columns carry those times |
 
 Nothing else the view publishes moves: every other column and key is 0060's, value for value
@@ -2511,3 +2511,35 @@ source with audience adults (story H's H4), and its counts are the record's own 
   POS breakdown lists each charge, and the Food & Drinks part carries the POS's figure.
 - **An adults' dish added after settlement** is billed on an additional bill, which the preorder
   figure (the main sale's lines) does not include.
+
+### 22.8 The independent review of story E (one pass)
+
+Read against BUILD_PLAN 2.4, 3.1, 3.4 and row E; each finding has a check that failed first.
+
+1. **The family's set-menu answer went into the adults' own list** when the adults' preorder was
+   planned before the family chose (Own, the kids' list still empty, D7). The list the answer is
+   written into (`resolveSetMenuBucket`, `server/beo-routes.ts`) took any plan with adults' lines and
+   no kids' line for a plan of before that keeps the set menu in the adults' list: the kids' set menu
+   was stored as the adults', printed "adults only" on the kitchen slip, and the kids' list held
+   nothing. Now the adults' list takes the answer only when it holds set-menu lines and the kids'
+   list holds none (the shape of before), as the POS's kitchen edit already chooses its list.
+   `tests/beo-adults-own-menu.check.ts` 1b.
+2. **A programme time typed in other digits could fail the view's read.** The view read an
+   activity's clock with the regex digit class, which follows the database's locale: under an ICU
+   locale it takes Thai digits ("๑๕:๐๐"), and the integer cast then refuses them, failing the read of
+   that day's parties (the slips job, the party page). It reads `[0-9]` now, as the view of before and
+   the BEO's clock reader do: such a time is no time. `tests/beo-adults-view.check.ts` 2.
+3. **"Not chosen" on a party with no food.** The record asks nothing of the adults' food when
+   "Kitchen required" is off (`recordModel.ts`, no "Adults' food not chosen" mark), but the view
+   published `unset`, so the POS's party page and a cake-only kitchen slip said "Adults' food not
+   chosen yet: ask the birthday manager", which nobody could clear in the record. Such a party reads
+   `same` now (nothing said, as today). `tests/beo-adults-view.check.ts` 1.
+
+Looked at and left as built: the four copy points and every reader of the switch (the bill and the
+parent link's planned items keep the saved switch by decision 22.4.5; the print reads the mode); the
+slips' release rule in either deploy order (22.6.3, the api's release tests); the preorder figure is
+display only and never a second charge; "not chosen" blocks nothing on the platform, the POS or the
+HR app. **For the owner** (not changed, by the plan): on an older party with their own menu, the
+adults' copy of a kids' set dish no longer follows a later change of the kids' choice (the family's
+link, AI Fill, or the POS's choose, which the POS shows as one line), so it stays the old dish,
+printed "adults only".
