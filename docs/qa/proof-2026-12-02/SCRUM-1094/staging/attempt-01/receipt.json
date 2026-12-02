@@ -1,0 +1,783 @@
+{
+  "unit": "SCRUM-1094",
+  "startedAt": "2026-12-02T06:31:49.039Z",
+  "mustContain": "438fcb7a2151cb82886b11485aa023d253afe7be",
+  "phase": "09-cleanup",
+  "images": [
+    {
+      "name": "p01-settings-before.png",
+      "at": "2026-12-02T06:32:38.824Z",
+      "what": "Event Settings, tab BEO record, before the switch",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-settings-floresta-on.png",
+      "at": "2026-12-02T06:32:40.579Z",
+      "what": "Event Settings, tab BEO record: Central Floresta on",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-record-1440.png",
+      "at": "2026-12-02T06:32:49.290Z",
+      "what": "the record at 1440, as it opens",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-part-event-1440.png",
+      "at": "2026-12-02T06:32:51.175Z",
+      "what": "the event part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-part-food-1440.png",
+      "at": "2026-12-02T06:32:53.073Z",
+      "what": "the food part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-part-programme-1440.png",
+      "at": "2026-12-02T06:32:54.967Z",
+      "what": "the programme part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-part-notes-1440.png",
+      "at": "2026-12-02T06:32:56.870Z",
+      "what": "the notes part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-part-money-1440.png",
+      "at": "2026-12-02T06:32:58.773Z",
+      "what": "the money part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-part-family-1440.png",
+      "at": "2026-12-02T06:33:00.687Z",
+      "what": "the family part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-record-1180.png",
+      "at": "2026-12-02T06:33:56.742Z",
+      "what": "the record at 1180 wide",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-record-820.png",
+      "at": "2026-12-02T06:34:31.321Z",
+      "what": "the record at 820 wide",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-record-390.png",
+      "at": "2026-12-02T06:34:36.004Z",
+      "what": "the record at 390 wide",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-record-390-food.png",
+      "at": "2026-12-02T06:34:37.604Z",
+      "what": "the phone, the Food & Drinks page",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-record-money-mila.png",
+      "at": "2026-12-02T06:35:01.652Z",
+      "what": "the record at 1440 on its Money part: the two cells and the rows",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-pos-party-page-mila.png",
+      "at": "2026-12-02T06:35:14.836Z",
+      "what": "the POS party page for the same party: Total, Deposit paid, Outstanding",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-record-money-package.png",
+      "at": "2026-12-02T06:35:45.936Z",
+      "what": "the record at 1440 on its Money part: the two cells and the rows",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-pos-party-page-package.png",
+      "at": "2026-12-02T06:35:55.676Z",
+      "what": "the POS party page for the same party: Total, Deposit paid, Outstanding",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06b-package-party-event-1440.png",
+      "at": "2026-12-02T06:36:11.492Z",
+      "what": "the package party's event part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06b-package-party-food-1440.png",
+      "at": "2026-12-02T06:36:13.405Z",
+      "what": "the package party's food part at 1440",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-older-form-typing-kept.png",
+      "at": "2026-12-02T06:37:11.925Z",
+      "what": "today's editor over the record after the window came back twice: the typed title stays",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p09-record-after-close.png",
+      "at": "2026-12-02T06:37:21.622Z",
+      "what": "the record after the sheet was closed without saving",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p10-party-details-beo.png",
+      "at": "2026-12-02T06:39:14.419Z",
+      "what": "Party Details with the BEO accordion open: the record's parts read-only",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p10-party-details-beo.png",
+      "at": "2026-12-02T06:39:30.869Z",
+      "what": "Party Details with the BEO accordion open: Edit BEO and the record's parts read-only",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p11-other-park-side-sheet.png",
+      "at": "2026-12-02T06:39:40.287Z",
+      "what": "Robinson Chalong (switch off): the party opens in today's side sheet",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T06:31:52.880Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T06:32:38.922Z",
+      "method": "PUT",
+      "path": "/api/beo/record-view",
+      "status": 200,
+      "step": "02-switch-on"
+    },
+    {
+      "at": "2026-12-02T06:35:02.980Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "05-money"
+    },
+    {
+      "at": "2026-12-02T06:35:04.544Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-money"
+    },
+    {
+      "at": "2026-12-02T06:35:06.176Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-money"
+    },
+    {
+      "at": "2026-12-02T06:35:06.317Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-money"
+    },
+    {
+      "at": "2026-12-02T06:35:47.199Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-money"
+    },
+    {
+      "at": "2026-12-02T06:35:47.303Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-money"
+    },
+    {
+      "at": "2026-12-02T06:35:53.426Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-money"
+    },
+    {
+      "at": "2026-12-02T06:36:47.303Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-older-form"
+    },
+    {
+      "at": "2026-12-02T06:37:47.327Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-older-form"
+    },
+    {
+      "at": "2026-12-02T06:37:49.877Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "06-older-form"
+    },
+    {
+      "at": "2026-12-02T06:38:47.402Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06b-reads-timed"
+    },
+    {
+      "at": "2026-12-02T06:39:47.308Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-other-park"
+    }
+  ],
+  "reads": {
+    "record1440": {
+      "url": "/studio/events/list?beo=5745ae2d-031a-4465-bfa4-696e271f3ace",
+      "title": "ZZ TEST Mila turns 6",
+      "when": "Sat 12 Dec 2026, 14:00–17:00",
+      "status": "Birthday party · Upcoming · Added 2 Dec · Saved 11:15",
+      "cells": {
+        "when": "When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h",
+        "guests": "Guests 12 kids · 10 adults No package",
+        "allergy": "Allergy Not recorded Ask the family",
+        "deposit": "Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here",
+        "still": "Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here"
+      },
+      "parts": "Event 1 open Food & Drinks 1 open Programme Notes Money Family links",
+      "sideSheetOpen": false,
+      "partTexts": {
+        "event": "BEO for ZZ TEST Mila turns 6 ZZ TEST Mila turns 6 Sat 12 Dec 2026, 14:00–17:00 Birthday party · Upcoming · Added 2 Dec · Saved 11:15 Print When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Event 1 open Food & Drinks 1 open Programme Notes Money Family links Event Edit Birthday child ZZ TEST Mila, turns 6 When Sat 12 Dec 2026, 14:00–17:00 (3 h) Where ZZ TEST Party Room A, Oto Play Park, Central Floresta Guests 12 kids, 10 adults Package No package Add-ons and extras None Party host Not set Second host Not set Family contact ZZ TEST Booking On arrival at the POS Nothing expected",
+        "food": "BEO for ZZ TEST Mila turns 6 ZZ TEST Mila turns 6 Sat 12 Dec 2026, 14:00–17:00 Birthday party · Upcoming · Added 2 Dec · Saved 11:15 Print When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Event 1 open Food & Drinks 1 open Programme Notes Money Family links Food & Drinks Edit No allergy recorded. Ask the family. Kids' menu No dishes yet. Kitchen notes None Adults' food , same as kids Adults eat the kids' menu. Nothing is copied into a second list. Bar No drinks yet. Setup & table No setup for this party. Cake No cake",
+        "programme": "BEO for ZZ TEST Mila turns 6 ZZ TEST Mila turns 6 Sat 12 Dec 2026, 14:00–17:00 Birthday party · Upcoming · Added 2 Dec · Saved 11:15 Print When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Event 1 open Food & Drinks 1 open Programme Notes Money Family links Programme Edit 1 moment, at 14:00 · in time order. Grey rows come from the BEO's own times. Time Moment Who runs it 14:00 Guests arrive The party's start, in Event",
+        "notes": "BEO for ZZ TEST Mila turns 6 ZZ TEST Mila turns 6 Sat 12 Dec 2026, 14:00–17:00 Birthday party · Upcoming · Added 2 Dec · Saved 11:15 Print When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Event 1 open Food & Drinks 1 open Programme Notes Money Family links Notes Edit Requests and notes for the team None Printed on the Staff BEO Reminders (not billed) None For the team. Nothing here goes on the POS bill Final message to the family Not written yet Not printed",
+        "money": "BEO for ZZ TEST Mila turns 6 ZZ TEST Mila turns 6 Sat 12 Dec 2026, 14:00–17:00 Birthday party · Upcoming · Added 2 Dec · Saved 11:15 Print When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Event 1 open Food & Drinks 1 open Programme Notes Money Family links Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Record a deposit paid",
+        "family": "BEO for ZZ TEST Mila turns 6 ZZ TEST Mila turns 6 Sat 12 Dec 2026, 14:00–17:00 Birthday party · Upcoming · Added 2 Dec · Saved 11:15 Print When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Event 1 open Food & Drinks 1 open Programme Notes Money Family links Family links Menu choices No set menu Message language English ไทย Русский 中文 RSVP No replies yet Copy the WhatsApp message Send the menu link Parent portal link RSVP link This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first."
+      }
+    },
+    "widths": {
+      "390": {
+        "title": "ZZ TEST Mila turns 6",
+        "status": "Upcoming · Added 2 Dec · Saved 11:15",
+        "summary": "When 14:00–17:00 Sat 12 Dec · ZZ TEST Party Room A Guests 12 kids · 10 adults No package Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here",
+        "parts": "Event 1 open Food & Drinks 1 open Programme Notes Money Family links",
+        "phoneRule": "On a phone you can change the notes and the allergy. Menus and money are changed on a tablet or computer."
+      },
+      "820": {
+        "title": "ZZ TEST Mila turns 6",
+        "status": "Birthday party · Upcoming · Added 2 Dec · Saved 11:15",
+        "summary": "When Sat 12 Dec 14:00–17:00 · 3 h Guests 12 kids 10 adults Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here",
+        "parts": "Event 1 open Food & Drinks 1 open Programme Notes Money Family links",
+        "phoneRule": null
+      },
+      "1180": {
+        "title": "ZZ TEST Mila turns 6",
+        "status": "Birthday party · Upcoming · Added 2 Dec · Saved 11:15",
+        "summary": "When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here",
+        "parts": "Event 1 open Food & Drinks 1 open Programme Notes Money Family links",
+        "phoneRule": null
+      },
+      "phoneFood": "Food & Drinks No allergy recorded. Ask the family. Kitchen notes None Printed at the top of the kitchen block Menus, the bar, setup and the cake are changed on a tablet or computer. Kids' menu No dishes yet. Adults' food , same as kids Adults eat the kids' menu. Nothing is copied into a second list. Bar No drinks yet. Setup & table No setup for this party. Cake No cake"
+    },
+    "packageParty": {
+      "event": "esta Guests 10 kids, 6 adults · 2 adults beyond the package Package Birthday package, Central Floresta · 10 kids + 4 adults included Add-ons and extras None in this package Party host Not set Second host Not set Family contact ZZ TEST Booking On arrival at the POS Nothing expected",
+      "food": "sta · waiting for the family's choices Pizza: not chosen yet Hot dish: not chosen yet Waffles or pancakes: not chosen yet Fried rice: not chosen yet Drinks pitcher: not chosen yet Kitchen notes None Adults' food Adults' food not chosen yet: own menu, same as kids, or none. Bar No drinks yet. Setup & table Who sets up Not set Decoration None Tasks None Cake No cake"
+    }
+  },
+  "failures": [
+    {
+      "name": "Error",
+      "message": "locator.inputValue: Error: Node is not an <input>, <textarea> or <select> element\nCall log:\n\u001b[2m  - waiting for getByTestId('input-event-title')\u001b[22m\n",
+      "phase": "06-older-form",
+      "at": "2026-12-02T06:36:27.984Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "438fcb7a2151cb82886b11485aa023d253afe7be",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "party": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "startTime": "14:00",
+    "endTime": "17:00",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "eventType": "birthday",
+    "status": "upcoming"
+  },
+  "parks": [
+    {
+      "id": "57927bae-1d48-4797-8489-8c8aa3810fa5",
+      "name": "Head Office"
+    },
+    {
+      "id": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+      "name": "Oto Play Park, Robinson Chalong"
+    },
+    {
+      "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "name": "Oto Play Park, Central Floresta "
+    }
+  ],
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "before": {
+    "at": "2026-12-02T06:31:57.405Z",
+    "recordView": {
+      "parks": []
+    },
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "beoStepsDoneAt": "2026-12-02T02:08:27.294Z",
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    },
+    "updatedAt": "2026-12-02T04:14:06.402Z",
+    "tillBilling": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "billing": {
+          "additionalBills": [],
+          "unassignedTab": {
+            "charges": [],
+            "payments": []
+          },
+          "beoLines": [],
+          "eventId": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+          "state": "no_quote",
+          "park": {
+            "name": "OTO",
+            "branchName": "Oto Play Park, Central Floresta",
+            "address": "199 Moo 4, Vichitsongkram Road, Wichit, Muang, Phuket 83000, Thailand"
+          },
+          "party": {
+            "title": "ZZ TEST Mila turns 6",
+            "date": "2026-12-12",
+            "startTime": "14:00",
+            "endTime": "17:00",
+            "packageName": null,
+            "kids": 12,
+            "adults": 10
+          },
+          "quote": null,
+          "sale": null,
+          "noQuote": {
+            "code": "PARTY_NO_PACKAGE",
+            "message": "This party has no package in the OTO App, so it cannot be settled here"
+          }
+        },
+        "readAt": "2026-12-02T06:31:57.432Z"
+      }
+    },
+    "depositRequest": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "answer": {
+          "eventId": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+          "hasConversation": false,
+          "current": null,
+          "history": []
+        },
+        "readAt": "2026-12-02T06:31:57.556Z"
+      }
+    }
+  },
+  "switchOn": {
+    "at": "2026-12-02T06:32:40.543Z",
+    "park": "Oto Play Park, Central Floresta ",
+    "before": "false",
+    "after": "true",
+    "put": {
+      "status": 200
+    },
+    "readBack": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ]
+    }
+  },
+  "money": {
+    "mila": {
+      "record": {
+        "at": "2026-12-02T06:35:00.763Z",
+        "deposit": "Deposit No quote from the POS This party has no package in the OTO App, so it cannot be settled here",
+        "still": "Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here",
+        "moneyRows": "Deposit No quote from the POS Still to pay No quote from the POS",
+        "tillBilling": {
+          "status": 200,
+          "readingStatus": "ok",
+          "state": "no_quote",
+          "quote": null,
+          "noQuote": {
+            "code": "PARTY_NO_PACKAGE",
+            "message": "This party has no package in the OTO App, so it cannot be settled here"
+          }
+        }
+      },
+      "pos": {
+        "at": "2026-12-02T06:35:14.741Z",
+        "daysAhead": 10,
+        "depositPaid": "Deposit paid −฿0",
+        "outstanding": "Outstanding ฿0",
+        "total": "Total ฿0"
+      },
+      "compare": {
+        "recordDeposit": null,
+        "posDeposit": 0,
+        "recordStill": null,
+        "posOutstanding": 0,
+        "depositEqual": false,
+        "stillEqual": false,
+        "recordNoFigure": true,
+        "posNoFigure": false
+      }
+    },
+    "package": {
+      "record": {
+        "at": "2026-12-02T06:35:45.072Z",
+        "deposit": "Deposit No deposit None taken yet",
+        "still": "Still to pay ฿21,900 From the POS at 13:35",
+        "moneyRows": "Deposit No deposit yet Still to pay POS figure at 13:35 ฿21,900",
+        "tillBilling": {
+          "status": 200,
+          "readingStatus": "ok",
+          "state": "quote",
+          "quote": {
+            "totalSatang": 2190000,
+            "depositSatang": 0,
+            "balanceSatang": 2190000
+          },
+          "noQuote": null
+        }
+      },
+      "pos": {
+        "at": "2026-12-02T06:35:55.602Z",
+        "daysAhead": 10,
+        "depositPaid": "Deposit paid −฿0",
+        "outstanding": "Outstanding ฿21900",
+        "total": "Total ฿21900"
+      },
+      "compare": {
+        "recordDeposit": null,
+        "posDeposit": 0,
+        "recordStill": 21900,
+        "posOutstanding": 21900,
+        "depositEqual": false,
+        "stillEqual": true,
+        "recordNoFigure": false,
+        "posNoFigure": false
+      }
+    }
+  },
+  "createdMoney": {
+    "id": "ebe12135-cf71-4de9-afb6-d8e8ddec6e49",
+    "title": "ZZ TEST SCRUM-1094 money check",
+    "at": "2026-12-02T06:35:36.328Z"
+  },
+  "moneyParty": {
+    "id": "ebe12135-cf71-4de9-afb6-d8e8ddec6e49",
+    "title": "ZZ TEST SCRUM-1094 money check",
+    "eventDate": "2026-12-12",
+    "package": "Birthday package, Central Floresta",
+    "snapshot": 201,
+    "tillBilling": {
+      "readingStatus": "ok",
+      "state": "quote",
+      "quote": {
+        "totalSatang": 2190000,
+        "depositSatang": 0,
+        "balanceSatang": 2190000,
+        "packageName": "Birthday package, Central Floresta"
+      },
+      "noQuote": null
+    }
+  },
+  "mark6": "record live again",
+  "olderForm": {
+    "at": "2026-12-02T06:37:21.540Z",
+    "typedKept": true,
+    "readsWhileOpen": 1,
+    "closeAskedFirst": false,
+    "sheetGone": true,
+    "readsOnClose": 1,
+    "readsLive": 1,
+    "titleStoredUnchanged": true,
+    "storedTitle": "ZZ TEST Mila turns 6"
+  },
+  "readsTimed": {
+    "log": [
+      {
+        "ms": 1477,
+        "read": "/api/events/:id/beo"
+      },
+      {
+        "ms": 1537,
+        "read": "/api/events/:id/beo/till-billing"
+      },
+      {
+        "ms": 1537,
+        "read": "/api/events/:id/beo/deposit-request"
+      },
+      {
+        "ms": 1538,
+        "read": "/api/events/:id/beo/entertainment-items"
+      },
+      {
+        "ms": 5590,
+        "what": "record open, settled"
+      },
+      {
+        "ms": 5650,
+        "read": "/api/events/:id/beo/till-billing"
+      },
+      {
+        "ms": 5650,
+        "read": "/api/events/:id/beo/billing"
+      },
+      {
+        "ms": 5668,
+        "what": "Edit pressed"
+      },
+      {
+        "ms": 11679,
+        "what": "sheet open, settled 6 s"
+      },
+      {
+        "ms": 19694,
+        "what": "8 s more, nothing done"
+      },
+      {
+        "ms": 19744,
+        "what": "typed + Enter"
+      },
+      {
+        "ms": 24746,
+        "what": "5 s after typing"
+      },
+      {
+        "ms": 24749,
+        "read": "/api/events/:id/beo/billing"
+      },
+      {
+        "ms": 24749,
+        "read": "/api/events/:id/beo"
+      },
+      {
+        "ms": 24749,
+        "read": "/api/events/:id/beo/till-billing"
+      },
+      {
+        "ms": 24749,
+        "read": "/api/events/:id/beo/deposit-request"
+      },
+      {
+        "ms": 24749,
+        "what": "come back 1"
+      },
+      {
+        "ms": 29755,
+        "what": "5 s after come back 1"
+      },
+      {
+        "ms": 29757,
+        "read": "/api/events/:id/beo/billing"
+      },
+      {
+        "ms": 29757,
+        "read": "/api/events/:id/beo"
+      },
+      {
+        "ms": 29757,
+        "read": "/api/events/:id/beo/till-billing"
+      },
+      {
+        "ms": 29757,
+        "read": "/api/events/:id/beo/deposit-request"
+      },
+      {
+        "ms": 29757,
+        "what": "come back 2"
+      },
+      {
+        "ms": 34758,
+        "what": "5 s after come back 2"
+      },
+      {
+        "ms": 34768,
+        "read": "/api/events/:id/beo"
+      },
+      {
+        "ms": 34769,
+        "read": "/api/events/:id/beo/till-billing"
+      },
+      {
+        "ms": 34769,
+        "read": "/api/events/:id/beo/deposit-request"
+      },
+      {
+        "ms": 34769,
+        "read": "/api/events/:id/beo/entertainment-items"
+      },
+      {
+        "ms": 34769,
+        "read": "/api/events/:id/beo/billing"
+      },
+      {
+        "ms": 34770,
+        "what": "Escape"
+      },
+      {
+        "ms": 38776,
+        "what": "4 s after close"
+      },
+      {
+        "ms": 38778,
+        "read": "/api/events/:id/beo"
+      },
+      {
+        "ms": 38778,
+        "read": "/api/events/:id/beo/till-billing"
+      },
+      {
+        "ms": 38778,
+        "read": "/api/events/:id/beo/deposit-request"
+      },
+      {
+        "ms": 38778,
+        "what": "come back, sheet closed"
+      },
+      {
+        "ms": 42792,
+        "what": "4 s after"
+      }
+    ],
+    "kept": "ZZ TEST Mila turns 6 ZZ typed, not saved",
+    "storedTitle": "ZZ TEST Mila turns 6"
+  },
+  "partyDetails": {
+    "at": "2026-12-02T06:39:14.338Z",
+    "editBeoShown": true,
+    "text": "Event Birthday child ZZ TEST Mila, turns 6 When Sat 12 Dec 2026, 14:00–17:00 (3 h) Where ZZ TEST Party Room A, Oto Play Park, Central Floresta Guests 12 kids, 10 adults Package No package Add-ons and extras None Party host Not set Second host Not set Family contact ZZ TEST Booking On arrival at the POS Nothing expected Food & Drinks No allergy recorded. Ask the family. Kitchen notes None Kids' menu No dishes yet. Adults' food , same as kids Adults eat the kids' menu. Nothing is copied into a second list. Bar No drinks yet. Setup & table No setup for this party. Cake No cake Programme 1 moment, at 14:00 · in time order. Grey rows come from the BEO's own times. 14:00 Guests arrive The party's start, in Event Notes Requests and notes for the team None Printed on the Staff BEO Reminders (not billed) None For the team. Nothing here goes on the POS bill Final message to the family Not written yet Not printed Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first."
+  },
+  "partyDetailsTall": {
+    "at": "2026-12-02T06:39:30.871Z",
+    "hasMoney": true,
+    "hasFamilyLinks": false
+  },
+  "createdOther": {
+    "id": "02d2971a-0618-463f-a67e-2155c1f3d478",
+    "title": "ZZ TEST SCRUM-1094 Chalong side sheet",
+    "branch": "Oto Play Park, Robinson Chalong",
+    "at": "2026-12-02T06:39:36.139Z"
+  },
+  "otherParty": {
+    "id": "02d2971a-0618-463f-a67e-2155c1f3d478",
+    "title": "ZZ TEST SCRUM-1094 Chalong side sheet",
+    "branch": "Oto Play Park, Robinson Chalong"
+  },
+  "otherPark": {
+    "at": "2026-12-02T06:39:40.146Z",
+    "sideSheet": true,
+    "record": false,
+    "url": "/studio/events/list"
+  },
+  "cleanup": {
+    "at": "2026-12-02T06:39:48.394Z",
+    "otherDeleted": {
+      "delete": 204,
+      "readBack": 404
+    },
+    "moneyDeleted": {
+      "delete": 204,
+      "readBack": 404,
+      "tillBillingAfter": 404
+    },
+    "mila": {
+      "partVersionsSame": true,
+      "partVersionsNow": {
+        "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+        "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      },
+      "beoStepsDoneAtSame": true,
+      "allergySame": true
+    },
+    "switch": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ],
+      "flor": true,
+      "before": []
+    },
+    "writes": [
+      "app POST /api/auth/handoff 200 (auth)",
+      "app PUT /api/beo/record-view 200 (02-switch-on)",
+      "till POST /api/auth/sign-in 200 (05-money)",
+      "till PUT /api/me/session/station 200 (05-money)",
+      "till PUT /api/me/session/station 200 (05-money)",
+      "till POST /api/me/station/heartbeat 200 (05-money)",
+      "till PUT /api/me/session/station 200 (05-money)",
+      "till POST /api/me/station/heartbeat 200 (05-money)",
+      "till POST /api/parties/:id/settle/preview 200 (05-money)",
+      "till POST /api/me/station/heartbeat 200 (06-older-form)",
+      "till POST /api/me/station/heartbeat 200 (06-older-form)",
+      "till POST /api/auth/lock 200 (06-older-form)",
+      "till POST /api/me/station/heartbeat 200 (06b-reads-timed)",
+      "till POST /api/me/station/heartbeat 200 (08-other-park)"
+    ]
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "pos": {
+      "signOut": 200
+    },
+    "at": "2026-12-02T06:39:54.843Z"
+  },
+  "browserClosedAt": "2026-12-02T06:39:55.108Z"
+}
