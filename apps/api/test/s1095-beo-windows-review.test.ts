@@ -352,9 +352,9 @@ describe('SCRUM-1095 review: C4 and More', () => {
 });
 
 describe('SCRUM-1095 review: what still stands after this lane', () => {
-  // Notes joined in C3 (pin above); the Programme's window is story D's D4, next in the client lane.
-  it.fails('FINDING (MEDIUM, story D4, the next lane): the Programme has no window yet, so its Edit still opens today\'s side sheet over the record; prescribed fix: its window joins RECORD_WINDOWS on the same frame (PART_ROUTES 16.14)', () => {
-    expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('programme:');
+  // Notes joined in C3 (pin above); the Programme's window came with story D's D4 (SCRUM-1096).
+  it('pin (was FINDING MEDIUM, story D4): the Programme has its window on the same frame, so no Edit opens today\'s side sheet over the record; that sheet stays in More (R9)', () => {
+    expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('programme: ProgrammeWindow,');
   });
 
   it.fails('FINDING (LOW, story F or L, the papers): a reminder (not billed) typed in the Notes window is stored as the older POS line items\' "extra" kind (PART_ROUTES 6, 8.2), and the Staff BEO prints those under "Extras on the bill", which contradicts "Nothing here goes on the POS bill"; prescribed fix: the Staff BEO prints the reminders under their own label ("Reminders"), never among the extras on the bill', () => {
