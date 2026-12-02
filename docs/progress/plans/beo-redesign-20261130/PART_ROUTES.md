@@ -458,7 +458,7 @@ changes in this part: today's editor, Day-of view and print read `buildBeoTimeli
 | The reader | `server/lib/beoProgrammeRead.ts` (`programmeSourceOf`, `readBeoProgramme`) |
 | The routes (D2, hide and show) | `server/beo-programme-routes.ts`, registered right after the part routes |
 | The body (zod) and its refusals in words | `server/lib/beoProgrammeBody.ts` |
-| The checks | `tests/beo-programme.check.ts` (pure, 16), `tests/beo-programme-routes.check.ts` (real routes, database, 12); the house review `apps/api/test/s1096-beo-programme-review.test.ts` |
+| The checks | `tests/beo-programme.check.ts` (pure, 18), `tests/beo-programme-routes.check.ts` (real routes, database, 12); the house review `apps/api/test/s1096-beo-programme-review.test.ts` |
 
 No migration: every table it writes exists since app migration 0064 (story A).
 
@@ -487,6 +487,7 @@ served · 15:45 ZZ TEST Bubble Show (on the POS bill) · 16:00 Cake moment: Own 
 |---|---|
 | `key` | A row the BEO makes: its key (below); a joined food row: its first row's key; an activity: `entertainment::<activity id>`; an older typed row: `row:<row id>`; a show on the POS bill with no activity: `show:<selection id>` |
 | `keys` | Every key the row stands for: one, or each food and drink row joined at the minute. **Words, hide and a new time act on these keys**, one by one |
+| `members` | Each of `keys` as its own row says it, in the same order: `[{ key, label, detail, words }]` ("Drinks", its own words). A window shows, edits and adds words **key by key from here**, never from the joined `words` (a joined row's `words` and `label` are made of these) |
 | `time`, `minuteOfDay` | "HH:MM" on the park's clock, and its minute of the day; null in `untimed` |
 | `origin` | `beo` (made from the BEO's fields), `activity`, `typed` (an older row typed by hand), `billed_show` |
 | `kind` | `party`, `food`, `activity`, `other` (the order at an equal minute; "Party ends" always last) |
@@ -507,11 +508,13 @@ served · 15:45 ZZ TEST Bubble Show (on the POS bill) · 16:00 Cake moment: Own 
 `adults_food`, `cake`, `party_end` (the list's only; never stored, never ticked: the end time
 stores no step, SCRUM-1027), `kitchen_service::<n>` (an old service block), `setup_task::<n>` and
 `setup_item::<n>` (no time of their own: in `untimed`, home `setup`). **A dish's or a drink's own
-serving time** (SCRUM-1033) is keyed by the first dish of its list served at that minute: its
-group, `kids_food::grp:<group, lower case, single spaces>`, or with no group its line,
-`kids_food::line:<line id>` (and `adults_food::`, `bar_service::` alike); a line of before with
-neither a group nor an id keeps `kids_food::<HH:MM>`. A group re-timed keeps its key, so its
-words, its hidden state and its stored row's tick go with it.
+serving time** (SCRUM-1033) is keyed by the first group of its list named at that minute,
+`kids_food::grp:<group, lower case, single spaces>`, else by the first dish served then that has
+an id, `kids_food::line:<line id>` (and `adults_food::`, `bar_service::` alike), whatever the
+list's order: a dish with no group moved or removed never takes a group's row with it. A minute
+with no such key free (lines of before with neither a group nor an id; a group's second time
+with nothing else served then) keeps `kids_food::<HH:MM>`. A group re-timed keeps its key, so
+its words, its hidden state and its stored row's tick go with it.
 
 **One row per moment:** rows of the menus and the bar (their own times and their dishes' own
 times, and old service blocks) at one minute are one row: "Food and drinks: kids' menu, bar" when
@@ -603,7 +606,8 @@ Food & Drinks times that moved. Never a name, a note or a word. Logbook: `BEO "�
   key (`programmeHideKeys`); refused 400 for a key the party's programme does not have. Already
   hidden: `{ hidden: false }`, nothing written. **The stored row and its tick are kept** (today's
   delete of a row removes it): shown again, the row comes back ticked as it was. Record:
-  `beo_timeline_row_hidden` with `sourceKey`.
+  `beo_timeline_row_hidden` with `sourceKey`, its summary naming the key's own row (`"Drinks"
+  hidden from the timeline`, also when it was shown joined with a menu).
 - `DELETE /api/events/:eventId/beo/timeline/hidden/:key` (the key `encodeURIComponent`ed: it
   holds `::` and a group's spaces): shows it again, its key of before too (13.5). Not hidden:
   `{ shown: false }`. Record: `beo_timeline_row_shown` with `sourceKeys`. The generator runs.
@@ -638,10 +642,13 @@ every upcoming party (finding in `s1096-beo-programme-review`, for story K).
   `partVersions.food` from the same answer (or `GET /beo`, read first).
 - A new row gets `crypto.randomUUID()` the moment it appears and keeps it in the window's draft
   (R1's device draft), so Enter plus a click or a second Save sends the same id.
+- Words on a row are shown and edited key by key from its `members` (a joined row: one box per
+  member, each sent as `words: [{ key: <that member's key>, words }]`); the joined `words` are
+  for reading only, and sending them back would copy one menu's words onto the other's row.
 - Save sends 13.3's body. On `BEO_PROGRAMME_SAME_MOMENT`: show `error` with **Add these words to
   "<label>"** (the default: send again without that activity and with `words: [{ key, words:
-  <the row's words, then ", ", then the name> }]`) and **Keep as its own activity** (send again
-  with `keepAsActivity: true` on it). On `BEO_PROGRAMME_ALREADY_IN_PLAN`: show `error` and drop
+  <the words of the member whose key is `key`, then ", ", then the name> }]`) and **Keep as its
+  own activity** (send again with `keepAsActivity: true` on it). On `BEO_PROGRAMME_ALREADY_IN_PLAN`: show `error` and drop
   the new row. On `BEO_PART_CHANGED`: section 3.
 - A new time on a row with `timeFrom: "food"` goes in `times` (each of a joined row's `keys`),
   with `foodVersion`; `timeFrom: "event"` rows send the user to the Event window; an older typed
@@ -656,10 +663,12 @@ every upcoming party (finding in `s1096-beo-programme-review`, for story K).
 **D5, the Day-of view, the print and the calendar preview:** read `programme.rows` (and
 `untimed` where `buildBeoTimeline`'s were shown) in place of `buildBeoTimeline` and `GET
 …/beo/timeline/built`; print a row with `programmeRowLine` ("Guests arrive · photo zone, free
-play", "Magician · Outside company · ZZ Nok"); tick each of a row's `ticks` (a `rowId`: `POST
-…/beo/timeline/:rowId/complete`; none yet: `POST …/beo/timeline/steps/:key/complete`); Party ends
-has no tick. Then stop reading `core_events.activities` (the Activities box) and the POS Name
-(D36), whose boxes go with D4.
+play", "Magician · Outside company · ZZ Nok"); a row's tick ticks each of its `ticks` **that is
+not done yet** (a `rowId`: `POST …/beo/timeline/:rowId/complete`; none yet: `POST
+…/beo/timeline/steps/:key/complete`), and its untick sends only the ones done: `…/:rowId/complete`
+**toggles** the stored row, so sending it for every tick of a joined row half done would untick
+the done one. Party ends has no tick. Then stop reading `core_events.activities` (the Activities
+box) and the POS Name (D36), whose boxes go with D4.
 
 **The one thing the client lane must add for this part to be used:** the Programme part (D4)
 reading `GET /api/events/:eventId/beo/programme` and saving through `PUT …/beo/programme`;
@@ -669,9 +678,13 @@ nothing on the new record page is needed by the server part, and nothing of it s
 
 1. **Party ends is shown, never stored or ticked:** the generator's steps are unchanged, as the
    SCRUM-1027 pin "the end time stores no step" asks; the Day-of view shows it without a tick.
-2. **A dish's serving row is keyed by the first dish served at its minute** (its group, else its
-   line): today's one row per minute stays one row (nothing a user sees changes), and a group or
-   dish re-timed keeps its key. Two groups at one minute stay one row keyed by the first.
+2. **A dish's serving row is keyed by the first group named at its minute, else the first dish
+   with an id served then**: today's one row per minute stays one row (nothing a user sees
+   changes), and a group or dish re-timed keeps its key. Two groups at one minute stay one row
+   keyed by the first. A group goes before a dish with no group whatever the list's order (from
+   the lane's review): keyed by the first dish of the list, a dish with no group listed before a
+   group took the group's row, and moving that dish carried the group's tick and words to the
+   dish's new minute.
 3. **The join takes the menus and the bar** (and old service blocks); the cake stays its own
    moment. The list says "Drinks" for the bar, as the approved list does; the stored row keeps
    "Drinks Service" for today's Day-of view.
