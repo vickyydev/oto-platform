@@ -319,3 +319,12 @@ nothing is lost; ticket states were not re-read in Jira for this check.
 - M6 Schedule order: SCRUM-1036 (the drag saves the order shown).
 - M7 More than one customer display on a till: SCRUM-1041.
 - M8 Rehire: works (SCRUM-794).
+
+---
+
+## 8. The owner's requests of 2 December, looking at the record on staging (SCRUM-1116)
+
+| Id | Who | The request (his words) | Status | Where it is handled | Note |
+|---|---|---|---|---|---|
+| O1 | Owner | "these send link message button needs some confirmation modal with showing what message will be sent to whom instead of just click and send" | c, b | One window "Send to the family?" before every BEO send to a family: Family links' and the Food & Drinks window's "Send the menu link", Money's "Ask for the deposit by link" (amount, Continue, window), Resend, Cancel the request, and the same four in today's editor's Billing; who (name, channel, the handle's last four), the exact words from the code that sends, Send once with a fingerprint, "This changed since you looked. Look again." (`PART_ROUTES.md` 17) | SCRUM-1116, on staging and main since 2 Dec (443485f98, no migration), proved with nothing sent (`docs/qa/proof-2026-12-02/SCRUM-1116/`), Jira Deployed; not on the live HR app until gate G3. The copy buttons say "Copy · nothing is sent" |
+| O2 | Owner | "put nice some coloring on all important details or simply highlight them with light colors" | c, b | Light tints with words, one meaning per colour (green settled, amber waiting or needs a person, red allergy, refused, cancelled, grey no information), decided in `recordModel`/`paneModel` (`recordTones.ts`): the header's status chip, the five facts, the list's pills and ticks, the parts' chips, notes and bands, the phone and Party Details; the prints unchanged; text at 4.5:1 or more on every tint (`PART_ROUTES.md` 18) | SCRUM-1116, as O1. Follow-on: the same tones carried into the Programme window (D4), the programme screens and the new-party steps once those land; open look point: a party the POS cannot quote whose payment link expired reads grey on top and amber in Money |
