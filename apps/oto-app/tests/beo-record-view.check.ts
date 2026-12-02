@@ -167,6 +167,7 @@ check("the header: the party's name and day, then its type, status, where it was
     title: "ZZ TEST Mila turns 6",
     when: "Sat 12 Dec 2026, 14:00–17:00",
     status: ["Birthday party", "Confirmed", "Booked from the inbox, 22 Nov"],
+    kind: "Birthday party",
     saved: "Saved 15:42",
     dialogLabel: "BEO for ZZ TEST Mila turns 6",
   });
@@ -255,6 +256,29 @@ check("the money cells never invent a figure: POS not reachable, a party the POS
       assert.doesNotMatch(c.value, /฿/, "never ฿0");
     }
   }
+});
+
+// ─── B6: the key facts on an upright tablet and a phone ─────────────────────────
+
+check("an upright tablet writes each key fact on two short lines; a phone's When leads with the time (C-TabletUpright, C-Phone)", () => {
+  const r = reads();
+  const short = (id: string) => [cell(r, id).upright?.value, cell(r, id).upright?.sub];
+  assert.deepEqual(short("when"), ["Sat 12 Dec", "14:00–17:00 · 3 h"]);
+  assert.deepEqual(short("guests"), ["12 kids", "10 adults"]);
+  assert.deepEqual(short("deposit"), ["฿3,000 paid", "23 Nov · link"]);
+  assert.deepEqual(short("still"), ["฿14,025", "POS at 15:42"], "the same POS figure, its time shorter");
+  assert.equal(cell(r, "allergy").upright, undefined, "the allergy cell reads the same at every width");
+  assert.deepEqual([cell(r, "when").phone?.value, cell(r, "when").phone?.sub], ["14:00–17:00", "Sat 12 Dec · Party Room A"]);
+  assert.equal(cell(reads({ deposit: depositReading() }), "deposit").upright?.sub, "23 Nov · in the BEO");
+  // No figure from the POS: the short form is the wide one (never a figure of the app's own).
+  const down = reads({ till: { status: "not_reachable", message: "down" } as TillBillingReading });
+  assert.equal(cell(down, "deposit").upright, undefined);
+  assert.deepEqual([cell(down, "still").upright?.value ?? cell(down, "still").value], ["POS not reachable"]);
+  const bare = summaryOf(reads({}, { eventDate: null, startTime: null, location: null, locationText: null }));
+  assert.deepEqual([bare[0]!.upright, bare[0]!.phone], [{ value: "Not set", sub: "No time set" }, { value: "No time set", sub: "No date set" }]);
+  // A phone's line 2 leaves out the kind of party (C-Phone: "Confirmed · Booked from …").
+  const header = headerOf(r);
+  assert.deepEqual(header.status.filter((s) => s !== header.kind), ["Confirmed", "Booked from the inbox, 22 Nov"]);
 });
 
 // ─── B3: the markers ─────────────────────────────────────────────────────────
