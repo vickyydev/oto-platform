@@ -159,6 +159,11 @@ describe('SCRUM-1095 review: the Event window (C1)', () => {
     expect(code(eventWindow)).not.toContain('package-snapshot');
   });
 
+  it('pin: an add-on row holds only the fields the person changed, so after "Load the newest" another person\'s price, count or billing is never sent back as it was (the review of the lane)', () => {
+    expect(code(model)).toContain('return { ...draft, addOns: { ...draft.addOns, [key]: { ...(draft.addOns[key] ?? {}), ...change } } };');
+    expect(code(eventWindow)).toContain('const setRow = (row: AddOnRow, change: AddOnDraft) => update((d) => addOnChangeOf(d, row.key, change));');
+  });
+
   it('pin: no money is typed in the window but an add-on\'s price (D11) and the Other extra\'s (D10); the cake has none here', () => {
     expect((code(eventWindow).match(/inputMode="decimal"/g) ?? []).length).toBe(2);
     // The Event window holds no cake (D12: the cake has no price, and it is Food & Drinks').
@@ -368,7 +373,7 @@ describe('SCRUM-1095 review: what still stands after this lane', () => {
 it.skipIf(!existsSync(runner))(
   'SCRUM-1095: the move and the windows\' models pure (tests/beo-move-plan.check.ts, tests/beo-event-window.check.ts, tests/beo-food-window.check.ts, tests/beo-notes-window.check.ts); the Event and the Food & Drinks routes against a private database (tests/beo-event-window-routes.check.ts, tests/beo-food-window-routes.check.ts)',
   async () => {
-    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 7 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 8 checks passed'], ['tests/beo-notes-window.check.ts', 'beo-notes-window.check: 5 checks passed']]) {
+    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 8 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 8 checks passed'], ['tests/beo-notes-window.check.ts', 'beo-notes-window.check: 5 checks passed']]) {
       const pure = spawnSync(process.execPath, [runner, file!], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
       expect(pure.status, pure.stderr || pure.stdout).toBe(0);
       expect(pure.stdout).toContain(passed);

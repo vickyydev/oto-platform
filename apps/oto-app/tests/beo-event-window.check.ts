@@ -219,6 +219,27 @@ await check("7. the record reads the typed room first, as the Staff BEO and the 
   assert.equal(summaryOf({ beo: parkRoomOnly, now: new Date("2099-12-01T00:00:00Z") })[0]!.sub, "ZZ TEST Room of the park · 3 h");
 });
 
+await check("8. an add-on row holds only what the person changed: after \"Load the newest\" its other fields are the newest, so another person's price is never sent back over (the review of the lane)", async () => {
+  const { addOnChangeOf } = await import("../client/src/components/beo/record/windows/eventWindowModel");
+  const read = mila();
+  const seed = eventDraftOf(read);
+  const arch = addOnRowsOf({ draft: seed, seed, snapshotItems: read.packageSnapshot.items, packageLines: goldLines })[0]!;
+  // The person: two balloon arches. Their Save is refused: another person changed the arch's price to ฿600.
+  const draft = addOnChangeOf(seed, arch.key, { qty: "2" });
+  assert.deepEqual(draft.addOns, { "item-arch": { qty: "2" } }, "only the count the person changed");
+  const newestRead = { ...mila(), packageSnapshot: { ...mila().packageSnapshot, items: mila().packageSnapshot.items.map((i) => (i.id === "item-arch" ? { ...i, unitPrice: 60000 } : i)) }, partVersions: { ...V, event: "f".repeat(64) } };
+  const newest = eventDraftOf(newestRead);
+  const merged = mergeOwnChanges(seed, draft, newest);
+  const items = newestRead.packageSnapshot.items;
+  const rows = addOnRowsOf({ draft: merged, seed: newest, snapshotItems: items, packageLines: goldLines });
+  const baseRows = addOnRowsOf({ draft: { ...merged, addOns: {} }, seed: newest, snapshotItems: items, packageLines: goldLines });
+  assert.equal(rows[0]!.price, "600", "the newest price shown");
+  assert.deepEqual(eventBodyOf({ draft: merged, seed: newest, versions: newestRead.partVersions, eventType: "birthday", rows, baseRows }), { version: "f".repeat(64), addOns: [{ id: "item-arch", qty: 2 }] }, "the count alone, never the price of before");
+  // The Other extra's typed line: its name, price, count and billing together, as the person typed them.
+  const typed = addOnChangeOf(seed, "item-typed", { label: "ZZ TEST Photographer", price: "1,500", qty: "1", billable: true });
+  assert.deepEqual(typed.addOns, { "item-typed": { label: "ZZ TEST Photographer", price: "1,500", qty: "1", billable: true } });
+});
+
 if (failed.length > 0) {
   console.log(`\nbeo-event-window.check: ${failed.length} failed: ${failed.join("; ")}`);
   process.exit(1);

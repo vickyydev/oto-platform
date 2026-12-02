@@ -105,14 +105,18 @@ export interface EventRead {
 
 // ─── The draft ──────────────────────────────────────────────────────────────
 
-/** One add-on row as typed: only the rows the person touched are held (the rest read as stored). */
+/**
+ * One add-on row as typed: only the rows the person touched are held, and of a row only the fields
+ * they changed (the rest read as stored), so "Load the newest" after a refusal shows another
+ * person's change to the row's other fields and the Save never sends them back as they were.
+ */
 export interface AddOnDraft {
-  qty: string;
+  qty?: string;
   /** Baht, as typed ("1,500"). */
-  price: string;
-  billable: boolean;
+  price?: string;
+  billable?: boolean;
   /** The typed name: only on the "Other extra" line. */
-  label: string;
+  label?: string;
 }
 
 export interface EventDraft {
@@ -281,6 +285,11 @@ export interface AddOnRow {
   typed: boolean;
   /** Not bought: count 0. */
   unused: boolean;
+}
+
+/** The draft with one add-on row changed: the fields changed are held over what the row held of the person's before. */
+export function addOnChangeOf(draft: EventDraft, key: string, change: AddOnDraft): EventDraft {
+  return { ...draft, addOns: { ...draft.addOns, [key]: { ...(draft.addOns[key] ?? {}), ...change } } };
 }
 
 /** The add-on lines of the package as the party holds it now (the snapshot), or as the chosen package starts them. */

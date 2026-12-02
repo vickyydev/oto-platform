@@ -8,6 +8,7 @@ import { AttentionDot } from "../panes/parts";
 import { PartWindow } from "./PartWindow";
 import { usePartWindow } from "./usePartWindow";
 import {
+  addOnChangeOf,
   addOnRowsOf,
   eventBodyOf,
   eventDraftOf,
@@ -208,8 +209,8 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
   const [extraName, setExtraName] = useState("");
   const [extraPrice, setExtraPrice] = useState("");
   const [extraWrong, setExtraWrong] = useState<"name" | "price" | null>(null);
-  const setRow = (row: AddOnRow, change: Partial<AddOnDraft>) =>
-    update((d) => ({ ...d, addOns: { ...d.addOns, [row.key]: { ...(d.addOns[row.key] ?? { qty: row.qty, price: row.price, billable: row.billable, label: row.label }), ...change } } }));
+  // Only the fields the person changes are held (eventWindowModel.ts `addOnChangeOf`): the row's others stay as stored.
+  const setRow = (row: AddOnRow, change: AddOnDraft) => update((d) => addOnChangeOf(d, row.key, change));
   const shownRows = rows.filter((row) => !(row.typed && row.unused));
   const typedFree = rows.find((row) => row.typed && row.unused) ?? null;
   const hasTypedLine = rows.some((row) => row.typed);
