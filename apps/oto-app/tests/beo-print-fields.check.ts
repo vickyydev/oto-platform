@@ -4,17 +4,20 @@
 // the owner's answers of 19 November, from ZZ TEST parties only
 // (tests/fixtures/beo-staff-print.ts):
 //
-//   1. SCRUM-1030, Kitchen Notes: at the very top of the Kitchen, before the
-//      menus, under their label, as written (Thai beside English, wrapping);
-//      empty prints nothing; with the kitchen Not Needed, nothing, as before;
+//   1. SCRUM-1030, Kitchen Notes: at the top of the Kitchen, after the party's
+//      allergy (SCRUM-1098) and before the menus, under their label, as written
+//      (Thai beside English, wrapping); empty prints nothing; with the kitchen
+//      Not Needed, nothing, as before;
 //   2. SCRUM-1031, the socks arrangement and the expected extra guests in the
 //      header, in the brief's words; none stored prints nothing;
 //   3. SCRUM-1042, the birthday package's waffles read "Adult Waffles"; a dish
 //      typed by hand, a drink and any other dish keep their names; the stored
 //      lines are not changed by printing;
-//   4. SCRUM-1050: a set line whose name carries its count prints no "1x"; the
-//      set menu's group label beside a dish (R13); an EXTRA the till does not
-//      charge carries a mark, its words once under its list (R24).
+//   4. SCRUM-1050, as SCRUM-1098 (F1) reads it: a count written in a set line's
+//      name is its count, printed once ("French fries × 3"); the set menu's
+//      group label beside a dish until its kitchen names are filled (R13, R6);
+//      the Kitchen carries no price or mark (D16), the Bar keeps its mark and
+//      its words once under its list (R24) until F2.
 //
 // Run from apps/oto-app: npx tsx tests/beo-print-fields.check.ts
 import assert from "node:assert/strict";
@@ -62,17 +65,24 @@ const kitchenWith = (menus: Record<string, unknown>, over: Partial<NonNullable<P
   kitchenPlan: { ...normalParty.kitchenPlan!, setMenuEnabled: false, menus: menus as unknown as Menus, ...over },
 });
 const header = (html: string) => html.slice(0, html.indexOf('data-part="timeline"'));
+/** SCRUM-1098 (F1): the Kitchen's lines as the kitchen reads them ("Margherita × 2 · no dip"), in the page's order. */
+const kitchenLinesOf = (html: string) =>
+  [...html.matchAll(/<tr data-kitchen-line>([\s\S]*?)<\/tr>/g)].map(([, row]) => {
+    const notes = [...row!.matchAll(/<div class="dish-note" data-kitchen-note>([\s\S]*?)<\/div>/g)].map(([, n]) => ` · ${textOf(n!)}`).join("");
+    return `${textOf(row!.replace(/<div class="dish-note"[\s\S]*?<\/div>/g, ""))}${notes}`;
+  });
 const UNRESOLVED = beoExtraHintOf({ kind: "not_charged", why: "no_price" })!;
 
 // ── 1. Kitchen Notes ─────────────────────────────────────────────────────────
 
-await check("SCRUM-1030: the Kitchen Notes print at the very top of the Kitchen, before the menus, under their label", async () => {
+await check("SCRUM-1030: the Kitchen Notes print at the top of the Kitchen, after its allergy and before the menus, under their label", async () => {
   const k = part(await beoPdfHtml(normalParty), "kitchen");
   const t = textOf(k).replace(/^data-part="kitchen">\s*/, "");
-  assert.ok(t.startsWith("Kitchen Kitchen Notes: ZZ TEST kitchen note: pizzas cut in eight Kids Menu"), t.slice(0, 120));
-  assert.ok(k.indexOf("data-kitchen-notes") < k.indexOf("Kids Menu"), "before the kids' menu");
-  assert.ok(k.indexOf("data-kitchen-notes") < k.indexOf("Adults Menu"), "before the adults' menu");
-  assert.equal(k.split("Kitchen Notes:").length - 1, 1, "once");
+  // SCRUM-1098 (F1, D8): the party's one allergy opens the Kitchen, then its notes (the board's order).
+  assert.ok(t.startsWith("Kitchen Allergy ZZ TEST: one child has a nut allergy Kitchen notes: ZZ TEST kitchen note: pizzas cut in eight Kids' menu"), t.slice(0, 160));
+  assert.ok(k.indexOf("data-kitchen-notes") < k.indexOf("Kids' menu"), "before the kids' menu");
+  assert.ok(k.indexOf("data-kitchen-notes") < k.indexOf("Adults' menu"), "before the adults' menu");
+  assert.equal(k.split("Kitchen notes:").length - 1, 1, "once");
 });
 
 await check("SCRUM-1030: Thai beside English as written; a long note wraps (pre-wrap, words broken only to fit)", async () => {
@@ -88,11 +98,11 @@ await check("SCRUM-1030: Thai beside English as written; a long note wraps (pre-
 await check("SCRUM-1030: empty or blank Kitchen Notes print nothing; with the kitchen Not Needed, nothing, as before", async () => {
   for (const notes of [undefined, "", "   \n  "]) {
     const k = part(await beoPdfHtml(kitchenWith(normalParty.kitchenPlan!.menus as unknown as Record<string, unknown>, { notes, setMenuEnabled: true })), "kitchen");
-    assert.equal(k.includes("Kitchen Notes"), false, JSON.stringify(notes));
-    assert.ok(k.includes("Kids Menu"), "the menus still print");
+    assert.equal(k.includes("Kitchen notes"), false, JSON.stringify(notes));
+    assert.ok(k.includes("Kids' menu"), "the menus still print");
   }
   const notNeeded = part(await beoPdfHtml(kitchenWith({ kids: [dish("Nuggets", 8)] }, { required: false })), "kitchen");
-  assert.equal(notNeeded.includes("Kitchen Notes"), false);
+  assert.equal(notNeeded.includes("Kitchen notes"), false);
 });
 
 // ── 2. The socks arrangement and the expected extra guests ──────────────────
@@ -161,20 +171,24 @@ await check("SCRUM-1042: the birthday package's waffles read Adult Waffles; a ty
   const page = await beoPdfHtml(kitchenWith(menus, { setMenuEnabled: true }, {
     barPlan: { serviceTime: "11:30", items: [{ itemName: "Mini Waffles", quantity: 1, source: "set_menu" }] },
   }));
-  const k = rowsOf(part(page, "kitchen"));
-  assert.ok(k.includes("1x Adult Waffles (Sweets x2) SET"), JSON.stringify(k));
-  assert.ok(k.some((r) => r.startsWith("2x Mini waffles EXTRA")), "an extra typed by hand keeps its name");
-  assert.ok(k.includes("1x Mini Waffles SET"), "a SET line typed by hand (no group of the set menu) keeps its name");
-  assert.ok(k.includes("1x Mini Pancakes (Sweets x2) SET"), "the other choice keeps its name");
-  const adultsRows = rowsOf(part(page, "kitchen").slice(part(page, "kitchen").indexOf('data-adults="differ"')));
-  assert.equal(adultsRows[0], "1x Adult Waffles (Sweets x2) SET", "the adults' copy of the package's item");
+  // SCRUM-1098 (F1, D20): the Kitchen's lines, "Adult Waffles" applied last; two choices of "Sweets x2"
+  // share its two as the set menu does (each × 1); the adults' copy is its list's one choice of it (× 2).
+  const k = kitchenLinesOf(part(page, "kitchen"));
+  assert.ok(k.includes("Adult Waffles (Sweets x2) × 1"), JSON.stringify(k));
+  // An extra typed by hand and a SET line typed by hand (no group of the set menu) keep their names,
+  // never "Adult Waffles"; as one dish in one list at one time they add up (D17): 2 + 1.
+  assert.ok(k.includes("Mini waffles × 3"), "typed by hand: their own name, added up");
+  assert.deepEqual(k.filter((l) => l.startsWith("Adult Waffles")), ["Adult Waffles (Sweets x2) × 1", "Adult Waffles (Sweets) × 2"], "only the set menu's own waffles line is renamed, the kids' and the adults' copy");
+  assert.ok(k.includes("Mini Pancakes (Sweets x2) × 1"), "the other choice keeps its name");
+  const adultsRows = kitchenLinesOf(part(page, "kitchen").slice(part(page, "kitchen").indexOf('data-adults="own"')));
+  assert.equal(adultsRows[0], "Adult Waffles (Sweets) × 2", "the adults' copy of the package's item");
   assert.ok(rowsOf(part(page, "bar")).includes("1x Mini Waffles SET"), "the bar's lines are never renamed");
   assert.equal(JSON.stringify(menus), before, "printing changes no stored line");
 });
 
 // ── 4. SCRUM-1050: the count rule, the group label, the unresolved mark ─────
 
-await check("SCRUM-1050: a set line whose stored name carries its count prints no '1x'; every other line with no count prints 1x", async () => {
+await check("SCRUM-1050, SCRUM-1098: a count written in a set line's name is its count, printed once; every other line with no count is one", async () => {
   const kids = [
     { ...set("French fries x3", "Sides"), notes: "" },
     { ...set("Fruit skewers x2", "Sides", 1), notes: "" },
@@ -186,26 +200,30 @@ await check("SCRUM-1050: a set line whose stored name carries its count prints n
     dish("Plain fries"),
     { ...set("Box 3", "Mains"), notes: "" },
   ];
-  const rows = rowsOf(part(await beoPdfHtml(kitchenWith({ kids }, { setMenuEnabled: true })), "kitchen"));
+  // SCRUM-1098 (F1; BUILD_PLAN 5.1): "A count written in a name or label is read as the portions, never
+  // 1": the count moves after the name, once ("French fries × 3"); a line with a count of its own keeps it.
+  const rows = kitchenLinesOf(part(await beoPdfHtml(kitchenWith({ kids }, { setMenuEnabled: true })), "kitchen"));
   assert.deepEqual(rows.slice(0, 6), [
-    "French fries x3 SET",
-    "Fruit skewers x2 SET",
-    "Vegetable sticks ×2 SET",
-    "2x Pizza Margherita SET",
-    "2x Chicken nuggets x3 SET",
-    "1x Hawaii (Pizza 1) SET",
+    "French fries × 3",
+    "Fruit skewers × 2",
+    "Vegetable sticks × 2",
+    "Pizza Margherita × 2",
+    "Chicken nuggets x3 × 2",
+    "Hawaii (Pizza 1) × 1",
   ]);
-  assert.ok(rows.some((r) => r.startsWith("1x Fries x3 EXTRA")), "only a set-menu line: a typed extra still prints 1x");
-  assert.ok(rows.some((r) => r.startsWith("1x Plain fries EXTRA")));
-  assert.ok(rows.includes("1x Box 3 SET"), "a number that is not a count keeps its 1x");
+  assert.ok(rows.includes("Fries x3 × 1"), "only a set-menu line: a typed extra's name is never read as its count");
+  assert.ok(rows.includes("Plain fries × 1"));
+  assert.ok(rows.includes("Box 3 × 1"), "a number that is not a count stays in the name");
 });
 
 await check("SCRUM-1050, R13: a set-menu choice prints its group's label beside it, once, in one pair of brackets", async () => {
-  const rows = rowsOf(part(await beoPdfHtml(kitchenWith({ kids: [set("Margherita", "Pizza 2"), { ...set("Hawaii", "Pizza 1"), notes: "(Pizza 1)" }] }, { setMenuEnabled: true })), "kitchen"));
-  assert.deepEqual(rows, ["1x Margherita (Pizza 2) SET", "1x Hawaii (Pizza 1) SET"]);
+  // SCRUM-1098 (R6): while the set menu has no kitchen names; with them, the kitchen's names and no label
+  // (tests/beo-kitchen-lines.check.ts).
+  const rows = kitchenLinesOf(part(await beoPdfHtml(kitchenWith({ kids: [set("Margherita", "Pizza 2"), { ...set("Hawaii", "Pizza 1"), notes: "(Pizza 1)" }] }, { setMenuEnabled: true })), "kitchen"));
+  assert.deepEqual(rows, ["Margherita (Pizza 2) × 1", "Hawaii (Pizza 1) × 1"]);
 });
 
-await check("SCRUM-1050, R24: an EXTRA the till does not charge carries a mark; the words print once under its list; nothing else changes", async () => {
+await check("SCRUM-1050, R24 with SCRUM-1098 (D16): the Kitchen carries no price or mark; the Bar's EXTRA the till does not charge keeps its mark, its words once", async () => {
   // Two unresolved dishes (one kids', one adults') and one in the bar; a priced dish; a coded one the till did not price.
   const kids = [dish("ZZ TEST cupcakes", 2), dish("Fruit skewers", 2, { price: 120 }), dish("ZZ TEST coded", 1, { productCode: "CF-99" })];
   const adults = [dish("ZZ TEST cheese plate", 1)];
@@ -213,18 +231,16 @@ await check("SCRUM-1050, R24: an EXTRA the till does not charge carries a mark; 
     barPlan: { serviceTime: "11:30", items: [{ itemName: "ZZ TEST punch", quantity: 3 }, { itemName: "Mors", quantity: 2, source: "set_menu" }] },
   }));
   const k = part(page, "kitchen");
-  const rows = rowsOf(k);
-  assert.ok(rows.includes("2x ZZ TEST cupcakes EXTRA *"), JSON.stringify(rows));
-  assert.ok(rows.includes("1x ZZ TEST cheese plate EXTRA *"), JSON.stringify(rows));
-  assert.ok(rows.includes("2x Fruit skewers EXTRA 120฿ each"), "a priced line as before");
-  assert.ok(rows.includes("1x ZZ TEST coded EXTRA Price unresolved"), "a coded line the till's menu did not price: as before");
-  assert.equal(k.split(UNRESOLVED).length - 1, 1, "the words once in the Kitchen");
-  const note = k.slice(k.indexOf("<p class=\"mark-note\""), k.indexOf("</p>", k.indexOf("<p class=\"mark-note\"")) + 4);
-  assert.equal(textOf(note), `* ${UNRESOLVED}`, "beside the mark");
-  assert.ok(k.indexOf("data-unresolved-note") > k.lastIndexOf("</tr>"), "under the lists: after every row of the Kitchen");
+  // SCRUM-1098 (F1; D16 A: "In every option the Kitchen and Bar blocks carry no money"): this check
+  // pinned the mark and the price words on the Kitchen's lines (R24); the Kitchen now prints the dish
+  // and its count only. What the till charges is unchanged (the editor's rule, below).
+  assert.deepEqual(kitchenLinesOf(k), ["ZZ TEST cupcakes × 2", "Fruit skewers × 2", "ZZ TEST coded × 1", "ZZ TEST cheese plate × 1"]);
+  assert.equal(/EXTRA|฿|Price unresolved|data-unresolved-note|class="mark"/.test(k), false, textOf(k));
   const b = part(page, "bar");
   assert.ok(rowsOf(b).includes("3x ZZ TEST punch EXTRA *"));
   assert.equal(b.split(UNRESOLVED).length - 1, 1, "the words once in the Bar");
+  const note = b.slice(b.indexOf("<p class=\"mark-note\""), b.indexOf("</p>", b.indexOf("<p class=\"mark-note\"")) + 4);
+  assert.equal(textOf(note), `* ${UNRESOLVED}`, "beside the mark");
   // A list with no such line says nothing of it.
   const none = await beoPdfHtml(kitchenWith({ kids: [dish("Fruit skewers", 2, { price: 120 })] }, {}, { barPlan: { serviceTime: "11:30", items: [{ itemName: "Mors", quantity: 2, source: "set_menu" }] } }));
   assert.equal(none.includes(UNRESOLVED), false);

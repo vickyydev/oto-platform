@@ -2909,12 +2909,16 @@ export function registerBeoRoutes(app: Express) {
         .where(eq(beoSetMenuSelections.eventId, eventId));
 
       let pdfSetMenuTemplateName: string | undefined;
+      // SCRUM-1098 (F1): the set menu's items too, so the Kitchen takes a line's group label by its
+      // group id and, once every choice has one, the kitchen's names and portions (D14 C, R6).
+      let pdfSetMenuItems: unknown[] | undefined;
       const resolvedSetMenuTemplateId = pdfSetMenuSel?.templateId || kitchenPlan?.setMenuTemplateId;
       if (resolvedSetMenuTemplateId) {
-        const [tmpl] = await db.select({ name: beoSetMenuTemplates.name })
+        const [tmpl] = await db.select({ name: beoSetMenuTemplates.name, items: beoSetMenuTemplates.items })
           .from(beoSetMenuTemplates)
-          .where(eq(beoSetMenuTemplates.id, resolvedSetMenuTemplateId));
+          .where(and(eq(beoSetMenuTemplates.id, resolvedSetMenuTemplateId), eq(beoSetMenuTemplates.tenantId, event.tenantId)));
         pdfSetMenuTemplateName = tmpl?.name;
+        pdfSetMenuItems = Array.isArray(tmpl?.items) ? tmpl.items : undefined;
       }
 
       const [billing] = await db.select().from(beoEventBilling)
@@ -3062,7 +3066,13 @@ export function registerBeoRoutes(app: Express) {
           cakePrice: (kitchenPlan.menus as any)?.cakePrice ?? undefined,
           cakeIncluded: (kitchenPlan.menus as any)?.cakeIncluded ?? undefined,
           notes: kitchenPlan.kitchenNotes || undefined,
+          // SCRUM-1098 (F1, D8): the Day-of view's dietary notes, one place the one allergy is read from.
+          dietaryNotes: kitchenPlan.dietaryNotes || undefined,
         } : undefined,
+        // SCRUM-1098 (F1): the set menu's items (labels by group id, kitchen names and portions) and the
+        // party's steps mark (a party made since the release with its steps open: adults "not chosen yet").
+        setMenuItems: pdfSetMenuItems,
+        beoStepsDoneAt: event.beoStepsDoneAt ?? null,
         barPlan: pdfBarPlan ? {
           serviceTime: pdfBarPlan.serviceTime || undefined,
           items: (pdfBarPlan.items as any[]) || [],

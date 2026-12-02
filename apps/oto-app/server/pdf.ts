@@ -7,12 +7,10 @@ import { Readable } from "stream";
 import { getFileFromObjectStorage } from "./file-storage";
 import { formatParkSignedDate, getLocalDateString } from "./timezone-utils";
 import { tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
-import { ADULTS_SAME_AS_KIDS, adultsDifferOf } from "@shared/kitchenAdults";
 import {
   beoExtraChargeOf,
   beoExtraHintOf,
   beoExtraPrintWordsOf,
-  beoKitchenChargesOf,
   type BeoExtraCharge,
   type BeoExtraContext,
   type BeoExtraLine,
@@ -21,6 +19,14 @@ import { EXPECTED_EXTRA_LABEL, SOCKS_PRINT_LABEL, expectedExtraWordsOf, socksWor
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
 import { lineServingTagOf } from "@shared/beoServingTimes";
 import { beoPdfTillMoneyHtml } from "./lib/beoPdfMoney";
+import {
+  beoKitchenBlockOf,
+  kitchenCountWords,
+  kitchenNoteWords,
+  kitchenTimeWords,
+  type KitchenList,
+  type KitchenMenu,
+} from "./lib/beoKitchenLines";
 import {
   STEP_ACTIVITY,
   beoClockOf,
@@ -747,6 +753,10 @@ export function beoPdfFooterTemplate(data: Pick<BeoPdfData, "eventTitle" | "even
  * package's waffles read "Adult Waffles"; a set-menu choice prints its group's label again; a set
  * line whose name carries its count prints no "1x"; an EXTRA the till does not charge carries a
  * mark, its words said once under its list.
+ * Since SCRUM-1098 (F1): the Kitchen prints from the one kitchen builder the Kitchen sheet prints
+ * from (server/lib/beoKitchenLines.ts): "dish × count", no badge, price or mark, a set menu's slot
+ * labels only until its kitchen names are filled, and the party's one allergy at its top and at the
+ * top of every page it runs onto. (The Bar still prints as before until F2.)
  * Long orders run onto the next page row by row: no part is held whole (in either column), a
  * heading never ends a page alone, and every page's foot names the party and its page
  * (beoPdfFooterTemplate). The line
@@ -962,92 +972,71 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
       <colgroup><col class="qty-col" /><col /><col class="price-col-w" /></colgroup>
       ${lines.map((l, at) => foodRow(l, area, charges?.[at], menuTime)).join('')}
     </table>`;
-  const serviceWords = (time: string | undefined) => time ? ` <span class="svc">&mdash; Service: ${s(time)}</span>` : '';
-
   const kp = data.kitchenPlan;
-  // SCRUM-978: the kids' list the editor and the till read: `menus` (canonical, kitchenPlanDbDataOf in
-  // beo-routes.ts), `simplifiedMenus` only for a plan of before that has no `menus` list.
-  const pdfKids: FoodLine[] = (Array.isArray(kp?.menus?.kids) ? kp!.menus!.kids : kp?.simplifiedMenus?.kids || [])
-    .map(item => ({ ...item, quantity: beoQuantityOf("quantity" in item ? item.quantity : undefined) }));
-  const pdfAdultLines: FoodLine[] = (kp?.menus?.adults ?? []).map(item => ({ ...item, quantity: beoQuantityOf(item.quantity) }));
-  // SCRUM-829's switch as its readers resolve it (shared/kitchenAdults.ts). SCRUM-1028, the owner's
-  // answer: when the adults eat differently they print as their OWN list with their own counts (no
-  // longer marked beside the kids' rows); "Same as kids" keeps them in the kids' rows, said in one line.
-  const pdfAdultsDiffer = !!kp && adultsDifferOf({ kids: pdfKids, adults: pdfAdultLines, adultsDiffer: kp.menus?.adultsDiffer });
-  // Each adults' line's price words as the editor and the till have them (shared/beoExtras.ts): a
-  // line that is the same dish as a kids' line (name, count, code) is charged once, with the kids'
-  // line, and says so; any other at its own price.
-  const adultsCharges = beoKitchenChargesOf(pdfKids.map(asExtraLine), pdfAdultLines.map(asExtraLine), pdfAdultsDiffer, extrasCtx).adults;
   const foodNeeded = !!kp && kp.required !== false;
 
-  const kidsMenuHtml = (() => {
-    if (!kp || !foodNeeded) return '';
-    const isSetMenuMode = kp.setMenuEnabled;
-    const kidsFoodTime = kp.menus?.kidsFoodTime;
-    if (!pdfKids.length && !isSetMenuMode) return '';
-    const heading = `<h3>Kids Menu${data.numChildren ? ` (${data.numChildren} kids)` : ''}${serviceWords(kidsFoodTime)}</h3>`;
-
-    if (!isSetMenuMode) return `${heading}${foodTable(pdfKids, 'food', '', undefined, kidsFoodTime)}`;
-
-    const setMenuItems = pdfKids.filter((i) => i.source === 'set_menu');
-    const additionalItems = pdfKids.filter((i) => i.source !== 'set_menu');
-    const selStatus = kp.setMenuSelectionStatus;
-    const isSubmitted = selStatus != null ? selStatus.isSubmitted : setMenuItems.length > 0;
-    const templateName = kp.setMenuTemplateName || 'Set Menu';
-    const received = selStatus?.submittedAt ? parkDayMonthOf(selStatus.submittedAt, parkZone) : '';
-    const submittedLabel = received ? ` &mdash; Received ${received}` : '';
-
-    const setMenuBlock = `
-      <div class="set-box">
-        <div class="set-head">
-          <span class="set-kind">Set Menu</span>
-          ${isSubmitted
-            ? `<span style="color:#065f46;">${s(templateName)}${submittedLabel}</span>`
-            : `<span style="color:#92400e;">${s(templateName)}</span>
-               <span style="color:#b45309;margin-left:auto;">Awaiting parent selections</span>`
-          }
-        </div>
-        ${setMenuItems.length > 0
-          ? foodTable(setMenuItems, 'food', 'margin:0;', undefined, kidsFoodTime)
-          : `<p class="set-empty">No selections yet — parent link sent</p>`
-        }
-      </div>`;
-    const additionalBlock = additionalItems.length > 0
-      ? `<h3 style="margin-top:6px;">Additional Items</h3>${foodTable(additionalItems, 'food', '', undefined, kidsFoodTime)}`
-      : '';
-    return `${heading}${setMenuBlock}${additionalBlock}`;
-  })();
-
-  const adultsHtml = (() => {
-    if (!kp || !foodNeeded) return '';
-    const adultsFoodTime = kp.menus?.adultsFoodTime;
-    if (pdfAdultsDiffer) {
-      return `<h3 data-adults="differ">Adults Menu${data.numAdults ? ` (${data.numAdults} adults)` : ''}${serviceWords(adultsFoodTime)}</h3>
-        ${pdfAdultLines.length ? foodTable(pdfAdultLines, 'food', '', adultsCharges, adultsFoodTime) : '<p class="plain">No dishes listed for the adults.</p>'}`;
+  // SCRUM-1098 (BEO redesign F1; BUILD_PLAN.md 5.1, D13, D16, D17, D19, D20, D6, D8): the Kitchen
+  // prints from the one kitchen builder the Kitchen sheet prints from (server/lib/beoKitchenLines.ts),
+  // so the two papers never name the same food differently: one line per dish, its name left and a
+  // bold "× 2" right; the same dish in a list and at a time added up, a set dish and an extra of it
+  // included, its note under it ("3 of them: no chilli"); a dish of its own time under "At 16:00";
+  // no "1x", no SET or EXTRA badge, no price or mark, no set-menu box; a set menu's slot labels only
+  // until every choice of it has a kitchen name (R6), then its kitchen names and portions; a choice
+  // not made in bold; the adults' own list, "Adults eat the kids' menu", "No adults' food" or, in bold,
+  // "Adults' food not chosen yet"; each menu's heading keeps its guests and serving time (D18).
+  // The party's one allergy (shared/beoAllergy.ts) opens the Kitchen, before its notes, and, with the
+  // menu's heading, opens every page the Kitchen runs onto: the allergy is the head of the Kitchen's
+  // frame and each menu's heading the head of its own table, which Chromium repeats on each page.
+  // The kitchen set to Not Needed says so in the words it printed before; no kitchen plan, or one
+  // with nothing on it, prints no Kitchen at all (SCRUM-978: nothing is inferred).
+  const kitchen = beoKitchenBlockOf(data);
+  const kitchenRows = (list: KitchenList, emptyWords: string | null) => {
+    const rows: string[] = [];
+    for (const group of list.times) {
+      const at = kitchenTimeWords(group);
+      if (at && group.lines.length) rows.push(`<tr data-kitchen-at><td colspan="2" class="at-time">${s(at)}</td></tr>`);
+      for (const line of group.lines) {
+        // A dish's notes sit in its own row, so a page never parts a dish from its note.
+        const notes = line.notes.map((note) => `<div class="dish-note" data-kitchen-note>${s(kitchenNoteWords(note))}</div>`).join('');
+        rows.push(`<tr data-kitchen-line><td class="dish">${s(line.name)}${notes}</td><td class="count">${s(kitchenCountWords(line.count))}</td></tr>`);
+      }
     }
-    if (!pdfKids.length && !kp.setMenuEnabled) return '';
-    return `<p class="adults-same" data-adults="same">Adults: ${s(ADULTS_SAME_AS_KIDS.toLowerCase())}${adultsFoodTime ? ` &mdash; Service: ${s(adultsFoodTime)}` : ''}</p>`;
+    for (const open of list.openChoices) rows.push(`<tr data-open-choice><td colspan="2" class="open-choice">${s(open)}</td></tr>`);
+    if (!rows.length && emptyWords) rows.push(`<tr data-kitchen-empty><td colspan="2" class="plain">${s(emptyWords)}</td></tr>`);
+    return rows.join('');
+  };
+  const kitchenMenuTable = (menu: KitchenMenu, attrs: string) => `
+      <table class="kitchen-menu" ${attrs}>
+        <colgroup><col /><col class="count-col" /></colgroup>
+        <thead><tr><th colspan="2"><h3 data-menu-heading>${s(menu.title)}${menu.facts.length ? `<span class="menu-facts"> · ${s(menu.facts.join(' · '))}</span>` : ''}</h3></th></tr></thead>
+        <tbody>${kitchenRows(menu, menu.emptyWords)}</tbody>
+      </table>`;
+  const adultsHtml = (() => {
+    const adults = kitchen.adults;
+    if (!adults) return '';
+    if (adults.mode === 'own') return kitchenMenuTable(adults.menu, 'data-menu="adults" data-adults="own"');
+    const served = adults.servedAt ? ` · served ${s(adults.servedAt)}` : '';
+    return `<p class="adults-line${adults.bold ? ' bold' : ''}" data-adults="${adults.mode}">${s(adults.line)}${served}</p>`;
   })();
-
-  // The kitchen set to Not Needed says so, in the words it printed before ("Kitchen Plan  Not
-  // Needed"): the stored fact. No kitchen plan, or one with nothing on it, prints no Kitchen at all
-  // (SCRUM-978: a part with nothing in it prints no heading): the BEO does not store that no food
-  // was ordered, and a party whose menu is not entered yet must not tell the kitchen so.
-  const kitchenNotNeeded = !!kp && !foodNeeded;
-  // SCRUM-1030, the brief: the Kitchen Notes (the plan's own field, typed in the editor's Food &
-  // Drinks or on the Day-of view) print at the very top of the Kitchen, before the menus, as
-  // written, and only with the kitchen needed, as before. Empty: nothing.
-  const kitchenNotesText = foodNeeded && kp?.notes?.trim() ? kp.notes : '';
-  const kitchenNotes = kitchenNotesText
-    ? `<p class="notes kitchen-notes" data-kitchen-notes><span class="note-label">Kitchen Notes:</span> ${s(kitchenNotesText)}</p>`
+  const allergyHtml = kitchen.allergy.state === 'recorded'
+    ? `<div class="allergy" data-allergy="recorded"><span class="allergy-label">Allergy</span><span class="allergy-text">${s(kitchen.allergy.words)}</span></div>`
+    : `<div class="allergy none" data-allergy="none_recorded"><span class="allergy-label">Allergy</span><span class="allergy-text">${s(kitchen.allergy.words)}</span></div>`;
+  // SCRUM-1030, the brief: the Kitchen Notes print at the top of the Kitchen, before the menus, as
+  // written, and only with the kitchen needed, as before; empty, nothing.
+  const kitchenNotes = kitchen.kitchenNotes
+    ? `<p class="notes kitchen-notes" data-kitchen-notes><span class="note-label">Kitchen notes:</span> ${s(kitchen.kitchenNotes)}</p>`
     : '';
-  const kitchenHtml = kitchenNotNeeded || kidsMenuHtml || adultsHtml || kitchenNotes ? `
+  const kitchenHtml = kitchen.printsKitchen ? `
     <div class="part kitchen-part" data-part="kitchen">
-      <h2>Kitchen${kitchenNotNeeded ? ' <span class="badge-outline" data-no-food>Not Needed</span>' : ''}</h2>
-      ${kitchenNotes}
-      ${kidsMenuHtml}
-      ${adultsHtml}
-      ${unresolvedNote('food')}
+      <h2>Kitchen${kitchen.food === 'not_needed' ? ' <span class="badge-outline" data-no-food>Not Needed</span>' : ''}</h2>
+      <table class="kitchen-frame" data-kitchen-frame>
+        <thead><tr><th>${allergyHtml}</th></tr></thead>
+        <tbody><tr><td>
+          ${kitchenNotes}
+          ${kitchen.kids ? kitchenMenuTable(kitchen.kids, 'data-menu="kids"') : ''}
+          ${adultsHtml}
+        </td></tr></tbody>
+      </table>
     </div>` : '';
 
   // ── 4. The right column: Setup, Bar, Entertainment, Cake, Notes ─────────────────────────────────
@@ -1223,7 +1212,6 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
       font-size: 11px; font-weight: 600; color: #4a5568; margin: 6px 0 3px 0;
       break-after: avoid; page-break-after: avoid;
     }
-    .svc { font-weight: normal; font-size: 10px; color: #666; }
     .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
     .info-grid.one { grid-template-columns: 1fr; }
     .info-grid .wide { grid-column: 1 / -1; }
@@ -1259,11 +1247,26 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
     .at { display: inline-block; font-size: 9px; font-weight: 600; color: #1e3a8a; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 2px; padding: 0 3px; margin-left: 2px; white-space: nowrap; font-style: normal; }
     .act-note { color: #4a5568; font-size: 10px; font-style: italic; margin-top: 1px; white-space: pre-wrap; }
     .plain { font-size: 11px; color: #4a5568; }
-    .adults-same { font-size: 10px; color: #6b7280; margin: 4px 0 0; }
-    .set-box { border: 2px solid #6ee7b7; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
-    .set-head { background: #d1fae5; padding: 4px 8px; display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; break-after: avoid; }
-    .set-kind { font-weight: 700; color: #065f46; text-transform: uppercase; letter-spacing: 0.05em; }
-    .set-empty { padding: 5px 8px; font-size: 10px; color: #6b7280; font-style: italic; }
+    .kitchen-frame { width: 100%; border-collapse: collapse; }
+    .kitchen-frame > thead > tr > th, .kitchen-frame > tbody > tr > td { padding: 0; text-align: left; font-weight: normal; vertical-align: top; }
+    .kitchen-frame > tbody > tr { break-inside: auto; page-break-inside: auto; }
+    .allergy { display: flex; gap: 8px; align-items: baseline; border: 2px solid #1a202c; border-radius: 4px; background: #fff1ef; padding: 3px 8px; margin: 0 0 6px 0; font-size: 11px; font-weight: 700; color: #1a202c; }
+    .allergy-label { flex: none; padding-right: 8px; border-right: 1px solid #1a202c; }
+    .allergy-text { white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
+    .allergy.none { border-style: dashed; border-color: #718096; background: #f7fafc; color: #4a5568; font-weight: 600; }
+    .allergy.none .allergy-label { border-right-color: #718096; }
+    .kitchen-menu { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 2px 0 6px 0; }
+    .kitchen-menu th { text-align: left; font-weight: normal; padding: 0; }
+    .kitchen-menu .count-col { width: 44px; }
+    .kitchen-menu td { padding: 1px 4px; font-size: 11px; vertical-align: top; border-top: 1px solid #e2e8f0; overflow-wrap: break-word; }
+    .kitchen-menu td.count { text-align: right; font-weight: 700; font-size: 12px; white-space: nowrap; }
+    .kitchen-menu .dish-note { padding-left: 12px; color: #4a5568; font-style: italic; font-size: 10px; }
+    .kitchen-menu td.at-time { font-weight: 600; color: #1a202c; padding-top: 4px; }
+    .kitchen-menu tr[data-kitchen-at] { break-after: avoid; page-break-after: avoid; }
+    .kitchen-menu td.open-choice { font-weight: 700; color: #1a202c; }
+    .menu-facts { font-weight: normal; font-size: 10px; color: #4a5568; }
+    .adults-line { font-size: 11px; color: #4a5568; margin: 4px 0 0; }
+    .adults-line.bold { font-weight: 700; color: #1a202c; }
     .note-block { margin-bottom: 4px; }
     .note-title { font-weight: 600; font-size: 10px; color: #4a5568; break-after: avoid; }
     .note-text { font-size: 11px; white-space: pre-wrap; }

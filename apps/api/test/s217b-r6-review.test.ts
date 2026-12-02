@@ -547,7 +547,12 @@ describe('A. fences and seams', () => {
       // argument, a footer line ("Rebuilt from the signing record on DD/MM/YYYY") printed in the
       // existing bottom margin of a PDF rebuilt from its signing record; without it every PDF is
       // made exactly as before. Where documents are stored is unchanged (pdf-storage.ts's hash stands).
-      'pdf.ts': 'e3e19e70152cb914fd7f927ba332107ed6164952d88ed820d7ec512535685910',
+      // SCRUM-1098 (F1): the Staff BEO's Kitchen prints from the one kitchen builder
+      // (server/lib/beoKitchenLines.ts): "dish x count" with no badge, price or mark, a set menu's slot
+      // labels only until its kitchen names are filled, a choice not made in bold, the adults by their
+      // mode, and the party's one allergy at the top of the Kitchen and of every page it runs onto; PDF
+      // generation and where the BEO's documents live are unchanged.
+      'pdf.ts': 'c30c1b78b058808f6470d64ca117a606c61fcf3c6b1c363df59a6693fe6b6856',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the
@@ -649,7 +654,11 @@ describe('A. fences and seams', () => {
       // the programme's routes are their own file (server/beo-programme-routes.ts, a manager's for every
       // write, after the party's own access check); no PDF, file, bucket or public-folder door is added;
       // where the BEO's documents live is unchanged.
-      'beo-routes.ts': '59a5fcfe553bb533535a47d78058a6a68f2dd87d7400f95cb74fa1f1137832ca',
+      // SCRUM-1098 (F1): the PDF route reads the items of the party's set menu, of the party's own park
+      // group, and hands the print them, the Day-of dietary notes and the steps mark, after the event's
+      // own access check; no PDF, file, bucket or public-folder door is added; where the BEO's documents
+      // live is unchanged.
+      'beo-routes.ts': 'ef3497a1bbfe3f9e38f876e7863a7bc560cc665ef7600af5016ae858e70df2df',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

@@ -168,6 +168,16 @@ const kitchenPlan = (id: string, menus: Record<string, unknown>, over: Record<st
 /** The rows of a PDF's tables, each as its text reads ("3x Margherita — kids only EXTRA 400฿ each"). */
 const rowsOf = (html: string) =>
   html.split("<tr>").slice(1).map((r) => r.slice(0, r.indexOf("</tr>")).replace(/<[^>]+>/g, " ").replace(/&mdash;/g, "—").replace(/\s+/g, " ").trim());
+/**
+ * SCRUM-1098 (F1): the Kitchen's lines as the kitchen reads them ("Margherita × 3 · no basil"), from the
+ * one kitchen builder: no badge, no price, no "1x" (D13, D16, D19).
+ */
+const kitchenLinesOf = (html: string) =>
+  [...html.matchAll(/<tr data-kitchen-line>([\s\S]*?)<\/tr>/g)].map(([, row]) => {
+    const words = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const notes = [...row!.matchAll(/<div class="dish-note" data-kitchen-note>([\s\S]*?)<\/div>/g)].map(([, n]) => ` · ${words(n!)}`).join("");
+    return `${words(row!.replace(/<div class="dish-note"[\s\S]*?<\/div>/g, ""))}${notes}`;
+  });
 const pdf = (kitchen: NonNullable<PdfData["kitchenPlan"]>, over: Partial<PdfData> = {}) =>
   beoPdfHtml({ eventTitle: "ZZ TEST 978", eventDate: "2099-12-16", startTime: "15:00", status: "upcoming", kitchenPlan: kitchen, ...over } as PdfData);
 const set = (itemName: string, groupId: string) => ({ quantity: 1, itemName, notes: `(${groupId === PIZZA ? "Pizza" : "Fried rice"})`, source: "set_menu", groupId });
@@ -192,7 +202,7 @@ try {
   }
 
   // --- 1 and 2. The BEO PDF ------------------------------------------------------------------------
-  await check("the PDF prints the adults' own extra at its own price, as the editor and the till have it", async () => {
+  await check("the PDF prints the adults' own extra as their own line, with its own count", async () => {
     // The proof's thread R (pictures h06, h07): kids Margherita 3 at 400, adults 2 at 450.
     // SCRUM-1028 (the owner's answer of 19 November): with "Different for adults" on, the adults
     // print as their OWN list under their own heading, each line with its own count and price; the
@@ -200,40 +210,45 @@ try {
     const kids = [set("Hawaiian", PIZZA), { quantity: 3, itemName: "Margherita", price: 400, source: "additional", productCode: "CF-24" }];
     const adults = [set("Hawaiian", PIZZA), { quantity: 2, itemName: "Margherita", price: 450, source: "additional", productCode: "CF-24" }];
     const page = await pdf({ required: true, setMenuEnabled: true, setMenuTemplateName: "ZZ TEST set", menus: { kids, adults, adultsDiffer: true } });
-    const adultsAt = page.indexOf('data-adults="differ"');
+    const adultsAt = page.indexOf('data-adults="own"');
     assert.ok(adultsAt > 0, "the adults' own heading");
     // SCRUM-1050, R13 (the owner's answer of 19 November): a set-menu choice prints with its group's
-    // label beside it again, "Hawaiian (Pizza)", as before 19 November; SCRUM-1028 had left the label
-    // out and these rows pinned that.
-    assert.deepEqual(rowsOf(page.slice(0, adultsAt)), ["1x Hawaiian (Pizza) SET", "3x Margherita EXTRA 400฿ each"]);
-    assert.deepEqual(rowsOf(page.slice(adultsAt)), ["1x Hawaiian (Pizza) SET", "2x Margherita EXTRA 450฿ each"]);
-    assert.equal(/kids only|adults only|kids 3 · adults 2/.test(page), false, "never one row at the kids' price, no marks");
-    // The same price each: each list its own row and count.
-    const same = rowsOf(await pdf({ required: true, setMenuEnabled: true, menus: { kids, adults: [adults[0]!, { ...adults[1]!, price: 400 }], adultsDiffer: true } }));
-    assert.deepEqual(same, ["1x Hawaiian (Pizza) SET", "3x Margherita EXTRA 400฿ each", "1x Hawaiian (Pizza) SET", "2x Margherita EXTRA 400฿ each"]);
-    // The one dish the till charges once (name, count and code): the adults' row says so, no second price.
-    const once = rowsOf(await pdf({ required: true, setMenuEnabled: false, menus: { kids: [{ ...kids[1]!, quantity: 2 }], adults: [{ ...adults[1]! }], adultsDiffer: true } }));
-    assert.deepEqual(once, ["2x Margherita EXTRA 400฿ each", "2x Margherita EXTRA charged once, with the kids' line"], "charged once, with the kids' line");
-    // A SET dish for the kids and an EXTRA of it for the adults: each in its list, the adults' at its price.
-    const kinds = rowsOf(await pdf({ required: true, setMenuEnabled: true, menus: { kids: [set("Margherita", PIZZA)], adults: [{ quantity: 3, itemName: "Margherita", price: 300, source: "additional", productCode: "CF-24" }], adultsDiffer: true } }));
-    assert.deepEqual(kinds, ["1x Margherita (Pizza) SET", "3x Margherita EXTRA 300฿ each"], "SCRUM-1050, R13: the group's label beside the set dish");
-    // A note of the adults' own on the same line: printed on their row (charged once, with the kids').
-    const noted = rowsOf(await pdf({ required: true, setMenuEnabled: false, menus: { kids: [{ ...kids[1]! }], adults: [{ ...kids[1]!, notes: "no basil" }], adultsDiffer: true } }));
-    assert.deepEqual(noted, ["3x Margherita EXTRA 400฿ each", "3x Margherita (no basil) EXTRA charged once, with the kids' line"]);
+    // label beside it again, "Hawaiian (Pizza)", while its set menu has no kitchen names (SCRUM-1098, R6).
+    // SCRUM-1098 (F1; D16 A: the Kitchen carries no money): these rows pinned each line's badge and
+    // price, and "charged once, with the kids' line" on the adults' copy; the Kitchen now says the dish
+    // and how many to cook, each list its own lines. What the till charges is unchanged (the rule below).
+    assert.deepEqual(kitchenLinesOf(page.slice(0, adultsAt)), ["Hawaiian (Pizza) × 1", "Margherita × 3"]);
+    assert.deepEqual(kitchenLinesOf(page.slice(adultsAt)), ["Hawaiian (Pizza) × 1", "Margherita × 2"]);
+    const from = page.indexOf('data-part="kitchen"');
+    const next = page.indexOf("data-part=", from + 10);
+    assert.equal(/kids only|adults only|kids 3 · adults 2|฿|EXTRA|\bSET\b/.test(page.slice(from, next < 0 ? undefined : next)), false, "no marks, no money");
+    // The same price each: each list its own lines and counts.
+    const same = kitchenLinesOf(await pdf({ required: true, setMenuEnabled: true, menus: { kids, adults: [adults[0]!, { ...adults[1]!, price: 400 }], adultsDiffer: true } }));
+    assert.deepEqual(same, ["Hawaiian (Pizza) × 1", "Margherita × 3", "Hawaiian (Pizza) × 1", "Margherita × 2"]);
+    // The one dish the till charges once (name, count and code): cooked for each list, so a line in each.
+    const once = kitchenLinesOf(await pdf({ required: true, setMenuEnabled: false, menus: { kids: [{ ...kids[1]!, quantity: 2 }], adults: [{ ...adults[1]! }], adultsDiffer: true } }));
+    assert.deepEqual(once, ["Margherita × 2", "Margherita × 2"]);
+    // A SET dish for the kids and an EXTRA of it for the adults: each in its list.
+    const kinds = kitchenLinesOf(await pdf({ required: true, setMenuEnabled: true, menus: { kids: [set("Margherita", PIZZA)], adults: [{ quantity: 3, itemName: "Margherita", price: 300, source: "additional", productCode: "CF-24" }], adultsDiffer: true } }));
+    assert.deepEqual(kinds, ["Margherita (Pizza) × 1", "Margherita × 3"], "SCRUM-1050, R13: the group's label beside the set dish");
+    // A note of the adults' own on the same line: under their line.
+    const noted = kitchenLinesOf(await pdf({ required: true, setMenuEnabled: false, menus: { kids: [{ ...kids[1]! }], adults: [{ ...kids[1]!, notes: "no basil" }], adultsDiffer: true } }));
+    assert.deepEqual(noted, ["Margherita × 3", "Margherita × 3 · no basil"]);
     // The rule itself (shared/beoExtras.ts).
     const fold = beoPrintFoldable({ till: { known: false, byCode: new Map() }, partyDate: "2099-12-16" });
     assert.deepEqual([fold(kids[1]!, adults[1]!), fold(kids[1]!, { ...adults[1]!, price: 400 }), fold(kids[0]!, adults[0]!)], [false, true, true]);
   });
 
   await check("the PDF reads the kids' list from menus, as the editor and the till do", async () => {
-    const rows = rowsOf(await pdf({
+    // SCRUM-1098 (F1): the Kitchen's lines from the one kitchen builder, which reads the lists the same way.
+    const rows = kitchenLinesOf(await pdf({
       required: true, setMenuEnabled: false,
       menus: { kids: [{ quantity: 2, itemName: "ZZ menus dish", source: "additional", price: 120 }] },
       simplifiedMenus: { kids: [{ itemName: "ZZ stale simplified dish", source: "additional" }] },
     }));
-    assert.deepEqual(rows, ["2x ZZ menus dish EXTRA 120฿ each"]);
-    const old = rowsOf(await pdf({ required: true, setMenuEnabled: false, simplifiedMenus: { kids: [{ itemName: "ZZ only simplified", source: "additional", price: 90, quantity: 1 } as never] } }));
-    assert.deepEqual(old, ["1x ZZ only simplified EXTRA 90฿ each"], "a plan with no menus list: simplifiedMenus, as before");
+    assert.deepEqual(rows, ["ZZ menus dish × 2"]);
+    const old = kitchenLinesOf(await pdf({ required: true, setMenuEnabled: false, simplifiedMenus: { kids: [{ itemName: "ZZ only simplified", source: "additional", price: 90, quantity: 1 } as never] } }));
+    assert.deepEqual(old, ["ZZ only simplified × 1"], "a plan with no menus list: simplifiedMenus, as before");
   });
 
   await check("PARTY HOST and SETUP PLAN print only with something under them", async () => {
@@ -692,10 +707,10 @@ try {
     const nuggetsOn = ((await viewOf(ev.onExtra))?.lines ?? []).filter((l: Record<string, unknown>) => l.name === "ZZ Nuggets");
     assert.deepEqual(nuggetsOn.map((l: Record<string, unknown>) => [l.qty, l.unit_price_satang, l.audience ?? null]), [[12, 10000, null]], "the till: one Nuggets line, 12 at 100, for everyone");
     const onRow = (await planOf(ev.onExtra))!;
-    const onRows = rowsOf(await pdf({ required: true, setMenuEnabled: true, menus: onRow.menus }));
-    // SCRUM-1028: the adults print as their own list, so their copy is a row of its own that says it is
-    // charged once, with the kids' line: one price, no mark.
-    assert.deepEqual(onRows.filter((r) => r.includes("ZZ Nuggets")), ["12x ZZ Nuggets EXTRA 100฿ each", "12x ZZ Nuggets EXTRA charged once, with the kids' line"], `the PDF: one price, no mark: ${JSON.stringify(onRows)}`);
+    const onRows = kitchenLinesOf(await pdf({ required: true, setMenuEnabled: true, menus: onRow.menus }));
+    // SCRUM-1028: the adults print as their own list, so their copy is a line of its own. SCRUM-1098
+    // (F1, D16 A): with no money in the Kitchen, each list says the dish and its count; no mark.
+    assert.deepEqual(onRows.filter((r) => r.includes("ZZ Nuggets")), ["ZZ Nuggets × 12", "ZZ Nuggets × 12"], `the PDF: no mark: ${JSON.stringify(onRows)}`);
     // Off: the adults eat the kids' menu, as before.
     const offExtra = await approve(ev.offExtra, sameAsKids);
     assert.equal(offExtra.ok, true, JSON.stringify(offExtra));
@@ -736,9 +751,10 @@ try {
     for(const [quantity,want] of cases){
       const item={itemName:"ZZ TEST983 dish",quantity,price:120,source:"additional"} as never;
       const html=await pdf({required:true,setMenuEnabled:false,menus:{kids:[item]}},{barPlan:{items:[{...item as object,itemName:"ZZ TEST983 drink"} as never]}});
-      assert.ok(rowsOf(html).some(row=>row.startsWith(`${want}x ZZ TEST983 dish `)),String(quantity));
+      // SCRUM-1098 (F1, D19): the Kitchen prints the count after the dish ("ZZ TEST983 dish × 2").
+      assert.ok(kitchenLinesOf(html).includes(`ZZ TEST983 dish × ${want}`),String(quantity));
       assert.ok(rowsOf(html).some(row=>row.startsWith(`${want}x ZZ TEST983 drink `)),"bar "+String(quantity));
-      assert.equal(/nullx|undefinedx/.test(html),false);
+      assert.equal(/nullx|undefinedx|× (?:null|undefined|NaN)/.test(html),false);
     }
   });
 

@@ -299,17 +299,22 @@ await check("the print's Kitchen and Bar: the time beside the dish, or its group
     barPlan: bar as never,
   });
   const k = part(html, "kitchen");
-  assert.match(k, /ZZ Skewers <span class="at" data-serving>ZZ Dessert · 13:00<\/span>/);
-  assert.match(k, /ZZ Juice <span class="at" data-serving>12:15<\/span>/);
-  assert.match(k, /ZZ Salmon <span class="at" data-serving>12:45<\/span>/, "the adults' own list beside its own menu's time");
-  assert.doesNotMatch(k, /ZZ Fries <span class="at"/, "its menu's own time: nothing beside it");
-  assert.doesNotMatch(k, /ZZ Pizza \(ZZ Pizza 1\) <span class="at"/, "no time of its own: as before");
-  assert.equal((k.match(/data-serving/g) ?? []).length, 3);
+  // SCRUM-1098 (F1; DESIGN.md 5.3 point 3): in the Kitchen a dish of its own time is listed under that
+  // time, "At 13:00 · ZZ Dessert", after its menu's own dishes, the same in both menus; this check
+  // pinned the time beside the dish. The Bar keeps its tag beside the drink until F2.
+  const under = [...k.matchAll(/<tr data-kitchen-at><td colspan="2" class="at-time">([^<]*)<\/td><\/tr>\s*<tr data-kitchen-line><td class="dish">([^<]*)</g)].map(([, at, dish]) => `${at} ${dish}`);
+  assert.deepEqual(under, ["At 12:15 ZZ Juice", "At 13:00 · ZZ Dessert ZZ Skewers", "At 12:45 ZZ Salmon"], "the adults' own list under its own times");
+  const firstAt = k.indexOf("data-kitchen-at");
+  assert.ok(k.indexOf(">ZZ Fries<") > 0 && k.indexOf(">ZZ Fries<") < firstAt, "its menu's own time: with the menu's dishes");
+  assert.ok(k.indexOf(">ZZ Pizza (ZZ Pizza 1)<") < firstAt, "no time of its own: with the menu's dishes");
+  assert.equal((k.match(/data-serving/g) ?? []).length, 0);
   const b = part(html, "bar");
   assert.match(b, /ZZ Coffee <span class="at" data-serving>ZZ Coffee (&|&amp;) tea · 13:30<\/span>/);
   assert.equal((b.match(/data-serving/g) ?? []).length, 1);
   // The fixture party of before prints no time beside any dish.
-  assert.doesNotMatch(await beoPdfHtml(normalParty), /data-serving/);
+  const before = await beoPdfHtml(normalParty);
+  assert.doesNotMatch(before, /data-serving/);
+  assert.doesNotMatch(part(before, "kitchen"), /<tr data-kitchen-at>/);
 });
 
 // ── 6. Stored, and nothing to the till ───────────────────────────────────────

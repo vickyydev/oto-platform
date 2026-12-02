@@ -153,7 +153,11 @@ await check("the BEO PDF prints a drink's EXTRA price for each item, as the kitc
       ],
     },
   } as Parameters<typeof beoPdfHtml>[0]);
-  assert.ok(html.includes("450฿ each"), "the kitchen's EXTRA, as before");
+  // SCRUM-1098 (F1; D16 A: "the Kitchen and Bar blocks carry no money"): the Kitchen prints the dish
+  // and its count only; this check pinned its price words. The Bar keeps them until F2.
+  const kitchen = html.slice(html.indexOf('data-part="kitchen"'), html.indexOf("<h2>Bar</h2>"));
+  assert.ok(kitchen.includes('<td class="dish">Margherita</td><td class="count">× 2</td>'), "the kitchen's line");
+  assert.ok(!/฿|EXTRA/.test(kitchen), "no price in the Kitchen");
   // SCRUM-1028: the Staff BEO's bar part is headed "Bar" (it was "Bar Plan"); what it prints is unchanged.
   const bar = html.slice(html.indexOf("<h2>Bar</h2>"));
   assert.ok(html.includes("<h2>Bar</h2>"), "the bar part is printed");
@@ -175,11 +179,12 @@ await check("the BEO PDF prints a set-menu choice with its group's label again (
   } as Parameters<typeof beoPdfHtml>[0]);
   // SCRUM-1050, R13 (the owner's answer of 19 November): the set menu's group label is back beside a
   // dish, as the print showed before 19 November; SCRUM-1028 had left it out and this check pinned
-  // that. A note with more in it prints as before.
+  // that. SCRUM-1098 (F1, R6): so it stays while the set menu has no kitchen names; a note with more
+  // in it, and a plain note, now print under the dish for the kitchen (BUILD_PLAN 5.1), never in brackets.
   assert.ok(html.includes('<td class="dish">Margherita (Pizza)</td>'), "the choice and its group");
-  assert.ok(html.includes("Chicken (Fried rice) · no onion"), "a note after the group keeps one pair");
-  assert.ok(html.includes("Juice <span class=\"item-note\">(Drinks pitcher)</span>"), "the bar too");
-  assert.ok(html.includes("<span class=\"item-note\">(cut small)</span>"), "a plain note in brackets, as before");
+  assert.ok(html.includes('<td class="dish">Chicken (Fried rice)<div class="dish-note" data-kitchen-note>no onion</div></td>'), "the words after the group, under the dish");
+  assert.ok(html.includes("Juice <span class=\"item-note\">(Drinks pitcher)</span>"), "the bar as before (until F2)");
+  assert.ok(html.includes('<td class="dish">Margherita<div class="dish-note" data-kitchen-note>cut small</div></td>'), "a plain note under its dish");
   assert.equal(html.includes("(("), false, "never double brackets");
 });
 

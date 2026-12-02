@@ -10,11 +10,13 @@
 //      on a party that stores none (SCRUM-1031: tests/beo-print-fields.check.ts);
 //   2. the ONE timeline (SCRUM-1027), each step with its person; the dishes and
 //      drinks are not printed there a second time;
-//   3. KITCHEN on the left: the kids' menu with every dish and its count, a set
-//      menu's choices by name with their group label (SCRUM-1050, R13); the adults as their own
-//      list with their own counts when they eat differently, one line when they
-//      eat the kids' menu; "Not Needed" when the kitchen is set so, and no Kitchen
-//      at all when the BEO holds nothing for it (no "no food" is inferred);
+//   3. KITCHEN on the left, from the one kitchen builder (SCRUM-1098, F1): the
+//      party's allergy first, then its notes, then the kids' menu, one line per
+//      dish "Margherita × 2" with no badge or price, a set menu's choices with
+//      their group label until its kitchen names are filled (R6); the adults as
+//      their own list with their own counts, one line when they eat the kids'
+//      menu; "Not Needed" when the kitchen is set so, and no Kitchen at all when
+//      the BEO holds nothing for it (no "no food" is inferred);
 //   4. SETUP, BAR, ENTERTAINMENT (each activity: time, name, person), CAKE and
 //      NOTES on the right, each only with something in it; the cake as before,
 //      only with the kitchen needed; the person's column only when an act has one;
@@ -42,7 +44,7 @@ process.env.DATABASE_URL ??= "postgres://zz-test-1028@127.0.0.1:1/none";
 
 const { beoPdfHtml, beoPdfFooterTemplate, beoPdfTimelineOf } = await import("../server/pdf");
 const { buildBeoTimeline } = await import("../shared/beoTimeline");
-const { normalParty, longParty, thaiParty, dish, set } = await import("./fixtures/beo-staff-print");
+const { normalParty, longParty, thaiParty, dish, set, milaParty, milaSetMenuUnnamed, milaKids } = await import("./fixtures/beo-staff-print");
 type PdfData = import("../server/pdf").BeoPdfData;
 type Menus = NonNullable<NonNullable<PdfData["kitchenPlan"]>["menus"]>;
 
@@ -74,6 +76,17 @@ const part = (html: string, name: string) => {
 const rowsOf = (html: string) =>
   html.split("<tr>").slice(1).map((r) => r.slice(0, r.indexOf("</tr>")).replace(/<[^>]+>/g, " ").replace(/&mdash;/g, "—").replace(/\s+/g, " ").trim());
 const textOf = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&mdash;/g, "—").replace(/&bull;/g, "•").replace(/\s+/g, " ").trim();
+/**
+ * SCRUM-1098 (F1): the Kitchen's lines as the kitchen reads them, from the one kitchen builder: each dish
+ * "Margherita × 2" with its notes after it ("· no dip"), each time of its own ("At 16:00"), each choice not
+ * made ("! Pizza 2: not chosen yet, …"), in the page's order.
+ */
+const kitchenLinesOf = (html: string) =>
+  [...html.matchAll(/<tr data-(kitchen-line|kitchen-at|open-choice|kitchen-empty)>([\s\S]*?)<\/tr>/g)].map(([, kind, row]) => {
+    const notes = [...row!.matchAll(/<div class="dish-note" data-kitchen-note>([\s\S]*?)<\/div>/g)].map(([, n]) => ` · ${textOf(n!)}`).join("");
+    const bare = textOf(row!.replace(/<div class="dish-note"[\s\S]*?<\/div>/g, ""));
+    return kind === "open-choice" ? `! ${bare}` : `${bare}${notes}`;
+  });
 const kitchenWith = (menus: Record<string, unknown>, over: Partial<NonNullable<PdfData["kitchenPlan"]>> = {}): PdfData => ({
   ...normalParty,
   kitchenPlan: { ...normalParty.kitchenPlan!, setMenuEnabled: false, menus: menus as unknown as Menus, ...over },
@@ -167,58 +180,86 @@ await check("the one timeline: every step in time order with its person; the ord
 
 // ── 3. Kitchen ───────────────────────────────────────────────────────────────
 
-await check("the kids' menu: the set menu's choices by name with their group's label and their counts, then the additional items", async () => {
+await check("the kids' menu: one line per dish, 'Margherita (Pizza 2) × 1' while its set menu has no kitchen names; no badge, price or set-menu box", async () => {
   const k = part(html, "kitchen");
-  assert.match(textOf(k), /Kids Menu \(11 kids\) — Service: 11:30/);
-  assert.match(textOf(k), /Set Menu ZZ TEST Set Central — Received 30 Nov/);
-  const rows = rowsOf(k);
-  // SCRUM-1050, R13 (the owner's answer of 19 November): the set menu's group label is back beside
-  // a dish, "Margherita (Pizza 2)", as the print showed before 19 November. This check pinned the
-  // label dropped (SCRUM-1028); that rule is undone and the pin follows it.
-  assert.deepEqual(rows.slice(0, 6), [
-    "1x Hawaiian (Pizza 1) SET", "1x Margherita (Pizza 2) SET", "1x Pepperoni (Pizza 3) SET", "1x Fried rice (Rice) SET", "1x Fish fingers (Fish) SET", "3x French fries (Sides) SET",
+  // SCRUM-1098 (F1; BUILD_PLAN 5.1, D13, D16, D18, D19, R6): the Kitchen prints from the one kitchen
+  // builder. This check pinned "1x Margherita (Pizza 2) SET", the set-menu box with its received
+  // date and the EXTRA lines' prices; the plan's 5.3 names it among the pins that change. The party
+  // here has no set menu handed to the print (no kitchen names), so its choices keep their labels (R6).
+  assert.match(textOf(k), /Kids' menu · 11 kids · served 11:30/);
+  assert.equal(/Set Menu|Received|Additional Items|SET|EXTRA|฿|\b1x\b/.test(textOf(k)), false, textOf(k));
+  const lines = kitchenLinesOf(k);
+  assert.deepEqual(lines.slice(0, 9), [
+    "Hawaiian (Pizza 1) × 1", "Margherita (Pizza 2) × 1", "Pepperoni (Pizza 3) × 1", "Fried rice (Rice) × 1", "Fish fingers (Fish) × 1", "French fries (Sides) × 3",
+    "Fruit skewers × 2", "Vegetable sticks × 2 · no dip", "Mini waffles × 1",
   ]);
   assert.equal(/\(\(/.test(k), false, "one pair of brackets (SCRUM-958)");
-  assert.ok(k.indexOf("Additional Items") > k.indexOf("French fries"));
-  assert.equal(rows[6], "2x Fruit skewers EXTRA 120฿ each");
-  assert.equal(rows[7], "2x Vegetable sticks (no dip) EXTRA 90฿ each");
-  assert.ok(rows[8]!.startsWith("1x Mini waffles EXTRA"), "a dish with no count is one");
   assert.ok(k.includes("ZZ TEST kitchen note: pizzas cut in eight"));
 });
 
-await check("the adults eating differently: their own list with their own counts and prices, never marks on the kids' rows", async () => {
+await check("the Kitchen opens with the party's one allergy, before its notes and its menus, and repeats it on every page it runs onto", async () => {
   const k = part(html, "kitchen");
-  assert.match(textOf(k), /Adults Menu \(10 adults\) — Service: 12:15/);
-  const adults = rowsOf(k.slice(k.indexOf('data-adults="differ"')));
-  assert.deepEqual(adults, ["2x Smoked Salmon Pizza EXTRA 450฿ each", "3x Caesar salad EXTRA 220฿ each", "1x Chicken wings EXTRA 180฿ each"]);
-  assert.equal(/kids only|adults only|kids \d+ · adults \d+|Adults: same/.test(textOf(k)), false);
-  // The same dish for both at its own count: one row in each list.
-  const both = part(await beoPdfHtml(kitchenWith({ kids: [dish("Margherita", 3, { price: 400 })], adults: [dish("Margherita", 2, { price: 450 })], adultsDiffer: true })), "kitchen");
-  assert.deepEqual(rowsOf(both), ["3x Margherita EXTRA 400฿ each", "2x Margherita EXTRA 450฿ each"]);
-  assert.ok(both.indexOf("Adults Menu") > both.indexOf("3x"), "the adults' row under their own heading");
-  // The adults' copy of a kids' line (same name, count and code) is charged once, with the kids'
-  // line, as the editor and the till have it: its row says so instead of a second price.
-  const copy = part(await beoPdfHtml(kitchenWith({ kids: [dish("Margherita", 2, { price: 400, productCode: "CF-24" })], adults: [dish("Margherita", 2, { price: 450, productCode: "CF-24" }), dish("Steak", 1, { price: 500 })], adultsDiffer: true })), "kitchen");
-  assert.deepEqual(rowsOf(copy), ["2x Margherita EXTRA 400฿ each", "2x Margherita EXTRA charged once, with the kids' line", "1x Steak EXTRA 500฿ each"]);
-  // Switched on with no dish of their own: said, not left blank.
-  assert.match(textOf(part(await beoPdfHtml(kitchenWith({ kids: [dish("Margherita", 3)], adults: [], adultsDiffer: true })), "kitchen")), /Adults Menu \(10 adults\) No dishes listed for the adults\./);
+  // SCRUM-1098 (F1, D8; BUILD_PLAN 5.1): the one Allergies value (shared/beoAllergy.ts), in full.
+  assert.match(k, /<thead><tr><th><div class="allergy" data-allergy="recorded"><span class="allergy-label">Allergy<\/span><span class="allergy-text">ZZ TEST: one child has a nut allergy<\/span><\/div><\/th><\/tr><\/thead>/);
+  assert.ok(k.indexOf('data-allergy="recorded"') < k.indexOf("data-kitchen-notes") && k.indexOf("data-kitchen-notes") < k.indexOf('data-menu="kids"'));
+  // Repeated on the next page with the menu's heading: the allergy heads the Kitchen's frame and each
+  // menu's heading heads its own table; Chromium prints a table's head again on every page it runs onto.
+  assert.match(k, /<table class="kitchen-frame" data-kitchen-frame>\s*<thead>/);
+  assert.match(k, /<table class="kitchen-menu" data-menu="kids">\s*<colgroup>.*<\/colgroup>\s*<thead><tr><th colspan="2"><h3 data-menu-heading>Kids' menu/);
+  assert.match(html, /\.kitchen-frame > tbody > tr \{ break-inside: auto; page-break-inside: auto; \}/, "the frame's one row may run onto the next page");
+  // Its notes sit in the dish's own row: a page never parts a dish from its note.
+  assert.match(k, /<tr data-kitchen-line><td class="dish">Vegetable sticks<div class="dish-note" data-kitchen-note>no dip<\/div><\/td><td class="count">× 2<\/td><\/tr>/);
+  // Nothing recorded: said, in grey, never "all clear" (BUILD_PLAN 4.6).
+  const none = part(await beoPdfHtml({ ...normalParty, allergiesNotes: undefined }), "kitchen");
+  assert.match(none, /<div class="allergy none" data-allergy="none_recorded"><span class="allergy-label">Allergy<\/span><span class="allergy-text">No allergy recorded\. Ask the family\.<\/span><\/div>/);
+  assert.equal(/all clear/i.test(none), false);
+  // The Day-of view's dietary notes and an "Allergy:" line of Special Requests are read too (D8).
+  const joined = part(await beoPdfHtml({ ...normalParty, allergiesNotes: "ZZ TEST peanuts", specialRequests: "Allergy: ZZ TEST sesame", kitchenPlan: { ...normalParty.kitchenPlan!, dietaryNotes: "ZZ TEST no pork" } }), "kitchen");
+  assert.match(joined, /<span class="allergy-text">ZZ TEST peanuts\nZZ TEST no pork\nZZ TEST sesame<\/span>/);
 });
 
-await check("the adults eating the kids' menu ('Same as kids'): one line under the kids' rows, no list of their own", async () => {
+await check("the adults eating differently: their own list with their own counts, no prices, never marks on the kids' rows", async () => {
+  const k = part(html, "kitchen");
+  assert.match(textOf(k), /Adults' menu · own menu · 10 adults · served 12:15/);
+  const adults = kitchenLinesOf(k.slice(k.indexOf('data-adults="own"')));
+  assert.deepEqual(adults, ["Smoked Salmon Pizza × 2", "Caesar salad × 3", "Chicken wings × 1"]);
+  assert.equal(/kids only|adults only|kids \d+ · adults \d+|Adults eat/.test(textOf(k)), false);
+  // The same dish for both at its own count: one row in each list.
+  const both = part(await beoPdfHtml(kitchenWith({ kids: [dish("Margherita", 3, { price: 400 })], adults: [dish("Margherita", 2, { price: 450 })], adultsDiffer: true })), "kitchen");
+  assert.deepEqual(kitchenLinesOf(both), ["Margherita × 3", "Margherita × 2"]);
+  assert.ok(both.indexOf("Adults' menu") > both.indexOf("× 3"), "the adults' row under their own heading");
+  // The adults' copy of a kids' line is cooked for the adults too: its own line, no money words (D16).
+  const copy = part(await beoPdfHtml(kitchenWith({ kids: [dish("Margherita", 2, { price: 400, productCode: "CF-24" })], adults: [dish("Margherita", 2, { price: 450, productCode: "CF-24" }), dish("Steak", 1, { price: 500 })], adultsDiffer: true })), "kitchen");
+  assert.deepEqual(kitchenLinesOf(copy), ["Margherita × 2", "Margherita × 2", "Steak × 1"]);
+  // Switched on with no dish of their own: said, not left blank.
+  assert.match(textOf(part(await beoPdfHtml(kitchenWith({ kids: [dish("Margherita", 3)], adults: [], adultsDiffer: true })), "kitchen")), /Adults' menu · own menu · 10 adults No dishes listed for the adults\./);
+});
+
+await check("the adults eating the kids' menu ('Same as kids'): one line under the kids' rows; 'No adults' food'; in bold, 'not chosen yet'", async () => {
   const k = part(await beoPdfHtml(kitchenWith({ kids: [dish("Nuggets", 8), dish("Fries", 2, { notes: "no salt" })], adults: [], adultsDiffer: false, kidsFoodTime: "11:30", adultsFoodTime: "12:00" })), "kitchen");
-  assert.deepEqual(rowsOf(k).map((r) => r.replace(/ EXTRA.*$/, "")), ["8x Nuggets", "2x Fries (no salt)"]);
-  assert.match(textOf(k), /Adults: same as the kids' menu — Service: 12:00/);
-  assert.equal(k.includes("Adults Menu"), false);
+  assert.deepEqual(kitchenLinesOf(k), ["Nuggets × 8", "Fries × 2 · no salt"]);
+  // SCRUM-1098 (D6, Q14's wording to confirm): the line says the counts are for both.
+  assert.match(textOf(k), /Adults eat the kids' menu: the quantities above are for 11 kids and 10 adults · served 12:00/);
+  assert.equal(k.includes("Adults' menu"), false);
   // A list saved before the switch that only repeats the kids' dishes is the kids' menu too.
   const copies = part(await beoPdfHtml(kitchenWith({ kids: [dish("Nuggets", 8)], adults: [dish("Nuggets", 8)] })), "kitchen");
-  assert.ok(copies.includes('data-adults="same"') && !copies.includes("Adults Menu"));
+  assert.ok(copies.includes('data-adults="same"') && !copies.includes("Adults' menu"));
+  // The adults' mode of their own (D6): none, and a new party's "not chosen yet" in bold.
+  const none = part(await beoPdfHtml(kitchenWith({ kids: [dish("Nuggets", 8)], adults: [], adultsMode: "none", adultsDiffer: false })), "kitchen");
+  assert.match(none, /<p class="adults-line" data-adults="none">No adults' food<\/p>/);
+  const unset = part(await beoPdfHtml({ ...kitchenWith({ kids: [dish("Nuggets", 8)], adults: [] }), beoStepsDoneAt: null }), "kitchen");
+  assert.match(unset, /<p class="adults-line bold" data-adults="unset">Adults' food not chosen yet: ask the birthday manager<\/p>/);
+  // An older party (its steps mark stamped, or not handed to the print) reads as it always has.
+  const older = part(await beoPdfHtml({ ...kitchenWith({ kids: [dish("Nuggets", 8)], adults: [] }), beoStepsDoneAt: "2026-12-01T00:00:00.000Z" }), "kitchen");
+  assert.ok(older.includes('data-adults="same"'));
 });
 
 await check("the kitchen set to Not Needed says so in its old words; no kitchen plan, or nothing on it, prints no Kitchen (nothing inferred)", async () => {
   const notNeeded = await beoPdfHtml(kitchenWith({ kids: [dish("Nuggets", 8)] }, { required: false }));
   const said = textOf(part(notNeeded, "kitchen").slice(0, part(notNeeded, "kitchen").lastIndexOf("</div>")));
-  assert.match(said, /> Kitchen Not Needed$/, "the heading with the stored fact, nothing else");
-  assert.equal(part(notNeeded, "kitchen").includes("<tr>"), false);
+  // SCRUM-1098 (F1): the heading with the stored fact, then the party's allergy, nothing else.
+  assert.match(said, /> Kitchen Not Needed Allergy ZZ TEST: one child has a nut allergy$/, said);
+  assert.equal(/data-kitchen-line|data-menu=/.test(part(notNeeded, "kitchen")), false);
   assert.equal(part(notNeeded, "kitchen").includes("ZZ TEST kitchen note"), false, "the kitchen notes print only with the kitchen needed, as before");
   // As before: the cake and the event's own cake notes print only with the kitchen needed (the
   // editor hides the cake when the kitchen is Not Needed); the timeline keeps the cake moment.
@@ -232,7 +273,27 @@ await check("the kitchen set to Not Needed says so in its old words; no kitchen 
     assert.ok(page.includes('class="col-right"') && page.includes('data-part="setup"'));
   }
   // A needed kitchen with only its notes prints them (SCRUM-1030: under their label, at the top).
-  assert.match(textOf(part(await beoPdfHtml(kitchenWith({ kids: [], adults: [] })), "kitchen")), /Kitchen Kitchen Notes: ZZ TEST kitchen note: pizzas cut in eight/);
+  assert.match(textOf(part(await beoPdfHtml(kitchenWith({ kids: [], adults: [] })), "kitchen")), /Kitchen Allergy ZZ TEST: one child has a nut allergy Kitchen notes: ZZ TEST kitchen note: pizzas cut in eight/);
+});
+
+await check("the Mila party of the approved boards: with its set menu's kitchen names, the boards' Kitchen exactly; without them, as before", async () => {
+  const k = part(await beoPdfHtml(milaParty), "kitchen");
+  assert.match(textOf(k), /Kids' menu · 12 kids, 2 more may come · served 14:45/);
+  assert.deepEqual(kitchenLinesOf(k), [
+    "Margherita × 2", "Hawaiian × 1", "Chicken Fried Rice × 3", "Fish Fingers × 2", "Chicken Schnitzel × 2", "Mini Pancakes × 2", "French Fries × 3", "Fruit Skewers × 2", "Vegetable Sticks × 2",
+    "Pad Thai × 4", "Spring Rolls × 2", "Fruit Platter × 1",
+  ]);
+  assert.match(textOf(k), /Adults' menu · own menu · 10 adults, 3 more may come · served 15:30/);
+  assert.match(textOf(k), /Allergy One child is allergic to peanuts\. No nuts at the kids' table\. Kitchen notes: Cut the grapes in half\. No chilli in the kids' food\./);
+  // R6: the same party before its set menu's kitchen names are filled.
+  const before = part(await beoPdfHtml({ ...milaParty, setMenuItems: milaSetMenuUnnamed }), "kitchen");
+  assert.deepEqual(kitchenLinesOf(before).slice(0, 7), [
+    "Margherita (Pizza 1) × 1", "Hawaiian (Pizza 2) × 1", "Margherita (Pizza 3) × 1", "Chicken (Fried Rice) × 1", "Fish Fingers (Sea Bass) (Mains 1) × 1", "Chicken schnitzel (Mains 2) × 1", "Mini Pancakes (Sweets) × 2",
+  ]);
+  // A choice not made prints in bold, never dropped.
+  const open = part(await beoPdfHtml({ ...milaParty, kitchenPlan: { ...milaParty.kitchenPlan!, menus: { ...(milaParty.kitchenPlan!.menus as object), kids: milaKids.filter((l) => l.groupId !== "zz_mila_pizza2") } as unknown as Menus } }), "kitchen");
+  assert.match(open, /<tr data-open-choice><td colspan="2" class="open-choice">Pizza 2: not chosen yet, ask the birthday manager<\/td><\/tr>/);
+  assert.match(html, /\.kitchen-menu td\.open-choice \{ font-weight: 700;/);
 });
 
 // ── 4. The right column ──────────────────────────────────────────────────────
@@ -295,14 +356,15 @@ await check("a part with nothing in it prints no heading (SCRUM-978), and an old
 
 await check("a dish with no count prints as 1, never null or undefined; names print as stored", async () => {
   const page = await beoPdfHtml(kitchenWith({ kids: [dish("ZZ TEST no count"), { ...dish("ZZ TEST null count"), quantity: null }, set("ZZ TEST set no count", "Pizza 1")] }, { setMenuEnabled: true }));
-  const rows = rowsOf(part(page, "kitchen"));
-  // SCRUM-1050, R13: the set line's group label prints beside it again.
-  assert.ok(rows.includes("1x ZZ TEST set no count (Pizza 1) SET"), JSON.stringify(rows));
-  // Any other note on a set line prints too, in one pair of brackets.
-  const noted = rowsOf(part(await beoPdfHtml(kitchenWith({ kids: [{ ...set("ZZ TEST set dish", "Pizza 1"), notes: "ZZ TEST no olives" }] }, { setMenuEnabled: true })), "kitchen"));
-  assert.ok(noted.includes("1x ZZ TEST set dish (ZZ TEST no olives) SET"), JSON.stringify(noted));
-  assert.ok(rows.some((r) => r.startsWith("1x ZZ TEST no count EXTRA")) && rows.some((r) => r.startsWith("1x ZZ TEST null count EXTRA")));
-  assert.equal(/nullx|undefinedx|NaNx/.test(page), false);
+  const lines = kitchenLinesOf(part(page, "kitchen"));
+  // SCRUM-1050, R13: the set line's group label prints beside it while its set menu has no kitchen
+  // names (SCRUM-1098, R6); SCRUM-1098 (D19): the count after the name, "× 1".
+  assert.ok(lines.includes("ZZ TEST set no count (Pizza 1) × 1"), JSON.stringify(lines));
+  // SCRUM-1098 (BUILD_PLAN 5.1): any other note on a set line is a note for the kitchen, under the dish.
+  const noted = kitchenLinesOf(part(await beoPdfHtml(kitchenWith({ kids: [{ ...set("ZZ TEST set dish", "Pizza 1"), notes: "ZZ TEST no olives" }] }, { setMenuEnabled: true })), "kitchen"));
+  assert.ok(noted.includes("ZZ TEST set dish × 1 · ZZ TEST no olives"), JSON.stringify(noted));
+  assert.ok(lines.includes("ZZ TEST no count × 1") && lines.includes("ZZ TEST null count × 1"));
+  assert.equal(/nullx|undefinedx|NaNx|× (?:null|undefined|NaN)/.test(page), false);
 });
 
 // ── 6. Long orders, pages, Thai ──────────────────────────────────────────────
@@ -311,9 +373,9 @@ await check("a long order: every dish, drink and act printed; nothing held whole
   const long = longParty();
   const page = await beoPdfHtml(long);
   const k = part(page, "kitchen");
-  const adultsAt = k.indexOf('data-adults="differ"');
-  assert.equal(rowsOf(k.slice(0, adultsAt)).length, 6 + 34, "every kids' dish");
-  assert.equal(rowsOf(k.slice(adultsAt)).length, 22, "every adults' dish");
+  const adultsAt = k.indexOf('data-adults="own"');
+  assert.equal(kitchenLinesOf(k.slice(0, adultsAt)).length, 6 + 34, "every kids' dish");
+  assert.equal(kitchenLinesOf(k.slice(adultsAt)).length, 22, "every adults' dish");
   assert.equal(rowsOf(part(page, "bar")).length, 28, "every drink");
   assert.equal(rowsOf(part(page, "entertainment")).length, 9, "every act");
   assert.ok(page.includes("ZZ TEST adults dish with a long name that has to wrap inside its column 22"));
@@ -329,6 +391,7 @@ await check("a long order: every dish, drink and act printed; nothing held whole
   assert.match(page, /h3 \{[^}]*break-after: avoid; page-break-after: avoid;/);
   assert.match(page, /thead \{ display: table-header-group; \}/);
   assert.match(page, /\.menu-table \{[^}]*table-layout: fixed;/);
+  assert.match(page, /\.kitchen-menu \{[^}]*table-layout: fixed;/);
   assert.match(page, /td, p, \.info-value, h3 \{ overflow-wrap: break-word;/);
   assert.equal(/\.section \{[^}]*page-break-inside: avoid/.test(page), false, "no part is held whole any more");
 });
@@ -348,7 +411,7 @@ await check("Thai beside English: printed as written, in fonts that carry Thai",
   const page = await beoPdfHtml(thaiParty);
   assert.match(page, /<meta charset="UTF-8">/);
   for (const words of ["ZZ TEST งานวันเกิด น้องทดสอบ", "Child:</span><span class=\"info-value\">ZZ TEST น้องทดสอบ", "ZZ TEST ขอเค้กช็อกโกแลต และ a quiet corner"]) assert.ok(page.includes(words), words);
-  assert.deepEqual(rowsOf(part(page, "kitchen")).map((r) => r.replace(/ EXTRA.*$/, "")), ["4x ข้าวผัดไก่ (ไม่เผ็ด)", "2x French fries"]);
+  assert.deepEqual(kitchenLinesOf(part(page, "kitchen")), ["ข้าวผัดไก่ × 4 · ไม่เผ็ด", "French fries × 2"]);
   assert.match(page, /font-family: 'Helvetica Neue', Arial, 'Noto Sans Thai', Loma, Garuda, 'Leelawadee UI', Tahoma, sans-serif;/);
   assert.match(beoPdfFooterTemplate(thaiParty), /ZZ TEST งานวันเกิด น้องทดสอบ/);
   // The app's image installs the Thai fonts the stack names (Loma and Garuda are fonts-thai-tlwg's).

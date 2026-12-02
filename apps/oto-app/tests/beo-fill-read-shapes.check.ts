@@ -67,7 +67,7 @@ const { registerBeoRoutes, lockKitchenPlanMutation, kitchenPlanDbDataOf, writeKi
 const { applyTillKitchenEdit } = await import("../server/lib/tillKitchenEdit");
 const tillWriters = { lockKitchenPlanMutation, kitchenPlanDbDataOf, writeKitchenPlanRow, barPlanDbDataOf, writeBarPlanRow };
 const { loadBeoCatalogue, chatTotalOf, adultsSameAsKidsFolds, figureSaidEach } = await import("../server/lib/beoCatalogueFill");
-const { beoPdfHtml, parkDateOf } = await import("../server/pdf");
+const { beoPdfHtml, parkDateOf, parkDayMonthOf } = await import("../server/pdf");
 const { db, pool: appDbPool } = await import("../server/db");
 const { initialReviewState, approveBodyOf, approvalResultWords, adultsFoldNoticeOf, withKidsChoice } = await import("../client/src/lib/beo-ai-review");
 const { BeoAiReviewBody } = await import("../client/src/components/beo/beo-ai-review");
@@ -680,19 +680,16 @@ try {
       const open = page.indexOf('<td class="price-col">', at) + '<td class="price-col">'.length;
       return page.slice(open, page.indexOf("</td>", open)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     };
-    // SCRUM-1050, R13 (the owner's answer of 19 November): the set-menu choice prints with its group's
-    // label again, as before 19 November (SCRUM-1028 had left it out); it is the first row.
-    assert.equal(price(read, /<td class="dish">Margherita \(Pizza\)<\/td>/), "SET", "a SET line");
-    assert.equal(price(read, /2x<\/td>/), "EXTRA till price 450 (weekend)", "the till's weekend price, as the editor's hint");
-    assert.equal(price(read, />Pepperoni(?:<| <span)/), "EXTRA 120฿ each", "the price entered, for each item");
-    // SCRUM-991 (8a09885a2): the editor's hint says an unknown price, never free: so does the PDF.
-    // SCRUM-1050, R24 (the owner's answer of 19 November): the line carries a mark and the same words
-    // print once under its list (Kitchen, Bar), not on the line; this check pinned them on the line.
-    assert.equal(price(read, />ZZ TEST mango sticky rice/), "EXTRA *", "a typed dish the till does not sell");
+    // SCRUM-1098 (F1; D16 A: "In every option the Kitchen and Bar blocks carry no money"): the Kitchen
+    // prints each dish and its count only, from the one kitchen builder; this check pinned each kitchen
+    // line's price words (SCRUM-970, R24). What the till charges is the editor's rule, below, unchanged;
+    // the Bar still prints its words until F2.
+    const kitchen = read.slice(read.indexOf('data-part="kitchen"'), read.indexOf("<h2>Bar</h2>"));
+    assert.ok(kitchen.includes('<td class="dish">Margherita (Pizza)</td><td class="count">× 1</td>'), "the set choice with its label (R13, while its set menu has no kitchen names)");
+    assert.ok(kitchen.includes('<td class="dish">Margherita</td><td class="count">× 2</td>'), "the coded extra, its own line");
+    for (const dish of ["Pepperoni", "ZZ TEST mango sticky rice", "ZZ TEST bubble tea", "Pepperoni pizza for us"]) assert.ok(kitchen.includes(`<td class="dish">${dish}</td>`), dish);
+    assert.equal(/EXTRA|฿|till price|Price unresolved|data-unresolved-note/.test(kitchen), false, "no money in the Kitchen");
     const unresolvedUnder = (partHtml: string) => (partHtml.match(/<p class="mark-note" data-unresolved-note><span class="mark">\*<\/span> Price unresolved - not charged<\/p>/g) ?? []).length;
-    assert.equal(unresolvedUnder(read.slice(read.indexOf('data-part="kitchen"'), read.indexOf('data-part="setup"') > 0 ? read.indexOf('data-part="setup"') : read.indexOf('data-part="bar"'))), 1, "the words once under the Kitchen");
-    assert.equal(price(read, />ZZ TEST bubble tea/), "EXTRA till price 120 (weekend) (made for this party)");
-    assert.equal(price(read, />Pepperoni pizza for us/), "EXTRA till price 420 (weekend)", "the adults' own EXTRA");
     // SCRUM-1028: the Staff BEO's bar part is headed "Bar" (it was "Bar Plan"); what it prints is unchanged.
     assert.ok(read.includes("<h2>Bar</h2>"), "the bar part is printed");
     const barPart = read.slice(read.indexOf("<h2>Bar</h2>"));
@@ -703,14 +700,14 @@ try {
     const ctx = { till: { known: true, byCode }, partyDate: SATURDAY };
     assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[1]!, "food", ctx)), "till price 450 (weekend)");
     assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[3]!, "food", ctx)), "Price unresolved - not charged");
-    // A weekday party: the weekday price.
-    assert.equal(price(await pdf({ known: true, byCode }, "2026-12-02"), /2x<\/td>/), "EXTRA till price 400");
+    // A weekday party: the weekday price, in the editor's hint.
+    const weekday = { till: { known: true, byCode }, partyDate: "2026-12-02" };
+    assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[1]!, "food", weekday)), "till price 400");
     // The till's menu not read: the coded line with no price is unknown, and since SCRUM-991 the
-    // editor's hint says so ("Price unresolved"), where it once printed the badge alone.
+    // editor's hint says so ("Price unresolved"); the Bar's coded drink prints it.
     const unread = await pdf(undefined);
-    assert.equal(price(unread, /2x<\/td>/), "EXTRA Price unresolved");
-    assert.equal(price(unread, />Pepperoni(?:<| <span)/), "EXTRA 120฿ each");
-    assert.equal(price(unread, />ZZ TEST mango sticky rice/), "EXTRA *", "SCRUM-1050, R24: the mark, the words under the list");
+    assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[1]!, "food", { till: { known: false, byCode: new Map() }, partyDate: SATURDAY })), "Price unresolved");
+    assert.equal(price(unread.slice(unread.indexOf("<h2>Bar</h2>")), />Latte/), "EXTRA Price unresolved");
   });
 
   await check("theBeoPdfPrintsTheParksDates", async () => {
@@ -726,10 +723,14 @@ try {
         },
         ...(parkTimeZone ? { parkTimeZone } : {}),
       } as Parameters<typeof beoPdfHtml>[0]);
-    assert.ok((await pdf("Asia/Bangkok")).includes("ZZ TEST set &mdash; Received 13 Nov"), "the park's day");
-    assert.ok((await pdf()).includes("Received 13 Nov"), "no zone: the park group's default, Bangkok");
-    assert.ok((await pdf("Europe/London")).includes("Received 12 Nov"), "another park's own clock");
-    assert.ok((await pdf("Not/AZone")).includes("Received 13 Nov"), "a zone the clock does not know: the default");
+    // SCRUM-1098 (F1; DESIGN.md 5.3 point 1): the Kitchen prints no set-menu box and no "Received" date;
+    // this check pinned that date on the print. The day a choice was made is read on the park's clock by
+    // the same helper (parkDayMonthOf), as before.
+    assert.equal((await pdf("Asia/Bangkok")).includes("Received"), false, "no received date on the Kitchen");
+    assert.equal(parkDayMonthOf(chosenAt, "Asia/Bangkok"), "13 Nov", "the park's day");
+    assert.equal(parkDayMonthOf(chosenAt, undefined), "13 Nov", "no zone: the park group's default, Bangkok");
+    assert.equal(parkDayMonthOf(chosenAt, "Europe/London"), "12 Nov", "another park's own clock");
+    assert.equal(parkDayMonthOf(chosenAt, "Not/AZone"), "13 Nov", "a zone the clock does not know: the default");
     assert.equal(parkDateOf(new Date(chosenAt), "Asia/Bangkok"), "13/11/2026", "the footer's date, on the park's clock");
     assert.equal(parkDateOf(new Date(chosenAt), "Europe/London"), "12/11/2026");
     const footer = (await pdf("Asia/Bangkok")).match(/Generated (\d{2}\/\d{2}\/\d{4})/)?.[1];

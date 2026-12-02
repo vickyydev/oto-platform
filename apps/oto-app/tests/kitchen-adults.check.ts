@@ -571,53 +571,56 @@ try {
   // SCRUM-1028 (the owner's answer of 19 November): the Staff BEO prints the adults as their OWN list
   // when they eat differently, each line with its own count; "Same as kids" is one line under the
   // kids' rows. The marks beside the kids' rows (SCRUM-829's one food list) are no longer printed.
+  // SCRUM-1098 (F1): from the one kitchen builder, "dish × count" with its note under it, no badge or
+  // price (D13, D16, D19); "Same as kids" says "Adults eat the kids' menu" (D6, Q14's wording).
   await check("the BEO PDF: the adults' line with the switch off; with it on, their own list with their own counts", async () => {
     const pdf = (menus: Record<string, unknown>, setMenuEnabled = false) =>
       beoPdfHtml({ eventTitle: "ZZ TEST 829", eventDate: "2099-03-14", startTime: "13:00", status: "upcoming", kitchenPlan: { required: true, menus: menus as any, setMenuEnabled } });
-    /** The text of each row from `from` on, the price cell aside ("2x Fries (no salt)"). */
+    /** The Kitchen's lines from `from` on, as the kitchen reads them ("Fries × 2 · no salt"). */
     const rowsFrom = (html: string, from: number, to = html.length) =>
-      html.slice(from, to).split("<tr>").slice(1).map((r) => r.slice(0, r.indexOf("</tr>")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().replace(/ (SET|EXTRA).*$/, ""));
-    const priceOf = (html: string, from: number, row: number) => {
-      const r = html.slice(from).split("<tr>")[row + 1]!;
-      return r.slice(r.indexOf('class="price-col"')).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/^class="price-col"> ?/, "").trim();
-    };
+      [...html.slice(from, to).matchAll(/<tr data-kitchen-line>([\s\S]*?)<\/tr>/g)].map(([, row]) => {
+        const words = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        const notes = [...row!.matchAll(/<div class="dish-note" data-kitchen-note>([\s\S]*?)<\/div>/g)].map(([, n]) => ` · ${words(n!)}`).join("");
+        return `${words(row!.replace(/<div class="dish-note"[\s\S]*?<\/div>/g, ""))}${notes}`;
+      });
     const off = await pdf({ kids: KIDS, adults: [], adultsDiffer: false, kidsFoodTime: "14:00" });
-    assert.ok(off.includes("Kids Menu"), "the kids' menu is the main selection");
-    assert.ok(off.includes("Adults: same as the kids' menu"), "one line says the adults eat it");
-    assert.ok(!off.includes("Adults Menu"), "no second list");
+    assert.ok(off.includes("Kids' menu"), "the kids' menu is the main selection");
+    assert.ok(off.includes("Adults eat the kids' menu"), "one line says the adults eat it");
+    assert.ok(!off.includes('data-adults="own"'), "no second list");
     assert.ok(!off.includes(KIDS_ONLY_MARK) && !off.includes(ADULTS_ONLY_MARK));
     const on = await pdf({ kids: KIDS, adults: [line("a1", "Nuggets", 2), line("a2", "Fries", 2, { notes: "no salt" }), line("a3", "Pasta", 4)], adultsDiffer: true, kidsFoodTime: "14:00", adultsFoodTime: "15:00" });
-    const onAdults = on.indexOf('data-adults="differ"');
-    assert.ok(onAdults > 0 && on.slice(onAdults).includes("Adults Menu"), "their own list");
-    assert.ok(on.slice(onAdults).includes("&mdash; Service: 15:00"), "the adults' service time on their heading");
-    assert.deepEqual(rowsFrom(on, 0, onAdults), ["8x Nuggets", "2x Fries (no salt)", "1x ZZ unicorn cake"], "the kids' rows as they are, unmarked");
-    assert.deepEqual(rowsFrom(on, onAdults), ["2x Nuggets", "2x Fries (no salt)", "4x Pasta"], "the adults' own counts");
-    assert.equal(priceOf(on, onAdults, 1), "EXTRA charged once, with the kids' line", "the kids' own Fries again: charged once");
+    const onAdults = on.indexOf('data-adults="own"');
+    assert.ok(onAdults > 0 && on.slice(onAdults).includes("Adults' menu"), "their own list");
+    assert.ok(on.slice(onAdults).includes("served 15:00"), "the adults' service time on their heading");
+    assert.deepEqual(rowsFrom(on, 0, onAdults), ["Nuggets × 8", "Fries × 2 · no salt", "ZZ unicorn cake × 1"], "the kids' rows as they are, unmarked");
+    assert.deepEqual(rowsFrom(on, onAdults), ["Nuggets × 2", "Fries × 2 · no salt", "Pasta × 4"], "the adults' own counts");
+    // SCRUM-1098 (D16 A): the Kitchen carries no money; this check pinned "charged once, with the kids'
+    // line" on the adults' Fries. What the till charges is shared/beoExtras.ts's rule, unchanged.
     for (const mark of [KIDS_ONLY_MARK, ADULTS_ONLY_MARK, adultsCountMark(8, 2), ADULTS_NO_NOTE_MARK]) assert.ok(!on.includes(mark), mark);
     // A note cleared for the adults: the kids' row keeps it, the adults' row has none.
     const cleared = await pdf({ kids: KIDS, adults: [line("a1", "Nuggets", 8), line("a2", "Fries", 2), line("a3", "ZZ unicorn cake", 1, { productCode: "PARTY-ZZ829A" })], adultsDiffer: true });
-    const clearedAdults = cleared.indexOf('data-adults="differ"');
-    assert.deepEqual(rowsFrom(cleared, 0, clearedAdults), ["8x Nuggets", "2x Fries (no salt)", "1x ZZ unicorn cake"]);
-    assert.deepEqual(rowsFrom(cleared, clearedAdults), ["8x Nuggets", "2x Fries", "1x ZZ unicorn cake"]);
+    const clearedAdults = cleared.indexOf('data-adults="own"');
+    assert.deepEqual(rowsFrom(cleared, 0, clearedAdults), ["Nuggets × 8", "Fries × 2 · no salt", "ZZ unicorn cake × 1"]);
+    assert.deepEqual(rowsFrom(cleared, clearedAdults), ["Nuggets × 8", "Fries × 2", "ZZ unicorn cake × 1"]);
     // A set-menu BEO: the set menu's rows for the kids; the adults' list as theirs.
     const set = await pdf({
       kids: [line("s1", "Margherita", 3, { source: "set_menu", notes: "(Pizza)" }), line("k2", "Fruit skewers", 2, { source: "additional" })],
       adults: [line("a1", "Fruit skewers", 2)],
       adultsDiffer: true,
     }, true);
-    const setAdults = set.indexOf('data-adults="differ"');
+    const setAdults = set.indexOf('data-adults="own"');
     // SCRUM-958 (SCRUM-940 point 3) printed the set-menu choice's group in one pair of brackets;
     // SCRUM-1028 left that label out, and SCRUM-1050, R13 (the owner's answer of 19 November) brings
     // it back beside the dish, as before 19 November: these rows follow it.
-    assert.deepEqual(rowsFrom(set, 0, setAdults), ["3x Margherita (Pizza)", "2x Fruit skewers"]);
+    assert.deepEqual(rowsFrom(set, 0, setAdults), ["Margherita (Pizza) × 3", "Fruit skewers × 2"]);
     assert.equal(set.includes("((Pizza))"), false, "one pair of brackets");
-    assert.deepEqual(rowsFrom(set, setAdults), ["2x Fruit skewers"]);
+    assert.deepEqual(rowsFrom(set, setAdults), ["Fruit skewers × 2"]);
     // A BEO saved before the switch with two different lists: their list as saved, as their own.
     const before = await pdf({ kids: KIDS, adults: [line("a1", "Steak", 4)] });
-    const beforeAdults = before.indexOf('data-adults="differ"');
+    const beforeAdults = before.indexOf('data-adults="own"');
     assert.ok(beforeAdults > 0);
-    assert.deepEqual(rowsFrom(before, beforeAdults), ["4x Steak"]);
-    assert.deepEqual(rowsFrom(before, 0, beforeAdults), ["8x Nuggets", "2x Fries (no salt)", "1x ZZ unicorn cake"]);
+    assert.deepEqual(rowsFrom(before, beforeAdults), ["Steak × 4"]);
+    assert.deepEqual(rowsFrom(before, 0, beforeAdults), ["Nuggets × 8", "Fries × 2 · no salt", "ZZ unicorn cake × 1"]);
   });
 
   console.log(`kitchen-adults.check: ${checks} checks passed`);
