@@ -311,16 +311,21 @@ await check("an older typed row is shown; one that reads like a row the BEO make
     rows: [
       typed("ZZ TEST Birthday cake and song", 120), // 16:00, the cake's minute
       typed("Cake moment", 120), // the same words as the BEO's row: shown once
-      typed("Drinks", 30), // the list's own words for the bar: shown once
+      typed("Drinks Service", 30), // the BEO's own words for the bar, as the timeline of before compared: shown once
+      // SCRUM-1096 (review): the list's own words for the bar were not compared before, so an older
+      // typed "Drinks" was shown (and ticked) on the Day-of view: it stays, marked (BUILD_PLAN 1.2, D24 A).
+      typed("Drinks", 30),
       typed("ZZ TEST Pinata", 90), // 15:30, the adults' minute: no repeat
     ],
   }));
   const typedRows = p.rows.filter((r) => r.origin === "typed");
   assert.deepEqual(typedRows.map((r) => [r.time, r.label, r.repeatOf?.key ?? null]), [
     ["16:00", "ZZ TEST Birthday cake and song", "cake"],
+    ["14:30", "Drinks", "bar_service"],
     ["15:30", "ZZ TEST Pinata", null],
   ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
-  assert.deepEqual(typedRows.find((r) => r.repeatOf)!.repeatOf, { key: "cake", label: STEP_CAKE });
+  assert.deepEqual(typedRows.find((r) => r.repeatOf?.key === "cake")!.repeatOf, { key: "cake", label: STEP_CAKE });
+  assert.deepEqual(typedRows.find((r) => r.label === "Drinks")!.repeatOf, { key: "bar_service", label: PROGRAMME_DRINKS });
   assert.equal(typedRows[0]!.ticks[0]!.key.startsWith("row:"), true, "its tick is its stored row's");
 });
 

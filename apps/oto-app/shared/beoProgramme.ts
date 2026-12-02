@@ -289,11 +289,14 @@ export function buildBeoProgramme(src: BeoProgrammeSource): BeoProgramme {
     .sort((a, b) => (a.row.sortOrder ?? 0) - (b.row.sortOrder ?? 0) || a.at - b.at)
     .map(({ row }) => row);
   const kept: BeoProgrammeRow[] = [];
-  // A row shown says the BEO's own words for it (as today's timeline compares) or the list's ("Drinks").
-  const madeForSame = shownMade.flatMap((m) => [
-    { minuteOfDay: m.row.minuteOfDay ?? -1, label: m.stepLabel },
-    { minuteOfDay: m.row.minuteOfDay ?? -1, label: m.row.label },
-  ]);
+  // A typed row is said once only when it says the BEO's own words for a row at its minute, as the
+  // timeline of before compared them (SCRUM-1027: "Drinks Service"). The list's own words ("Drinks")
+  // and "Party ends", a row the list adds, are not compared: an older typed row that says them was
+  // shown (and ticked) before, so it stays shown, marked as a likely repeat below, until a person
+  // removes one (BUILD_PLAN 1.2, D24 A: nothing is hidden without a person).
+  const madeForSame = shownMade
+    .filter((m) => m.row.key !== PARTY_END_KEY)
+    .map((m) => ({ minuteOfDay: m.row.minuteOfDay ?? -1, label: m.stepLabel }));
   for (const row of typed) {
     const offset = Number(row.offsetFromStartMinutes);
     const timed = !!start && Number.isFinite(offset);

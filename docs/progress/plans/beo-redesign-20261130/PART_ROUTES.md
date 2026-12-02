@@ -532,7 +532,11 @@ stored row keeps "Drinks Service", which today's Day-of view shows.
 
 **Older typed rows:** shown (R23, D24 A) unless they say exactly what a row the BEO makes (or one
 already shown) says at the same minute, as before (SCRUM-1027); a likely repeat is marked
-`repeatOf`, never hidden. No new typed rows are made (D22).
+`repeatOf`, never hidden. No new typed rows are made (D22). "As before" is the BEO's own words for
+the row, as the timeline of before compared them ("Drinks Service"): the list's own words ("Drinks")
+and "Party ends", a row the list adds, are not compared, so an older typed "Drinks" at the bar's
+minute or "Party ends" at the end, shown and ticked on the Day-of view before, stays shown with its
+tick, marked as a likely repeat (the D5 review; `tests/beo-programme-readers.check.ts`).
 
 ### 13.3 `PUT /api/events/:eventId/beo/programme`
 

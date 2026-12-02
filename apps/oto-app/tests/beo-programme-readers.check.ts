@@ -130,6 +130,30 @@ await check("a party stored the old way: its tick under the key of before and it
   assert.ok(programme.rows.some((r) => r.label === "ZZ TEST pinata"), "the typed step of before");
 });
 
+await check("an older typed row in the list's own words for a row (\"Drinks\" at the bar's minute, \"Party ends\" at the end) is still shown on every reader, marked a likely repeat, its Day-of tick kept (BUILD_PLAN 1.2, D24 A)", () => {
+  // Before the one list the Day-of view showed both rows, ticked as staff ticked them: the timeline of
+  // before compared a typed row only with the BEO's own words ("Drinks Service") and had no "Party ends".
+  const src: Source = {
+    ...parties.full!,
+    kitchenPlan: kitchen({ kids: [line("ZZ Margherita")], kidsFoodTime: "14:45" }),
+    rows: [stored("bar_service"), typed("Drinks", 30, true), typed("Party ends", 180, true)],
+  };
+  const programme = buildBeoProgramme(src);
+  const older = programme.rows.filter((r) => r.origin === "typed");
+  assert.deepEqual(
+    older.map((r) => [r.time, r.label, r.repeatOf?.label ?? null, programmeRowDone(r)]),
+    [["14:30", "Drinks", "Drinks", true], ["17:00", "Party ends", "Party ends", true]],
+    "both shown, marked, with the ticks staff made (nothing hidden without a person)",
+  );
+  const record = programmeReadOf({ beo: {}, programme, till: null }).rows.filter((r) => r.source === "Typed on the timeline");
+  assert.deepEqual(record.map((r) => [r.time, r.name, r.mark]), [["14:30", "Drinks", "Looks like a repeat of \"Drinks\""], ["17:00", "Party ends", "Looks like a repeat of \"Party ends\""]], "the record marks them (Keep both · Remove this one)");
+  const print = beoPdfProgrammeLinesOf(programme).lines.map((l) => [l.time, l.moment]);
+  assert.ok(print.some(([t, m]) => t === "14:30" && m === "Drinks") && print.some(([t, m]) => t === "17:00" && m === "Party ends"), "still printed until a person removes one");
+  // The BEO's own words of before at the same minute are said once, as before (SCRUM-1027).
+  const once = buildBeoProgramme({ ...src, rows: [typed("Drinks Service", 30, true)] });
+  assert.equal(once.rows.some((r) => r.origin === "typed"), false, "\"Drinks Service\" at the bar's minute: shown once, as before");
+});
+
 // ─── 2. The tick ─────────────────────────────────────────────────────────────
 
 await check("a tick sends each part not done yet; an untick each part done; Party ends has none", () => {
