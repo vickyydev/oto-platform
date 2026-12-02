@@ -4,11 +4,10 @@ import { X } from "lucide-react";
 import { LeaveQuestion } from "../LeaveQuestion";
 import { RECORD_PART_INFO } from "../recordModel";
 import { useRecord } from "../RecordContext";
-import { clockWordsOf } from "../paneModel";
-import { toneClass } from "../recordTones";
-import { NoteIcon } from "../Tone";
+import { useStepHost } from "../steps/StepHost";
+import { StepWindowFrame } from "../steps/StepWindowFrame";
 import type { PartWindowController } from "./usePartWindow";
-import { WINDOW_QUESTION_TONE, windowBannerToneOf } from "./windowBanner";
+import { WindowBanners } from "./WindowBanners";
 
 /**
  * SCRUM-1095 (BEO redesign story C; BUILD_PLAN.md 4.4, MINIMAL_BRIEF.md 2.12 and 3.C; boards/
@@ -28,7 +27,7 @@ import { WINDOW_QUESTION_TONE, windowBannerToneOf } from "./windowBanner";
  * (a `small` window, Notes, stays centred at 720). The height follows the visible part of the
  * screen, so with the on-screen keyboard open the footer and Save stay above it (risk C2).
  *
- * SCRUM-1127: the banners in the send windows' colours (`windowBannerToneOf`): "Changed by … at …"
+ * SCRUM-1127: the banners (`WindowBanners`) in the send windows' colours (`windowBannerToneOf`): "Changed by … at …"
  * amber, a refusal red, what loading the newest kept neutral, the question before a Save amber; each
  * with its note's icon, the tint across the window.
  */
@@ -57,6 +56,7 @@ export function PartWindow<D extends object>({
   children: ReactNode;
 }) {
   const { beo } = useRecord();
+  const step = useStepHost();
   const info = RECORD_PART_INFO[c.part];
   const frameRef = useRef<HTMLDivElement | null>(null);
   const viewport = useVisibleViewport();
@@ -77,6 +77,16 @@ export function PartWindow<D extends object>({
     });
     return () => window.cancelAnimationFrame(id);
   }, [visibleHeight]);
+
+  // SCRUM-1101 (story I): inside a new party's steps the same window is the step itself (one set of
+  // fields, BUILD_PLAN.md 4.7): its banners and fields in the page, Back and Next saving it.
+  if (step) {
+    return (
+      <StepWindowFrame controller={c} host={step} headerActions={headerActions} testId={testId ?? `beo-window-${c.part}`} timeZone={timeZone}>
+        {children}
+      </StepWindowFrame>
+    );
+  }
 
   return (
     <>
@@ -110,43 +120,7 @@ export function PartWindow<D extends object>({
                 <X size={20} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
-            {c.offer ? (
-              <div className="br-win-banner" role="alert" data-testid="beo-window-restore">
-                <span className="br-win-banner-words">Restore your unsaved changes from {clockWordsOf(c.offer.at, timeZone) ?? "before"}?</span>
-                <span style={{ display: "inline-flex", gap: 8 }}>
-                  <button type="button" className="br-ob" onClick={c.restore} data-testid="beo-window-restore-yes">Restore</button>
-                  <button type="button" className="br-qb" onClick={c.discardOffer} data-testid="beo-window-restore-no">Discard</button>
-                </span>
-              </div>
-            ) : null}
-            {c.banner ? (
-              <div
-                className={`br-win-banner${c.banner.kind === "refused" ? " br-refused" : ""} ${toneClass(windowBannerToneOf(c.banner))}`}
-                role={c.banner.kind === "loaded" ? "status" : "alert"}
-                data-testid="beo-window-banner"
-                data-kind={c.banner.kind}
-                data-tone={windowBannerToneOf(c.banner)}
-              >
-                <span className="br-win-banner-words">
-                  <NoteIcon tone={windowBannerToneOf(c.banner)} />
-                  {c.banner.words}
-                </span>
-                {c.banner.kind === "refused" ? (
-                  <button type="button" className="br-ob" onClick={() => void c.loadNewest()} disabled={c.loading} data-testid="beo-window-load-newest">
-                    {c.loading ? "Loading…" : "Load the newest"}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-            {c.question ? (
-              <div className={`br-win-banner br-refused ${toneClass(WINDOW_QUESTION_TONE)}`} role="alertdialog" aria-label="Before saving" data-testid="beo-window-question" data-tone={WINDOW_QUESTION_TONE}>
-                <span className="br-win-banner-words">{c.question.words}</span>
-                <span style={{ display: "inline-flex", gap: 8 }}>
-                  <button type="button" className="br-ob" onClick={() => c.answerQuestion(true)} data-testid="beo-window-question-yes">{c.question.yes}</button>
-                  <button type="button" className="br-qb" onClick={() => c.answerQuestion(false)} data-testid="beo-window-question-no">{c.question.no}</button>
-                </span>
-              </div>
-            ) : null}
+            <WindowBanners controller={c} timeZone={timeZone} />
             <div className="br-win-body" data-testid="beo-window-body">{children}</div>
             <div className="br-win-foot">
               <span className="br-mu">{hint ?? ""}</span>

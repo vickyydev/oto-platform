@@ -38,8 +38,10 @@ export interface RecordContextValue {
   /**
    * "record": the BEO record over the Events calendar. "details": the same parts read-only on the
    * Party Details page (B7, BeoRecordReadOnly.tsx): no Edit, no money action, no family link made.
+   * "steps": a new party's steps (SCRUM-1101, steps/BeoSteps.tsx): each window is a step, and on
+   * Review each part's heading has a Change link (its `edit` goes to that part's step).
    */
-  mode: "record" | "details";
+  mode: "record" | "details" | "steps";
   /**
    * The way into a part's edit window: the pane's outline "Edit" button calls it. It opens the
    * part's window (windows/index.tsx, story C) and, for a part with no window yet, today's

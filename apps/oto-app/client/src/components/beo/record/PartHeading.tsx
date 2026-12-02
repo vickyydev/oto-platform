@@ -21,6 +21,9 @@ export function PartHeading({ part, aside }: { part: RecordPart; aside?: ReactNo
   if (mode === "record" && layout === "phone") return null;
   const info = RECORD_PART_INFO[part];
   const editable = info.marked && canEdit && mode === "record";
+  // SCRUM-1101 (story I, boards/B-NewParty "Review"): on a new party's Review each part has a Change
+  // link, which goes back to that part's step (and from there "Back to Review").
+  const changeable = info.marked && canEdit && mode === "steps";
   return (
     <div className="br-part-head br-part-band" style={partBandStyle(info.dot)}>
       {info.dot ? <span aria-hidden="true" className="br-part-dot" style={{ background: info.dot }} /> : null}
@@ -28,6 +31,11 @@ export function PartHeading({ part, aside }: { part: RecordPart; aside?: ReactNo
         {info.label}
       </h2>
       {aside ? <span className="br-mu" style={{ flex: 1 }}>{aside}</span> : null}
+      {changeable ? (
+        <button type="button" className="br-tb br-change" onClick={() => edit(part)} aria-label={`Change ${info.spoken}`} data-testid={`beo-steps-change-${part}`}>
+          Change
+        </button>
+      ) : null}
       {editable ? (
         <button type="button" className="br-ob" onClick={() => edit(part)} aria-label={`Edit ${info.spoken}`} data-testid={`beo-record-edit-${part}`}>
           <Pencil size={16} strokeWidth={1.75} aria-hidden="true" className="br-icon" />

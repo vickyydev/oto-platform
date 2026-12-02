@@ -10,6 +10,8 @@ import { isProgramme, PROGRAMME_STATE_TONES, repeatWords } from "../programmeRea
 import { toneClass, type RecordTone } from "../recordTones";
 import { NoteIcon, StrongTimes, ToneLine } from "../Tone";
 import { PartWindow } from "./PartWindow";
+import { useStepHost } from "../steps/StepHost";
+import { StepHeadingView } from "../steps/StepWindowFrame";
 import { usePartWindow } from "./usePartWindow";
 import { typedClockOf } from "./eventWindowModel";
 import {
@@ -131,6 +133,25 @@ export function ProgrammeWindow({ onClose }: RecordWindowProps) {
 
 /** The window's frame while the list is read (or when it could not be). */
 function ProgrammeWindowReading({ failed, onRetry, onClose }: { failed: boolean; onRetry: () => void; onClose: () => void }) {
+  // SCRUM-1101 (story I): in a new party's steps, the step's place while the list is read.
+  const step = useStepHost();
+  if (step) {
+    return (
+      <section className="br-step" aria-label={`Step: ${step.heading.title}`} data-testid="beo-window-programme-reading">
+        <div className="br-step-scroll">
+          <div className="br-step-inner">
+            <StepHeadingView host={step} />
+            <p className="br-mu" role={failed ? "alert" : "status"}>{failed ? "The programme could not be read." : "Reading the programme…"}</p>
+            {failed ? (
+              <div className="br-actions">
+                <button type="button" className="br-ob" onClick={onRetry}>Try again</button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogPrimitive.Portal>

@@ -60,6 +60,8 @@ import {
   type SetMenuTemplateRead,
 } from "./foodWindowModel";
 import type { AdultsMode } from "@shared/kitchenAdults";
+import type { FoodSub } from "@shared/beoSteps";
+import { useStepHost } from "../steps/StepHost";
 
 /**
  * SCRUM-1095 (BEO redesign story C, C2; BUILD_PLAN.md 4.4, D6, D8, D10, D12, D16, R1; boards/
@@ -447,6 +449,22 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
   const unpricedOf = (lines: readonly FoodLine[]) => unpricedWords(lines.filter(isUnpriced).length);
   const rowsProps = { items, charge, held, paidSaid, changeLine, serveAt, setInvalid };
 
+  // SCRUM-1101 (story I): in a new party's steps the window shows one of Food & Drinks' five parts per
+  // step (boards/B-NewParty: Allergy and kitchen notes, Kids' set menu, Adults' food, Bar and cake,
+  // Setup & table); in the record, all of them.
+  const step = useStepHost();
+  const inSteps = step !== null;
+  const only: FoodSub | null = step?.foodSub ?? null;
+  const shown = (sub: FoodSub) => only === null || only === sub;
+  const foodOff = (
+    <div className="br-fld" data-testid="fw-food-off">
+      <p className="br-body" style={{ margin: 0 }}>Off: no food for this party. The kitchen gets no slip for it. The dishes are kept if you switch it back.</p>
+      <div>
+        <button type="button" className="br-tb" style={{ marginLeft: -8 }} onClick={() => update({ food: true })} data-testid="fw-food-on">Switch food back on</button>
+      </div>
+    </div>
+  );
+
   return (
     <PartWindow
       controller={c}
@@ -500,12 +518,17 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
     >
       <div className="br-win-cols" data-testid="beo-window-food-fields">
         <div className="br-win-col">
-          <AllergyField c={c} />
-          <KitchenNotesField c={c} />
-          {draft.food ? (
+          {shown("allergy") ? (
+            <>
+              <AllergyField c={c} />
+              <KitchenNotesField c={c} />
+            </>
+          ) : null}
+          {!shown("kids") ? null : draft.food ? (
             <section className="br-fld" data-testid="fw-kids">
               <div className="br-fw-head">
-                <h3 className="br-h3">{draft.setMenuOn ? "Kids' set menu" : "Kids' menu"}</h3>
+                {/* In a new party's steps the step's own title names it (boards/B-NewParty). */}
+                {inSteps ? <span className="br-h3" /> : <h3 className="br-h3">{draft.setMenuOn ? "Kids' set menu" : "Kids' menu"}</h3>}
                 <label className="br-fw-served">
                   <span className="br-lb">Served</span>
                   <TimeBox value={draft.kidsTime} onChange={(value) => update({ kidsTime: value })} label="Kids' menu served at" testId="fw-kids-time" />
@@ -549,23 +572,22 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
               <AddDish list="kids" word="dish" where="the kids' menu" menu={tillMenu} onAdd={(line) => addLine("kids", line)} />
             </section>
           ) : (
-            <div className="br-fld" data-testid="fw-food-off">
-              <p className="br-body" style={{ margin: 0 }}>Off: no food for this party. The kitchen gets no slip for it. The dishes are kept if you switch it back.</p>
-              <div>
-                <button type="button" className="br-tb" style={{ marginLeft: -8 }} onClick={() => update({ food: true })} data-testid="fw-food-on">Switch food back on</button>
-              </div>
-            </div>
+            foodOff
           )}
         </div>
 
         <div className="br-win-col">
-          {draft.food ? (
+          {!shown("adults") ? null : draft.food ? (
             <section className="br-fld" data-testid="fw-adults" data-mode={draft.adultsMode}>
               <div className="br-fw-head">
-                <h3 className="br-h3">
-                  Adults&apos; food
-                  {draft.adultsMode === "unset" ? <AttentionDot /> : null}
-                </h3>
+                {inSteps ? (
+                  <span className="br-h3">{draft.adultsMode === "unset" ? <AttentionDot /> : null}</span>
+                ) : (
+                  <h3 className="br-h3">
+                    Adults&apos; food
+                    {draft.adultsMode === "unset" ? <AttentionDot /> : null}
+                  </h3>
+                )}
                 {draft.adultsMode !== "none" ? (
                   <label className="br-fw-served">
                     <span className="br-lb">Served</span>
@@ -592,8 +614,11 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                 <p className={`br-val${draft.adultsMode === "unset" ? "" : " br-empty"}`} style={{ margin: 0 }} data-testid="fw-adults-line">{adultsLineOf(draft.adultsMode)}</p>
               )}
             </section>
+          ) : only === "adults" ? (
+            foodOff
           ) : null}
 
+          {shown("barcake") ? (
           <section className="br-fld" data-testid="fw-bar">
             <div className="br-fw-head">
               <h3 className="br-h3">Bar</h3>
@@ -607,9 +632,11 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
             {unpricedOf(draft.bar) ? <p className="br-fw-unpriced"><span className="br-dot" aria-hidden="true" />{unpricedOf(draft.bar)}</p> : null}
             <AddDish list="bar" word="drink" where="the bar" menu={tillMenu} onAdd={(line) => addLine("bar", line)} />
           </section>
+          ) : null}
 
+          {shown("setup") ? (
           <section className="br-fld" data-testid="fw-setup">
-            <h3 className="br-h3">Setup &amp; table</h3>
+            {inSteps ? null : <h3 className="br-h3">Setup &amp; table</h3>}
             <div className="br-fld-row">
               <Field label="Ready by" fit htmlFor="fw-ready-by">
                 <TimeBox id="fw-ready-by" value={draft.readyBy} onChange={(value) => update({ readyBy: value })} label="Setup ready by" testId="fw-ready-by" />
@@ -692,8 +719,9 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
               <textarea id="fw-setup-notes" className="br-ta" value={draft.setupNotes} placeholder="Anything the setup team should know" onChange={(e) => update({ setupNotes: e.target.value })} data-testid="fw-setup-notes" />
             </Field>
           </section>
+          ) : null}
 
-          {draft.food ? (
+          {draft.food && shown("barcake") ? (
             <section className="br-fld" data-testid="fw-cake">
               <div className="br-fw-head">
                 <h3 className="br-h3">Cake</h3>
