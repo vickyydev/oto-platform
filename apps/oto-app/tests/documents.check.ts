@@ -1084,12 +1084,12 @@ try {
       [O.tenant],
     );
 
-  await check("a reader the app does not let write (a branch-limited manager) reads without writing", async () => {
+  await check("a branch-limited manager cannot open the org chart or create any nodes", async () => {
     const before = await nodes();
     assert.equal(before, 0);
     assert.equal(await missing(), people.length);
     const read = await call("GET", "/api/org-chart/nodes?mode=live&scopeType=company", { cookie: oLimited });
-    assert.equal(read.status, 200, show(read));
+    assert.equal(read.status, 403, show(read));
     assert.equal(await nodes(), before);
   });
 

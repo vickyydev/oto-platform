@@ -675,7 +675,7 @@ try {
     assert.equal(staff.status, 403, show(staff));
     const mgr = await call("POST", `/api/employees/${original}/onboard-again`, as.manager, onboardBody);
     assert.equal(mgr.status, 403, show(mgr));
-    assert.match(mgr.body.message, /hr\.terminate_employee/);
+    assert.match(mgr.body.message, /Manager access/);
     assert.equal((await engagementOf(original)).length, 0);
   });
   await check("a profile with no offboarding is refused", async () => {

@@ -4507,7 +4507,7 @@ export async function registerRoutes(
       // Trigger attention engine for updated employee
       evaluateForEmployee(employee.id).catch(err => console.error("[AttentionEngine] Employee update trigger failed:", err));
       
-      res.json(hrPayResponse(employee, req.userWithAccess ?? req.user));
+      res.json(employee && hasManagerHrRestrictions(req.userWithAccess) ? managerRosterMember(employee) : hrPayResponse(employee, req.userWithAccess ?? req.user));
     } catch (error) {
       next(error);
     }
@@ -7581,8 +7581,9 @@ OTO Company Limited`,
       if (branchId !== undefined && (typeof branchId !== "string" || !accessibleBranchIds.includes(branchId))) {
         return res.status(403).json({ message: "Access denied to this branch" });
       }
-      const logs = await storage.getActivityLogs({ parkGroup, branchId, limit: 8, withheldTypes: activityTypesWithheldFrom(user) });
-      res.json({ logs: activityForReader(logs, user).map(({ id, createdAt, summaryText }) => ({ id, createdAt, summaryText })) });
+      const reader = hasManagerHrRestrictions(user) ? "staff" : user;
+      const logs = await storage.getActivityLogs({ parkGroup, branchId, limit: 8, withheldTypes: activityTypesWithheldFrom(reader) });
+      res.json({ logs: activityForReader(logs, reader).map(({ id, createdAt, summaryText }) => ({ id, createdAt, summaryText })) });
     } catch (error) { next(error); }
   });
 
@@ -7683,7 +7684,7 @@ OTO Company Limited`,
         await activityParkGroupOf(user as UserWithBranchAccess & { tenantId: string });
       // SCRUM-1058: a salary change is counted for the salary roles only.
       const options: { branchId?: string; branchIds?: string[]; parkGroup?: ActivityParkGroup; sinceDays?: number; withheldTypes?: readonly ActivityType[] } =
-        { parkGroup, withheldTypes: activityTypesWithheldFrom(req.userWithAccess ?? req.user) };
+        { parkGroup, withheldTypes: activityTypesWithheldFrom(hasManagerHrRestrictions(user) ? "staff" : user) };
       
       if (branchId && typeof branchId === "string") {
         if (!parkGroupBranchIds.includes(branchId)) {
