@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { sameKitchenDishNames } from "@shared/kitchenAdults";
 import { LEGACY_DEPOSIT_INSTRUCTION, legacyDepositFieldsOf } from "@shared/beoLegacyDeposit";
+import { chatClockOf } from "@shared/beoClock";
+import { BEO_AI_ADULTS_MODES } from "@shared/beoAiFill";
 import { DEFAULT_AI_MODEL, resolveAiModel, stripJsonFences, type AiCompleteOptions } from "./anthropic";
 
 /**
@@ -97,8 +99,11 @@ Parsing rules:
 - Cake mode must be one of: INTERNAL (venue provides the cake), EXTERNAL (guest brings their own cake), NONE (no cake), or NOT_SAID when the message gives a cake time or cake details but does not say who brings the cake. Never guess who brings it
 - Menu items included in the package have included: true; extras have included: false, with their price when the message gives one
 - The adults eat what the kids eat unless the message says otherwise: put every dish in kidsMenu and leave adultsMenu out. When the message says the adults' food differs, adultsMenu is everything the adults eat — the dishes they share with the kids included, each in the adults' own count when the message gives one — and nothing the adults do not get: "nuggets for the kids, pasta for the adults" gives adultsMenu only the pasta; "nuggets for everyone, and a cheese platter for the adults" gives adultsMenu the nuggets and the cheese platter
+- That rule shapes the lists only. The adults' food itself (kitchenPlan.adultsMode) is "own" when the message gives the adults food of their own, "same" only when the message itself says the adults eat what the kids eat, "none" when it says the adults have no food; when the message says nothing of the adults' food, leave adultsMode out. Drinks are never dishes: the bar is not in kidsMenu or adultsMenu
 - Team: give a person or a role only when the message itself names them (for example "Host: Nok" or "our animator team"), written as the message writes the name itself: leave out a role word, a title or "the" before it ("Host: Nok" is "Nok", "พิธีกร พี่นก" is "พี่นก", "the Event Department" is "Event Department"). Never choose a person yourself
-- Timeline: only a timed moment the form has no time of its own for (a piñata at 13:30). The setup being ready, the guests arriving, the food or the drinks being served, the cake and a show are timed in their own fields, never as a timeline step
+- Timeline: only a timed moment the form has no time of its own for (a piñata at 13:30). The setup being ready, the guests arriving, the food or the drinks being served, the cake and a show are timed in their own fields, never as a timeline step: setupPlan.readyBy, event.startTime, event.kidsFoodTime, event.adultsFoodTime, event.barServiceTime, kitchenPlan.cakeTime, and each show's time in shows. A time given as a range ("15:00-17:00") is written as its start
+- Shows: each show or act the message names (a magician, the bubble show, face painting, an animator) is an entry of shows with its time; outsideCompany is true when the message says an outside company runs it or the family books it themselves
+- Allergies: each allergy or food intolerance goes in event.allergies, in the message's own words, and not in specialRequests
 
 When existing event data is provided: only update fields that are explicitly mentioned or corrected in the new text. Carry all other fields forward from the existing data unchanged. Never invent or clear a field just because it is not mentioned in the new text.`;
 
@@ -119,7 +124,11 @@ export const BUILT_IN_BEO_PARSING_OUTPUT_FORMAT = `Parse the message and return 
     "specialRequests": "Any special requests",
     "internalStaffNotes": "Notes for staff only",
     "activities": "Planned activities",
-    "decoration": "Decoration notes"
+    "decoration": "Decoration notes",
+    "kidsFoodTime": "HH:MM when the kids' food is served",
+    "adultsFoodTime": "HH:MM when the adults' food is served",
+    "barServiceTime": "HH:MM when the drinks are served",
+    "allergies": "Each allergy or food intolerance, in the message's own words"
   },
   "setupPlan": {
     "readyBy": "HH:MM time the room must be ready by",
@@ -140,7 +149,8 @@ export const BUILT_IN_BEO_PARSING_OUTPUT_FORMAT = `Parse the message and return 
     "cakeTime": "HH:MM when cake is served",
     "cakeIncluded": true,
     "cakePrice": 0,
-    "cakeQuantity": 1
+    "cakeQuantity": 1,
+    "adultsMode": "own | same | none, only when the message says so"
   },
   "partyDetails": {
     "packageName": "Package or POS name",
@@ -156,7 +166,10 @@ export const BUILT_IN_BEO_PARSING_OUTPUT_FORMAT = `Parse the message and return 
     ]
   },
   "timeline": [
-    { "time": "HH:MM", "label": "Activity or milestone label" }
+    { "time": "HH:MM", "label": "A timed moment the form has no field of its own for" }
+  ],
+  "shows": [
+    { "name": "The show's or act's name", "time": "HH:MM", "outsideCompany": false, "note": "Other words about it" }
   ],
   "team": {
     "partyHost": "The party host's name or role, as written, without a role word or \"the\" before it",
@@ -369,15 +382,27 @@ const optAmount = z.preprocess((v) => {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** "14:00", "9:30" and "14.00" are a time; anything else is not. */
+/**
+ * "14:00", "9:30" and "14.00" are a time, and so is the start of a range ("15:30-17:00", SCRUM-1099,
+ * D29: a bar service is often given as one); anything else is not, and stays as written for the
+ * format to refuse.
+ */
 const normaliseTime = (v: unknown) => {
   if (blank(v)) return undefined;
   if (typeof v !== "string") return v;
-  const m = /^\s*([01]?\d|2[0-3])[:.]([0-5]\d)\s*$/.exec(v);
-  return m ? `${m[1]!.padStart(2, "0")}:${m[2]}` : v;
+  return chatClockOf(v)?.time ?? v;
 };
 const optTime = z.preprocess(normaliseTime, z.string().regex(TIME, "a time as HH:MM on the 24-hour clock").optional());
 const reqTime = z.preprocess(normaliseTime, z.string().regex(TIME, "a time as HH:MM on the 24-hour clock"));
+/**
+ * SCRUM-1099: a time the form read was given a place for in story G (the food, the drinks, a
+ * show). A value that is no time ("after the show") is left out, never fatal to the whole read: a
+ * read refused for one new field would lose every field the read gave before it.
+ */
+const softTime = (what: string) =>
+  z
+    .preprocess((v) => chatClockOf(v, { twelveHour: true })?.time, z.string().regex(TIME).optional())
+    .describe(`${what}, a time as HH:MM on the 24-hour clock (the start, when a range is given)`);
 
 const optDate = z.preprocess(
   (v) => (blank(v) ? undefined : v),
@@ -424,6 +449,39 @@ const list = <T extends z.ZodTypeAny>(item: T, max = 100) =>
 /** An object section: null is none. */
 const section = <T extends z.ZodRawShape>(shape: T) =>
   z.preprocess((v) => (v === null ? undefined : v), z.object(shape).optional());
+
+/**
+ * SCRUM-1099: a list the form read was given in story G: anything but a list is none, and an
+ * entry off its shape is left out on its own, never fatal to the whole read.
+ */
+const softList = <T extends z.ZodTypeAny>(item: T, max = 30) =>
+  z.preprocess(
+    (v) => (Array.isArray(v) ? v.slice(0, max).filter((entry) => item.safeParse(entry).success) : undefined),
+    z.array(item).optional(),
+  );
+
+/** SCRUM-1099 (D6): the adults' food as the message says it, or nothing when it says nothing of it. */
+const adultsModeSaid = z
+  .preprocess((v) => {
+    const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+    return (BEO_AI_ADULTS_MODES as readonly string[]).includes(s) ? s : undefined;
+  }, z.enum(BEO_AI_ADULTS_MODES).optional())
+  .describe(
+    'one of "own", "same", "none": "same" only when the message says the adults eat what the kids eat, "own" when it gives the adults food of their own, "none" when it says the adults have no food; left out when it says nothing of the adults\' food',
+  );
+
+/**
+ * SCRUM-1099 (D28, D29): a show or an act the message names (a magician, the bubble show, face
+ * painting, an animator), with its time: the BEO's programme holds it as an activity at that time,
+ * never a timeline step as well. One an outside company runs is marked so: it is never one of the
+ * park's own shows on the POS bill.
+ */
+const FillShowSchema = z.object({
+  name: reqText(200).describe("the show's or act's name, in the message's own words"),
+  time: softTime("when it starts"),
+  outsideCompany: optBool.describe("true or false: true when the message says an outside company runs it or the family books it themselves"),
+  note: optText(500).describe("the message's other words about it (who brings it, until when), in its own words"),
+});
 
 /**
  * SCRUM-829: the adults eat what the kids eat unless the message says otherwise. The advice
@@ -478,6 +536,15 @@ export const BeoFillSchema = z.object({
     internalStaffNotes: optText(4000),
     activities: optText(4000),
     decoration: optText(4000),
+    // SCRUM-1099 (D29): the food and drinks times have their own fields here too, so the form read
+    // never has to drop them or write them as timeline steps (AI_FILL_AND_PRINT.md 1.3, cause 5).
+    kidsFoodTime: softTime("when the kids' food is served"),
+    adultsFoodTime: softTime("when the adults' food is served"),
+    barServiceTime: softTime("when the drinks are served"),
+    // SCRUM-1099 (D8): the party's one Allergies box, never Special Requests.
+    allergies: optText(4000).describe(
+      "each allergy or food intolerance the message names (nuts, shrimp, cow's milk), in the message's own words; never written in specialRequests as well",
+    ),
   }),
   setupPlan: section({
     readyBy: optTime,
@@ -504,6 +571,8 @@ export const BeoFillSchema = z.object({
         cakeIncluded: optBool,
         cakePrice: optAmount,
         cakeQuantity: optCount,
+        // SCRUM-1099 (D6): never "same" unless the message says so; nothing said is not chosen.
+        adultsMode: adultsModeSaid,
       })
       .transform(foldAdultsMenu)
       .optional(),
@@ -520,12 +589,15 @@ export const BeoFillSchema = z.object({
     items: list(PackageItemSchema),
   }).transform((details) => details ? { ...details, ...legacyDepositFieldsOf(details) } : details),
   timeline: list(z.object({ time: reqTime, label: reqText(300) })),
+  // SCRUM-1099 (D28): the shows and acts with their times.
+  shows: softList(FillShowSchema),
   team: section({
     partyHost: namedPerson,
     entertainmentHost: namedPerson,
   }),
 });
 export type BeoFill = z.infer<typeof BeoFillSchema>;
+export type BeoFillShow = z.infer<typeof FillShowSchema>;
 
 /**
  * SCRUM-660 — Create BEO's AI Fill on the inbox confirmation, and the form's
