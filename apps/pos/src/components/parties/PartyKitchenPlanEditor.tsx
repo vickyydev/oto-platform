@@ -19,6 +19,7 @@ import {
   type KitchenDraftList,
   type KitchenMenuPick,
 } from '@/lib/partyKitchenEdit';
+import { partyAdultsFoodOf } from '@/lib/partyKitchen';
 import { Field, Grid2, Section } from './partyEditParts';
 
 /**
@@ -34,10 +35,14 @@ import { Field, Grid2, Section } from './partyEditParts';
  * sections read-only, with one line saying a manager changes them. What the
  * till does not change here (the food and bar times, the set menu itself, the
  * cake's kind and count) is shown as the BEO has it, read-only.
+ *
+ * SCRUM-1097 (D6): under the food items, the adults' food when the BEO says
+ * none or has not chosen it yet, in the party page's words; it is chosen in
+ * the BEO.
  */
 
 interface Props {
-  plan: Pick<PartyKitchenPlan, 'setMenu' | 'barItems' | 'cake' | 'kitchen'>;
+  plan: Pick<PartyKitchenPlan, 'setMenu' | 'barItems' | 'cake' | 'kitchen' | 'adultsMode'>;
   draft: KitchenDraft;
   onChange: (next: KitchenDraft) => void;
   readOnly: boolean;
@@ -218,6 +223,8 @@ function LineRows({
 export function PartyKitchenPlanSection({ plan, draft, onChange, readOnly, choices, menu }: Props) {
   const cake = plan.cake ?? null;
   const setMenu = plan.setMenu.some((m) => m.origin === 'set_menu' || !!m.choiceGroup);
+  // SCRUM-1097 (D6): the adults' food when the BEO says none, or has not chosen it yet; changed in the BEO, not here.
+  const adultsFood = partyAdultsFoodOf(plan);
   return (
     <Section icon={UtensilsCrossed} title="Kitchen plan">
       {readOnly && <p className="text-sm text-muted-foreground">{PARTY_KITCHEN_READ_ONLY}</p>}
@@ -235,6 +242,11 @@ export function PartyKitchenPlanSection({ plan, draft, onChange, readOnly, choic
         </div>
       </Grid2>
       <LineRows list="food" label="Food items" draft={draft} onChange={onChange} readOnly={readOnly} choices={choices} menu={menu} />
+      {adultsFood && (
+        <p data-testid="kitchen-adults-food" className={adultsFood.warn ? 'text-sm text-amber-300' : 'text-sm text-muted-foreground'}>
+          {adultsFood.words}
+        </p>
+      )}
       {!readOnly && choices?.status === 'unavailable' && choices.message && (
         <p className="text-xs text-muted-foreground">{choices.message}</p>
       )}

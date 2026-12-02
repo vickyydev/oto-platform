@@ -50,7 +50,7 @@ import {
 } from '@/api/parties';
 import { toast } from '@/hooks/use-toast';
 import { usePartyPlanReadState } from '@/hooks/usePartyPlanRead';
-import { partyBarLineLabel, partyCakeLabel, partyCakeOf, partyMenuLineLabel } from '@/lib/partyKitchen';
+import { partyAdultsFoodOf, partyBarLineLabel, partyCakeLabel, partyCakeOf, partyMenuLineLabel } from '@/lib/partyKitchen';
 import { kitchenReadAgainSaid } from '@/lib/partyKitchenEdit';
 import { PartyBalanceModal } from './PartyBalanceModal';
 import { PartyDepositModal, type PartyDepositConfirmation } from './PartyDepositModal';
@@ -703,12 +703,20 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
 
   // SCRUM-906 — the cake as the BEO's cake choice says it; nothing when it says no cake.
   const planCake = kitchenPlan?.cake ? partyCakeOf(kitchenPlan) : null;
+  // SCRUM-1097 (D6) — the adults' food when the BEO says none, or has not chosen it yet.
+  const adultsFood = kitchenPlan ? partyAdultsFoodOf(kitchenPlan) : null;
   const planSection = kitchenPlan && (
     <SectionCard icon={UtensilsCrossed} title="Kitchen plan">
       <div className="text-sm space-y-1">
         {plan && <InfoRow icon={Cake} label="Package" value={plan.package.name} />}
         {kitchenPlan.kitchen?.kidsFoodTime && <InfoRow icon={Clock} label="Kids' food" value={kitchenPlan.kitchen.kidsFoodTime} />}
-        {kitchenPlan.kitchen?.adultsFoodTime && <InfoRow icon={Clock} label="Adults' food" value={kitchenPlan.kitchen.adultsFoodTime} />}
+        {!adultsFood && kitchenPlan.kitchen?.adultsFoodTime && <InfoRow icon={Clock} label="Adults' food" value={kitchenPlan.kitchen.adultsFoodTime} />}
+        {adultsFood && !adultsFood.warn && <InfoRow label="Adults' food" value={adultsFood.words} />}
+        {adultsFood?.warn && (
+          <div data-testid="party-adults-food-not-chosen" className="rounded-lg bg-amber-500/10 text-amber-300 p-3 text-xs">
+            {adultsFood.words}
+          </div>
+        )}
         {kitchenPlan.kitchen?.readyOffsetMinutes != null && (
           <InfoRow label="Ready" value={`${kitchenPlan.kitchen.readyOffsetMinutes} min before`} />
         )}

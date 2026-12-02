@@ -25,7 +25,7 @@ import type { NewEventAttendeeInput } from '@/mockApi';
 import type { EventAttendee, EventAttendeeCheckin, OtoEvent, PartyBooking, PartyExtraCharge, PartyPayment } from '@/types';
 import { branchTradingDate, resolveRateToday, serverTradingDate } from '@/lib/pricingMode';
 import { paymentMethodKind } from '@/lib/payments';
-import { partyBarLineLabel, partyCakeOf, partyMenuLineLabel } from '@/lib/partyKitchen';
+import { partyAdultsFoodOf, partyBarLineLabel, partyCakeOf, partyMenuLineLabel } from '@/lib/partyKitchen';
 import { currentLane, viaLane } from '@/lib/lane';
 import { apiBranchIdForSlug } from './catalogBridge';
 import { api, ApiError, idemKey, NetworkError } from './client';
@@ -234,12 +234,14 @@ export function withPartyKitchen(party: PartyBooking, kitchen: PartyKitchenPlan 
   if (!kitchen) return party;
   const cake = partyCakeOf(kitchen);
   const hasOrigin = kitchen.setMenu.some((m) => m.origin !== undefined);
+  // SCRUM-1097 (D6): the phone page's "Adults menu" row says when the adults have none, or theirs is not chosen yet.
+  const adultsFood = partyAdultsFoodOf(kitchen);
   return {
     ...party,
     kitchen: {
       needed: kitchen.setMenu.length > 0 || cake.type !== 'none',
       kidsMenu: [],
-      adultsMenu: [],
+      adultsMenu: adultsFood ? [adultsFood.words] : [],
       ...(hasOrigin ? { setMenu: kitchen.setMenu.some((m) => m.origin === 'set_menu') } : {}),
       foodItems: kitchen.setMenu.map((m, i) => ({ id: m.lineId ?? `line-${i + 1}`, name: partyMenuLineLabel(m), qty: m.qty ?? 0 })),
       cake,

@@ -1,5 +1,6 @@
 import {
   PARTY_NOT_ON_TILL_MENU,
+  partyAdultsFoodSaid,
   partyAdultsNoteMark,
   type PartyKitchenPlan,
   type PartyPlanBarItem,
@@ -32,6 +33,16 @@ export function partyMenuLineLabel(m: PartyPlanMenuItem): string {
   ].filter((x): x is string => !!x);
   return [m.name, ...marks].join(' · ');
 }
+
+/**
+ * SCRUM-1097 (D6, BUILD_PLAN.md 3.1) — what the party page, the phone page and
+ * the edit form say of the adults' food: "Adults' food not chosen yet: ask the
+ * birthday manager" (a warning) until the BEO picks, "No adults' food" when it
+ * says none; null for an own menu (its lines are marked "adults" as before),
+ * for the kids' menu for both, and for a plan that names no mode.
+ */
+export const partyAdultsFoodOf = (kitchen: Pick<PartyKitchenPlan, 'adultsMode'>): { words: string; warn: boolean } | null =>
+  partyAdultsFoodSaid(kitchen.adultsMode);
 
 /** A bar line as the party page names it: the drink, its note, and whether the till sells it. */
 export function partyBarLineLabel(b: PartyPlanBarItem): string {
