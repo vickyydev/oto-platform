@@ -19,7 +19,8 @@
 //      found" as before;
 //   6. markers follow the data: a party with no allergy and no host opens on Event with
 //      "1 open", Food & Drinks "1 open", and the allergy cell grey "Not recorded";
-//   7. a part's Edit opens today's side-sheet editor over the record (R9), and the More
+//   7. a part with no edit window yet opens today's side-sheet editor over the record (R9;
+//      Event's own window is SCRUM-1095's, tests/beo-event-window-ui.check.ts), and the More
 //      menu reaches it too; the record stays underneath; what is typed in that editor stays
 //      when the window comes back (the record does not read the BEO again under it), and the
 //      record reads the party afresh once the sheet closes;
@@ -395,8 +396,11 @@ await check("markers follow the data: no allergy and no host open on Event with 
   assert.doesNotMatch(record()!.textContent ?? "", /all clear/i);
 });
 
-await check("a part's Edit opens today's side-sheet editor over the record (R9); the record stays underneath", async () => {
-  await act(async () => { byTestId("beo-record-edit-event")!.click(); });
+await check("a part with no window yet opens today's side-sheet editor over the record (R9); the record stays underneath", async () => {
+  // Event has its own window now (SCRUM-1095); Food & Drinks has none yet.
+  await act(async () => { byTestId("beo-record-part-food")!.click(); });
+  await settle(2);
+  await act(async () => { byTestId("beo-record-edit-food")!.click(); });
   await settle();
   await waitFor("the older form over the record", () => !!byTestId("beo-record-older-form"));
   assert.ok(record(), "the record stays");
@@ -423,7 +427,9 @@ await check("today's editor over the record keeps what is typed: the BEO is not 
   };
   await pressCard(MILA);
   await waitFor("the record", recordRead);
-  await act(async () => { byTestId("beo-record-edit-event")!.click(); });
+  await act(async () => { byTestId("beo-record-part-food")!.click(); });
+  await settle(2);
+  await act(async () => { byTestId("beo-record-edit-food")!.click(); });
   await settle();
   await waitFor("the older form filled from the read", () => titleShown() === "ZZ TEST Mila turns 6");
   await act(async () => { byTestId("input-event-title")!.click(); });
