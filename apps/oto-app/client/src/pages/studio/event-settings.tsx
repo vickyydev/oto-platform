@@ -35,6 +35,7 @@ import {
   Receipt,
   Package,
   ListChecks,
+  PanelsTopLeft,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { BeoLocation, BeoSetupItemOption } from "@shared/schema";
@@ -42,6 +43,7 @@ import { LineItemTemplatesSettings } from "@/components/beo/line-item-templates-
 import { BirthdayPackagesSettings } from "@/components/beo/birthday-packages-settings";
 import { EntertainmentTemplatesSettings } from "@/components/beo/entertainment-templates-settings";
 import { SetMenuTemplatesSettings } from "@/components/beo/set-menu-templates-settings";
+import { RecordViewSettings } from "@/components/beo/record/RecordViewSettings";
 
 type LocationFormData = {
   name: string;
@@ -330,6 +332,11 @@ export default function EventSettingsPage() {
               <Receipt className="h-4 w-4 mr-2" />
               Line Items
             </TabsTrigger>
+            {/* SCRUM-1094: the per-park switch that opens parties in the new BEO record. */}
+            <TabsTrigger value="beo-record" data-testid="tab-beo-record">
+              <PanelsTopLeft className="h-4 w-4 mr-2" />
+              BEO record
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="locations">
@@ -482,6 +489,10 @@ export default function EventSettingsPage() {
 
           <TabsContent value="set-menus">
             <SetMenuTemplatesSettings />
+          </TabsContent>
+
+          <TabsContent value="beo-record">
+            <RecordViewSettings />
           </TabsContent>
         </Tabs>
       </div>
