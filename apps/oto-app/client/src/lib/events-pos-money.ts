@@ -60,7 +60,11 @@ const thb = (v: unknown): number => {
 const appTotalThb = (e: EventMoneyRow) => thb(e.billing?.totalCalculated);
 /** The app's own deposit received (the party's one deposit, as the list reads it), whole baht. */
 const appDepositThb = (e: EventMoneyRow) => (e.billing?.depositPaid ? thb(e.billing?.depositPaidAmount) || thb(e.billing?.prepaymentReceived) : thb(e.billing?.prepaymentReceived));
-const posOf = (read: PosMoneyReading | null | undefined, eventId: string): PosMoneyParty | undefined => read?.parties[eventId];
+/** A reading that is not one (an answer of another shape) is no reading: every figure then stands in, marked. */
+const posOf = (read: PosMoneyReading | null | undefined, eventId: string): PosMoneyParty | undefined => {
+  const parties = read && typeof read === "object" ? read.parties : undefined;
+  return parties && typeof parties === "object" && !Array.isArray(parties) ? parties[eventId] : undefined;
+};
 const okOf = (read: PosMoneyReading | null | undefined, eventId: string) => {
   const pos = posOf(read, eventId);
   return pos && pos.status === "ok" ? pos : null;

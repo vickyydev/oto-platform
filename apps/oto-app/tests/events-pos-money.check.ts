@@ -72,6 +72,10 @@ await check("a card: the POS's total (green with a deposit); without an answer t
   for (const reading of [undefined, read({}), read({ [p.id]: down }), read({ [p.id]: { status: "no_quote", message: "No package" } })]) {
     assert.deepEqual(cardMoneyOf(p, reading), { words: "฿18,000", estimate: true, depositPaid: true });
   }
+  // An answer of another shape (a server before the route, a stand-in) is no answer: the app's own, marked.
+  for (const odd of [[], {}, { parties: [] }] as unknown as PosMoneyReading[]) {
+    assert.deepEqual(cardMoneyOf(p, odd), { words: "฿18,000", estimate: true, depositPaid: true });
+  }
   const bare = party(2, { billing: null });
   assert.equal(cardMoneyOf(bare, read({ [bare.id]: down })), null, "no POS figure, no app figure: nothing on the card");
   assert.equal(cardMoneyOf(party(3, { billing: { totalCalculated: 0 } }), undefined), null);
