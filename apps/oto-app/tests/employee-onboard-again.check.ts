@@ -1028,7 +1028,7 @@ try {
     const res = await call("POST", `/api/employees/${original}/review/rematch`, as.admin);
     assert.deepEqual([res.status, res.body], [200, { matched: 1, stillPending: 1 }], show(res));
     assert.deepEqual(await review(offShiftDay.issue), {
-      issue_status: "RESOLVED", resolved_by: manager.id, resolution_note: REMATCH_NOTE, entry_status: "APPROVED", approved_by: manager.id,
+      issue_status: "RESOLVED", resolved_by: admin.id, resolution_note: REMATCH_NOTE, entry_status: "APPROVED", approved_by: admin.id,
     });
     assert.equal((await review(second.issue)).issue_status, "OPEN");
   });
