@@ -152,13 +152,19 @@ const MACHINE_CALLERS: Array<{ prefix: string; exact?: boolean; except?: string;
   {
     prefix: '/otoapp/parties/{eventId}/deposit-request',
     caller:
-      "the OTO App's server (server/lib/partyDepositRequest.ts, SCRUM-825), when staff ask, resend or cancel a party's deposit from the BEO's Billing section, with the operator-bound provision key and the press's Idempotency-Key",
+      "the OTO App's server (server/lib/partyDepositRequest.ts, SCRUM-825), when staff ask, resend or cancel a party's deposit from the BEO's Billing section, with the operator-bound provision key and the press's Idempotency-Key; and their previews (server/lib/partySendPreview.ts, SCRUM-1116), read before a press with no press at all",
   },
   {
     prefix: '/otoapp/parties/{eventId}/menu-link',
     exact: true,
     caller:
       "the OTO App's server (server/lib/partyDepositRequest.ts, SCRUM-825), when staff press \"Send the menu choice link\" in the BEO, with the operator-bound provision key and the press's Idempotency-Key",
+  },
+  {
+    prefix: '/otoapp/parties/{eventId}/menu-link/preview',
+    exact: true,
+    caller:
+      "the OTO App's server (server/lib/partySendPreview.ts, SCRUM-1116), showing a manager the menu link's recipient and words in the BEO's window before Send, and checking at the press that it still sends what was shown, with the operator-bound provision key and no press",
   },
   {
     prefix: '/otoapp/parties/{eventId}/menu-received',

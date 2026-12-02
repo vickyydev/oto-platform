@@ -19568,6 +19568,634 @@
         }
       }
     },
+    "/otoapp/parties/{eventId}/menu-link/preview": {
+      "post": {
+        "description": "OTO App server only (provisioning key): what \"Send the menu choice link\" would post — the parent's link in the assistant's words, in the family's chat and language — refused as the send is refused (no linked conversation 409 PARTY_NO_CONVERSATION). The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "link": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "link"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "eventId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "menu_link",
+                        "deposit_request",
+                        "deposit_resend",
+                        "deposit_cancel"
+                      ]
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "recipient": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "channel": {
+                          "type": "string"
+                        },
+                        "channelName": {
+                          "type": "string"
+                        },
+                        "handleEnding": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "name",
+                        "channel",
+                        "channelName",
+                        "handleEnding"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "message": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "templateKey": {
+                          "type": "string"
+                        },
+                        "placeholders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "enum": [
+                                  "link",
+                                  "validUntil"
+                                ]
+                              },
+                              "words": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "words"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "language",
+                        "templateKey",
+                        "placeholders"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "amountSatang": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "eventId",
+                    "recipient",
+                    "message",
+                    "amountSatang",
+                    "requestId",
+                    "fingerprint"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/otoapp/parties/{eventId}/deposit-request/preview": {
+      "post": {
+        "description": "OTO App server only (provisioning key): what \"Request deposit\" would post for the amount — the request line in the family's language with the payment link and its end as marked placeholders ({{link}}, {{validUntil}}), since the link is minted only on Send — refused as the send is refused (an archived party, no return page, no linked conversation, another conversation named, a request already open). The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountSatang": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 100000000
+                  },
+                  "conversationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "amountSatang"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "eventId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "menu_link",
+                        "deposit_request",
+                        "deposit_resend",
+                        "deposit_cancel"
+                      ]
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "recipient": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "channel": {
+                          "type": "string"
+                        },
+                        "channelName": {
+                          "type": "string"
+                        },
+                        "handleEnding": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "name",
+                        "channel",
+                        "channelName",
+                        "handleEnding"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "message": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "templateKey": {
+                          "type": "string"
+                        },
+                        "placeholders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "enum": [
+                                  "link",
+                                  "validUntil"
+                                ]
+                              },
+                              "words": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "words"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "language",
+                        "templateKey",
+                        "placeholders"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "amountSatang": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "eventId",
+                    "recipient",
+                    "message",
+                    "amountSatang",
+                    "requestId",
+                    "fingerprint"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/otoapp/parties/{eventId}/deposit-request/{requestId}/resend/preview": {
+      "get": {
+        "description": "OTO App server only (provisioning key): what \"Resend\" would post again — the open request's own line, its link and validity whole — refused as the send is refused (a chat cleared, a request no longer open, a link that has run out). The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "eventId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "requestId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "menu_link",
+                        "deposit_request",
+                        "deposit_resend",
+                        "deposit_cancel"
+                      ]
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "recipient": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "channel": {
+                          "type": "string"
+                        },
+                        "channelName": {
+                          "type": "string"
+                        },
+                        "handleEnding": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "name",
+                        "channel",
+                        "channelName",
+                        "handleEnding"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "message": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "templateKey": {
+                          "type": "string"
+                        },
+                        "placeholders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "enum": [
+                                  "link",
+                                  "validUntil"
+                                ]
+                              },
+                              "words": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "words"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "language",
+                        "templateKey",
+                        "placeholders"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "amountSatang": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "eventId",
+                    "recipient",
+                    "message",
+                    "amountSatang",
+                    "requestId",
+                    "fingerprint"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/otoapp/parties/{eventId}/deposit-request/{requestId}/cancel/preview": {
+      "get": {
+        "description": "OTO App server only (provisioning key): what \"Cancel request\" would do — the open request closed and its link stopped, with nothing said to the family (message null) — refused for a request that is no longer open. The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "eventId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "requestId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "menu_link",
+                        "deposit_request",
+                        "deposit_resend",
+                        "deposit_cancel"
+                      ]
+                    },
+                    "eventId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "recipient": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "channel": {
+                          "type": "string"
+                        },
+                        "channelName": {
+                          "type": "string"
+                        },
+                        "handleEnding": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "name",
+                        "channel",
+                        "channelName",
+                        "handleEnding"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "message": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "templateKey": {
+                          "type": "string"
+                        },
+                        "placeholders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "enum": [
+                                  "link",
+                                  "validUntil"
+                                ]
+                              },
+                              "words": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "words"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "language",
+                        "templateKey",
+                        "placeholders"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "amountSatang": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "eventId",
+                    "recipient",
+                    "message",
+                    "amountSatang",
+                    "requestId",
+                    "fingerprint"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/branches/{branchId}/stock/sellable": {
       "get": {
         "description": "Every stock-tracked product at the branch, each size with what the branch holds of it — the till reads this",

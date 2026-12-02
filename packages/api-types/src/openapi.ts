@@ -9201,6 +9201,283 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/otoapp/parties/{eventId}/menu-link/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description OTO App server only (provisioning key): what "Send the menu choice link" would post — the parent's link in the assistant's words, in the family's chat and language — refused as the send is refused (no linked conversation 409 PARTY_NO_CONVERSATION). The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        link: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            action: "menu_link" | "deposit_request" | "deposit_resend" | "deposit_cancel";
+                            /** Format: uuid */
+                            eventId: string;
+                            recipient: {
+                                /** Format: uuid */
+                                conversationId: string;
+                                name: string | null;
+                                channel: string;
+                                channelName: string;
+                                handleEnding: string | null;
+                            };
+                            message: {
+                                text: string;
+                                language: string;
+                                templateKey: string;
+                                placeholders: {
+                                    /** @enum {string} */
+                                    name: "link" | "validUntil";
+                                    words: string;
+                                }[];
+                            } | null;
+                            amountSatang: number | null;
+                            /** Format: uuid */
+                            requestId: string | null;
+                            fingerprint: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/otoapp/parties/{eventId}/deposit-request/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description OTO App server only (provisioning key): what "Request deposit" would post for the amount — the request line in the family's language with the payment link and its end as marked placeholders ({{link}}, {{validUntil}}), since the link is minted only on Send — refused as the send is refused (an archived party, no return page, no linked conversation, another conversation named, a request already open). The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amountSatang: number;
+                        /** Format: uuid */
+                        conversationId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            action: "menu_link" | "deposit_request" | "deposit_resend" | "deposit_cancel";
+                            /** Format: uuid */
+                            eventId: string;
+                            recipient: {
+                                /** Format: uuid */
+                                conversationId: string;
+                                name: string | null;
+                                channel: string;
+                                channelName: string;
+                                handleEnding: string | null;
+                            };
+                            message: {
+                                text: string;
+                                language: string;
+                                templateKey: string;
+                                placeholders: {
+                                    /** @enum {string} */
+                                    name: "link" | "validUntil";
+                                    words: string;
+                                }[];
+                            } | null;
+                            amountSatang: number | null;
+                            /** Format: uuid */
+                            requestId: string | null;
+                            fingerprint: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/otoapp/parties/{eventId}/deposit-request/{requestId}/resend/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description OTO App server only (provisioning key): what "Resend" would post again — the open request's own line, its link and validity whole — refused as the send is refused (a chat cleared, a request no longer open, a link that has run out). The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            action: "menu_link" | "deposit_request" | "deposit_resend" | "deposit_cancel";
+                            /** Format: uuid */
+                            eventId: string;
+                            recipient: {
+                                /** Format: uuid */
+                                conversationId: string;
+                                name: string | null;
+                                channel: string;
+                                channelName: string;
+                                handleEnding: string | null;
+                            };
+                            message: {
+                                text: string;
+                                language: string;
+                                templateKey: string;
+                                placeholders: {
+                                    /** @enum {string} */
+                                    name: "link" | "validUntil";
+                                    words: string;
+                                }[];
+                            } | null;
+                            amountSatang: number | null;
+                            /** Format: uuid */
+                            requestId: string | null;
+                            fingerprint: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/otoapp/parties/{eventId}/deposit-request/{requestId}/cancel/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description OTO App server only (provisioning key): what "Cancel request" would do — the open request closed and its link stopped, with nothing said to the family (message null) — refused for a request that is no longer open. The answer: the action, the recipient (the thread, the contact's shown name, the channel and the last four characters of its handle, never the rest), the message in the language it goes in (or null when nothing is said to the family), the amount and the request where there is one, and a fingerprint of the recipient and the words that the press carries back. Writes nothing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            action: "menu_link" | "deposit_request" | "deposit_resend" | "deposit_cancel";
+                            /** Format: uuid */
+                            eventId: string;
+                            recipient: {
+                                /** Format: uuid */
+                                conversationId: string;
+                                name: string | null;
+                                channel: string;
+                                channelName: string;
+                                handleEnding: string | null;
+                            };
+                            message: {
+                                text: string;
+                                language: string;
+                                templateKey: string;
+                                placeholders: {
+                                    /** @enum {string} */
+                                    name: "link" | "validUntil";
+                                    words: string;
+                                }[];
+                            } | null;
+                            amountSatang: number | null;
+                            /** Format: uuid */
+                            requestId: string | null;
+                            fingerprint: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/branches/{branchId}/stock/sellable": {
         parameters: {
             query?: never;
