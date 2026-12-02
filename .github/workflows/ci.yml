@@ -1410,6 +1410,36 @@ jobs:
       - name: The app's Kitchen sheet check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-kitchen-sheet.check.ts
+      # SCRUM-1095 (BEO redesign story C, C1; D25): "Move all" moves every
+      # time of the plan with the start (setup, both menus, a dish's and a
+      # drink's own time, the bar, the cake, the activities), never past
+      # midnight, the keys of before with their time. No database.
+      - name: The app's BEO move-the-plan check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-move-plan.check.ts
+      # SCRUM-1095: the Event window's Save through the app's real route on
+      # the migrated database: only the Event part, the package applied at
+      # Save in one transaction, Other extra, Move all and Only the start,
+      # a move refused writing nothing, the second window refused by name.
+      - name: The app's BEO Event window routes check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-event-window-routes.check.ts
+      # SCRUM-1095: the Event window's model and the device draft's rules:
+      # a body of only the Event part's changed fields, the package at
+      # Save, add-ons and the Other extra, Move all, own changes put on top
+      # of the newest read. No database.
+      - name: The app's BEO Event window check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-event-window.check.ts
+      # SCRUM-1095: the record's edit window under jsdom: Edit opens the
+      # Event window (the switch off: the side sheet as before), Save
+      # writes one part route, a refusal keeps the typing, the device draft
+      # comes back after a reload, Move all, the package at Save.
+      - name: The app's BEO Event window screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-event-window-ui.check.ts
       # SCRUM-827: the BEO pre-filled in one pass, the form under jsdom: Create
       # BEO's review opens with every section proposed and marked (the chat's
       # lines, the park's default for the title), a value the form holds kept
