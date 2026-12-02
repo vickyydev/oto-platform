@@ -376,7 +376,7 @@ it.skipIf(!existsSync(runner))(
   () => {
     const panes = spawnSync(process.execPath, [runner, 'tests/beo-record-panes.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(panes.status, panes.stderr || panes.stdout).toBe(0);
-    expect(panes.stdout).toContain('beo-record-panes.check: 25 checks passed');
+    expect(panes.stdout).toContain('beo-record-panes.check: 26 checks passed');
   },
   90_000,
 );

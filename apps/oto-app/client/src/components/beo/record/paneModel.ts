@@ -633,6 +633,15 @@ export interface DepositLink {
   simulator: boolean;
 }
 
+/**
+ * SCRUM-1127: the names of the record's Money button that asks for a payment by link (D33): before
+ * a deposit is paid, and once one is. The button (`askLabel`) and the hint of an expired, failed or
+ * cancelled link ("Press “Ask for the deposit by link” to send a fresh one.") both read these, so
+ * they cannot drift; the older editor keeps its own ("Request deposit", shared/partyDeposit.ts).
+ */
+export const RECORD_ASK_DEPOSIT_BUTTON = "Ask for the deposit by link";
+export const RECORD_ASK_ANOTHER_BUTTON = "Ask for another payment by link";
+
 /** SCRUM-1116: the tone of a payment link's state, beside today's words for it (`depositStateWordsOf`). */
 export function depositLinkToneOf(request: Pick<PartyDepositRequest, "state" | "closeReason">): RecordTone {
   if (request.state === "paid") return "green";
@@ -795,7 +804,9 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
 
   const linkProblem = depositProblemOf(deposit);
   const current = deposit && deposit.status === "ok" ? deposit.answer.current : null;
-  const said = current ? depositStateWordsOf(current) : null;
+  // SCRUM-1127: one name for the button and its hint: a closed link says to press the button this part shows.
+  const askLabel = figures && figures.depositSatang > 0 ? RECORD_ASK_ANOTHER_BUTTON : RECORD_ASK_DEPOSIT_BUTTON;
+  const said = current ? depositStateWordsOf(current, `“${askLabel}”`) : null;
   const link: DepositLink | null = current && said
     ? { id: current.id, open: current.state === "requested", headline: posWordsOf(said.headline), detail: posWordsOf(said.detail), tone: said.tone, chipTone: depositLinkToneOf(current), simulator: current.provider === "simulator" }
     : null;
@@ -824,7 +835,7 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
     paidAtPosSatang,
     asked,
     olderRows,
-    askLabel: figures && figures.depositSatang > 0 ? "Ask for another payment by link" : "Ask for the deposit by link",
+    askLabel,
   };
 }
 

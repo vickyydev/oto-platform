@@ -22,6 +22,7 @@ import {
   depositProblemOf,
   depositRequestProblem,
   depositStateWordsOf,
+  REQUEST_DEPOSIT_BUTTON,
   type PartyDepositActionAnswer,
   type PartyDepositReading,
   type PartyDepositRequest,
@@ -642,7 +643,7 @@ export function DepositRequestPanel({
                 <span className="text-sm text-muted-foreground">THB</span>
                 <Button size="sm" disabled={busy !== null || noChat} onClick={request} data-testid="button-request-deposit">
                   {busy === "request" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <MessageCircle className="h-4 w-4 mr-1" />}
-                  Request deposit
+                  {REQUEST_DEPOSIT_BUTTON}
                 </Button>
               </div>
             )}

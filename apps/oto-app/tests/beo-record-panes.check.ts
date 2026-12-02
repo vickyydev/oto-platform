@@ -25,7 +25,8 @@
 //     with an additional bill open, and the POS not answering (never ฿0); a deposit larger than
 //     the bill leaves ฿0 to pay, as the POS's party page says, never a figure below nothing; the POS's breakdown;
 //     the payment link's state; the managers' typed deposit's rule (never lowered below what was
-//     paid by link); the older invoice rows "not the bill";
+//     paid by link); the older invoice rows "not the bill"; SCRUM-1127: an expired, failed or
+//     cancelled link says to press the record's own button, by the name the button shows;
 //   - Family links: the menu choices and the RSVP replies in words.
 //
 // Run from apps/oto-app:
@@ -34,7 +35,7 @@ import assert from "node:assert/strict";
 import { beoAllergyOf, NO_ALLERGY_RECORDED } from "../shared/beoAllergy";
 import { buildBeoProgramme, type BeoProgramme, type BeoProgrammeSource } from "../shared/beoProgramme";
 import type { TillBillingReading } from "../shared/tillBilling";
-import type { PartyDepositReading, PartyDepositRequest } from "../shared/partyDeposit";
+import { depositStateWordsOf, REQUEST_DEPOSIT_BUTTON, type PartyDepositReading, type PartyDepositRequest } from "../shared/partyDeposit";
 import { attentionOf, summaryOf, type ActivityRead, type RecordReads } from "../client/src/components/beo/record/recordModel";
 import {
   allergyLineOf,
@@ -42,6 +43,8 @@ import {
   foodPaneOf,
   menuChoicesWordsOf,
   moneyPaneOf,
+  RECORD_ASK_ANOTHER_BUTTON,
+  RECORD_ASK_DEPOSIT_BUTTON,
   notesPaneOf,
   rsvpWordsOf,
   typedDepositProblem,
@@ -643,6 +646,30 @@ check("the managers' typed deposit (R4): whole baht and its day; raised freely; 
 
 // ─── Family links ────────────────────────────────────────────────────────────
 
+check("SCRUM-1127: an expired, failed or cancelled link tells the person to press the record's own button, by the one name the button shows (before a deposit is paid and once one is); the older editor keeps its own", () => {
+  const unpaid = ok({ ...quoteAnswer(MILA), quote: { ...quoteAnswer(MILA).quote, depositSatang: 0 } });
+  const closed = (over: Partial<PartyDepositRequest>) => request({ paidAt: null, depositAfterSatang: null, ...over });
+  const expired = moneyPaneOf({ ...mila, oneDeposit: null }, unpaid, depositReading(closed({ state: "expired" })), NOW);
+  assert.equal(expired.askLabel, RECORD_ASK_DEPOSIT_BUTTON);
+  assert.equal(expired.link!.detail, `The payment link ran out unpaid. Press “${RECORD_ASK_DEPOSIT_BUTTON}” to send a fresh one.`);
+  const refused = moneyPaneOf({ ...mila, oneDeposit: null }, unpaid, depositReading(closed({ state: "cancelled", closeReason: "gateway_refused" })), NOW);
+  assert.equal(refused.link!.detail, `The payment page could not be opened, so nothing was sent to the family. Press “${RECORD_ASK_DEPOSIT_BUTTON}” to try again.`);
+  const cancelled = moneyPaneOf({ ...mila, oneDeposit: null }, unpaid, depositReading(closed({ state: "cancelled", closeReason: "cancelled" })), NOW);
+  assert.equal(cancelled.link!.detail, `Withdrawn from the BEO. Press “${RECORD_ASK_DEPOSIT_BUTTON}” to ask again.`);
+  // Once a deposit is paid the button asks for another payment, and the hint says the same name.
+  const another = moneyPaneOf(mila, ok(quoteAnswer(MILA)), depositReading(closed({ id: "req-2", state: "expired" }), [request({})]), NOW);
+  assert.equal(another.askLabel, RECORD_ASK_ANOTHER_BUTTON);
+  assert.equal(another.link!.detail, `The payment link ran out unpaid. Press “${RECORD_ASK_ANOTHER_BUTTON}” to send a fresh one.`);
+  for (const pane of [expired, refused, cancelled, another]) {
+    assert.ok(pane.link!.detail.includes(`“${pane.askLabel}”`), "the hint names the button the part shows");
+    assert.doesNotMatch(pane.link!.detail, /Request deposit/, "never the older editor's button on the record");
+  }
+  // The older editor keeps its words, and its button reads the same name.
+  assert.equal(REQUEST_DEPOSIT_BUTTON, "Request deposit");
+  assert.equal(depositStateWordsOf(closed({ state: "expired" })).detail, "The payment link ran out unpaid. Press Request deposit to send a fresh one.");
+  assert.equal(depositStateWordsOf(closed({ state: "cancelled", closeReason: "cancelled" })).detail, "Withdrawn from the BEO. Press Request deposit to ask again.");
+});
+
 check("Family links: the family's menu choices and the RSVP replies in words", () => {
   assert.equal(menuChoicesWordsOf(mila, NOW), "In, 23 Nov");
   assert.equal(menuChoicesWordsOf(bare, NOW), "No set menu");
@@ -653,4 +680,4 @@ check("Family links: the family's menu choices and the RSVP replies in words", (
 });
 
 console.log(`beo-record-panes.check: ${checks} checks passed`);
-process.exit(checks === 25 ? 0 : 1);
+process.exit(checks === 26 ? 0 : 1);

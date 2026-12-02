@@ -9,7 +9,9 @@
 //      "Deposit requested · ฿3,000" with Resend and Cancel request while the
 //      link can be paid, "Deposit overdue" once a person has the thread,
 //      "Deposit paid · ฿3,000" when the money landed, "Link expired" and
-//      "Request cancelled" with Request deposit offered again;
+//      "Request cancelled" with Request deposit offered again; SCRUM-1127: the
+//      hint of a closed link names this screen's own button, by the one name
+//      the button shows (the record names its own: beo-record-panes-ui);
 //   2. "Request deposit" sends ONE POST with the amount in baht and a press
 //      id, after the amount is checked (empty, a fraction, too much: said,
 //      nothing sent); Resend and Cancel request send the press to the open
@@ -30,6 +32,7 @@ import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 import { JSDOM } from "jsdom";
 import { quoteAnswer } from "./fixtures/till-billing";
+import { REQUEST_DEPOSIT_BUTTON } from "../shared/partyDeposit";
 
 const APP = fileURLToPath(new URL("../", import.meta.url));
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/studio/events", pretendToBeVisual: true });
@@ -248,9 +251,13 @@ await check("reminded, then overdue: the words move; paid, expired and cancelled
   assert.equal(text("text-deposit-request-headline"), "Link expired · ฿3,000");
   assert.match(text("text-deposit-request-state")!, /Press Request deposit to send a fresh one/);
   assert.ok(byTestId("button-request-deposit"));
+  // SCRUM-1127: the hint names the button this screen shows, from the one name both read.
+  assert.equal(text("button-request-deposit"), REQUEST_DEPOSIT_BUTTON);
+  assert.ok(text("text-deposit-request-state")!.includes(`Press ${text("button-request-deposit")} to send a fresh one.`));
   await mountPanel(ok(request("cancelled")));
   assert.equal(text("text-deposit-request-headline"), "Request cancelled · ฿3,000");
   assert.ok(byTestId("button-request-deposit"));
+  assert.ok(text("text-deposit-request-state")!.includes(`Press ${text("button-request-deposit")} to ask again.`));
   // Where the line stands: on its way, or never sent (Resend still offered); a page the gateway would not open.
   await mountPanel(ok(request("requested", { requestLineStatus: "queued" })));
   assert.match(text("text-deposit-request-state")!, /The payment link is on its way to the family's chat/);

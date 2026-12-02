@@ -162,14 +162,26 @@ export interface DepositStateWords {
 }
 
 /**
+ * SCRUM-1127: the older editor's button that asks the family for a deposit by
+ * payment link (the BEO's Billing section, beo-till-billing.tsx). The button
+ * and the hint of a closed request both read this, so they cannot drift.
+ */
+export const REQUEST_DEPOSIT_BUTTON = "Request deposit";
+
+/**
  * "Deposit requested ฿3,000 · in the family's chat" while the link can be
  * paid — or on its way, or NOT sent, as the line's delivery state says;
  * "Deposit overdue" once the thread went to a person; "Deposit paid" when the
  * money landed (and whether the app has it yet); "Link expired", "Request
  * cancelled" or "Request not made" (the payment page would not open) when it
  * closed unpaid.
+ *
+ * SCRUM-1127: a closed request tells the person which button asks again, by
+ * the name the screen it is shown on gives that button (`button`, as it is
+ * to be written in the sentence): the older editor's "Request deposit" when
+ * none is named; the BEO record names its own (paneModel.ts).
  */
-export function depositStateWordsOf(r: PartyDepositRequest): DepositStateWords {
+export function depositStateWordsOf(r: PartyDepositRequest, button: string = REQUEST_DEPOSIT_BUTTON): DepositStateWords {
   const amount = bahtOfSatang(r.amountSatang);
   switch (r.state) {
     case "requested": {
@@ -201,15 +213,15 @@ export function depositStateWordsOf(r: PartyDepositRequest): DepositStateWords {
       return { headline: `Deposit paid · ${amount}`, detail: `Paid ${depositClockOf(r.paidAt) ?? ""} through the chat. ${landed}`.replace("  ", " "), tone: "paid" };
     }
     case "expired":
-      return { headline: `Link expired · ${amount}`, detail: "The payment link ran out unpaid. Press Request deposit to send a fresh one.", tone: "closed" };
+      return { headline: `Link expired · ${amount}`, detail: `The payment link ran out unpaid. Press ${button} to send a fresh one.`, tone: "closed" };
     default:
       if (r.closeReason === "gateway_refused") {
-        return { headline: `Request not made · ${amount}`, detail: "The payment page could not be opened, so nothing was sent to the family. Press Request deposit to try again.", tone: "closed" };
+        return { headline: `Request not made · ${amount}`, detail: `The payment page could not be opened, so nothing was sent to the family. Press ${button} to try again.`, tone: "closed" };
       }
       if (r.closeReason === "party_removed") {
         return { headline: `Request closed · ${amount}`, detail: "This party was removed in the Events module, so the payment link was closed. Nothing was said to the family.", tone: "closed" };
       }
-      return { headline: `Request cancelled · ${amount}`, detail: "Withdrawn from the BEO. Press Request deposit to ask again.", tone: "closed" };
+      return { headline: `Request cancelled · ${amount}`, detail: `Withdrawn from the BEO. Press ${button} to ask again.`, tone: "closed" };
   }
 }
 
