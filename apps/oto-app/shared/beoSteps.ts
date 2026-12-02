@@ -53,12 +53,25 @@ export function stepsOfPart(part: StepPart): StepKey[] {
 }
 
 /**
- * Where a person comes back to: the first step that is neither passed (on this device) nor stored
- * (a Save of its part recorded on the server), Review when every step is.
+ * The steps done: those passed on this device, and the steps of each part a Save stored on the server
+ * (from any device) that this device knows nothing of. A part this device holds steps of is read from
+ * this device alone: the server says only that a part was saved, not which of Food & Drinks' five parts,
+ * so a person who saved its allergy and left comes back at its kids' menu, not past it.
  */
-export function resumeStepOf(passed: Iterable<StepKey>, saved: Iterable<StepPart> = []): StepKey {
+export function stepsDoneOf(passed: Iterable<StepKey>, saved: Iterable<StepPart> = []): Set<StepKey> {
   const done = new Set<StepKey>(passed);
-  for (const part of saved) for (const step of stepsOfPart(part)) done.add(step);
+  const here = new Set(done);
+  for (const part of saved) {
+    const steps = stepsOfPart(part);
+    if (steps.some((step) => here.has(step))) continue;
+    for (const step of steps) done.add(step);
+  }
+  return done;
+}
+
+/** Where a person comes back to: the first step not done (`stepsDoneOf`), Review when every step is. */
+export function resumeStepOf(passed: Iterable<StepKey>, saved: Iterable<StepPart> = []): StepKey {
+  const done = stepsDoneOf(passed, saved);
   return STEP_SEQUENCE.find((step) => step !== "review" && !done.has(step)) ?? "review";
 }
 
