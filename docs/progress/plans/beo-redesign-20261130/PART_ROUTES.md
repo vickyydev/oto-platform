@@ -21,6 +21,7 @@ to `apps/oto-app/`.
 | The one kitchen builder of both kitchen papers, and a set menu's kitchen names in Settings (story F, F1 and F4, SCRUM-1098) | section 15 |
 | The edit windows' frame, the Event window and moving the whole plan, the Food & Drinks window, the Notes window, "Save first?" and More's Rename, Change park and Archive (story C, SCRUM-1095); how the Programme window mounts (D4) | section 16 |
 | The Programme part reading the one list and the Programme window (story D's D4, SCRUM-1096) | section 20 |
+| The Day-of view, Party Details, the calendar preview and the side sheet's preview reading the one list; the Activities box and the POS Name's readers (story D's D5, SCRUM-1096) | section 21 |
 
 ---
 
@@ -2199,9 +2200,9 @@ row, and its own "Add" row stores a step once; the calendar preview reads the ro
 the POS Name go with their readers (D36). It can read the list under `programmeReadKey(eventId)` (so a
 Programme Save refreshes it) and reuse `programmeRead.ts`'s helpers.
 
-Built in D5: section 18.
+Built in D5: section 21.
 
-## 18. The Day-of view, the print and the calendar preview read the one list (story D's D5; SCRUM-1096)
+## 21. The Day-of view, the print and the calendar preview read the one list (story D's D5; SCRUM-1096)
 
 2 December 2026. D5, the client lane: every screen beside the record that showed the timeline now reads
 the one list of section 13. Those screens are the Day-of view, the read-only Party Details page, the side
@@ -2218,7 +2219,7 @@ BUILD_PLAN 1.2). Paths are relative to `apps/oto-app/` unless they start with `a
 | The Events card's package mark | `server/routes.ts` (`sectionProgress.package`) |
 | The checks | `tests/beo-day-of-programme-ui.check.ts` (jsdom, 12), `tests/beo-programme-readers.check.ts` (pure, 9), `tests/beo-day-of-tick-ui.check.ts` (3, now on the one list), `tests/beo-timeline.check.ts` (its screens' pin); the house reviews `apps/api/test/s1096-beo-programme-review.test.ts` (five D5 pins, three findings, a runner) and `s1098` (its D5 finding is now a pin) |
 
-### 18.1 The Day-of view
+### 21.1 The Day-of view
 
 - **The timeline is the one list.** It shows the same rows as the record's Programme part, in the same
   order. Food and drinks at one minute are one row. Each row shows its moment (and what the BEO says of
@@ -2245,7 +2246,7 @@ BUILD_PLAN 1.2). Paths are relative to `apps/oto-app/` unless they start with `a
   timeline, under "From older boxes" ("Still printed"), as the record shows it. The POS section names the
   party's package (its snapshot) and never the POS Name.
 
-### 18.2 The print, Party Details, the side sheet's preview and the calendar preview
+### 21.2 The print, Party Details, the side sheet's preview and the calendar preview
 
 - **The Staff BEO** has read the one list since story F (`beoPrintDataOf` calls `readBeoProgramme`;
   `beoPdfProgrammeLinesOf` gives one row per moment, and the Entertainment block lists the activities).
@@ -2259,7 +2260,7 @@ BUILD_PLAN 1.2). Paths are relative to `apps/oto-app/` unless they start with `a
 - No screen reads `GET …/beo/timeline/built` now. The route stays, with its pin, until story K's release
   drops the keys of before.
 
-### 18.3 D36: who still reads the Activities box and the POS Name
+### 21.3 D36: who still reads the Activities box and the POS Name
 
 `tests/beo-programme-readers.check.ts` takes a census of every reader in the HR app's client, server and
 shared code, so a new reader fails the check.
@@ -2272,7 +2273,7 @@ shared code, so a new reader fails the check.
 - **No longer read** by the calendar preview, the Day-of header, the Day-of POS section or the Events
   card. The card's package mark now reads the package only; before, a POS Name alone marked it done.
 
-### 18.4 Decisions taken while building D5
+### 21.4 Decisions taken while building D5
 
 1. **The Day-of view's Add Step keeps the old timeline route**, as BUILD_PLAN 2.2 keeps it "for the old
    editor and the Day-of view". It is fixed to store a step once. Sending it as an activity through `PUT
@@ -2291,7 +2292,22 @@ shared code, so a new reader fails the check.
 6. **The calendar preview reads the list when it opens**, for a birthday or a private event only (the
    event types that have a BEO).
 
-### 18.5 Looked at
+### 21.5 More's AI Fill (story G's ask, 19.7)
+
+The record's More gains **AI Fill** for a manager on a computer or a tablet. It is first in its group,
+before "Edit in the older BEO form", as MINIMAL_BRIEF 2.7 orders it. It opens today's editor over the
+record (R9):
+
+- on a party booked from the inbox (`inboxConversationId`), AI Fill reads the chat, as the inbox's
+  Create BEO does (`autoFill: "inbox"`, `POST …/beo/ai-fill/inbox`);
+- on any other party, the editor opens with its AI Fill paste box (`autoFill: "paste"`, the same box
+  the editor's own AI Fill button opens).
+
+Nothing is written until the review is approved and saved. On close, the record reads the party again.
+A phone's More is unchanged (D3). Checked by `tests/beo-record-ui.check.ts` (the chat read, the paste
+box, nothing saved) and the More lists of `beo-record-actions-ui` and `beo-record-ui`.
+
+### 21.6 Looked at
 
 Chrome at 1440 × 900, 820 × 1180 and 390 × 844. The pictures are the app's own Events page, record and
 Day-of view with the app's style sheet, every answer local and invented; the Staff BEO is drawn from

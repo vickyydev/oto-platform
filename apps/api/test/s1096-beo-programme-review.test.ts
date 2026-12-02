@@ -16,12 +16,12 @@ import { describe, expect, it } from 'vitest';
  * lane run in the HR app: tests/beo-programme.check.ts (the list and the guard, pure) and
  * tests/beo-programme-routes.check.ts (the routes against a private database).
  *
- * D4, the client lane (PART_ROUTES.md 13.6, 16.14 and 17): the Programme part reads the one list
+ * D4, the client lane (PART_ROUTES.md 13.6, 16.14 and 20): the Programme part reads the one list
  * and its window saves through the programme's route, on the frame every window shares; checked by
  * tests/beo-programme-window.check.ts (what the window holds and sends, pure) and
  * tests/beo-programme-window-ui.check.ts (the record and the window under jsdom).
  *
- * D5, the client lane (PART_ROUTES.md 13.6 and 18): the Day-of view, the read-only Party Details
+ * D5, the client lane (PART_ROUTES.md 13.6 and 21): the Day-of view, the read-only Party Details
  * page, the side sheet's preview and the calendar preview read the one list; a tick on a joined row
  * ticks only its parts not done; the Day-of view's own Add row stores a step once; the Activities box
  * and the POS Name lose their readers beside the older boxes (D36). Checked by

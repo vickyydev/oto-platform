@@ -5,7 +5,7 @@ and the Day-of view, built for the browser (esbuild) with the app's own style sh
 record's fonts, shown in Chrome. Every answer was local and invented: the ZZ TEST Mila party, made by
 the server's own builder of the one list (`buildBeoProgramme`). Nothing was sent anywhere. The Staff
 BEO was made by the server's own paper (`beoPdfHtml`) for the same invented party and drawn in Chrome.
-See PART_ROUTES.md section 18.
+See PART_ROUTES.md section 21.
 
 The party in every picture has these rows: 13:30 Setup ready (ticked), 14:00 Guests arrive with the
 words "photo zone, free play" (ticked), 14:30 Drinks, 14:45 Kids' menu served, 15:00 Magician (Outside

@@ -4,7 +4,7 @@
 and invented (the ZZ TEST Mila party, built by the server's own `buildBeoProgramme`), served with the
 record's fonts and shown in Chrome. Nothing was sent anywhere. The large "BEO for ZZ TEST Mila turns 6" at
 the top left is the record's screen-reader title: this page does not load the app's own style sheet, which
-hides it (`sr-only`). PART_ROUTES.md section 17.4.
+hides it (`sr-only`). PART_ROUTES.md section 20.4.
 
 | Picture | What it shows |
 |---|---|
