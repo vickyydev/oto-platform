@@ -16,6 +16,8 @@ import { useRecordLayout } from "./useRecordLayout";
 import { useRecordReads } from "./useRecordReads";
 import { attentionOf, firstPartOf, headerOf, markersOf, summaryOf, type RecordPart } from "./recordModel";
 import { RecordContext, beoRecordReadKey, type RecordContextValue, type RecordDraft } from "./RecordContext";
+import { RECORD_WINDOWS, windowOpensOn } from "./windows";
+import { hasStoredDraft } from "./useWindowDraft";
 
 /**
  * SCRUM-1094 (BEO redesign story B, B1 to B3; BUILD_PLAN.md 4.1 to 4.3, MINIMAL_BRIEF.md 2.6 to
@@ -24,8 +26,10 @@ import { RecordContext, beoRecordReadKey, type RecordContextValue, type RecordDr
  * A full-screen page over the Events calendar (16 px in from each edge over the dimmed calendar,
  * which keeps its month, park filter and search underneath). The five key facts on top; the
  * parts on the left with one marker each; the chosen part read-only on the right. Nothing is
- * edited on the record itself: each part's "Edit" opens today's side-sheet editor in story B
- * (R9), and story C's one-Save windows from then on.
+ * edited on the record itself: each part's "Edit" opens that part's one-Save window (story C,
+ * windows/index.tsx), and today's side-sheet editor (R9) for a part with no window yet; More
+ * keeps "Edit in the older BEO form" until K4. After a reload, a window whose draft the device
+ * kept opens again and offers it back (useWindowDraft.ts).
  *
  * Mounted by the Events page only while the park's `beo_record_view` switch is on
  * (shared/beoRecordView.ts); off, the page opens the side sheet exactly as before.
@@ -108,6 +112,8 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
 
   const discardAndClose = () => {
     setAsking(false);
+    // "Close without saving": each window forgets the copy it kept on this device too.
+    for (const draft of Object.values(draftsRef.current)) draft?.discard?.();
     setDrafts({});
     draftsRef.current = {};
     onClose();
@@ -173,14 +179,30 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     void refresh();
   }, [refresh]);
 
+  // ─── Story C: each part's edit window (windows/index.tsx), one open at a time ───
+  const [openWindow, setOpenWindow] = useState<RecordPart | null>(null);
   const edit = useCallback(
-    (_part: RecordPart) => {
+    (part: RecordPart) => {
       if (!canEdit) return;
-      // Story B: today's editor, over the record. Story C opens the part's own window here.
+      if (windowOpensOn(part, layout)) {
+        setOpenWindow(part);
+        return;
+      }
+      // A part with no window yet: today's editor, over the record (R9).
       setOlderForm({ autoFill: null });
     },
-    [canEdit],
+    [canEdit, layout],
   );
+  // A reload in the middle of an edit: the window whose draft this device kept opens again and offers it back.
+  const reopened = useRef(false);
+  useEffect(() => {
+    if (reopened.current || !beo || !canEdit || olderForm !== null) return;
+    reopened.current = true;
+    const kept = (Object.keys(RECORD_WINDOWS) as RecordPart[]).find((part) => windowOpensOn(part, layout) && hasStoredDraft(user?.id, eventId, part));
+    if (kept) setOpenWindow(kept);
+  }, [beo, canEdit, olderForm, layout, user?.id, eventId]);
+  const OpenWindow = openWindow ? RECORD_WINDOWS[openWindow] ?? null : null;
+  const closeWindow = useCallback(() => setOpenWindow(null), []);
 
   const context: RecordContextValue | null = useMemo(
     () =>
@@ -305,6 +327,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                   </>
                 )}
                 {toastWords ? <div role="status" className="br-toast">{toastWords}</div> : null}
+                {OpenWindow ? <OpenWindow key={openWindow} onClose={closeWindow} /> : null}
               </RecordContext.Provider>
             )}
           </DialogPrimitive.Content>

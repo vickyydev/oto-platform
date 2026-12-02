@@ -1,0 +1,33 @@
+import type { ComponentType } from "react";
+import type { RecordPart } from "../recordModel";
+import type { RecordLayout } from "../useRecordLayout";
+import { EventWindow } from "./EventWindow";
+
+/**
+ * SCRUM-1095 (BEO redesign story C): THE EDIT WINDOW OF EACH PART.
+ *
+ * The record's `edit(part)` opens the part's window when it is named here, and today's
+ * side-sheet editor over the record for a part with no window yet (R9: the side sheet also stays
+ * reachable from More, "Edit in the older BEO form", until K4 retires it). Each window is its own
+ * file in this folder, takes `onClose`, reads the record through `useRecord()` and is built on the
+ * shared frame (PartWindow.tsx, usePartWindow.ts; the device draft: ../useWindowDraft.ts).
+ *
+ * Story C's windows still to come mount here: Food & Drinks (C2, with the phone's allergy-only
+ * sheet), Notes (C3, a sheet on a phone), and the Programme (story D's D4).
+ */
+export interface RecordWindowProps {
+  onClose: () => void;
+}
+
+export const RECORD_WINDOWS: Readonly<Partial<Record<RecordPart, ComponentType<RecordWindowProps>>>> = {
+  event: EventWindow,
+};
+
+/**
+ * Whether a part's window opens at this width (D3: on a phone only the notes and the allergy are
+ * changed; Event, the menus, the programme and money say "changed on a tablet or computer").
+ */
+export function windowOpensOn(part: RecordPart, layout: RecordLayout): boolean {
+  if (!RECORD_WINDOWS[part]) return false;
+  return layout !== "phone" || part === "notes" || part === "food";
+}
