@@ -3,7 +3,9 @@ import {
   adultsFoldedOnOwnMenuWords,
   adultsFoldedWords,
   adultsLinesRepeatKids,
+  allergiesMerged,
   allergyLinesOf,
+  allergySaidIn,
   foodNamesFor,
   laterLineWins,
   setMenuOptionOf,
@@ -400,11 +402,11 @@ function reviewText(
  */
 function allergiesText(held: string, chat: Array<{ text: string; from: BeoAiFrom }>, saved: string): ReviewText {
   const heldText = held.trim() ? held.trim() : null;
-  const known = new Set(allergyLinesOf(heldText).map((l) => l.toLowerCase().replace(/\s+/g, " ")));
-  const added = chat.filter((r) => allergyLinesOf(r.text).some((l) => !known.has(l.toLowerCase().replace(/\s+/g, " "))));
+  // Each of the chat's allergies the box does not say yet (its lead-in aside), once, in the chat's order.
+  const value = allergiesMerged(heldText, chat.map((r) => r.text.trim()).join("\n"));
+  const added = chat.filter((r) => !allergySaidIn(heldText, r.text));
   const chatText = chat.length > 0 ? chat.map((r) => r.text.trim()).join("\n") : null;
   const latest = chat.length > 0 ? chat.reduce((a, r) => (laterLineWins(r.from, a) ? r.from : a), chat[0]!.from) : null;
-  const value = [heldText, ...added.map((r) => r.text.trim())].filter(Boolean).join("\n");
   return {
     value,
     from: added.length > 0 ? latest : null,
@@ -1285,8 +1287,7 @@ export function approveDetailsOf(
   // hold (the server merges them under what it holds now, never replacing a line).
   const allergies = d.allergies;
   if (allergies && allergies.value.trim()) {
-    const savedLines = new Set(allergyLinesOf(allergies.saved).map((l) => l.toLowerCase().replace(/\s+/g, " ")));
-    const added = allergyLinesOf(allergies.value).filter((l) => !savedLines.has(l.toLowerCase().replace(/\s+/g, " ")));
+    const added = allergyLinesOf(allergies.value).filter((l) => !allergySaidIn(allergies.saved, l));
     if (added.length > 0) {
       out.allergies = added.join("\n").slice(0, 4000);
       note("allergies", allergies);

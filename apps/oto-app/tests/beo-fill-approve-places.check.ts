@@ -362,6 +362,8 @@ try {
     row = await eventRow(ev.allergy);
     assert.equal(row.allergies_notes, "Sesame\nPeanuts");
     assert.equal(allergiesMerged("Sesame", "Allergy: SESAME\nshellfish"), "Sesame\nshellfish");
+    // SCRUM-946's rule for a line already typed: its lead-in aside, a line the box says is not added twice.
+    assert.equal(allergiesMerged("Allergy: she is allergic to peanuts", "Important: she is allergic to peanuts\nlactose\nLactose"), "Allergy: she is allergic to peanuts\nlactose");
     // The review: the box as held, with the chat's lines it lacks under it; nothing sent when it lacks none.
     const review = reviewOf(
       { details: { ...emptyBeoAiDetails(), requests: [{ kind: "allergy", text: "Peanuts", from: family(3) }, { kind: "special_request", text: "a quiet corner", from: family(3) }] } },

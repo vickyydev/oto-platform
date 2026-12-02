@@ -775,15 +775,35 @@ export function allergyLinesOf(text: string | null | undefined): string[] {
   return out;
 }
 
+/** Words that only lead into what a line says ("Allergy:", "Important:"), in the park's three languages. */
+const ALLERGY_LEAD_IN = new Set(["allergy", "allergies", "important", "note", "notes", "nb", "please", "pls", "also", "and", "ps", "fyi", "btw", "attention", "reminder", "สำคัญ", "หมายเหตุ", "важно", "внимание", "также", "примечание"]);
+const lineWordsOf = (t: string): string[] => t.normalize("NFC").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+
 /**
- * SCRUM-1099 (D8: "merged, never overwritten"): the Allergies box with the lines it does not hold
- * yet added under it, in their order. The box's own text is kept exactly as typed.
+ * SCRUM-1099 (D8; SCRUM-946's rule for a line already typed): whether a box's text already says an
+ * allergy line — the line's words, its lead-in aside ("Allergy: Important: she is allergic to
+ * peanuts" says "she is allergic to peanuts"), stand in the text in their order, case and
+ * punctuation aside.
+ */
+export function allergySaidIn(box: string | null | undefined, line: string): boolean {
+  const words = lineWordsOf(line);
+  let at = 0;
+  while (at < words.length - 1 && ALLERGY_LEAD_IN.has(words[at]!)) at += 1;
+  const said = words.slice(at).join(" ");
+  if (!said) return true;
+  return ` ${lineWordsOf(box ?? "").join(" ")} `.includes(` ${said} `);
+}
+
+/**
+ * SCRUM-1099 (D8: "merged, never overwritten"): the Allergies box with the lines it does not say
+ * yet added under it, in their order, each once. The box's own text is kept exactly as typed.
  */
 export function allergiesMerged(held: string | null | undefined, added: string | null | undefined): string {
-  const base = (held ?? "").trim();
-  const known = new Set(allergyLinesOf(base).map((l) => l.normalize("NFC").toLowerCase().replace(/\s+/g, " ")));
-  const extra = allergyLinesOf(added).filter((l) => !known.has(l.normalize("NFC").toLowerCase().replace(/\s+/g, " ")));
-  return [base, ...extra].filter(Boolean).join("\n");
+  let text = (held ?? "").trim();
+  for (const line of allergyLinesOf(added)) {
+    if (!allergySaidIn(text, line)) text = text ? `${text}\n${line}` : line;
+  }
+  return text;
 }
 
 // --- Approve and create -----------------------------------------------------------------
