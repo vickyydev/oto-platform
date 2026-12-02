@@ -17371,6 +17371,33 @@
                                 },
                                 "attemptId": {
                                   "type": "string"
+                                },
+                                "writeBack": {
+                                  "type": "object",
+                                  "properties": {
+                                    "editId": {
+                                      "type": "string"
+                                    },
+                                    "syncState": {
+                                      "type": "string",
+                                      "enum": [
+                                        "synced",
+                                        "pending",
+                                        "failed"
+                                      ]
+                                    },
+                                    "syncError": {
+                                      "type": "string",
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": [
+                                    "editId",
+                                    "syncState",
+                                    "syncError"
+                                  ],
+                                  "additionalProperties": false,
+                                  "nullable": true
                                 }
                               },
                               "required": [
@@ -17673,6 +17700,33 @@
                               },
                               "attemptId": {
                                 "type": "string"
+                              },
+                              "writeBack": {
+                                "type": "object",
+                                "properties": {
+                                  "editId": {
+                                    "type": "string"
+                                  },
+                                  "syncState": {
+                                    "type": "string",
+                                    "enum": [
+                                      "synced",
+                                      "pending",
+                                      "failed"
+                                    ]
+                                  },
+                                  "syncError": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "editId",
+                                  "syncState",
+                                  "syncError"
+                                ],
+                                "additionalProperties": false,
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -18771,6 +18825,71 @@
                           "depositAfterSatang",
                           "writeBack",
                           "requestLineStatus"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "posDeposits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "amountSatang": {
+                            "type": "integer"
+                          },
+                          "methodCode": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "takenAt": {
+                            "type": "string"
+                          },
+                          "businessDate": {
+                            "type": "string"
+                          },
+                          "writeBack": {
+                            "type": "object",
+                            "properties": {
+                              "editId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "syncState": {
+                                "type": "string",
+                                "enum": [
+                                  "synced",
+                                  "pending",
+                                  "failed"
+                                ]
+                              },
+                              "syncError": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "editId",
+                              "syncState",
+                              "syncError"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "amountSatang",
+                          "methodCode",
+                          "kind",
+                          "takenAt",
+                          "businessDate",
+                          "writeBack"
                         ],
                         "additionalProperties": false
                       }
@@ -66374,6 +66493,114 @@
                                     },
                                     "attemptId": {
                                       "type": "string"
+                                    },
+                                    "writeBack": {
+                                      "type": "object",
+                                      "properties": {
+                                        "editId": {
+                                          "type": "string"
+                                        },
+                                        "syncState": {
+                                          "type": "string",
+                                          "enum": [
+                                            "synced",
+                                            "pending",
+                                            "failed"
+                                          ]
+                                        },
+                                        "syncError": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "editId",
+                                        "syncState",
+                                        "syncError"
+                                      ],
+                                      "additionalProperties": false,
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "amountSatang",
+                                    "method",
+                                    "kind",
+                                    "takenBy",
+                                    "takenById",
+                                    "takenAt",
+                                    "businessDate",
+                                    "attemptId"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "deposits": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "additionalBillId": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "amountSatang": {
+                                      "type": "integer"
+                                    },
+                                    "method": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string"
+                                    },
+                                    "takenBy": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "takenById": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "takenAt": {
+                                      "type": "string"
+                                    },
+                                    "businessDate": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "attemptId": {
+                                      "type": "string"
+                                    },
+                                    "writeBack": {
+                                      "type": "object",
+                                      "properties": {
+                                        "editId": {
+                                          "type": "string"
+                                        },
+                                        "syncState": {
+                                          "type": "string",
+                                          "enum": [
+                                            "synced",
+                                            "pending",
+                                            "failed"
+                                          ]
+                                        },
+                                        "syncError": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "editId",
+                                        "syncState",
+                                        "syncError"
+                                      ],
+                                      "additionalProperties": false,
+                                      "nullable": true
                                     }
                                   },
                                   "required": [
@@ -66706,6 +66933,33 @@
                                           },
                                           "attemptId": {
                                             "type": "string"
+                                          },
+                                          "writeBack": {
+                                            "type": "object",
+                                            "properties": {
+                                              "editId": {
+                                                "type": "string"
+                                              },
+                                              "syncState": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "synced",
+                                                  "pending",
+                                                  "failed"
+                                                ]
+                                              },
+                                              "syncError": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "editId",
+                                              "syncState",
+                                              "syncError"
+                                            ],
+                                            "additionalProperties": false,
+                                            "nullable": true
                                           }
                                         },
                                         "required": [
@@ -67495,6 +67749,114 @@
                                     },
                                     "attemptId": {
                                       "type": "string"
+                                    },
+                                    "writeBack": {
+                                      "type": "object",
+                                      "properties": {
+                                        "editId": {
+                                          "type": "string"
+                                        },
+                                        "syncState": {
+                                          "type": "string",
+                                          "enum": [
+                                            "synced",
+                                            "pending",
+                                            "failed"
+                                          ]
+                                        },
+                                        "syncError": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "editId",
+                                        "syncState",
+                                        "syncError"
+                                      ],
+                                      "additionalProperties": false,
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "amountSatang",
+                                    "method",
+                                    "kind",
+                                    "takenBy",
+                                    "takenById",
+                                    "takenAt",
+                                    "businessDate",
+                                    "attemptId"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "deposits": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "additionalBillId": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "amountSatang": {
+                                      "type": "integer"
+                                    },
+                                    "method": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string"
+                                    },
+                                    "takenBy": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "takenById": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "takenAt": {
+                                      "type": "string"
+                                    },
+                                    "businessDate": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "attemptId": {
+                                      "type": "string"
+                                    },
+                                    "writeBack": {
+                                      "type": "object",
+                                      "properties": {
+                                        "editId": {
+                                          "type": "string"
+                                        },
+                                        "syncState": {
+                                          "type": "string",
+                                          "enum": [
+                                            "synced",
+                                            "pending",
+                                            "failed"
+                                          ]
+                                        },
+                                        "syncError": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "editId",
+                                        "syncState",
+                                        "syncError"
+                                      ],
+                                      "additionalProperties": false,
+                                      "nullable": true
                                     }
                                   },
                                   "required": [
@@ -67827,6 +68189,33 @@
                                           },
                                           "attemptId": {
                                             "type": "string"
+                                          },
+                                          "writeBack": {
+                                            "type": "object",
+                                            "properties": {
+                                              "editId": {
+                                                "type": "string"
+                                              },
+                                              "syncState": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "synced",
+                                                  "pending",
+                                                  "failed"
+                                                ]
+                                              },
+                                              "syncError": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "editId",
+                                              "syncState",
+                                              "syncError"
+                                            ],
+                                            "additionalProperties": false,
+                                            "nullable": true
                                           }
                                         },
                                         "required": [
@@ -68623,6 +69012,114 @@
                                   },
                                   "attemptId": {
                                     "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -68955,6 +69452,33 @@
                                         },
                                         "attemptId": {
                                           "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -69750,6 +70274,114 @@
                                   },
                                   "attemptId": {
                                     "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -70082,6 +70714,33 @@
                                         },
                                         "attemptId": {
                                           "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -71255,6 +71914,114 @@
                                   },
                                   "attemptId": {
                                     "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -71587,6 +72354,33 @@
                                         },
                                         "attemptId": {
                                           "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -73553,6 +74347,114 @@
                                   },
                                   "attemptId": {
                                     "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -73885,6 +74787,33 @@
                                         },
                                         "attemptId": {
                                           "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -74445,6 +75374,111 @@
                         },
                         "attemptId": {
                           "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "amountSatang",
+                        "method",
+                        "kind",
+                        "takenBy",
+                        "takenById",
+                        "takenAt",
+                        "businessDate",
+                        "attemptId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "deposit": {
+                      "type": "object",
+                      "properties": {
+                        "additionalBillId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "amountSatang": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "takenBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenById": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenAt": {
+                          "type": "string"
+                        },
+                        "businessDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "attemptId": {
+                          "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -75168,6 +76202,114 @@
                                   },
                                   "attemptId": {
                                     "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -75500,6 +76642,33 @@
                                         },
                                         "attemptId": {
                                           "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -78159,6 +79328,114 @@
                                   },
                                   "attemptId": {
                                     "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -78491,6 +79768,33 @@
                                         },
                                         "attemptId": {
                                           "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -79051,6 +80355,111 @@
                         },
                         "attemptId": {
                           "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "amountSatang",
+                        "method",
+                        "kind",
+                        "takenBy",
+                        "takenById",
+                        "takenAt",
+                        "businessDate",
+                        "attemptId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "deposit": {
+                      "type": "object",
+                      "properties": {
+                        "additionalBillId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "amountSatang": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "takenBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenById": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenAt": {
+                          "type": "string"
+                        },
+                        "businessDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "attemptId": {
+                          "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -79514,6 +80923,114 @@
                                   },
                                   "attemptId": {
                                     "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
                                   }
                                 },
                                 "required": [
@@ -79846,6 +81363,33 @@
                                         },
                                         "attemptId": {
                                           "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
                                         }
                                       },
                                       "required": [
@@ -80406,6 +81950,1689 @@
                         },
                         "attemptId": {
                           "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "amountSatang",
+                        "method",
+                        "kind",
+                        "takenBy",
+                        "takenById",
+                        "takenAt",
+                        "businessDate",
+                        "attemptId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "deposit": {
+                      "type": "object",
+                      "properties": {
+                        "additionalBillId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "amountSatang": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "takenBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenById": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenAt": {
+                          "type": "string"
+                        },
+                        "businessDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "attemptId": {
+                          "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "amountSatang",
+                        "method",
+                        "kind",
+                        "takenBy",
+                        "takenById",
+                        "takenAt",
+                        "businessDate",
+                        "attemptId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receiptNotes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "edit": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "syncState": {
+                          "type": "string",
+                          "enum": [
+                            "synced",
+                            "pending",
+                            "failed"
+                          ]
+                        },
+                        "syncError": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "ignored": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "syncState",
+                        "syncError",
+                        "ignored"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "replayed",
+                    "party"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/deposits": {
+      "post": {
+        "description": "SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured \"Other\" tender such as the park's bank transfer, at a counter. A real tender with no sale behind it (cash opens the drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so the bill, the settle quote and the BEO read the same figure, the settlement records it as \"Deposit (paid in advance)\" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a card or a QR: the payment link takes those), PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, and takes nothing. Needs pos:party:payment at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "paymentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "amountSatang": {
+                    "type": "integer",
+                    "minimum": -10000000000,
+                    "maximum": 10000000000
+                  },
+                  "tender": {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "kind": {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "tenderedSatang": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "reference": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "method"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "expectedDepositSatang": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "paymentId",
+                  "stationId",
+                  "amountSatang",
+                  "tender"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "party": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "branchId": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "party",
+                            "camp",
+                            "event"
+                          ]
+                        },
+                        "appEventType": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "upcoming",
+                            "in_progress",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "appStatus": {
+                          "type": "string"
+                        },
+                        "archived": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                          "nullable": true
+                        },
+                        "cancelledDays": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "location": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "expectedKids": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "expectedAdults": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "entryPrice": {
+                          "type": "object",
+                          "properties": {
+                            "weekdaySatang": {
+                              "type": "integer"
+                            },
+                            "weekendSatang": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "weekdaySatang",
+                            "weekendSatang"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        },
+                        "party": {
+                          "type": "object",
+                          "properties": {
+                            "childName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "kidTurningAge": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "bookingName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "parentName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "parentPhone": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "activities": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "decoration": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "totalValueSatang": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "depositSatang": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "depositDate": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "walkUpCharges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "chargedBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "amountSatang",
+                                  "chargedBy",
+                                  "chargedById",
+                                  "chargedAt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "charges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ticket",
+                                      "fnb"
+                                    ]
+                                  },
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        },
+                                        "qty": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000
+                                        },
+                                        "lineTotalSatang": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 10000000000
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "qty",
+                                        "lineTotalSatang"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "chargedBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "chargedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "items",
+                                  "totalSatang",
+                                  "chargedBy",
+                                  "chargedById",
+                                  "chargedAt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "payments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "deposits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "additionalBillId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "amountSatang": {
+                                    "type": "integer"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenById": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "businessDate": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "attemptId": {
+                                    "type": "string"
+                                  },
+                                  "writeBack": {
+                                    "type": "object",
+                                    "properties": {
+                                      "editId": {
+                                        "type": "string"
+                                      },
+                                      "syncState": {
+                                        "type": "string",
+                                        "enum": [
+                                          "synced",
+                                          "pending",
+                                          "failed"
+                                        ]
+                                      },
+                                      "syncError": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "editId",
+                                      "syncState",
+                                      "syncError"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "amountSatang",
+                                  "method",
+                                  "kind",
+                                  "takenBy",
+                                  "takenById",
+                                  "takenAt",
+                                  "businessDate",
+                                  "attemptId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "lastEdited": {
+                              "type": "object",
+                              "properties": {
+                                "by": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "byId": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "at": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "by",
+                                "byId",
+                                "at"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "editSync": {
+                              "type": "object",
+                              "properties": {
+                                "editId": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "failed"
+                                  ]
+                                },
+                                "error": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "at": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "editId",
+                                "state",
+                                "error",
+                                "at"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "bill": {
+                              "type": "object",
+                              "properties": {
+                                "depositReviewRequired": {
+                                  "type": "boolean"
+                                },
+                                "depositReturnedSatang": {
+                                  "type": "integer"
+                                },
+                                "baseSatang": {
+                                  "type": "integer"
+                                },
+                                "chargesSatang": {
+                                  "type": "integer"
+                                },
+                                "totalSatang": {
+                                  "type": "integer"
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "paidSatang": {
+                                  "type": "integer"
+                                },
+                                "outstandingSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "baseSatang",
+                                "chargesSatang",
+                                "totalSatang",
+                                "depositSatang",
+                                "paidSatang",
+                                "outstandingSatang"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settlement": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "saleId": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "settled",
+                                    "voided",
+                                    "refunded"
+                                  ]
+                                },
+                                "receiptNumber": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "grossSatang": {
+                                  "type": "integer"
+                                },
+                                "paidSatang": {
+                                  "type": "integer"
+                                },
+                                "outstandingSatang": {
+                                  "type": "integer"
+                                },
+                                "depositSatang": {
+                                  "type": "integer"
+                                },
+                                "kids": {
+                                  "type": "integer"
+                                },
+                                "adults": {
+                                  "type": "integer"
+                                },
+                                "createdAt": {
+                                  "type": "string"
+                                },
+                                "settledAt": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "writeBack": {
+                                  "type": "string",
+                                  "enum": [
+                                    "synced",
+                                    "pending",
+                                    "failed"
+                                  ],
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "saleId",
+                                "state",
+                                "receiptNumber",
+                                "grossSatang",
+                                "paidSatang",
+                                "outstandingSatang",
+                                "depositSatang",
+                                "kids",
+                                "adults",
+                                "createdAt",
+                                "settledAt",
+                                "writeBack"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "additionalBills": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "eventId": {
+                                    "type": "string"
+                                  },
+                                  "mainSettlementId": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "paid"
+                                    ]
+                                  },
+                                  "totalSatang": {
+                                    "type": "integer"
+                                  },
+                                  "paidSatang": {
+                                    "type": "integer"
+                                  },
+                                  "outstandingSatang": {
+                                    "type": "integer"
+                                  },
+                                  "createdAt": {
+                                    "type": "string"
+                                  },
+                                  "paidAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "charges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "additionalBillId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "ticket",
+                                            "fnb"
+                                          ]
+                                        },
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 300
+                                              },
+                                              "qty": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 10000
+                                              },
+                                              "lineTotalSatang": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 10000000000
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "qty",
+                                              "lineTotalSatang"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "totalSatang": {
+                                          "type": "integer"
+                                        },
+                                        "chargedBy": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "chargedById": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "chargedAt": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "items",
+                                        "totalSatang",
+                                        "chargedBy",
+                                        "chargedById",
+                                        "chargedAt"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "payments": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "additionalBillId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "amountSatang": {
+                                          "type": "integer"
+                                        },
+                                        "method": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "takenBy": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "takenById": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "takenAt": {
+                                          "type": "string"
+                                        },
+                                        "businessDate": {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        },
+                                        "attemptId": {
+                                          "type": "string"
+                                        },
+                                        "writeBack": {
+                                          "type": "object",
+                                          "properties": {
+                                            "editId": {
+                                              "type": "string"
+                                            },
+                                            "syncState": {
+                                              "type": "string",
+                                              "enum": [
+                                                "synced",
+                                                "pending",
+                                                "failed"
+                                              ]
+                                            },
+                                            "syncError": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": [
+                                            "editId",
+                                            "syncState",
+                                            "syncError"
+                                          ],
+                                          "additionalProperties": false,
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "amountSatang",
+                                        "method",
+                                        "kind",
+                                        "takenBy",
+                                        "takenById",
+                                        "takenAt",
+                                        "businessDate",
+                                        "attemptId"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "receipt": {
+                                    "type": "object",
+                                    "properties": {
+                                      "saleId": {
+                                        "type": "string"
+                                      },
+                                      "receiptNumber": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "saleStatus": {
+                                        "type": "string"
+                                      },
+                                      "document": {
+                                        "type": "object",
+                                        "properties": {
+                                          "title": {
+                                            "type": "string"
+                                          },
+                                          "taxInvoiceLines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "receiptNumber": {
+                                            "type": "string"
+                                          },
+                                          "dateTime": {
+                                            "type": "string"
+                                          },
+                                          "staffName": {
+                                            "type": "string"
+                                          },
+                                          "lines": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "qty": {
+                                                  "type": "number"
+                                                },
+                                                "name": {
+                                                  "type": "string"
+                                                },
+                                                "price": {
+                                                  "type": "string"
+                                                },
+                                                "note": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "qty",
+                                                "name"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "subtotal": {
+                                            "type": "string"
+                                          },
+                                          "discounts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "amount": {
+                                                  "type": "string"
+                                                },
+                                                "detail": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "amount"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "service": {
+                                            "type": "string"
+                                          },
+                                          "vat": {
+                                            "type": "string"
+                                          },
+                                          "total": {
+                                            "type": "string"
+                                          },
+                                          "tenders": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "amount": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "amount"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "taxRows": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string"
+                                                },
+                                                "amount": {
+                                                  "type": "string"
+                                                },
+                                                "kind": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "amount",
+                                                "kind"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "title",
+                                          "lines",
+                                          "total"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "saleId",
+                                      "receiptNumber",
+                                      "saleStatus",
+                                      "document"
+                                    ],
+                                    "additionalProperties": false,
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "eventId",
+                                  "mainSettlementId",
+                                  "state",
+                                  "totalSatang",
+                                  "paidSatang",
+                                  "outstandingSatang",
+                                  "createdAt",
+                                  "paidAt",
+                                  "charges",
+                                  "payments"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "childName",
+                            "kidTurningAge",
+                            "bookingName",
+                            "parentName",
+                            "parentPhone",
+                            "activities",
+                            "decoration",
+                            "totalValueSatang",
+                            "depositSatang",
+                            "depositDate",
+                            "walkUpCharges"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        },
+                        "attendeeCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "attendees": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "childId": {
+                                "type": "string"
+                              },
+                              "recordKind": {
+                                "type": "string",
+                                "enum": [
+                                  "camp_registration",
+                                  "event_attendee"
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "age": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "dateOfBirth": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "language": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "allergy": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "dietary": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "parentName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "parentPhone": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "parentAttending": {
+                                "type": "boolean"
+                              },
+                              "attendanceDays": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                }
+                              },
+                              "attendsAllDays": {
+                                "type": "boolean"
+                              },
+                              "attendsOnDate": {
+                                "type": "boolean"
+                              },
+                              "notes": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "isOneTime": {
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "checkins": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "date": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "checked_in",
+                                        "checked_out"
+                                      ]
+                                    },
+                                    "checkedInAt": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkedInBy": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkedOutAt": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkedOutBy": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "checkinRef": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "posCheckinId": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "kidBandShortCode": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "parentBandShortCode": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "syncState": {
+                                      "type": "string",
+                                      "enum": [
+                                        "synced",
+                                        "pending",
+                                        "failed"
+                                      ],
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": [
+                                    "date",
+                                    "status",
+                                    "checkedInAt",
+                                    "checkedInBy",
+                                    "checkedOutAt",
+                                    "checkedOutBy",
+                                    "checkinRef"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "bucket": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out",
+                                  "outstanding",
+                                  "notToday"
+                                ]
+                              },
+                              "syncState": {
+                                "type": "string",
+                                "enum": [
+                                  "synced",
+                                  "pending",
+                                  "failed"
+                                ],
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "childId",
+                              "recordKind",
+                              "name",
+                              "age",
+                              "dateOfBirth",
+                              "language",
+                              "allergy",
+                              "dietary",
+                              "parentName",
+                              "parentPhone",
+                              "parentAttending",
+                              "attendanceDays",
+                              "attendsAllDays",
+                              "attendsOnDate",
+                              "notes",
+                              "isOneTime",
+                              "source",
+                              "checkins",
+                              "bucket",
+                              "syncState"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "roster": {
+                          "type": "object",
+                          "properties": {
+                            "arrived": {
+                              "type": "integer"
+                            },
+                            "expected": {
+                              "type": "integer"
+                            },
+                            "currentlyIn": {
+                              "type": "integer"
+                            },
+                            "outstanding": {
+                              "type": "integer"
+                            },
+                            "all": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "arrived",
+                            "expected",
+                            "currentlyIn",
+                            "outstanding",
+                            "all"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "branchId",
+                        "type",
+                        "appEventType",
+                        "status",
+                        "appStatus",
+                        "archived",
+                        "title",
+                        "startDate",
+                        "endDate",
+                        "cancelledDays",
+                        "startTime",
+                        "endTime",
+                        "location",
+                        "expectedKids",
+                        "expectedAdults",
+                        "entryPrice",
+                        "party",
+                        "attendeeCount",
+                        "roster"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "charge": {
+                      "type": "object",
+                      "properties": {
+                        "additionalBillId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ticket",
+                            "fnb"
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "qty": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000
+                              },
+                              "lineTotalSatang": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000000000
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "qty",
+                              "lineTotalSatang"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "totalSatang": {
+                          "type": "integer"
+                        },
+                        "chargedBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "chargedById": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "chargedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "items",
+                        "totalSatang",
+                        "chargedBy",
+                        "chargedById",
+                        "chargedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "payment": {
+                      "type": "object",
+                      "properties": {
+                        "additionalBillId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "amountSatang": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "takenBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenById": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenAt": {
+                          "type": "string"
+                        },
+                        "businessDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "attemptId": {
+                          "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "amountSatang",
+                        "method",
+                        "kind",
+                        "takenBy",
+                        "takenById",
+                        "takenAt",
+                        "businessDate",
+                        "attemptId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "deposit": {
+                      "type": "object",
+                      "properties": {
+                        "additionalBillId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "amountSatang": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "takenBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenById": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "takenAt": {
+                          "type": "string"
+                        },
+                        "businessDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "attemptId": {
+                          "type": "string"
+                        },
+                        "writeBack": {
+                          "type": "object",
+                          "properties": {
+                            "editId": {
+                              "type": "string"
+                            },
+                            "syncState": {
+                              "type": "string",
+                              "enum": [
+                                "synced",
+                                "pending",
+                                "failed"
+                              ]
+                            },
+                            "syncError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "editId",
+                            "syncState",
+                            "syncError"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
                         }
                       },
                       "required": [

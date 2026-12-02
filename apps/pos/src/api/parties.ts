@@ -73,7 +73,7 @@ export const partiesApi = {
     }),
   /** SCRUM-1100 (H1) — a deposit taken at the counter, part of the party's one deposit. */
   deposit: (partyId: string, body: PartyDepositBody & { actionId: string }) =>
-    api.post<PartyWriteAnswer>(`/parties/${encodeURIComponent(partyId)}/deposits`, body, {
+    api.post<ApiResponse<'/parties/{id}/deposits', 'post'>>(`/parties/${encodeURIComponent(partyId)}/deposits`, body, {
       idempotencyKey: `party-deposit:${body.paymentId}`,
       headers: { 'x-oto-action-id': body.actionId },
     }),

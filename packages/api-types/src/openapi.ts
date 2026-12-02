@@ -8452,6 +8452,12 @@ export interface paths {
                                     takenAt: string;
                                     businessDate: string;
                                     attemptId: string;
+                                    writeBack?: {
+                                        editId: string;
+                                        /** @enum {string} */
+                                        syncState: "synced" | "pending" | "failed";
+                                        syncError: string | null;
+                                    } | null;
                                 }[];
                                 receipt?: {
                                     saleId: string;
@@ -8517,6 +8523,12 @@ export interface paths {
                                     takenAt: string;
                                     businessDate: string;
                                     attemptId: string;
+                                    writeBack?: {
+                                        editId: string;
+                                        /** @enum {string} */
+                                        syncState: "synced" | "pending" | "failed";
+                                        syncError: string | null;
+                                    } | null;
                                 }[];
                             };
                             beoLines?: {
@@ -8853,6 +8865,22 @@ export interface paths {
                                 } | null;
                                 /** @enum {string|null} */
                                 requestLineStatus: "queued" | "sent" | "delivered" | "read" | "failed" | "withdrawn" | null;
+                            }[];
+                            posDeposits?: {
+                                /** Format: uuid */
+                                id: string;
+                                amountSatang: number;
+                                methodCode: string;
+                                kind: string;
+                                takenAt: string;
+                                businessDate: string;
+                                writeBack: {
+                                    /** Format: uuid */
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
                             }[];
                         };
                     };
@@ -27161,6 +27189,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -27238,6 +27290,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -27436,6 +27494,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -27513,6 +27595,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -27713,6 +27801,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -27790,6 +27902,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -27990,6 +28108,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -28067,6 +28209,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -28393,6 +28541,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -28470,6 +28642,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -28919,6 +29097,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -28996,6 +29198,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -29110,6 +29318,30 @@ export interface paths {
                                 takenAt: string;
                                 businessDate: string;
                                 attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
+                            };
+                            deposit?: {
+                                additionalBillId?: string | null;
+                                id: string;
+                                amountSatang: number;
+                                method: string;
+                                kind: string;
+                                takenBy: string | null;
+                                takenById: string | null;
+                                takenAt: string;
+                                businessDate: string;
+                                attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
                             };
                             receiptNotes?: string[];
                             edit?: {
@@ -29329,6 +29561,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -29406,6 +29662,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -30084,6 +30346,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -30161,6 +30447,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -30275,6 +30567,30 @@ export interface paths {
                                 takenAt: string;
                                 businessDate: string;
                                 attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
+                            };
+                            deposit?: {
+                                additionalBillId?: string | null;
+                                id: string;
+                                amountSatang: number;
+                                method: string;
+                                kind: string;
+                                takenBy: string | null;
+                                takenById: string | null;
+                                takenAt: string;
+                                businessDate: string;
+                                attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
                             };
                             receiptNotes?: string[];
                             edit?: {
@@ -30417,6 +30733,30 @@ export interface paths {
                                         takenAt: string;
                                         businessDate: string;
                                         attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
                                     }[];
                                     lastEdited?: {
                                         by: string | null;
@@ -30494,6 +30834,12 @@ export interface paths {
                                             takenAt: string;
                                             businessDate: string;
                                             attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
                                         }[];
                                         receipt?: {
                                             saleId: string;
@@ -30608,6 +30954,412 @@ export interface paths {
                                 takenAt: string;
                                 businessDate: string;
                                 attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
+                            };
+                            deposit?: {
+                                additionalBillId?: string | null;
+                                id: string;
+                                amountSatang: number;
+                                method: string;
+                                kind: string;
+                                takenBy: string | null;
+                                takenById: string | null;
+                                takenAt: string;
+                                businessDate: string;
+                                attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
+                            };
+                            receiptNotes?: string[];
+                            edit?: {
+                                id: string;
+                                /** @enum {string} */
+                                syncState: "synced" | "pending" | "failed";
+                                syncError: string | null;
+                                ignored: string[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured "Other" tender such as the park's bank transfer, at a counter. A real tender with no sale behind it (cash opens the drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so the bill, the settle quote and the BEO read the same figure, the settlement records it as "Deposit (paid in advance)" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a card or a QR: the payment link takes those), PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, and takes nothing. Needs pos:party:payment at the branch. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** Format: uuid */
+                        paymentId: string;
+                        /** Format: uuid */
+                        stationId: string;
+                        amountSatang: number;
+                        tender: {
+                            method: string;
+                            kind?: string;
+                            tenderedSatang?: number;
+                            reference?: string;
+                        };
+                        expectedDepositSatang?: number;
+                        actionId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            replayed: boolean;
+                            party: {
+                                id: string;
+                                branchId: string;
+                                /** @enum {string} */
+                                type: "party" | "camp" | "event";
+                                appEventType: string;
+                                /** @enum {string} */
+                                status: "upcoming" | "in_progress" | "completed" | "cancelled";
+                                appStatus: string;
+                                archived: boolean;
+                                title: string;
+                                startDate: string;
+                                endDate: string | null;
+                                cancelledDays: string[];
+                                startTime: string;
+                                endTime: string | null;
+                                location: string | null;
+                                expectedKids: number | null;
+                                expectedAdults: number | null;
+                                entryPrice: {
+                                    weekdaySatang: number;
+                                    weekendSatang: number;
+                                } | null;
+                                party: {
+                                    childName: string | null;
+                                    kidTurningAge: number | null;
+                                    bookingName: string | null;
+                                    parentName: string | null;
+                                    parentPhone: string | null;
+                                    activities: string | null;
+                                    decoration: string | null;
+                                    totalValueSatang: number | null;
+                                    depositSatang: number | null;
+                                    depositDate: string | null;
+                                    walkUpCharges: {
+                                        id: string;
+                                        name: string;
+                                        amountSatang: number;
+                                        chargedBy: string | null;
+                                        chargedById: string | null;
+                                        chargedAt: string;
+                                    }[];
+                                    charges?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "ticket" | "fnb";
+                                        items: {
+                                            name: string;
+                                            qty: number;
+                                            lineTotalSatang: number;
+                                        }[];
+                                        totalSatang: number;
+                                        chargedBy: string | null;
+                                        chargedById: string | null;
+                                        chargedAt: string;
+                                    }[];
+                                    payments?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    deposits?: {
+                                        additionalBillId?: string | null;
+                                        id: string;
+                                        amountSatang: number;
+                                        method: string;
+                                        kind: string;
+                                        takenBy: string | null;
+                                        takenById: string | null;
+                                        takenAt: string;
+                                        businessDate: string;
+                                        attemptId: string;
+                                        writeBack?: {
+                                            editId: string;
+                                            /** @enum {string} */
+                                            syncState: "synced" | "pending" | "failed";
+                                            syncError: string | null;
+                                        } | null;
+                                    }[];
+                                    lastEdited?: {
+                                        by: string | null;
+                                        byId: string | null;
+                                        at: string;
+                                    } | null;
+                                    editSync?: {
+                                        editId: string;
+                                        /** @enum {string} */
+                                        state: "pending" | "failed";
+                                        error: string | null;
+                                        at: string;
+                                    } | null;
+                                    bill?: {
+                                        depositReviewRequired?: boolean;
+                                        depositReturnedSatang?: number;
+                                        baseSatang: number;
+                                        chargesSatang: number;
+                                        totalSatang: number;
+                                        depositSatang: number;
+                                        paidSatang: number;
+                                        outstandingSatang: number;
+                                    };
+                                    settlement?: {
+                                        id: string;
+                                        saleId: string;
+                                        /** @enum {string} */
+                                        state: "open" | "settled" | "voided" | "refunded";
+                                        receiptNumber: string | null;
+                                        grossSatang: number;
+                                        paidSatang: number;
+                                        outstandingSatang: number;
+                                        depositSatang: number;
+                                        kids: number;
+                                        adults: number;
+                                        createdAt: string;
+                                        settledAt: string | null;
+                                        /** @enum {string|null} */
+                                        writeBack: "synced" | "pending" | "failed" | null;
+                                    } | null;
+                                    additionalBills?: {
+                                        id: string;
+                                        eventId: string;
+                                        mainSettlementId: string;
+                                        /** @enum {string} */
+                                        state: "open" | "paid";
+                                        totalSatang: number;
+                                        paidSatang: number;
+                                        outstandingSatang: number;
+                                        createdAt: string;
+                                        paidAt: string | null;
+                                        charges: {
+                                            additionalBillId?: string | null;
+                                            id: string;
+                                            /** @enum {string} */
+                                            kind: "ticket" | "fnb";
+                                            items: {
+                                                name: string;
+                                                qty: number;
+                                                lineTotalSatang: number;
+                                            }[];
+                                            totalSatang: number;
+                                            chargedBy: string | null;
+                                            chargedById: string | null;
+                                            chargedAt: string;
+                                        }[];
+                                        payments: {
+                                            additionalBillId?: string | null;
+                                            id: string;
+                                            amountSatang: number;
+                                            method: string;
+                                            kind: string;
+                                            takenBy: string | null;
+                                            takenById: string | null;
+                                            takenAt: string;
+                                            businessDate: string;
+                                            attemptId: string;
+                                            writeBack?: {
+                                                editId: string;
+                                                /** @enum {string} */
+                                                syncState: "synced" | "pending" | "failed";
+                                                syncError: string | null;
+                                            } | null;
+                                        }[];
+                                        receipt?: {
+                                            saleId: string;
+                                            receiptNumber: string | null;
+                                            saleStatus: string;
+                                            document: {
+                                                title: string;
+                                                taxInvoiceLines?: string[];
+                                                receiptNumber?: string;
+                                                dateTime?: string;
+                                                staffName?: string;
+                                                lines: {
+                                                    qty: number;
+                                                    name: string;
+                                                    price?: string;
+                                                    note?: string;
+                                                }[];
+                                                subtotal?: string;
+                                                discounts?: {
+                                                    label: string;
+                                                    amount: string;
+                                                    detail?: string;
+                                                }[];
+                                                service?: string;
+                                                vat?: string;
+                                                total: string;
+                                                tenders?: {
+                                                    label: string;
+                                                    amount: string;
+                                                }[];
+                                                taxRows?: {
+                                                    label: string;
+                                                    amount: string;
+                                                    kind: string;
+                                                }[];
+                                            };
+                                        } | null;
+                                    }[];
+                                } | null;
+                                attendeeCount: number | null;
+                                attendees?: {
+                                    id: string;
+                                    childId: string;
+                                    /** @enum {string} */
+                                    recordKind: "camp_registration" | "event_attendee";
+                                    name: string;
+                                    age: number | null;
+                                    dateOfBirth: string | null;
+                                    language: string | null;
+                                    allergy: string | null;
+                                    dietary: string | null;
+                                    parentName: string | null;
+                                    parentPhone: string | null;
+                                    parentAttending: boolean;
+                                    attendanceDays: string[];
+                                    attendsAllDays: boolean;
+                                    attendsOnDate: boolean;
+                                    notes: string | null;
+                                    isOneTime: boolean;
+                                    source: string | null;
+                                    checkins: {
+                                        date: string;
+                                        /** @enum {string} */
+                                        status: "checked_in" | "checked_out";
+                                        checkedInAt: string | null;
+                                        checkedInBy: string | null;
+                                        checkedOutAt: string | null;
+                                        checkedOutBy: string | null;
+                                        checkinRef: string | null;
+                                        posCheckinId?: string | null;
+                                        kidBandShortCode?: string | null;
+                                        parentBandShortCode?: string | null;
+                                        /** @enum {string|null} */
+                                        syncState?: "synced" | "pending" | "failed" | null;
+                                    }[];
+                                    /** @enum {string} */
+                                    bucket: "in" | "out" | "outstanding" | "notToday";
+                                    /** @enum {string|null} */
+                                    syncState: "synced" | "pending" | "failed" | null;
+                                }[];
+                                roster: {
+                                    arrived: number;
+                                    expected: number;
+                                    currentlyIn: number;
+                                    outstanding: number;
+                                    all: number;
+                                } | null;
+                            };
+                            charge?: {
+                                additionalBillId?: string | null;
+                                id: string;
+                                /** @enum {string} */
+                                kind: "ticket" | "fnb";
+                                items: {
+                                    name: string;
+                                    qty: number;
+                                    lineTotalSatang: number;
+                                }[];
+                                totalSatang: number;
+                                chargedBy: string | null;
+                                chargedById: string | null;
+                                chargedAt: string;
+                            };
+                            payment?: {
+                                additionalBillId?: string | null;
+                                id: string;
+                                amountSatang: number;
+                                method: string;
+                                kind: string;
+                                takenBy: string | null;
+                                takenById: string | null;
+                                takenAt: string;
+                                businessDate: string;
+                                attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
+                            };
+                            deposit?: {
+                                additionalBillId?: string | null;
+                                id: string;
+                                amountSatang: number;
+                                method: string;
+                                kind: string;
+                                takenBy: string | null;
+                                takenById: string | null;
+                                takenAt: string;
+                                businessDate: string;
+                                attemptId: string;
+                                writeBack?: {
+                                    editId: string;
+                                    /** @enum {string} */
+                                    syncState: "synced" | "pending" | "failed";
+                                    syncError: string | null;
+                                } | null;
                             };
                             receiptNotes?: string[];
                             edit?: {
