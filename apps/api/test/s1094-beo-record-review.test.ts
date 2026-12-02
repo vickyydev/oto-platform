@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each
  * with its severity and the prescribed fix (the contract:
- * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 13). The record's own
+ * docs/progress/plans/beo-redesign-20261130/PART_ROUTES.md section 14). The record's own
  * checks: tests/beo-record-view.check.ts (pure), tests/beo-record-ui.check.ts (the Events page
  * and the record under jsdom), tests/beo-record-layouts-ui.check.ts (the four widths and the Party
  * Details page under jsdom) and tests/beo-record-view-db.check.ts (the switch's routes).
