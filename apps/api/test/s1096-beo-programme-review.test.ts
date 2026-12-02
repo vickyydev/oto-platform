@@ -276,6 +276,11 @@ describe('SCRUM-1096 review: the Day-of view, the print and the calendar preview
     expect(view).toContain('apiRequest("POST", `/api/events/${eventId}/beo/timeline/hidden`, { key })');
     expect(view).toContain('deleteTimelineMutation.mutate(item.typedRowId!)');
     expect(view).toContain('!row.keys.some((k) => k === "guests_arrive" || k === "party_end")');
+    // The D5 review: every park reads this view, so the hide's words name both ways back (the record's
+    // Programme, and the older form's Restore auto items where the record is off); a new step starts after
+    // the last moment, never after the party's end.
+    expect(view).toContain('Show it again in the BEO: Programme, or Restore auto items in the older form.');
+    expect(view).toContain('const moments = sortedTimeline.filter((item) => item.key !== "party_end");');
   });
 
   it('pin: D36: the calendar preview shows the programme, not the Activities text; the Day-of header has no Activities line (an older text shows read-only under the timeline); the Day-of POS section and the Events card read the package, not the POS Name', () => {

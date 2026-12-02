@@ -425,7 +425,8 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
         if (!res.ok) throw new Error("Failed to hide the step");
       }
     },
-    onSuccess: () => toast({ title: "Hidden from the timeline", description: "Show it again from Programme in the BEO." }),
+    // Every park reads this view: where the record is off, the older form's "Restore auto items" shows it again.
+    onSuccess: () => toast({ title: "Hidden from the timeline", description: "Its tick is kept. Show it again in the BEO: Programme, or Restore auto items in the older form." }),
     onError: (error: Error) => {
       toast({ title: "Failed to update", description: error.message, variant: "destructive" });
     },
@@ -1091,8 +1092,10 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                     className="w-full mt-1"
                     onClick={() => {
                       const id = newLocalId();
+                      // After the last moment, as before "Party ends" was a row of the list: never after the party's end.
+                      const moments = sortedTimeline.filter((item) => item.key !== "party_end");
                       setLocalTimelineItems((current) => {
-                        const last = current.length ? current[current.length - 1] : sortedTimeline[sortedTimeline.length - 1];
+                        const last = current.length ? current[current.length - 1] : moments[moments.length - 1];
                         const nextOffset = last ? last.offsetFromStartMinutes + 15 : 0;
                         return [...current, { id, label: "", offsetFromStartMinutes: nextOffset, assignedToType: "PARTY_HOST", isLocal: true }];
                       });

@@ -290,6 +290,8 @@ await check("the Day-of view's own Add row stores a step once when Enter is foll
   await click(required("button-add-timeline-step"));
   const rows = all("day-of-programme-local");
   assert.equal(rows.length, 1, "one new row to type in");
+  // As before Party ends was a row of the list: 15 minutes after the last moment, never after the party's end.
+  assert.equal(required("input-timeline-time-new-0").textContent, "16:15", "the new step's time follows the last moment before the end");
   await click(rows[0]!.querySelector("[data-testid^='input-timeline-label']") as HTMLElement);
   const input = rows[0]!.querySelector("input:not([type='time'])") as HTMLInputElement;
   assert.ok(input, "the new row's words are typed in a box");
