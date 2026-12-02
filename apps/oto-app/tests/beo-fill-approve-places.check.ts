@@ -85,7 +85,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 12;
+const CHECKS = 13;
 
 const run = randomUUID().slice(0, 8);
 const tenant = randomUUID();
@@ -93,7 +93,7 @@ const park = randomUUID();
 const coreBranch = randomUUID();
 const manager = randomUUID();
 const bubble = randomUUID();
-const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode", "note"] as const;
+const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode", "note", "whole"] as const;
 type Key = (typeof KEYS)[number];
 const ev = Object.fromEntries(KEYS.map((k) => [k, randomUUID()])) as Record<Key, string>;
 const conv = randomUUID();
@@ -482,6 +482,19 @@ try {
       () => "zz-id-1127",
     );
     assert.deepEqual(loaded.body?.activities, [{ id: "zz-id-1127", name: "Goody bags and goodbye", time: "16:45", note: "for every child at the door", keepAsActivity: true }]);
+  });
+
+  // SCRUM-1127: a short name's moment is found by the words the chat gave whole (its name and its note),
+  // as by the long name before: "Toast" alone names no moment; "Toast for the grown-ups with lemonade at
+  // the bar" names the drinks at their minute, and is their words, never an activity beside them.
+  await check("anActivityNamedLikeAMomentByItsNoteIsThatMomentsWords", async () => {
+    const res = await approve(ev.whole, {
+      service: { barServiceTime: "15:00" },
+      details: { programmeActivities: [{ name: "Toast", time: "15:00", note: "for the grown-ups with lemonade at the bar" }] },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.deepEqual(await acts(ev.whole), [], "no activity beside the drinks");
+    assert.deepEqual(await wordsOf(ev.whole), { bar_service: "Toast for the grown-ups with lemonade at the bar" });
   });
 
   await check("loadIntoEditorPlacesTheReadsStepsAndWritesTheProgrammeOnce", async () => {

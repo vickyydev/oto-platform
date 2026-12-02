@@ -524,10 +524,12 @@ async function writeProgramme(
   for (const entry of entries) {
     const held = acts.find((a) => fold(a.customName) === fold(entry.name));
     if (!held && entry.kind === "moment") {
-      const same = sameMomentOf(entry.name, beoClockOf(entry.time)?.minute ?? null, moments);
+      // SCRUM-1127: an activity's name and note are the words the chat gave whole ("Birthday cake with
+      // the family's song"): the moment they name is found by both, as by the name before it was short.
+      const whole = entry.note ? `${entry.name} ${entry.note}` : entry.name;
+      const same = sameMomentOf(whole, beoClockOf(entry.time)?.minute ?? null, moments);
       if (same && momentOfKey(same.key)) {
-        // SCRUM-1127: with its note, the words the chat gave whole ("Birthday cake with the family's song").
-        words.set(same.key, joinedWords(words.get(same.key), entry.note ? `${entry.name} ${entry.note}` : entry.name));
+        words.set(same.key, joinedWords(words.get(same.key), whole));
         counts.asWords += 1;
         continue;
       }

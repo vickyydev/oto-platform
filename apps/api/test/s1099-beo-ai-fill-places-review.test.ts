@@ -71,7 +71,10 @@ describe('SCRUM-1099 review: the approval writes each value in its place (G3)', 
   });
 
   it('pin: a moment of the chat\'s own named like a moment the BEO makes at its minute is that moment\'s words (D3\'s guard), and words go only where a moment has none (D23)', () => {
-    expect(programme).toContain('const same = sameMomentOf(entry.name, beoClockOf(entry.time)?.minute ?? null, moments);');
+    // SCRUM-1127: an activity's short name and its note are the chat's words whole: both find its moment.
+    expect(programme).toContain('const whole = entry.note ? `${entry.name} ${entry.note}` : entry.name;');
+    expect(programme).toContain('const same = sameMomentOf(whole, beoClockOf(entry.time)?.minute ?? null, moments);');
+    expect(programme).toContain('words.set(same.key, joinedWords(words.get(same.key), whole));');
     expect(programme).toContain('if (held?.words.trim()) {');
     expect(programme).toContain('.onConflictDoNothing({ target: [beoTimelineStepWords.eventId, beoTimelineStepWords.sourceKey] });');
   });
