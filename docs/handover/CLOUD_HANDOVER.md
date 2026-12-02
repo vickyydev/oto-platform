@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**2 December 2026, SCRUM-1115.** Manager HR access is live on staging (`0aac9f780`) and production (`5a19e0803`). Managers keep the four Daily Operations pages and a read-only list of their assigned branches. Both manager scopes and the administrator passed sign-in checks on staging, their screenshots are attached, and both staging test accounts were deactivated. Production health, the served Branches page and sign-in enforcement passed. The ticket is Deployed for owner acceptance. [Release record](../progress/STATUS.md) ? [Jira evidence](https://oto-suite-dev.atlassian.net/browse/SCRUM-1115).
+
+
 2 December 2026. BEO redesign story D, its server part (SCRUM-1096): the party's programme read as one list and saved in one window, on main (f64f345a2) and oto-app-staging, proved on the ZZ TEST Mila party and put back. Jira Testing until the client lane draws its screens (D4, D5). Not on the live HR app (gate G3). [Proof](../qa/proof-2026-12-02/SCRUM-1096/staging/README.md)
 
 1 December 2026. The HR Users directory and temporary-password handover are live in production. The staging browser verified first and replacement sign-in with a synthetic manager. Production health and release assets were checked. [Verification](../qa/proof-2026-12-01/SCRUM-1106/verification.md)
