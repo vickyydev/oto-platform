@@ -557,7 +557,10 @@ describe('A. fences and seams', () => {
       // and coloured blocks whose placeholder colours live in one place; the Kitchen sheet's HTML is built
       // beside it from the same builder; both papers are made by one Chromium call (beoPrintPdf), A4 with
       // the footer on every page, as generateBeoPdf made them. Where the BEO's documents live is unchanged.
-      'pdf.ts': 'bb644179f6b74575558bc4eee7078175e93625d3c1ec1a263c70f14b634cee10',
+      // SCRUM-1098 (the story's review): the Kitchen sheet's times strip gives the cake its count and
+      // lists a cake with no time of its own ("No time set"), and a plan with a cake is never "nothing for
+      // the kitchen"; the Staff BEO's Cake block takes the same words. PDF generation is unchanged.
+      'pdf.ts': '060bdac2ed0f87dc2b87f3df4ff238df07a31b181810b99aee3a61aaa2db0dae',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the
