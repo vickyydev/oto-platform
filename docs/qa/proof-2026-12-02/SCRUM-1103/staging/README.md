@@ -54,8 +54,10 @@ one that reads "Not recorded · Ask the family" (amber, `p03`): it has no allerg
 | | `verify` | parties 1, linesTaken 2, partiesMissing 0 |
 | | `dry-run` again | partiesMoved 0 |
 | | `runs` | the first run 3 parties, 5 fields, 3 undone (the allergy party's); the second 1 party, 3 fields, 0 undone |
-| K2 | `repeats` | looked 14, parties 0, rows 0: the owner's list (header only) in `C:/oto-data/beo-k/` on the laptop |
+| K2 | `repeats` (the landed code) | looked 14, parties 0, rows 0 (header only), in `C:/oto-data/beo-k/` on the laptop |
 | K2 with one invented repeat | a row typed by hand "ZZ TEST Welcome" at 14:00 on the old-keys party (the Programme read marks it "repeat of Guests arrive"), then `repeats --out C:/oto-data/beo-k/proof-zz-test` | looked 14, parties 1, rows 1: the invented row only, in a folder of its own |
+| K2 after main moved (22:37 Bangkok, the invented parties archived) | `repeats` from the tree rebased on main's newer programme rule (`acbce796b`: an older typed row saying a list word is shown and marked as a likely repeat, no longer hidden) | looked 12, parties 1, rows 1, and that row is on an invented ZZ TEST party of another proof: no party of the park's own has a likely repeat on staging. The owner's list: `C:/oto-data/beo-k/oto-api-staging-repeats-202612021537.csv` |
+| the last dry run | `dry-run` | looked 74 (archived 62: the two invented parties now among them), partiesMoved 0 |
 
 ## What was seen
 
