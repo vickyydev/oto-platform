@@ -250,7 +250,7 @@ describe('SCRUM-853 (2): Hold sale does not say a sale is being saved while the 
     const waiting = { ...base, awaitingPrice: true };
     expect(holdButtonReasons({ ...waiting, canHold: false }).hold).toBe('Your role cannot hold sales — ask a manager.');
     expect(holdButtonReasons({ ...waiting, boxLane: true }).hold).toBe(BOX_LANE_NO_HOLD);
-    expect(holdButtonReasons({ ...waiting, online: false }).hold).toBe('Holding a sale needs the connection — reconnect, or take the payment now.');
+    expect(holdButtonReasons({ ...waiting, online: false }).hold).toBe('Reconnect before holding this sale or taking payment.');
     // A sale that is written is held, paid or refused exactly as it is without the flag.
     const saleId = '0192f000-0000-7000-8000-00000000d853';
     for (const more of [{}, { paymentInProgress: true }, { outstandingSatang: 0 }, { paidSatang: 20_000 }]) {

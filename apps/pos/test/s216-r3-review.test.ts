@@ -96,7 +96,7 @@ describe('review — Performance in the prototype’s words, from the stored row
         `F&B ฿${baht(row.fnbSatang)} ${pct(row.fnbSatang)}%`,
         `Merch ฿${baht(row.merchSatang)} ${pct(row.merchSatang)}%`,
         `Parties ฿0 0%`,
-        `Drop-off ฿${baht(row.dropoffSatang)} ${pct(row.dropoffSatang)}%`,
+        `Drop-off visits (whole sale) ฿${baht(row.dropoffSatang)} ${pct(row.dropoffSatang)}%`,
         `Ticket mix · guests by play length 13 1 hour 17 2 hours 23 Full day`,
       ].join(' '),
     );
@@ -113,7 +113,7 @@ describe('review — Performance in the prototype’s words, from the stored row
         `Revenue ฿17,434.86 37 transactions · excl. ฿100.50 via credit`,
         `Guests checked in 70 41 kids · 29 adults`,
         `Revenue split`,
-        `Tickets ฿12,345.67 71% F&B ฿789.01 5% Merch ฿0.05 0% Parties ฿0 0% Drop-off ฿4,300.13 25%`,
+        `Tickets ฿12,345.67 71% F&B ฿789.01 5% Merch ฿0.05 0% Parties ฿0 0% Drop-off visits (whole sale) ฿4,300.13 25%`,
         `Parties today 3 Booked for this day`,
         `Drop-off kids in park 11 In the park right now`,
         `Ticket mix · guests by play length 13 1 hour 17 2 hours 23 Full day`,

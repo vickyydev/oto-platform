@@ -8,6 +8,7 @@ DECLARE
   retained uuid[] := '{}';
   guest_id uuid;
   guest_name text;
+  guest_owned boolean;
 BEGIN
   SELECT * INTO ev FROM core_events WHERE id = b.event_id AND event_type = 'workshop';
   IF NOT FOUND THEN RETURN; END IF;
@@ -21,10 +22,16 @@ BEGIN
   LOOP
     guest_name := coalesce(guest.name, b.booking_name || ' — ' || guest.kind || ' ' || guest.n);
     -- Keep the guest's actual arrival when HR reorders the list of names.
-    SELECT a.id INTO guest_id FROM event_attendees a
-      WHERE a.booking_id = b.id AND a.created_by = 'hr-workshop-booking'
-        AND a.notes = guest.kind || ' guest' AND a.child_full_name = guest_name
-        AND NOT (a.id = ANY(retained)) ORDER BY a.id LIMIT 1;
+    SELECT a.id, a.created_by = 'hr-workshop-booking' INTO guest_id, guest_owned FROM event_attendees a
+      WHERE a.booking_id = b.id AND a.event_id = ev.id AND a.tenant_id = ev.tenant_id
+        AND a.child_full_name = guest_name AND NOT (a.id = ANY(retained))
+        AND ((a.created_by = 'hr-workshop-booking' AND a.notes = guest.kind || ' guest')
+          OR (guest.name IS NOT NULL AND a.created_by IS DISTINCT FROM 'hr-workshop-booking'))
+      ORDER BY (a.created_by = 'hr-workshop-booking') DESC NULLS LAST, a.id LIMIT 1;
+    IF guest_id IS NOT NULL AND guest_owned IS NOT TRUE THEN
+      retained := array_append(retained, guest_id);
+      CONTINUE;
+    END IF;
     IF guest_id IS NULL THEN guest_id := gen_random_uuid(); END IF;
     retained := array_append(retained, guest_id);
     INSERT INTO event_attendees(id, tenant_id, event_id, booking_id, child_full_name,
@@ -95,14 +102,14 @@ DECLARE
 BEGIN
   IF pg_trigger_depth() > 1 THEN RETURN NULL; END IF;
   SELECT a.booking_id INTO group_id FROM event_attendees a JOIN core_events e ON e.id = a.event_id
-    WHERE a.id = NEW.attendee_id AND a.created_by = 'hr-workshop-booking'
+    WHERE a.id = NEW.attendee_id AND e.event_type = 'workshop' AND e.tenant_id = a.tenant_id
       AND NEW.attendance_date = e.event_date::date;
   IF group_id IS NULL THEN RETURN NULL; END IF;
   PERFORM 1 FROM studio_event_bookings WHERE id = group_id FOR UPDATE;
   SELECT bool_and(coalesce(c.status <> 'waiting', false)) INTO all_arrived
     FROM event_attendees a LEFT JOIN event_attendee_checkins c ON c.attendee_id = a.id
       AND c.attendance_date = NEW.attendance_date
-    WHERE a.booking_id = group_id AND a.created_by = 'hr-workshop-booking';
+    WHERE a.booking_id = group_id;
   UPDATE studio_event_bookings SET arrived = all_arrived,
     arrived_at = CASE WHEN all_arrived THEN coalesce(arrived_at, now()) END, updated_at = now()
     WHERE id = group_id AND arrived IS DISTINCT FROM all_arrived;

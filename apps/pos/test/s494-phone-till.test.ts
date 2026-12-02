@@ -254,7 +254,7 @@ describe('SCRUM-371 — the phone till keeps its sale through a staff lock, as t
     expect(app).toContain("const phoneMerchStation = isMobile && location === '/merch-station';");
     expect(src('components/mobile/MobileShell.tsx')).toContain('<Route path="/merch-station" component={MerchStation} />');
     const shop = src('pages/MerchStation.tsx');
-    expect(shop).toContain('paused: locked,');
+    expect(shop).toContain('paused: locked || !recoveryInScope,');
     const lockedReturn = shop.indexOf('if (locked) return null;');
     expect(lockedReturn).toBeGreaterThan(shop.indexOf('usePaymentStage({'));
     expect(shop.slice(lockedReturn)).not.toMatch(/\buse[A-Z]\w*\(/);

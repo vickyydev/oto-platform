@@ -103,7 +103,7 @@ describe('usePerformance', () => {
       { key: 'fnb', label: 'F&B', amountTHB: 450 },
       { key: 'merch', label: 'Merch', amountTHB: 120 },
       { key: 'parties', label: 'Parties', amountTHB: 0 },
-      { key: 'dropoff', label: 'Drop-off', amountTHB: 1190 },
+      { key: 'dropoff', label: 'Drop-off visits (whole sale)', amountTHB: 1190 },
     ]);
     expect(report.ticketMix).toEqual({ oneHour: 1, twoHour: 2, fullDay: 2 });
     expect(result.current.provisional).toBe(true);

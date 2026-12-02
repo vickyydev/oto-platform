@@ -86,7 +86,7 @@ for (const ending of ['paid', 'cancelled-then-cash'] as const) {
 }
 
 for (const ending of ['paid', 'cancelled'] as const) {
-  test(`SCRUM-1123 shop reload returns to the original QR, ${ending}, one receipt`, async ({ page, baseURL }) => {
+  test(`SCRUM-1123 shop reload returns to the original QR, ${ending}, one receipt`, async ({ page, baseURL }, testInfo) => {
     if (!process.env.POS_E2E_DATABASE_URL || process.env.PAYMENTS_SIMULATOR !== 'on' || !baseURL
       || !['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname)) throw new Error('Requires the local simulator');
     const admin = await request.newContext({ baseURL });
@@ -123,7 +123,11 @@ for (const ending of ['paid', 'cancelled'] as const) {
         await page.getByRole('button', { name: /^Cash / }).click();
         await page.getByRole('button', { name: 'Record cash', exact: true }).click();
       }
-      await expect(page.getByRole('heading', { name: 'Shop payment confirmed' })).toBeVisible({ timeout: 30_000 });
+      const confirmed = page.getByRole('status').filter({ has: page.getByRole('heading', { name: 'Shop payment confirmed' }) });
+      await expect(confirmed).toBeVisible({ timeout: 30_000 });
+      const proof = testInfo.outputPath('local-shop-' + ending + '-receipt.png');
+      await confirmed.screenshot({ path: proof });
+      await testInfo.attach('shop receipt', { path: proof, contentType: 'image/png' });
       expect([...committed]).toEqual([attempt.saleId]);
       const detail = await (await page.request.get('/api/sales/' + attempt.saleId)).json();
       expect(detail.sale.status).toBe('finalised');

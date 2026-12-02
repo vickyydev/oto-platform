@@ -1,6 +1,12 @@
-## 3 December 2026, POS opening-week audit repairs in progress (SCRUM-1118–1125)
+## 3 December 2026, eight POS opening-week audit fixes under test (SCRUM-1118–1125)
 
-Branch `lane/pos-audit-fixes-20261203`. The audit's drawer is correct. Keep the existing payment, refund, drop-off price, supervision and admissions rules. On an isolated database the last-unit checkout race and the three-person workshop roster passed, including HR arrival writeback. The four high-priority cases are online stock, workshop attendance, shop payment recovery after restart and the sales-to-drawer explanation. The remaining cases are bracelet History, complimentary bookings, drop-off report wording and the offline Hold instruction. Staging retesting and screenshot evidence are pending. The original audit used staging receipts.
+Local branch `lane/pos-audit-fixes-20261203`. The Till Today drop-off figure follows the prototype's whole supervised receipt. The Sales category follows the supervision fee. The local changes identify both figures and preserve the price and calculation.
+
+A disposable Shop till reopened the original QR after browser reload. Late approval and cancellation followed by cash each produced one receipt. Both local receipt screenshots are attached to SCRUM-1123. The terminal tests separately exercised a host timeout and its inquiry. The Sales report test accounts for THB 230 and THB 65 handed back in cash against electronic sales. The original payment mix and drawer calculation are preserved.
+
+Two families tried to buy the last online extra. Only one held it. A stock change before checkout stopped the handoff, and a size selection retained its stock item for redemption. Bracelet History includes the admission and both full-credit and split-credit food purchases. A workshop booked in HR appeared on the door roster with two children and one adult. HR marked the group arrived after all three checked in. A manager could save free entry without a payment method, record a deposit and later mark full payment. Browser-offline Hold and the connected counter box now give instructions for their respective conditions.
+
+All eight Jira issues are In Progress. The staging counter, customer display, booking site and HR retest are pending. Production has no release approval for this audit round. The preceding main CI run at `4f6a48f1b` failed its birthday-package check, also reproduced on unmodified main. Check the latest main SHA and CI before landing.
 
 ## 3 December 2026, the BEO redesign's build plan runs on staging: where it stands (SCRUM-1086)
 

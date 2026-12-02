@@ -829,7 +829,7 @@ describe('SCRUM-878 — a sale is kept only when there is something to lose', ()
     expect(fnb).toContain('const orderAtStake = completedOrder === null && (cart.length > 0 || voucher.held !== null);');
     expect(fnb).toContain("setSaleAtStake('order-station', orderAtStake);");
     const shop = src('pages/MerchStation.tsx');
-    expect(shop).toContain('const saleAtStake = completedOrder === null && cart.length > 0;');
+    expect(shop).toContain("const saleAtStake = stage !== 'confirmation' && (cart.length > 0 || recovered !== null);");
     expect(shop).toContain("setSaleAtStake('merch-station', saleAtStake);");
     // A customer display is never a sale started at the till.
     for (const screen of [till, phone]) expect(screen).not.toMatch(/setSaleAtStake\('[a-z-]*display'/);

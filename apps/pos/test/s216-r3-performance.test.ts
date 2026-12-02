@@ -73,7 +73,7 @@ describe('Today > Performance, from the platform', () => {
     expect(page).toContain('Parties today 0 None booked');
     expect(page).toContain('Drop-off kids in park 4 In the park right now');
     // The five bars, in the prototype's order, with their share of revenue.
-    expect(page).toContain('Revenue split Tickets ฿2,480 58% F&B ฿450 11% Merch ฿120 3% Parties ฿0 0% Drop-off ฿1,190 28%');
+    expect(page).toContain('Revenue split Tickets ฿2,480 58% F&B ฿450 11% Merch ฿120 3% Parties ฿0 0% Drop-off visits (whole sale) ฿1,190 28%');
     expect(page).toContain('Ticket mix · guests by play length 1 1 hour 2 2 hours 2 Full day');
     expect(page).not.toContain('No sales recorded');
   });
@@ -178,7 +178,7 @@ describe('the platform’s answer, end to end', () => {
       }),
     );
     expect(page).toContain('Revenue ฿8,480 10 transactions');
-    expect(page).toContain('Tickets ฿4,960 58% F&B ฿900 11% Merch ฿240 3% Parties ฿0 0% Drop-off ฿2,380 28%');
+    expect(page).toContain('Tickets ฿4,960 58% F&B ฿900 11% Merch ฿240 3% Parties ฿0 0% Drop-off visits (whole sale) ฿2,380 28%');
   });
 });
 

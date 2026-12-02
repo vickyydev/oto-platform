@@ -46,3 +46,14 @@ it('identifies each registered guest on the door roster and reflects completed g
   expect((await db.query("select count(*) from otoapp.event_attendee_checkins where status='checked_in' and event_id=$1", [event])).rows[0].count).toBe('3');
   expect(await guests()).toEqual(registered);
 });
+
+it('reuses a guest already registered by reception on the same booking, preserving the original check-in identity', async () => {
+  const existing = randomUUID();
+  const groupId = randomUUID();
+  await db.query("insert into otoapp.studio_event_bookings(id,event_id,booking_name) values($1,$2,'ZZ TEST existing guest')", [groupId, event]);
+  await db.query(`insert into otoapp.event_attendees(id,tenant_id,event_id,booking_id,source,child_full_name)
+    select $1,tenant_id,id,$2,'pos','Existing guest' from otoapp.core_events where id=$3`, [existing, groupId, event]);
+  await db.query("update otoapp.studio_event_bookings set kids_count=1,kid_names='Existing guest' where id=$1", [groupId]);
+  const roster = await db.query('select id,source from otoapp.event_attendees where booking_id=$1', [groupId]);
+  expect(roster.rows).toEqual([{id: existing, source: 'pos'}]);
+});
