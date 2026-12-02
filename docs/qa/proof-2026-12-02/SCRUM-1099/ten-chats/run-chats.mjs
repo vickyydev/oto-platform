@@ -8,6 +8,7 @@
 // The park's team proposals (real people) and the catalogue are never kept.
 //
 //   node run-chats.mjs <label: before|after> <out dir> [C01,C02,...]
+/* global process, fetch, AbortSignal, URL, console -- a Node script, run by hand */
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
