@@ -170,6 +170,7 @@ import { barPlanDbDataOf, generateTimelineFromBeo, kitchenPlanDbDataOf, lockKitc
 import { registerPartyMenuRoutes } from "./party-menu-routes";
 import { registerBeoPartRoutes } from "./beo-part-routes";
 import { registerBeoProgrammeRoutes } from "./beo-programme-routes";
+import { registerBeoStepsRoutes } from "./beo-steps-routes";
 import { registerBeoRecordViewRoutes } from "./beo-record-view-routes";
 import { registerTillMenuRoutes } from "./till-menu-routes";
 import { registerPartyBillingRoutes } from "./party-billing-routes";
@@ -972,6 +973,8 @@ export async function registerRoutes(
   registerBeoPartRoutes(app);
   // SCRUM-1096: the programme, one list, and the Programme window's one Save; hide and show one row.
   registerBeoProgrammeRoutes(app);
+  // SCRUM-1101: a new party's steps: where they stand, and Finish on their Review.
+  registerBeoStepsRoutes(app);
   // SCRUM-1094: the per-park switch that opens a party's BEO as the record instead of the side sheet.
   registerBeoRecordViewRoutes(app);
   // SCRUM-828: a new menu item added from the BEO's food lines, made a BEO-only till product.
