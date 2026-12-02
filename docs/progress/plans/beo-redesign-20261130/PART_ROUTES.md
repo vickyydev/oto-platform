@@ -1093,7 +1093,8 @@ all of the line.
 - A count written in a name or label ("French fries x3", "Sweets x2") is the count when the line
   holds none of its own, printed once ("French fries × 3", "Mini Pancakes (Sweets) × 2"); a
   label's count only for its group's one choice (two choices of "Sweets x2" are one each, as
-  `resolveSetMenuLines` reads it); a count a person raised above the set menu's own stands.
+  `resolveSetMenuLines` reads it); a count a person changed from the set menu's own, raised or
+  lowered, stands.
 - A choice not made: "Pizza 2: not chosen yet, ask the birthday manager"; with no set menu to read
   and nothing of it stored, "Set menu: not chosen yet, ask the birthday manager".
 - "Adult Waffles" (D20) last, over a kitchen name too; drinks never renamed. A line with no name is
@@ -1134,8 +1135,11 @@ reads and saves as before.
    (a POS name, a name a person changed: "Margherita no cheese") stay two lines, so no typed word is
    lost; AI_FILL_AND_PRINT 2.3's till-code key is not used (BUILD_PLAN 5.1 speaks of the same dish).
 3. **Portions replace the set menu's own count** (its `qty` as `resolveSetMenuLines` writes it, or 1);
-   **a count a person raised above it stands as typed**, never multiplied by the portions (the record's
+   **a count a person changed from it stands as typed**, never multiplied by the portions (the record's
    counts read as the counts; a question for the operations lead with Q18 if she means "picks").
+   Lowered counts too (the review of story F): a smaller order, or one choice of a group left after the
+   other was taken out, prints its stored count, the count the POS's slip prints for that line
+   (`otoapp_v.event_packages` reads the line's own `quantity` first), never the portions over it.
 4. **A count written in a label is read for its group's one choice only**, and taken out of the label
    so it prints once: "Mini Pancakes (Sweets) × 2" while the set menu is unnamed.
 5. **A choice whose option has no kitchen name prints as before** even in a set menu otherwise named.

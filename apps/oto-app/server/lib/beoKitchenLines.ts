@@ -27,8 +27,9 @@
  *     of the words so the count prints once. A label's count is read only for its group's one
  *     choice: two choices of "Sweets x2" share the two in a way the set menu does not say, as
  *     `resolveSetMenuLines` already reads it.
- *   - **A count a person raised** above what the set menu gives a line stands as typed: the
- *     portions replace the set menu's own count, never a person's.
+ *   - **A count a person changed** from what the set menu gives a line, raised or lowered,
+ *     stands as typed, as the POS's slip prints it: the portions replace the set menu's own
+ *     count, never a person's.
  *   - **A choice not made** prints as its own line, never dropped: "Pizza 2: not chosen yet,
  *     ask the birthday manager".
  *   - **The adults** (D6, `adultsModeOf`): their own list; or "Adults eat the kids' menu: the
@@ -318,12 +319,14 @@ function printedOf(line: KitchenLineLike, ctx: ListContext, choicesWith: (line: 
   const setOwn = setMenuOwnCount(group, choicesWith(line));
 
   if (kitchenName) {
-    // The kitchen's way (D13, D14 C): the option's kitchen name, no label; its portions, unless a
-    // person raised the count above the set menu's own; else a count written in the words.
+    // The kitchen's way (D13, D14 C): the option's kitchen name, no label; its portions in place of
+    // the set menu's own count only. A count a person changed from it, raised or lowered (a smaller
+    // order, one choice of a group left), stands as typed: the count the POS's slip prints. With no
+    // portions named, a count written in the words.
     let name = kitchenName;
     let count = q;
     const portions = portionsOf(group!, group!.type === "choice_group" ? option : null);
-    if (q > setOwn) count = q;
+    if (q !== setOwn) count = q;
     else if (portions !== null) count = portions;
     else if (q === 1) {
       const inKitchenName = countInWords(name);

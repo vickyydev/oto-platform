@@ -14,7 +14,7 @@
 //      Settings (D14 C); a set menu not all of whose choices have a kitchen
 //      name prints as before, labels included (R6);
 //   4. a count written in a name or label is the count, never 1; a count a
-//      person raised stands; a choice not made is its own bold line;
+//      person raised or lowered stands; a choice not made is its own bold line;
 //   5. the adults: own list, "Adults eat the kids' menu", "No adults' food",
 //      "Adults' food not chosen yet" (D6); "Adult Waffles" applied last (D20);
 //   6. the allergy is the one Allergies value, never "all clear" (D8); the
@@ -226,7 +226,7 @@ await check("a choice whose option has no kitchen name (an option since removed)
   assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids })).kids).filter((l) => !l.startsWith("!")), ["Duck (Fried Rice) × 1"]);
 });
 
-await check("portions: the option's portions replace the set menu's own count; a count a person raised stands as typed", () => {
+await check("portions: the option's portions replace the set menu's own count; a count a person raised or lowered stands as typed", () => {
   const kids = [
     chosenLine("zz_mila_pizza1", "Margherita", "Pizza 1", { quantity: 2 }),
     chosenLine("zz_mila_rice", "Chicken", "Fried Rice"),
@@ -237,6 +237,15 @@ await check("portions: the option's portions replace the set menu's own count; a
   const withQty = milaSetMenu.map((item) => (item.id === "zz_mila_rice" ? { ...item, qty: 2 } : item));
   const block = K.beoKitchenBlockOf({ ...mila({ kids: [chosenLine("zz_mila_rice", "Chicken", "Fried Rice", { quantity: 2 })] }), setMenuItems: withQty });
   assert.deepEqual(read(block.kids).filter((l) => !l.startsWith("!")), ["Chicken Fried Rice × 3"]);
+  // A count below the set menu's own is a person's too (a smaller order, or one choice of a group
+  // left after the other was taken out): it stands as typed, the count the POS's slip prints, and
+  // the portions never raise it back.
+  const fewer = milaSetMenu.map((item) => (item.id === "zz_mila_fries" ? { ...item, qty: 3 } : item.id === "zz_mila_rice" ? { ...item, qty: 2 } : item));
+  const lowered = K.beoKitchenBlockOf({
+    ...mila({ kids: [alwaysLine("zz_mila_fries", "French fries x3", { quantity: 2 }), chosenLine("zz_mila_rice", "Chicken", "Fried Rice", { quantity: 1 })] }),
+    setMenuItems: fewer,
+  });
+  assert.deepEqual(read(lowered.kids).filter((l) => !l.startsWith("!")), ["French Fries × 2", "Chicken Fried Rice × 1"]);
   // No portions named: the count in the words, else the line's own.
   const noPortions = milaSetMenu.map((item) => {
     const { optionPortions: _p, portions: _q, ...rest } = item;
