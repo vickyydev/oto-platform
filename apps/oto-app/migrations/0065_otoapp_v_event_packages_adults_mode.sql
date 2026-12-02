@@ -772,7 +772,9 @@ SELECT
         t.h * 60 + t.m AS minute
       FROM beo_entertainment_items i
       LEFT JOIN LATERAL (
-        SELECT regexp_match(btrim(COALESCE(i.start_time, '')), '^(\d{1,2}):(\d{2})(?::\d{2})?$') AS parts
+        -- The digits 0 to 9 only, as the BEO's clock reads them: the regex digit class follows the
+        -- database's locale (under ICU it takes Thai digits), and the integer cast below refuses them.
+        SELECT regexp_match(btrim(COALESCE(i.start_time, '')), '^([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?$') AS parts
       ) p ON true
       LEFT JOIN LATERAL (
         SELECT p.parts[1]::integer AS h, p.parts[2]::integer AS m

@@ -27,6 +27,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { adultsModeOf } from "../shared/kitchenAdults";
+import { beoClockOf } from "../shared/beoClock";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -160,6 +161,11 @@ try {
       { id: randomUUID(), name: "ZZ TEST Not a time", time: "soon", outside: true },
       { id: randomUUID(), name: "ZZ TEST Seconds", time: "15:00:30", outside: false },
       { id: randomUUID(), name: "ZZ TEST Past midnight", time: "24:10", outside: false },
+      // Digits that are not 0 to 9 (Thai, full width): no time, as the BEO's clock reads them, and
+      // never a cast that fails the whole read of a day's parties on a database whose regex digit
+      // class takes them (an ICU locale).
+      { id: randomUUID(), name: "ZZ TEST Thai digits", time: "๑๕:๐๐", outside: false },
+      { id: randomUUID(), name: "ZZ TEST Full width", time: "１５:３０", outside: false },
     ];
     for (const [sort, a] of acts.entries()) {
       await q("insert into beo_entertainment_items (id, event_id, tenant_id, custom_name, start_time, outside_company, sort_order) values ($1, $2, $3, $4, $5, $6, $7)", [
@@ -175,7 +181,18 @@ try {
       { id: acts[2]!.id, time: null, name: "ZZ TEST Face painting", outside_company: false },
       { id: acts[5]!.id, time: null, name: "ZZ TEST Not a time", outside_company: true },
       { id: acts[7]!.id, time: null, name: "ZZ TEST Past midnight", outside_company: false },
+      { id: acts[8]!.id, time: null, name: "ZZ TEST Thai digits", outside_company: false },
+      { id: acts[9]!.id, time: null, name: "ZZ TEST Full width", outside_company: false },
     ]);
+    // Each row's time is the BEO's own reading of it (`beoClockOf`, whose digits are 0 to 9).
+    for (const row of (await viewOf(id))!.programme as Array<{ id: string; time: string | null }>) {
+      assert.equal(row.time, beoClockOf(acts.find((a) => a.id === row.id)!.time)?.time ?? null, row.id);
+    }
+    // The view reads a clock with the digits 0 to 9 only, as the view of before does (`[0-9]`):
+    // a regex `\d` follows the database's locale, and under ICU it takes other scripts' digits,
+    // which the integer cast then refuses.
+    const viewSql = readFileSync(join(APP_DIR, "migrations", "0065_otoapp_v_event_packages_adults_mode.sql"), "utf8");
+    assert.doesNotMatch(viewSql, /\\d/, "no locale-dependent digit class in the view");
     assert.deepEqual((await viewOf(none))!.programme, [], "a party with no activity: an empty list");
   });
 
