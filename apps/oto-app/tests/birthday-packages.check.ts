@@ -581,10 +581,12 @@ try {
     assert.equal(rows.length, 1);
     const row = rows[0] as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- a view row read field by field below
     // SCRUM-906 (app migration 0050) adds the whole kitchen plan as one column at the end; the
-    // thirteen the platform read before keep their names, order and values.
+    // thirteen the platform read before keep their names, order and values. SCRUM-1097 (app
+    // migration 0065) adds the party's programme the same way, after it.
     assert.deepEqual(Object.keys(row), [
       "event_id", "core_branch_id", "party_date", "start_time", "end_time", "package", "counts",
       "add_ons", "entertainment", "set_menu", "bar_items", "kitchen", "settlement", "kitchen_plan",
+      "programme",
     ]);
     assert.equal(row.event_id, party);
     assert.equal(row.core_branch_id, A.coreBranch);
