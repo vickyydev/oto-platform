@@ -708,3 +708,97 @@ nothing on the new record page is needed by the server part, and nothing of it s
     no activity is an untimed read-only row; removing that activity leaves the charge (the POS's).
 12. **The list is read by anyone who may see the party**, as `GET …/timeline/built` is (the Day-of
     view and the read-only Party Details page read it); every write is a manager's.
+## 13. The record page: what story C mounts on (story B, SCRUM-1094)
+
+Story B builds the record (direction C) read-only: nothing is edited on it. Story C mounts one
+edit window per part on it. Paths are relative to `apps/oto-app/client/src/components/beo/record/`
+unless they start with `apps/` or `client/`.
+
+### 13.1 Where the record is, and the switch that shows it
+
+| What | Where |
+|---|---|
+| The switch, per park, off by default | settings key `beo_record_view` of the park group: `{"parks":["<branch id>", …]}` (`apps/oto-app/shared/beoRecordView.ts`). Read: `GET /api/beo/record-view` (any signed-in person, their park group's parks only). Switched: `PUT /api/beo/record-view` `{ branchId, on }`, administrators only (global admin, operator admin, admin), a park of their own park group (`apps/oto-app/server/beo-record-view-routes.ts`). On screen: Event Settings, tab **BEO record** (`RecordViewSettings.tsx`) |
+| The client's read of it | `useBeoRecordView()` (`client/src/lib/beo-record-view.ts`, query key `["/api/beo/record-view"]`) |
+| Who opens it | the Events page (`client/src/pages/studio/events.tsx`, both `/events` and `/studio/events/…`): `openBeoEditor(event)` opens the record when the party's park is on, else today's side sheet; Edit Event's **Edit BEO** and the calendar preview (**Open BEO**) the same; a link `?beo=<id>` on arrival, Back and Forward (`arriveAtBeo`) |
+| The address and history | `useRecordRoute.ts` (`useBeoRecordRoute`): `?beo=<id>` stays while open; opening from the page adds one history entry, closing takes it back; a record found in the address is closed in place; Back with unsaved changes puts the address back and asks |
+| The frame | `BeoRecord.tsx`: Radix dialog, 16 px in from each edge over the calendar; `RecordHeader.tsx` (title, when, status line, Print, More, ×), `SummaryBar.tsx` (the five key facts), `PartList.tsx` (parts and markers), `panes/index.tsx` (the chosen part), `LeaveQuestion.tsx` |
+| What it says | `recordModel.ts`, pure: `headerOf`, `summaryOf`, `attentionOf`, `markersOf`, `firstPartOf` (checked by `apps/oto-app/tests/beo-record-view.check.ts`) |
+| The look | `recordStyles.ts`: the tokens (`--br-*`) and the classes (`br-pb` primary, `br-tb` text, `br-qb` quiet, `br-ib` icon, `br-ob` outline buttons; `br-in`, `br-tm`, `br-ct`, `br-ta` controls; `br-rr`/`br-rl` read rows, `br-dr`/`br-dn`/`br-dc` dish rows; `br-allergy`, `br-allergy-none`; `br-h2`, `br-h3`, `br-lb`, `br-mu`), fonts `BEO Prompt` 600, `BEO Inter`, `BEO Noto Sans Thai` served from `client/public/beo-record/fonts/`. Popovers rendered outside the record use `beo-rec-pop` and `br-mi` |
+
+### 13.2 The context a window reads (`RecordContext.tsx`, `useRecord()`)
+
+| Field | What it is |
+|---|---|
+| `eventId`, `beo` | the party, and `GET /api/events/:eventId/beo` as answered (story A's shape: `partVersions`, `allergy`, `beoStepsDoneAt`) |
+| `reads` | everything `recordModel` takes: `beo`, `till` (the POS's billing reading), `deposit` (the deposit request), `statuses`, `activities`, `now` |
+| `attention` | each reason a part needs attention, `{ part, key, words }`; a pane puts the attention dot after the field whose `key` it names (`eventDate`, `startTime`, `childName`, `kidTurningAge`, `room`, `numChildren`, `bookingName`, `partyHost`, `allergy`, `adultsMode`, `choice:<group>`, `setupResponsible`, `activity:<id>`) |
+| `canEdit` | the manager roles `requireManager` lets write |
+| `edit(part)` | **the one place story C changes.** Every part's outline **Edit** (`PartHeading.tsx`) calls it. In story B it opens today's side-sheet editor over the record (R9). Story C makes it open that part's window (`windows/*`), and leaves the side sheet reachable only from More ("Edit in the older BEO form") until K4 |
+| `setDraft(part, draft \| null)` | a window reports its unsaved draft as `{ save: () => Promise<boolean> }` while it has changes and `null` once saved or cancelled. The part list then reads "Changed", the status line "Unsaved changes", and ×, Esc and Back ask the leave question; "Save and close" calls each `save()` in turn and closes only when all answer true |
+| `goTo(part)`, `toast(words)` | show another part; a short line at the foot ("Saved. The POS uses this plan now.") |
+| `refresh()` | reads the BEO, its money, the deposit request and the activities again (one invalidation of the prefix `["/api/events", eventId, "beo"]`) and the Events list |
+
+### 13.3 Query keys the record reads with
+
+| Read | Key | Notes |
+|---|---|---|
+| The BEO | `["/api/events", eventId, "beo"]` (`beoRecordReadKey`) | the side-sheet editor's own key, so its Saves refresh the record; read afresh on opening and when the window comes back |
+| The POS's money | `["/api/events", eventId, "beo", "till-billing"]` (`tillBillingKey`) | live, once a minute, as every BEO screen |
+| The deposit request | `["/api/events", eventId, "beo", "deposit-request"]` (`depositRequestKey`) | the same |
+| The activities | `["/api/events", eventId, "beo", "entertainment-items"]` (`beoActivitiesKey`) | the editor's key |
+| The park's statuses | `["/api/admin/event-statuses"]` | the Events page's key |
+
+**After a window's Save:** the part route answers the part as stored with its new `version` and
+every `partVersions` (sections 2, 4 to 6). The window then calls `refresh()` (or writes the
+answer into the BEO's query with `queryClient.setQueryData(beoRecordReadKey(id), …)`, merging
+the part's fields and `partVersions`), `setDraft(part, null)` and `toast("Saved. …")`. A 409
+`BEO_PART_CHANGED` keeps the draft and shows `error` as it is.
+
+### 13.4 What later stories add to the record
+
+| Story | Adds |
+|---|---|
+| B4, B5 (the rest of story B) | each part's read-only pane in `panes/` (Event, Food & Drinks, Programme, Notes, Family links; Money with the managers' typed deposit kept as one action, R4), named in `RECORD_PANES`; the read-only Party Details aligned; the phone's own overview page (D3) and the tablet sizes |
+| C | `windows/*` and `useWindowDraft.ts`; `edit(part)` opens them; Print and the menu link ask "Save first?" while a draft is open; More gains Rename, Change park, Archive… |
+| D | the Programme pane's list from the one builder |
+| F | More gains "Print the kitchen sheet (large type)" |
+| G | More gains "Fill from the chat (AI Fill)" and "Open the chat"; an inbox link (`fill=inbox`) runs AI Fill in the record instead of in today's editor over it |
+| I | Steps for a party whose `beoStepsDoneAt` is empty |
+
+### 13.5 Decisions taken while building story B (B1, B2, B3, B7 and the look)
+
+1. **The switch is one settings row per park group naming its parks**, no migration; no row,
+   an empty list or an unreadable value is off everywhere, and a park of another park group in
+   the list is never answered.
+2. **Administrators switch it**, not managers: it changes what every member of staff at the
+   park sees, and R9 keeps the side sheet until the owner's word. Managers see where it is on.
+3. **With the switch off everywhere the Events page does exactly what it did**, Back and Forward
+   included; the one difference is that a `?beo=` link waits for the switch's read before it
+   acts.
+4. **A link with `fill=inbox` opens the record with today's editor over it**, which runs AI Fill
+   as before (the record cannot fill until story G). `fill` is taken off the address at once.
+5. **A party that cannot be read** (another park, deleted, another park group) shows "This party
+   is not available to you" with Back when any park has the switch on; with it off everywhere,
+   today's "Event not found".
+6. **"Booked from the inbox, 22 Nov"** for a party with an inbox conversation (the channel is the
+   platform's, not read here), else "Added 22 Nov". "Saved 15:42" is the newest save of the
+   party, its plans, its billing and its host, on the park's clock.
+7. **The money cells are the POS's figures**: Deposit `tillFiguresOf().depositSatang`, with the
+   day of the one deposit and "payment link" when a request was paid, else "recorded in the
+   BEO"; Still to pay the quote's balance, or the sale's outstanding plus open additional bills
+   ("Paid" at nothing left). No figure: "POS not reachable", "No quote from the POS", "Not
+   settled at the POS" or "Reading the POS…", never ฿0.
+8. **Markers built:** Event's required values (date, start, child and age for a birthday, room,
+   guests, booking name, party host); Food & Drinks' allergy not asked, adults' food not chosen
+   (`adultsModeOf`, only a party whose `beoStepsDoneAt` is empty), a set-menu choice group with
+   no choice, who sets up not set (R8); Programme's activity with no time. **Not built: "portions
+   that do not match the kids"**: the park's set menus give one portion per choice group (the
+   Floresta set: five groups for twelve kids), so the comparison would mark every party; it
+   waits for the portions per option of D14 (story F4, Q18). "2 to check" (AI) comes with story J.
+9. **More in story B:** "Edit in the older BEO form" (managers), "Download PDF", "Day-of view".
+   Items that would edit or are not built yet are left out rather than shown dead.
+10. **The fonts are declared as `BEO Inter`, `BEO Prompt` and `BEO Noto Sans Thai`**, so a screen
+    elsewhere that names "Inter" (the hiring post templates) keeps the font it had.
+11. **The look is a style string the record renders**, not an imported CSS file: the app's
+    screen checks bundle with esbuild without an output folder, where a CSS import fails.
