@@ -456,6 +456,32 @@ describe('H2 — a manager or an administrator changes them, and the edit travel
     });
     expect(await appRow(id)).toMatchObject({ prepayment_amount: 5_000, title: 'ZZ TEST H2 manager party (moved)' });
   });
+
+  it('an older edit of the deposit with no manager mark (made before the rule) is not carried: the next edit still lands', async () => {
+    // Reception's change of the deposit, made before SCRUM-1100 and still waiting for the app.
+    const legacyId = await newParty({ title: 'ZZ TEST H2 legacy edit', depositThb: 1_000 });
+    const legacy = newId();
+    const at = new Date(Date.now() - 30_000);
+    await ctx.db.insert(partyEdit).values({
+      id: legacy,
+      operatorId,
+      branchId: central,
+      otoappEventId: legacyId,
+      fields: { depositSatang: 150_000 },
+      syncState: 'pending',
+      createdAt: at,
+      updatedAt: at,
+    });
+    const next = await patch(legacyId, { title: 'ZZ TEST H2 legacy edit (room 2)' }, reception);
+    expect(next.status, JSON.stringify(next.body)).toBe(200);
+    expect(next.body.edit).toMatchObject({ syncState: 'synced' });
+    expect(editCalls.at(-1)!.body).not.toHaveProperty('depositUpdate');
+    expect(editCalls.at(-1)!.body.fields).not.toHaveProperty('prepaymentAmountThb');
+    expect(await appRow(legacyId)).toMatchObject({ title: 'ZZ TEST H2 legacy edit (room 2)', prepayment_amount: 1_000 });
+    // It waits for its own retry, where the app refuses it alone, in words.
+    const [still] = await ctx.db.select().from(partyEdit).where(eq(partyEdit.id, legacy));
+    expect(still!.syncState).toBe('pending');
+  });
 });
 
 // =============================================================================

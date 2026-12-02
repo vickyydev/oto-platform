@@ -16,6 +16,7 @@ import {
   STATION_QR_DISABLED,
   businessDate,
   isPaymentReversalPending,
+  namesPartyMoney,
   normalizePhone,
   parseDayStart,
   stationPaymentRoutes,
@@ -1194,7 +1195,16 @@ async function sendPartyEdit(
   // party cannot be read, every waiting edit is carried, as it would be shown.)
   const seam =
     older.length === 0 ? null : await getBranchEvent(db, { branchId: row.branchId, eventId: row.otoappEventId }).catch(() => null);
-  const carried = [...older.filter((e) => !seam || editStillShown(e, seam)), row];
+  // SCRUM-1100 review — an older edit naming the base price, the deposit or its
+  // date WITHOUT the manager's mark (made before the rule) is not carried: the
+  // app refuses such an edit whole, so carried it would take this edit, and every
+  // later edit of the party that carried it again, down with it. It waits for its
+  // own retry, where the app refuses it alone and says why.
+  const carriable = (e: EditRow) => {
+    const f = e.fields as PartyStoredEditFields;
+    return !namesPartyMoney(f) || f.depositUpdate === true;
+  };
+  const carried = [...older.filter((e) => (!seam || editStillShown(e, seam)) && carriable(e)), row];
   const merged = Object.assign({}, ...carried.map((e) => e.fields as PartyStoredEditFields)) as PartyStoredEditFields;
   // SCRUM-1100 (H2): the money fields travel as a manager's only when every carried
   // edit that names one was made by a manager (`updateParty` marks it); the app
