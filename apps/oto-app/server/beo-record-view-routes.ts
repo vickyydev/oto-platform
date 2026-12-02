@@ -1,7 +1,7 @@
 import type { Express, NextFunction, Request, Response } from "express";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { branches, settings } from "@shared/schema";
+import { branches } from "@shared/schema";
 import {
   BEO_RECORD_VIEW_KEY,
   RECORD_VIEW_PARK_NOT_FOUND,
@@ -12,6 +12,7 @@ import {
 import { requireAuth } from "./auth";
 import { canUserAccessBranch, requireAdmin } from "./auth-middleware";
 import { db } from "./db";
+import { storage } from "./storage";
 
 /**
  * SCRUM-1094 (BEO redesign story B, B7; BUILD_PLAN.md 4.1, R9): the switch
@@ -28,7 +29,10 @@ import { db } from "./db";
  * own (`settings`, one row per key per park group); it is never read from
  * another park group's row, and a park id that is not one of the reader's own
  * parks is never answered, so a list written before a park moved or closed
- * cannot switch a stranger's park on.
+ * cannot switch a stranger's park on. The row is read and written through the
+ * storage helper's own-row methods (`getOwnSettingValue`, `changeOwnSetting`),
+ * the one place the settings table is touched (the park group review, S2-17b
+ * round 4a), never `getSetting`, which falls back to the default park group.
  */
 
 const RecordViewBody = z
@@ -39,14 +43,7 @@ const RecordViewBody = z
   .strict();
 
 /** The park group's stored value for the key: its own row only. */
-async function storedValueOf(executor: Pick<typeof db, "select">, tenantId: string): Promise<string | null> {
-  const [row] = await executor
-    .select({ value: settings.value })
-    .from(settings)
-    .where(and(eq(settings.tenantId, tenantId), eq(settings.key, BEO_RECORD_VIEW_KEY)))
-    .limit(1);
-  return row?.value ?? null;
-}
+const storedValueOf = (tenantId: string): Promise<string | null> => storage.getOwnSettingValue(BEO_RECORD_VIEW_KEY, tenantId);
 
 /** The parks named by a stored value that are parks of this park group, in the order stored. */
 async function ownParksOf(executor: Pick<typeof db, "select">, tenantId: string, stored: string | null): Promise<string[]> {
@@ -68,7 +65,7 @@ export function registerBeoRecordViewRoutes(app: Express) {
         const none: BeoRecordViewAnswer = { parks: [] };
         return res.json(none);
       }
-      const answer: BeoRecordViewAnswer = { parks: await ownParksOf(db, tenantId, await storedValueOf(db, tenantId)) };
+      const answer: BeoRecordViewAnswer = { parks: await ownParksOf(db, tenantId, await storedValueOf(tenantId)) };
       res.json(answer);
     } catch (error) {
       next(error);
@@ -94,21 +91,9 @@ export function registerBeoRecordViewRoutes(app: Express) {
       }
 
       // One switch at a time per park group: two administrators switching two parks at
-      // once must both be kept, so the read and the write of the one row are serialised.
-      const parks = await db.transaction(async (tx) => {
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`${BEO_RECORD_VIEW_KEY}:${tenantId}`}))`);
-        const stored = await storedValueOf(tx, tenantId);
-        const value = recordViewValueWith(stored, branchId, on);
-        if (stored === null) {
-          await tx.insert(settings).values({ key: BEO_RECORD_VIEW_KEY, value, tenantId });
-        } else {
-          await tx
-            .update(settings)
-            .set({ value, updatedAt: new Date() })
-            .where(and(eq(settings.tenantId, tenantId), eq(settings.key, BEO_RECORD_VIEW_KEY)));
-        }
-        return ownParksOf(tx, tenantId, value);
-      });
+      // once must both be kept, so the read and the write of the one row are one step.
+      const value = await storage.changeOwnSetting(BEO_RECORD_VIEW_KEY, tenantId, (stored) => recordViewValueWith(stored, branchId, on));
+      const parks = await ownParksOf(db, tenantId, value);
       const answer: BeoRecordViewAnswer = { parks };
       res.json(answer);
     } catch (error) {

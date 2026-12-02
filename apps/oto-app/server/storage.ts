@@ -606,6 +606,8 @@ export interface IStorage {
         getSetting(key: string, tenantId: string | null): Promise<Setting | undefined>;
         upsertSetting(setting: SettingInput, tenantId: string | null): Promise<Setting>;
         upsertSettings(settings: SettingInput[], tenantId: string | null): Promise<Setting[]>;
+        getOwnSettingValue(key: string, tenantId: string): Promise<string | null>;
+        changeOwnSetting(key: string, tenantId: string, change: (stored: string | null) => string): Promise<string>;
 
         getActivityLogs(options?: {
                 branchId?: string;
@@ -3760,6 +3762,45 @@ export class DatabaseStorage implements IStorage {
                                 throw new SettingsWriteRefusedError(SETTINGS_KEY_HELD_REFUSAL);
                         }
                         return saved;
+                });
+        }
+
+        /**
+         * SCRUM-1094: a park group's OWN value for a key, never the default park
+         * group's in its place (`getSetting` falls back to the default's row; a
+         * per-park switch such as `beo_record_view` must not). Null with no row.
+         */
+        async getOwnSettingValue(key: string, tenantId: string): Promise<string | null> {
+                const [row] = await db
+                        .select({ value: settings.value })
+                        .from(settings)
+                        .where(and(eq(settings.tenantId, tenantId), eq(settings.key, key)))
+                        .limit(1);
+                return row?.value ?? null;
+        }
+
+        /**
+         * SCRUM-1094: read and change a park group's own value for a key as one
+         * step: one change at a time per park group and key (a transaction lock),
+         * so two people changing two parts of the value at once are both kept.
+         * `change` gets the stored value (null with no row) and answers the value
+         * to store; the stored value is answered.
+         */
+        async changeOwnSetting(key: string, tenantId: string, change: (stored: string | null) => string): Promise<string> {
+                return db.transaction(async (tx) => {
+                        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`${key}:${tenantId}`}))`);
+                        const [row] = await tx
+                                .select({ id: settings.id, value: settings.value })
+                                .from(settings)
+                                .where(and(eq(settings.tenantId, tenantId), eq(settings.key, key)))
+                                .limit(1);
+                        const value = change(row?.value ?? null);
+                        if (!row) {
+                                await tx.insert(settings).values({ key, value, tenantId });
+                        } else {
+                                await tx.update(settings).set({ value, updatedAt: new Date() }).where(eq(settings.id, row.id));
+                        }
+                        return value;
                 });
         }
 

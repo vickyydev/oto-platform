@@ -70,10 +70,17 @@ describe('SCRUM-1094 review: the switch beo_record_view (B7)', () => {
   });
 
   it('pin: the park group\'s own row only, read and written under one lock per park group; only its own parks are answered', () => {
-    expect(between(switchRoutes, 'async function storedValueOf(', '\n}\n')).toContain('eq(settings.tenantId, tenantId), eq(settings.key, BEO_RECORD_VIEW_KEY)');
+    // Through the storage helper, the one place the settings table is touched (s217b-r4a's census).
+    const storage = source('server/storage.ts');
+    expect(between(storage, 'async getOwnSettingValue(', '\n        }\n')).toContain('eq(settings.tenantId, tenantId), eq(settings.key, key)');
+    const change = between(storage, 'async changeOwnSetting(', '\n        }\n');
+    expect(change).toContain('eq(settings.tenantId, tenantId), eq(settings.key, key)');
+    expect(change.indexOf('pg_advisory_xact_lock')).toBeGreaterThan(-1);
+    expect(change.indexOf('pg_advisory_xact_lock')).toBeLessThan(change.indexOf('.from(settings)'));
+    expect(code(switchRoutes)).toContain('storage.getOwnSettingValue(BEO_RECORD_VIEW_KEY, tenantId)');
+    expect(code(switchRoutes)).toContain('storage.changeOwnSetting(BEO_RECORD_VIEW_KEY, tenantId, (stored) => recordViewValueWith(stored, branchId, on))');
+    expect(code(switchRoutes)).not.toMatch(/\b(from|insert|update)\(settings\)/);
     expect(between(switchRoutes, 'async function ownParksOf(', '\n}\n')).toContain('eq(branches.tenantId, tenantId), inArray(branches.id, named)');
-    const put = between(switchRoutes, 'app.put("/api/beo/record-view"', '\n  });\n');
-    expect(put.indexOf('pg_advisory_xact_lock')).toBeLessThan(put.indexOf('storedValueOf(tx, tenantId)'));
     expect(code(switchRoutes)).not.toContain('storage.getSetting');
   });
 

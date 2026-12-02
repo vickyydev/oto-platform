@@ -721,7 +721,7 @@ unless they start with `apps/` or `client/`.
 
 | What | Where |
 |---|---|
-| The switch, per park, off by default | settings key `beo_record_view` of the park group: `{"parks":["<branch id>", …]}` (`apps/oto-app/shared/beoRecordView.ts`). Read: `GET /api/beo/record-view` (any signed-in person, their park group's parks only). Switched: `PUT /api/beo/record-view` `{ branchId, on }`, administrators only (global admin, operator admin, admin), a park of their own park group (`apps/oto-app/server/beo-record-view-routes.ts`). On screen: Event Settings, tab **BEO record** (`RecordViewSettings.tsx`) |
+| The switch, per park, off by default | settings key `beo_record_view` of the park group: `{"parks":["<branch id>", …]}` (`apps/oto-app/shared/beoRecordView.ts`). Read: `GET /api/beo/record-view` (any signed-in person, their park group's parks only). Switched: `PUT /api/beo/record-view` `{ branchId, on }`, administrators only (global admin, operator admin, admin), a park of their own park group (`apps/oto-app/server/beo-record-view-routes.ts`). The row is read and changed only through the storage helper's own-row methods, `storage.getOwnSettingValue(key, park group)` and `storage.changeOwnSetting(key, park group, change)` (one change at a time per park group and key), so the settings table is still touched by the storage helper alone (the park group review, S2-17b round 4a). On screen: Event Settings, tab **BEO record** (`RecordViewSettings.tsx`) |
 | The client's read of it | `useBeoRecordView()` (`client/src/lib/beo-record-view.ts`, query key `["/api/beo/record-view"]`) |
 | Who opens it | the Events page (`client/src/pages/studio/events.tsx`, both `/events` and `/studio/events/…`): `openBeoEditor(event)` opens the record when the party's park is on, else today's side sheet; Edit Event's **Edit BEO** and the calendar preview (**Open BEO**) the same; a link `?beo=<id>` on arrival, Back and Forward (`arriveAtBeo`). The read-only Party Details page (`client/src/pages/core/event-detail.tsx`) shows **Edit BEO** to the manager roles where the park is on, a link to `/studio/events/kanban?beo=<id>` |
 | The address and history | `useRecordRoute.ts` (`useBeoRecordRoute`): `?beo=<id>` stays while open; opening from the page adds one history entry, closing takes it back; a record found in the address is closed in place; Back with unsaved changes puts the address back and asks |
@@ -963,3 +963,9 @@ link. A Save in a window of the record refreshes it through the same query keys 
 10. **Party Details shows Event, Food & Drinks, Programme, Notes and Money** to everyone who opens
     the page (the reads are `requireAuth`, as the Day-of view's); Family links is left out (it makes
     links and logs a message); the Money part shows the POS's figures and the link's state only.
+11. **The switch's row goes through the storage helper.** The park group review (S2-17b round 4a)
+    holds that only `server/storage.ts` (with the dev-only production copy and Data Admin) touches
+    the settings table; the switch read and wrote its row in its own route file. It now calls two
+    own-row methods of the storage helper, `getOwnSettingValue` (never the default park group's row
+    in its place, as `getSetting` would read) and `changeOwnSetting` (the transaction lock per park
+    group and key, so two switches at once are both kept), with the same answers as before.
