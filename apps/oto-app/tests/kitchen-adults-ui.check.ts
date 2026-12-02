@@ -9,12 +9,13 @@
 //      same lines, read-only, under "Same as the kids' menu" — with no option
 //      list of its own, no "+ EXTRA" and no "New item"; the "Different for
 //      adults" switch is off; its line says "Same as the kids' menu" (SCRUM-1029);
-//   2. the switch on: the adults' list is an editable copy of the kids'
-//      (the same names and counts, its own line ids), with "+ EXTRA" and
-//      "New item"; one line changed for the adults leaves the kids' line as it
-//      was; Save sends the adults' own list with adultsDiffer: true;
+//   2. SCRUM-1097 (D6, the sales team's "the kids' menu must not copy into
+//      the adults'"): the switch on starts the adults' own list EMPTY, never a
+//      copy of the kids'; a dish added there is theirs and leaves the kids'
+//      list as it was; Save sends the adults' own list with adultsDiffer: true
+//      and the adults' food "own";
 //   3. the switch off again (confirmed) drops the adults' changes: the mirror
-//      is back, and Save sends adults: [] with adultsDiffer: false;
+//      is back, and Save sends adults: [], adultsDiffer: false and "same";
 //   4. a BEO saved before with two different lists opens with the switch on
 //      and its adults' list as saved; one whose adults' list equals the kids'
 //      opens with the switch off; one with no adults' list opens off;
@@ -25,7 +26,12 @@
 //      eat the same as the kids" in their headcount, as the staging proof
 //      saw) loads as one list with the switch off; an adults' dish of their
 //      own loads as their list with the switch on; "the same" loaded over
-//      it turns the switch off again.
+//      it turns the switch off again;
+//   7. SCRUM-1097 (D6): the adults' food as the BEO holds it: "No adults'
+//      food" says so with no mirror; a party made since the release says
+//      "Adults' food not chosen yet", and its Save keeps it not chosen until
+//      someone picks; Same as kids or No adults' food picked here is what the
+//      Save sends.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/kitchen-adults-ui.check.ts
@@ -105,6 +111,8 @@ const asked: Asked[] = [];
 let menus: Record<string, unknown> = { kids: KIDS, adults: [], kidsFoodTime: "14:00", adultsFoodTime: "" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const EVENTS = new Map<string, Record<string, unknown>>();
+/** Parties made since the release, their steps not finished. */
+const FRESH = new Set<string>();
 const beoOf = (eventId: string) => ({
   id: eventId,
   title: "ZZ TEST 829",
@@ -117,6 +125,8 @@ const beoOf = (eventId: string) => ({
   bookingName: "Nok",
   branchId: "33333333-3333-4333-8333-333333333333",
   locationText: "Party room 1",
+  // A party that existed at the release: its steps stamped done (app migration 0064); one made since: none.
+  beoStepsDoneAt: FRESH.has(eventId) ? null : "2026-12-01T00:00:00.000Z",
   kitchenPlan: { foodRequired: true, cakeMode: "NONE", setMenuEnabled: false, setMenuTemplateId: null, menus: EVENTS.get(eventId) ?? menus, serviceSchedule: [] },
   setupPlan: null,
   barPlan: null,
@@ -234,30 +244,32 @@ await check("the adults' tab opens pre-filled with the kids' items, read-only, w
   const saved = await savedMenus();
   assert.deepEqual(saved.adults, [], "nothing saved for the adults: their list is the kids'");
   assert.equal(saved.adultsDiffer, false);
+  assert.equal(saved.adultsMode, "same", "the adults' food as the screen shows it");
   assert.equal((saved.kids as Line[]).length, 3);
 });
 
-await check("the switch on: an editable copy of the kids' list; one line changed for the adults only; Save sends the adults' own list", async () => {
+await check("the switch on: the adults' own list starts empty, no copy of the kids'; a dish added for the adults only; Save sends the adults' own list", async () => {
   await click("switch-adults-differ");
   assert.equal(switchOn(), true);
   assert.equal(byTestId("text-adults-same-as-kids"), null);
-  assert.deepEqual(adultsRows(), ["Chicken nuggets", "French fries", "ZZ unicorn cake"], "the copy");
-  assert.ok(byTestId("button-add-menu-extra-adults"), "+ EXTRA is offered");
+  assert.deepEqual(adultsRows(), [], "nothing of the kids' list copied in");
+  assert.ok(byTestId("button-add-first-menu-adults"), "the adults' first dish is offered");
   assert.ok(byTestId("button-add-party-menu-item-adults"), "New item is offered");
-  assert.equal(text("text-menu-qty-adults-0"), "8");
+  await click("button-add-first-menu-adults");
   await typeInto("input-menu-name-adults-0", "Pasta");
-  await click("button-qty-minus-adults-0");
-  assert.deepEqual(adultsRows(), ["Pasta", "French fries", "ZZ unicorn cake"]);
-  assert.equal(text("text-menu-qty-adults-0"), "7");
+  await click("button-qty-plus-adults-0");
+  assert.deepEqual(adultsRows(), ["Pasta"]);
+  assert.equal(text("text-menu-qty-adults-0"), "2");
   await showMenu("kids");
-  assert.deepEqual(kidsRows(), ["Chicken nuggets", "French fries", "ZZ unicorn cake"], "the kids' line is as it was");
+  assert.deepEqual(kidsRows(), ["Chicken nuggets", "French fries", "ZZ unicorn cake"], "the kids' list is as it was");
   assert.equal(text("text-menu-qty-kids-0"), "8");
   await showMenu("adults");
   const saved = await savedMenus();
   assert.equal(saved.adultsDiffer, true);
+  assert.equal(saved.adultsMode, "own");
   const adults = saved.adults as Line[];
-  assert.deepEqual(adults.map((l) => [l.itemName, l.quantity, l.notes, l.productCode ?? null]), [["Pasta", 7, "", null], ["French fries", 2, "no salt", null], ["ZZ unicorn cake", 1, "", "PARTY-ZZ829A"]]);
-  assert.ok(adults.every((l, i) => l.id !== KIDS[i]!.id), "the adults' lines have ids of their own");
+  assert.deepEqual(adults.map((l) => [l.itemName, l.quantity]), [["Pasta", 2]]);
+  assert.ok(adults.every((l) => !KIDS.some((k) => k.id === l.id)), "the adults' line has an id of its own");
   assert.deepEqual((saved.kids as Line[]).map((l) => [l.itemName, l.quantity]), [["Chicken nuggets", 8], ["French fries", 2], ["ZZ unicorn cake", 1]]);
 });
 
@@ -270,6 +282,7 @@ await check("the switch off again asks, then drops the adults' changes: the mirr
   const saved = await savedMenus();
   assert.deepEqual(saved.adults, []);
   assert.equal(saved.adultsDiffer, false);
+  assert.equal(saved.adultsMode, "same", "off is Same as kids");
 });
 
 await check("a line added to the kids' list shows in the adults' mirror at once", async () => {
@@ -377,6 +390,43 @@ await check("AI Fill from a pasted message: an adults' list that only repeats th
   assert.equal(saved.adultsDiffer, false);
 });
 
+await check("No adults' food says so with no mirror; a party made since the release stays 'not chosen' until someone picks; a pick is what Save sends", async () => {
+  const E6 = "66666666-6666-4666-8666-666666666829";
+  EVENTS.set(E6, { kids: KIDS, adults: [], adultsDiffer: false, adultsMode: "none", kidsFoodTime: "", adultsFoodTime: "" });
+  await open(E6);
+  assert.equal(switchOn(), false);
+  assert.equal(text("text-adults-no-food"), "No food for the adults.");
+  assert.equal(byTestId("text-adults-same-as-kids"), null);
+  assert.equal(mirrorRows().length, 0, "the kids' lines are not shown as the adults'");
+  assert.equal(text("text-food-line-adults"), "No food for the adults.");
+  assert.equal((await savedMenus()).adultsMode, "none", "a Save keeps it");
+  const E7 = "77777777-7777-4777-8777-777777777829";
+  FRESH.add(E7);
+  EVENTS.set(E7, { kids: KIDS, adults: [], adultsDiffer: false, adultsMode: "unset", kidsFoodTime: "", adultsFoodTime: "" });
+  await open(E7);
+  assert.equal(switchOn(), false);
+  assert.equal(text("text-adults-not-chosen"), "Adults' food not chosen yet");
+  assert.equal(text("text-food-line-adults"), "Adults' food not chosen yet");
+  assert.equal(mirrorRows().length, 0);
+  let saved = await savedMenus();
+  assert.deepEqual([saved.adultsMode, saved.adultsDiffer, saved.adults], ["unset", false, []], "a Save that picks nothing keeps it not chosen");
+  await click("button-adults-same-as-kids");
+  assert.equal(text("text-adults-same-as-kids"), "Same as the kids' menu");
+  assert.equal(mirrorRows().length, 3);
+  saved = await savedMenus();
+  assert.deepEqual([saved.adultsMode, saved.adultsDiffer, saved.adults], ["same", false, []]);
+  await click("button-adults-no-food");
+  assert.equal(text("text-adults-no-food"), "No food for the adults.");
+  saved = await savedMenus();
+  assert.deepEqual([saved.adultsMode, saved.adultsDiffer, saved.adults], ["none", false, []]);
+  // A party made since the release with no kitchen plan at all reads not chosen too.
+  const E8 = "88888888-8888-4888-8888-888888888829";
+  FRESH.add(E8);
+  EVENTS.set(E8, { kids: [], adults: [] });
+  await open(E8);
+  assert.equal(text("text-adults-not-chosen"), "Adults' food not chosen yet");
+});
+
 await act(async () => { root.unmount(); });
 console.log(`kitchen-adults-ui.check: ${checks} checks passed`);
-process.exit(checks === 7 ? 0 : 1);
+process.exit(checks === 8 ? 0 : 1);

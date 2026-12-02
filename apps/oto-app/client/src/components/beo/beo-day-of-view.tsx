@@ -58,7 +58,7 @@ import {
 import type { BeoEventWithDetails } from "@shared/schema";
 import { beoClockOf } from "@shared/beoTimeline";
 import type { BeoProgrammeRow } from "@shared/beoProgramme";
-import { ADULTS_SAME_AS_KIDS, adultsDifferOf, kitchenListsEqual } from "@shared/kitchenAdults";
+import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, type AdultsMode } from "@shared/kitchenAdults";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
 import { DayOfPosSection, type DayOfPartyDetails } from "./beo-day-of-pos";
 import { useTillBilling } from "./beo-till-billing";
@@ -301,6 +301,9 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
   // SCRUM-829: "Different for adults", as the BEO editor keeps it. Off, the adults eat the
   // kids' menu and the adults' list is not shown or written; on, it is the adults' own list.
   const [localAdultsDiffer, setLocalAdultsDiffer] = useState(false);
+  // SCRUM-1097 (D6): the adults' food while the switch is off: Same as kids, No adults' food, or not
+  // chosen yet (a party made since the release). Own is the switch on.
+  const [localAdultsMode, setLocalAdultsMode] = useState<Exclude<AdultsMode, "own">>("same");
   const [localKidsFoodTime, setLocalKidsFoodTime] = useState("");
   const [localAdultsFoodTime, setLocalAdultsFoodTime] = useState("");
   const [setMenuEnabled, setSetMenuEnabled] = useState(false);
@@ -463,7 +466,10 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
     const menus = kp.menus as { kids?: KitchenMenuLine[]; adults?: KitchenMenuLine[]; adultsDiffer?: boolean; kidsFoodTime?: string; adultsFoodTime?: string; cakeIncluded?: boolean } | null;
     // SCRUM-829: the switch as saved; a BEO saved before it is on only when its adults' list
     // holds lines that are not the kids' (shared/kitchenAdults.ts).
-    const differ = adultsDifferOf(menus);
+    // SCRUM-1097 (D6): the adults' food as the BEO holds it (`adultsModeOf`); Own is the switch on.
+    const mode = adultsModeOf(menus, "beoStepsDoneAt" in (beoData as object) ? { beoStepsDoneAt: (beoData as { beoStepsDoneAt?: unknown }).beoStepsDoneAt } : undefined);
+    const differ = mode === "own";
+    setLocalAdultsMode(mode === "own" ? "same" : mode);
     setLocalKidsMenu((menus?.kids || []).map((m: KitchenMenuLine) => ({ ...m, quantity: beoQuantityOf(m.quantity) })));
     setLocalAdultsMenu(differ ? (menus?.adults || []).map((m: KitchenMenuLine) => ({ ...m, quantity: beoQuantityOf(m.quantity) })) : []);
     setLocalAdultsDiffer(differ);
@@ -508,14 +514,15 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
     kitchenPlanMutation.mutate({ menus: buildMenusPayload({ adults: newAdults, adultsDiffer: true }) });
   };
 
-  // SCRUM-829: the switch, as the editor's. On: the adults' list starts as a copy of the kids'
-  // (ids of its own) and is written at once; off: the adults' changes are dropped, asked first.
+  // SCRUM-829: the switch, as the editor's. On: the adults' own list, written at once; off: the
+  // adults' changes are dropped, asked first, and the adults eat the kids' menu.
+  // SCRUM-1097 (D6, the sales team's "the kids' menu must not copy into the adults'"): on starts the
+  // adults' own list empty; nothing of the kids' list is copied into it.
   const switchAdultsDiffer = (on: boolean) => {
     if (on) {
-      const copy = localKidsMenu.map((line, index) => ({ ...line, id: `menu_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 6)}` }));
-      setLocalAdultsMenu(copy);
+      setLocalAdultsMenu([]);
       setLocalAdultsDiffer(true);
-      kitchenPlanMutation.mutate({ menus: buildMenusPayload({ adults: copy, adultsDiffer: true }) });
+      kitchenPlanMutation.mutate({ menus: buildMenusPayload({ adults: [], adultsDiffer: true }) });
       return;
     }
     if (
@@ -527,7 +534,17 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
     }
     setLocalAdultsMenu([]);
     setLocalAdultsDiffer(false);
-    kitchenPlanMutation.mutate({ menus: buildMenusPayload({ adults: [], adultsDiffer: false }) });
+    setLocalAdultsMode("same");
+    kitchenPlanMutation.mutate({ menus: { ...buildMenusPayload({ adults: [], adultsDiffer: false }), adultsMode: "same" } });
+  };
+
+  // SCRUM-1097 (D6): Same as kids or No adults' food, chosen here for a party whose adults' food is
+  // not chosen yet (or changed between the two), written at once as the switch is.
+  const chooseAdultsFood = (mode: "same" | "none") => {
+    setLocalAdultsMenu([]);
+    setLocalAdultsDiffer(false);
+    setLocalAdultsMode(mode);
+    kitchenPlanMutation.mutate({ menus: { ...buildMenusPayload({ adults: [], adultsDiffer: false }), adultsMode: mode } });
   };
 
   const onMutationError = (error: Error) => {
@@ -1569,7 +1586,7 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                                   onClick={() => setMenuTab("adults")}
                                   data-testid="button-menu-tab-adults"
                                 >
-                                  Adults Menu ({localAdultsDiffer ? localAdultsMenu.length : localKidsMenu.length})
+                                  Adults Menu ({localAdultsDiffer ? localAdultsMenu.length : localAdultsMode === "same" ? localKidsMenu.length : 0})
                                 </Button>
                               </div>
                               {canEdit ? (
@@ -1612,7 +1629,7 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                                 />
                                 <div>
                                   <Label className="text-sm font-medium">Different for adults</Label>
-                                  <p className="text-xs text-muted-foreground">Off: the adults eat what was chosen for the kids. On: start from the kids' menu and change it for the adults.</p>
+                                  <p className="text-xs text-muted-foreground">Off: the adults eat what was chosen for the kids, or have no food. On: the adults' own dishes, added here; nothing is copied from the kids' menu.</p>
                                 </div>
                               </div>
                             )}
@@ -1621,10 +1638,29 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                               const template = ((beoData as any).kitchenPlan?.setMenuTemplate || setMenuTemplates.find((item) => item.id === setMenuTemplateId)) as SetMenuTemplate | undefined;
                               // The adults' tab reads the kids' list while the switch is off.
                               const activeMenu = menuTab === "kids" || !localAdultsDiffer ? localKidsMenu : localAdultsMenu;
+                              // SCRUM-1097 (D6): with No adults' food, or not chosen yet, the kids' set menu is not the adults'.
+                              if (menuTab === "adults" && !localAdultsDiffer && localAdultsMode !== "same") return null;
                               return setMenuEnabled && template ? <DayOfSetMenuChoices template={template} menuItems={activeMenu} /> : null;
                             })()}
 
-                            {menuTab === "adults" && !localAdultsDiffer ? (
+                            {menuTab === "adults" && !localAdultsDiffer && localAdultsMode !== "same" ? (
+                              // SCRUM-1097 (D6): No adults' food, or not chosen yet: the kids' lines are not the adults'.
+                              <div className="space-y-2">
+                                {localAdultsMode === "none" ? (
+                                  <p className="text-xs text-muted-foreground italic" data-testid="text-adults-no-food">{ADULTS_NO_FOOD}</p>
+                                ) : (
+                                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400" data-testid="text-adults-not-chosen">{ADULTS_NOT_CHOSEN}</p>
+                                )}
+                                {canEdit && (
+                                  <div className="flex flex-wrap gap-2">
+                                    <Button variant="outline" size="sm" onClick={() => chooseAdultsFood("same")} data-testid="button-adults-same-as-kids">Same as kids</Button>
+                                    {localAdultsMode !== "none" && (
+                                      <Button variant="outline" size="sm" onClick={() => chooseAdultsFood("none")} data-testid="button-adults-no-food">No adults' food</Button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ) : menuTab === "adults" && !localAdultsDiffer ? (
                               <div className="space-y-1" data-testid="adults-menu-mirror">
                                 <p className="text-xs text-muted-foreground italic" data-testid="text-adults-same-as-kids">{ADULTS_SAME_AS_KIDS}</p>
                                 {localKidsMenu.filter((item) => item.source !== "set_menu").length === 0 ? (

@@ -119,15 +119,15 @@ const line = (id: string, itemName: string, over: Partial<Line> = {}): Line => (
 type Asked = { method: string; path: string; search: string; body: Record<string, unknown> };
 const asked: Asked[] = [];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const BEOS = new Map<string, { kids: Line[]; bar: Line[]; setMenuTemplateId?: string }>();
+const BEOS = new Map<string, { kids: Line[]; bar: Line[]; setMenuTemplateId?: string; adults?: Line[] }>();
 /** A parent's submitted set menu choices, per party. */
 const SELECTIONS = new Map<string, Record<string, unknown>>();
 const beoOf = (eventId: string) => {
-  const held: { kids: Line[]; bar: Line[]; setMenuTemplateId?: string } = BEOS.get(eventId) ?? { kids: [], bar: [] };
+  const held: { kids: Line[]; bar: Line[]; setMenuTemplateId?: string; adults?: Line[] } = BEOS.get(eventId) ?? { kids: [], bar: [] };
   return {
     id: eventId, title: "ZZ TEST BEO 905", eventDate: "2099-03-14", startTime: "13:00", endTime: "16:00", numChildren: 10, numAdults: 4,
     childName: "Mali", bookingName: "Nok", branchId: PARK, locationText: "Party room 1",
-    kitchenPlan: { foodRequired: true, cakeMode: "NONE", setMenuEnabled: !!held.setMenuTemplateId, setMenuTemplateId: held.setMenuTemplateId ?? null, menus: { kids: held.kids, adults: [], kidsFoodTime: "14:00", adultsFoodTime: "" }, serviceSchedule: [] },
+    kitchenPlan: { foodRequired: true, cakeMode: "NONE", setMenuEnabled: !!held.setMenuTemplateId, setMenuTemplateId: held.setMenuTemplateId ?? null, menus: { kids: held.kids, adults: held.adults ?? [], ...(held.adults ? { adultsDiffer: true } : {}), kidsFoodTime: "14:00", adultsFoodTime: "" }, serviceSchedule: [] },
     setupPlan: null, barPlan: { serviceTime: "14:00", items: held.bar }, partyDetails: null, partyHost: null, timeline: [], beoTasks: [],
   };
 };
@@ -344,7 +344,7 @@ await check("a till that does not answer: the search says so and no line is mark
   assert.equal(text("text-menu-code-dead-kids-0"), "No longer on the till");
 });
 
-await check("a set menu the parent chose: no search on a dish the template resolved, kids' or adults' copy; an added line and an EXTRA keep theirs", async () => {
+await check("a set menu the parent chose: no search on a dish the template resolved; an added line and an EXTRA keep theirs; the adults' switch copies nothing (SCRUM-1097)", async () => {
   const E3 = "55555555-5555-4555-8555-555555555905";
   queryClient.clear();
   templates = [{
@@ -387,11 +387,39 @@ await check("a set menu the parent chose: no search on a dish the template resol
     ["French fries", "", null, "CF-12", 120],
   ], "the parent's choice as it was; the added line part of the package, the EXTRA at the till's price");
 
+  // SCRUM-1097 (D6): the switch on copies nothing of the kids' into the adults' own list.
   await openLines("adults");
   await click("switch-adults-differ");
+  absent("menu-item-adults-0", "nothing of the kids' copied in");
+});
+
+await check("the adults' own set menu dishes (a copy of before, an AI fill's): no search on a dish the template resolved; an added line and an EXTRA keep theirs", async () => {
+  const E4 = "55555555-5555-4555-8555-555555555906";
+  queryClient.clear();
+  SELECTIONS.set(E4, {
+    id: "sel4", eventId: E4, templateId: "tpl3", token: "zz-905-token-4", isSubmitted: true, submittedAt: "2026-11-12T06:00:00.000Z",
+    selections: [{ groupId: "g2", chosenOptions: ["Margherita"] }],
+  });
+  const kids = [
+    line("set_g1", "Veggie sticks", { quantity: 10, included: true, source: "set_menu", groupId: "g1" }),
+    line("set_g2_Margherita", "Margherita", { quantity: 10, notes: "(Pizza)", included: true, source: "set_menu", groupId: "g2" }),
+  ];
+  BEOS.set(E4, {
+    setMenuTemplateId: "tpl3",
+    kids,
+    adults: [
+      ...kids.map((l) => ({ ...l, id: `${l.id}_adults` })),
+      line("menu_add_a", "garlic bread", { quantity: 2, included: true, source: "set_menu" }),
+      line("x1_a", "fries", { quantity: 3, source: "additional" }),
+    ],
+    bar: [],
+  });
+  await openBeo(E4);
+  await click("accordion-food-drinks");
+  await openLines("adults");
   for (const i of [0, 1]) {
-    assert.ok(byTestId(`menu-item-adults-${i}`), `the adults' copy of the template's dish ${i} is on the screen`);
-    absent(`button-till-menu-adults-${i}`, `no search on the adults' copy of the template's dish ${i}`);
+    assert.ok(byTestId(`menu-item-adults-${i}`), `the adults' set menu dish ${i} is on the screen`);
+    absent(`button-till-menu-adults-${i}`, `no search on the adults' set menu dish ${i}`);
   }
   assert.ok(byTestId("button-till-menu-adults-2"));
   assert.ok(byTestId("button-till-menu-adults-3"));
@@ -475,4 +503,4 @@ await check("two listed items of one name each show their category beside it; a 
 
 await act(async () => { root.unmount(); });
 console.log(`till-menu-ui.check: ${checks} checks passed`);
-process.exit(checks === 10 ? 0 : 1);
+process.exit(checks === 11 ? 0 : 1);

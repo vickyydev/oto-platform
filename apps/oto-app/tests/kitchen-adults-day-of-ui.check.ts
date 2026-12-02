@@ -10,14 +10,19 @@
 //   1. with "Different for adults" off, the Adults Menu tab shows the kids'
 //      lines read-only under "Same as the kids' menu", counts the kids' lines,
 //      and offers nothing to type: no "Click here to add first item";
-//   2. the switch on writes the adults' list at once as a copy of the kids'
-//      (ids of its own) with adultsDiffer: true; a line changed there is
-//      written as the adults' own, the switch still on;
-//   3. the switch off again (confirmed) writes adults: [] and adultsDiffer:
-//      false, and the mirror is back;
+//   2. SCRUM-1097 (D6, the sales team's "the kids' menu must not copy into
+//      the adults'"): the switch on writes adultsDiffer: true and NO copy of
+//      the kids' list: the adults' own list starts empty; a dish added there
+//      is written as the adults' own, the switch still on;
+//   3. the switch off again (confirmed) writes adults: [], adultsDiffer:
+//      false and the adults' food "Same as kids", and the mirror is back;
 //   4. a BEO saved before with two different lists opens with the switch on
 //      and its adults' list as saved; one whose adults' list equals the
-//      kids' opens off and its first write drops the duplicate.
+//      kids' opens off and its first write drops the duplicate;
+//   5. SCRUM-1097 (D6): "No adults' food" says so, with no mirror and a
+//      count of none; a party made since the release with nothing chosen
+//      says "Adults' food not chosen yet" and offers Same as kids and No
+//      adults' food, each written as the adults' food at once.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/kitchen-adults-day-of-ui.check.ts
@@ -96,6 +101,8 @@ type Asked = { method: string; path: string; body: Record<string, unknown> };
 const asked: Asked[] = [];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const MENUS = new Map<string, Record<string, unknown>>();
+/** Parties made since the release, their steps not finished. */
+const FRESH = new Set<string>();
 const beoOf = (eventId: string) => ({
   id: eventId,
   title: "ZZ TEST 829",
@@ -108,6 +115,8 @@ const beoOf = (eventId: string) => ({
   bookingName: "Nok",
   branchId: "33333333-3333-4333-8333-333333333333",
   locationText: "Party room 1",
+  // A party that existed at the release: its steps stamped done (app migration 0064); one made since: none.
+  beoStepsDoneAt: FRESH.has(eventId) ? null : "2026-12-01T00:00:00.000Z",
   kitchenPlan: { foodRequired: true, cakeMode: "NONE", setMenuEnabled: false, setMenuTemplateId: null, menus: MENUS.get(eventId) ?? { kids: KIDS, adults: [] }, serviceSchedule: [] },
   setupPlan: null,
   barPlan: null,
@@ -213,23 +222,23 @@ await check("the adults' tab mirrors the kids' lines read-only under 'Same as th
   assert.equal(asked.filter((a) => a.method === "PUT").length, 0, "nothing written by looking");
 });
 
-await check("the switch on writes the adults' list at once as a copy of the kids'; a line changed there is written as theirs, the switch kept on", async () => {
+await check("the switch on writes no copy of the kids' list: the adults' own list starts empty; a dish added there is written as theirs, the switch kept on", async () => {
   await click("switch-adults-differ");
   assert.equal(switchOn(), true);
   assert.equal(byTestId("text-adults-same-as-kids"), null);
   let written = lastWrite(E1);
   assert.equal(written.adultsDiffer, true);
-  const copy = written.adults as Line[];
-  assert.deepEqual(copy.map((l) => [l.itemName, l.quantity, l.notes, l.productCode ?? null]), [["Chicken nuggets", 8, "", null], ["French fries", 2, "no salt", null], ["ZZ unicorn cake", 1, "", "PARTY-ZZ829A"]]);
-  assert.ok(copy.every((l, i) => l.id !== KIDS[i]!.id), "ids of the adults' own");
-  assert.deepEqual((written.kids as Line[]).map((l) => l.itemName), ["Chicken nuggets", "French fries", "ZZ unicorn cake"]);
-  assert.deepEqual(adultsRows(), ["Chicken nuggets", "French fries", "ZZ unicorn cake"]);
+  assert.deepEqual(written.adults, [], "nothing of the kids' copied into the adults' list");
+  assert.deepEqual((written.kids as Line[]).map((l) => l.itemName), ["Chicken nuggets", "French fries", "ZZ unicorn cake"], "the kids' list as it was");
+  assert.deepEqual(adultsRows(), []);
+  assert.match(text("button-menu-tab-adults"), /Adults Menu \(0\)/);
+  await click("button-add-first-menu-adults");
   await typeInto("input-menu-name-adults-0", "Pasta");
   written = lastWrite(E1);
   assert.equal(written.adultsDiffer, true, "the switch stays on with the adults' own line");
-  assert.deepEqual((written.adults as Line[]).map((l) => l.itemName), ["Pasta", "French fries", "ZZ unicorn cake"]);
-  assert.deepEqual((written.kids as Line[]).map((l) => l.itemName), ["Chicken nuggets", "French fries", "ZZ unicorn cake"], "the kids' line is as it was");
-  assert.match(text("button-menu-tab-adults"), /Adults Menu \(3\)/);
+  assert.deepEqual((written.adults as Line[]).map((l) => l.itemName), ["Pasta"]);
+  assert.deepEqual((written.kids as Line[]).map((l) => l.itemName), ["Chicken nuggets", "French fries", "ZZ unicorn cake"], "the kids' list is as it was");
+  assert.match(text("button-menu-tab-adults"), /Adults Menu \(1\)/);
 });
 
 await check("the switch off again asks, then writes adults: [] with adultsDiffer: false; the mirror is back", async () => {
@@ -240,6 +249,7 @@ await check("the switch off again asks, then writes adults: [] with adultsDiffer
   const written = lastWrite(E1);
   assert.deepEqual(written.adults, []);
   assert.equal(written.adultsDiffer, false);
+  assert.equal(written.adultsMode, "same", "off is Same as kids");
   assert.deepEqual(mirrorRows(), ["8 Chicken nuggets", "2 French fries (no salt)", "1 ZZ unicorn cake"]);
 });
 
@@ -262,6 +272,39 @@ await check("a BEO saved before with two different lists opens with the switch o
   assert.deepEqual(written.adults, [], "the duplicate list is not written again");
 });
 
+await check("No adults' food says so, no mirror; a party made since the release says 'not chosen yet' and offers Same as kids and No adults' food, each written at once", async () => {
+  const E4 = "44444444-4444-4444-8444-444444444829";
+  MENUS.set(E4, { kids: KIDS, adults: [], adultsDiffer: false, adultsMode: "none", kidsFoodTime: "", adultsFoodTime: "" });
+  await open(E4);
+  assert.equal(switchOn(), false);
+  assert.equal(text("text-adults-no-food"), "No food for the adults.");
+  assert.equal(byTestId("text-adults-same-as-kids"), null);
+  assert.equal(mirrorRows().length, 0, "the kids' lines are not shown as the adults'");
+  assert.match(text("button-menu-tab-adults"), /Adults Menu \(0\)/);
+  const E5 = "55555555-5555-4555-8555-555555555829";
+  FRESH.add(E5);
+  MENUS.set(E5, { kids: KIDS, adults: [], adultsDiffer: false, adultsMode: "unset", kidsFoodTime: "", adultsFoodTime: "" });
+  await open(E5);
+  assert.equal(switchOn(), false);
+  assert.equal(text("text-adults-not-chosen"), "Adults' food not chosen yet");
+  assert.equal(mirrorRows().length, 0);
+  const writes = asked.filter((a) => a.method === "PUT").length;
+  await click("button-adults-same-as-kids");
+  assert.equal(asked.filter((a) => a.method === "PUT").length, writes + 1, "written at once");
+  let written = lastWrite(E5);
+  assert.deepEqual([written.adultsMode, written.adultsDiffer, written.adults], ["same", false, []]);
+  assert.equal(text("text-adults-same-as-kids"), "Same as the kids' menu");
+  assert.equal(mirrorRows().length, 3);
+  const E6 = "66666666-6666-4666-8666-666666666829";
+  FRESH.add(E6);
+  MENUS.set(E6, { kids: KIDS, adults: [], adultsDiffer: false, adultsMode: "unset", kidsFoodTime: "", adultsFoodTime: "" });
+  await open(E6);
+  await click("button-adults-no-food");
+  written = lastWrite(E6);
+  assert.deepEqual([written.adultsMode, written.adultsDiffer, written.adults], ["none", false, []]);
+  assert.equal(text("text-adults-no-food"), "No food for the adults.");
+});
+
 await act(async () => { root.unmount(); });
 console.log(`kitchen-adults-day-of-ui.check: ${checks} checks passed`);
-process.exit(checks === 4 ? 0 : 1);
+process.exit(checks === 5 ? 0 : 1);

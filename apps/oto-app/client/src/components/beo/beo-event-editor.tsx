@@ -118,7 +118,7 @@ import type { PartyMenuLine } from "@shared/partyMenuItem";
 import { isTemplateSetMenuLine, lineWithTillItem, lineWithoutTillItem } from "@shared/tillMenu";
 import { TillCodeMark, TillMenuContext, TillMenuPick, tillCodeTitle, useTillMenu, useTillMenuIndex, tillMenuQueryKey } from "./till-menu-picker";
 import { isStartTime, needsStartTimeLine } from "@shared/eventStartTime";
-import { ADULTS_SAME_AS_KIDS, adultsDifferOf, kitchenListsEqual, sameKitchenDishNames } from "@shared/kitchenAdults";
+import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, sameKitchenDishNames, type AdultsMode } from "@shared/kitchenAdults";
 import { BEO_PAID_LINE_REFUSAL, paidLinesKeptWords, paidLinesOf, paidQuantitiesOf, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { beoExtraChargeOf, beoKitchenChargesOf, type BeoExtraCharge } from "@shared/beoExtras";
 import { BeoExtrasTotal, BeoPartyDateContext, ExtraPriceBox } from "./beo-extra-price";
@@ -794,8 +794,13 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   const [kidsMenu, setKidsMenu] = useState<MenuLine[]>([]);
   const [adultsMenu, setAdultsMenu] = useState<MenuLine[]>([]);
   // SCRUM-829: "Different for adults". Off, the adults eat the kids' menu and adultsMenu is
-  // not shown or saved; on, adultsMenu is the adults' own list, started as a copy of the kids'.
+  // not shown or saved; on, adultsMenu is the adults' own list (SCRUM-1097, D6: started empty,
+  // never a copy of the kids').
   const [adultsDiffer, setAdultsDiffer] = useState(false);
+  // SCRUM-1097 (D6): the adults' food while the switch is off, as the BEO holds it and the Save
+  // sends it: Same as kids, No adults' food, or not chosen yet (a party made since the release,
+  // until someone picks). The switch on is Own.
+  const [adultsFood, setAdultsFood] = useState<Exclude<AdultsMode, "own">>("same");
   const [barItems, setBarItems] = useState<MenuLine[]>([]);
   const [barServiceTime, setBarServiceTime] = useState("");
   // SCRUM-828: the food list a "New item" is being made for; null while its dialog is closed.
@@ -1225,6 +1230,18 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       }
 
       const kp = beoData.kitchenPlan as any;
+      // SCRUM-1097 (D6): the adults' food as the BEO holds it (`adultsModeOf`, on the lists every
+      // reader reads: the plan's own, else its older copy), with or without a kitchen plan.
+      const readMenus = kp?.menus && typeof kp.menus === "object" ? kp.menus : {};
+      const adultsRead = adultsModeOf(
+        {
+          ...readMenus,
+          kids: Array.isArray(readMenus.kids) ? readMenus.kids : kp?.simplifiedMenus?.kids,
+          adults: Array.isArray(readMenus.adults) ? readMenus.adults : kp?.simplifiedMenus?.adults,
+        },
+        "beoStepsDoneAt" in beoData ? { beoStepsDoneAt: (beoData as { beoStepsDoneAt?: unknown }).beoStepsDoneAt } : undefined,
+      );
+      setAdultsFood(adultsRead === "own" ? "same" : adultsRead);
       if (kp) {
         setKitchenRequired(kp.foodRequired !== false);
         loadedKitchenNotes.current = typeof kp.kitchenNotes === "string" ? kp.kitchenNotes : "";
@@ -1271,11 +1288,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         }
         // SCRUM-829: the switch as saved; a BEO saved before it opens on only when its adults'
         // list holds lines that are not the kids' list, off when it is empty or the same.
-        setAdultsDiffer(adultsDifferOf({
-          kids: Array.isArray(menus?.kids) ? menus.kids : kp.simplifiedMenus?.kids,
-          adults: Array.isArray(menus?.adults) ? menus.adults : kp.simplifiedMenus?.adults,
-          adultsDiffer: menus?.adultsDiffer,
-        }));
+        // SCRUM-1097 (D6): on exactly when the adults' food is Own.
+        setAdultsDiffer(adultsRead === "own");
       }
 
       const bp = (beoData as any).barPlan;
@@ -1358,7 +1372,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
           setMenuTemplateId: setMenuTemplateId || null,
           setMenuSelectionSubmittedAt: beoData?.kitchenPlan?.setMenuSelectionStatus?.submittedAt ?? null,
           // SCRUM-829: with the switch off the adults' list IS the kids' list, so none is saved for them.
-          menus: { kids: kidsMenu, adults: adultsDiffer ? adultsMenu : [], adultsDiffer, kidsFoodTime, adultsFoodTime },
+          // SCRUM-1097 (D6): and the adults' food as the screen shows it (never "Same as kids" for a party
+          // whose adults' food was not chosen and nobody picked).
+          menus: { kids: kidsMenu, adults: adultsDiffer ? adultsMenu : [], adultsDiffer, adultsMode: adultsDiffer ? "own" : adultsFood, kidsFoodTime, adultsFoodTime },
           serviceSchedule: [],
           // SCRUM-1030: named only when changed in this form, so the notes typed meanwhile on the
           // Day-of view are never written over by a Save that did not touch them.
@@ -1557,7 +1573,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     kidsMenu.length > 0 ? "No service time yet" : "Nothing on the kids' menu yet",
   );
   const adultsLineSummary = lineWords(
-    [!adultsDiffer && ADULTS_SAME_AS_KIDS, timeWordsOf(adultsFoodTime) && `Service ${timeWordsOf(adultsFoodTime)}`],
+    [!adultsDiffer && (adultsFood === "same" ? ADULTS_SAME_AS_KIDS : adultsFood === "none" ? ADULTS_NO_FOOD : ADULTS_NOT_CHOSEN), timeWordsOf(adultsFoodTime) && `Service ${timeWordsOf(adultsFoodTime)}`],
     adultsMenu.length > 0 ? "No service time yet" : "Nothing on the adults' menu yet",
   );
   const barLineSummary = lineWords(
@@ -3476,11 +3492,12 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                       const setCurrentMenu = setAdultsMenu;
                     // SCRUM-829: the adults' section starts from the kids' menu. With "Different
                     // for adults" off it IS the kids' list (shown as such, no option list of its
-                    // own and nothing to type); on, it is the adults' own list, started as a copy
-                    // of the kids' and changed here.
+                    // own and nothing to type); on, it is the adults' own list, changed here.
+                    // SCRUM-1097 (D6, the sales team's "the kids' menu must not copy into the
+                    // adults'"): on starts that list empty; nothing of the kids' is copied into it.
                     const switchAdults = (on: boolean) => {
                       if (on) {
-                        setAdultsMenu(kidsMenu.map((line, index) => ({ ...line, id: `menu_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 6)}` })));
+                        setAdultsMenu([]);
                         setAdultsDiffer(true);
                         return;
                       }
@@ -3499,6 +3516,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                       }
                       setAdultsMenu([]);
                       setAdultsDiffer(false);
+                      setAdultsFood("same");
                     };
 
                     return (
@@ -3512,13 +3530,35 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                           />
                           <div>
                             <Label className="text-sm font-medium">Different for adults</Label>
-                            <p className="text-xs text-muted-foreground">Off: the adults eat what was chosen for the kids. On: start from the kids' menu and change it for the adults.</p>
+                            <p className="text-xs text-muted-foreground">Off: the adults eat what was chosen for the kids, or have no food. On: the adults' own dishes, added here; nothing is copied from the kids' menu.</p>
                           </div>
                         </div>
 
-                        {!adultsDiffer ? (
+                        {!adultsDiffer && adultsFood !== "same" ? (
+                          // SCRUM-1097 (D6): No adults' food, or not chosen yet: the kids' lines are not the adults'.
+                          <div className="space-y-2">
+                            {adultsFood === "none" ? (
+                              <p className="text-xs text-muted-foreground italic" data-testid="text-adults-no-food">{ADULTS_NO_FOOD}</p>
+                            ) : (
+                              <p className="text-xs font-medium text-amber-700 dark:text-amber-400" data-testid="text-adults-not-chosen">{ADULTS_NOT_CHOSEN}</p>
+                            )}
+                            {!readOnly && (
+                              <div className="flex flex-wrap gap-2">
+                                <Button type="button" variant="outline" size="sm" onClick={() => setAdultsFood("same")} data-testid="button-adults-same-as-kids">Same as kids</Button>
+                                {adultsFood !== "none" && (
+                                  <Button type="button" variant="outline" size="sm" onClick={() => setAdultsFood("none")} data-testid="button-adults-no-food">No adults' food</Button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ) : !adultsDiffer ? (
                           <div className="space-y-1" data-testid="adults-menu-mirror">
-                            <p className="text-xs text-muted-foreground italic" data-testid="text-adults-same-as-kids">{ADULTS_SAME_AS_KIDS}</p>
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs text-muted-foreground italic" data-testid="text-adults-same-as-kids">{ADULTS_SAME_AS_KIDS}</p>
+                              {!readOnly && (
+                                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setAdultsFood("none")} data-testid="button-adults-no-food">No adults' food</Button>
+                              )}
+                            </div>
                             {kidsMenu.length === 0 ? (
                               <p className="text-sm text-muted-foreground text-center py-4 border border-dashed rounded-md">Nothing on the kids' menu yet</p>
                             ) : (

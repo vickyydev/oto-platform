@@ -411,14 +411,15 @@ const wordsDown = async () => { await act(async () => { toast({ title: "ZZ TEST"
 // first read was kept for the tab's life, so the BEO closed without Save and opened again showed the
 // switch off and no adults' list: a Save there dropped the item. The item now goes with the list the
 // screen shows, and the BEO opened again is read afresh.
-await check("SCRUM-998: switched on and an item added to the adults' list, closed without Save and opened again in this tab: the switch on, the copied dish and the item; the saved list is the screen's", async () => {
+await check("SCRUM-998: switched on and an item added to the adults' list, closed without Save and opened again in this tab: the switch on and the item (SCRUM-1097: nothing of the kids' copied); the saved list is the screen's", async () => {
   const E6 = "66666666-6666-4666-8666-666666666949";
   BEOS.set(E6, { date: WEEKDAY, kids: [line("k1", "ZZ TEST kids pasta", { quantity: 2, price: 120, source: "additional", chargeApproved: true })], adults: [], adultsDiffer: false, bar: [] });
   await openBeo(E6);
   await openLines("adults");
   assert.equal(required("switch-adults-differ").getAttribute("aria-checked"), "false", "saved off");
   await click("switch-adults-differ");
-  assert.deepEqual(adultsNames(), ["ZZ TEST kids pasta"], "the kids' dish copied on screen");
+  // SCRUM-1097 (D6): on starts the adults' own list empty; the kids' pasta is not copied in.
+  assert.deepEqual(adultsNames(), [], "nothing of the kids' copied on screen");
   await click("button-add-party-menu-item-adults");
   await setValue(required("input-party-menu-item-name") as HTMLInputElement, "ZZ TEST adults satay");
   await setValue(required("input-party-menu-item-price") as HTMLInputElement, "220");
@@ -427,9 +428,9 @@ await check("SCRUM-998: switched on and an item added to the adults' list, close
   const post = asked.slice(before).find((a) => a.method === "POST" && a.path === `/api/events/${E6}/beo/party-menu-items`);
   assert.ok(post, "the item was asked for");
   const screen = adultsNames();
-  assert.deepEqual(screen, ["ZZ TEST kids pasta", "ZZ TEST adults satay"]);
+  assert.deepEqual(screen, ["ZZ TEST adults satay"]);
   const sent = (post.body.adultsShown ?? []) as Line[];
-  assert.deepEqual(sent.map((l) => [l.itemName, l.quantity, l.price]), [["ZZ TEST kids pasta", 2, 120]], "the adults' list as the screen showed it went with the item");
+  assert.deepEqual(sent, [], "the adults' list as the screen showed it (empty) went with the item");
   // Closed without Save, then opened again in the same tab.
   await act(async () => { root.render(React.createElement("div")); });
   await settle();
@@ -439,7 +440,7 @@ await check("SCRUM-998: switched on and an item added to the adults' list, close
   assert.equal(reads(), readsBefore + 1, "read afresh, not the copy the editor first opened with");
   await openLines("adults");
   assert.equal(required("switch-adults-differ").getAttribute("aria-checked"), "true", "the switch on");
-  assert.deepEqual(adultsNames(), screen, "the copied dish and the item, as the screen showed them");
+  assert.deepEqual(adultsNames(), screen, "the item, as the screen showed it");
   // The saved list (written as the route writes it) is the screen's, line for line.
   assert.deepEqual(BEOS.get(E6)!.adults!.map((l) => l.id), [...sent.map((l) => l.id), `party_${post.body.actionId}`]);
 });

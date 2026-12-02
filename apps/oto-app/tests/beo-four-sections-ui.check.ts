@@ -818,10 +818,11 @@ if (!RECORD) {
     assert.ok(byTestId("adults-mirror-item-0") && byTestId("adults-mirror-item-1"), "the kids' dishes, read only");
     assert.equal(byTestId("menu-item-adults-0"), null);
     assert.equal(byTestId("button-add-first-menu-adults"), null, "no empty list to fill");
-    // The switch still works as stored: on, the adults' own list starts as the kids'.
+    // The switch still works as stored: on, the adults' own list. SCRUM-1097 (D6): it starts empty, nothing of the kids' copied.
     await click("switch-adults-differ");
-    assert.ok(byTestId("menu-item-adults-0") && byTestId("menu-item-adults-1"));
-    assert.equal(text("badge-food-line-adults"), "2 dishes");
+    assert.equal(byTestId("menu-item-adults-0"), null, "no kids' dish copied in");
+    assert.ok(byTestId("button-add-first-menu-adults"), "the adults' first dish to add");
+    assert.equal(byTestId("badge-food-line-adults"), null, "no dish yet");
   });
 
   await check("E5: the Kids Menu line names the set menu; the set menu, its parent's link and the slips' time keep their places", async () => {

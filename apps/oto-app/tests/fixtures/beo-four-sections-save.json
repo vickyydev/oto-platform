@@ -100,6 +100,7 @@
           }
         ],
         "adultsDiffer": true,
+        "adultsMode": "own",
         "kidsFoodTime": "11:30",
         "adultsFoodTime": "12:00"
       },
@@ -261,6 +262,7 @@
           }
         ],
         "adultsDiffer": true,
+        "adultsMode": "own",
         "kidsFoodTime": "11:30",
         "adultsFoodTime": "12:00"
       },
