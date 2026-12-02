@@ -148,6 +148,24 @@ describe('SCRUM-1099 review: the review, Fetch from chat and Load into Editor (G
     expect(save).toContain('programmeNotice = await writeLoadedProgramme(eventId, held);');
   });
 
+  it('pin (the review): a chat\'s adults\' food beside another the BEO holds is offered, never applied silently (D6, D27)', () => {
+    expect(approve).toContain('adultsMode: adultsModeOf(plan?.menus, event ? { beoStepsDoneAt: event.beoStepsDoneAt ?? null } : undefined),');
+    expect(reviewLib).toContain('if (held && held !== "unset" && held !== said.value) {');
+    expect(reviewLib).toContain('...adultsModeOpening(p.adultsMode, review.held?.adultsMode),');
+    expect(reviewUi).toContain('data-testid="checkbox-ai-review-adults-mode-offer"');
+  });
+
+  it('pin (the review): a step naming nothing but a moment with a field, at another time, is never a second row (P12)', () => {
+    const place = between(resolver, 'export function placeStep(', '\n}\n');
+    const rule = place.indexOf('if (named.length === 1 && !wordsOf(named[0]!)) {');
+    expect(rule).toBeGreaterThan(-1);
+    expect(rule).toBeLessThan(place.indexOf('addActivity(p, step, from);'));
+  });
+
+  it('pin (the review): the form read\'s allergy is proposed whenever the conversation names none, even when a special request repeats its words (D8)', () => {
+    expect(resolver).toContain('if (allergies && !details.requests.some((r) => r.kind === "allergy")) {');
+  });
+
   it('pin: the form read\'s schema-generated required-fields block carries the new fields, so a park\'s saved output format still asks for them (risk row G)', () => {
     for (const key of ['kidsFoodTime: softTime(', 'adultsFoodTime: softTime(', 'barServiceTime: softTime(', 'allergies: optText(4000)', 'adultsMode: adultsModeSaid', 'shows: softList(FillShowSchema)']) {
       expect(formRead, key).toContain(key);

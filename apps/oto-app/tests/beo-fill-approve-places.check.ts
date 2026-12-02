@@ -52,6 +52,7 @@ process.env.SESSION_SECRET ??= randomUUID() + randomUUID();
 process.env.LOG_LEVEL ??= "error";
 
 const { beoReviewState } = await import("../server/lib/beoReviewState");
+const { programmeHeldOf } = await import("../server/lib/beoAiApprove");
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
 const { registerBeoProgrammeRoutes } = await import("../server/beo-programme-routes");
@@ -84,7 +85,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 10;
+const CHECKS = 11;
 
 const run = randomUUID().slice(0, 8);
 const tenant = randomUUID();
@@ -92,7 +93,7 @@ const park = randomUUID();
 const coreBranch = randomUUID();
 const manager = randomUUID();
 const bubble = randomUUID();
-const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show"] as const;
+const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode"] as const;
 type Key = (typeof KEYS)[number];
 const ev = Object.fromEntries(KEYS.map((k) => [k, randomUUID()])) as Record<Key, string>;
 const conv = randomUUID();
@@ -228,7 +229,7 @@ try {
     assert.deepEqual(p.entertainment.map((e) => [e.templateId, e.name, e.notInCatalogue, e.outsideCompany, e.time]), [[null, "Magician", true, true, "15:00"]]);
     assert.deepEqual((p.details.activities ?? []).map((a) => [a.time, a.name]), [["16:30", "Piñata"]], "the piñata, an activity proposal");
     assert.deepEqual(p.details.timeline, [], "no typed step");
-    assert.deepEqual(review.held, { activities: [], stepWords: {}, allergies: null }, "what the BEO holds, read with the review");
+    assert.deepEqual(review.held, { activities: [], stepWords: {}, allergies: null, adultsMode: "unset" }, "what the BEO holds, read with the review");
     // The review, as it opens.
     const state = initialReviewState(review, { fill: res.body.fill });
     assert.equal(state.barServiceTime?.value, "14:30");
@@ -399,6 +400,37 @@ try {
     assert.equal(body.adultsMode, "same");
     assert.ok(body.sources.some((s) => s.field === "adultsMode" && s.source === "family"));
     assert.ok(render(review, state).includes('<option value="same" selected="">Same as kids</option>'));
+  });
+
+  await check("aChatsAdultsMenuIsOfferedBesideTheOneTheBeoHoldsNeverAppliedSilently", async () => {
+    // The review's finding: the BEO holds the adults' own menu staff typed (Pad Thai × 4); the chat says
+    // "the adults eat the same". Approved as it opened, the switch went off and the dish was gone.
+    await q("insert into beo_kitchen_plans (event_id, menus) values ($1, $2)", [
+      ev.ownMode,
+      JSON.stringify({ kids: [{ id: "k1", itemName: "ZZ nuggets", quantity: 10 }], adults: [{ id: "a1", itemName: "ZZ Pad Thai", quantity: 4 }], adultsDiffer: true, adultsMode: "own" }),
+    ]);
+    const held = await programmeHeldOf(db, ev.ownMode);
+    assert.equal(held.adultsMode, "own", "the review is read with the adults' mode the BEO holds");
+    assert.equal((await programmeHeldOf(db, ev.chat)).adultsMode, "unset", "a new party's: not chosen");
+    const review = reviewOf({ adultsMode: { value: "same", said: "the adults eat the same", from: family(2) } }, held);
+    const state = initialReviewState(review, {});
+    assert.equal(state.adultsMode?.value, null, "the held mode stays until the person takes the chat's");
+    assert.deepEqual(state.adultsModeOffer, { chat: "same", held: "own", from: family(2) });
+    const html = render(review, state);
+    assert.ok(html.includes("AI suggests Same as kids, now Own menu"), "the offer beside the row");
+    assert.ok(!html.includes("The chat does not say"), "the chat does say: it is offered");
+    const body = approveBodyOf(review, state, { conversationId: null, messageId: null });
+    assert.equal(body.adultsMode, undefined, "unticked: nothing sent");
+    const ok = await approve(ev.ownMode, body as unknown as Record<string, unknown>);
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    const menus = (await q("select menus from beo_kitchen_plans where event_id = $1", [ev.ownMode]))[0]?.menus;
+    assert.deepEqual([menus?.adultsMode, menus?.adultsDiffer, (menus?.adults ?? []).map((l: { itemName: string }) => l.itemName)], ["own", true, ["ZZ Pad Thai"]], "the staff's own adults' menu stays");
+    // Taken by the person: theirs.
+    const taken = { ...state, adultsMode: { value: "same" as const, from: family(2), changed: true } };
+    assert.equal(approveBodyOf(review, taken, { conversationId: null, messageId: null }).adultsMode, "same");
+    // The BEO holds the same mode the chat says, or none chosen yet: the chat's opens as before.
+    assert.equal(initialReviewState(reviewOf({ adultsMode: { value: "own", said: "their own menu", from: family(2) } }, held), {}).adultsMode?.value, "own");
+    assert.equal(initialReviewState(reviewOf({ adultsMode: { value: "same", said: "the same", from: family(2) } }, { ...held, adultsMode: "unset" }), {}).adultsMode?.value, "same");
   });
 
   await check("aReviewOpenedBeforeThisStoryWritesNoTypedRow", async () => {

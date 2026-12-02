@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX, type SocksArrangement } from "./beoGuestsSocks";
-import { foldDishName, sameKitchenDishNames, type KitchenLineLike } from "./kitchenAdults";
+import { foldDishName, sameKitchenDishNames, type AdultsMode, type KitchenLineLike } from "./kitchenAdults";
 import type { OneDeposit } from "./partyDeposit";
 import { SAME_MOMENT_KEYS, type SameMomentKey } from "./beoSameMoment";
 import { ACTIVITY_NOTE_MAX } from "./beoActivityPeople";
@@ -755,6 +755,12 @@ export interface BeoAiHeld {
   activities: Array<{ name: string; time: string | null; outsideCompany: boolean }>;
   stepWords: Partial<Record<BeoAiStepKey, string>>;
   allergies: string | null;
+  /**
+   * The adults' food as the BEO holds it (`adultsModeOf`), so a chat's other mode is offered beside a
+   * mode chosen already, never applied silently (D6, D27): turning "Own menu" off drops the adults'
+   * own dishes staff typed. Absent from a server before this rule: nothing held.
+   */
+  adultsMode?: AdultsMode;
 }
 
 /**

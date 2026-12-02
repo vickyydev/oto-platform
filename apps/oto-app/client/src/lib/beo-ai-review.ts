@@ -328,6 +328,13 @@ export interface BeoAiReviewState {
    * or null: not chosen, and the BEO's own mode stays. Optional: a state made before this rule.
    */
   adultsMode?: Reviewed<BeoAiAdultsMode | null>;
+  /**
+   * SCRUM-1099 (D6, D27; the review's finding): the chat's adults' food beside another the BEO holds
+   * chosen already ("AI suggests Same as kids, now Own menu"): offered, never applied silently, since
+   * turning "Own menu" off drops the adults' own dishes staff typed. `adultsMode` opens not chosen (the
+   * BEO's stays) and takes the chat's only when the person ticks it.
+   */
+  adultsModeOffer?: { chat: BeoAiAdultsMode; held: BeoAiAdultsMode; from: BeoAiFrom | null };
   /** The read date replaces the booked one only when this is ticked (and they differ). */
   useDate: boolean;
   /** SCRUM-827: the rest of the BEO, in the same pass. */
@@ -600,8 +607,9 @@ export function initialReviewState(
       : null,
     deposit: p.deposit ? fresh({ amount: p.deposit.amount, paid: depositOpensPaid(review), date: p.deposit.date ?? "" }, p.deposit.from) : null,
     date: reviewDateLine(review, opts.fill, opts.bookedDate),
-    // SCRUM-1099 (D6): only what the chat says; nothing said is not chosen.
-    adultsMode: p.adultsMode ? fresh<BeoAiAdultsMode | null>(p.adultsMode.value, p.adultsMode.from) : fresh<BeoAiAdultsMode | null>(null, null),
+    // SCRUM-1099 (D6): only what the chat says; nothing said is not chosen. Another mode the BEO holds
+    // chosen already stays: the chat's is offered beside it (the review's finding).
+    ...adultsModeOpening(p.adultsMode, review.held?.adultsMode),
     useDate: false,
     childAge: sourced(p.event.childAge),
     kidsFoodTime: sourced(p.event.kidsFoodTime),
@@ -712,8 +720,27 @@ function laterFrom(a: BeoAiFrom | null, b: BeoAiFrom): BeoAiFrom {
   return laterLineWins(b, a) ? b : a;
 }
 
+/**
+ * SCRUM-1099 (D6, D27; the review's finding): how the Adults' menu row opens. The chat's mode, unless
+ * the BEO holds another mode chosen already (Own menu, Same as kids or No adults' food): then the row
+ * opens not chosen, so nothing is sent and the BEO's stays, and the chat's is offered beside it.
+ */
+function adultsModeOpening(
+  said: BeoAiReview["proposal"]["adultsMode"],
+  held: NonNullable<BeoAiReview["held"]>["adultsMode"],
+): Pick<BeoAiReviewState, "adultsMode" | "adultsModeOffer"> {
+  if (!said) return { adultsMode: fresh<BeoAiAdultsMode | null>(null, null) };
+  if (held && held !== "unset" && held !== said.value) {
+    return { adultsMode: fresh<BeoAiAdultsMode | null>(null, null), adultsModeOffer: { chat: said.value, held, from: said.from } };
+  }
+  return { adultsMode: fresh<BeoAiAdultsMode | null>(said.value, said.from) };
+}
+
 /** SCRUM-1099 (D27, D29): the offer beside a chat time for an activity the BEO holds at another time. */
 export const timeOfferWords = (chat: string, held: string): string => `AI suggests ${chat}, now ${held}`;
+/** SCRUM-1099 (D6, D27): the offer beside the chat's adults' food when the BEO holds another. */
+export const adultsModeOfferWords = (chat: BeoAiAdultsMode, held: BeoAiAdultsMode): string =>
+  `AI suggests ${ADULTS_MODE_LABELS[chat]}, now ${ADULTS_MODE_LABELS[held]}`;
 /** SCRUM-1099 (D23): the name of the moment a review row puts words on, as the programme names it. */
 export const momentLabelOf = (key: string): string => PROGRAMME_ROW_WORDS[key] ?? key;
 /** SCRUM-1099 (D6): the adults' food, in the words the record's Food & Drinks uses. */

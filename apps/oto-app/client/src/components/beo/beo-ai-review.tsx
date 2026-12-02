@@ -16,6 +16,7 @@ import {
   OUTSIDE_SHOW_KEEP,
   OUTSIDE_SHOW_WORDS,
   REVIEW_TEAM_FIELDS,
+  adultsModeOfferWords,
   momentLabelOf,
   timeOfferWords,
   addOnLinesOf,
@@ -838,10 +839,30 @@ function ReviewSections({
               <option key={m} value={m}>{ADULTS_MODE_LABELS[m]}</option>
             ))}
           </select>
-          {!state.adultsMode?.value && (
+          {!state.adultsMode?.value && !state.adultsModeOffer && (
             <span className="text-xs text-muted-foreground" data-testid="text-ai-review-adults-mode-not-chosen">
               The chat does not say: the BEO keeps its own.
             </span>
+          )}
+          {/* SCRUM-1099 (D6, D27): the chat's adults' food beside another the BEO holds: offered, never applied silently. */}
+          {state.adultsModeOffer && (
+            <label className="flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-200 cursor-pointer" data-testid="ai-review-adults-mode-offer">
+              <input
+                type="checkbox"
+                checked={state.adultsMode?.value === state.adultsModeOffer.chat}
+                onChange={(e) =>
+                  set({
+                    adultsMode: e.target.checked
+                      ? { value: state.adultsModeOffer!.chat, from: state.adultsModeOffer!.from, changed: false }
+                      : { value: null, from: null, changed: false },
+                  })
+                }
+                data-testid="checkbox-ai-review-adults-mode-offer"
+              />
+              <span>
+                {`${adultsModeOfferWords(state.adultsModeOffer.chat, state.adultsModeOffer.held)}. Tick to change it to ${ADULTS_MODE_LABELS[state.adultsModeOffer.chat]}; unticked, it stays ${ADULTS_MODE_LABELS[state.adultsModeOffer.held]}.`}
+              </span>
+            </label>
           )}
         </Row>
         <Row

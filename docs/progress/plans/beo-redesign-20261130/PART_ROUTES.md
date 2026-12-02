@@ -2018,8 +2018,10 @@ beside the ones before:
 After the commit the generator stores the rows the Day-of view ticks, as before.
 
 `GET` of the review (`…/ai-fill/inbox`, `/api/ai/parse-beo`) answers `review.held`: `{ activities:
-[{ name, time, outsideCompany }], stepWords: { <key>: words }, allergies }` (`programmeHeldOf`), so
-the review can offer a chat time beside a held one and show a moment's kept words.
+[{ name, time, outsideCompany }], stepWords: { <key>: words }, allergies, adultsMode }`
+(`programmeHeldOf`; `adultsMode` as `adultsModeOf` reads the kitchen plan: own, same, none or
+unset), so the review can offer a chat time beside a held one, show a moment's kept words, and offer
+the chat's adults' food beside another the BEO holds.
 
 ### 17.5 The review, Fetch from chat and Load into Editor (G4)
 
@@ -2028,8 +2030,12 @@ Today's review window (R3), on today's screens:
 - **Food & Drinks** (the "Kitchen Plan" section): an **Allergies** row (the box as held, the chat's
   new lines under it, "Added to the party's Allergies box. Nothing already there is taken away.");
   an **Adults' menu** row (Own menu / Same as kids / No adults' food, "Not chosen" when the chat
-  does not say, and then nothing is sent); the **Kids' food, Adults' food and Bar service** time
-  rows always, empty when the chat gives none (D29).
+  does not say, and then nothing is sent). When the BEO holds another mode chosen already, the row
+  opens "Not chosen" (the BEO's stays, nothing is sent) with the offer "AI suggests Same as kids, now
+  Own menu. Tick to change it to Same as kids; unticked, it stays Own menu." (the review's finding:
+  approved as it opened, a chat's "Same as kids" turned the switch off and dropped the adults' own
+  dishes staff typed); the **Kids' food, Adults' food and Bar service** time rows always, empty when
+  the chat gives none (D29).
 - **Entertainment:** a show the list lacks reads "Outside company", "Activity at" its time, a Note
   box, and is kept with **Add as an activity · Outside company** or left out. Any show or activity
   whose name the programme holds at another time shows the offer "AI suggests 16:00, now 15:00.

@@ -24,7 +24,7 @@ import { beoClockOf } from "@shared/beoClock";
 import { buildBeoProgramme, programmeMomentRows, programmeWordKeys } from "@shared/beoProgramme";
 import { momentOfKey, sameMomentOf, SAME_MOMENT_KEYS } from "@shared/beoSameMoment";
 import { programmeSourceOf } from "./beoProgrammeRead";
-import { adultsCopiesOf, adultsDifferOf, foldDishName } from "@shared/kitchenAdults";
+import { adultsCopiesOf, adultsDifferOf, adultsModeOf, foldDishName } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import type { DepositSaveReason } from "@shared/partyDeposit";
 import { isTillPartyEventType } from "@shared/tillBilling";
@@ -410,7 +410,11 @@ export async function programmeHeldOf(db: DbExecutor, eventId: string): Promise<
     .select({ key: beoTimelineStepWords.sourceKey, words: beoTimelineStepWords.words })
     .from(beoTimelineStepWords)
     .where(eq(beoTimelineStepWords.eventId, eventId));
-  const [event] = await db.select({ allergies: coreEvents.allergiesNotes }).from(coreEvents).where(eq(coreEvents.id, eventId));
+  const [event] = await db
+    .select({ allergies: coreEvents.allergiesNotes, beoStepsDoneAt: coreEvents.beoStepsDoneAt })
+    .from(coreEvents)
+    .where(eq(coreEvents.id, eventId));
+  const [plan] = await db.select({ menus: beoKitchenPlans.menus }).from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, eventId));
   const stepWords: BeoAiHeld["stepWords"] = {};
   for (const w of words) {
     if ((SAME_MOMENT_KEYS as readonly string[]).includes(w.key) && w.words.trim()) stepWords[w.key as BeoAiStepKey] = w.words.trim();
@@ -419,6 +423,8 @@ export async function programmeHeldOf(db: DbExecutor, eventId: string): Promise<
     activities: acts.flatMap((a) => (a.name?.trim() ? [{ name: a.name.trim(), time: beoClockOf(a.time)?.time ?? null, outsideCompany: a.outsideCompany }] : [])),
     stepWords,
     allergies: event?.allergies?.trim() ? event.allergies.trim() : null,
+    // The adults' food as its readers read it (a party with no row is an older one's reading).
+    adultsMode: adultsModeOf(plan?.menus, event ? { beoStepsDoneAt: event.beoStepsDoneAt ?? null } : undefined),
   };
 }
 
