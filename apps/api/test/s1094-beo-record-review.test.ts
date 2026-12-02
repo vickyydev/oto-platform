@@ -35,6 +35,9 @@ const serverRoutes = source('server/routes.ts');
 const events = source('client/src/pages/studio/events.tsx');
 const model = record('recordModel.ts');
 const styles = record('recordStyles.ts');
+const paneModel = record('paneModel.ts');
+const programme = record('programmeRead.ts');
+const moneyPane = record('panes/MoneyPane.tsx');
 
 /** One `app.<method>("<path>", …` registration's line. */
 const registration = (text: string, method: string, path: string): string => {
@@ -110,11 +113,25 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
   it('pin: the allergy is read only from the read\'s one value (shared/beoAllergy.ts) and nothing says "all clear"', () => {
     for (const file of recordFiles) {
       const text = code(record(file));
-      expect(text, file).not.toMatch(/allergiesNotes|dietaryNotes|specialRequests/);
+      expect(text, file).not.toMatch(/allergiesNotes|dietaryNotes|beoAllergyOf\(|allergyLinesOfRequests/);
       expect(text, file).not.toMatch(/all clear/i);
+      // The requests box is read once, by the Notes part (B4), never for an allergy.
+      if (file !== 'paneModel.ts') expect(text, file).not.toMatch(/specialRequests/);
     }
+    const notes = between(paneModel, 'export function notesPaneOf(', '\n}\n');
+    expect(notes).toContain('row("requests", "Requests and notes for the team", beo.specialRequests,');
+    expect(code(paneModel.replace(notes, '')).match(/specialRequests/g)).toHaveLength(1);
     expect(model).toContain('if (!allergy || allergy.state !== "recorded" || !allergy.text) {');
     expect(model).toContain('return { value: "Not recorded", sub: "Ask the family", allergyState: "none_recorded" };');
+  });
+
+  it('pin: the full allergy line (4.6) reads the same one value, in grey with nothing recorded; Food & Drinks draws it and no other part does', () => {
+    const line = between(paneModel, 'export function allergyLineOf(', '\n}\n');
+    expect(line).toContain('if (!allergy || allergy.state !== "recorded" || !allergy.text || !allergy.text.trim()) {');
+    expect(line).toContain('return { state: "none_recorded", lines: [NO_ALLERGY_RECORDED], alsoFrom: null };');
+    expect(between(paneModel, 'export function foodPaneOf(', '\n}\n')).toContain('allergy: allergyLineOf(beo.allergy),');
+    const drawers = recordFiles.filter((file) => code(record(file)).includes('<AllergyLineView'));
+    expect(drawers).toEqual(['panes/FoodPane.tsx']);
   });
 
   it('pin: the money cells are the POS\'s figures, and "POS not reachable" rather than a figure of the app\'s own', () => {
@@ -165,13 +182,62 @@ describe('SCRUM-1094 review: the look (V1, V2)', () => {
   });
 });
 
-describe('SCRUM-1094 review: what still stands after B1, B2, B3 and B7', () => {
-  it.fails('FINDING (MEDIUM, B4 and B5, this story): the parts read only their heading; prescribed fix: each part\'s read-only pane in panes/ (Event, Food & Drinks, Programme, Notes, Family links per BUILD_PLAN 4.3; Money per 2.6 with the managers\' typed deposit kept as one action, R4), named in RECORD_PANES', () => {
+describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
+  it('pin (was FINDING MEDIUM, B4 and B5): each part\'s read-only pane is its own file in panes/, named in RECORD_PANES, and starts with its heading (where story C mounts its window)', () => {
     const panes = record('panes/index.tsx');
-    expect(panes).not.toContain('headingOnly("event")');
-    expect(panes).not.toContain('headingOnly("food")');
-    expect(panes).not.toContain('MoneyHeadingPane,');
+    expect(between(panes, 'export const RECORD_PANES', '};')).toBe(
+      'export const RECORD_PANES: Readonly<Record<RecordPart, ComponentType>> = {\n  event: EventPane,\n  food: FoodPane,\n  programme: ProgrammePane,\n  notes: NotesPane,\n  money: MoneyPane,\n  family: FamilyPane,\n',
+    );
+    for (const [file, part] of [['EventPane', 'event'], ['FoodPane', 'food'], ['ProgrammePane', 'programme'], ['NotesPane', 'notes'], ['FamilyPane', 'family']] as const) {
+      expect(code(record(`panes/${file}.tsx`)), file).toContain(`<PartHeading part="${part}" />`);
+    }
+    expect(code(moneyPane)).toContain('<PartHeading part="money" aside="from the POS · read-only" />');
   });
+
+  it('pin: the Money rows are the summary bar\'s cells: the POS\'s figures, the sale\'s outstanding plus open additional bills, "Paid" only when settled with nothing left, never a figure of the app\'s own', () => {
+    const money = between(paneModel, 'export function moneyPaneOf(', '\n}\n');
+    expect(money).toContain('const figures = tillFiguresOf(till);');
+    expect(money).toContain('const open = openAdditionalBillsOf(till);');
+    expect(money).toContain('const outstanding = figures.outstandingSatang + open.outstandingSatang;');
+    expect(money).toContain('const stillAmount = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);');
+    expect(between(model, 'function moneyCellsOf(', '\nconst paidAt')).toContain('const stillValue = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);');
+    expect(money).not.toMatch(/totalValue|prepaymentAmount|amountThb \*|depositPaidAmount/);
+    // The app's own invoice rows: read-only, "not the bill", no total.
+    expect(code(moneyPane)).toContain('Older invoice rows · not the bill');
+    expect(between(paneModel, 'const olderRows = ', ';\n')).not.toMatch(/reduce|sum/);
+  });
+
+  it('pin: the managers\' typed deposit is ONE action until story H (R4): managers only, the Billing section\'s write with the deposit the record read, never lowered below what was paid by link', () => {
+    const typed = between(moneyPane, 'function TypedDeposit(', '\n}\n');
+    expect(typed).toContain('const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang });');
+    expect(typed).toContain('await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/billing`, {');
+    expect(typed).toContain('expectedDeposit: { amountThb: storedBaht, date: stored?.date ?? null },');
+    expect(typed).toContain('{canEdit ? (');
+    expect(typed).toContain('{BEO_DEPOSIT_MANAGERS_ONLY}');
+    expect((code(moneyPane).match(/apiRequest\("PUT"/g) ?? []).length).toBe(1);
+    const rule = between(paneModel, 'export function typedDepositProblem(', '\n}\n');
+    expect(rule).toContain('if (paidByLinkSatang === null) return');
+    expect(rule).toContain('if (amountBaht * 100 < paidByLinkSatang) return');
+  });
+
+  it('pin: a payment by link is asked once per press (D33): its own id, kept for a retry after a lost answer; Resend and Cancel are today\'s routes', () => {
+    const link = between(moneyPane, 'function PaymentLink(', '\n}\n');
+    expect(link).toContain('const press = usePressId();');
+    expect(link).toContain('await apiRequest("POST", path, { actionId: press.take(), ...body });');
+    expect(link).toContain('if (pressRefused(err)) {');
+    expect(link).toContain('/beo/deposit-request/${link.id}/resend');
+    expect(link).toContain('/beo/deposit-request/${link.id}/cancel');
+  });
+
+  it('pin: the Programme part draws only what its one reader answers (story D swaps the reader); an outside company\'s show is never on the POS bill; a show\'s amount is the POS\'s line', () => {
+    expect(code(record('panes/ProgrammePane.tsx'))).toContain('programmeReadOf({ beo: beo as PaneRead, timeline: timeline.data ?? null, activities: reads.activities, till: reads.till })');
+    expect(code(programme)).toContain('const show = !outside && fold && billed.has(fold) ? billed.get(fold)! : null;');
+    expect(code(programme)).toContain('.filter((l) => l.role === "entertainment")');
+    expect(code(programme)).not.toMatch(/\.price\s*\*|price:\s*\w+\.price/);
+  });
+});
+
+describe('SCRUM-1094 review: what still stands after B1 to B5 and B7', () => {
 
   it.fails('FINDING (LOW, B6, this story): a phone shows the tablet frame narrowed, not its own overview (the allergy as a line, the parts as a list, "Edit on a tablet or computer" for Event, Food & Drinks and Money: D3, boards/C-Phone); prescribed fix: the phone layout of B6', () => {
     expect(code(record('BeoRecord.tsx'))).toMatch(/useIsMobile|Edit on a tablet or computer/);
@@ -185,6 +251,16 @@ describe('SCRUM-1094 review: what still stands after B1, B2, B3 and B7', () => {
     expect(code(model)).toMatch(/portions/);
   });
 });
+
+it.skipIf(!existsSync(runner))(
+  'SCRUM-1094: what each read-only part says, for a full party, an empty one and one stored the old way (tests/beo-record-panes.check.ts)',
+  () => {
+    const panes = spawnSync(process.execPath, [runner, 'tests/beo-record-panes.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
+    expect(panes.status, panes.stderr || panes.stdout).toBe(0);
+    expect(panes.stdout).toContain('beo-record-panes.check: 21 checks passed');
+  },
+  90_000,
+);
 
 it.skipIf(!existsSync(runner))(
   'SCRUM-1094: the record pure (tests/beo-record-view.check.ts), the switch\'s routes against a private database (tests/beo-record-view-db.check.ts)',
