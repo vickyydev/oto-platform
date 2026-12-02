@@ -2405,6 +2405,17 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
     bAllManager = await signIn(email);
     return bAllManager;
   };
+  /**
+   * SCRUM-1115: a manager keeps HR's Daily Operations and a read-only list of their branches; the
+   * employee import, the employee create, the bulk delete, a role's holders and a role's branches
+   * are the administrators'. The HR fence (server/lib/managerHrAccess.ts) answers those doors by
+   * their method and path alone, before any record is read: the same 403 and these words for A's
+   * ids, B's own and ids that do not exist, so the refusal names nothing of anyone's. The doors the
+   * manager keeps (the list, the reorder, timekeeping, the issue resolve, the ping, shifts and the
+   * rota) answer as before.
+   */
+  const FENCE = { message: 'Manager access is limited to Daily Operations and assigned branches in HR.' };
+  const FENCE_TEXT = JSON.stringify(FENCE);
 
   it('H. every door the second fix round touched, as B’s admin AND as B’s all-branch manager, against A’s rows: none answers anything of A’s, and on every refusal nothing is written anywhere in the database', async () => {
     const bManager = await bManagerCookie();
@@ -2461,6 +2472,8 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       ['B admin', B.admin.cookie, true],
       ['B all-branch manager', bManager, false],
     ] as const) {
+      // SCRUM-1115: on an HR door outside Daily Operations the manager meets the HR fence (FENCE above).
+      const orFence = (status: number, words?: unknown): [number, unknown] => (admin ? [status, words] : [403, FENCE]);
       // The list, by every filter the app's screens send.
       for (const query of ['', `?branchId=${A.x}`, `?branchId=${A.y}`, `?branchId=${A.x}&schedulingWeekStart=${day(0)}`]) {
         const list = await call('GET', `/api/employees${query}`, { cookie });
@@ -2468,21 +2481,25 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
         if (query && list.text !== '[]') wrong.push(`${who} GET /api/employees${query}: lists ${list.text.slice(0, 120)}`);
       }
       // The template samples B's branch.
-      const sample = await templateBranch(cookie);
-      if (sample.status !== 200 || ![bX, bY].includes(sample.branch)) wrong.push(`${who} template: ${sample.status} samples "${sample.branch}"`);
+      if (admin) {
+        const sample = await templateBranch(cookie);
+        if (sample.status !== 200 || ![bX, bY].includes(sample.branch)) wrong.push(`${who} template: ${sample.status} samples "${sample.branch}"`);
+      } else answered(`${who} template`, await call('GET', '/api/employees/bulk-template', { cookie }), 403, FENCE);
       // The import preview: A's employee by email, by full name alone, and a new row naming A's branch.
       // SCRUM-559: a manager's upload may carry no pay (refused 403), so the manager's sheet has no pay column.
       const cols = admin ? 4 : 3;
       const preview = await importPreview(cookie, [HEADERS.slice(0, cols), [victim.full_name, victim.email, bX, 1].slice(0, cols), [victim.full_name, '', '', 2].slice(0, cols), [`ZZ R6FR new ${run}`, `zz-r6fr-new-${run}@example.com`, aY, 3].slice(0, cols)]);
-      // The sheet's own cells come back as sent (A's name and email were typed into it); nothing of A's record may.
-      answered(`${who} import preview`, preview, 200, undefined, A_MARKS.filter((m) => m !== victim.email && m !== victim.full_name && m !== aY));
-      const got = preview.rows.map((r) => [r.matchedEmployeeId, r.branchId, r.error]);
-      const want = [
-        [null, B.x, null],
-        [null, null, null],
-        [null, null, `Branch "${aY}" not found`],
-      ];
-      if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${who} import preview rows: ${JSON.stringify(got)}`);
+      if (admin) {
+        // The sheet's own cells come back as sent (A's name and email were typed into it); nothing of A's record may.
+        answered(`${who} import preview`, preview, 200, undefined, A_MARKS.filter((m) => m !== victim.email && m !== victim.full_name && m !== aY));
+        const got = preview.rows.map((r) => [r.matchedEmployeeId, r.branchId, r.error]);
+        const want = [
+          [null, B.x, null],
+          [null, null, null],
+          [null, null, `Branch "${aY}" not found`],
+        ];
+        if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${who} import preview rows: ${JSON.stringify(got)}`);
+      } else answered(`${who} import preview`, preview, 403, FENCE);
       // The import apply, aimed at A every way: A's employee onto B's branch, with no branch, onto A's branch; a new row on A's branch (and one smuggling it in an array); B's own employee onto A's branch.
       const applied = await call('POST', '/api/employees/bulk-update', {
         cookie,
@@ -2497,10 +2514,10 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
           ],
         },
       });
-      answered(`${who} import apply`, applied, 200);
+      answered(`${who} import apply`, applied, ...orFence(200));
       const results = (applied.body?.results as { status: string; message: string }[] | undefined)?.map((r) => `${r.status}: ${r.message}`);
       const refused = ['Employee not found', 'Employee not found', 'No access to branch', 'No access to branch', 'No access to branch', 'No access to branch'].map((m) => `error: ${m}`);
-      if (JSON.stringify(results) !== JSON.stringify(refused)) wrong.push(`${who} import apply results: ${JSON.stringify(results)}`);
+      if (admin && JSON.stringify(results) !== JSON.stringify(refused)) wrong.push(`${who} import apply results: ${JSON.stringify(results)}`);
       // The reorder: A's ids are skipped.
       answered(`${who} reorder`, await call('POST', '/api/employees/reorder', { cookie, body: { orderedIds: [eA2, eA] } }), 200, { success: true });
       // The clock override (the app's admins only): A's employee, A's branch.
@@ -2516,9 +2533,9 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       // The timekeeping read.
       answered(`${who} timekeeping read`, await call('GET', `/api/timekeeping/employee/${eA}`, { cookie }), 404, notFound);
       // The role holders: neither role lists A's holder; no save names A's employee or replaces A's own role's holders.
-      answered(`${who} GET shared role holders`, await call('GET', `/api/roles/${shared}/employees`, { cookie }), 200, []);
+      answered(`${who} GET shared role holders`, await call('GET', `/api/roles/${shared}/employees`, { cookie }), ...orFence(200, []));
       // Round 7 refuses the foreign private parent as well as withholding its holders.
-      answered(`${who} GET foreign role holders`, await call('GET', `/api/roles/${roleA}/employees`, { cookie }), 404, { message: 'Role not found' });
+      answered(`${who} GET foreign role holders`, await call('GET', `/api/roles/${roleA}/employees`, { cookie }), ...orFence(404, { message: 'Role not found' }));
       for (const [label, role, employeeIds, words] of [
         ['A’s employee', shared, [eA], notFound],
         ['B’s and A’s', shared, [eB, eA], notFound],
@@ -2526,7 +2543,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
         ['A’s own role, B’s employee', roleA, [eB], { message: 'Role not found' }],
         ['A’s own role, cleared', roleA, [], { message: 'Role not found' }],
       ] as const) {
-        answered(`${who} PATCH role holders, ${label}`, await call('PATCH', `/api/roles/${role}/employees`, { cookie, body: { employeeIds } }), 404, words);
+        answered(`${who} PATCH role holders, ${label}`, await call('PATCH', `/api/roles/${role}/employees`, { cookie, body: { employeeIds } }), ...orFence(404, words));
       }
       // The issue resolve.
       for (const action of ['approve', 'reject']) {
@@ -2545,7 +2562,7 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
           cookie,
           body: Object.assign({ fullName: `ZZ R6FR create ${run}`, nickname: 'ZZ', email: `zz-r6fr-create-${randomUUID().slice(0, 8)}@example.com`, branchId: B.x }, ids),
         });
-        answered(`${who} create naming ${label}`, made, status, words);
+        answered(`${who} create naming ${label}`, made, ...orFence(status, words));
       }
       // The ping, the older shift list's create and edit, the reassignment.
       answered(`${who} ping`, await call('POST', '/api/timekeeping/live/ping', { cookie, body: {
@@ -2562,19 +2579,20 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       if (admin) {
         answered(`${who} bulk delete`, { status: gone.status, text: gone.status === 200 ? '' : gone.text }, 200);
         if (gone.body?.deletedCount !== 0) wrong.push(`${who} bulk delete: ${gone.text.slice(0, 200)}`);
-      } else answered(`${who} bulk delete`, gone, 403);
-      answered(`${who} upcoming reviews`, await call('GET', '/api/employees/upcoming-reviews', { cookie }), 404, notFound);
+      } else answered(`${who} bulk delete`, gone, 403, FENCE);
+      answered(`${who} upcoming reviews`, await call('GET', '/api/employees/upcoming-reviews', { cookie }), ...orFence(404, notFound));
     }
     expect(wrong).toEqual([]);
     expect(await everything()).toEqual(before);
   }, 240_000);
 
-  it('H. the same doors within the park group, as B’s admin and B’s all-branch manager: the import matches, places and applies B’s own people, the reorder writes B’s order, a shared role takes B’s holders beside A’s, the override and the create write B’s rows', async () => {
+  it('H. the same doors within the park group, as B’s admin and B’s all-branch manager: the import matches, places and applies B’s own people, the reorder writes B’s order, a shared role takes B’s holders beside A’s, the override and the create write B’s rows; the manager’s import, role holders and create meet the HR fence and write nothing, and its reorder still writes B’s order (SCRUM-1115)', async () => {
     const bManager = await bManagerCookie();
     const holderA = await employee(A, A.x, 'fr-holder-a');
     const shared = (await q<{ id: string }>('insert into roles (tenant_id, name) values ($1, $2) returning id', [DEFAULT, `ZZ R6FR shared own ${run}`]))[0]!.id;
     await q('insert into employee_roles (employee_id, role_id) values ($1, $2)', [holderA, shared]);
     const deptB = (await q<{ id: string }>('insert into departments (tenant_id, name) values ($1, $2) returning id', [B.tenant, `ZZ R6FR B own dept ${run}`]))[0]!.id;
+    const holders = async () => (await q<{ employee_id: string }>('select employee_id from employee_roles where role_id = $1 order by employee_id', [shared])).map((r) => r.employee_id);
     for (const [who, cookie, admin] of [
       ['admin', B.admin.cookie, true],
       ['manager', bManager, false],
@@ -2584,31 +2602,51 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       const own = (await q<{ email: string; full_name: string }>('select email, full_name from employees where id = $1', [eB]))[0]!;
       expect(((await call('GET', `/api/employees?branchId=${B.x}`, { cookie })).body as { id: string }[]).map((e) => e.id)).toEqual(expect.arrayContaining([eB, eB2]));
       const newEmail = `zz-r6fr-own-new-${who}-${run}@example.com`;
-      // SCRUM-559: pay in the sheet is a payroll role's; the manager's sheet has no pay column.
-      const cols = admin ? 4 : 3;
-      const preview = await importPreview(cookie, [HEADERS.slice(0, cols), [own.full_name, own.email, await branchName(B.y), 31000].slice(0, cols), [`ZZ R6FR own new ${who} ${run}`, newEmail, await branchName(B.x), 25000].slice(0, cols)]);
-      expect(preview.status, preview.text).toBe(200);
-      expect(preview.rows.map((r) => [r.matchedEmployeeId, r.branchId, r.error])).toEqual([
-        [eB, B.y, null],
-        [null, B.x, null],
-      ]);
-      // SCRUM-559: the current pay is withheld from the manager.
-      expect(preview.rows[0]!.currentData).toMatchObject(admin ? { salary: 30000, taxIdNumber: `ZZ-FR-B-${who}` } : { taxIdNumber: `ZZ-FR-B-${who}` });
-      if (!admin) expect(preview.rows[0]!.currentData).not.toHaveProperty('salary');
-      const applied = await call('POST', '/api/employees/bulk-update', { cookie, body: { rows: preview.rows } });
-      expect((applied.body.results as { status: string }[]).map((r) => r.status), show(applied)).toEqual(['updated', 'created']);
-      expect((await q('select tenant_id, branch_id, default_merge_data from employees where id = $1', [eB]))[0]).toEqual({
-        tenant_id: B.tenant,
-        branch_id: B.y,
-        default_merge_data: { positionTitle: 'ZZ', salaryThb: admin ? 31000 : 30000 }, // SCRUM-559: the manager's upload leaves pay alone
-      });
-      expect((await q('select tenant_id, branch_id from employees where email = $1', [newEmail]))[0]).toEqual({ tenant_id: B.tenant, branch_id: B.x });
+      const ownRow = () => q('select tenant_id, branch_id, default_merge_data from employees where id = $1', [eB]);
+      if (admin) {
+        const preview = await importPreview(cookie, [HEADERS, [own.full_name, own.email, await branchName(B.y), 31000], [`ZZ R6FR own new ${who} ${run}`, newEmail, await branchName(B.x), 25000]]);
+        expect(preview.status, preview.text).toBe(200);
+        expect(preview.rows.map((r) => [r.matchedEmployeeId, r.branchId, r.error])).toEqual([
+          [eB, B.y, null],
+          [null, B.x, null],
+        ]);
+        expect(preview.rows[0]!.currentData).toMatchObject({ salary: 30000, taxIdNumber: `ZZ-FR-B-${who}` });
+        const applied = await call('POST', '/api/employees/bulk-update', { cookie, body: { rows: preview.rows } });
+        expect((applied.body.results as { status: string }[]).map((r) => r.status), show(applied)).toEqual(['updated', 'created']);
+        expect((await ownRow())[0]).toEqual({ tenant_id: B.tenant, branch_id: B.y, default_merge_data: { positionTitle: 'ZZ', salaryThb: 31000 } });
+        expect((await q('select tenant_id, branch_id from employees where email = $1', [newEmail]))[0]).toEqual({ tenant_id: B.tenant, branch_id: B.x });
+      } else {
+        // SCRUM-1115: the import is the administrators'. The manager's sheet (SCRUM-559: no pay column) and
+        // the apply its preview would have answered meet the HR fence; B's employee stays where they were
+        // with their pay, and the new row is never made.
+        const preview = await importPreview(cookie, [HEADERS.slice(0, 3), [own.full_name, own.email, await branchName(B.y)], [`ZZ R6FR own new ${who} ${run}`, newEmail, await branchName(B.x)]]);
+        const applied = await call('POST', '/api/employees/bulk-update', {
+          cookie,
+          body: {
+            rows: [
+              { rowNumber: 2, matchedEmployeeId: eB, branchId: B.y, data: { fullName: own.full_name, email: own.email } },
+              { rowNumber: 3, isNew: true, branchId: B.x, data: { fullName: `ZZ R6FR own new ${who} ${run}`, email: newEmail } },
+            ],
+          },
+        });
+        expect([preview.status, preview.text, applied.status, applied.text]).toEqual([403, FENCE_TEXT, 403, FENCE_TEXT]);
+        expect((await ownRow())[0]).toEqual({ tenant_id: B.tenant, branch_id: B.x, default_merge_data: { positionTitle: 'ZZ', salaryThb: 30000 } });
+        expect(await count('select count(*) as n from employees where email = $1', [newEmail])).toBe(0);
+      }
+      // The reorder serves the rota and stays the manager's too.
       expect((await call('POST', '/api/employees/reorder', { cookie, body: { orderedIds: [eB2, eB] } })).status).toBe(200);
       expect((await q<{ id: string }>('select id from employees where id = any($1) order by display_order', [[eB, eB2]])).map((r) => r.id)).toEqual([eB2, eB]);
       const set = await call('PATCH', `/api/roles/${shared}/employees`, { cookie, body: { employeeIds: [eB] } });
-      expect(set.status, show(set)).toBe(200);
-      expect(((await call('GET', `/api/roles/${shared}/employees`, { cookie })).body as { employeeId: string }[]).map((r) => r.employeeId)).toEqual([eB]);
-      expect((await q<{ employee_id: string }>('select employee_id from employee_roles where role_id = $1 order by employee_id', [shared])).map((r) => r.employee_id)).toEqual([holderA, eB].sort());
+      const read = await call('GET', `/api/roles/${shared}/employees`, { cookie });
+      if (admin) {
+        expect(set.status, show(set)).toBe(200);
+        expect((read.body as { employeeId: string }[]).map((r) => r.employeeId)).toEqual([eB]);
+        expect(await holders()).toEqual([holderA, eB].sort());
+      } else {
+        // SCRUM-1115: a role's holders are the administrators'; the manager neither sets nor reads them.
+        expect([set.status, set.text, read.status, read.text]).toEqual([403, FENCE_TEXT, 403, FENCE_TEXT]);
+        expect(await holders()).toEqual([holderA]);
+      }
       const override = await call('POST', '/api/time-events/override', { cookie, body: { employeeId: eB, branchId: B.x, eventType: 'IN', eventTime: new Date().toISOString(), notes: 'ZZ R6FR' } });
       if (admin) {
         expect(override.status, show(override)).toBe(201);
@@ -2616,11 +2654,17 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
       } else expect(override.status).toBe(403);
       const email = `zz-r6fr-create-own-${who}-${run}@example.com`;
       const made = await call('POST', '/api/employees', { cookie, body: { fullName: 'ZZ R6FR create own', nickname: 'ZZ', email, branchId: B.x, primaryDepartmentId: deptB } });
-      expect(made.status, show(made)).toBe(201);
-      expect((await q('select tenant_id, primary_department_id from employees where email = $1', [email]))[0]).toEqual({ tenant_id: B.tenant, primary_department_id: deptB });
-      // Clear B's holders for the next pass; A's stands.
-      expect((await call('PATCH', `/api/roles/${shared}/employees`, { cookie, body: { employeeIds: [] } })).status).toBe(200);
-      expect((await q<{ employee_id: string }>('select employee_id from employee_roles where role_id = $1', [shared])).map((r) => r.employee_id)).toEqual([holderA]);
+      if (admin) {
+        expect(made.status, show(made)).toBe(201);
+        expect((await q('select tenant_id, primary_department_id from employees where email = $1', [email]))[0]).toEqual({ tenant_id: B.tenant, primary_department_id: deptB });
+        // Clear B's holders for the next pass; A's stands.
+        expect((await call('PATCH', `/api/roles/${shared}/employees`, { cookie, body: { employeeIds: [] } })).status).toBe(200);
+        expect(await holders()).toEqual([holderA]);
+      } else {
+        // SCRUM-1115: the employee create is the administrators'.
+        expect([made.status, made.text]).toEqual([403, FENCE_TEXT]);
+        expect(await count('select count(*) as n from employees where email = $1', [email])).toBe(0);
+      }
     }
   });
 
@@ -2687,15 +2731,30 @@ describe.skipIf(!HAS_APP_RUNTIME)('C to F. over HTTP against the app’s routes'
     expect(editor).toContain('return role.branches.some((b: any) => b.id === selectedBranchId || b.branchId === selectedBranchId);');
   });
 
-  it('H. FINDING 10 (low, delivered in round 7): a shared role’s branch list is each park group’s own — B’s save neither strips A’s branch from it nor names A’s branch, and B’s role list shows none of A’s branches', async () => {
+  it('H. FINDING 10 (low, delivered in round 7): a shared role’s branch list is each park group’s own — B’s save neither strips A’s branch from it nor names A’s branch, and B’s role list shows none of A’s branches; B’s manager reads the list and saves nothing (SCRUM-1115)', async () => {
     const shared = (await q<{ id: string }>('insert into roles (tenant_id, name) values ($1, $2) returning id', [DEFAULT, `ZZ R6FR branches ${run}`]))[0]!.id;
     await q('insert into role_branch_assignments (role_id, branch_id, assigned_by) values ($1, $2, $3)', [shared, A.x, A.admin.id]);
+    const stored = async () => (await q<{ branch_id: string }>('select branch_id from role_branch_assignments where role_id = $1 order by branch_id', [shared])).map((r) => r.branch_id);
+    // SCRUM-1115: a role's branches are HR configuration, the administrators'. B's manager keeps the
+    // role list; both of its saves meet the HR fence before the role or the branch is read, and write
+    // nothing. B's admin, who keeps the save, carries the finding.
     const bManager = await bManagerCookie();
-    const listed = await call('GET', '/api/roles', { cookie: bManager });
-    await call('PATCH', `/api/roles/${shared}`, { cookie: bManager, body: { branchIds: [B.x] } });
-    const naming = await call('PATCH', `/api/roles/${shared}`, { cookie: bManager, body: { branchIds: [B.x, A.y] } });
-    const stored = (await q<{ branch_id: string }>('select branch_id from role_branch_assignments where role_id = $1 order by branch_id', [shared])).map((r) => r.branch_id);
-    expect({ listsA: listed.text.includes(A.x), naming: naming.status, stored }).toEqual({ listsA: false, naming: 404, stored: [A.x, B.x].sort() });
+    const managerListed = await call('GET', '/api/roles', { cookie: bManager });
+    const managerSaves = [
+      await call('PATCH', `/api/roles/${shared}`, { cookie: bManager, body: { branchIds: [B.x] } }),
+      await call('PATCH', `/api/roles/${shared}`, { cookie: bManager, body: { branchIds: [B.x, A.y] } }),
+    ].map((a) => [a.status, a.text]);
+    const afterManager = await stored();
+    const listed = await call('GET', '/api/roles', { cookie: B.admin.cookie });
+    const saved = await call('PATCH', `/api/roles/${shared}`, { cookie: B.admin.cookie, body: { branchIds: [B.x] } });
+    const naming = await call('PATCH', `/api/roles/${shared}`, { cookie: B.admin.cookie, body: { branchIds: [B.x, A.y] } });
+    expect({
+      manager: { listed: managerListed.status, listsA: managerListed.text.includes(A.x), saves: managerSaves, stored: afterManager },
+      admin: { listed: listed.status, listsA: listed.text.includes(A.x), saved: saved.status, naming: [naming.status, naming.text], stored: await stored() },
+    }).toEqual({
+      manager: { listed: 200, listsA: false, saves: [[403, FENCE_TEXT], [403, FENCE_TEXT]], stored: [A.x] },
+      admin: { listed: 200, listsA: false, saved: 200, naming: [404, JSON.stringify({ message: 'Branch not found' })], stored: [A.x, B.x].sort() },
+    });
   });
 
   /** The census's Data Admin row, the plan, and the plan's standing cross-park-group login link (finding 11). */
