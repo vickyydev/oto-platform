@@ -1,0 +1,606 @@
+{
+  "unit": "SCRUM-1103",
+  "startedAt": "2026-12-02T15:19:39.750Z",
+  "mustContain": "98e7cff70de6c93fb70df2e7d8d6a4acb31edf45",
+  "phase": "08-cleanup",
+  "images": [
+    {
+      "name": "p01-before-allergy-party-food.png",
+      "at": "2026-12-02T15:21:40.914Z",
+      "what": "before the move: the allergy party's record, Food & Drinks, with the Allergy cell",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-before-allergy-party-notes.png",
+      "at": "2026-12-02T15:21:42.827Z",
+      "what": "before the move: the allergy party's Notes, Requests holding the Allergy line",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-before-old-keys-day-of.png",
+      "at": "2026-12-02T15:21:50.848Z",
+      "what": "before the move: the old-keys party's Day-of view, the dessert row ticked (stored under its time's key of before)",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-after-allergy-party-food.png",
+      "at": "2026-12-02T15:27:01.985Z",
+      "what": "after the move: the Allergy cell red, Food & Drinks' allergy line, now from the Allergies box",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-after-allergy-party-notes.png",
+      "at": "2026-12-02T15:27:03.917Z",
+      "what": "after the move: Notes, Requests without the Allergy line, otherwise as typed",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-after-old-keys-day-of.png",
+      "at": "2026-12-02T15:27:12.034Z",
+      "what": "after the move: the old-keys party's Day-of view, the dessert row still ticked (now under its stable key)",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-after-undo-allergy-party-notes.png",
+      "at": "2026-12-02T15:28:56.179Z",
+      "what": "after the undo of the allergy party alone: Notes holds the Allergy line again, as typed",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-activity-logbook.png",
+      "at": "2026-12-02T15:32:39.132Z",
+      "what": "the Activity Logbook narrowed to the invented parties: \"BEO One-time Move\" rows (moved, put back, moved again), counts and places only",
+      "masked": "every staff or account name met (blacked out in place, or the field masked), the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T15:19:43.063Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T15:19:51.988Z",
+      "on": "harness",
+      "method": "POST",
+      "path": "/admin/events",
+      "status": 201,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-02T15:19:52.200Z",
+      "on": "harness",
+      "method": "POST",
+      "path": "/admin/events",
+      "status": 201,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-02T15:19:52.300Z",
+      "on": "harness",
+      "method": "PUT",
+      "path": "/events/:id/beo/kitchen-plan",
+      "status": 201,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-02T15:19:53.025Z",
+      "on": "harness",
+      "method": "PUT",
+      "path": "/events/:id/beo/kitchen-plan",
+      "status": 201,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-02T15:33:28.955Z",
+      "on": "harness",
+      "method": "POST",
+      "path": "/events/:id/beo/timeline",
+      "status": 201,
+      "step": "07b-typed-repeat"
+    },
+    {
+      "at": "2026-12-02T15:34:55.195Z",
+      "on": "harness",
+      "method": "POST",
+      "path": "/admin/events/:id/archive",
+      "status": 200,
+      "step": "08-cleanup"
+    },
+    {
+      "at": "2026-12-02T15:34:55.351Z",
+      "on": "harness",
+      "method": "POST",
+      "path": "/admin/events/:id/archive",
+      "status": 200,
+      "step": "08-cleanup"
+    },
+    {
+      "at": "2026-12-02T15:34:55.684Z",
+      "on": "harness",
+      "method": "POST",
+      "path": "/logout",
+      "status": 200,
+      "step": "08-cleanup"
+    }
+  ],
+  "reads": {
+    "before": {
+      "p1": {
+        "data": {
+          "allergiesNotes": null,
+          "specialRequests": "ZZ TEST balloons, blue\nAllergy: ZZ TEST peanuts\nZZ TEST photo at 15:00",
+          "dietaryNotes": "ZZ TEST sesame (2 kids)",
+          "allergy": {
+            "text": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+            "sources": [
+              {
+                "source": "day_of_dietary_notes",
+                "text": "ZZ TEST sesame (2 kids)"
+              },
+              {
+                "source": "special_requests",
+                "text": "ZZ TEST peanuts"
+              }
+            ],
+            "state": "recorded"
+          },
+          "updatedAt": "2026-12-02T15:19:52.677Z",
+          "partVersions": {
+            "event": "7e28b566d3b4f1eeab8232d0a093294b40656535d8ba53d326c877ddab2ea290",
+            "food": "8db2638f4deb00c73d3a66e785a0cd9f72be5b06f6f69be7082a865d84fa3021",
+            "notes": "5a0fac29b24151b0d1ddc42c1b1e11d20d9cfe96a9947acc733400a6e55af7e2",
+            "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+          }
+        },
+        "parts": [
+          "beo-record-part-event",
+          "beo-record-part-food",
+          "beo-record-part-programme",
+          "beo-record-part-notes",
+          "beo-record-part-money",
+          "beo-record-part-family"
+        ],
+        "cell": {
+          "words": "Allergy ZZ TEST sesame (2 kids) ZZ TEST peanuts",
+          "tone": "red"
+        },
+        "foodLine": {
+          "words": "Allergy · ZZ TEST sesame (2 kids) ZZ TEST peanuts Also read from the Day-of view's Dietary Notes and Requests and notes for the team",
+          "state": "recorded",
+          "tone": "red"
+        },
+        "notes": "BEO for ZZ TEST SCRUM-1103 allergy ZZ TEST SCRUM-1103 allergy Wed 9 Dec 2026, 14:00–17:00 Birthday party Upcoming · Added 2 Dec · Saved 22:19 Print When Wed 9 Dec, 14:00–17:00 ZZ TEST Party Room C · 3 h Guests 10 kids · 6 adults No package Allergy ZZ TEST sesame (2 kids) ZZ TEST peanuts Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 1 open Food & Drinks 2 open Programme Notes Money Family links Notes Edit Requests and notes for the team ZZ TEST balloons, blue Allergy: ZZ TEST peanuts ZZ TEST photo at 15:00 Printed on the Staff BEO Reminders (not billed) None For the team. Nothing here goes on the POS bill Final message to the family Not written yet Not printed"
+      },
+      "p2": {
+        "data": {
+          "allergiesNotes": null,
+          "specialRequests": null,
+          "dietaryNotes": null,
+          "allergy": {
+            "text": null,
+            "sources": [],
+            "state": "none_recorded"
+          },
+          "updatedAt": "2026-12-02T15:19:52.891Z",
+          "partVersions": {
+            "event": "30462f35e679dc2cc179be23d7d46fd439065d420a0ece8ff2e31cdcd49d33e3",
+            "food": "dbb9a73492bc88522327cd74cb068b16a7f94a71848a2332bc706e13b4354e5c",
+            "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+            "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+          }
+        },
+        "programme": [
+          {
+            "key": "guests_arrive",
+            "time": "14:00",
+            "label": "Guests arrive",
+            "isCompleted": false
+          },
+          {
+            "key": "kids_food",
+            "time": "14:45",
+            "label": "Kids' menu served",
+            "isCompleted": false
+          },
+          {
+            "key": "kids_food::grp:zz dessert",
+            "time": "16:30",
+            "label": "Kids' menu served",
+            "isCompleted": true
+          },
+          {
+            "key": "party_end",
+            "time": "17:00",
+            "label": "Party ends",
+            "isCompleted": false
+          }
+        ],
+        "dayOf": "BEO day-of view The party's Banquet Event Order for the day itself. ZZ TEST SCRUM-1103 old keys ZZ TEST Ava ZZ TEST Booking 14:00 10 kids, 6 adults Turning 6 ZZ TEST Party Room C Party Host Unassigned Entertainment No host Program: Program name... Click to edit... Timeline 2:00 PM Guests arrive Party Host · auto 2:45 PM Kids' menu served Kitchen · auto 4:30 PM NOW Kids' menu served ZZ Dessert Kitchen · auto Add Step Setup Plan Mark Done Kitchen Plan Mark Done Important Notes Close Close",
+        "dayOfChecks": []
+      }
+    },
+    "after": {
+      "p1": {
+        "data": {
+          "allergiesNotes": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+          "specialRequests": "ZZ TEST balloons, blue\nZZ TEST photo at 15:00",
+          "dietaryNotes": null,
+          "allergy": {
+            "text": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+            "sources": [
+              {
+                "source": "allergies",
+                "text": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts"
+              }
+            ],
+            "state": "recorded"
+          },
+          "updatedAt": "2026-12-02T15:19:52.677Z",
+          "partVersions": {
+            "event": "7e28b566d3b4f1eeab8232d0a093294b40656535d8ba53d326c877ddab2ea290",
+            "food": "e587ac36ebd62a75b7a12c97f656d30ccb19505412e5c09f188ff40681cc9fd4",
+            "notes": "e769aa4e59f7c5458ed981702c796d32ec928ee060b7d81f6c235e019b85912c",
+            "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+          }
+        },
+        "requestsAsTypedLessTheLine": true,
+        "allergiesBox": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+        "dietaryEmptied": true,
+        "savedTimeSame": true,
+        "cell": {
+          "words": "Allergy ZZ TEST sesame (2 kids) ZZ TEST peanuts",
+          "tone": "red"
+        },
+        "foodLine": {
+          "words": "Allergy · ZZ TEST sesame (2 kids) ZZ TEST peanuts",
+          "state": "recorded",
+          "tone": "red"
+        },
+        "notes": "BEO for ZZ TEST SCRUM-1103 allergy ZZ TEST SCRUM-1103 allergy Wed 9 Dec 2026, 14:00–17:00 Birthday party Upcoming · Added 2 Dec · Saved 22:19 Print When Wed 9 Dec, 14:00–17:00 ZZ TEST Party Room C · 3 h Guests 10 kids · 6 adults No package Allergy ZZ TEST sesame (2 kids) ZZ TEST peanuts Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 1 open Food & Drinks 2 open Programme Notes Money Family links Notes Edit Requests and notes for the team ZZ TEST balloons, blue ZZ TEST photo at 15:00 Printed on the Staff BEO Reminders (not billed) None For the team. Nothing here goes on the POS bill Final message to the family Not written yet Not printed"
+      },
+      "p2": {
+        "data": {
+          "allergiesNotes": null,
+          "specialRequests": null,
+          "dietaryNotes": null,
+          "allergy": {
+            "text": null,
+            "sources": [],
+            "state": "none_recorded"
+          },
+          "updatedAt": "2026-12-02T15:19:52.891Z",
+          "partVersions": {
+            "event": "30462f35e679dc2cc179be23d7d46fd439065d420a0ece8ff2e31cdcd49d33e3",
+            "food": "dbb9a73492bc88522327cd74cb068b16a7f94a71848a2332bc706e13b4354e5c",
+            "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+            "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+          }
+        },
+        "programme": [
+          {
+            "key": "guests_arrive",
+            "time": "14:00",
+            "label": "Guests arrive",
+            "isCompleted": false
+          },
+          {
+            "key": "kids_food",
+            "time": "14:45",
+            "label": "Kids' menu served",
+            "isCompleted": false
+          },
+          {
+            "key": "kids_food::grp:zz dessert",
+            "time": "16:30",
+            "label": "Kids' menu served",
+            "isCompleted": true
+          },
+          {
+            "key": "party_end",
+            "time": "17:00",
+            "label": "Party ends",
+            "isCompleted": false
+          }
+        ],
+        "dayOf": "BEO day-of view The party's Banquet Event Order for the day itself. ZZ TEST SCRUM-1103 old keys ZZ TEST Ava ZZ TEST Booking 14:00 10 kids, 6 adults Turning 6 ZZ TEST Party Room C Party Host Unassigned Entertainment No host Program: Program name... Click to edit... Timeline 2:00 PM Guests arrive Party Host · auto 2:45 PM Kids' menu served Kitchen · auto 4:30 PM NOW Kids' menu served ZZ Dessert Kitchen · auto Add Step Setup Plan Mark Done Kitchen Plan Mark Done Important Notes Close Close",
+        "dayOfChecks": []
+      },
+      "logbook": {
+        "status": 200,
+        "rows": [
+          {
+            "type": "beo_data_moved",
+            "summary": "BEO \"ZZ TEST SCRUM-1103 allergy\": one-time move: 2 allergy lines moved into Allergies (1 from Requests, 1 from the Day-of dietary notes)",
+            "at": "2026-12-02T15:23:42.606Z",
+            "meta": "{\"eventId\":\"e45037a5-0242-4e0c-a6e2-67317add6aa3\",\"job\":\"beo-k\",\"run\":\"1b4c39f2-154c-46e8-927f-ef03dd304d52\",\"moved\":{\"special_requests\":1,\"day_of_dietary_notes\":1,\"alreadyThere\":0,\"added\":2}}"
+          },
+          {
+            "type": "beo_data_moved",
+            "summary": "BEO \"ZZ TEST SCRUM-1103 old keys\": one-time move: 1 timeline row kept under the timeline's new keys",
+            "at": "2026-12-02T15:23:42.591Z",
+            "meta": "{\"eventId\":\"4cff814b-54b8-4560-909c-d775f9ec74b6\",\"job\":\"beo-k\",\"run\":\"1b4c39f2-154c-46e8-927f-ef03dd304d52\",\"keys\":{\"rows\":1,\"ticked\":1,\"hidden\":0,\"words\":0}}"
+          }
+        ]
+      }
+    },
+    "afterUndo": {
+      "exact": {
+        "allergiesNotes": true,
+        "specialRequests": true,
+        "dietaryNotes": true,
+        "updatedAt": true
+      },
+      "now": {
+        "allergiesNotes": null,
+        "specialRequests": "ZZ TEST balloons, blue\nAllergy: ZZ TEST peanuts\nZZ TEST photo at 15:00",
+        "dietaryNotes": "ZZ TEST sesame (2 kids)",
+        "allergy": {
+          "text": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+          "sources": [
+            {
+              "source": "day_of_dietary_notes",
+              "text": "ZZ TEST sesame (2 kids)"
+            },
+            {
+              "source": "special_requests",
+              "text": "ZZ TEST peanuts"
+            }
+          ],
+          "state": "recorded"
+        },
+        "updatedAt": "2026-12-02T15:19:52.677Z",
+        "partVersions": {
+          "event": "7e28b566d3b4f1eeab8232d0a093294b40656535d8ba53d326c877ddab2ea290",
+          "food": "8db2638f4deb00c73d3a66e785a0cd9f72be5b06f6f69be7082a865d84fa3021",
+          "notes": "5a0fac29b24151b0d1ddc42c1b1e11d20d9cfe96a9947acc733400a6e55af7e2",
+          "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+        }
+      },
+      "p2StillMoved": [
+        {
+          "key": "kids_food::grp:zz dessert",
+          "isCompleted": true
+        }
+      ],
+      "cell": {
+        "words": "Allergy ZZ TEST sesame (2 kids) ZZ TEST peanuts",
+        "tone": "red"
+      },
+      "notes": "BEO for ZZ TEST SCRUM-1103 allergy ZZ TEST SCRUM-1103 allergy Wed 9 Dec 2026, 14:00–17:00 Birthday party Upcoming · Added 2 Dec · Saved 22:19 Print When Wed 9 Dec, 14:00–17:00 ZZ TEST Party Room C · 3 h Guests 10 kids · 6 adults No package Allergy ZZ TEST sesame (2 kids) ZZ TEST peanuts Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 1 open Food & Drinks 2 open Programme Notes Money Family links Notes Edit Requests and notes for the team ZZ TEST balloons, blue Allergy: ZZ TEST peanuts ZZ TEST photo at 15:00 Printed on the Staff BEO Reminders (not billed) None For the team. Nothing here goes on the POS bill Final message to the family Not written yet Not printed"
+    },
+    "movedAgain": {
+      "movedAgainAsFirst": {
+        "allergiesNotes": true,
+        "specialRequests": true,
+        "dietaryNotes": true,
+        "updatedAt": true
+      },
+      "now": {
+        "allergiesNotes": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+        "specialRequests": "ZZ TEST balloons, blue\nZZ TEST photo at 15:00",
+        "dietaryNotes": null,
+        "allergy": {
+          "text": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+          "sources": [
+            {
+              "source": "allergies",
+              "text": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts"
+            }
+          ],
+          "state": "recorded"
+        },
+        "updatedAt": "2026-12-02T15:19:52.677Z",
+        "partVersions": {
+          "event": "7e28b566d3b4f1eeab8232d0a093294b40656535d8ba53d326c877ddab2ea290",
+          "food": "e587ac36ebd62a75b7a12c97f656d30ccb19505412e5c09f188ff40681cc9fd4",
+          "notes": "e769aa4e59f7c5458ed981702c796d32ec928ee060b7d81f6c235e019b85912c",
+          "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+        }
+      },
+      "logbook": {
+        "status": 200,
+        "rows": [
+          {
+            "type": "beo_data_moved",
+            "summary": "BEO \"ZZ TEST SCRUM-1103 allergy\": one-time move: 2 allergy lines moved into Allergies (1 from Requests, 1 from the Day-of dietary notes)",
+            "at": "2026-12-02T15:30:28.907Z",
+            "meta": "{\"eventId\":\"e45037a5-0242-4e0c-a6e2-67317add6aa3\",\"job\":\"beo-k\",\"run\":\"b5437f5f-8515-4329-a43d-f7b45c4f9522\",\"moved\":{\"special_requests\":1,\"day_of_dietary_notes\":1,\"alreadyThere\":0,\"added\":2}}"
+          },
+          {
+            "type": "beo_data_moved",
+            "summary": "BEO \"ZZ TEST SCRUM-1103 allergy\": one-time move put back (3 allergy fields)",
+            "at": "2026-12-02T15:28:34.753Z",
+            "meta": "{\"eventId\":\"e45037a5-0242-4e0c-a6e2-67317add6aa3\",\"job\":\"beo-k\",\"run\":\"1b4c39f2-154c-46e8-927f-ef03dd304d52\",\"undoRun\":\"41c29e05-8c46-4361-8a92-caded8a26c31\",\"undo\":true,\"fields\":3}"
+          },
+          {
+            "type": "beo_data_moved",
+            "summary": "BEO \"ZZ TEST SCRUM-1103 allergy\": one-time move: 2 allergy lines moved into Allergies (1 from Requests, 1 from the Day-of dietary notes)",
+            "at": "2026-12-02T15:23:42.606Z",
+            "meta": "{\"eventId\":\"e45037a5-0242-4e0c-a6e2-67317add6aa3\",\"job\":\"beo-k\",\"run\":\"1b4c39f2-154c-46e8-927f-ef03dd304d52\",\"moved\":{\"special_requests\":1,\"day_of_dietary_notes\":1,\"alreadyThere\":0,\"added\":2}}"
+          },
+          {
+            "type": "beo_data_moved",
+            "summary": "BEO \"ZZ TEST SCRUM-1103 old keys\": one-time move: 1 timeline row kept under the timeline's new keys",
+            "at": "2026-12-02T15:23:42.591Z",
+            "meta": "{\"eventId\":\"4cff814b-54b8-4560-909c-d775f9ec74b6\",\"job\":\"beo-k\",\"run\":\"1b4c39f2-154c-46e8-927f-ef03dd304d52\",\"keys\":{\"rows\":1,\"ticked\":1,\"hidden\":0,\"words\":0}}"
+          }
+        ]
+      },
+      "page": "Activity Logbook Activity history for the branches you can access Filters Filter activity logs by type, date, or search text Search Activity Type All types From Date Select date To Date Select date Clear all filters Activity History 4 entries found BEO One-time Move Oto Play Park, Central Floresta BEO \"ZZ TEST SCRUM-1103 allergy\": one-time move: 2 allergy lines moved into Allergies (1 from Requests, 1 from the Day-of dietary notes) 02-12-2026 2 minutes ago BEO One-time Move Oto Play Park, Central Floresta BEO \"ZZ TEST SCRUM-1103 allergy\": one-time move put back (3 allergy fields) 02-12-2026 4 minutes ago BEO One-time Move Oto Play Park, Central Floresta BEO \"ZZ TEST SCRUM-1103 allergy\": one-time move: 2 allergy lines moved into Allergies (1 from Requests, 1 from the Day-of dietary notes) 02-12-2026 9 minutes ago BEO One-time Move Oto Play Park, Central Floresta BEO \"ZZ TEST SCRUM-1103 old keys\": one-time move: 1 timeline row kept under the timeline's new keys 02-12-2026 9 minutes ago"
+    }
+  },
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "98e7cff70de6c93fb70df2e7d8d6a4acb31edf45",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "recordViewBefore": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "foundOurs": [],
+  "p1": {
+    "id": "e45037a5-0242-4e0c-a6e2-67317add6aa3",
+    "title": "ZZ TEST SCRUM-1103 allergy",
+    "eventDate": "2026-12-09"
+  },
+  "p2": {
+    "id": "4cff814b-54b8-4560-909c-d775f9ec74b6",
+    "title": "ZZ TEST SCRUM-1103 old keys",
+    "eventDate": "2026-12-09"
+  },
+  "made": {
+    "p1": {
+      "allergy": {
+        "text": "ZZ TEST sesame (2 kids)\nZZ TEST peanuts",
+        "sources": [
+          {
+            "source": "day_of_dietary_notes",
+            "text": "ZZ TEST sesame (2 kids)"
+          },
+          {
+            "source": "special_requests",
+            "text": "ZZ TEST peanuts"
+          }
+        ],
+        "state": "recorded"
+      },
+      "allergiesNotes": null,
+      "specialRequests": "ZZ TEST balloons, blue\nAllergy: ZZ TEST peanuts\nZZ TEST photo at 15:00",
+      "dietaryNotes": "ZZ TEST sesame (2 kids)",
+      "updatedAt": "2026-12-02T15:19:52.677Z",
+      "programme": [
+        {
+          "key": "guests_arrive",
+          "time": "14:00",
+          "label": "Guests arrive",
+          "isCompleted": false,
+          "stored": null
+        },
+        {
+          "key": "party_end",
+          "time": "17:00",
+          "label": "Party ends",
+          "isCompleted": false,
+          "stored": null
+        }
+      ],
+      "programmeKeys": [
+        "version",
+        "partVersions",
+        "programme"
+      ]
+    },
+    "p2": {
+      "allergy": {
+        "text": null,
+        "sources": [],
+        "state": "none_recorded"
+      },
+      "allergiesNotes": null,
+      "specialRequests": null,
+      "dietaryNotes": null,
+      "updatedAt": "2026-12-02T15:19:52.891Z",
+      "programme": [
+        {
+          "key": "guests_arrive",
+          "time": "14:00",
+          "label": "Guests arrive",
+          "isCompleted": false,
+          "stored": null
+        },
+        {
+          "key": "kids_food",
+          "time": "14:45",
+          "label": "Kids' menu served",
+          "isCompleted": false,
+          "stored": null
+        },
+        {
+          "key": "kids_food::grp:zz dessert",
+          "time": "16:30",
+          "label": "Kids' menu served",
+          "isCompleted": false,
+          "stored": null
+        },
+        {
+          "key": "party_end",
+          "time": "17:00",
+          "label": "Party ends",
+          "isCompleted": false,
+          "stored": null
+        }
+      ],
+      "programmeKeys": [
+        "version",
+        "partVersions",
+        "programme"
+      ]
+    }
+  },
+  "typedRepeat": {
+    "rowId": "338e2dda-8d94-4619-a640-f6756c9acc82",
+    "marked": [
+      {
+        "time": "14:00",
+        "label": "ZZ TEST Welcome",
+        "repeatOf": {
+          "key": "guests_arrive",
+          "label": "Guests arrive"
+        }
+      }
+    ]
+  },
+  "cleanup": {
+    "at": "2026-12-02T15:34:55.111Z",
+    "p1": {
+      "archive": 200,
+      "readBack": {
+        "status": 200,
+        "archived": true,
+        "title": "ZZ TEST SCRUM-1103 allergy"
+      }
+    },
+    "p2": {
+      "archive": 200,
+      "readBack": {
+        "status": 200,
+        "archived": true,
+        "title": "ZZ TEST SCRUM-1103 old keys"
+      }
+    },
+    "switch": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ],
+      "sameAsFound": true
+    },
+    "writes": [
+      "page POST /api/auth/handoff 200 (auth)",
+      "harness POST /admin/events 201 (02-make-parties)",
+      "harness POST /admin/events 201 (02-make-parties)",
+      "harness PUT /events/:id/beo/kitchen-plan 201 (02-make-parties)",
+      "harness PUT /events/:id/beo/kitchen-plan 201 (02-make-parties)",
+      "harness POST /events/:id/beo/timeline 201 (07b-typed-repeat)",
+      "harness POST /admin/events/:id/archive 200 (08-cleanup)",
+      "harness POST /admin/events/:id/archive 200 (08-cleanup)"
+    ]
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-02T15:34:56.757Z"
+  },
+  "browserClosedAt": "2026-12-02T15:34:56.949Z"
+}
