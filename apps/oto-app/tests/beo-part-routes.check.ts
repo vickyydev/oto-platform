@@ -55,8 +55,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { adultsModeOf } from "../shared/kitchenAdults";
-import { whatsappColumnsOf } from "../server/lib/beoAiApprove";
 import { noQuoteAnswer } from "./fixtures/till-billing";
+
+// The AI approve module reads the app's config, which refuses to load without
+// these (CI's step sets none). Static imports load first, so it comes in after
+// they are set. The harness below sets its own.
+process.env.APP_ENV ??= "dev";
+process.env.STORAGE_ENV_PREFIX ??= "zz-test-1093";
+process.env.OBJECT_STORAGE ??= "local";
+const { whatsappColumnsOf } = await import("../server/lib/beoAiApprove");
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATABASE_URL = process.env.DATABASE_URL;
