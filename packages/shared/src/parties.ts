@@ -80,7 +80,9 @@ export const PartyEditFieldsSchema = z
     /** The parent's WhatsApp, normalised to E.164 by the platform. */
     whatsapp: OptionalText(50),
     decoration: OptionalText(2000),
-    activities: OptionalText(2000),
+    // SCRUM-1100 (H3, decision D36 A): no `activities`. The BEO's Activities box
+    // is gone (the programme is planned in the BEO, one list); a PATCH that still
+    // names it (a till from before) has it named back in `edit.ignored`, unsaved.
     /** The party's base price — the OTO App's bill total. */
     basePriceSatang: WholeBahtSatang,
     depositSatang: WholeBahtSatang,
@@ -188,6 +190,11 @@ export type PartyStoredEditFields = PartyEditFields & {
    * the OTO App refuses a till's edit of those three without it.
    */
   depositUpdate?: true;
+  /**
+   * SCRUM-1100 (H3) — an edit stored before the Activities box left the till
+   * (D36 A) may name it: it is written back as it was made. No new edit does.
+   */
+  activities?: string | null;
 };
 
 /** The keys of a PATCH body that address the request rather than the party. */
@@ -396,6 +403,24 @@ export const PartyQuerySchema = z.object({
 });
 
 /**
+ * SCRUM-1100 (H3) — one programme row: an activity of the BEO's programme, not
+ * hidden from its timeline. The rows the BEO makes from its own fields (setup,
+ * arrival, food, drinks, cake, the end) are not among them: their times are
+ * the plan's own.
+ */
+export const PartyProgrammeRowSchema = z.object({
+  /** The activity's id in the HR app. */
+  id: z.string().min(1).max(100),
+  /** "HH:mm" on the park's clock; null when the activity has no time the BEO reads. */
+  time: ClockTime.nullable(),
+  /** The activity's own name, else "Entertainment" (the BEO's word). */
+  name: z.string().min(1).max(300),
+  /** Run by an outside company (D28), never by the park; never charged. */
+  outsideCompany: z.boolean(),
+});
+export type PartyProgrammeRow = z.infer<typeof PartyProgrammeRowSchema>;
+
+/**
  * SCRUM-804 — `GET /parties/:id`: the party as every events read answers it,
  * with the plan the OTO App published for it (`otoapp_v.event_packages`) — the
  * package with its limits and prices, the counts, the add-ons, the
@@ -413,5 +438,12 @@ export const PartyDetailAnswerSchema = EventDetailAnswerSchema.extend({
    * before still reads.
    */
   kitchenPlan: PartyKitchenPlanSchema.nullable().optional(),
+  /**
+   * SCRUM-1100 (H3, R7, D36 A) — the party's programme rows as the HR app's
+   * view publishes them (its migration 0065, `programme`), in its order: timed
+   * rows by minute, then the rest. `[]` when nothing is planned; absent from a
+   * view or a platform before it, so the page reads as it did.
+   */
+  programme: z.array(PartyProgrammeRowSchema).optional(),
 });
 export type PartyDetailAnswer = z.infer<typeof PartyDetailAnswerSchema>;
