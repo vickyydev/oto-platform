@@ -43,6 +43,7 @@ import {
   familyAnsweredAfter,
   fillWithoutUnansweredQuestions,
   loadBeoCatalogue,
+  placedKeyOf,
   quoteOf,
   renderTranscript,
   resolveCatalogueAnswer,
@@ -55,7 +56,7 @@ import {
 import { syncApprovedBeoAdditions } from "./lib/beoAdditionalBilling";
 import { paidBeoQuantitiesOf } from "./lib/beoPaidLinesRead";
 import { beoReviewState } from "./lib/beoReviewState";
-import { approveBeoAiFill, depositHeld, parentSelectionOf, sectionsHeld } from "./lib/beoAiApprove";
+import { approveBeoAiFill, depositHeld, parentSelectionOf, programmeHeldOf, sectionsHeld } from "./lib/beoAiApprove";
 import { oneDepositOf, type GatewayFloor } from "./lib/depositSaveGuard";
 import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DbExecutor } from "./lib/packageSnapshot";
@@ -786,10 +787,13 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
               adultsDiffer: await savedAdultsDifferOf(event.id),
               // SCRUM-843: the deposit this review was read with; the approval sends it back.
               oneDeposit: oneDepositOf(await depositHeld(db, event.id)),
+              // SCRUM-1099: the programme's activities, the moments' words and the Allergies box as held.
+              held: await programmeHeldOf(db, event.id),
             }
           : null;
       res.setHeader("Cache-Control", "no-store");
-      res.json({ ...run.value, proposals, ...(review ? { review } : {}) });
+      // SCRUM-1099 (G4): the form read's own steps and shows put in their place, for Load into Editor.
+      res.json({ ...run.value, ...placedKeyOf(run.value, existingData), proposals, ...(review ? { review } : {}) });
     } catch (error: any) {
       log().warn({ err: error?.message ?? String(error) }, "the AI BEO parse failed");
       next(error);
@@ -919,6 +923,8 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
             adultsDiffer: await savedAdultsDifferOf(event.id),
             // SCRUM-843: the deposit this review was read with; the approval sends it back.
             oneDeposit: oneDepositOf(await depositHeld(db, event.id)),
+            // SCRUM-1099: the programme's activities, the moments' words and the Allergies box as held.
+            held: await programmeHeldOf(db, event.id),
           }
         : null;
       res.setHeader("Cache-Control", "no-store");
@@ -939,7 +945,8 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         // chat knows whether the chat has changed since the last one (declined changes are
         // remembered until it does); a platform answering no transcript marks the ruling message.
         chat: { newestMessageId: transcript.at(-1)?.id ?? message!.id, lines: transcript.length || 1 },
-        fill: { ...fill, proposals },
+        // SCRUM-1099 (G4): the form read's own steps and shows put in their place, for Load into Editor.
+        fill: { ...fill, ...placedKeyOf(fill, existingData), proposals },
         ...(review ? { review } : {}),
       });
     } catch (error: any) {

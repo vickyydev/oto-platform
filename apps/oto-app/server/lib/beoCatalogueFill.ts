@@ -3171,3 +3171,87 @@ export function detailsFromFill(
   withoutActivityRepeats(view);
   return details;
 }
+
+/**
+ * SCRUM-1099 (BEO redesign story G, G4; BUILD_PLAN 2.5; D22, D23, D28, D29): where the FORM read's own
+ * steps and shows go, for Load into Editor (the fallback that fills the form from the free-text read,
+ * with no review in between). They are put in their place by the review's own rules (`placeStep`),
+ * never posted as typed timeline rows: a food or drinks time, the setup's ready-by and the cake's time
+ * a step gives a field that is empty, the shows with their times (an outside company's marked, with its
+ * note), the moments of the chat's own as activities, and the words on a moment the BEO makes.
+ */
+export interface BeoFillPlaced {
+  /** A time the form read gives a field the form holds no such time for (its own, or a step's). */
+  times: Partial<Record<"setupReadyBy" | "kidsFoodTime" | "adultsFoodTime" | "barServiceTime" | "cakeTime", string>>;
+  shows: Array<{ name: string; time: string | null; outsideCompany: boolean; note: string | null }>;
+  activities: Array<{ name: string; time: string }>;
+  stepWords: Array<{ key: BeoAiStepKey; words: string }>;
+}
+
+/** `{ placed }` for the fill's answer when the read places anything, else nothing (an answer as before). */
+export function placedKeyOf(fill: BeoFill, existingData: unknown): { placed?: BeoFillPlaced } {
+  const placed = placedFromFill(fill, existingData);
+  const any = Object.keys(placed.times).length + placed.shows.length + placed.activities.length + placed.stepWords.length > 0;
+  return any ? { placed } : {};
+}
+
+export function placedFromFill(fill: BeoFill, existingData: unknown): BeoFillPlaced {
+  const existing = asRecord(existingData);
+  const formEvent = asRecord(existing.event);
+  const formSetup = asRecord(existing.setupPlan);
+  const formKitchen = asRecord(existing.kitchenPlan);
+  const clock = (v: unknown): string | null => {
+    const t = heldText(v);
+    return t && /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : null;
+  };
+  const from: BeoAiFrom = { source: "team", at: null, line: null };
+  const ev = fill.event ?? {};
+  const p: BeoAiProposal = {
+    package: null, addOns: [], setMenu: null, menuLines: [], entertainment: [], otherLines: [], event: {}, cake: null, deposit: null,
+    details: emptyBeoAiDetails(),
+  };
+  for (const key of ["startTime", "endTime", "kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
+    const value = ev[key];
+    if (value) p.event[key] = { value, from };
+  }
+  if (fill.setupPlan?.readyBy) p.details.setup.readyBy = { value: fill.setupPlan.readyBy, from };
+  p.details.setup.tasks = (fill.setupPlan?.simplifiedTasks ?? []).map((t) => ({ itemLabel: t.itemLabel, notes: t.notes ?? null, from }));
+  const kp = fill.kitchenPlan;
+  const cakeMode = kp?.cakeMode && (BEO_AI_CAKE_MODES as readonly string[]).includes(kp.cakeMode) ? (kp.cakeMode as NonNullable<BeoAiProposal["cake"]>["mode"]) : null;
+  if (kp?.cakeTime || cakeMode) p.cake = { mode: cakeMode, notes: null, time: kp?.cakeTime ?? null, from };
+  p.entertainment = (fill.shows ?? []).map((s) => ({
+    templateId: null, name: s.name, said: s.name, quantity: 1, chatPrice: null, notInCatalogue: true,
+    ...(s.time ? { time: s.time } : {}),
+    ...(s.outsideCompany ? { outsideCompany: true as const } : {}),
+    ...(s.note ? { note: s.note } : {}),
+    from,
+  }));
+  const held: StepHeld = {
+    startTime: p.event.startTime?.value ?? clock(formEvent.startTime),
+    endTime: p.event.endTime?.value ?? clock(formEvent.endTime),
+    readyBy: clock(formSetup.readyBy),
+    kidsFoodTime: clock(formEvent.kidsFoodTime),
+    adultsFoodTime: clock(formEvent.adultsFoodTime),
+    barServiceTime: clock(formEvent.barServiceTime),
+    cakeTime: clock(formKitchen.cakeTime),
+    cakeMode: heldText(formKitchen.cakeMode),
+  };
+  for (const t of fill.timeline ?? []) placeStep(t, from, p, held);
+  sortPlacedSteps(p.details);
+  withoutActivityRepeats(p);
+
+  const times: BeoFillPlaced["times"] = {};
+  for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
+    const value = p.event[key]?.value;
+    if (value && value !== held[key]) times[key] = value;
+  }
+  const readyBy = p.details.setup.readyBy?.value;
+  if (readyBy && readyBy !== held.readyBy) times.setupReadyBy = readyBy;
+  if (p.cake?.time && p.cake.time !== held.cakeTime) times.cakeTime = p.cake.time;
+  return {
+    times,
+    shows: p.entertainment.map((e) => ({ name: e.name, time: e.time ?? null, outsideCompany: e.outsideCompany === true, note: e.note ?? null })),
+    activities: (p.details.activities ?? []).map((a) => ({ name: a.name, time: a.time })),
+    stepWords: (p.details.stepWords ?? []).map((w) => ({ key: w.key, words: w.words })),
+  };
+}
