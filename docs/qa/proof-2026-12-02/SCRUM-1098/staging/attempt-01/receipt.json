@@ -1,0 +1,1969 @@
+{
+  "unit": "SCRUM-1098",
+  "startedAt": "2026-12-02T08:44:04.966Z",
+  "mustContain": "d521a6427929a9ab179101f49dc27f0a5ea1e5f6",
+  "phase": "09b-record-after",
+  "images": [
+    {
+      "name": "p01-settings-set-menus-before.png",
+      "at": "2026-12-02T08:44:46.271Z",
+      "what": "Event settings, Set menus (before): the Kitchen names missing mark per set menu",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-family-menu-page-chosen.png",
+      "at": "2026-12-02T08:44:55.832Z",
+      "what": "the family's menu page for the ZZ TEST set menu, choices made, before Submit (no sign-in)",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03b-family-menu-page-received.png",
+      "at": "2026-12-02T08:44:55.985Z",
+      "what": "the family's page after Submit: Selections Received",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-staff-beo-no-kitchen-names-page1.png",
+      "at": "2026-12-02T08:47:58.811Z",
+      "what": "Staff BEO, page 1 of 1, the ZZ TEST set menu with no kitchen names: printed as today, \"Margharita (Pizza 1) × 1\"",
+      "masked": "nothing: a paper with invented data only"
+    },
+    {
+      "name": "p04-kitchen-sheet-no-kitchen-names-page1.png",
+      "at": "2026-12-02T08:47:58.812Z",
+      "what": "Kitchen sheet, page 1 of 2, no kitchen names: as today, with slot labels",
+      "masked": "nothing: a paper with invented data only"
+    },
+    {
+      "name": "p04-kitchen-sheet-no-kitchen-names-page2.png",
+      "at": "2026-12-02T08:47:58.812Z",
+      "what": "Kitchen sheet, page 2 of 2: the allergy and the adults' menu heading open the page again",
+      "masked": "nothing: a paper with invented data only"
+    },
+    {
+      "name": "p02-set-menu-form-names-missing.png",
+      "at": "2026-12-02T08:48:14.122Z",
+      "what": "the ZZ TEST set menu opened in Settings before any kitchen name: the warning in its form",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-set-menu-form-names-typed-1.png",
+      "at": "2026-12-02T08:49:44.749Z",
+      "what": "the ZZ TEST set menu form with the kitchen names and portions typed, before Save",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-set-menu-form-names-typed-2.png",
+      "at": "2026-12-02T08:49:44.837Z",
+      "what": "the ZZ TEST set menu form with the kitchen names and portions typed, before Save",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-set-menu-form-names-typed-3.png",
+      "at": "2026-12-02T08:49:44.943Z",
+      "what": "the ZZ TEST set menu form with the kitchen names and portions typed, before Save",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-set-menu-form-names-typed-4.png",
+      "at": "2026-12-02T08:49:45.050Z",
+      "what": "the ZZ TEST set menu form with the kitchen names and portions typed, before Save",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-set-menu-form-names-typed-5.png",
+      "at": "2026-12-02T08:49:45.148Z",
+      "what": "the ZZ TEST set menu form with the kitchen names and portions typed, before Save",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-set-menu-form-names-typed-6.png",
+      "at": "2026-12-02T08:49:45.222Z",
+      "what": "the ZZ TEST set menu form with the kitchen names and portions typed, before Save",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-settings-set-menus-after.png",
+      "at": "2026-12-02T08:50:04.450Z",
+      "what": "Event settings, Set menus (after): the Kitchen names missing mark per set menu",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-staff-beo-kitchen-names-page1.png",
+      "at": "2026-12-02T08:50:47.953Z",
+      "what": "Staff BEO, page 1 of 1, with the kitchen names: \"Margherita × 2\", no slot labels, colour",
+      "masked": "nothing: a paper with invented data only"
+    },
+    {
+      "name": "p07-kitchen-sheet-kitchen-names-page1.png",
+      "at": "2026-12-02T08:50:47.953Z",
+      "what": "Kitchen sheet, page 1 of 1, with the kitchen names, colour",
+      "masked": "nothing: a paper with invented data only"
+    },
+    {
+      "name": "p07-staff-beo-kitchen-names-page1-black-white.png",
+      "at": "2026-12-02T08:50:47.954Z",
+      "what": "the same Staff BEO page in black and white",
+      "masked": "nothing: a paper with invented data only"
+    },
+    {
+      "name": "p07-kitchen-sheet-kitchen-names-page1-black-white.png",
+      "at": "2026-12-02T08:50:47.955Z",
+      "what": "the same Kitchen sheet page in black and white",
+      "masked": "nothing: a paper with invented data only"
+    },
+    {
+      "name": "p06b-record-more-print-kitchen-sheet.png",
+      "at": "2026-12-02T08:51:04.912Z",
+      "what": "the record of the ZZ TEST party, Food & Drinks part, More menu open: \"Print the kitchen sheet\"; Print beside it opens the Staff BEO",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-pos-party-page-named.png",
+      "at": "2026-12-02T08:51:21.438Z",
+      "what": "the POS party page for the same party: its Kitchen plan card, the lines and counts the kitchen slip prints",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08b-pos-party-page-named-scrolled.png",
+      "at": "2026-12-02T08:56:40.292Z",
+      "what": "the POS party page scrolled: the Kitchen plan card's last lines (the adults' dishes) and the cake",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p09-compare-kitchen-sheet-and-pos.png",
+      "at": "2026-12-02T08:57:32.391Z",
+      "what": "a labelled card: each Kitchen sheet dish beside the POS lines for the same party",
+      "masked": "nothing: invented data only"
+    },
+    {
+      "name": "p09b-kitchen-slip-preview.png",
+      "at": "2026-12-02T08:57:32.396Z",
+      "what": "the party's kitchen slip as the platform would print it at 11:00, drawn on the laptop with the platform's composer and the printers' renderer from the plan the POS read; sent to no printer",
+      "masked": "nothing: invented data only"
+    },
+    {
+      "name": "p09c-bar-slip-preview.png",
+      "at": "2026-12-02T08:57:32.398Z",
+      "what": "the bar slip, drawn the same way",
+      "masked": "nothing: invented data only"
+    },
+    {
+      "name": "p10-record-after-cleanup.png",
+      "at": "2026-12-02T08:58:14.174Z",
+      "what": "the record after the clean-up: no allergy recorded, no set menu, nothing for the kitchen, as at step 01",
+      "masked": "every staff or account name met, the account corner; the events list behind is hidden"
+    }
+  ],
+  "pdfs": [
+    {
+      "tag": "staff-unnamed",
+      "route": "/api/events/:id/beo/pdf",
+      "bytes": 81230,
+      "pages": 1,
+      "at": "2026-12-02T08:47:27.720Z",
+      "namesFound": 0
+    },
+    {
+      "tag": "kitchen-unnamed",
+      "route": "/api/events/:id/beo/kitchen-pdf",
+      "bytes": 57508,
+      "pages": 2,
+      "at": "2026-12-02T08:47:39.177Z",
+      "namesFound": 0
+    },
+    {
+      "tag": "staff-named",
+      "route": "/api/events/:id/beo/pdf",
+      "bytes": 80208,
+      "pages": 1,
+      "at": "2026-12-02T08:50:23.549Z",
+      "namesFound": 0
+    },
+    {
+      "tag": "kitchen-named",
+      "route": "/api/events/:id/beo/kitchen-pdf",
+      "bytes": 52662,
+      "pages": 1,
+      "at": "2026-12-02T08:50:34.993Z",
+      "namesFound": 0
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T08:44:08.326Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T08:44:41.573Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/beo/set-menu-templates",
+      "status": 201,
+      "step": "02-zz-set-menu"
+    },
+    {
+      "at": "2026-12-02T08:44:54.749Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "04-party-set-menu"
+    },
+    {
+      "at": "2026-12-02T08:44:54.840Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/beo/set-menu-selections",
+      "status": 201,
+      "step": "04-party-set-menu"
+    },
+    {
+      "at": "2026-12-02T08:44:55.920Z",
+      "on": "family page",
+      "method": "POST",
+      "path": "/api/beo/set-menu-selections/public/:token/submit",
+      "status": 200,
+      "step": "04-party-set-menu"
+    },
+    {
+      "at": "2026-12-02T08:45:01.916Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "05-party-food-programme"
+    },
+    {
+      "at": "2026-12-02T08:45:02.232Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "step": "05-party-food-programme"
+    },
+    {
+      "at": "2026-12-02T08:49:45.431Z",
+      "method": "PUT",
+      "path": "/api/beo/set-menu-templates/:id",
+      "status": 200,
+      "step": "07-kitchen-names"
+    },
+    {
+      "at": "2026-12-02T08:51:12.132Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "08-pos"
+    },
+    {
+      "at": "2026-12-02T08:51:13.185Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-pos"
+    },
+    {
+      "at": "2026-12-02T08:51:13.578Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-pos"
+    },
+    {
+      "at": "2026-12-02T08:51:14.465Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-pos"
+    },
+    {
+      "at": "2026-12-02T08:51:14.558Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-pos"
+    },
+    {
+      "at": "2026-12-02T08:51:51.066Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:51:51.156Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:52:51.169Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:53:51.003Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:53:51.157Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:56:19.110Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:56:19.991Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:56:20.270Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08b-pos-plan"
+    },
+    {
+      "at": "2026-12-02T08:57:20.100Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08c-pos-scrolled"
+    },
+    {
+      "at": "2026-12-02T08:57:59.033Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/beo/set-menu-selections/:id/reset",
+      "status": 200,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-02T08:57:59.261Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-02T08:58:00.206Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-02T08:58:20.091Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09b-record-after"
+    },
+    {
+      "at": "2026-12-02T08:58:20.190Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "09b-record-after"
+    }
+  ],
+  "reads": {},
+  "failures": [
+    {
+      "name": "AssertionError",
+      "message": "the button opened /oto-files-staging/staging/beo-pdfs/5745ae2d-031a-4465-bfa4-696e271f3ace.pdf",
+      "phase": "06-papers-unnamed",
+      "at": "2026-12-02T08:45:17.661Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "browserContext.waitForEvent: Timeout 60000ms exceeded while waiting for event \"request\"",
+      "phase": "06-papers-unnamed",
+      "at": "2026-12-02T08:46:45.001Z"
+    },
+    {
+      "name": "Error",
+      "message": "Command failed: C:/Python313/python.exe -I C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/land1098/tools/raster.py C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/land1098/work/staff-unnamed.pdf C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/land1098/work/staff-unnamed\nTraceback (most recent call last):\r\n  File \"C:\\Users\\waqar\\AppData\\Local\\Temp\\claude\\9d4c56906b777e8e\\317fcfce-2754-44c9-bec5-9a762ab18d03\\scratchpad\\land1098\\tools\\raster.py\", line 7, in <module>\r\n    import pymupdf\r\nModuleNotFoundError: No module named 'pymupdf'\r\n",
+      "phase": "06-papers-unnamed",
+      "at": "2026-12-02T08:47:05.902Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "page.waitForResponse: Timeout 120000ms exceeded while waiting for event \"response\"",
+      "phase": "08b-pos-plan",
+      "at": "2026-12-02T08:53:50.225Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Next day' }) to be visible\u001b[22m\n",
+      "phase": "08b-pos-plan",
+      "at": "2026-12-02T08:54:59.956Z"
+    },
+    {
+      "name": "TimeoutError",
+      "message": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Next day' }) to be visible\u001b[22m\n",
+      "phase": "08b-pos-plan",
+      "at": "2026-12-02T08:56:10.304Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "d521a6427929a9ab179101f49dc27f0a5ea1e5f6",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "party": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "startTime": "14:00",
+    "endTime": "17:00",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "status": "upcoming"
+  },
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "before": {
+    "at": "2026-12-02T08:44:16.760Z",
+    "recordView": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ]
+    },
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    },
+    "allergiesNotes": null,
+    "kitchenPlan": {
+      "id": "091d88da-c2d0-4dfb-a244-ab0e223145d9",
+      "eventId": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+      "foodRequired": true,
+      "foodPackageId": null,
+      "foodPackageName": null,
+      "dietaryTags": null,
+      "dietaryNotes": null,
+      "cakeMode": "NONE",
+      "cakeQuantity": 1,
+      "ownCakeCharge": null,
+      "cakeTime": null,
+      "cakeNotes": null,
+      "kitchenReadyOffsetMinutes": 20,
+      "kitchenResponsibleType": null,
+      "kitchenResponsibleId": null,
+      "kitchenResponsibleMode": null,
+      "kitchenResponsibleUserId": null,
+      "kitchenResponsibleRoleId": null,
+      "kitchenResolvedUserId": null,
+      "kitchenResolvedAt": null,
+      "kitchenNotes": null,
+      "serviceSchedule": [],
+      "menus": {
+        "kids": [],
+        "adults": [],
+        "cakePrice": 0,
+        "adultsMode": "same",
+        "adultsDiffer": false,
+        "cakeIncluded": true,
+        "kidsFoodTime": "",
+        "adultsFoodTime": ""
+      },
+      "simplifiedMenus": {
+        "kids": [],
+        "adults": []
+      },
+      "setMenuEnabled": false,
+      "setMenuTemplateId": null,
+      "createdAt": "2026-12-02T02:11:45.839Z",
+      "updatedAt": "2026-12-02T04:15:06.922Z",
+      "setMenuSelectionStatus": null,
+      "setMenuTemplate": null
+    },
+    "barPlan": {
+      "id": "e054e43b-d578-45ea-ad13-ae1526c89d18",
+      "eventId": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+      "serviceTime": null,
+      "items": [],
+      "createdAt": "2026-12-02T02:11:45.839Z",
+      "updatedAt": "2026-12-02T04:15:06.924Z"
+    },
+    "programme": {
+      "version": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca",
+      "partVersions": {
+        "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+        "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      },
+      "programme": {
+        "rows": [
+          {
+            "key": "guests_arrive",
+            "keys": [
+              "guests_arrive"
+            ],
+            "members": [
+              {
+                "key": "guests_arrive",
+                "label": "Guests arrive",
+                "detail": null,
+                "words": null
+              }
+            ],
+            "time": "14:00",
+            "minuteOfDay": 840,
+            "origin": "beo",
+            "kind": "party",
+            "label": "Guests arrive",
+            "detail": null,
+            "words": null,
+            "person": null,
+            "people": [],
+            "outsideCompany": false,
+            "billedShow": null,
+            "timeFrom": "event",
+            "home": "timeline",
+            "repeatOf": null,
+            "ticks": [
+              {
+                "key": "guests_arrive",
+                "rowId": "12838d5c-eb0b-4799-a3f5-eb53c0fb9446",
+                "isCompleted": false
+              }
+            ],
+            "isCompleted": false,
+            "activity": null
+          },
+          {
+            "key": "party_end",
+            "keys": [
+              "party_end"
+            ],
+            "members": [
+              {
+                "key": "party_end",
+                "label": "Party ends",
+                "detail": null,
+                "words": null
+              }
+            ],
+            "time": "17:00",
+            "minuteOfDay": 1020,
+            "origin": "beo",
+            "kind": "party",
+            "label": "Party ends",
+            "detail": null,
+            "words": null,
+            "person": null,
+            "people": [],
+            "outsideCompany": false,
+            "billedShow": null,
+            "timeFrom": "event",
+            "home": "timeline",
+            "repeatOf": null,
+            "ticks": [],
+            "isCompleted": false,
+            "activity": null
+          }
+        ],
+        "hidden": [],
+        "untimed": []
+      }
+    },
+    "selection": {
+      "status": 200,
+      "body": null
+    }
+  },
+  "templates": [
+    {
+      "id": "3f02f557-1050-4c6e-9926-9f40e86b1adb",
+      "name": "Set Central",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1779426462301_oq08",
+          "type": "choice_group",
+          "label": "Pizza 1",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1779426500484_j3xv",
+          "type": "choice_group",
+          "label": "Pizza 2",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1779426518901_0c8h",
+          "type": "choice_group",
+          "label": "Pizza 3",
+          "options": [
+            "Hawaii",
+            "Peperoni",
+            "Margharita"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1779426543083_dh1a",
+          "type": "choice_group",
+          "label": "Fried Rice",
+          "options": [
+            "Chicken",
+            "Shrimp",
+            "Veggie"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1779426571867_gw3n",
+          "type": "choice_group",
+          "label": "Sweets x2",
+          "options": [
+            "Mini Waffles",
+            "Mini Pancakes"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1780203493785_ux2y",
+          "type": "choice_group",
+          "label": "Mains 1",
+          "options": [
+            "Chicken schnitzel",
+            "Fish Fingers (Sea Bass)"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1780212654502_213c",
+          "type": "choice_group",
+          "label": "Mains 2",
+          "options": [
+            "Chicken Schnitzel",
+            "Fish Fingers (Sea Bass)"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1789881350664_ef5j",
+          "type": "always_included",
+          "label": "French fries x3"
+        },
+        {
+          "id": "item_1789881397798_s9eg",
+          "type": "always_included",
+          "label": "Fruit skewers x2"
+        },
+        {
+          "id": "item_1789881408491_94vv",
+          "type": "always_included",
+          "label": "Vegetable sticks x2"
+        },
+        {
+          "id": "item_1789881875725_b86k",
+          "type": "choice_group",
+          "label": "Drink 1",
+          "options": [
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice",
+            "Mors (Berry Juice)",
+            "Lemonade"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1789881938226_u2om",
+          "type": "choice_group",
+          "label": "Drink 2",
+          "options": [
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice",
+            "Mors (Berry Juice)",
+            "Lemonade"
+          ],
+          "allowMultiple": false
+        }
+      ]
+    },
+    {
+      "id": "05305846-1ad2-4af9-aecc-b10459cc312b",
+      "name": "Set at Robinson",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1779439320138_uvid",
+          "type": "always_included",
+          "label": "Fruit Skewers x2"
+        },
+        {
+          "id": "item_1779439330603_kr5h",
+          "type": "always_included",
+          "label": "Veggie Sticks x2"
+        },
+        {
+          "id": "item_1779439340538_37o2",
+          "type": "always_included",
+          "label": "French Fries x2"
+        },
+        {
+          "id": "item_1779439353007_my84",
+          "type": "always_included",
+          "label": "Chicken Satay x2"
+        },
+        {
+          "id": "item_1779439387122_ywnr",
+          "type": "always_included",
+          "label": "Pizza Margharita x3"
+        },
+        {
+          "id": "item_1779439419453_h029",
+          "type": "always_included",
+          "label": "Waffles x2"
+        },
+        {
+          "id": "item_1779439437237_zgox",
+          "type": "choice_group",
+          "label": "Drinks",
+          "options": [
+            "Homemade Lemonade",
+            "Apple Juice",
+            "Orange Juice",
+            "Pineapple Juice"
+          ],
+          "allowMultiple": false
+        }
+      ]
+    },
+    {
+      "id": "adac1610-27b5-453b-b96f-b5a463a78233",
+      "name": "Cake (under 10 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1780566034455_79cm",
+          "type": "choice_group",
+          "label": "Dairy Queen ",
+          "options": [
+            "Pink glaze",
+            "Chocolate glaze"
+          ],
+          "allowMultiple": false
+        }
+      ]
+    },
+    {
+      "id": "19cec0eb-debd-4647-8a79-9216e6b54818",
+      "name": "Cake (over 10 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1780566076770_r93e",
+          "type": "choice_group",
+          "label": "Swensens",
+          "options": [
+            "Strawberry",
+            "Chocolate",
+            "Mix (vanilla, strawberry, chocolate)"
+          ],
+          "allowMultiple": false
+        }
+      ]
+    },
+    {
+      "id": "959c4c52-6395-43c2-acd7-14583a0d1a53",
+      "name": "After school 10 kids chalong",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1790235091848_d65u",
+          "type": "always_included",
+          "label": "Pizza margarita x3"
+        },
+        {
+          "id": "item_1790235092947_udjm",
+          "type": "always_included",
+          "label": "Veggie sticks x2"
+        },
+        {
+          "id": "item_1790235093561_7rrr",
+          "type": "always_included",
+          "label": "Fruit skewers x2"
+        },
+        {
+          "id": "item_1790235094176_mv1f",
+          "type": "always_included",
+          "label": "French fries x2"
+        },
+        {
+          "id": "item_1790235147216_ttae",
+          "type": "choice_group",
+          "label": "Main",
+          "options": [
+            "Chicken Schnitzel",
+            "Fish & chips"
+          ],
+          "allowMultiple": false
+        },
+        {
+          "id": "item_1790235207035_6kk6",
+          "type": "always_included",
+          "label": "White rice x2"
+        }
+      ]
+    },
+    {
+      "id": "43dbbf67-dfd7-4f13-9ad3-30cc551c9123",
+      "name": "After school central 20pax",
+      "active": true,
+      "items": [
+        {
+          "id": "item_1791450766706_wd26",
+          "type": "always_included",
+          "label": "French fries x5"
+        },
+        {
+          "id": "item_1791450780024_ia0l",
+          "type": "always_included",
+          "label": "Margherita pizza x3"
+        },
+        {
+          "id": "item_1791450780923_dqf2",
+          "type": "always_included",
+          "label": "Hawaiian pizza x1"
+        },
+        {
+          "id": "item_1791450781634_cggw",
+          "type": "always_included",
+          "label": "Pepperoni pizza x1"
+        },
+        {
+          "id": "item_1791450817066_76qs",
+          "type": "always_included",
+          "label": "Vegetable sticks x3"
+        },
+        {
+          "id": "item_1791450817611_axws",
+          "type": "always_included",
+          "label": "Belgian waffles x4"
+        },
+        {
+          "id": "item_1791450818177_nwc4",
+          "type": "always_included",
+          "label": "Chicken schnitzel x2"
+        },
+        {
+          "id": "item_1791450851043_csqo",
+          "type": "always_included",
+          "label": "Fish and chips x1"
+        },
+        {
+          "id": "item_1791450852690_kcoc",
+          "type": "always_included",
+          "label": "Fruit skewers x3"
+        },
+        {
+          "id": "item_1791450853258_gnst",
+          "type": "always_included",
+          "label": "Fried rice x2"
+        }
+      ]
+    },
+    {
+      "id": "0b1db99d-296a-4418-abb8-9d6071a367c4",
+      "name": "Birthday set menu, Central Floresta",
+      "active": true,
+      "items": [
+        {
+          "id": "item_cf_bday_pizza",
+          "type": "choice_group",
+          "label": "Pizza",
+          "options": [
+            "Margherita",
+            "Hawaiian",
+            "Pepperoni"
+          ],
+          "allowMultiple": false,
+          "optionProductCodes": {
+            "Hawaiian": "CF-27",
+            "Pepperoni": "CF-31",
+            "Margherita": "CF-24"
+          }
+        },
+        {
+          "id": "item_cf_bday_hot_dish",
+          "type": "choice_group",
+          "label": "Hot dish",
+          "options": [
+            "Chicken schnitzel",
+            "Fish fingers"
+          ],
+          "allowMultiple": false,
+          "optionProductCodes": {
+            "Chicken schnitzel": "CF-37"
+          }
+        },
+        {
+          "id": "item_cf_bday_fries",
+          "type": "always_included",
+          "label": "French fries",
+          "productCode": "CF-11"
+        },
+        {
+          "id": "item_cf_bday_waffles_pancakes",
+          "type": "choice_group",
+          "label": "Waffles or pancakes",
+          "options": [
+            "Waffles",
+            "Pancakes"
+          ],
+          "allowMultiple": false,
+          "optionProductCodes": {
+            "Waffles": "CF-4",
+            "Pancakes": "CF-5"
+          }
+        },
+        {
+          "id": "item_cf_bday_fried_rice",
+          "type": "choice_group",
+          "label": "Fried rice",
+          "options": [
+            "Veggie",
+            "Chicken",
+            "Shrimp"
+          ],
+          "productCode": "CF-43",
+          "allowMultiple": false
+        },
+        {
+          "id": "item_cf_bday_veggie_sticks",
+          "type": "always_included",
+          "label": "Veggie sticks",
+          "productCode": "CF-53"
+        },
+        {
+          "id": "item_cf_bday_fruit_skewers",
+          "type": "always_included",
+          "label": "Fruit skewers"
+        },
+        {
+          "id": "item_cf_bday_drinks",
+          "type": "choice_group",
+          "label": "Drinks pitcher",
+          "options": [
+            "Juice",
+            "Mors"
+          ],
+          "allowMultiple": false
+        }
+      ]
+    },
+    {
+      "id": "87e49b75-754f-4e5a-9336-995d5307b135",
+      "name": "After School food set (10 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_as10_fries",
+          "qty": 3,
+          "type": "always_included",
+          "label": "French Fries",
+          "productCode": "CF-11"
+        },
+        {
+          "id": "item_as10_margherita",
+          "qty": 3,
+          "type": "always_included",
+          "label": "Margherita Pizza",
+          "productCode": "CF-24"
+        },
+        {
+          "id": "item_as10_veg_sticks",
+          "qty": 2,
+          "type": "always_included",
+          "label": "Vegetable Sticks",
+          "productCode": "CF-53"
+        },
+        {
+          "id": "item_as10_waffles",
+          "qty": 2,
+          "type": "always_included",
+          "label": "Belgian Waffles"
+        },
+        {
+          "id": "item_as10_schnitzel",
+          "qty": 1,
+          "type": "always_included",
+          "label": "Chicken Schnitzel",
+          "productCode": "CF-37"
+        },
+        {
+          "id": "item_as10_fish_chips",
+          "qty": 1,
+          "note": "Can be replaced with 2 portions of Chicken Schnitzel",
+          "type": "always_included",
+          "label": "Fish & Chips",
+          "productCode": "CF-36"
+        },
+        {
+          "id": "item_as10_fruit_skewers",
+          "qty": 2,
+          "type": "always_included",
+          "label": "Fruit Skewers"
+        }
+      ]
+    },
+    {
+      "id": "f6c4d307-44ac-412d-80a4-b0467e9d8d27",
+      "name": "After School food set (20 kids)",
+      "active": true,
+      "items": [
+        {
+          "id": "item_as20_fries",
+          "qty": 5,
+          "type": "always_included",
+          "label": "French Fries",
+          "productCode": "CF-11"
+        },
+        {
+          "id": "item_as20_margherita",
+          "qty": 3,
+          "type": "always_included",
+          "label": "Margherita Pizza",
+          "productCode": "CF-24"
+        },
+        {
+          "id": "item_as20_hawaiian",
+          "qty": 1,
+          "type": "always_included",
+          "label": "Hawaiian Pizza",
+          "productCode": "CF-27"
+        },
+        {
+          "id": "item_as20_pepperoni",
+          "qty": 1,
+          "type": "always_included",
+          "label": "Pepperoni Pizza",
+          "productCode": "CF-31"
+        },
+        {
+          "id": "item_as20_veg_sticks",
+          "qty": 3,
+          "type": "always_included",
+          "label": "Vegetable Sticks",
+          "productCode": "CF-53"
+        },
+        {
+          "id": "item_as20_waffles",
+          "qty": 4,
+          "type": "always_included",
+          "label": "Belgian Waffles"
+        },
+        {
+          "id": "item_as20_schnitzel",
+          "qty": 2,
+          "type": "always_included",
+          "label": "Chicken Schnitzel",
+          "productCode": "CF-37"
+        },
+        {
+          "id": "item_as20_fish_chips",
+          "qty": 1,
+          "type": "always_included",
+          "label": "Fish & Chips",
+          "productCode": "CF-36"
+        },
+        {
+          "id": "item_as20_fruit_skewers",
+          "qty": 3,
+          "type": "always_included",
+          "label": "Fruit Skewers"
+        },
+        {
+          "id": "item_as20_fried_rice",
+          "qty": 2,
+          "type": "always_included",
+          "label": "Fried Rice",
+          "productCode": "CF-43"
+        }
+      ]
+    }
+  ],
+  "zzTemplate": {
+    "id": "deec7820-379d-497f-805f-7f2b8df27139",
+    "name": "ZZ TEST Set Central (kitchen names)",
+    "sourceId": "3f02f557-1050-4c6e-9926-9f40e86b1adb",
+    "sourceName": "Set Central",
+    "created": true
+  },
+  "settings": {
+    "before": [
+      {
+        "id": "3f02f557-1050-4c6e-9926-9f40e86b1adb",
+        "text": "Set Central 12 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "05305846-1ad2-4af9-aecc-b10459cc312b",
+        "text": "Set at Robinson 7 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "adac1610-27b5-453b-b96f-b5a463a78233",
+        "text": "Cake (under 10 kids) 1 item Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "19cec0eb-debd-4647-8a79-9216e6b54818",
+        "text": "Cake (over 10 kids) 1 item Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "959c4c52-6395-43c2-acd7-14583a0d1a53",
+        "text": "After school 10 kids chalong 6 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "43dbbf67-dfd7-4f13-9ad3-30cc551c9123",
+        "text": "After school central 20pax 10 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "0b1db99d-296a-4418-abb8-9d6071a367c4",
+        "text": "Birthday set menu, Central Floresta 8 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "87e49b75-754f-4e5a-9336-995d5307b135",
+        "text": "After School food set (10 kids) 7 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "f6c4d307-44ac-412d-80a4-b0467e9d8d27",
+        "text": "After School food set (20 kids) 10 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "deec7820-379d-497f-805f-7f2b8df27139",
+        "text": "ZZ TEST Set Central (kitchen names) 12 items Kitchen names missing",
+        "missing": true
+      }
+    ],
+    "after": [
+      {
+        "id": "3f02f557-1050-4c6e-9926-9f40e86b1adb",
+        "text": "Set Central 12 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "05305846-1ad2-4af9-aecc-b10459cc312b",
+        "text": "Set at Robinson 7 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "adac1610-27b5-453b-b96f-b5a463a78233",
+        "text": "Cake (under 10 kids) 1 item Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "19cec0eb-debd-4647-8a79-9216e6b54818",
+        "text": "Cake (over 10 kids) 1 item Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "959c4c52-6395-43c2-acd7-14583a0d1a53",
+        "text": "After school 10 kids chalong 6 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "43dbbf67-dfd7-4f13-9ad3-30cc551c9123",
+        "text": "After school central 20pax 10 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "0b1db99d-296a-4418-abb8-9d6071a367c4",
+        "text": "Birthday set menu, Central Floresta 8 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "87e49b75-754f-4e5a-9336-995d5307b135",
+        "text": "After School food set (10 kids) 7 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "f6c4d307-44ac-412d-80a4-b0467e9d8d27",
+        "text": "After School food set (20 kids) 10 items Kitchen names missing",
+        "missing": true
+      },
+      {
+        "id": "deec7820-379d-497f-805f-7f2b8df27139",
+        "text": "ZZ TEST Set Central (kitchen names) 12 items",
+        "missing": false
+      }
+    ]
+  },
+  "setMenuOnParty": {
+    "templateId": "deec7820-379d-497f-805f-7f2b8df27139",
+    "kids": [
+      {
+        "itemName": "Margharita",
+        "quantity": 1,
+        "groupId": "item_1779426462301_oq08",
+        "notes": "(Pizza 1)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Margharita",
+        "quantity": 1,
+        "groupId": "item_1779426500484_j3xv",
+        "notes": "(Pizza 2)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Hawaii",
+        "quantity": 1,
+        "groupId": "item_1779426518901_0c8h",
+        "notes": "(Pizza 3)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Chicken",
+        "quantity": 1,
+        "groupId": "item_1779426543083_dh1a",
+        "notes": "(Fried Rice)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Mini Pancakes",
+        "quantity": 1,
+        "groupId": "item_1779426571867_gw3n",
+        "notes": "(Sweets x2)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Chicken schnitzel",
+        "quantity": 1,
+        "groupId": "item_1780203493785_ux2y",
+        "notes": "(Mains 1)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Fish Fingers (Sea Bass)",
+        "quantity": 1,
+        "groupId": "item_1780212654502_213c",
+        "notes": "(Mains 2)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "French fries x3",
+        "quantity": 1,
+        "groupId": "item_1789881350664_ef5j",
+        "notes": "",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Fruit skewers x2",
+        "quantity": 1,
+        "groupId": "item_1789881397798_s9eg",
+        "notes": "",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Vegetable sticks x2",
+        "quantity": 1,
+        "groupId": "item_1789881408491_94vv",
+        "notes": "",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Lemonade",
+        "quantity": 1,
+        "groupId": "item_1789881875725_b86k",
+        "notes": "(Drink 1)",
+        "source": "set_menu",
+        "productCode": null
+      },
+      {
+        "itemName": "Orange Juice",
+        "quantity": 1,
+        "groupId": "item_1789881938226_u2om",
+        "notes": "(Drink 2)",
+        "source": "set_menu",
+        "productCode": null
+      }
+    ],
+    "at": "2026-12-02T08:44:56.104Z"
+  },
+  "magicianId": "f0fecf8e-d13d-43b0-a5ad-6ba4efb68836",
+  "partyFilled": {
+    "at": "2026-12-02T08:45:02.590Z",
+    "allergy": {
+      "text": "ZZ TEST peanuts",
+      "sources": [
+        {
+          "source": "allergies",
+          "text": "ZZ TEST peanuts"
+        }
+      ],
+      "state": "recorded"
+    },
+    "adultsMode": "own",
+    "changedFood": [
+      "allergiesNotes",
+      "kitchenPlan",
+      "barPlan"
+    ],
+    "changedProgramme": [
+      "activities"
+    ]
+  },
+  "papers": {
+    "unnamed": {
+      "staff": {
+        "pages": 1,
+        "bytes": 81230,
+        "namesFound": 0
+      },
+      "kitchen": {
+        "pages": 2,
+        "bytes": 57508,
+        "namesFound": 0
+      }
+    },
+    "named": {
+      "staff": {
+        "pages": 1,
+        "bytes": 80208,
+        "namesFound": 0
+      },
+      "kitchen": {
+        "pages": 1,
+        "bytes": 52662,
+        "namesFound": 0
+      }
+    }
+  },
+  "kitchenNamesSaved": {
+    "at": "2026-12-02T08:49:47.110Z",
+    "typed": 31,
+    "warningBefore": "Kitchen names missing: 31 of 31 choices have no kitchen name yet. Until each has one, the kitchen print shows this set menu as before, with its slot labels.",
+    "warningAfterTyping": null,
+    "items": [
+      {
+        "id": "item_1779426462301_oq08",
+        "type": "choice_group",
+        "label": "Pizza 1",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Hawaii": "Hawaiian",
+          "Peperoni": "Pepperoni",
+          "Margharita": "Margherita"
+        },
+        "optionPortions": null
+      },
+      {
+        "id": "item_1779426500484_j3xv",
+        "type": "choice_group",
+        "label": "Pizza 2",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Hawaii": "Hawaiian",
+          "Peperoni": "Pepperoni",
+          "Margharita": "Margherita"
+        },
+        "optionPortions": null
+      },
+      {
+        "id": "item_1779426518901_0c8h",
+        "type": "choice_group",
+        "label": "Pizza 3",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Hawaii": "Hawaiian",
+          "Peperoni": "Pepperoni",
+          "Margharita": "Margherita"
+        },
+        "optionPortions": null
+      },
+      {
+        "id": "item_1779426543083_dh1a",
+        "type": "choice_group",
+        "label": "Fried Rice",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Shrimp": "Shrimp Fried Rice",
+          "Veggie": "Veggie Fried Rice",
+          "Chicken": "Chicken Fried Rice"
+        },
+        "optionPortions": null
+      },
+      {
+        "id": "item_1779426571867_gw3n",
+        "type": "choice_group",
+        "label": "Sweets x2",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Mini Waffles": "Mini Waffles",
+          "Mini Pancakes": "Mini Pancakes"
+        },
+        "optionPortions": {
+          "Mini Waffles": 2,
+          "Mini Pancakes": 2
+        }
+      },
+      {
+        "id": "item_1780203493785_ux2y",
+        "type": "choice_group",
+        "label": "Mains 1",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Chicken schnitzel": "Chicken Schnitzel",
+          "Fish Fingers (Sea Bass)": "Fish Fingers"
+        },
+        "optionPortions": null
+      },
+      {
+        "id": "item_1780212654502_213c",
+        "type": "choice_group",
+        "label": "Mains 2",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Chicken Schnitzel": "Chicken Schnitzel",
+          "Fish Fingers (Sea Bass)": "Fish Fingers"
+        },
+        "optionPortions": null
+      },
+      {
+        "id": "item_1789881350664_ef5j",
+        "type": "always_included",
+        "label": "French fries x3",
+        "kitchenName": "French Fries",
+        "portions": 3,
+        "optionKitchenNames": null,
+        "optionPortions": null
+      },
+      {
+        "id": "item_1789881397798_s9eg",
+        "type": "always_included",
+        "label": "Fruit skewers x2",
+        "kitchenName": "Fruit Skewers",
+        "portions": 2,
+        "optionKitchenNames": null,
+        "optionPortions": null
+      },
+      {
+        "id": "item_1789881408491_94vv",
+        "type": "always_included",
+        "label": "Vegetable sticks x2",
+        "kitchenName": "Vegetable Sticks",
+        "portions": 2,
+        "optionKitchenNames": null,
+        "optionPortions": null
+      },
+      {
+        "id": "item_1789881875725_b86k",
+        "type": "choice_group",
+        "label": "Drink 1",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Lemonade": "Lemonade",
+          "Apple Juice": "Apple Juice",
+          "Orange Juice": "Orange Juice",
+          "Pineapple Juice": "Pineapple Juice",
+          "Mors (Berry Juice)": "Mors"
+        },
+        "optionPortions": null
+      },
+      {
+        "id": "item_1789881938226_u2om",
+        "type": "choice_group",
+        "label": "Drink 2",
+        "kitchenName": null,
+        "portions": null,
+        "optionKitchenNames": {
+          "Lemonade": "Lemonade",
+          "Apple Juice": "Apple Juice",
+          "Orange Juice": "Orange Juice",
+          "Pineapple Juice": "Pineapple Juice",
+          "Mors (Berry Juice)": "Mors"
+        },
+        "optionPortions": null
+      }
+    ]
+  },
+  "posReadKeys": [
+    "branchId",
+    "date",
+    "event",
+    "plan",
+    "planStatus",
+    "kitchenPlan",
+    "slips"
+  ],
+  "pos": {
+    "named": {
+      "at": "2026-12-02T08:51:21.499Z",
+      "daysAhead": 10,
+      "cardText": "Kitchen plan\nKids' food\n14:45\nAdults' food\n15:30\nReady\n20 min before\nSlips print\n11:00\nPizza 1 · Margharita · kids only · not on the till menu\n×1\nPizza 2 · Margharita · kids only · not on the till menu\n×1\nPizza 3 · Hawaii · kids only · not on the till menu\n×1\nFried Rice · Chicken · kids only · not on the till menu\n×1\nSweets x2 · Mini Pancakes · kids only · not on the till menu\n×1\nMains 1 · Chicken schnitzel · kids only · not on the till menu\n×1\nMains 2 · Fish Fingers (Sea Bass) · kids only · not on the till menu\n×1\nFrench fries x3 · kids only · not on the till menu\n×1\nFruit skewers x2 · kids only · not on the till menu\n×1\nVegetable sticks x2 · kids only · not on the till menu\n×1\nDrink 1 · Lemonade · kids only · not on the till menu\n×1\nDrink 2 · Orange Juice · kids only · not on the till menu\n×1\nPad Thai · adults · not on the till menu\n×4\nSpring Rolls · adults · not on the till menu\n×2\nFruit Platter · adults · not on the till menu\n×1\nCustomer brings their own · 16:00\ncandles",
+      "setMenu": [
+        {
+          "name": "Pizza 1",
+          "chosenOption": "Margharita",
+          "choiceGroup": "Pizza 1",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Pizza 2",
+          "chosenOption": "Margharita",
+          "choiceGroup": "Pizza 2",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Pizza 3",
+          "chosenOption": "Hawaii",
+          "choiceGroup": "Pizza 3",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Fried Rice",
+          "chosenOption": "Chicken",
+          "choiceGroup": "Fried Rice",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Sweets x2",
+          "chosenOption": "Mini Pancakes",
+          "choiceGroup": "Sweets x2",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Mains 1",
+          "chosenOption": "Chicken schnitzel",
+          "choiceGroup": "Mains 1",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Mains 2",
+          "chosenOption": "Fish Fingers (Sea Bass)",
+          "choiceGroup": "Mains 2",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "French fries x3",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Fruit skewers x2",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Vegetable sticks x2",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Drink 1",
+          "chosenOption": "Lemonade",
+          "choiceGroup": "Drink 1",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Drink 2",
+          "chosenOption": "Orange Juice",
+          "choiceGroup": "Drink 2",
+          "qty": 1,
+          "audience": "kids",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Pad Thai",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 4,
+          "audience": "adults",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Spring Rolls",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 2,
+          "audience": "adults",
+          "onTillMenu": false,
+          "serviceTime": null
+        },
+        {
+          "name": "Fruit Platter",
+          "chosenOption": null,
+          "choiceGroup": null,
+          "qty": 1,
+          "audience": "adults",
+          "onTillMenu": false,
+          "serviceTime": null
+        }
+      ],
+      "barItems": [
+        {
+          "name": "Lemonade",
+          "qty": 6
+        },
+        {
+          "name": "Orange Juice",
+          "qty": 4
+        }
+      ],
+      "cake": {
+        "type": "own",
+        "qty": 1,
+        "time": "16:00",
+        "note": "candles"
+      },
+      "kitchen": {
+        "kidsFoodTime": "14:45",
+        "adultsFoodTime": "15:30",
+        "readyOffsetMinutes": 20,
+        "slipsTime": "11:00",
+        "barServiceTime": "14:30"
+      }
+    }
+  },
+  "tillUnlocked": 1,
+  "compare": {
+    "at": "2026-12-02T08:57:32.199Z",
+    "rows": [
+      {
+        "list": "kids",
+        "sheet": "Margherita × 2",
+        "pos": "Pizza 1: Margharita ×1 + Pizza 2: Margharita ×1",
+        "posCount": 2,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "kids",
+        "sheet": "Hawaiian × 1",
+        "pos": "Pizza 3: Hawaii ×1",
+        "posCount": 1,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "kids",
+        "sheet": "Chicken Fried Rice × 1",
+        "pos": "Fried Rice: Chicken ×1",
+        "posCount": 1,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "kids",
+        "sheet": "Mini Pancakes × 2",
+        "pos": "Sweets x2: Mini Pancakes ×1",
+        "posCount": 1,
+        "same": false,
+        "why": "portions 2: the set menu's own words say \"x2\"; the slip prints its line ×1 with those words (slips follow the kitchen names after Q13, D15)"
+      },
+      {
+        "list": "kids",
+        "sheet": "Chicken Schnitzel × 1",
+        "pos": "Mains 1: Chicken schnitzel ×1",
+        "posCount": 1,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "kids",
+        "sheet": "Fish Fingers × 1",
+        "pos": "Mains 2: Fish Fingers (Sea Bass) ×1",
+        "posCount": 1,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "kids",
+        "sheet": "French Fries × 3",
+        "pos": "French fries x3 ×1",
+        "posCount": 1,
+        "same": false,
+        "why": "portions 3: the set menu's own words say \"x3\"; the slip prints its line ×1 with those words (slips follow the kitchen names after Q13, D15)"
+      },
+      {
+        "list": "kids",
+        "sheet": "Fruit Skewers × 2",
+        "pos": "Fruit skewers x2 ×1",
+        "posCount": 1,
+        "same": false,
+        "why": "portions 2: the set menu's own words say \"x2\"; the slip prints its line ×1 with those words (slips follow the kitchen names after Q13, D15)"
+      },
+      {
+        "list": "kids",
+        "sheet": "Vegetable Sticks × 2",
+        "pos": "Vegetable sticks x2 ×1",
+        "posCount": 1,
+        "same": false,
+        "why": "portions 2: the set menu's own words say \"x2\"; the slip prints its line ×1 with those words (slips follow the kitchen names after Q13, D15)"
+      },
+      {
+        "list": "kids",
+        "sheet": "Lemonade × 1",
+        "pos": "Drink 1: Lemonade ×1",
+        "posCount": 1,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "kids",
+        "sheet": "Orange Juice × 1",
+        "pos": "Drink 2: Orange Juice ×1",
+        "posCount": 1,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "adults",
+        "sheet": "Pad Thai × 4",
+        "pos": "Pad Thai ×4",
+        "posCount": 4,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "adults",
+        "sheet": "Spring Rolls × 2",
+        "pos": "Spring Rolls ×2",
+        "posCount": 2,
+        "same": true,
+        "why": "same"
+      },
+      {
+        "list": "adults",
+        "sheet": "Fruit Platter × 1",
+        "pos": "Fruit Platter ×1",
+        "posCount": 1,
+        "same": true,
+        "why": "same"
+      }
+    ],
+    "different": 0,
+    "sheetLines": 14,
+    "posLines": 15
+  },
+  "cleanup": {
+    "at": "2026-12-02T08:57:58.813Z",
+    "reset": 200,
+    "programme": {
+      "status": 200,
+      "changed": [
+        "activities"
+      ]
+    },
+    "food": {
+      "status": 200,
+      "changed": [
+        "allergiesNotes",
+        "kitchenPlan",
+        "barPlan"
+      ],
+      "error": null
+    },
+    "compare": {
+      "kitchenPlanSame": true,
+      "kitchenPlanNow": {
+        "foodRequired": true,
+        "setMenuEnabled": false,
+        "setMenuTemplateId": null,
+        "kitchenNotes": null,
+        "cakeMode": "NONE",
+        "cakeQuantity": 1,
+        "cakeTime": null,
+        "cakeNotes": null,
+        "kids": [],
+        "adults": [],
+        "adultsMode": "same",
+        "adultsDiffer": false,
+        "kidsFoodTime": null,
+        "adultsFoodTime": null
+      },
+      "barSame": true,
+      "allergySame": true,
+      "allergiesNotesNow": null,
+      "programmeRowsNow": 0,
+      "programmeRowsBefore": 0,
+      "activitiesNow": 0,
+      "partVersionsBefore": {
+        "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+        "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      },
+      "partVersionsNow": {
+        "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+        "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      },
+      "selectionNow": {
+        "isSubmitted": false,
+        "templateIsZz": true
+      }
+    },
+    "templates": {
+      "zzKept": true,
+      "sourceUnchanged": true
+    },
+    "writes": [
+      "app POST /api/auth/handoff 200 (auth)",
+      "route POST /api/beo/set-menu-templates 201 (02-zz-set-menu)",
+      "route PUT /api/events/:id/beo/parts/food 200 (04-party-set-menu)",
+      "route POST /api/beo/set-menu-selections 201 (04-party-set-menu)",
+      "family page POST /api/beo/set-menu-selections/public/:token/submit 200 (04-party-set-menu)",
+      "route PUT /api/events/:id/beo/parts/food 200 (05-party-food-programme)",
+      "route PUT /api/events/:id/beo/programme 200 (05-party-food-programme)",
+      "app PUT /api/beo/set-menu-templates/:id 200 (07-kitchen-names)",
+      "till POST /api/auth/sign-in 200 (08-pos)",
+      "till PUT /api/me/session/station 200 (08-pos)",
+      "till POST /api/me/station/heartbeat 200 (08-pos)",
+      "till PUT /api/me/session/station 200 (08-pos)",
+      "till POST /api/me/station/heartbeat 200 (08-pos)",
+      "till PUT /api/me/session/station 200 (08b-pos-plan)",
+      "till POST /api/me/station/heartbeat 200 (08b-pos-plan)",
+      "till POST /api/me/station/heartbeat 200 (08b-pos-plan)",
+      "till POST /api/auth/lock 200 (08b-pos-plan)",
+      "till POST /api/me/station/heartbeat 200 (08b-pos-plan)",
+      "till POST /api/auth/unlock 200 (08b-pos-plan)",
+      "till PUT /api/me/session/station 200 (08b-pos-plan)",
+      "till POST /api/me/station/heartbeat 200 (08b-pos-plan)",
+      "till POST /api/me/station/heartbeat 200 (08c-pos-scrolled)",
+      "route POST /api/beo/set-menu-selections/:id/reset 200 (09-cleanup)",
+      "route PUT /api/events/:id/beo/programme 200 (09-cleanup)",
+      "route PUT /api/events/:id/beo/parts/food 200 (09-cleanup)"
+    ]
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "pos": {
+      "signOut": 200
+    },
+    "at": "2026-12-02T08:58:20.959Z"
+  },
+  "browserClosedAt": "2026-12-02T08:58:21.260Z"
+}
