@@ -3834,6 +3834,7 @@
                 "pos:party:payment",
                 "pos:party:update",
                 "pos:party:kitchen_update",
+                "pos:party:deposit_update",
                 "pos:event:checkin",
                 "admin:event_pricing:manage",
                 "pos:wallet:read",
@@ -17199,9 +17200,113 @@
         }
       }
     },
+    "/otoapp/parties/billing": {
+      "get": {
+        "description": "OTO App server only (provisioning key), SCRUM-1100: each party's deposit and what is still to pay, in one read, for the Events cards and the month's totals. `eventIds` names the parties, comma-separated (at most 200, and parties of at most one month from the first to the last: a wider ask is refused 400 PARTY_BILLING_BATCH_TOO_WIDE with nothing read). Each figure is the single read's for that party: the deposit is the quote's or the sale's, still to pay the quote's balance or the sale's outstanding plus its open additional bills; null with the till's refusal (`noQuote`) where the POS cannot price the party. Ids that are not the key's operator's parties are named in `notFound`. Read only.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 8000,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})*$"
+            },
+            "in": "query",
+            "name": "eventIds",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "parties": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "eventId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "quote",
+                              "sale",
+                              "no_quote"
+                            ]
+                          },
+                          "date": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          "depositSatang": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "stillToPaySatang": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "totalSatang": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "noQuote": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "message"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "eventId",
+                          "state",
+                          "date",
+                          "depositSatang",
+                          "stillToPaySatang",
+                          "totalSatang",
+                          "noQuote"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "notFound": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "parties",
+                    "notFound"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/otoapp/parties/{eventId}/billing": {
       "get": {
-        "description": "OTO App server only (provisioning key): a party's money as the till holds it, for the BEO's Billing section, its Party Details box, its Day-of Execution view and its Quote PDF. Before the party is settled, the quote (`state: quote`): what the till's Settle form would show today, priced by the sale engine as the settlement will be — the package at the party's day price, the extras, the add-ons and entertainment, the items the BEO added, the free lines at 0, the deposit recorded as paid in advance and the balance, in satang with labels. Once a settlement sale holds it (`state: sale`): the receipt number, the lines, every payment taken (the deposit among them), the totals, when it was settled and at which till. `state: no_quote` with the till's own refusal where it cannot price the party (no package in the OTO App, an extra the package names no price for). The operator is the key's: an event at none of its branches is 404. Read only.",
+        "description": "OTO App server only (provisioning key): a party's money as the till holds it, for the BEO's Billing section, its Party Details box, its Day-of Execution view and its Quote PDF. Before the party is settled, the quote (`state: quote`): what the till's Settle form would show today, priced by the sale engine as the settlement will be — the package at the party's day price, the extras, the add-ons and entertainment, the items the BEO added, the free lines at 0, the deposit recorded as paid in advance and the balance, in satang with labels. Once a settlement sale holds it (`state: sale`): the receipt number, the lines, every payment taken (the deposit among them), the totals, when it was settled and at which till. `state: no_quote` with the till's own refusal where it cannot price the party (no package in the OTO App, an extra the package names no price for). The operator is the key's: an event at none of its branches is 404. Read only. SCRUM-1100 — each quote and sale line names its source (`source`: the package, an add-on, a show, or the BEO kitchen or bar lines it covers with who they are for), so the BEO reads a part's amount off the POS.",
         "parameters": [
           {
             "schema": {
@@ -17893,6 +17998,74 @@
                               },
                               "totalSatang": {
                                 "type": "integer"
+                              },
+                              "source": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "package",
+                                      "included",
+                                      "guests",
+                                      "extra_children",
+                                      "extra_adults",
+                                      "socks",
+                                      "add_on",
+                                      "show",
+                                      "beo_line"
+                                    ]
+                                  },
+                                  "planId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "extraChildren": {
+                                    "type": "boolean"
+                                  },
+                                  "beoLines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "lineId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "area": {
+                                          "type": "string",
+                                          "enum": [
+                                            "food",
+                                            "bar"
+                                          ]
+                                        },
+                                        "audience": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kids",
+                                            "adults"
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "qty": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "lineId",
+                                        "area",
+                                        "audience",
+                                        "qty"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "planId"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -18068,6 +18241,74 @@
                               },
                               "totalSatang": {
                                 "type": "integer"
+                              },
+                              "source": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "package",
+                                      "included",
+                                      "guests",
+                                      "extra_children",
+                                      "extra_adults",
+                                      "socks",
+                                      "add_on",
+                                      "show",
+                                      "beo_line"
+                                    ]
+                                  },
+                                  "planId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "extraChildren": {
+                                    "type": "boolean"
+                                  },
+                                  "beoLines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "lineId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "area": {
+                                          "type": "string",
+                                          "enum": [
+                                            "food",
+                                            "bar"
+                                          ]
+                                        },
+                                        "audience": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kids",
+                                            "adults"
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "qty": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "lineId",
+                                        "area",
+                                        "audience",
+                                        "qty"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "planId"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -73920,7 +74161,7 @@
         }
       },
       "patch": {
-        "description": "Edit a party's own fields (`updateParty`) — those the OTO App's record holds: title, status, date, times, room, headcount, child, parent and WhatsApp, decoration, activities, base price, deposit and its date. Its id, its branch, its charges and its payments are protected and never change here: a body carrying them, or a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit is stamped with who and when, committed, then written back to the OTO App under the till's `editId` (`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers what it made, under x-oto-replay.",
+        "description": "Edit a party's own fields (`updateParty`) — those the OTO App's record holds: title, status, date, times, room, headcount, child, parent and WhatsApp, decoration, activities, base price, deposit and its date. Its id, its branch, its charges and its payments are protected and never change here: a body carrying them, or a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit is stamped with who and when, committed, then written back to the OTO App under the till's `editId` (`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers what it made, under x-oto-replay. SCRUM-1100 — the base price, the deposit and its date also need pos:party:deposit_update at the branch (a branch manager, an administrator): without it an edit naming any of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited.",
         "requestBody": {
           "required": true,
           "content": {
@@ -78393,6 +78634,74 @@
                               },
                               "totalSatang": {
                                 "type": "integer"
+                              },
+                              "source": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "package",
+                                      "included",
+                                      "guests",
+                                      "extra_children",
+                                      "extra_adults",
+                                      "socks",
+                                      "add_on",
+                                      "show",
+                                      "beo_line"
+                                    ]
+                                  },
+                                  "planId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "extraChildren": {
+                                    "type": "boolean"
+                                  },
+                                  "beoLines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "lineId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "area": {
+                                          "type": "string",
+                                          "enum": [
+                                            "food",
+                                            "bar"
+                                          ]
+                                        },
+                                        "audience": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kids",
+                                            "adults"
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "qty": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "lineId",
+                                        "area",
+                                        "audience",
+                                        "qty"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "planId"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -78695,6 +79004,74 @@
                               },
                               "totalSatang": {
                                 "type": "integer"
+                              },
+                              "source": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "package",
+                                      "included",
+                                      "guests",
+                                      "extra_children",
+                                      "extra_adults",
+                                      "socks",
+                                      "add_on",
+                                      "show",
+                                      "beo_line"
+                                    ]
+                                  },
+                                  "planId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "extraChildren": {
+                                    "type": "boolean"
+                                  },
+                                  "beoLines": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "lineId": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "area": {
+                                          "type": "string",
+                                          "enum": [
+                                            "food",
+                                            "bar"
+                                          ]
+                                        },
+                                        "audience": {
+                                          "type": "string",
+                                          "enum": [
+                                            "kids",
+                                            "adults"
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "qty": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "lineId",
+                                        "area",
+                                        "audience",
+                                        "qty"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "planId"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [

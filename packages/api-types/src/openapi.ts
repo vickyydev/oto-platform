@@ -2099,7 +2099,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    permission: "console:overview:read" | "console:analytics:read" | "console:analytics:manage_source" | "console:analytics:rerun" | "console:config:read" | "console:app_registry:read" | "console:app_registry:manage" | "console:release:read" | "console:release:flag_manage" | "console:release:kill_switch" | "console:integration:test" | "console:integration:manage" | "console:money:read" | "console:money:investigate" | "console:support:lookup" | "console:support:trace" | "console:support:impersonate" | "hr:salary:view" | "platform:operator:switch" | "admin:account:create" | "admin:account:read" | "admin:account:update" | "admin:role:read" | "admin:role:assign" | "admin:operator:create" | "admin:operator:read" | "admin:operator:update" | "admin:operator:all" | "admin:branch:create" | "admin:branch:read" | "admin:branch:update" | "admin:audit:read" | "admin:audit:read_sensitive" | "console:activity:export" | "admin:station:read" | "admin:station:create" | "admin:station:update" | "admin:station:archive" | "admin:box:read" | "admin:box:register" | "admin:box:update" | "admin:box:command" | "admin:box:archive" | "admin:device:read" | "admin:device:create" | "admin:device:update" | "admin:device:archive" | "admin:device:pair" | "admin:device:revoke" | "admin:booth:read" | "admin:booth:manage" | "admin:booth:publish" | "admin:booth:staff_assign" | "admin:gate_message:read" | "admin:gate_message:manage" | "admin:health:read" | "admin:ops:manage" | "console:alert:manage" | "pos:member:read" | "pos:member:list" | "pos:member:create" | "pos:member:update" | "pos:member:tier_downgrade" | "pos:child:read" | "pos:child:create" | "pos:child:update" | "pos:visit:create" | "pos:visit:read" | "pos:visit:update" | "pos:booking:read" | "pos:booking:redeem" | "pos:station:takeover" | "pos:sale:read" | "pos:sale:create" | "pos:sale:update" | "pos:sale:discount" | "pos:sale:void" | "pos:payment:read" | "pos:payment:capture" | "pos:payment:confirm" | "pos:payment:void" | "pos:payment:settle" | "pos:refund:read" | "pos:refund:create" | "pos:refund:approve" | "pos:voucher:redeem" | "pos:voucher:issue_credit" | "pos:print:read" | "pos:print:receipt" | "pos:print:band" | "pos:print:voucher" | "pos:print:reprint" | "pos:cash:read" | "pos:cash:session_open" | "pos:cash:session_close" | "pos:cash:movement" | "pos:cash:approve" | "pos:cash:day_close" | "pos:checkin:read" | "pos:checkin:create" | "pos:checkin:update" | "pos:checkin:release" | "pos:checkin:guardian_manage" | "pos:event:read" | "pos:event:attendee_create" | "pos:event:pass_sell" | "pos:party:charge" | "pos:party:payment" | "pos:party:update" | "pos:party:kitchen_update" | "pos:event:checkin" | "admin:event_pricing:manage" | "pos:wallet:read" | "pos:wallet:grant" | "pos:wallet:spend" | "pos:wallet:adjust" | "pos:wallet:reactivate" | "pos:stock:read" | "pos:stock:adjust" | "pos:stock:transfer" | "pos:stock:count" | "pos:stock:receive" | "pos:stock:order" | "pos:stock:approve" | "catalog:package:read" | "catalog:package:create" | "catalog:package:update" | "catalog:holiday:read" | "catalog:holiday:manage" | "catalog:tax:read" | "catalog:tax:manage" | "catalog:menu:read" | "catalog:menu:manage" | "catalog:menu:import" | "pos:benefit:apply" | "admin:benefit:read" | "admin:benefit:manage" | "admin:benefit:credential_issue" | "analytics:read" | "inbox:conversation:read" | "inbox:conversation:reply" | "inbox:conversation:assign" | "inbox:conversation:move" | "inbox:conversation:handle" | "inbox:conversation:reopen" | "inbox:template:manage" | "inbox:channel:manage" | "inbox:dashboard:read" | "inbox:routing:manage" | "inbox:contact:erase" | "inbox:kb:manage" | "inbox:ai:manage" | "assistant:ask:use" | "assistant:log:review" | "app:pos:access" | "app:console:access" | "app:oto_app:access" | "app:radar:access" | "app:booth:access" | "app:inbox:access";
+                    permission: "console:overview:read" | "console:analytics:read" | "console:analytics:manage_source" | "console:analytics:rerun" | "console:config:read" | "console:app_registry:read" | "console:app_registry:manage" | "console:release:read" | "console:release:flag_manage" | "console:release:kill_switch" | "console:integration:test" | "console:integration:manage" | "console:money:read" | "console:money:investigate" | "console:support:lookup" | "console:support:trace" | "console:support:impersonate" | "hr:salary:view" | "platform:operator:switch" | "admin:account:create" | "admin:account:read" | "admin:account:update" | "admin:role:read" | "admin:role:assign" | "admin:operator:create" | "admin:operator:read" | "admin:operator:update" | "admin:operator:all" | "admin:branch:create" | "admin:branch:read" | "admin:branch:update" | "admin:audit:read" | "admin:audit:read_sensitive" | "console:activity:export" | "admin:station:read" | "admin:station:create" | "admin:station:update" | "admin:station:archive" | "admin:box:read" | "admin:box:register" | "admin:box:update" | "admin:box:command" | "admin:box:archive" | "admin:device:read" | "admin:device:create" | "admin:device:update" | "admin:device:archive" | "admin:device:pair" | "admin:device:revoke" | "admin:booth:read" | "admin:booth:manage" | "admin:booth:publish" | "admin:booth:staff_assign" | "admin:gate_message:read" | "admin:gate_message:manage" | "admin:health:read" | "admin:ops:manage" | "console:alert:manage" | "pos:member:read" | "pos:member:list" | "pos:member:create" | "pos:member:update" | "pos:member:tier_downgrade" | "pos:child:read" | "pos:child:create" | "pos:child:update" | "pos:visit:create" | "pos:visit:read" | "pos:visit:update" | "pos:booking:read" | "pos:booking:redeem" | "pos:station:takeover" | "pos:sale:read" | "pos:sale:create" | "pos:sale:update" | "pos:sale:discount" | "pos:sale:void" | "pos:payment:read" | "pos:payment:capture" | "pos:payment:confirm" | "pos:payment:void" | "pos:payment:settle" | "pos:refund:read" | "pos:refund:create" | "pos:refund:approve" | "pos:voucher:redeem" | "pos:voucher:issue_credit" | "pos:print:read" | "pos:print:receipt" | "pos:print:band" | "pos:print:voucher" | "pos:print:reprint" | "pos:cash:read" | "pos:cash:session_open" | "pos:cash:session_close" | "pos:cash:movement" | "pos:cash:approve" | "pos:cash:day_close" | "pos:checkin:read" | "pos:checkin:create" | "pos:checkin:update" | "pos:checkin:release" | "pos:checkin:guardian_manage" | "pos:event:read" | "pos:event:attendee_create" | "pos:event:pass_sell" | "pos:party:charge" | "pos:party:payment" | "pos:party:update" | "pos:party:kitchen_update" | "pos:party:deposit_update" | "pos:event:checkin" | "admin:event_pricing:manage" | "pos:wallet:read" | "pos:wallet:grant" | "pos:wallet:spend" | "pos:wallet:adjust" | "pos:wallet:reactivate" | "pos:stock:read" | "pos:stock:adjust" | "pos:stock:transfer" | "pos:stock:count" | "pos:stock:receive" | "pos:stock:order" | "pos:stock:approve" | "catalog:package:read" | "catalog:package:create" | "catalog:package:update" | "catalog:holiday:read" | "catalog:holiday:manage" | "catalog:tax:read" | "catalog:tax:manage" | "catalog:menu:read" | "catalog:menu:manage" | "catalog:menu:import" | "pos:benefit:apply" | "admin:benefit:read" | "admin:benefit:manage" | "admin:benefit:credential_issue" | "analytics:read" | "inbox:conversation:read" | "inbox:conversation:reply" | "inbox:conversation:assign" | "inbox:conversation:move" | "inbox:conversation:handle" | "inbox:conversation:reopen" | "inbox:template:manage" | "inbox:channel:manage" | "inbox:dashboard:read" | "inbox:routing:manage" | "inbox:contact:erase" | "inbox:kb:manage" | "inbox:ai:manage" | "assistant:ask:use" | "assistant:log:review" | "app:pos:access" | "app:console:access" | "app:oto_app:access" | "app:radar:access" | "app:booth:access" | "app:inbox:access";
                 };
                 header?: never;
                 path?: never;
@@ -8389,6 +8389,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/otoapp/parties/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description OTO App server only (provisioning key), SCRUM-1100: each party's deposit and what is still to pay, in one read, for the Events cards and the month's totals. `eventIds` names the parties, comma-separated (at most 200, and parties of at most one month from the first to the last: a wider ask is refused 400 PARTY_BILLING_BATCH_TOO_WIDE with nothing read). Each figure is the single read's for that party: the deposit is the quote's or the sale's, still to pay the quote's balance or the sale's outstanding plus its open additional bills; null with the till's refusal (`noQuote`) where the POS cannot price the party. Ids that are not the key's operator's parties are named in `notFound`. Read only. */
+        get: {
+            parameters: {
+                query: {
+                    eventIds: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            parties: {
+                                eventId: string;
+                                /** @enum {string} */
+                                state: "quote" | "sale" | "no_quote";
+                                date: string;
+                                depositSatang: number | null;
+                                stillToPaySatang: number | null;
+                                totalSatang: number | null;
+                                noQuote: {
+                                    code: string;
+                                    message: string;
+                                } | null;
+                            }[];
+                            notFound: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/otoapp/parties/{eventId}/billing": {
         parameters: {
             query?: never;
@@ -8396,7 +8449,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description OTO App server only (provisioning key): a party's money as the till holds it, for the BEO's Billing section, its Party Details box, its Day-of Execution view and its Quote PDF. Before the party is settled, the quote (`state: quote`): what the till's Settle form would show today, priced by the sale engine as the settlement will be — the package at the party's day price, the extras, the add-ons and entertainment, the items the BEO added, the free lines at 0, the deposit recorded as paid in advance and the balance, in satang with labels. Once a settlement sale holds it (`state: sale`): the receipt number, the lines, every payment taken (the deposit among them), the totals, when it was settled and at which till. `state: no_quote` with the till's own refusal where it cannot price the party (no package in the OTO App, an extra the package names no price for). The operator is the key's: an event at none of its branches is 404. Read only. */
+        /** @description OTO App server only (provisioning key): a party's money as the till holds it, for the BEO's Billing section, its Party Details box, its Day-of Execution view and its Quote PDF. Before the party is settled, the quote (`state: quote`): what the till's Settle form would show today, priced by the sale engine as the settlement will be — the package at the party's day price, the extras, the add-ons and entertainment, the items the BEO added, the free lines at 0, the deposit recorded as paid in advance and the balance, in satang with labels. Once a settlement sale holds it (`state: sale`): the receipt number, the lines, every payment taken (the deposit among them), the totals, when it was settled and at which till. `state: no_quote` with the till's own refusal where it cannot price the party (no package in the OTO App, an extra the package names no price for). The operator is the key's: an event at none of its branches is 404. Read only. SCRUM-1100 — each quote and sale line names its source (`source`: the package, an add-on, a show, or the BEO kitchen or bar lines it covers with who they are for), so the BEO reads a part's amount off the POS. */
         get: {
             parameters: {
                 query?: never;
@@ -8565,6 +8618,20 @@ export interface paths {
                                     quantity: number;
                                     unitSatang: number;
                                     totalSatang: number;
+                                    source?: {
+                                        /** @enum {string} */
+                                        kind: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "show" | "beo_line";
+                                        planId: string | null;
+                                        extraChildren?: boolean;
+                                        beoLines?: {
+                                            lineId: string | null;
+                                            /** @enum {string} */
+                                            area: "food" | "bar";
+                                            /** @enum {string|null} */
+                                            audience: "kids" | "adults" | null;
+                                            qty: number;
+                                        }[];
+                                    };
                                 }[];
                                 packageSatang: number;
                                 extraChildren: number;
@@ -8604,6 +8671,20 @@ export interface paths {
                                     quantity: number;
                                     unitSatang: number;
                                     totalSatang: number;
+                                    source?: {
+                                        /** @enum {string} */
+                                        kind: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "show" | "beo_line";
+                                        planId: string | null;
+                                        extraChildren?: boolean;
+                                        beoLines?: {
+                                            lineId: string | null;
+                                            /** @enum {string} */
+                                            area: "food" | "bar";
+                                            /** @enum {string|null} */
+                                            audience: "kids" | "adults" | null;
+                                            qty: number;
+                                        }[];
+                                    };
                                 }[];
                                 payments: {
                                     id: string;
@@ -28977,7 +29058,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Edit a party's own fields (`updateParty`) — those the OTO App's record holds: title, status, date, times, room, headcount, child, parent and WhatsApp, decoration, activities, base price, deposit and its date. Its id, its branch, its charges and its payments are protected and never change here: a body carrying them, or a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit is stamped with who and when, committed, then written back to the OTO App under the till's `editId` (`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers what it made, under x-oto-replay. */
+        /** @description Edit a party's own fields (`updateParty`) — those the OTO App's record holds: title, status, date, times, room, headcount, child, parent and WhatsApp, decoration, activities, base price, deposit and its date. Its id, its branch, its charges and its payments are protected and never change here: a body carrying them, or a field the app has no home for, is saved without them and the answer names them (`edit.ignored`). The edit is stamped with who and when, committed, then written back to the OTO App under the till's `editId` (`edit.syncState`); a write the app has not taken is retried from Failures. The same edit id again answers what it made, under x-oto-replay. SCRUM-1100 — the base price, the deposit and its date also need pos:party:deposit_update at the branch (a branch manager, an administrator): without it an edit naming any of them is refused 403 PARTY_DEPOSIT_EDIT_FORBIDDEN, nothing saved, and the refusal is audited. */
         patch: {
             parameters: {
                 query?: never;
@@ -30066,6 +30147,20 @@ export interface paths {
                                     quantity: number;
                                     unitSatang: number;
                                     totalSatang: number;
+                                    source?: {
+                                        /** @enum {string} */
+                                        kind: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "show" | "beo_line";
+                                        planId: string | null;
+                                        extraChildren?: boolean;
+                                        beoLines?: {
+                                            lineId: string | null;
+                                            /** @enum {string} */
+                                            area: "food" | "bar";
+                                            /** @enum {string|null} */
+                                            audience: "kids" | "adults" | null;
+                                            qty: number;
+                                        }[];
+                                    };
                                 }[];
                                 packageSatang: number;
                                 extraChildren: number;
@@ -30167,6 +30262,20 @@ export interface paths {
                                     quantity: number;
                                     unitSatang: number;
                                     totalSatang: number;
+                                    source?: {
+                                        /** @enum {string} */
+                                        kind: "package" | "included" | "guests" | "extra_children" | "extra_adults" | "socks" | "add_on" | "show" | "beo_line";
+                                        planId: string | null;
+                                        extraChildren?: boolean;
+                                        beoLines?: {
+                                            lineId: string | null;
+                                            /** @enum {string} */
+                                            area: "food" | "bar";
+                                            /** @enum {string|null} */
+                                            audience: "kids" | "adults" | null;
+                                            qty: number;
+                                        }[];
+                                    };
                                 }[];
                                 packageSatang: number;
                                 extraChildren: number;
