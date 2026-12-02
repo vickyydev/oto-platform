@@ -1194,10 +1194,11 @@ on this BEO yet." (no plan). The foot: "Kitchen sheet · <title> · printed 12 D
 colours' note, "Page n of m". The lines are the Staff BEO Kitchen's, line for line (checked on five
 parties).
 
-**Where it opens:** a "Kitchen sheet" button beside Print in today's editor and the view-only page
-(`data-testid="button-print-kitchen-sheet"`). **The one thing the client lane adds:** in the record's
-More menu (SCRUM-1094), "Print the kitchen sheet" opening `/api/events/<id>/beo/kitchen-pdf` in a new
-tab (FINDING in `s1098-beo-kitchen-lines-review`, it flips when it is there).
+**Where it opens:** in the record's More menu (section 14), "Print the kitchen sheet", first of its
+group as MINIMAL_BRIEF 2.7 orders it (`beo-record-more-kitchen-sheet`), opening
+`/api/events/<id>/beo/kitchen-pdf` in a new tab on a computer and a tablet; a phone's More stays the
+Day-of view and the PDF (D3). Where the park still opens today's editor, a "Kitchen sheet" button
+beside Print in the editor and the view-only page (`data-testid="button-print-kitchen-sheet"`).
 
 ### 15.8 Decisions taken while building F2 and F3
 
