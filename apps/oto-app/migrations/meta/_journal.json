@@ -449,6 +449,13 @@
       "when": 1796223156065,
       "tag": "0065_otoapp_v_event_packages_adults_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796227258445,
+      "tag": "0066_beo_steps_release",
+      "breakpoints": true
     }
   ]
 }
