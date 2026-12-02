@@ -147,15 +147,40 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
     setMoveBase(draft.start);
     setMoveSaid("Only the start moved. The other times stay as they were.");
   };
-  // A restored draft made its choice already (Move all or Only the start): the question is not asked again for it.
-  const restoring = useRef(false);
-  const controller = useMemo(() => ({ ...c, restore: () => { restoring.current = true; c.restore(); } }), [c]);
+  // The window's starting point changes only by the person's own action: Restore (a draft of before, which
+  // made its choice already) or Load the newest after a refusal (another person may have moved the start).
+  const reseeding = useRef<{ restore: boolean; pending: boolean } | null>(null);
+  const controller = useMemo(
+    () => ({
+      ...c,
+      restore: () => {
+        reseeding.current = { restore: true, pending: false };
+        c.restore();
+      },
+      loadNewest: async () => {
+        reseeding.current = { restore: false, pending: pendingMove.current };
+        await c.loadNewest();
+      },
+    }),
+    [c],
+  );
+  const seenSeed = useRef(seed);
   useEffect(() => {
-    if (!restoring.current) return;
-    restoring.current = false;
-    setMoveBase(draft.start);
-    setMoveSaid(null);
-  }, [draft.start, draft]);
+    if (seenSeed.current === seed) return;
+    seenSeed.current = seed;
+    const how = reseeding.current;
+    reseeding.current = null;
+    if (!how || how.restore) {
+      // A restored draft is not asked again.
+      setMoveBase(draft.start);
+      setMoveSaid(null);
+      return;
+    }
+    // The newest loaded: a start the person kept as the newest has, or a question not yet answered, is asked
+    // (again) from the newest start; a start the person moved and answered stays answered.
+    if (typedClockOf(draft.start) === typedClockOf(seed.start) || how.pending) setMoveBase(seed.start);
+    else setMoveBase(draft.start);
+  }, [seed, draft.start]);
 
   // ─── The package (applied at Save) ───
   const [pkgAsk, setPkgAsk] = useState<string | null>(null);

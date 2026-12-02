@@ -104,8 +104,8 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
     if (savingRef.current) return false;
     const { draft, seed, versions, dirty } = stateRef.current;
     const s = specRef.current;
+    // Nothing typed: the window just closes (a draft of before still waiting for its answer stays on the device).
     if (!dirty) {
-      stateRef.current.forget();
       close();
       return true;
     }
@@ -116,7 +116,8 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
     }
     const body = s.bodyOf({ draft, seed, versions });
     if (!body) {
-      stateRef.current.forget();
+      // Typed, but nothing that changes the part ("14.00" for 14:00): its copy on the device goes too.
+      if (!stateRef.current.offer) stateRef.current.forget();
       close();
       return true;
     }
@@ -176,7 +177,6 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
       setAsking(true);
       return;
     }
-    stateRef.current.forget();
     close();
   }, [close]);
 

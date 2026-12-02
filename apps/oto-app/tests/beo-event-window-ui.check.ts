@@ -430,14 +430,15 @@ await check("5. a refusal keeps the typing: 409 \"Changed by …\" shown as it i
   assert.ok(eventWindow(), "the window stays open");
   assert.deepEqual([valueOf("ew-kids"), valueOf("ew-child")], ["15", "ZZ TEST Mila Rose"], "what was typed stays");
   assert.notEqual(dom.window.localStorage.getItem(DRAFT_KEY()), null, "and stays on the device");
-  // Meanwhile the other window saved the adults and the end.
-  stored = { numAdults: 9, endTime: "17:30" };
+  // Meanwhile the other window saved the adults, the start and the end.
+  stored = { numAdults: 9, startTime: "14:30", endTime: "17:30" };
   versions = { ...versions, event: "f".repeat(64) };
   partAnswer = null;
   await press("beo-window-load-newest");
   await waitFor("the newest loaded", () => byTestId("beo-window-banner")?.getAttribute("data-kind") === "loaded");
   assert.equal(textOf(byTestId("beo-window-banner")), "The newest Event is loaded, with your changes on top: birthday child, kids. Check them, then Save.");
-  assert.deepEqual([valueOf("ew-kids"), valueOf("ew-child"), valueOf("ew-adults"), valueOf("ew-end")], ["15", "ZZ TEST Mila Rose", "9", "17:30"]);
+  assert.deepEqual([valueOf("ew-kids"), valueOf("ew-child"), valueOf("ew-adults"), valueOf("ew-start"), valueOf("ew-end")], ["15", "ZZ TEST Mila Rose", "9", "14:30", "17:30"]);
+  assert.equal(byTestId("ew-move-question"), null, "another person's new start is not asked about as the person's own move");
   await press("beo-window-save");
   await waitFor("closed", () => !eventWindow());
   assert.deepEqual(partSaves().at(-1)!.body, { version: "f".repeat(64), event: { childName: "ZZ TEST Mila Rose", numChildren: 15 } }, "only the person's own changes, on the newest version");
@@ -458,6 +459,13 @@ await check("6. the device draft: a reload offers it back (\"Restore your unsave
   await waitFor("the offer", () => !!byTestId("beo-window-restore"));
   assert.match(textOf(byTestId("beo-window-restore")!.querySelector(".br-win-banner-words"))!, /^Restore your unsaved changes from \d{2}:\d{2}\?$/);
   assert.equal(valueOf("ew-booking"), "ZZ TEST Family", "the read, until the person answers");
+  // Closed without an answer: the draft stays on the device and is offered again.
+  await press("beo-window-cancel");
+  await waitFor("closed", () => !eventWindow());
+  assert.equal(byTestId("beo-record-leave-question"), null, "nothing typed: no question");
+  assert.notEqual(dom.window.localStorage.getItem(DRAFT_KEY()), null, "kept, not answered");
+  await mountRecord(false);
+  await waitFor("the offer again", () => !!byTestId("beo-window-restore"));
   await press("beo-window-restore-yes");
   assert.equal(valueOf("ew-booking"), "ZZ TEST typed before the reload");
   assert.equal(byTestId("beo-window-restore"), null);
