@@ -5,7 +5,8 @@ before), how it is started, what its counts mean, and the steps for the live HR 
 
 > **The live HR app's steps (section 4) wait for the owner's go.** Nothing of this has run on the
 > live database. On staging only the dry run and the K2 report (both change nothing) have run; the
-> move itself runs on staging after the lane's review.
+> move itself runs on staging after the lane's review (the review is done, 2 December: decisions
+> 12 to 18 and the reviewed dry run in section 3).
 
 Counts only in this file, in the ticket and in every log: an allergy line is a child's medical
 detail and a party's title holds a child's name. Examples are invented ("ZZ TEST").
@@ -24,14 +25,22 @@ detail and a party's title holds a child's name. Examples are invented ("ZZ TEST
 
 ## 1. What the job does
 
-**K1, the allergies' one home (D8 A, BUILD_PLAN 1.1 M8).** For every upcoming birthday party:
+**K1, the allergies' one home (D8 A, BUILD_PLAN 1.1 M8).** For every upcoming birthday party of
+the operator the job is run for, **not archived**:
 
 - every line of the Day-of view's "Dietary Notes" (`beo_kitchen_plans.dietary_notes`) that holds
   a word, and every line of Special Requests (`core_events.special_requests`) that begins with an
   allergy label and a colon or a dash, move into the Allergies box (`core_events.allergies_notes`):
-  "Allergy:", "Allergies -", "ALLERGY：", "Food allergy:", "Allergic:", "Allergens:", Thai "แพ้:",
-  "แพ้อาหาร:", "อาการแพ้:", "ภูมิแพ้:", Russian "Аллергия:", "Аллергии:", "Аллерген:", an optional
-  bullet in front. The label is taken off ("Allergy: ZZ TEST peanuts" goes in as "ZZ TEST peanuts");
+  "Allergy:", "Allergies -", "ALLERGY：", "Food allergy:", "Allergic:", "Allergic to:", "Allergens:",
+  Thai "แพ้:", "แพ้อาหาร:", "อาการแพ้:", "ภูมิแพ้:", Russian "Аллергия:", "Аллергии:", "Аллерген:",
+  an optional bullet in front. The label is taken off ("Allergy: ZZ TEST peanuts" goes in as
+  "ZZ TEST peanuts");
+- **a line that says there is no allergy** ("Allergy: none", "No allergies", "N/A", "ไม่มี", "нет":
+  `saysNoAllergy` in `shared/beoAllergy.ts`) **and a question** ("Allergy: ZZ TEST nuts?") are not
+  moved: they stay where they were typed, counted `noneLeft` and `questionsLeft`. D8: the page never
+  shows an all clear, and the Allergy cell never shows the word none in red. The one Allergies value
+  reads a "none" line as nothing recorded ("No allergy recorded. Ask the family."), wherever it is;
+  a question is still read from Requests as today, for a person to ask the family;
 - the box keeps what it holds, character for character, and gains each moved line once, under
   what it holds: the Day-of lines first, then the Requests' lines (the order the one Allergies value
   has always shown them in, so the Allergy cell reads the same);
@@ -41,7 +50,9 @@ detail and a party's title holds a child's name. Examples are invented ("ZZ TEST
   break (its own, or the one before it when it was the last line); nothing else of a note changes;
   a place left empty is stored empty;
 - a line that is only a label ("Allergies:" over a list), a line that mentions an allergy further
-  on, and a sentence with no label ("Allergic to …") stay where they are.
+  on, and a sentence with no label ("Allergic to …" with no colon) stay where they are;
+- an archived party is read for its counts (`archivedWithLine`, `archivedWithOldKeys`) and never
+  changed; a past party is never read; another operator's party is never read.
 
 **The keys of before (PART_ROUTES.md 13.5; the s1096 review's finding "for story K").** Story D keys
 a dish's own serving time by its group or line (`kids_food::grp:dessert`) where it used the time
@@ -69,6 +80,25 @@ before-image of every changed field in `job_beo_k_moves`; one logbook row per mo
 party's saved time (`updated_at`) left as it is (the move is not an edit); a second run moves 0;
 past parties never read for a move.
 
+**A person's Save at the same moment.** The new record's windows send their part's version, and
+the move changes the Food & Drinks and Notes versions, so a window opened before the move is
+refused "Changed elsewhere". Two older writers send none and write the box whole: the Day-of view's
+Allergies box (`PATCH /api/admin/events/:id`, the page re-reads every 30 seconds) and the
+side-sheet editor. One opened before the move and saved after it can write the Allergies box
+without the moved lines (the lines are still in `job_beo_k_moves`). `verify <run id>` reads, after
+the move, whether every line the run took is still in the box and names any party that lost one,
+by id. Run it after every apply; run the live move outside party hours.
+
+**The job's table** (`job_beo_k_moves`) holds the notes' own words, so on every run the job takes
+back every grant on it but its owner's (the login that reads and writes the notes): a role that the
+schema's default privileges would give a new table cannot read the before-images.
+
+**Told by name.** The job refuses a database it was not told by name: the launcher takes the name
+from the Render database it is given (`--db`, default `oto-db-staging`), and the job checks it
+against `current_database()` before it reads a row, so a service whose login points at another
+database (the live one) stops there. A database holding several operators is refused unless one is
+named (`--tenant <slug>`); staging holds one.
+
 ## 2. How it is started
 
 From a checkout that holds the `.env` with `RENDER_API_KEY` (the main checkout), at the repo root:
@@ -77,9 +107,14 @@ From a checkout that holds the `.env` with `RENDER_API_KEY` (the main checkout),
 node tools/data/beo-older-parties.mjs dry-run                 # counts, changes nothing
 node tools/data/beo-older-parties.mjs repeats                 # K2: the list into C:/oto-data/beo-k
 node tools/data/beo-older-parties.mjs apply                   # K1 and the keys; prints the run id
+node tools/data/beo-older-parties.mjs verify <run id>         # changes nothing: the run's lines still in Allergies
 node tools/data/beo-older-parties.mjs undo <run id>           # puts that run back
 node tools/data/beo-older-parties.mjs runs                    # the runs in the job's table
 ```
+
+Options: `--service` (default `oto-api-staging`), `--db` (the Render database by name, default
+`oto-db-staging`; the job refuses any other), `--tenant <slug>` (only where the database holds
+several operators), `--out` (K2's folder, never inside a git checkout), `--today YYYY-MM-DD`.
 
 The launcher bundles `apps/oto-app/script/beo-older-parties.ts` with the app's shared rules (esbuild
 from `apps/oto-app/node_modules`), gzips it into a one-line command and starts it as a **one-off
@@ -94,23 +129,27 @@ own memory for that run; the job seals the list for the public key (AES-256-GCM,
 with RSA-OAEP SHA-256) and prints it in parts (`BEO-K-LIST i/n …`); the launcher opens it and
 writes it only into the folder.
 
-A service whose name does not end in `-staging` is refused unless `--production` is given **and**
-`BEO_K_PRODUCTION_GO` holds today's date in Bangkok (`YYYY-MM-DD`).
+A service or a database whose name does not end in `-staging` is refused unless `--production` is
+given **and** `BEO_K_PRODUCTION_GO` holds today's date in Bangkok (`YYYY-MM-DD`).
 
 ### What the printed counts mean
 
-`BEO-K dry-run {…}` and `BEO-K applied {…}` carry the same keys:
+`BEO-K scope {…}` names the database and the operator's slug the run read. `BEO-K dry-run {…}` and
+`BEO-K applied {…}` carry the same keys:
 
 | Key | Meaning |
 |---|---|
-| `looked` | Upcoming birthday parties read (their day, on the park's own clock, is today or later) |
-| `archived` | Of those, archived (they move too; see decision 1) |
+| `looked` | Upcoming birthday parties of the operator read (their day, on the park's own clock, is today or later) |
+| `archived` | Of those, archived: never moved |
+| `archivedWithLine`, `archivedWithOldKeys` | Archived parties holding an allergy line, or a key of before, that a move would take: left as they are, counted for the owner |
 | `partiesWithLine` | Parties with an allergy line to move |
 | `lines.special_requests` | Allergy lines in Special Requests (moved, or that would move) |
 | `lines.day_of_dietary_notes` | Lines of the Day-of dietary notes |
 | `alreadyInAllergies` | Of those, lines the Allergies box already says: they leave their old place and are not added again |
 | `added` | Lines added to the box |
-| `labelsLeft` | "Allergies:" lines with nothing after them, left in Requests |
+| `labelsLeft` | "Allergies:" lines with nothing after them, left where they are |
+| `noneLeft` | Lines that say there is no allergy ("Allergy: none"), left where they are; the Allergy cell reads them as nothing recorded |
+| `questionsLeft` | Lines that ask ("Allergy: … ?"), left where they are; still read from Requests as today, for a person to ask the family |
 | `labelledElsewhere` | Allergy lines in notes the Allergies value does not read (kitchen notes, the final message, cake notes, the older POS notes), by field: counted, **never moved**. Not empty: stop and ask the owner |
 | `partiesWithOldKeys` | Parties holding a key of before |
 | `keys.rows`, `keys.ticked` | Stored timeline rows under a key of before, and of them, ticked on the Day-of view |
@@ -119,11 +158,16 @@ A service whose name does not end in `-staging` is refused unless `--production`
 | `keysRead` | False on a database before the app's migration 0064: the keys are not read there at all |
 | `partiesMoved` | Parties changed (in a dry run: that would change). A second run: 0 |
 
+`BEO-K verify {…}`: `parties` (moved by the run, not put back), `linesTaken` (lines the run took
+from Requests and the Day-of notes), `partiesMissing` and `linesMissing` (lines the Allergies box no
+longer says: a Save from a page opened before the move), `missingIds` (those parties' ids, to look
+at; the lines are in `job_beo_k_moves`). Expected after every apply: `partiesMissing` 0.
 `BEO-K undo {…}`: `partiesRestored`, `fields`, `changedSince` (parties a field of which changed since
 the move: **left as edited**, never written over), `changedSinceIds` (their ids, to look at),
 `alreadyUndone`. `BEO-K repeats {…}`: `looked`, `parties`, `rows` (the list's length).
 `BEO-K error "…"`: the run stopped; the party it was on was rolled back whole; what moved before it
-stands (with its before-images) and a run again carries on.
+stands (with its before-images) and a run again carries on. `refused: this database is not …`, `the
+job runs only on a database named to it`, `… operators: name one`: nothing was read or written.
 
 ## 3. Staging
 
@@ -132,7 +176,9 @@ stands (with its before-images) and a run again carries on.
 | 2 Dec 2026 | read of the shapes (one-off job, read only) | every party of staging's history (329 events, the park's records restored on 9 Nov): allergy lines typed only as "Allergy: …" in Special Requests (10 such lines; 8 parties hold an allergy line of any form, one more line mentions an allergy inside a request and stays); none in Thai or Russian, none bulleted, none in any other note; the Day-of dietary notes and the Allergies box empty everywhere |
 | 2 Dec 2026 | `dry-run` | `looked` 71 (60 archived), `partiesWithLine` 7, `lines` 10 from Special Requests and 0 from the Day-of notes, `alreadyInAllergies` 0, `added` 10, `labelsLeft` 0, `labelledElsewhere` none; `partiesWithOldKeys` 1 (`keys.rows` 1, not ticked; hidden 0, words 0, left 0); `partiesMoved` 8 |
 | 2 Dec 2026 | `repeats` | `looked` 11, `parties` 0, `rows` 0 (the two typed rows on upcoming parties read like no row the BEO makes) |
-| after the review | `apply`, then `dry-run` again (expect `partiesMoved` 0), then `runs` | to record here |
+| 2 Dec 2026, review | read of the shapes (one-off job, read only, classes and counts only) | one operator on staging; the upcoming parties that are **not archived** (11) hold one "Allergy:" line, and it is a **question**; the 10 other "Allergy:" lines are on archived upcoming parties (9) or past ones; no "none" form typed; no Thai, Russian, dash or bulleted label; no allergy line in any other note; the job's table not there; the job's login (`oto_platform`) owns the HR app's tables and no default privilege gives a new table of its to another role |
+| 2 Dec 2026, review | `dry-run` (the reviewed job: archived parties not moved, "none" lines and questions left) | `scope` the staging database, operator `default`; `looked` 71, `archived` 60 (`archivedWithLine` 6, `archivedWithOldKeys` 0); `partiesWithLine` 0, `lines` 0 and 0, `alreadyInAllergies` 0, `added` 0, `labelsLeft` 0, `noneLeft` 0, `questionsLeft` 1, `labelledElsewhere` none; `partiesWithOldKeys` 1 (`keys.rows` 1, not ticked; hidden 0, words 0, left 0); `partiesMoved` 1 |
+| after the review | `apply`, then `verify <run id>` (expect `partiesMissing` 0), `dry-run` again (expect `partiesMoved` 0), then `runs` | to record here |
 
 ## 4. The live HR app: the runbook (WAITS FOR THE OWNER'S GO)
 
@@ -152,23 +198,34 @@ stands (with its before-images) and a run again carries on.
 
 **Steps:**
 
-5. Dry run: `node tools/data/beo-older-parties.mjs dry-run --service oto-app-production --production`.
-   Read it against section 2's table. **Stop and ask the owner** if `labelledElsewhere` is not
-   empty, if `keysRead` is false, or if `partiesWithLine` is far from what the Allergy cells show.
-   Post the counts (counts only) on SCRUM-1103.
-6. K2: `node tools/data/beo-older-parties.mjs repeats --service oto-app-production --production`.
+Every command below names the live service **and** the live database
+(`--service oto-app-production --db oto-db-production --production`); the job refuses to run on a
+database it was not told by name, so a command that names one and not the other stops before it
+reads a row.
+
+5. Dry run: `node tools/data/beo-older-parties.mjs dry-run --service oto-app-production --db oto-db-production --production`.
+   Check the `scope` line names the live database and the park's operator (if it says the database
+   holds several operators, add `--tenant <slug>` of the park's operator to every command). Read
+   the counts against section 2's table. **Stop and ask the owner** if `labelledElsewhere` is not
+   empty, if `keysRead` is false, if `partiesWithLine` is far from what the Allergy cells show, or if
+   `noneLeft`, `questionsLeft` or `archivedWithLine` are more than a handful (he decides whether a
+   person goes through them). Post the counts (counts only) on SCRUM-1103.
+6. K2: `node tools/data/beo-older-parties.mjs repeats --service oto-app-production --db oto-db-production --production`.
    The list is in `C:/oto-data/beo-k/oto-app-production-repeats-<time>.csv`; hand it to the owner
    privately (never Jira, never a commit, never a screenshot). Post the count only.
-7. The move: `node tools/data/beo-older-parties.mjs apply --service oto-app-production --production`.
+7. The move, outside party hours: `node tools/data/beo-older-parties.mjs apply --service oto-app-production --db oto-db-production --production`.
    Write the printed run id (an id, nothing personal) on SCRUM-1103 with the counts.
-8. Check: the same `dry-run` again shows `partiesMoved` 0; `runs` shows the run with its parties and
-   fields; one moved party's record shows the same Allergy lines as before, its Requests without
-   them, and an Activity Logbook row "BEO One-time Move" with counts only.
+8. Check: `verify <run id>` (same options) shows `partiesMissing` 0 (else look at the parties of
+   `missingIds` by hand: the lines are in `job_beo_k_moves`); the same `dry-run` again shows
+   `partiesMoved` 0; `runs` shows the run with its parties and fields; one moved party's record shows
+   the same Allergy lines as before, its Requests without them, and an Activity Logbook row "BEO
+   One-time Move" with counts only.
 
 **The undo**, if anything is wrong: `node tools/data/beo-older-parties.mjs undo <run id> --service
-oto-app-production --production`. Every field the run moved is put back exactly, party by party;
-a party edited since the move is left as edited and named by id in `changedSinceIds` (look at those
-by hand). Each party put back gets a logbook row "one-time move put back".
+oto-app-production --db oto-db-production --production`. Every field the run moved is put back
+exactly, party by party; a party edited since the move is left as edited and named by id in
+`changedSinceIds` (look at those by hand). Each party put back gets a logbook row "one-time move put
+back".
 
 **After:**
 
@@ -180,11 +237,15 @@ by hand). Each party put back gets a logbook row "one-time move put back".
 
 ## 5. Decisions taken while building (where the plan left room)
 
-1. **Which parties:** birthday parties whose day, on the park's own clock (its time zone, Bangkok's
-   when none), is today or later. For K1 archived and cancelled ones are moved too (a party restored
-   later then reads its allergies in the one place; staging has 60 archived upcoming parties, most
-   of them Inbox tentatives); camps and workshops are not BEO parties and are not read. K2 lists
-   only parties neither archived nor cancelled: the list is for cleaning parties that will happen.
+1. **Which parties:** birthday parties of one operator whose day, on the park's own clock (its time
+   zone, Bangkok's when none), is today or later. **Archived ones are not moved** (the lane's
+   review: an archived party is not in use; staging has 60 archived upcoming parties, most of them
+   Inbox tentatives, 6 with an allergy line): they are counted (`archivedWithLine`,
+   `archivedWithOldKeys`), and the one Allergies value still reads their older places. One restored
+   later is picked up by a run again; run the job again before any release that stops reading the
+   older places or drops story D's alias. Cancelled ones that are not archived are moved. Camps and
+   workshops are not BEO parties and are not read. K2 lists only parties neither archived nor
+   cancelled: the list is for cleaning parties that will happen.
 2. **Which lines:** the places the one Allergies value reads (PART_ROUTES 10): Special Requests'
    labelled lines and the Day-of notes. The forms typed on staging were read first: only
    "Allergy: …". The label list covers the case and language variants the plan names; a sentence
@@ -194,8 +255,8 @@ by hand). Each party put back gets a logbook row "one-time move put back".
    aside), not AI Fill's "its words appear anywhere in the box" rule (`allergySaidIn`): that rule
    would drop a line "milk" from Requests when the box says "milk chocolate is fine".
 4. **The label is taken off in the box**, as AI Fill writes the box since story G.
-5. **A Day-of line with no word at all** (a row of dashes) stays in the Day-of box; a bare label
-   there moves as typed.
+5. **A Day-of line with no word at all** (a row of dashes) stays in the Day-of box, as does a bare
+   label (the lane's review: it named no allergy, and the box is not given a bare "Allergy:").
 6. **The saved time is not touched** (the move is not an edit, as `moveHiddenStepKeys`); the
    logbook row says what happened.
 7. **The logbook row carries no part versions:** a window open across the move is refused "Changed
@@ -209,6 +270,21 @@ by hand). Each party put back gets a logbook row "one-time move put back".
     database is opened to the laptop; K2's list is sealed for a key that lives only in the
     launcher's memory.
 11. **A run stops at its first failure**, that party rolled back whole; a run again carries on.
+
+Decisions of the lane's review (one pass, 2 December 2026):
+
+12. **"None" is no allergy, in the move and in the read (D8).** The one Allergies value read
+    "Allergy: none" as a recorded allergy, so the record's cell said "none" in red; the move would
+    have put it in the box for good. A line whose whole words say there is none (English, Thai,
+    Russian, or no word at all) is now read as nothing recorded ("No allergy recorded. Ask the
+    family.") and is left where it was typed. "No nuts" still names an allergy.
+13. **A question is asked, not recorded:** "Allergy: … ?" stays in Requests (read there as today).
+14. **"Allergic to:"** is a label too.
+15. **The job's table is its owner's alone**, taken back on every run (decision 9 kept).
+16. **Told by name:** the database (by the Render database's name, checked against
+    `current_database()`) and, where a database holds several, the operator.
+17. **`verify`** after every apply, for the two older writers that save the Allergies box whole.
+18. **K2's folder is never inside a git checkout** (the launcher and the job both refuse one).
 
 ## 6. Not in this part
 
