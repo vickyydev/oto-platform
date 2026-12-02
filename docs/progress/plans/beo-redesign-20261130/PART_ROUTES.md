@@ -24,6 +24,7 @@ to `apps/oto-app/`.
 | The Programme part reading the one list and the Programme window (story D's D4, SCRUM-1096) | section 20 |
 | The Day-of view, Party Details, the calendar preview and the side sheet's preview reading the one list; the Activities box and the POS Name's readers (story D's D5, SCRUM-1096); the review of D4 and D5, and what the record's switch does not hold | section 21 (21.7) |
 | A new party's steps: New Event, the steps frame on the record's windows, where the steps stand, Finish, the Inbox's party (story I, SCRUM-1101) | section 23 |
+| Activities leave the POS's Edit party and the POS lists the programme; no screen types a party's deposit; Edit Event's money read-only; the Events page's figures from the POS or "app estimate" (story H part 2, H3 and H5, SCRUM-1100) | section 23 |
 
 ---
 
@@ -794,7 +795,7 @@ is open is the 409's business at Save, not the draft's.
 | B6, B7 (the rest of story B) | **Built** (section 14.8): the tablet sizes, the phone's own overview and part pages (D3), the read-only Party Details aligned |
 | C | **Built** (section 16): `windows/*` and `useWindowDraft.ts`; `edit(part)` opens the Event, Food & Drinks and Notes windows (the Programme's is D4's, on the same frame, 16.14); Print, the kitchen sheet, the PDF, the menu link and a payment link ask "Save first?" while a draft is open (16.10); More gains Rename, Change park, Archive… (16.11) |
 | D | the Programme pane's list from the one builder: D4 swaps `programmeReadOf` (`programmeRead.ts`) and nothing else |
-| H | H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
+| H | **Built** (section 23): H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
 | F | More gains "Print the kitchen sheet (large type)" |
 | G | More gains "Fill from the chat (AI Fill)" and "Open the chat"; an inbox link (`fill=inbox`) runs AI Fill in the record instead of in today's editor over it |
 | I | Steps for a party whose `beoStepsDoneAt` is empty |
@@ -872,7 +873,8 @@ hidden count; the older Activities box). Its `madeRowSourceOf` already names the
 
 **For story H (H5):** the managers' typed deposit (`TypedDeposit`, R4) is the one money write on
 the record; it goes the day the POS takes a party's deposit, and the Money part's words become the
-board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes with it.
+board's ("Take it at the POS as a party payment…"). `typedDepositProblem` goes with it. **Built**
+(section 23).
 
 ### 14.7 Decisions taken while building B4 and B5
 
@@ -2852,3 +2854,109 @@ check, a picture or this file.
 Seen and left: More's AI Fill in the steps unmounts a step with typing (it is offered back on that step
 when the review closes, as story C's draft does); a Food & Drinks Save from another device counts all
 five of its parts done on this one (23.6, decision 5).
+
+---
+
+## 23. Story H, part 2: activities leave the POS, no typed deposit, the Events page from the POS (H3, H5; SCRUM-1100)
+
+3 December 2026. The plan is `BUILD_PLAN.md` 3.5, 2.6, 4.8, R4, R5, R7 (D31, D32 A, D34, D36 A);
+where this section is more specific it records a decision taken while building (23.4). Part 1
+(H1, H2, H4) is on main and staging; the adults' view M7 that publishes `programme` is section 22.
+
+| What | Where |
+|---|---|
+| Edit party sends no `activities` (H3, D36 A) | `apps/pos/src/api/parties.ts` `partyEditOf`; the Edit form shows an older Activities text read-only (`party-edit-activities-older`), no box to type in (`PartyEditForm.tsx`) |
+| The PATCH holds no `activities` | `packages/shared/src/parties.ts` `PartyEditFieldsSchema` (a till of before that sends it has it named in `edit.ignored`, unsaved; alone it is `400 PARTY_EDIT_EMPTY`); an edit stored before still carries it (`PartyStoredEditFields.activities`), written back as it was made |
+| The programme rows on the POS (H3, R7) | the seam reads `to_jsonb(ep) -> 'programme'` (`apps/api/src/services/otoapp-events.ts`); `partyProgrammeOfRow` (`party-plan.ts`); `GET /parties/:id` answers `programme` (`PartyProgrammeRowSchema`: id, time "HH:mm" or null, name, outsideCompany), `[]` with none, absent from a view before 0065; the desk and phone party pages list them under Programme in Event info (`apps/pos/src/lib/partyProgramme.ts`, `party-programme`) |
+| No door types a party's deposit (H5, R4, D32 A) | `shared/beoDepositManager.ts` (`partyMoneyIsThePos`: birthday, private event; the words); `server/lib/depositSaveGuard.ts` (`closed`, reason `pos`); the BEO's Save and its Billing section's write (`server/beo-routes.ts`), the Events page's Save (`server/routes.ts`) |
+| The screens that typed it | the record's Money part (`panes/MoneyPane.tsx`: the board's words, no `TypedDeposit`), the older BEO form's Party Details (`beo-event-editor.tsx`: read-only, `text-deposit-at-the-pos`) and its Billing section (`beo-billing-module.tsx`: `billing-deposit-read-only`) |
+| Edit Event's money (H5, 4.8) | `server/lib/eventMoneyLock.ts` (`eventMoneyKeptOf`, `newEventMoneyOf`); the dialog's Payment Details read-only for a birthday or a private event (`event-money-read-only`, `EVENT_MONEY_FROM_THE_POS`), its Save sends none of the four |
+| The Events page from the POS (H5, R5, D31) | `GET /api/till-billing/parties?eventIds=…` (`server/party-billing-routes.ts`, `server/lib/tillBilling.ts` `readTillBillingBatch`, `tillBatchesOf`); `client/src/lib/events-pos-money.ts` (`cardMoneyOf`, `monthMoneyOf`, `previewMoneyOf`); the page (`pages/studio/events.tsx`) |
+| Checks | `apps/pos/test/s1100-h3-programme.test.ts` (11), `apps/api/test/s1100-h3-programme.test.ts` (7, through the view 0065 and the app's own write); `tests/beo-deposit-manager.check.ts` (3 added, 9), `tests/events-pos-money.check.ts` (5, new), `tests/deposit-save.check.ts`, `deposit-save-ui`, `billing-deposit-ui`, `till-billing` (4 added, 21) and the record's checks, changed with it |
+
+### 23.1 What the POS reads (H3)
+
+`GET /parties/:id` adds `programme`, the view's rows in its order (timed rows by minute, then the
+rest): `{ id, time, name, outsideCompany }`. Read as every seam field is: a row that is not an
+object is left out, a time that is not "HH:MM" on the clock is null, a blank name is
+"Entertainment" (the BEO's word). The rows the BEO makes from its own fields (setup, arrival,
+food, drinks, cake, the end) are not in it (section 22.4, decision 3). The desk party page and
+the phone page list them in Event info under **Programme**: "15:00 · ZZ TEST Magician · Outside
+company"; a row with no time says "No time". None from a platform or a view before 0065, and
+none planned, draw nothing: the page reads as it did. An older Activities text stays on the page
+as its own row ("Activities"), beside the programme.
+
+### 23.2 No typed deposit (H5)
+
+A birthday's or a private event's deposit is paid by payment link or taken at the POS (H1); no
+screen of this app types it. Every door is closed at the server as well as on screen:
+
+| Door | Before | Now |
+|---|---|---|
+| The record's Money part | "Change the deposit paid" (managers), `PUT …/beo/billing` | the board's words: "Deposit in cash or by bank transfer · Take it at the POS as a party payment. It goes into the cash drawer and End of Day, and shows here once it is taken." (a phone: "Cash or bank deposit? Take it at the POS as a party payment. It shows here after.") |
+| The older BEO form, Party Details | the Deposit box and its date (managers) | read-only, with the short words; the Save sends the deposit it read, `depositChanged: false` |
+| The older BEO form, Billing section | Deposit Paid and Date Paid (managers) | `Deposit Paid: ฿3,000 · 1 Nov 2026`, read-only, with the short words |
+| `PUT /api/events/:id/beo` | a deliberate figure written (SCRUM-840) | kept, `depositSave.reason: "pos"` |
+| `PUT /api/events/:id/beo/billing` | a figure written | the deposit columns never written; another figure kept and said |
+| `PATCH /api/admin/events/:id` | the Prepayment written | kept and said; Total Value and the payment method kept, `moneyKept` |
+| `POST /api/admin/events` | the four written | a party is made without them; one the form carried is said (`moneyKept`) |
+
+The rule (`decideDepositSave`, `closed`): the Save carrying the stored deposit says nothing; a
+deposit that moved under the form says `moved` as before; any other figure is kept and said
+"The deposit was not changed (it stays ฿3,000): a deposit is paid by payment link or taken at the
+POS, and this BEO only shows it. Your other changes were saved." (the Events page: "this page").
+The platform is never asked (nothing here lowers a deposit). The SCRUM-1034 refusal of a
+non-manager's change stays where it was.
+
+**A deposit typed before** stays the party's one deposit in every place the app keeps it: the
+view reads it, the POS counts it in Still to pay, the record's Deposit cell names it ("23 Nov ·
+recorded in the BEO", or with its share beside a POS deposit: "Paid 23 Nov: ฿1,000 at the POS,
+฿3,000 recorded in the BEO"). Nothing lowers, clears or replaces it from a screen; a manager's
+Edit party at the POS (H2) and the platform's facts still write it.
+
+Still writing the deposit, as before: the platform's facts (a link paid, a deposit taken at the
+POS) and a manager's Edit party at the POS, through the directory (`server/directory/eventWrites.ts`).
+Other events (a school group, a camp, a workshop) keep their Prepayment and Total Value on the
+Events page under SCRUM-840's rule; its `gateway` words now send a paid deposit's correction to
+"a manager at the POS (Edit party)".
+
+### 23.3 The Events page from the POS (H5, R5)
+
+`GET /api/till-billing/parties?eventIds=a,b,…` (signed in; at most 200 ids, each a uuid, else 400):
+each party the person may see (their park group, a park they may open; any other is left out,
+never named) answers `{ status: "ok", state, depositSatang, stillToPaySatang, totalSatang }` from
+the platform's batch read, asked with the provisioning key in reads of at most 200 parties and
+28 days (`tillBatchesOf`, under the platform's 31), or why not: `no_quote`, `not_linked`,
+`unconfigured`, `not_a_party`, `not_found`, `not_reachable` (the platform refused or did not
+answer: its words). The page asks once for the POS's parties of its window (the calendar's month;
+on the board and the list this month and the next 62 days), at most 200, kept a minute.
+
+| On the page | Shows |
+|---|---|
+| A card | what the party comes to at the POS (green with a deposit); without an answer the app's own total marked "app estimate"; with neither, nothing |
+| The month totals | Total Revenue and Deposits Collected: the POS's sums, the app's own figure for a party the POS did not answer, marked "app estimate"; "POS not reachable" (or "Reading the POS…") when no party's figure is known; a known ฿0 is ฿0; Confirmed Events counts the deposits paid |
+| The calendar preview | Deposit and **Still to pay** from the POS ("Paid" once settled with nothing left); without an answer the app's deposit marked "app estimate" and Still to pay in words |
+| A camp, a workshop | the app's own figure, unmarked, as before: its money is the app's |
+
+### 23.4 Decisions taken while building (where the plan left room)
+
+1. **"For birthdays" is the BEO's parties:** birthdays and private events (`partyMoneyIsThePos`).
+   A school group's Prepayment and Total Value stay on the Events page (no BEO door types them,
+   and the plan names birthdays); the cards and totals read the POS for every party the POS
+   settles, school groups included.
+2. **A typed deposit is kept and said, never refused whole:** the rest of the Save is written,
+   as SCRUM-840's notes do, so a person on a page from before loses no other change. The
+   platform's own PATCH refuses whole (H2) because a till's edit is one change; a BEO Save is many.
+3. **The Edit form keeps an older Activities text visible, read-only,** labelled "Activities (older
+   box)" with where the programme is planned; a party with none shows no field.
+4. **A PATCH naming `activities` beside other fields is saved without it** and says so in
+   `edit.ignored`; alone it is `PARTY_EDIT_EMPTY`. An edit stored before the release still
+   carries it to the HR app as made (it was the till's change at the time).
+5. **The Events page asks for one window, not every event:** at most one read's worth (200
+   parties); a card outside the window shows the app's figure, marked. A camp's or a workshop's
+   figure is the app's own and is not marked.
+6. **The record's Money part no longer offers any deposit write**, for a manager too; the
+   SCRUM-1034 words ("Only a manager can type or change the deposit.") are no longer shown, the
+   board's words are, to everyone.
+7. **New Event drops a party's four money fields** (the AI assistant may read one from a chat)
+   and says so; the party is made.
