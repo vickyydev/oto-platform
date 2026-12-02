@@ -1889,7 +1889,7 @@ pins the allergy line's amber.
 
 ---
 
-## 16. AI Fill's reads: times and outside shows in their place (story G, G1 and G2; SCRUM-1099)
+## 16. AI Fill: times and outside shows in their place (story G, G1 to G4; SCRUM-1099)
 
 2 December 2026. What story G's reads (G1, the form read; G2, the resolver) give the review and
 the approval, for G3 (approval) and G4 (the review and Fetch from chat). The plan is
@@ -1910,7 +1910,7 @@ proposal and the approval writes it, as before.
 
 | Key | What it holds | For |
 |---|---|---|
-| `details.activities[]` | `{ name, time, from }`: a moment of the chat's own that no field holds (a piñata, goody bags, a show's step at another time with words of its own), the chat's words as its name (200 characters at most) | G3 writes each as an activity of the programme (an id minted per proposal row, as `PUT …/beo/programme` takes them), never a typed timeline row; G4 shows them as activity rows to keep or leave out |
+| `details.activities[]` | `{ name, time, from }`: a moment of the chat's own that no field holds (a piñata, goody bags, a show's step at another time with words of its own), the chat's words as its name (200 characters at most) | G3 writes each as an activity of the programme (sent as the approval body's `details.programmeActivities`, 16.4), never a typed timeline row; G4 shows them as activity rows to keep or leave out |
 | `details.stepWords[]` | `{ key, time, words, from }`: the chat's words on a moment the BEO makes, by the programme's key (`setup_ready`, `guests_arrive`, `bar_service`, `kids_food`, `adults_food`, `cake`, `party_end`), one entry per key, 500 characters at most | G3 writes them to `beo_timeline_step_words` (the programme's `words[]`), on a key whose words are empty or with the person's tick; G4 shows them on their moment |
 | `details.timeline[]` | **Always empty now** (D22: no new typed rows); kept so a review opened before the release still reads | G3 and G4 retire the typed-row path, Load into Editor's direct posting included (`beo-event-editor.tsx:2202-2224`) |
 | `entertainment[].outsideCompany` | `true` when the chat says an outside company runs the show or the family books it; such a show is never matched to the park's list (`templateId` null, `notInCatalogue` true), so it never reaches the POS bill | G3: every `notInCatalogue` show becomes an activity marked Outside company (D28), never Special Requests text; G4: "Add as an activity · Outside company" |
@@ -1972,3 +1972,109 @@ moves no time, proposes no activity and puts no words.
 4. **Words on a moment are what is left of the step** once the moment's own words, joining words and
    its time at either end are taken out; nothing left, no words. Two steps on one moment join theirs.
 5. **A show's end goes in its note** ("until 16:15"): an activity holds one time.
+
+### 16.4 The approval (G3): `POST /api/events/:eventId/beo/ai-fill/approve`
+
+Same route, same guards (managers; the review's `expectedState`; every id checked again; one
+transaction under the BEO's lock). The body (`BeoAiApproveBodySchema`, strict) takes these keys
+beside the ones before:
+
+| Key | Takes | Writes |
+|---|---|---|
+| `entertainment[].outsideCompany` | `true` on a show with no `templateId` | the show as an activity of the programme (`beo_entertainment_items`) marked `outside_company`, its `time` and its `notes` (500 characters) as the activity's note; never a selection, so never on the POS bill (D28). It was Special Requests text ("entertainment and price unresolved") |
+| `entertainment[].moveTime` | `true` | the person took the chat's time for an activity held by that name at another time |
+| `adultsMode` | `own` / `same` / `none` | the kitchen plan's mode beside its switch (`menusWithAdultsMode`): Own turns the switch on, Same and None turn it off (a billed and paid adults' line stays, SCRUM-1002). Absent: the stored mode stays, a new party's `unset` among them (D6) |
+| `details.programmeActivities[]` | `{ name (200), time, moveTime? }` | activities at their time, no price, no people (D22). `details.activities` stays the Activities box's text |
+| `details.stepWords[]` | `{ key (one of SAME_MOMENT_KEYS), words (500) }` | `beo_timeline_step_words`, only on a key with no words (D23) |
+| `details.allergies` | text (4,000) | merged under `core_events.allergies_notes`: each line the box does not hold yet ("Allergy:", case and spacing aside), never replacing it (D8). The review sends only those lines |
+| `details.timeline[]` | still taken (a review opened before the release) | never a typed row: each step is a `programmeActivities` entry |
+
+`writeProgramme` (in the approval's transaction, after every field it writes, before its record):
+
+1. Every show is an activity at its time: a show of the park's list beside its selection, as
+   SCRUM-904 made its act; a show the list lacks marked Outside company with its note.
+2. A moment of the chat's own (or a step of a review of before) that names a moment the BEO makes
+   at its minute (`sameMomentOf` on the programme as the approval's own writes left it: "Birthday
+   cake" at the cake's 16:00) is that moment's words, never a second row (D3's guard, its default).
+3. An activity the programme holds by the same name (case and spacing aside) is not added again, so
+   a second approval adds nothing: one with no time takes the chat's; one at another time keeps its
+   own unless `moveTime`, and the answer says so: `notWritten.times: [{ name, chat, held }]` (the
+   toast: "Not moved: Magician stays at 15:00 (the chat says 16:00)."). An Outside company mark and a
+   note are added where it has none.
+4. Words go only on a moment that has none; a moment holding other words keeps them:
+   `notWritten.stepWords: [{ key, reason: "held" }]` ("Kept: the words already on Guests arrive.").
+   A moment the party does not make yet (a cake with no type) keeps its words for when it does.
+
+`written` gains `outsideShows`, `activities`, `activitiesAsWords`, `stepWords`, `timesMoved`,
+`allergies`, `adultsMode` (each only when it happened; `entertainmentActs` as before);
+`timelineLines` and `notWritten.timeline` are never set now. The `beo_ai_fill` record counts them
+(`notWritten.times` as a count, `notWritten.stepWords` as keys): never a name, a note or a word.
+After the commit the generator stores the rows the Day-of view ticks, as before.
+
+`GET` of the review (`…/ai-fill/inbox`, `/api/ai/parse-beo`) answers `review.held`: `{ activities:
+[{ name, time, outsideCompany }], stepWords: { <key>: words }, allergies }` (`programmeHeldOf`), so
+the review can offer a chat time beside a held one and show a moment's kept words.
+
+### 16.5 The review, Fetch from chat and Load into Editor (G4)
+
+Today's review window (R3), on today's screens:
+
+- **Food & Drinks** (the "Kitchen Plan" section): an **Allergies** row (the box as held, the chat's
+  new lines under it, "Added to the party's Allergies box. Nothing already there is taken away.");
+  an **Adults' menu** row (Own menu / Same as kids / No adults' food, "Not chosen" when the chat
+  does not say, and then nothing is sent); the **Kids' food, Adults' food and Bar service** time
+  rows always, empty when the chat gives none (D29).
+- **Entertainment:** a show the list lacks reads "Outside company", "Activity at" its time, a Note
+  box, and is kept with **Add as an activity · Outside company** or left out. Any show or activity
+  whose name the programme holds at another time shows the offer "AI suggests 16:00, now 15:00.
+  Tick to move it to 16:00; unticked, it stays at 15:00." (D27).
+- **Programme** (in place of "Timeline"): the activity rows (time, name, remove) and the words rows
+  (the moment's name, the words, remove; a moment with words of the team's shows them as kept). No
+  typed step row.
+- **Special requests** hold no allergy, nor a request that only says an allergy again.
+
+**Fetch from chat** offers the allergies beside the Allergies box (`allergiesNotes`, each line on
+its own, written with Save) and lists to read, never applies (D30), under "Programme": an activity
+the chat names (`16:30 Piñata`), words on a moment (`Words on Guests arrive`), and a time offered for
+an activity held at another time ("AI suggests 16:00, now 15:00 for Magician"). An unlisted show is
+listed as "· Outside company".
+
+**Load into Editor** (the fallback that fills the side sheet from the form read): the server answers
+`fill.placed` (`placedFromFill`, only when something is placed) with the form read's steps put in
+their place by `placeStep`: `times` (a food or bar time, the setup's ready-by, the cake's time an
+empty field takes), `shows`, `activities`, `stepWords`. Load into Editor puts the times and the
+allergies (merged into the box's value) in the form, written by Save, and writes the shows and
+activities (new ids minted on the device, `keepAsActivity`) and the words (only on a moment with
+none) at once through one `PUT …/beo/programme` (`client/src/lib/beo-load-programme.ts`); an
+activity the plan holds is not sent again. Nothing is posted as a typed timeline row; the SCRUM-1092
+filter for those rows is gone. A show with no time, and words for a moment not on the programme
+yet, are named in the toast.
+
+### 16.6 Decisions taken while building G3 and G4 (where the plan left room)
+
+1. **Every show the list lacks is an outside company's** (D28 reads "a show not on the park's list
+   becomes an activity marked Outside company"), whether the chat said so or not: the park neither
+   runs nor charges it. Staff still keep or leave it out.
+2. **The approval's guard against a second row is the programme's own** (D3, its default "add these
+   words"), applied to the chat's moments and to steps of a review of before, not to the shows.
+3. **No `moveTime`, no move:** a chat time for an activity held at another time is never applied
+   by the approval unless the person ticked it; the answer names each one not moved.
+4. **The review sends only the allergy lines the box lacks**, and the server merges them under what
+   the box holds at the approval: a line removed meanwhile does not come back, a long box is never
+   cut.
+5. **Load into Editor still writes the programme at once**, as it wrote the typed rows and as the
+   side sheet writes its activities; holding them for Save stays the SCRUM-660 finding, now about the
+   programme (`s660-beo-confirmation-review`).
+6. **Words for a moment the party does not make yet are kept** for when it does (a cake with no
+   type); the programme route itself refuses those, the approval writes them by the seven moment
+   keys only.
+
+### 16.7 What the client lane connects
+
+Nothing of G is needed by the new record page to work: AI Fill runs from today's editor (the
+side sheet over the record, More → "Edit in the older BEO form", and the inbox's `fill=inbox`).
+**The one thing to add:** the record's More menu item "AI Fill" (R8, MINIMAL_BRIEF 2.7; the
+comment in `record/BeoRecord.tsx` says it comes with story G) opening today's editor with AI Fill,
+as `fill=inbox` does now (`setOlderForm({ autoFill: "inbox" })` for a party booked from the Inbox,
+else the editor's AI Fill paste box). On close, the record's own `refresh` already reads the party
+again (programme, allergy, food times).
