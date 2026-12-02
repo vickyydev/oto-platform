@@ -1,0 +1,372 @@
+{
+  "unit": "SCRUM-1100 part 2",
+  "startedAt": "2026-12-02T22:10:38.031Z",
+  "mustContain": "4fcc30152adb569a3106f5fb05daf8e3f7eeb7d9",
+  "phase": "04-events-page",
+  "images": [
+    {
+      "name": "p01-deposit-party-record-money.png",
+      "at": "2026-12-02T22:10:53.392Z",
+      "what": "after the release: the counter deposit party: Deposit \"at the POS\", the Money part with no deposit to type, the words naming Take a deposit, no From the till or family chat cards"
+    },
+    {
+      "name": "p02-older-party-record-after.png",
+      "at": "2026-12-02T22:11:05.999Z",
+      "what": "after the release: the older party with a typed deposit (names masked): still shown, recorded in the BEO, Still to pay as before the release"
+    },
+    {
+      "name": "p02b-typed-party-record-after.png",
+      "at": "2026-12-02T22:11:22.974Z",
+      "what": "after the release: the invented party whose ฿2,000 deposit was typed in the BEO before the release: still shown, recorded in the BEO, the same Still to pay, nothing to type"
+    },
+    {
+      "name": "p03a-older-form-event-info.png",
+      "at": "2026-12-02T22:11:36.989Z",
+      "what": "the older BEO form over the record: Event info shows the deposit read-only and names the POS's Take a deposit"
+    },
+    {
+      "name": "p03b-older-form-billing.png",
+      "at": "2026-12-02T22:11:38.753Z",
+      "what": "the older BEO form, Billing section: Deposit Paid read-only with the words to take it at the POS"
+    },
+    {
+      "name": "p03c-older-form-billing-deposit.png",
+      "what": "the older BEO form, Billing section: Deposit Paid ฿3,000 · 2 Dec 2026 read-only, the words naming Take a deposit"
+    },
+    {
+      "name": "p04-events-december-totals.png",
+      "at": "2026-12-02T22:12:46.641Z",
+      "what": "the Events page, Central Floresta, December 2026: the month totals from the POS"
+    },
+    {
+      "name": "p04-events-december-totals.png",
+      "at": "2026-12-02T22:15:02.293Z",
+      "what": "the Events page, Central Floresta, December 2026: the month totals from the POS"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T22:10:42.134Z",
+      "on": "hr-app",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    }
+  ],
+  "reads": {},
+  "money": [],
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "4fcc30152adb569a3106f5fb05daf8e3f7eeb7d9",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.107",
+  "before": {
+    "at": "2026-12-02T21:04:24.616Z",
+    "runtime": "7f5086733be634fe97f6281b722b584e2a0658d4"
+  },
+  "typedParty": {
+    "id": "755144b0-9ee6-4af4-8f7f-fa1157875d81",
+    "title": "ZZ TEST SCRUM-1100 typed",
+    "eventDate": "2026-12-02",
+    "after": {
+      "at": "2026-12-02T22:11:17.001Z",
+      "deposit": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+      "still": "Still to pay ฿15,600 From the POS at 05:11",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay POS figure at 05:11 ฿15,600 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 0,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "quote",
+        "quote": {
+          "totalSatang": 1760000,
+          "depositSatang": 200000,
+          "balanceSatang": 1560000
+        }
+      }
+    },
+    "before": {
+      "at": "2026-12-02T21:04:43.778Z",
+      "deposit": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+      "still": "Still to pay ฿15,600 From the POS at 04:04",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay POS figure at 04:04 ฿15,600 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 1,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "quote",
+        "quote": {
+          "totalSatang": 1760000,
+          "depositSatang": 200000,
+          "balanceSatang": 1560000
+        }
+      }
+    }
+  },
+  "depositParty": {
+    "id": "a86b33d7-1599-4c9e-abec-7e8771b6f6b6",
+    "title": "ZZ TEST SCRUM-1100 deposit",
+    "after": {
+      "at": "2026-12-02T22:10:52.779Z",
+      "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+      "still": "Still to pay Paid From the POS at 05:10",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 05:10 Paid See the POS breakdown Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 0,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "sale",
+        "quote": null
+      }
+    },
+    "before": {
+      "at": "2026-12-02T21:04:18.594Z",
+      "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+      "still": "Still to pay Paid From the POS at 04:04",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 04:04 Paid See the POS breakdown Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 1,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "sale",
+        "quote": null
+      }
+    }
+  },
+  "older": {
+    "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+    "eventDate": "2026-12-08",
+    "typedThb": 4000,
+    "after": {
+      "at": "2026-12-02T22:11:01.722Z",
+      "deposit": "Deposit No quote from the POS Why: see Money",
+      "still": "Still to pay No quote from the POS Why: see Money",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS The package names no price for a child beyond its included count — set it in the OTO App Refresh Payment by link Deposit paid · ฿4,000 Paid 12 Nov, 12:57 through the chat. The deposit figure is updated here and at the POS. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 0,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "no_quote",
+        "quote": null
+      }
+    },
+    "before": {
+      "at": "2026-12-02T21:04:12.150Z",
+      "deposit": "Deposit No quote from the POS Why: see Money",
+      "still": "Still to pay No quote from the POS Why: see Money",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS The package names no price for a child beyond its included count — set it in the OTO App Refresh Payment by link Deposit paid · ฿4,000 Paid 12 Nov, 12:57 through the chat. The deposit figure is updated here and at the POS. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 1,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "no_quote",
+        "quote": null
+      }
+    }
+  },
+  "recordCompare": {
+    "depositCellBefore": "Deposit ฿3,000 paid 2 Dec · at the POS",
+    "depositCellAfter": "Deposit ฿3,000 paid 2 Dec · at the POS",
+    "depositSaysAtThePos": true,
+    "depositStillBefore": "Still to pay Paid From the POS at 04:04",
+    "depositStillAfter": "Still to pay Paid From the POS at 05:10",
+    "olderDepositBefore": "Deposit No quote from the POS Why: see Money",
+    "olderDepositAfter": "Deposit No quote from the POS Why: see Money",
+    "olderSaysRecordedInBeo": false,
+    "olderStillBefore": "Still to pay No quote from the POS Why: see Money",
+    "olderStillAfter": "Still to pay No quote from the POS Why: see Money",
+    "olderStillSame": true,
+    "olderQuoteBefore": null,
+    "olderQuoteAfter": null,
+    "typedDepositBefore": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+    "typedDepositAfter": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+    "typedSaysRecordedInBeo": true,
+    "typedStillBefore": "Still to pay ฿15,600 From the POS at 04:04",
+    "typedStillAfter": "Still to pay ฿15,600 From the POS at 05:11",
+    "typedStillSame": true,
+    "typedQuoteBefore": {
+      "totalSatang": 1760000,
+      "depositSatang": 200000,
+      "balanceSatang": 1560000
+    },
+    "typedQuoteAfter": {
+      "totalSatang": 1760000,
+      "depositSatang": 200000,
+      "balanceSatang": 1560000
+    },
+    "noFromTheTill": true,
+    "noFamilyChat": true,
+    "noInputs": true,
+    "noChangeDeposit": true,
+    "namesTakeADeposit": true
+  },
+  "olderForm": {
+    "details": {
+      "words": "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
+      "prepayment": "฿3,000"
+    },
+    "bill": {
+      "text": "Deposit Paid: ฿3,000 · 2 Dec 2026 Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
+      "inputsInside": 0
+    },
+    "depositLabelsWithInputs": 1,
+    "datePaidLabel": 0,
+    "writesBeforeClose": 0,
+    "sheetOpenAfterEscape": false,
+    "writesAfterClose": []
+  },
+  "cardPicks": [],
+  "eventsPage": {
+    "picks": [],
+    "month": "December 2026",
+    "shown": {
+      "events": "Total Events 13",
+      "revenue": "Total Revenue POS not reachable",
+      "deposits": "Deposits Collected ฿9,501 app estimate",
+      "confirmed": "Confirmed Events 5"
+    },
+    "expected": {
+      "events": 13,
+      "revenue": "฿52,800",
+      "deposits": "฿9,501",
+      "confirmed": 5,
+      "estimateMarked": true
+    },
+    "check": {
+      "eventsEqual": true,
+      "revenueEqual": false,
+      "depositsEqual": true,
+      "confirmedEqual": true,
+      "everyBatchEqualsSingle": false
+    },
+    "parties": 13,
+    "tillParties": 12,
+    "posAnswered": 3,
+    "batchReads": [
+      {
+        "status": 200,
+        "ids": 14
+      },
+      {
+        "status": 200,
+        "ids": 12
+      }
+    ],
+    "zzRows": [
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 deposit",
+        "type": "birthday",
+        "day": "2026-12-01",
+        "batch": {
+          "status": "not_reachable"
+        },
+        "single": {
+          "state": "sale",
+          "totalSatang": 1760000,
+          "depositSatang": 300000,
+          "stillSatang": 0
+        },
+        "batchEqualsSingle": false
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 refund",
+        "type": "birthday",
+        "day": "2026-12-01",
+        "batch": {
+          "status": "not_reachable"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 50000,
+          "stillSatang": 1710000
+        },
+        "batchEqualsSingle": false
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 typed",
+        "type": "birthday",
+        "day": "2026-12-02",
+        "batch": {
+          "status": "not_reachable"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 200000,
+          "stillSatang": 1560000
+        },
+        "batchEqualsSingle": false
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST Launch audit workshop",
+        "type": "workshop",
+        "day": "2026-12-02",
+        "own": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST 1028 Staff BEO",
+        "type": "birthday",
+        "day": "2026-12-10",
+        "batch": {
+          "status": "not_reachable"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST 1050 Day-of first tick",
+        "type": "birthday",
+        "day": "2026-12-11",
+        "batch": {
+          "status": "not_reachable"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST Mila turns 6",
+        "type": "birthday",
+        "day": "2026-12-12",
+        "batch": {
+          "status": "not_reachable"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      }
+    ]
+  }
+}

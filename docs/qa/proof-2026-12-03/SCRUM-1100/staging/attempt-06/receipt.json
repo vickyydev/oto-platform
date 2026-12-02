@@ -1,0 +1,1055 @@
+{
+  "unit": "SCRUM-1100 part 2",
+  "startedAt": "2026-12-02T23:27:52.622Z",
+  "mustContain": "a23f35ed8ee89852b1752339df672f981bea46ae",
+  "phase": "07b-edit-event-picture",
+  "images": [
+    {
+      "name": "p01-deposit-party-record-money.png",
+      "at": "2026-12-02T23:28:52.634Z",
+      "what": "after the release: the counter deposit party: Deposit \"at the POS\", the Money part with no deposit to type, the words naming Take a deposit, no From the till or family chat cards"
+    },
+    {
+      "name": "p02-older-party-record-after.png",
+      "at": "2026-12-02T23:29:05.481Z",
+      "what": "after the release: the older party with a typed deposit (names masked): still shown, recorded in the BEO, Still to pay as before the release"
+    },
+    {
+      "name": "p02b-typed-party-record-after.png",
+      "at": "2026-12-02T23:29:15.305Z",
+      "what": "after the release: the invented party whose ฿2,000 deposit was typed in the BEO before the release: still shown, recorded in the BEO, the same Still to pay, nothing to type"
+    },
+    {
+      "name": "p03a-older-form-event-info.png",
+      "at": "2026-12-02T23:29:24.714Z",
+      "what": "the older BEO form over the record: Event info shows the deposit read-only and names the POS's Take a deposit"
+    },
+    {
+      "name": "p03b-older-form-billing.png",
+      "at": "2026-12-02T23:29:26.140Z",
+      "what": "the older BEO form, Billing section: Deposit Paid read-only with the words to take it at the POS"
+    },
+    {
+      "name": "p03c-older-form-billing-deposit.png",
+      "what": "the older BEO form, Billing section: Deposit Paid ฿3,000 · 2 Dec 2026 read-only, the words naming Take a deposit"
+    },
+    {
+      "name": "p04-events-december-totals.png",
+      "at": "2026-12-02T23:31:05.750Z",
+      "what": "the Events page, Central Floresta, December 2026: the month totals from the POS"
+    },
+    {
+      "name": "p04-events-december-totals.png",
+      "at": "2026-12-02T23:32:38.691Z",
+      "what": "the Events page, Central Floresta, December 2026: the month totals from the POS"
+    },
+    {
+      "name": "p05-card-beside-pos-1.png",
+      "what": "ZZ TEST SCRUM-1100 refund: the Events card beside its POS party page"
+    },
+    {
+      "name": "p05-card-beside-pos-2.png",
+      "what": "ZZ TEST SCRUM-1100 typed: the Events card beside its POS party page"
+    },
+    {
+      "name": "p05-card-beside-pos-3.png",
+      "what": "ZZ TEST SCRUM-1100 cards: the Events card beside its POS party page"
+    },
+    {
+      "name": "p07-pos-party-programme.png",
+      "at": "2026-12-02T23:42:45.640Z",
+      "what": "the POS party page of ZZ TEST SCRUM-1100 cards: the programme rows under Programme in Event info"
+    },
+    {
+      "name": "p08-pos-edit-party-no-activities.png",
+      "at": "2026-12-02T23:42:45.757Z",
+      "what": "Edit party at ZZ TEST SCRUM-718 path: no Activities box; a POS note typed"
+    },
+    {
+      "name": "p07-pos-party-programme.png",
+      "at": "2026-12-02T23:44:28.443Z",
+      "what": "the POS party page of ZZ TEST SCRUM-1100 cards: the programme rows under Programme in Event info"
+    },
+    {
+      "name": "p08-pos-edit-party-no-activities.png",
+      "at": "2026-12-02T23:44:28.561Z",
+      "what": "Edit party at ZZ TEST SCRUM-718 path: no Activities box; the Decoration typed"
+    },
+    {
+      "name": "p09-edit-event-money-read-only.png",
+      "at": "2026-12-02T23:44:59.445Z",
+      "what": "Edit Event on ZZ TEST SCRUM-1100 cards: Payment Details read-only, the words naming the POS's Take a deposit"
+    },
+    {
+      "name": "p09-edit-event-money-read-only.png",
+      "what": "Edit Event on an invented birthday: Payment Details read-only, the words naming the POS's Take a deposit"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-02T23:27:55.893Z",
+      "on": "hr-app",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-02T23:33:28.601Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:29.818Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:30.139Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:31.563Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:31.656Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:33.560Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:33.657Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:44.967Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:50.546Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:50.625Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:52.504Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:33:52.581Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:34:00.477Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:34:06.062Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:34:06.142Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:34:08.106Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:34:08.186Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:34:12.349Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:35:08.204Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:36:08.205Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:36:08.323Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:37:08.260Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:38:08.213Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:39:08.229Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:40:08.204Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:41:08.310Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:42:08.207Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-cards"
+    },
+    {
+      "at": "2026-12-02T23:42:34.638Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "05b-programme"
+    },
+    {
+      "at": "2026-12-02T23:42:37.526Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:42:37.613Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:42:39.623Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:42:39.713Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:42:43.361Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:43:39.723Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:44:20.279Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:44:20.363Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:44:22.406Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:44:22.486Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:44:26.608Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:44:28.799Z",
+      "on": "till:rec",
+      "method": "PATCH",
+      "path": "/api/parties/:id",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:44:33.018Z",
+      "on": "till:rec",
+      "method": "PATCH",
+      "path": "/api/parties/:id",
+      "status": 200,
+      "step": "06-pos-edit"
+    },
+    {
+      "at": "2026-12-02T23:45:22.501Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07b-edit-event-picture"
+    }
+  ],
+  "reads": {},
+  "money": [],
+  "failures": [
+    {
+      "name": "TimeoutError",
+      "message": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Edit party' })\u001b[22m\n",
+      "phase": "06-pos-edit",
+      "at": "2026-12-02T23:43:19.962Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "a23f35ed8ee89852b1752339df672f981bea46ae",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.107",
+  "before": {
+    "at": "2026-12-02T21:04:24.616Z",
+    "runtime": "7f5086733be634fe97f6281b722b584e2a0658d4"
+  },
+  "typedParty": {
+    "id": "755144b0-9ee6-4af4-8f7f-fa1157875d81",
+    "title": "ZZ TEST SCRUM-1100 typed",
+    "eventDate": "2026-12-02",
+    "after": {
+      "at": "2026-12-02T23:29:12.666Z",
+      "deposit": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+      "still": "Still to pay ฿15,600 From the POS at 06:29",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay POS figure at 06:29 ฿15,600 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 0,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "quote",
+        "quote": {
+          "totalSatang": 1760000,
+          "depositSatang": 200000,
+          "balanceSatang": 1560000
+        }
+      }
+    },
+    "before": {
+      "at": "2026-12-02T21:04:43.778Z",
+      "deposit": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+      "still": "Still to pay ฿15,600 From the POS at 04:04",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay POS figure at 04:04 ฿15,600 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 1,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "quote",
+        "quote": {
+          "totalSatang": 1760000,
+          "depositSatang": 200000,
+          "balanceSatang": 1560000
+        }
+      }
+    }
+  },
+  "depositParty": {
+    "id": "a86b33d7-1599-4c9e-abec-7e8771b6f6b6",
+    "title": "ZZ TEST SCRUM-1100 deposit",
+    "after": {
+      "at": "2026-12-02T23:28:52.271Z",
+      "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+      "still": "Still to pay Paid From the POS at 06:28",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 06:28 Paid See the POS breakdown Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 0,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "sale",
+        "quote": null
+      }
+    },
+    "before": {
+      "at": "2026-12-02T21:04:18.594Z",
+      "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+      "still": "Still to pay Paid From the POS at 04:04",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 04:04 Paid See the POS breakdown Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 1,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "sale",
+        "quote": null
+      }
+    }
+  },
+  "older": {
+    "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+    "eventDate": "2026-12-08",
+    "typedThb": 4000,
+    "after": {
+      "at": "2026-12-02T23:29:02.263Z",
+      "deposit": "Deposit No quote from the POS Why: see Money",
+      "still": "Still to pay No quote from the POS Why: see Money",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS The package names no price for a child beyond its included count — set it in the OTO App Refresh Payment by link Deposit paid · ฿4,000 Paid 12 Nov, 12:57 through the chat. The deposit figure is updated here and at the POS. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 0,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "no_quote",
+        "quote": null
+      }
+    },
+    "before": {
+      "at": "2026-12-02T21:04:12.150Z",
+      "deposit": "Deposit No quote from the POS Why: see Money",
+      "still": "Still to pay No quote from the POS Why: see Money",
+      "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS The package names no price for a child beyond its included count — set it in the OTO App Refresh Payment by link Deposit paid · ฿4,000 Paid 12 Nov, 12:57 through the chat. The deposit figure is updated here and at the POS. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "hasFromTheTill": false,
+      "hasFamilyChat": false,
+      "depositInputs": 0,
+      "changeDeposit": 1,
+      "tillBilling": {
+        "status": 200,
+        "reading": "ok",
+        "state": "no_quote",
+        "quote": null
+      }
+    }
+  },
+  "recordCompare": {
+    "depositCellBefore": "Deposit ฿3,000 paid 2 Dec · at the POS",
+    "depositCellAfter": "Deposit ฿3,000 paid 2 Dec · at the POS",
+    "depositSaysAtThePos": true,
+    "depositStillBefore": "Still to pay Paid From the POS at 04:04",
+    "depositStillAfter": "Still to pay Paid From the POS at 06:28",
+    "olderDepositBefore": "Deposit No quote from the POS Why: see Money",
+    "olderDepositAfter": "Deposit No quote from the POS Why: see Money",
+    "olderSaysRecordedInBeo": false,
+    "olderStillBefore": "Still to pay No quote from the POS Why: see Money",
+    "olderStillAfter": "Still to pay No quote from the POS Why: see Money",
+    "olderStillSame": true,
+    "olderQuoteBefore": null,
+    "olderQuoteAfter": null,
+    "typedDepositBefore": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+    "typedDepositAfter": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+    "typedSaysRecordedInBeo": true,
+    "typedStillBefore": "Still to pay ฿15,600 From the POS at 04:04",
+    "typedStillAfter": "Still to pay ฿15,600 From the POS at 06:29",
+    "typedStillSame": true,
+    "typedQuoteBefore": {
+      "totalSatang": 1760000,
+      "depositSatang": 200000,
+      "balanceSatang": 1560000
+    },
+    "typedQuoteAfter": {
+      "totalSatang": 1760000,
+      "depositSatang": 200000,
+      "balanceSatang": 1560000
+    },
+    "noFromTheTill": true,
+    "noFamilyChat": true,
+    "noInputs": true,
+    "noChangeDeposit": true,
+    "namesTakeADeposit": true
+  },
+  "olderForm": {
+    "details": {
+      "words": "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
+      "prepayment": "฿3,000"
+    },
+    "bill": {
+      "text": "Deposit Paid: ฿3,000 · 2 Dec 2026 Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
+      "inputsInside": 0
+    },
+    "depositLabelsWithInputs": 1,
+    "datePaidLabel": 0,
+    "writesBeforeClose": 0,
+    "sheetOpenAfterEscape": false,
+    "writesAfterClose": []
+  },
+  "cardPicks": [
+    {
+      "id": "46a7a00a-9e3a-4f4a-b655-0f540490d305",
+      "title": "ZZ TEST SCRUM-1100 refund",
+      "eventDate": "2026-12-01"
+    },
+    {
+      "id": "755144b0-9ee6-4af4-8f7f-fa1157875d81",
+      "title": "ZZ TEST SCRUM-1100 typed",
+      "eventDate": "2026-12-02"
+    },
+    {
+      "id": "0b3e479c-cdf2-45a2-a46a-fef74d866492",
+      "title": "ZZ TEST SCRUM-1100 cards",
+      "eventDate": "2026-12-02"
+    }
+  ],
+  "eventsPage": {
+    "picks": [
+      "ZZ TEST SCRUM-1100 refund 2026-12-01",
+      "ZZ TEST SCRUM-1100 typed 2026-12-02",
+      "ZZ TEST SCRUM-1100 cards 2026-12-02"
+    ],
+    "month": "December 2026",
+    "shown": {
+      "events": "Total Events 14",
+      "revenue": "Total Revenue ฿70,400 app estimate",
+      "deposits": "Deposits Collected ฿9,501 app estimate",
+      "confirmed": "Confirmed Events 5"
+    },
+    "expected": {
+      "events": 14,
+      "revenue": "฿70,400",
+      "deposits": "฿9,501",
+      "confirmed": 5,
+      "estimateMarked": true
+    },
+    "check": {
+      "eventsEqual": true,
+      "revenueEqual": true,
+      "depositsEqual": true,
+      "confirmedEqual": true,
+      "everyBatchEqualsSingle": true
+    },
+    "parties": 14,
+    "tillParties": 13,
+    "posAnswered": 4,
+    "batchReads": [
+      {
+        "status": 200,
+        "ids": 15
+      },
+      {
+        "status": 200,
+        "ids": 13
+      }
+    ],
+    "zzRows": [
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 deposit",
+        "type": "birthday",
+        "day": "2026-12-01",
+        "batch": {
+          "total": 1760000,
+          "deposit": 300000,
+          "still": 0,
+          "state": "sale"
+        },
+        "single": {
+          "state": "sale",
+          "totalSatang": 1760000,
+          "depositSatang": 300000,
+          "stillSatang": 0
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 refund",
+        "type": "birthday",
+        "day": "2026-12-01",
+        "batch": {
+          "total": 1760000,
+          "deposit": 50000,
+          "still": 1710000,
+          "state": "quote"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 50000,
+          "stillSatang": 1710000
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 typed",
+        "type": "birthday",
+        "day": "2026-12-02",
+        "batch": {
+          "total": 1760000,
+          "deposit": 200000,
+          "still": 1560000,
+          "state": "quote"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 200000,
+          "stillSatang": 1560000
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 cards",
+        "type": "birthday",
+        "day": "2026-12-02",
+        "batch": {
+          "total": 1760000,
+          "deposit": 0,
+          "still": 1760000,
+          "state": "quote"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 0,
+          "stillSatang": 1760000
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST Launch audit workshop",
+        "type": "workshop",
+        "day": "2026-12-02",
+        "own": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST 1028 Staff BEO",
+        "type": "birthday",
+        "day": "2026-12-10",
+        "batch": {
+          "status": "no_quote"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST 1050 Day-of first tick",
+        "type": "birthday",
+        "day": "2026-12-11",
+        "batch": {
+          "status": "no_quote"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST Mila turns 6",
+        "type": "birthday",
+        "day": "2026-12-12",
+        "batch": {
+          "status": "no_quote"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      }
+    ]
+  },
+  "cardsParty": {
+    "id": "0b3e479c-cdf2-45a2-a46a-fef74d866492",
+    "title": "ZZ TEST SCRUM-1100 cards",
+    "eventDate": "2026-12-02"
+  },
+  "cards": [
+    {
+      "title": "ZZ TEST SCRUM-1100 refund",
+      "day": "2026-12-01",
+      "card": "฿17,600",
+      "pos": [
+        "Total ฿17600",
+        "Deposit paid −฿500",
+        "Outstanding ฿17100"
+      ],
+      "equal": true
+    },
+    {
+      "title": "ZZ TEST SCRUM-1100 typed",
+      "day": "2026-12-02",
+      "card": "฿17,600",
+      "pos": [
+        "Total ฿17600",
+        "Deposit paid −฿2000",
+        "Outstanding ฿15600"
+      ],
+      "equal": true
+    },
+    {
+      "title": "ZZ TEST SCRUM-1100 cards",
+      "day": "2026-12-02",
+      "card": "฿17,600",
+      "pos": [
+        "Total ฿17600",
+        "Deposit paid −฿0",
+        "Outstanding ฿17600"
+      ],
+      "equal": true
+    }
+  ],
+  "editParty": {
+    "id": "0b3e479c-cdf2-45a2-a46a-fef74d866492",
+    "title": "ZZ TEST SCRUM-1100 cards",
+    "eventDate": "2026-12-02"
+  },
+  "posEdit": {
+    "party": "ZZ TEST SCRUM-1100 cards 2026-12-02",
+    "programmeOnPos": "PROGRAMME 11:00 ZZ TEST Magician · Outside company",
+    "form": {
+      "activitiesBox": 0,
+      "olderActivities": 0,
+      "olderActivitiesEditable": null
+    },
+    "patches": [
+      {
+        "path": "/api/parties/:id",
+        "keys": [
+          "branchId",
+          "editId",
+          "actionId",
+          "stationId",
+          "decoration"
+        ],
+        "hasActivities": false
+      },
+      {
+        "path": "/api/parties/:id",
+        "keys": [
+          "branchId",
+          "editId",
+          "actionId",
+          "stationId",
+          "decoration"
+        ],
+        "hasActivities": false
+      }
+    ],
+    "programmeSame": true,
+    "versionBefore": "9fe01eafa05330f4d9df5c90c91623afbba2022ec18cdefc33a87a8258bd8868",
+    "versionAfter": "9fe01eafa05330f4d9df5c90c91623afbba2022ec18cdefc33a87a8258bd8868",
+    "versionAfterRestore": "9fe01eafa05330f4d9df5c90c91623afbba2022ec18cdefc33a87a8258bd8868",
+    "writes": [
+      {
+        "at": "2026-12-02T23:42:37.526Z",
+        "on": "till:rec",
+        "method": "PUT",
+        "path": "/api/me/session/station",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:42:37.613Z",
+        "on": "till:rec",
+        "method": "POST",
+        "path": "/api/me/station/heartbeat",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:42:39.623Z",
+        "on": "till:rec",
+        "method": "PUT",
+        "path": "/api/me/session/station",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:42:39.713Z",
+        "on": "till:rec",
+        "method": "POST",
+        "path": "/api/me/station/heartbeat",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:42:43.361Z",
+        "on": "till:rec",
+        "method": "POST",
+        "path": "/api/parties/:id/settle/preview",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:43:39.723Z",
+        "on": "till:rec",
+        "method": "POST",
+        "path": "/api/me/station/heartbeat",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:44:20.279Z",
+        "on": "till:rec",
+        "method": "PUT",
+        "path": "/api/me/session/station",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:44:20.363Z",
+        "on": "till:rec",
+        "method": "POST",
+        "path": "/api/me/station/heartbeat",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:44:22.406Z",
+        "on": "till:rec",
+        "method": "PUT",
+        "path": "/api/me/session/station",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:44:22.486Z",
+        "on": "till:rec",
+        "method": "POST",
+        "path": "/api/me/station/heartbeat",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:44:26.608Z",
+        "on": "till:rec",
+        "method": "POST",
+        "path": "/api/parties/:id/settle/preview",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:44:28.799Z",
+        "on": "till:rec",
+        "method": "PATCH",
+        "path": "/api/parties/:id",
+        "status": 200,
+        "step": "06-pos-edit"
+      },
+      {
+        "at": "2026-12-02T23:44:33.018Z",
+        "on": "till:rec",
+        "method": "PATCH",
+        "path": "/api/parties/:id",
+        "status": 200,
+        "step": "06-pos-edit"
+      }
+    ]
+  },
+  "editEvent": {
+    "party": "ZZ TEST SCRUM-1100 cards 2026-12-02",
+    "dialogFromActivity": true,
+    "dialog": {
+      "text": "Payment Details Total Value (THB) Prepayment Amount (THB) Prepayment Date Payment Method A party's price and deposit are the POS's. The deposit is paid by payment link or taken at the POS with “Take a deposit” on the party's page; the POS prices the party from its package.",
+      "totalEditable": false,
+      "prepaymentEditable": false
+    },
+    "save": {
+      "status": 200,
+      "moneyKept": {
+        "fields": [
+          "totalValue"
+        ],
+        "message": "The Total Value was not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with “Take a deposit”). Your other changes were saved."
+      },
+      "depositSave": {
+        "kept": true,
+        "reason": "pos",
+        "amountThb": 0,
+        "date": null,
+        "message": "The deposit was not changed (it stays none): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this page only shows it. Your other changes were saved."
+      }
+    },
+    "before": {
+      "totalValue": null,
+      "prepaymentAmount": null,
+      "prepaymentDate": null,
+      "prepaymentMethod": null,
+      "depositPaidAmount": null,
+      "pos": {
+        "state": "quote",
+        "total": 1760000,
+        "deposit": 0,
+        "still": 1760000
+      }
+    },
+    "after": {
+      "totalValue": null,
+      "prepaymentAmount": null,
+      "prepaymentDate": null,
+      "prepaymentMethod": null,
+      "depositPaidAmount": null,
+      "pos": {
+        "state": "quote",
+        "total": 1760000,
+        "deposit": 0,
+        "still": 1760000
+      }
+    },
+    "unchanged": true
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "till:rec": {
+      "signOut": 200
+    },
+    "at": "2026-12-02T23:45:43.503Z"
+  },
+  "browserClosedAt": "2026-12-02T23:45:43.744Z"
+}

@@ -1,0 +1,33 @@
+{
+  "unit": "SCRUM-1100 part 2",
+  "startedAt": "2026-12-02T22:48:16.036Z",
+  "mustContain": "4fcc30152adb569a3106f5fb05daf8e3f7eeb7d9",
+  "phase": "00-helpers",
+  "images": [],
+  "writes": [
+    {
+      "at": "2026-12-02T22:48:19.659Z",
+      "on": "hr-app",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    }
+  ],
+  "reads": {},
+  "money": [],
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "4fcc30152adb569a3106f5fb05daf8e3f7eeb7d9",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.107",
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-02T23:05:27.332Z"
+  },
+  "browserClosedAt": "2026-12-02T23:05:27.574Z"
+}
