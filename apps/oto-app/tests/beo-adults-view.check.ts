@@ -147,6 +147,20 @@ try {
       }
     }
     assert.equal(compared, shapes.length * 2);
+    // A party whose kitchen plan says no food ("Kitchen required" off): the record asks nothing of the
+    // adults' food then (recordModel: no "Adults' food not chosen" mark), so the POS and the kitchen slip
+    // are never told it is not chosen; a mode chosen still reads as chosen.
+    for (const [stepsDone, menus, expected] of [
+      [false, {}, "same"],
+      [false, { kids: [], adults: [], adultsDiffer: false, adultsMode: "unset" }, "same"],
+      [true, { kids: [], adults: [], adultsDiffer: false, adultsMode: "unset" }, "same"],
+      [false, { kids: [], adults: [], adultsDiffer: false, adultsMode: "none" }, "none"],
+      [false, { kids: [], adults: [line("zz-o1", "Pad Thai", 4)], adultsDiffer: true, adultsMode: "own" }, "own"],
+    ] as const) {
+      const id = await party("no food", stepsDone, true);
+      await q("insert into beo_kitchen_plans (id, event_id, food_required, menus) values ($1, $2, false, $3::jsonb)", [randomUUID(), id, JSON.stringify(menus)]);
+      assert.equal((await viewOf(id))!.kitchen_plan.adults_mode, expected, `no food: ${JSON.stringify(menus)}`);
+    }
   });
 
   await check("2. the POS's view publishes the programme rows: time, name, outside company, in time order, a hidden row left out", async () => {

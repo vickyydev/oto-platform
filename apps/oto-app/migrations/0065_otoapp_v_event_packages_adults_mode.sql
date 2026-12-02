@@ -6,7 +6,8 @@
 --                             A plan written since app migration 0064 stores the mode beside the
 --                             switch; one from before reads as it always has (their own list, or the
 --                             switch saved on, is 'own'; else 'same'), and only a party made since
---                             the release whose steps are not finished reads 'unset';
+--                             the release whose steps are not finished reads 'unset' (never one
+--                             whose kitchen plan says no food: the record asks nothing then);
 --   programme                 the party's programme rows the POS's party page shows in place of the
 --                             Activities box: each activity with its time, its name and whether an
 --                             outside company runs it, in time order; one hidden from the timeline
@@ -883,7 +884,12 @@ CROSS JOIN LATERAL (
     WHEN ahold.own_list THEN 'own'
     WHEN e.beo_steps_done_at IS NULL THEN 'unset'
     ELSE 'same'
-  END AS mode
+  END AS raw_mode
+) aread
+-- Not chosen only where the party has food: with "Kitchen required" off the record asks nothing of the
+-- adults' food, so the POS and the kitchen slip are not told it is not chosen (read as Same, as today).
+CROSS JOIN LATERAL (
+  SELECT CASE WHEN aread.raw_mode = 'unset' AND kp.food_required IS FALSE THEN 'same' ELSE aread.raw_mode END AS mode
 ) amode
 LEFT JOIN beo_set_menu_templates m
   ON kp.set_menu_enabled AND m.id = kp.set_menu_template_id AND m.tenant_id = e.tenant_id
