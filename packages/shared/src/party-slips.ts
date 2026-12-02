@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isIsoDate } from './dates';
 import { PartyDetailAnswerSchema } from './parties';
-import type { PartyCakeType, PartyKitchenPlan, PartyPlan, PartyPlanCake } from './party-settlement';
+import type { PartyAdultsMode, PartyCakeType, PartyKitchenPlan, PartyPlan, PartyPlanCake } from './party-settlement';
 import { PREP_TICKET_TITLE, PRINT_JOB_STATUSES, type PrintingPrepStation } from './print';
 
 /**
@@ -58,6 +58,14 @@ import { PREP_TICKET_TITLE, PRINT_JOB_STATUSES, type PrintingPrepStation } from 
  *     prints on the kitchen slip as the BEO's cake choice says it — "Our
  *     Cake" or "Own Cake", its quantity, its time and its notes — and not
  *     at all when the BEO says no cake (decision 4).
+ *   - THE ADULTS' FOOD (SCRUM-1097, decision D6): the BEO chooses it, and the
+ *     plan carries the choice (`adultsMode`, app migration 0065). Their own
+ *     menu prints as above; the kids' menu for both prints the kids' lines as
+ *     they are, as it always has; no adults' food prints nothing for the
+ *     adults; not chosen yet prints no adults' food and the kitchen slip says
+ *     "Adults' food not chosen yet: ask the birthday manager" under the
+ *     party's details. The view gives an adults' line only with their own
+ *     menu, so the mode moves no line; a plan without it reads as before.
  */
 
 /** The two slips, kitchen first: the prep stations that print (`print.ts`). */
@@ -104,8 +112,14 @@ export const PARTY_NOT_ON_TILL_MENU = 'not on the till menu';
  * whose BEO already named times is taken as the plan now composes it, and no
  * UPDATED slip goes out for the release alone. A plan with no times composes
  * exactly as before.
+ *
+ * 6 (SCRUM-1097): the kitchen slip of a party whose adults' food is not chosen
+ * yet says so under its details, so a slip printed before this release for
+ * such a party is taken as the plan now composes it, and no UPDATED slip goes
+ * to the kitchen for the release alone (the api carries the mode the plan
+ * names now into a snapshot recorded before the plan named one).
  */
-export const PARTY_SLIP_COMPOSER = 5;
+export const PARTY_SLIP_COMPOSER = 6;
 
 /** "Fried rice: Veggie": a chosen dish under its group's name. */
 export const partyChoiceName = (group: string, choice: string): string => `${group.trim()}: ${choice.trim()}`;
@@ -131,6 +145,27 @@ export const partyAdultsNoteMark = (note: string): string => (note.trim() ? `adu
 /** "kids N · adults M": a dish both eat, in different counts. */
 export const partyCountsMark = (kidsQty: number | null, adultsQty: number): string =>
   kidsQty === null ? `adults ${adultsQty}` : `kids ${kidsQty} · adults ${adultsQty}`;
+
+/**
+ * SCRUM-1097 (D6, BUILD_PLAN.md 3.1): what the POS says of the adults' food
+ * when it is not chosen yet — on the party page, in the kitchen editor and on
+ * the kitchen slip — and what the party page says when the adults have none
+ * (the BEO's Kitchen sheet's own words; the slip prints nothing for them).
+ */
+export const PARTY_ADULTS_NOT_CHOSEN = "Adults' food not chosen yet: ask the birthday manager";
+export const PARTY_NO_ADULTS_FOOD = "No adults' food";
+
+/**
+ * The words a page says of the adults' food: the warning while it is not
+ * chosen, "No adults' food" when there is none; null for an own menu and the
+ * kids' menu for both, which read as they always have, and for a plan with no
+ * mode (a view before app migration 0065).
+ */
+export function partyAdultsFoodSaid(mode: PartyAdultsMode | undefined): { words: string; warn: boolean } | null {
+  if (mode === 'unset') return { words: PARTY_ADULTS_NOT_CHOSEN, warn: true };
+  if (mode === 'none') return { words: PARTY_NO_ADULTS_FOOD, warn: false };
+  return null;
+}
 
 /** A dish's name as the kitchen reads it: case and spacing aside. */
 const foldName = (name: string): string => name.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -217,7 +252,7 @@ export interface PartySlipDocument {
 
 /** What the slips are composed from: the plan, the party as the page shows it, the catalogue. */
 export interface PartySlipInput {
-  plan: Pick<PartyKitchenPlan, 'setMenu' | 'barItems' | 'kitchen' | 'counts' | 'cake'>;
+  plan: Pick<PartyKitchenPlan, 'setMenu' | 'barItems' | 'kitchen' | 'counts' | 'cake' | 'adultsMode'>;
   /** The party's name and room as the party page shows them. */
   partyName: string;
   location: string | null;
@@ -375,6 +410,11 @@ export function composePartySlips(input: PartySlipInput): Record<PartySlipStatio
     ...(input.location?.trim() ? [`Room: ${input.location.trim()}`] : []),
     ...(input.plan.counts.kidsExpected === null ? [] : [`Children: ${input.plan.counts.kidsExpected}`]),
   ];
+  // SCRUM-1097 (D6): the kitchen is told the adults' food is not chosen yet; the bar is not.
+  const detailsOf: Record<PartySlipStation, string[]> = {
+    kitchen: input.plan.adultsMode === 'unset' ? [...details, PARTY_ADULTS_NOT_CHOSEN] : details,
+    bar: details,
+  };
   const slip = (station: PartySlipStation): PartySlipDocument | null =>
     lines[station].length === 0
       ? null
@@ -383,7 +423,7 @@ export function composePartySlips(input: PartySlipInput): Record<PartySlipStatio
           heading: PARTY_SLIP_HEADING,
           orderRef: input.partyName,
           time: input.printedAt,
-          details,
+          details: detailsOf[station],
           ...(ready[station] ? { readyBy: ready[station] } : { readyByNote: PARTY_NO_KIDS_FOOD_TIME }),
           lines: inServingOrder(lines[station]),
         };

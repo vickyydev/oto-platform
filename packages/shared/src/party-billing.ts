@@ -6,6 +6,7 @@ import {
   PartyLineSourceSchema,
   PartySettleQuoteSchema,
   partySocksIncludedFor,
+  type PartyLineSource,
   type PartyPlan,
 } from './party-settlement';
 
@@ -133,6 +134,52 @@ export const BeoBilledLineSchema = z.object({
 });
 export type BeoBilledLine = z.infer<typeof BeoBilledLineSchema>;
 
+/**
+ * SCRUM-1097 (BEO redesign story E, E4; decision D7) — THE ADULTS' PREORDER, AS
+ * THE POS PRICES IT: the BEO food lines of the adults' own menu that the bill
+ * charges (the lines whose source is a `beo_line` naming food for the
+ * `adults`, SCRUM-1100 H4), how many portions they are, and what they come to
+ * at the POS's own prices. The BEO shows this figure beside its own count of
+ * the adults' dishes ("Adults' preorder · 3 dishes, 7 portions · ฿1,190 (POS
+ * prices)") and adds nothing up itself.
+ *
+ * One charge may cover the kids' and the adults' lines of one dish at one
+ * price (one line on the receipt): the adults' share is its total by count,
+ * rounded to the satang once per charge. A set-menu dish is in the package and
+ * never a charge; a dish the BEO folds into the kids' line (the same name,
+ * count and till code, SCRUM-829) is charged once, as the kids' line, and is
+ * not the adults' here. Null when no line of the bill is for the adults' own
+ * menu, and from a line priced before the sources (it names none).
+ */
+export const PartyAdultsPreorderSchema = z.object({
+  /** The adults' BEO lines the bill charges. */
+  lines: z.number().int(),
+  /** Their portions, each line's count added up. */
+  portions: z.number().int(),
+  /** What they come to at the POS's prices, in satang. */
+  totalSatang: z.number().int(),
+});
+export type PartyAdultsPreorder = z.infer<typeof PartyAdultsPreorderSchema>;
+
+/** The adults' preorder off the bill's own lines (the quote's before settlement, the sale's after). */
+export function partyAdultsPreorderOf(
+  lines: readonly { quantity: number; totalSatang: number; source?: PartyLineSource | undefined }[],
+): PartyAdultsPreorder | null {
+  let count = 0;
+  let portions = 0;
+  let totalSatang = 0;
+  for (const line of lines) {
+    if (line.source?.kind !== 'beo_line') continue;
+    const adults = (line.source.beoLines ?? []).filter((b) => b.area === 'food' && b.audience === 'adults');
+    if (adults.length === 0) continue;
+    const qty = adults.reduce((sum, b) => sum + Math.max(0, b.qty), 0);
+    count += adults.length;
+    portions += qty;
+    totalSatang += line.quantity > 0 && qty < line.quantity ? Math.round((line.totalSatang * qty) / line.quantity) : line.totalSatang;
+  }
+  return count === 0 ? null : { lines: count, portions, totalSatang };
+}
+
 /** `GET /otoapp/parties/:eventId/billing` — the party's money as the till holds it. */
 export const PartyBillingAnswerSchema = z.object({
   additionalBills: z.array(PartyAdditionalBillSchema).optional(),
@@ -159,6 +206,12 @@ export const PartyBillingAnswerSchema = z.object({
   sale: PartyBillingSaleSchema.nullable(),
   /** Why there is no quote: no package in the OTO App, or counts the package cannot price — the till's own refusal. */
   noQuote: z.object({ code: z.string(), message: z.string() }).nullable(),
+  /**
+   * SCRUM-1097 (E4, D7): the adults' preorder off the quote's lines or the sale's
+   * (`partyAdultsPreorderOf`); null when the bill charges nothing for the adults'
+   * own menu, or there is no quote. Absent from a platform before.
+   */
+  adultsPreorder: PartyAdultsPreorderSchema.nullable().optional(),
 });
 export type PartyBillingAnswer = z.infer<typeof PartyBillingAnswerSchema>;
 

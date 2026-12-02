@@ -264,6 +264,23 @@ export const PartyPlanCakeSchema = z.object({
 });
 export type PartyPlanCake = z.infer<typeof PartyPlanCakeSchema>;
 
+/**
+ * SCRUM-1097 (BEO redesign story E, E3; decision D6) — THE ADULTS' FOOD, as the
+ * BEO reads it and the OTO App's view publishes it (`kitchen_plan.adults_mode`,
+ * app migration 0065): `own` their own menu (its lines carry `audience`
+ * `adults`, as since 0048), `same` the kids' menu for both, `none` no food for
+ * the adults, `unset` not chosen yet (a party made since the BEO's new-party
+ * steps whose adults' food nobody has picked). The mode changes no line and no
+ * charge: the view gives an adults' line only with an own menu. `unset` makes
+ * the party page and the kitchen slip say `PARTY_ADULTS_NOT_CHOSEN`; `none`
+ * prints nothing for the adults. Absent on a plan from a view before 0065: the
+ * party reads as it always has.
+ */
+export const PARTY_ADULTS_MODES = ['own', 'same', 'none', 'unset'] as const;
+export type PartyAdultsMode = (typeof PARTY_ADULTS_MODES)[number];
+export const isPartyAdultsMode = (value: unknown): value is PartyAdultsMode =>
+  typeof value === 'string' && (PARTY_ADULTS_MODES as readonly string[]).includes(value);
+
 /** One party's plan, in the platform's words. Money passes through from the view in satang. */
 export const PartyPlanSchema = z.object({
   eventId: z.string(),
@@ -280,6 +297,8 @@ export const PartyPlanSchema = z.object({
   settlement: z.object({ depositSatang: Satang, posSaleId: z.string().nullable() }),
   /** SCRUM-906: the cake, null when the BEO says none; absent on a plan from before. */
   cake: PartyPlanCakeSchema.nullable().optional(),
+  /** SCRUM-1097: the adults' food (`PARTY_ADULTS_MODES`); absent on a plan from a view before app migration 0065. */
+  adultsMode: z.enum(PARTY_ADULTS_MODES).optional(),
 });
 export type PartyPlan = z.infer<typeof PartyPlanSchema>;
 
@@ -299,6 +318,7 @@ export const PartyKitchenPlanSchema = PartyPlanSchema.pick({
   barItems: true,
   kitchen: true,
   cake: true,
+  adultsMode: true,
 });
 export type PartyKitchenPlan = z.infer<typeof PartyKitchenPlanSchema>;
 
