@@ -1,3 +1,5 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { useAuth } from "@/hooks/use-auth";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -97,6 +99,7 @@ export function EmployeeInfoPopup({
   avatarUrl,
 }: EmployeeInfoPopupProps) {
   const [rolesExpanded, setRolesExpanded] = useState(false);
+  const { user } = useAuth();
   const MAX_VISIBLE_ROLES = 2;
 
   useEffect(() => {
@@ -106,7 +109,7 @@ export function EmployeeInfoPopup({
   }, [open, employeeId]);
 
   const { data: employeeDetails } = useQuery<EmployeeDetails>({
-    queryKey: ["/api/employees", employeeId],
+    queryKey: [hasManagerHrRestrictions(user) ? "/api/schedule/roster" : "/api/employees", employeeId],
     enabled: open && !!employeeId,
   });
 

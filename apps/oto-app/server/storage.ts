@@ -2491,6 +2491,7 @@ export class DatabaseStorage implements IStorage {
                 return {
                         ...user,
                         role: effectiveRole,
+                        ...(user.role === "advisor" ? { advisorAccount: true as const } : {}),
                         branchAccess,
                         hasAllBranchesAccess: effectiveHasAllBranchesAccess,
                         allowedBranchIds: effectiveHasAllBranchesAccess ? [] : effectiveAllowedBranchIds,

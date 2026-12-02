@@ -1,3 +1,5 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { useAuth } from "@/hooks/use-auth";
 import { useManagerActionRequest } from "@/hooks/use-manager-action-request";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, Redirect } from "wouter";
@@ -86,6 +88,7 @@ function DueBadge({ dueDate }: { dueDate: Date }) {
 }
 
 export function ProbationReviewsPanel() {
+  const manager = hasManagerHrRestrictions(useAuth().user);
   const { selectedBranchId, isAllBranches } = useBranchContext();
   const { toast } = useToast();
   const actionRequest = useManagerActionRequest();
@@ -160,13 +163,13 @@ export function ProbationReviewsPanel() {
         <Check className="h-3 w-3 mr-1" />
         {completeProbationMutation.isPending && completeProbationMutation.variables === employee.id ? "Completing..." : "Complete"}
       </Button>
-      <Link
+      {!manager && <Link
         href={`/employees/${employee.id}`}
         className="inline-flex min-h-9 items-center px-3 text-sm font-medium rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-testid={`button-view-employee-${employee.id}${mobile ? "-mobile" : ""}`}
       >
         View <ArrowRight className="ml-1 h-3 w-3" />
-      </Link>
+      </Link>}
     </div>
   );
 

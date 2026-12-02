@@ -1,3 +1,4 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
@@ -351,11 +352,13 @@ export function AppSidebar() {
   };
 
   const filteredGlobalAdminItems = filterItems(globalAdminItems, user?.role, isAllBranches);
-  const filteredAdminItems = filterItems(adminItems, user?.role, isAllBranches);
-  const filteredDailyOperationsItems = filterItems(dailyOperationsItems, user?.role, isAllBranches);
-  const filteredPeopleAndHrItems = filterItems(peopleAndHrItems, user?.role, isAllBranches);
-  const filteredFinanceItems = filterItems(financeItems, user?.role, isAllBranches);
-  const filteredPayrollItems = payrollItemsFor(user);
+  const manager = hasManagerHrRestrictions(user);
+  const filteredAdminItems = manager ? adminItems.filter(item => item.url === "/branches") : filterItems(adminItems, user?.role, isAllBranches);
+  const filteredDailyOperationsItems = filterItems(dailyOperationsItems, user?.role, isAllBranches)
+    .map(item => manager && item.url === "/" ? { ...item, url: "/dashboard" } : item);
+  const filteredPeopleAndHrItems = manager ? [] : filterItems(peopleAndHrItems, user?.role, isAllBranches);
+  const filteredFinanceItems = manager ? [] : filterItems(financeItems, user?.role, isAllBranches);
+  const filteredPayrollItems = manager ? [] : payrollItemsFor(user);
 
   const wouldHaveConfigAccess = hasRoleAccess(adminItems, user?.role);
   const configHiddenByBranch = !isAllBranches && wouldHaveConfigAccess && filteredAdminItems.length === 0;

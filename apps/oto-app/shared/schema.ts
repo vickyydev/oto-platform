@@ -296,6 +296,7 @@ export type UserBranchAccess = typeof userBranchAccess.$inferSelect;
 
 // Extended user type with branch access info
 export type UserWithBranchAccess = User & {
+  advisorAccount?: true;
   platformRoleMapping?: OtoAppRoleContext;
   branchAccess: UserBranchAccess[];
   hasAllBranchesAccess: boolean;

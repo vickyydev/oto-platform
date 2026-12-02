@@ -1,3 +1,4 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { Switch, Route, Redirect, useLocation, useParams } from "wouter";
 import { Suspense, lazy, useState } from "react";
 import * as _Sentry from "@sentry/react";
@@ -345,6 +346,14 @@ function userHasAccess(userRole: string | undefined, requiredRoles: UserRole[]):
   return false;
 }
 
+// Studio also hosts the existing Ops and Events tools.
+function managerMayOpenPage(path: string) {
+  return /^(?:\/(?:core|ops|events|studio)(?:\/|$))/.test(path) ||
+    ["/", "/dashboard", "/attention", "/reviews", "/scheduling", "/branches",
+      "/timekeeping-review", "/timekeeping-review/employee/:employeeId", "/timekeeping/live",
+      "/time-attendance", "/qa-reports", "/my-account", "/change-password", "/verify-phone"].includes(path);
+}
+
 function ProtectedRoute({
   path,
   component: Component,
@@ -381,6 +390,10 @@ function ProtectedRoute({
         <Redirect to="/change-password" />
       </Route>
     );
+  }
+
+  if (hasManagerHrRestrictions(user) && !managerMayOpenPage(path)) {
+    return <Route path={path}><AccessDenied /></Route>;
   }
 
   if (requiredRole) {
@@ -681,7 +694,7 @@ function Router() {
       <ProtectedRoute path="/contracts" component={() => <HRProtectedLayout component={ContractsPage} />} requiredRole={["manager", "admin"]} />
       <ProtectedRoute path="/contracts/new" component={() => <HRProtectedLayout component={ContractWizardPage} />} requiredRole={["manager", "admin"]} />
       <ProtectedRoute path="/contracts/:id" component={() => <HRProtectedLayout component={ContractDetailPage} />} requiredRole={["manager", "admin"]} />
-      <ProtectedRoute path="/branches" component={() => <HRProtectedLayout component={BranchesPage} />} requiredRole="admin" />
+      <ProtectedRoute path="/branches" component={() => <HRProtectedLayout component={BranchesPage} />} requiredRole={["manager", "admin"]} />
       <ProtectedRoute path="/departments" component={() => <HRProtectedLayout component={DepartmentsPage} />} requiredRole={["manager", "admin"]} />
       <ProtectedRoute path="/locations" component={() => <HRProtectedLayout component={LocationsPage} />} requiredRole={["manager", "admin"]} />
       <ProtectedRoute path="/roles" component={() => <HRProtectedLayout component={RolesPage} />} requiredRole={["manager", "admin"]} />

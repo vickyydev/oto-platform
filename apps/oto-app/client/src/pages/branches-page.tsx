@@ -1,3 +1,5 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { useAuth } from "@/hooks/use-auth";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Branch } from "@shared/schema";
@@ -100,7 +102,29 @@ function BranchLogo({ logoUrl, name, className = "h-10 w-10", iconClassName = "h
   );
 }
 
+function ManagerBranches() {
+  const { data, isLoading, isError } = useQuery<Pick<Branch, "id" | "name" | "address">[]>({
+    queryKey: ["/api/branches"],
+  });
+  return <main className="p-6 space-y-4">
+    <h1 className="text-2xl font-semibold">Branches</h1>
+    {isLoading ? <Skeleton className="h-16 w-full" /> :
+      isError ? <p role="alert">Could not load branches.</p> :
+      data?.length ? <Table aria-label="Assigned branches">
+        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Address</TableHead></TableRow></TableHeader>
+        <TableBody>{data.map(branch => <TableRow key={branch.id}>
+          <TableCell>{branch.name}</TableCell><TableCell>{branch.address}</TableCell>
+        </TableRow>)}</TableBody>
+      </Table> : <p>No assigned branches.</p>}
+  </main>;
+}
+
 export default function BranchesPage() {
+  const { user } = useAuth();
+  return hasManagerHrRestrictions(user) ? <ManagerBranches /> : <AdminBranches />;
+}
+
+function AdminBranches() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);

@@ -1,3 +1,4 @@
+import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { shiftRowEffectiveOn } from "./lib/shiftRowEffectiveOn";
 import { TillVerificationUnavailable } from "@shared/beoPaidLines";
 import { requireSchedulePark, ScheduleScopeError, scheduleParkPredicate, assertScheduleChangeSetScope } from "./schedule-scope";
@@ -25,6 +26,7 @@ import { createServer as _createServer, type Server } from "http";
 import { storage, assertScheduleDeleteScope, resolveFixReportStatusFilter, type ActivityParkGroup, type AttentionReadScope } from "./storage";
 import { registerSopRoutes, canReadSopArticle } from "./sop-routes";
 import { registerCampRegistrationRoutes } from "./camp-registration-routes";
+import { managerHrFence, managerRosterMember } from "./lib/managerHrAccess";
 import { setupAuth, requireAuth, hashPassword } from "./auth";
 import { loadUserWithAccess, requireRole, requireAdmin, requireManager, requireGlobalAdmin, requireAction, isGlobalAdmin, filterByUserBranches as _filterByUserBranches, canUserAccessBranch, directoryApiRateLimit, getAllowedOperatorAndBranchIds, requireModule } from "./auth-middleware";
 import { generatePdf, generateSignedPdf, generateSignedLetterPdf, wrapContentInDocument } from "./pdf";
@@ -889,6 +891,7 @@ export async function registerRoutes(
   app.use(loadUserWithAccess);
   // SCRUM-769: a login whose employment has ended reaches My pay alone (lib/payOnlyAccess.ts).
   app.use(payOnlyFence);
+  app.use(managerHrFence);
   registerQaRoutes(app, requireAuth);
 
   // Advisors have no employee record, so employee-only features (contracts,
@@ -1949,6 +1952,11 @@ export async function registerRoutes(
       const tenantBranches = (await storage.getBranches())
         .filter(b => b.tenantId === userWithAccess.tenantId)
         .map(b => ({ ...b, archived: archived.has(b.id) }));
+      if (hasManagerHrRestrictions(userWithAccess)) {
+        const assigned = tenantBranches.filter(b => userWithAccess.hasAllBranchesAccess || userWithAccess.allowedBranchIds.includes(b.id));
+        return res.json(assigned.map(({ id, name, address, logoUrl, calendarColor, timezone, archived, coreBranchId }) =>
+          ({ id, name, address, logoUrl, calendarColor, timezone, archived, coreBranchId })));
+      }
       if (!userWithAccess.hasAllBranchesAccess) {
         const allowedIds = new Set(userWithAccess.allowedBranchIds);
         const linkedEmp = await db.select({ branchId: employees.branchId }).from(employees)
@@ -1970,6 +1978,13 @@ export async function registerRoutes(
       const branch = await storage.getBranch(req.params.id);
       if (!branch || !(await canAccessBranchRecord(req.userWithAccess, branch))) {
         return res.status(404).json({ message: "Branch not found" });
+      }
+      if (req.userWithAccess && hasManagerHrRestrictions(req.userWithAccess)) {
+        const { id, name, address, logoUrl, calendarColor, timezone, coreBranchId } = branch;
+        if (!req.userWithAccess.hasAllBranchesAccess && !req.userWithAccess.allowedBranchIds.includes(id)) {
+          return res.status(404).json({ message: "Branch not found" });
+        }
+        return res.json({ id, name, address, logoUrl, calendarColor, timezone, coreBranchId });
       }
       res.json(branch);
     } catch (error) {
@@ -3564,6 +3579,9 @@ export async function registerRoutes(
       // The caller's park group's employees only, before the app's branch
       // filters (round 6's re-review, F6): another park group's branch then
       // lists nobody, the app's answer for a branch with no one in it.
+      const rosterResponse = (rows: object[]) => hasManagerHrRestrictions(userWithAccess)
+        ? rows.map(managerRosterMember)
+        : hrPayResponse(rows, req.userWithAccess ?? req.user);
       const parkGroup = userWithAccess?.tenantId;
       let filteredEmployees = employees.filter(e => !!parkGroup && e.tenantId === parkGroup);
       
@@ -3661,7 +3679,7 @@ export async function registerRoutes(
             roles: rolesByEmployee.get(e.id) || [],
           }));
           // Pay withheld below payroll roles (SCRUM-559).
-          return res.json(hrPayResponse(withRoles, req.userWithAccess ?? req.user));
+          return res.json(rosterResponse(withRoles));
         } else {
           filteredEmployees = filteredEmployees.filter(e => e.branchId === branchIdFilter);
         }
@@ -3679,13 +3697,13 @@ export async function registerRoutes(
           existing.push({ roleId: r.roleId, roleName: r.roleName, isPrimary: r.isPrimary });
           rolesByEmployee.set(r.employeeId, existing);
         }
-        return res.json(hrPayResponse(filteredEmployees.map(e => ({
+        return res.json(rosterResponse(filteredEmployees.map(e => ({
           ...e,
           roles: rolesByEmployee.get(e.id) || [],
-        })), req.userWithAccess ?? req.user));
+        }))));
       }
       
-      res.json(hrPayResponse(filteredEmployees, req.userWithAccess ?? req.user));
+      res.json(rosterResponse(filteredEmployees));
     } catch (error) {
       next(error);
     }
@@ -3761,6 +3779,17 @@ export async function registerRoutes(
     } catch (error) {
       next(error);
     }
+  });
+
+  app.get("/api/schedule/roster/:id", requireAuth, requireManager, async (req, res, next) => {
+    try {
+      const employee = await employeeOfParkGroup(req, req.params.id);
+      if (!employee || !employee.branchId || !req.userWithAccess || !canUserAccessBranch(req.userWithAccess, employee.branchId)) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+      const data = employee.defaultMergeData as { positionTitle?: string } | null;
+      res.json({ primaryDepartmentId: employee.primaryDepartmentId, defaultMergeData: { positionTitle: data?.positionTitle } });
+    } catch (error) { next(error); }
   });
 
   app.get("/api/employees/:id", requireAuth, async (req, res, next) => {
@@ -7512,6 +7541,20 @@ OTO Company Limited`,
     };
     return { parkGroupBranchIds, accessibleBranchIds, parkGroup };
   };
+
+  app.get("/api/dashboard/recent-updates", requireAuth, requireManager, async (req, res, next) => {
+    try {
+      const user = req.userWithAccess;
+      if (!user?.tenantId) return res.status(403).json({ message: "Tenant access required" });
+      const { accessibleBranchIds, parkGroup } = await activityParkGroupOf(user as UserWithBranchAccess & { tenantId: string });
+      const branchId = req.query.branchId;
+      if (branchId !== undefined && (typeof branchId !== "string" || !accessibleBranchIds.includes(branchId))) {
+        return res.status(403).json({ message: "Access denied to this branch" });
+      }
+      const logs = await storage.getActivityLogs({ parkGroup, branchId, limit: 8, withheldTypes: activityTypesWithheldFrom(user) });
+      res.json({ logs: activityForReader(logs, user).map(({ id, createdAt, summaryText }) => ({ id, createdAt, summaryText })) });
+    } catch (error) { next(error); }
+  });
 
   app.get("/api/activity-logs", requireAuth, async (req, res, next) => {
     try {
@@ -14927,6 +14970,9 @@ OTO Company Limited`,
         allPeople = allPeople.filter(p => p.personType === personType);
       }
       
+      if (hasManagerHrRestrictions(req.userWithAccess)) {
+        return res.json(allPeople.map(({ id, fullName, preferredName, personType }) => ({ id, fullName, preferredName, personType })));
+      }
       // Include access policies for each person
       const peopleWithAccess = await Promise.all(
         allPeople.map(async (person) => {
