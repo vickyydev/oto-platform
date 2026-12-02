@@ -17,7 +17,9 @@ to `apps/oto-app/`.
 | Migration M1 to M4 | `migrations/0064_beo_parts_data.sql` |
 | The checks | `tests/beo-part-routes.check.ts` (database, real routes), `tests/beo-adults-mode.check.ts` and `tests/beo-allergy.check.ts` (pure); the house review `apps/api/test/s1093-beo-parts-review.test.ts` |
 | The programme as one list, its Save, hide and show (story D's server part, SCRUM-1096) | section 13 |
-| The one kitchen builder of both kitchen papers, and a set menu's kitchen names in Settings (story F, F1 and F4, SCRUM-1098) | section 14 |
+| The record page story C mounts on (story B, SCRUM-1094) | section 14 |
+| The one kitchen builder of both kitchen papers, and a set menu's kitchen names in Settings (story F, F1 and F4, SCRUM-1098) | section 15 |
+| The edit windows' frame, the Event window and moving the whole plan (story C, SCRUM-1095) | section 16 |
 
 ---
 
@@ -167,6 +169,7 @@ The Event window: the party's own fields, both hosts, the package and its add-on
 | `package` | `{ templateId }` applies a package of the park group ("The package is not one of the park's packages."); the package already applied changes nothing unless `reapply: true`; another package replaces it (lines, prices, slips time copied again, `applyPackageSnapshot`); `null` removes it |
 | `addOns[]` | each names a line by `id` (the party's add-on line) or, after a package applied in the same Save, by `templateLineId` (the package's own line); `qty` 0–9,999, `unitPrice` satang 0–100,000,000, `billable`, `notes`. "An add-on of this Save is not on the party's package." / "This party has no package, so it has no add-ons to change." |
 | `addOns[].label` | only on a line whose package line is `name_typed_per_party` (M4, "Other extra (type its price)", D10): else "\"<name>\" takes its name from the package; only the \"Other extra\" line takes a name typed on the party." |
+| `movePlan` | SCRUM-1095 (C1, D25, "Move all"): `{ minutes, foodVersion, programmeVersion }`. The rest of the plan moves by `minutes` in this Save's transaction (section 16.4). Needs `event.startTime`, and `minutes` must be what the start moves from its stored time: "The Event part was not saved: the plan moves by as much as the start moves (from 14:00 to 15:00, +60 min)." Food & Drinks or the Programme changed since the window read them: 409 `BEO_PART_CHANGED` with `part: "food"` or `"programme"`. A time carried past midnight: "The plan was not moved: Cake at 23:30 would pass midnight. Move it by hand, or choose \"Only the start\"." Nothing of a refused Save is written |
 
 Refused as unknown: `activities` (D36), `decoration` (Food & Drinks), `specialRequests` and
 `internalStaffNotes` (Notes), `allergiesNotes` (Food & Drinks), every deposit field,
@@ -291,7 +294,8 @@ if A reaches it before I.
    another person.
 4. **The programme part has a version now**; its route (`PUT …/beo/programme`, D2) and
    `POST …/beo/move-plan` (C1, D25) are not built in story A. (The programme's route is built
-   by story D's server part: section 13.)
+   by story D's server part: section 13; the move of the plan travels in the Event part's own
+   Save as `movePlan`, story C: section 16.4.)
 5. **Hosts are named `{ type, id }`** and checked against the party's park group (the old Save
    took any id: a park-group crossing).
 6. **The WhatsApp number is written with the form the POS reads** (the old Save wrote the typed
@@ -342,7 +346,7 @@ names and clock times only, never a note's or a chat's words, never a phone numb
 | `beo_part_saved` | BEO Part Saved | each part route (`part`), the editor's Save (`part: "beo"`, `parts`) | `before` / `after`: the guests and times that moved |
 | `beo_timeline_row_hidden` | BEO Timeline Row Hidden | `DELETE /api/events/:eventId/beo/timeline/:id` on a row the BEO makes (the Day-of view's and the editor's delete) | `sourceKey` |
 | `beo_timeline_row_shown` | BEO Timeline Rows Shown | `DELETE /api/events/:eventId/beo/timeline-suppressions` ("Restore auto items"), when something was hidden | `sourceKeys` |
-| `beo_plan_moved` | BEO Plan Moved | story C's `POST …/beo/move-plan` | its minutes and the times moved |
+| `beo_plan_moved` | BEO Plan Moved | the Event part's Save with `movePlan` (story C, section 16.4), beside its `beo_part_saved` row | `minutes`, `timesMoved` and the counts by kind (`menuTimes`, `dishTimes`, `barTimes`, `drinkTimes`, `cakeTimes`, `setupTimes`, `serviceBlocks`, `activities`); `before` / `after` of the start, the end and Food & Drinks' times that moved |
 | `beo_programme_changed` | BEO Programme Changed | story D's `PUT …/beo/programme` | activities added, changed, removed; words set; older rows removed (counts) |
 | `beo_steps_finished` | BEO Steps Finished | story I's Finish | |
 
@@ -744,7 +748,7 @@ unless they start with `apps/` or `client/`.
 | `canEdit` | the manager roles `requireManager` lets write |
 | `layout` | `"wide"`, `"tablet"`, `"upright"` or `"phone"` (14.8). A window reads it to draw itself as its board does; on a phone only the allergy and the notes windows open (D3) |
 | `mode` | `"record"` over the Events calendar; `"details"` on the Party Details page, where no window mounts: `PartHeading` draws no Edit, Money no action, and Family links is not shown |
-| `edit(part)` | **the one place story C changes.** Every part's outline **Edit** (`PartHeading.tsx`) calls it. In story B it opens today's side-sheet editor over the record (R9). Story C makes it open that part's window (`windows/*`), and leaves the side sheet reachable only from More ("Edit in the older BEO form") until K4 |
+| `edit(part)` | **the one place story C changes.** Every part's outline **Edit** (`PartHeading.tsx`) calls it. It opens the part's window when `windows/index.tsx` names one for the width (`windowOpensOn`, section 16), and today's side-sheet editor over the record (R9) for a part with no window yet; More keeps "Edit in the older BEO form" until K4 |
 | `setDraft(part, draft \| null)` | a window reports its unsaved draft as `{ save: () => Promise<boolean> }` while it has changes and `null` once saved or cancelled. The part list then reads "Changed", the status line "Unsaved changes", and ×, Esc and Back ask the leave question; "Save and close" calls each `save()` in turn and closes only when all answer true |
 | `goTo(part)`, `toast(words)` | show another part; a short line at the foot ("Saved. The POS uses this plan now.") |
 | `refresh()` | reads the BEO, its money, the deposit request and the activities again (one invalidation of the prefix `["/api/events", eventId, "beo"]`) and the Events list |
@@ -777,7 +781,7 @@ is open is the 409's business at Save, not the draft's.
 |---|---|
 | B4, B5 | **Built** (section 14.6): each part's read-only pane in `panes/`, named in `RECORD_PANES` |
 | B6, B7 (the rest of story B) | **Built** (section 14.8): the tablet sizes, the phone's own overview and part pages (D3), the read-only Party Details aligned |
-| C | `windows/*` and `useWindowDraft.ts`; `edit(part)` opens them; Print and the menu link ask "Save first?" while a draft is open; More gains Rename, Change park, Archive… |
+| C | `windows/*` and `useWindowDraft.ts`; `edit(part)` opens them (**built for Event**, section 16; Food & Drinks, Notes and the Programme follow on the same frame); Print and the menu link ask "Save first?" while a draft is open; More gains Rename, Change park, Archive… |
 | D | the Programme pane's list from the one builder: D4 swaps `programmeReadOf` (`programmeRead.ts`) and nothing else |
 | H | H5 takes the managers' typed deposit out of the Money part (`TypedDeposit` in `panes/MoneyPane.tsx`) and puts the board's words back: "Take it at the POS as a party payment…" |
 | F | More gains "Print the kitchen sheet (large type)" |
@@ -1232,3 +1236,170 @@ beside Print in the editor and the view-only page (`data-testid="button-print-ki
 9. **The time stays in each menu's heading** (D18) and on the Bar's and the Cake's bands until Q10.
 10. **The status prints in the header's small line** ("Staff BEO · confirmed"), where the board has
     "Birthday party": the paper must still say when a party is cancelled.
+
+---
+
+## 16. The edit windows: the frame and the Event window (story C, SCRUM-1095)
+
+2 December 2026. Story C's first lane built the frame every edit window shares and C1, the Event
+window. The Food & Drinks (C2), Notes (C3) and Programme (story D's D4) windows mount on the same
+frame. Paths are relative to `apps/oto-app/client/src/components/beo/record/` unless they start with
+`apps/` or `server/`. The plan is `BUILD_PLAN.md` 4.4, 2.1, R1, D4, D10, D11, D25; the boards
+`C-Overview`, `C-Tablet` and `C-TabletUpright` ("Edit window: only that part's fields, one Save").
+
+| What | Where |
+|---|---|
+| Which part has a window, and at which width | `windows/index.tsx`: `RECORD_WINDOWS` (part → component taking `{ onClose }`), `windowOpensOn(part, layout)` (a phone opens only `notes` and `food`, D3) |
+| What every window does | `windows/usePartWindow.ts` (`usePartWindow(spec)`, the controller) |
+| How every window looks | `windows/PartWindow.tsx` (`<PartWindow controller title hint width size headerActions>`) |
+| The device draft | `useWindowDraft.ts` (`useWindowDraft`, `windowDraftKey`, `readStoredDraft`, `hasStoredDraft`, `mergeOwnChanges`, `changedKeysOf`) |
+| The Event window | `windows/EventWindow.tsx`; what it holds and sends, pure: `windows/eventWindowModel.ts` |
+| Where it mounts | `BeoRecord.tsx`: `edit(part)` sets `openWindow`; the window renders inside the record's context; after a reload a window whose draft the device kept opens again |
+| The move of the plan (D25) | `server/lib/beoMovePlan.ts` (`movedPlanOf` pure, `movePlanIn` in the Save's transaction), called by `saveEventPart` in `server/beo-part-routes.ts` when the body has `movePlan` (section 4) |
+| The checks | `apps/oto-app/tests/beo-event-window.check.ts` and `beo-move-plan.check.ts` (pure), `beo-event-window-routes.check.ts` (the route on a database), `beo-event-window-ui.check.ts` (the record and the window under jsdom); the house review `apps/api/test/s1095-beo-windows-review.test.ts` |
+
+### 16.1 How a window is added (C2, C3, D4)
+
+```tsx
+export function FoodWindow({ onClose }: RecordWindowProps) {
+  const { eventId } = useRecord();
+  const c = usePartWindow<FoodDraft>({
+    part: "food",
+    seedOf: (b) => foodDraftOf(b),                       // the draft from the record's read, taken once
+    bodyOf: ({ draft, seed, versions }) => foodBodyOf(…), // section 5's body: { version: versions.food, …only what changed }, or null
+    refusalOf: (draft) => null,                           // the window's own words before sending (or null)
+    path: `/api/events/${encodeURIComponent(eventId)}/beo/parts/food`,
+    savedWords: "Saved. The POS uses this plan now.",
+    fieldWords: (key) => FOOD_FIELD_WORDS[key] ?? key,    // "Your changes are on top: kids' menu, bar"
+    onClose,
+  });
+  return (
+    <PartWindow controller={c} title="Edit Food & Drinks" hint="Saving updates the kitchen plan the POS uses." width={1088} size="tall" headerActions={<FoodOptions />}>
+      {/* the fields, from c.draft; each change through c.update(patch | (d) => next) */}
+    </PartWindow>
+  );
+}
+```
+
+then name it in `RECORD_WINDOWS` (`food: FoodWindow`). Sizes from the boards: Event 1088 `full`, Food &
+Drinks and the Programme 1088 `tall` (904 high on a wide screen), Notes 640 `small` (centred at 720 on
+a tablet). The controller gives `draft`, `seed`, `versions`, `update`, `dirty`, `saving`, `banner`,
+`setBanner`, `save()`, `requestClose()` and the rest; a window that must refuse a Save for a reason
+only its screen knows (the Event window's unanswered start question) does it in `refusalOf`.
+
+### 16.2 The rules the frame keeps (so no window has to)
+
+- **Seeded once** from the record's read of the moment it opens, with `beo.partVersions` (section
+  14.3); never re-seeded by a later read. Only the person re-seeds: **Restore**, or **Load the newest**
+  after a refusal.
+- **One Save, only its part.** `PUT` to the window's `path` with the body `bodyOf` builds; nothing is
+  sent without Save; with no changes the window just closes. A body that sends only what changed
+  never writes over another person's change to another field of the same part.
+- **A refusal keeps the typing.** 409 `BEO_PART_CHANGED`: the server's `error` as it is ("Changed by
+  ZZ TEST Host B at 15:40"), prefixed with the other part's name when the refusal names another part
+  (the Event Save's move refused over Food & Drinks), then "Nothing was saved; your changes are still
+  here." and **Load the newest**: the record's read is fetched again and the person's own changes are
+  put back on top of it (each field they changed keeps their value, every other takes the newest; an
+  object of rows merged row by row), listed ("The newest Event is loaded, with your changes on top:
+  birthday child, kids. Check them, then Save."). Any other refusal shows its words. The draft stays on
+  screen and on the device in every case.
+- **After a Save** the device's copy goes, the record's cached read takes the versions the Save left,
+  the window closes with the toast, and `refresh()` reads the party again so the part shows what was
+  stored.
+- **Leaving.** ×, Cancel and Esc with unsaved changes ask the leave question (Stay / Close without
+  saving / Save and close). While a window has unsaved changes the record holds its draft
+  (`setDraft(part, { save, discard })`): the part reads "Changed", the browser's Back asks the record's
+  leave question, and its "Close without saving" also drops the device's copy (`discard`).
+- **The device draft** (R1, BUILD_PLAN 4.4): every change kept in the browser's storage under
+  `beo-window-draft:v1:<person>:<party>:<part>` with the versions and the read it was made from, in
+  try/catch (a private window keeps it in memory only); a reload reopens the window and offers
+  "Restore your unsaved changes from 15:42?" (Restore / Discard; until answered the kept draft is never
+  written over); restored, it is saved with the versions it was made from, so a part changed since is
+  refused, never overwritten; a draft older than a week is not offered.
+- **Sizes**: wide centred at the part's width, at most 904 tall; a landscape tablet 24 px in from each
+  edge, an upright one 16; the height follows `window.visualViewport`, so with a tablet's keyboard open
+  the footer and Save stay above it (risk C2).
+
+### 16.3 The Event window (C1)
+
+| Field | Sent as (section 4) | Notes |
+|---|---|---|
+| Birthday child, Turns | `childName`, `kidTurningAge` | a birthday only |
+| Date, Start, End | `eventDate`, `startTime`, `endTime` | "1500", "9.30" read as 15:00, 09:30; the editor's start rule and "End time must be after start time" before sending |
+| Room | `locationText` | the park's rooms (`GET /api/beo/locations?branchId=`) to pick, or "Type another room…" |
+| Kids, Adults | `numChildren`, `numAdults` | "The package includes 12 kids + 4 adults. 2 kids beyond the package, priced at the POS." |
+| Package | `package` | applied at Save (section 4), never before; another package while one is applied asks first ("Change the package to … at Save? Its lines, prices and slips time are copied again, and the add-ons chosen for … go."); "No package" asks to remove it; a package changed in Settings since it was applied: "Copy it again at Save" (`reapply`) |
+| Add-ons and extras | `addOns` | each add-on line of the package: count, price ("Change the price of …"), "Billable · on the POS bill" (D11 A); after a package change, by the package's own lines (`templateLineId`); the "Other extra (type its price)" line (M4) through "+ Add an extra with its price", name and price (D10 A); on a party settled at the POS: "a change to the add-ons here is not charged or refunded there" |
+| Party host, Second host | `partyHost`, `secondHost` | staff (`GET /api/beo/party-hosts`) or a role (`GET /api/beo/roles`) for the party host; staff only for the second |
+| Booking name, WhatsApp number | `bookingName`, `whatsappPhoneRaw` | two fields (D4), "From the chat contact" |
+| On arrival at the POS, Socks | `expectedExtraKids`, `expectedExtraAdults`, `socksArrangement`, `socksNote` | "Printed, not sent to the POS" |
+| Calendar colour | `color` | a studio event only |
+| Move all (D25) | `movePlan` | the question after the start moved; section 16.4 |
+
+The body holds `version` and only the fields that changed; never a field of another part, a deposit,
+the cake (D12) or a price other than the add-ons' and the Other extra's. The hint: "Choosing another
+package applies it at Save." (wide) and "Start and end move the POS, the calendar and the slips."
+(tablets), as the boards write them.
+
+### 16.4 Moving the whole plan (D25)
+
+When the start moves from the time last decided (the stored start, or the start of the last answer),
+the window asks: "The start moved from 14:00 to 15:00. Move the whole plan by +60 min?" ("Setup, both
+menus, the bar, the cake, the shows and the end move with it.") with **Move all** and **Only the
+start**; Save waits for the answer ("The start moved: choose Move all or Only the start first.").
+**Move all** moves the end in the window at once (the person sees it; past midnight it is left for
+them to set) and marks the draft; the Save then carries `movePlan: { minutes, foodVersion,
+programmeVersion }`, the minutes being the whole move from the stored start. **Only the start** sends
+no move.
+
+On the server (`server/lib/beoMovePlan.ts`), in the Event Save's transaction after the party's own
+fields, hosts, package and add-ons: the setup's ready-by, the kids' and the adults' food times, each
+dish's and each drink's own serving time (SCRUM-1033; an older plan's list in its older copy), an old
+service block's time, the bar's time, the cake's time and each activity's time move by the same
+minutes; a hidden row, the words on a row and a ticked stored row under a key of before that names a
+time ("kids_food::13:00") follow their time. Not moved: the slips time (the package's print time, not
+a moment of the party; the boards' list leaves it out) and what is kept as minutes from the start (a
+typed timeline row, a setup task's deadline, an older setup plan's offset), which follow the start by
+themselves. The record: the Save's `beo_part_saved` (with `parts: ["event", "food", "programme"]` as
+moved) and a `beo_plan_moved` row (section 9).
+
+### 16.5 Decisions taken while building (where the plan left room)
+
+1. **The move travels in the Event Save** (`movePlan` on `PUT …/beo/parts/event`), not in a route of
+   its own: the new start and every moved time are one transaction, so a Save is never half done
+   (R1). No separate `POST …/beo/move-plan` was built; nothing else asks to move a plan.
+2. **Move all moves the whole plan with the whole move of the start**, or nothing: the minutes are
+   checked against the stored start on the server, and a second change of the start asks again.
+3. **The slips time does not move** (16.4).
+4. **A Save sends only what changed** in the window, with the part's version (section 4 allows any
+   subset); so the record and the Activity Logbook name exactly the fields the person changed.
+5. **"Load the newest" keeps the person's own changes on top of the newest read and lists them**
+   (DESIGN.md 2.2: "the person's own changes are listed"), so nothing typed is lost and nothing of the
+   other person's is overwritten without being shown.
+6. **Add-on prices stay editable** (D11 A, BUILD_PLAN 4.4, today's editor); the only new typed price
+   is the Other extra's (D10 A). On a party settled at the POS the window says a change is not
+   charged or refunded there (a finding for the owner in the review: whether to lock them).
+7. **The Other extra line** is the package's `name_typed_per_party` line; while no package has one
+   (K3, Q8) the window says "This package has no "Other extra" line yet, so an extra with its own
+   price is not added here."
+8. **The record reads the typed room first** (`locationText`, then the park's room record), as the
+   Staff BEO and the calendar preview do: the window writes the typed room, and the part must show it.
+9. **A reload reopens the window** whose draft the device kept (the address keeps only the party), so
+   the offer to restore is seen at once.
+10. **The window's leave question is the record's** (`LeaveQuestion.tsx`), the same words and buttons.
+
+### 16.6 What the next windows still have to do (C2, C3, C4, D4)
+
+- **Food & Drinks (C2):** section 5's body; the paid-line refusal (`paidLinesKept`, today's
+  `BEO_PAID_LINE_REFUSAL` words) and the additional-bill question at Save as today's editor asks it
+  (`mayBillAtSave` with the POS's reading) before the `PUT`; the 503 `TILL_VERIFICATION_UNAVAILABLE`
+  words; the allergy box through `allergies` (the one Allergies value; no record file may name
+  `allergiesNotes`, the s1094 review pins it); on a phone `windowOpensOn` lets `food` open: send
+  `{ version, allergies }` only (section 5).
+- **Notes (C3):** section 6's body; a sheet on a phone (`windowOpensOn` lets `notes` open). Its seed
+  reads the requests box: the s1094 review allows `specialRequests` in `paneModel.ts` alone, so seed it
+  from `notesPaneOf` or move that pin with care.
+- **C4:** "Save first?" before the menu link, a payment link and printing while a draft is open (the
+  s1094 review's `it.fails` names it).
+- **The Programme (D4):** section 13.6 on this frame.
+- **Rename, Change park, Archive** in More (14.4).
