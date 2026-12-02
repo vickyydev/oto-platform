@@ -1,18 +1,21 @@
 # The BEO's part routes: the contract (story A, SCRUM-1093)
 
 2 December 2026. What story A built for the stories after it (B, C, D, E, G, I) to call. The
-plan is `BUILD_PLAN.md` sections 1, 2.1, 2.4, 2.8, 2.9; where this file is more specific it
-records a decision taken while building, listed in section 8. Paths are relative to
-`apps/oto-app/`.
+plan is `BUILD_PLAN.md` sections 1, 2.1, 2.2 (A6), 2.3, 2.4, 2.8, 2.9; where this file is more
+specific it records a decision taken while building, listed in section 8. Paths are relative
+to `apps/oto-app/`.
 
 | What | Where |
 |---|---|
 | The three part routes | `server/beo-part-routes.ts` (registered in `server/routes.ts` right after the BEO's own routes) |
 | Their bodies (zod) and the refusal words | `server/lib/beoPartBodies.ts` |
 | The parts, their versions, the "Changed by" words | `server/lib/beoPartVersions.ts` |
+| The records of who did what (A4) | `server/lib/beoActivity.ts` (`recordBeoActivity`, `recordPartSaved`, `recordEditorSave`), the types in `shared/schema.ts` `activityTypes`, their names in `client/src/pages/activity-logbook-page.tsx` |
+| The one Allergies value (A5) | `shared/beoAllergy.ts` (`beoAllergyOf`, `NO_ALLERGY_RECORDED`) |
+| The old timeline routes' bodies (A6) | `server/lib/beoTimelineBodies.ts` |
 | The adults' mode (M5) | `shared/kitchenAdults.ts` (`adultsModeOf`, `adultsModeToStore`, `withAdultsModeStored`), `server/lib/beoAdultsMode.ts` |
 | Migration M1 to M4 | `migrations/0064_beo_parts_data.sql` |
-| The checks | `tests/beo-part-routes.check.ts` (database, real routes), `tests/beo-adults-mode.check.ts` (pure) |
+| The checks | `tests/beo-part-routes.check.ts` (database, real routes), `tests/beo-adults-mode.check.ts` and `tests/beo-allergy.check.ts` (pure); the house review `apps/api/test/s1093-beo-parts-review.test.ts` |
 
 ---
 
@@ -34,16 +37,21 @@ the parent's set-menu answer, AI approval, the package routes) moves the version
 Never in a version, at any depth: `updatedAt`, `updatedByUserId` (a Save that changes nothing
 changes no version), `billingSync` (the POS's billing marks the additional-bill sync writes
 after a Save), the kitchen sign-off (`kitchenResolvedUserId`, `kitchenResolvedAt`), a
-timeline row's tick (`isCompleted`, `completedAt`, `completedByUserId`).
+timeline row's tick (`isCompleted`, `completedAt`, `completedByUserId`). The kitchen plan's
+older copy of its food lists (`simplifiedMenus`) is in the Food & Drinks version only for a
+list `menus` does not hold, which is the only time any reader reads it (`versionedPart`,
+`versionOfPart`): the additional-bill sync rewrites that copy after a Save, and that moves no
+version.
 
 `GET /api/events/:eventId/beo` answers everything it answered before, plus:
 
 ```json
-"partVersions": { "event": "<64 hex>", "food": "<64 hex>", "notes": "<64 hex>", "programme": "<64 hex>" }
+"partVersions": { "event": "<64 hex>", "food": "<64 hex>", "notes": "<64 hex>", "programme": "<64 hex>" },
+"allergy": { "text": "One child allergic to peanuts\nsesame", "sources": [ { "source": "allergies", "text": "…" } ], "state": "recorded" }
 ```
 
 and, from the event row it already spreads, `beoStepsDoneAt` (M2; null on a party made since
-the release whose steps are not finished).
+the release whose steps are not finished). `allergy` is section 10.
 
 ## 2. The rules every part route keeps
 
@@ -58,10 +66,12 @@ the release whose steps are not finished).
 - Then one transaction: the BEO's write lock (`pg_advisory_xact_lock(hashtext(eventId))`, the
   one every BEO writer takes) and the party's row lock (`FOR UPDATE`, the one the deposit
   writers take); the part's version is read again; when it is not the `version` sent:
-  **409** (section 3). Then the writes, all or none.
+  **409** (section 3). Then the writes, all or none, and **in the same transaction** the part
+  as it now stands, every part's version, and the Save's `beo_part_saved` row (section 9): a
+  Save and its record are one.
 - After the commit: the timeline builder runs (`generateTimelineFromBeo`), as after the
   editor's Save; the Food & Drinks route also runs the additional-bill sync
-  (`syncApprovedBeoAdditions`, SCRUM-1001).
+  (`syncApprovedBeoAdditions`, SCRUM-1001). Neither moves a version.
 - **No part route writes a deposit** (BUILD_PLAN 2.1: `PUT /beo` keeps SCRUM-840 and
   SCRUM-1034 until story H). `prepaymentAmount`, `prepaymentReceived` and the like are refused
   as unknown fields.
@@ -75,15 +85,19 @@ the release whose steps are not finished).
   "changed": ["allergiesNotes", "kitchenPlan"],
   "additionalBilling": { "status": "plan_only", "message": "…" },
   "paidLinesKept": [],
+  "allergy": { "text": "…", "sources": [], "state": "recorded" },
   "…": "the part as stored (section 4, 5, 6)"
 }
 ```
 
-`changed` lists the part's keys whose stored value the Save changed (for the event part, the
-event's own fields by name, then `partyHost`, `package`): what the activity row of A4 records
-as "fields changed". `additionalBilling` is null on the Event and Notes parts (they write no
-kitchen or bar line). `paidLinesKept` is SCRUM-1002's list (a billed and paid line neither
-lowered nor removed; the rest of the Save written), shown with `BEO_PAID_LINE_REFUSAL`.
+`version` and `partVersions` are the versions the Save left, read in its own transaction (the
+ones its activity row records). `changed` lists the part's keys whose stored value the Save
+changed (for the event part, the event's own fields by name, then `partyHost`, `package`):
+the activity row's `fields`; `[]` when nothing changed (no row is written then).
+`additionalBilling` is null on the Event and Notes parts (they write no kitchen or bar line).
+`paidLinesKept` is SCRUM-1002's list (a billed and paid line neither lowered nor removed; the
+rest of the Save written), shown with `BEO_PAID_LINE_REFUSAL`. `allergy` (section 10) is in the
+Food & Drinks and Notes answers, the two parts that hold an allergy.
 
 ## 3. The refusal when a part moved: `409 BEO_PART_CHANGED`
 
@@ -94,28 +108,19 @@ lowered nor removed; the rest of the Save written), shown with `BEO_PAID_LINE_RE
 
 - `error` is the words to show as they are. The window then offers to reload the part (its
   draft kept on the device, R1); `version` is the part's version now.
-- **Who and when:** the newest `activity_log` row of the party (its `metadataJson` names
-  `"eventId":"<id>"`, the park group's own rows only) whose `metadataJson.partVersions[<part>]`
-  is the part's version now: the row of the Save that left the part as it is. The name is that
-  row's user's full name; the time is the row's, on the park's clock (`branches.timezone`).
-  A row with no user: "Changed elsewhere at 15:40".
+- **Who and when:** the newest BEO activity row of the party (one of the types of section 9,
+  its `metadataJson` naming `"eventId":"<id>"`, the park group's own rows only) that **saved
+  this part** (its `part`, or one of its `parts`) and whose `partVersions[<part>]` is the part's
+  version now: the row of the Save that left the part as it is. The name is that row's user's
+  full name; the time is the row's, on the park's clock (`branches.timezone`). A row with no
+  user: "Changed elsewhere at 15:40".
 - **No such row: `"Changed elsewhere"`** (`changedBy` and `changedAt` null). A writer that
-  keeps no such row (the Day-of view, the parent's set-menu answer, the package routes of the
-  old editor) is never given another person's name.
+  keeps no such row (the Day-of view's notes and kitchen boxes, the parent's set-menu answer,
+  the package routes of the old editor, the POS's kitchen edit) is never given another
+  person's name, nor is a row that saved another part though it lists this part's version.
 
-**For A4 (records of who did what):** every BEO activity row of BUILD_PLAN 2.8
-(`beo_part_saved`, `beo_plan_moved`, `beo_programme_changed`, `beo_timeline_row_hidden` /
-`_shown`, `beo_steps_finished`, and the editor's own Save when it writes one) must carry in its
-`metadataJson`:
-
-```json
-{ "eventId": "<id>", "part": "food", "partVersions": { "event": "…", "food": "…", "notes": "…", "programme": "…" }, "fields": ["…"] }
-```
-
-with `partVersions` read **after** the write (for the Food & Drinks route, after the
-additional-bill sync: the answer's own `partVersions` are exactly these). Then the refusal names
-that Save's author with no further change. `tests/beo-part-routes.check.ts` pins the reader with
-rows shaped this way.
+The second of two tabs on the same part is refused naming the first tab's author:
+`tests/beo-part-routes.check.ts` drives it through the real routes with two managers.
 
 ## 4. `PUT /api/events/:eventId/beo/parts/event`
 
@@ -183,7 +188,7 @@ The Food & Drinks window. Every block is optional; inside a block, a field left 
 
 | Field | Rule |
 |---|---|
-| `allergies` | the one Allergies box (D8): `core_events.allergies_notes`. (The read that joins the other allergy sources is A5.) |
+| `allergies` | the one Allergies box (D8): `core_events.allergies_notes`. The value every reader shows joins the older places too: section 10 |
 | `kids.lines`, `adults.lines`, `bar.items` | menu lines as the kitchen plan keeps them (`kitchenPlanLineSchema`, SCRUM-978): `itemName`, `quantity`, `price`, `notes`, `productCode`, `source`, `groupId`, and every other key of a line (`id`, `included`, `serviceTime`, `serviceGroup`, `chargeApproved` …) kept as sent. A dish's own serving time and group: SCRUM-1033's rule and words |
 | `adults.mode` | **required with `adults`**: `own` \| `same` \| `none` \| `unset` (section 7). `lines` only with `own` ("the adults' dishes are kept only with a menu of their own"); any other mode stores an empty adults' list. `own` with no `lines` keeps the stored own list |
 | `setMenu` | `enabled` and `templateId` (a set menu of the park group: "The set menu is not one of the park's set menus."). The set-menu lines the window sends stand over the family's answer it read (the version proves it read it) |
@@ -191,7 +196,7 @@ The Food & Drinks window. Every block is optional; inside a block, a field left 
 | `slipsTime` | a party with a package only: "This party has no package, so it has no slips time of its own." |
 | paid lines | SCRUM-1002 as on the editor's Save: a billed and paid line is kept, named in `paidLinesKept`; the POS's reading is asked before the transaction; when the POS cannot say, `503 TILL_VERIFICATION_UNAVAILABLE` as today |
 
-Answer: `{ allergiesNotes, decoration, kitchenPlan, barPlan, setupPlan, hasPackage, slipsTime }` as stored, plus section 2's keys.
+Answer: `{ allergiesNotes, decoration, kitchenPlan, barPlan, setupPlan, hasPackage, slipsTime }` as stored (read after the additional-bill sync, so a line's billing marks are in it), plus section 2's keys and `allergy`.
 
 On a phone (D3) the window sends `{ version, allergies }` only: nothing else is written, the
 kitchen plan row is not even rewritten.
@@ -217,7 +222,7 @@ The rest of `partyDetails` (the deposit, the older POS name and notes) and of `a
 as it is. A billing row this route makes takes the deposit the party already holds (as the
 editor's Save does, SCRUM-840), so every reader reads the one deposit.
 
-Answer: `{ requests, finalMessage, reminders, posNotes }` as stored, plus section 2's keys.
+Answer: `{ requests, finalMessage, reminders, posNotes }` as stored, plus section 2's keys and `allergy` (an "Allergy:" line of the requests is read into it).
 
 ## 7. The adults' mode (M5, D6)
 
@@ -278,11 +283,136 @@ it stamps `beo_steps_done_at`, or a plan with no mode would read `same` after it
    no kitchen or bar line.
 10. **A new party's adults' menu is "not chosen"** by `beo_steps_done_at` being empty, both when
     read with no mode stored and when its first plan is written.
+11. **A Save's record is written in the Save's own transaction**, with the versions read there:
+    a Save is never without its record, and the refusal can never name a person for another's
+    Save. The answer's `version` and `partVersions` are those same versions.
+12. **The refusal names only a row that saved that part** (its `part` or `parts`): every row
+    lists all four versions, and a later Save of another part must not be named for this one.
+13. **The kitchen plan's older copy of its lists is read by the version only where `menus`
+    lacks the list** (section 1), so the additional-bill sync's copy moves no version (a window
+    opened just after a Save is not refused for it).
+14. **A Save that changes nothing writes no record.** It moved no version either, so nothing
+    can be refused over it.
+15. **The editor's Save records only the parts its body named and moved**, after its writes
+    and the sync, under the BEO's lock; a part another writer's row already claims at the
+    version it has now (a Save that ran while this one did) is left to that row. The editor's
+    Save is not one transaction, so a record that fails is logged and the Save stands (finding,
+    story I).
+16. **Hide and show write their records now**: today's delete of a row the BEO makes (the
+    Day-of view's and the editor's) is the hide, and "Restore auto items" is the show, so the
+    Programme window of story D finds who hid a row. A typed row deleted writes none.
+17. **The Day-of view's "Dietary Notes" box is not merged on screen in story A** (nothing in this
+    story changes what the screen shows): the one Allergies value reads it as a source, so
+    nothing typed there is lost; the box goes with the Day-of view's change (BUILD_PLAN 4.8) and
+    its text moves with story K1.
+18. **The old timeline routes keep what today's editor and Day-of view send** (words, time from
+    the start, who it is for, place in the list) and nothing else; a row's assigned login is
+    refused because no screen sends one and a login of another park group could be named.
 
-## 9. Not in story A's first half (agent 2: A4, A5, A6)
+## 9. Records of who did what (A4, BUILD_PLAN 2.8)
 
-- **A4** the `activity_log` rows of BUILD_PLAN 2.8, shaped as section 3 says; the new activity
-  types in `shared/schema.ts` `activityTypes` (and the Activity Logbook's labels).
-- **A5** `GET /beo`'s `allergy: { text, sources, state }` (BUILD_PLAN 2.3).
-- **A6** checked bodies on the old timeline routes (`POST`, `PATCH`, `PUT /beo/timeline/:id`
-  spread the body today, so a row could set `isSystemGenerated` or `sourceKey`).
+Rows of `activity_log`, written through `storage.createActivityLog` (which marks a row written
+while viewing as someone else), in the Activity Logbook under the park's branch: counts, field
+names and clock times only, never a note's or a chat's words, never a phone number.
+
+| Type | Logbook name | Written by | `metadataJson` beyond the common keys |
+|---|---|---|---|
+| `beo_part_saved` | BEO Part Saved | each part route (`part`), the editor's Save (`part: "beo"`, `parts`) | `before` / `after`: the guests and times that moved |
+| `beo_timeline_row_hidden` | BEO Timeline Row Hidden | `DELETE /api/events/:eventId/beo/timeline/:id` on a row the BEO makes (the Day-of view's and the editor's delete) | `sourceKey` |
+| `beo_timeline_row_shown` | BEO Timeline Rows Shown | `DELETE /api/events/:eventId/beo/timeline-suppressions` ("Restore auto items"), when something was hidden | `sourceKeys` |
+| `beo_plan_moved` | BEO Plan Moved | story C's `POST …/beo/move-plan` | its minutes and the times moved |
+| `beo_programme_changed` | BEO Programme Changed | story D's `PUT …/beo/programme` | activities added, changed, removed; words set; older rows removed (counts) |
+| `beo_steps_finished` | BEO Steps Finished | story I's Finish | |
+
+The common keys, in this order:
+
+```json
+{ "eventId": "<id>", "part": "food", "parts": ["event", "food"], "partVersions": { "event": "…", "food": "…", "notes": "…", "programme": "…" }, "fields": ["allergiesNotes", "kitchenPlan"] }
+```
+
+- `part`: the window's part, or `"beo"` for the editor's Save. `parts` only when the Save moved
+  more than one part (the Event window's package moves the Food & Drinks slips time too; the
+  editor's Save lists every part it moved). The refusal of section 3 reads these two.
+- `partVersions`: all four, as the Save left them, read in the same transaction (the editor's
+  Save: after its writes and the sync, under the BEO's lock).
+- `fields`: the part's keys the Save changed (the answer's `changed`); for the editor's Save,
+  every moved part's fields in turn.
+- `before` / `after` (`beo_part_saved` only, and only the keys that moved): the Event part's
+  `eventDate`, `startTime`, `endTime`, `numChildren`, `numAdults`, `expectedExtraKids`,
+  `expectedExtraAdults`; the Food & Drinks part's `kidsFoodTime`, `adultsFoodTime`, `cakeTime`,
+  `barTime`, `setupReadyBy`, `slipsTime`. An empty time is `null`.
+- `summaryText`: `BEO "ZZ TEST Mila turns 6": Food & Drinks saved (allergies, kitchen plan, bar)`;
+  the editor's: `BEO "…": saved in the editor (Event: start time; Food & Drinks: kitchen plan)`;
+  hide: `BEO "…": "Drinks" hidden from the timeline`; show: `BEO "…": 2 hidden timeline rows
+  shown again`.
+
+**For stories C, D and I:** write the row with `recordBeoActivity(tx, { type, party, userId,
+summary, part, parts?, partVersions, fields, extra })` (`server/lib/beoActivity.ts`) inside the
+route's own transaction, after its writes, with `partVersions` from `partVersionsOf(tx, eventId)`.
+`beo_plan_moved` moves times of several parts: give `part` the window's part and `parts` every
+part it moved. `beo_steps_finished` changes no part (`beo_steps_done_at` is in no version):
+`part: "beo"`, no `parts`, `fields: []`, so it never answers a refusal for a Save it did not make.
+
+## 10. The one Allergies value (A5, BUILD_PLAN 2.3, D8)
+
+`GET /api/events/:eventId/beo` answers, and the Food & Drinks and Notes Saves answer:
+
+```json
+"allergy": {
+  "text": "One child allergic to peanuts\nNo pork\nsesame",
+  "sources": [
+    { "source": "allergies", "text": "One child allergic to peanuts" },
+    { "source": "day_of_dietary_notes", "text": "No pork" },
+    { "source": "special_requests", "text": "sesame" }
+  ],
+  "state": "recorded"
+}
+```
+
+- Read from, in this order: the Allergies box (`core_events.allergies_notes`), the Day-of view's
+  "Dietary Notes" (`beo_kitchen_plans.dietary_notes`), and the lines of Special Requests that
+  start "Allergy:" or "Allergies:" (AI Fill's, `requestLineText`), their "Allergy:" taken off.
+  Each line once in `text` (case, spacing and "Allergy:" aside); each place keeps its own words
+  in `sources`.
+- **Nothing recorded:** `{ "text": null, "sources": [], "state": "none_recorded" }`. The reader
+  shows `NO_ALLERGY_RECORDED`, "No allergy recorded. Ask the family.", in grey (BUILD_PLAN 4.6);
+  nothing ever says "all clear".
+- One function for every reader: `beoAllergyOf` (`shared/beoAllergy.ts`). The record's header
+  and Food & Drinks part (B), the Staff BEO and the Kitchen sheet (F, at the top of the kitchen
+  block) and the Day-of view (its change in B/D5) read it; today's print and Day-of view are
+  not changed in story A.
+- Writing stays where it is: the Food & Drinks window writes the box; story K1 moves the older
+  places' text into the box on staging, then production on the owner's word.
+
+## 11. The old timeline routes (A6, BUILD_PLAN 2.2)
+
+`POST /api/events/:eventId/beo/timeline`, `PATCH` and `PUT /api/events/:eventId/beo/timeline/:id`
+(managers, the party's own park group as before) read a checked body
+(`server/lib/beoTimelineBodies.ts`):
+
+| Field | Rule |
+|---|---|
+| `label` | text up to 2,000 characters; required on `POST` ("the step's words are missing") |
+| `offsetFromStartMinutes` | whole minutes from the start, -1,440 to 1,440 |
+| `assignedToType` | `PARTY_HOST`, `SETUP_RESPONSIBLE`, `KITCHEN_RESPONSIBLE`, `ENTERTAINMENT`, `SPECIFIC_USER` |
+| `sortOrder` | a whole number, 0 to 100,000 |
+
+Anything else (`isSystemGenerated`, `sourceKey`, `isCompleted`, `completedAt`,
+`completedByUserId`, `eventId`, `assignedUserId`, …) is refused **400**: `{ "error": "The timeline
+step was not saved: it does not save \"isSystemGenerated\", \"sourceKey\"." }`, and nothing is
+written. `PATCH` and `PUT` take the same body; the row keeps its party and its marks. Answers as
+before (201 with the row; 200 with the row; 404 for another party's row).
+
+## 12. What stands after story A (findings in the house review)
+
+- **LOW, story I:** the editor's Save is not one transaction, so its record is written after its
+  writes; a failure between leaves that Save unrecorded (logged). Story I puts its writes and
+  its row in one transaction when it sends every part with its version.
+- **LOW, story D:** rows typed through the old timeline routes and activities changed through the
+  old activity routes move the Programme version with no record, so a Programme window refused
+  over them reads "Changed elsewhere". Story D's `PUT …/beo/programme` writes
+  `beo_programme_changed`; the old routes retire with the old editor.
+- **LOW, story E:** the POS's kitchen edit records its change (`beo_kitchen_plan_till_edit`)
+  without part versions, so a Food & Drinks window refused over it reads "Changed elsewhere".
+  Story E gives that row `part: "food"` and the versions it left, adds its type to
+  `BEO_PART_ROW_TYPES`, and names the POS user from its metadata.
