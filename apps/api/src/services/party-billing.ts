@@ -219,12 +219,11 @@ export async function partyBillingBatchForOtoApp(
   if (!scope) return { parties: [], notFound: ids };
   const found: FoundParty[] = [];
   const notFound: string[] = [];
-  const looked = await readInOrder(ids, PARTY_BILLING_BATCH_CONCURRENCY, (id) => findParty(db, scope, id));
-  ids.forEach((id, i) => {
-    const party = looked[i];
+  for (const id of ids) {
+    const party = await findParty(db, scope, id);
     if (party) found.push(party);
     else notFound.push(id);
-  });
+  }
   const days = found.map((p) => p.startDate).sort();
   if (days.length > 1) {
     const spread = (Date.parse(`${days[days.length - 1]}T00:00:00Z`) - Date.parse(`${days[0]}T00:00:00Z`)) / 86_400_000;
@@ -236,37 +235,11 @@ export async function partyBillingBatchForOtoApp(
       });
     }
   }
-  const parties: PartyBillingBatchItem[] = await readInOrder(found, PARTY_BILLING_BATCH_CONCURRENCY, async (party) =>
-    batchItemOf(await billingOfParty(db, scope, party, now)),
-  );
+  const parties: PartyBillingBatchItem[] = [];
+  for (const party of found) {
+    parties.push(batchItemOf(await billingOfParty(db, scope, party, now)));
+  }
   return { parties, notFound };
-}
-
-/**
- * SCRUM-1100 (H5, R5): parties a batch reads at once. Each party's quote is the till's Settle
- * preview, about a second of reads on staging; one after another, 12 parties took 13 s and two
- * Events pages at once passed the OTO App's 30 s wait (every card "POS not reachable", seen on
- * staging 3 December). Three at a time, each holding one connection while it reads, keeps two
- * batches at once to six of the pool's ten.
- */
-export const PARTY_BILLING_BATCH_CONCURRENCY = 3;
-
-/**
- * `read` for each item, at most `limit` at once, answered in the items' order. A read that fails
- * fails the whole, as one after another did (the reads still running finish on their own: they
- * write nothing).
- */
-export async function readInOrder<T, R>(items: readonly T[], limit: number, read: (item: T) => Promise<R>): Promise<R[]> {
-  const answers = new Array<R>(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      answers[i] = await read(items[i]!);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
-  return answers;
 }
 
 /**
