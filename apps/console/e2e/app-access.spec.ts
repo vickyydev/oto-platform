@@ -7,6 +7,8 @@ const OTHER = '01900000-0000-7000-8000-000000000003';
 const OPERATOR = '01900000-0000-7000-8000-000000000002';
 const APP_USER = '01900000-0000-7000-8000-000000000030';
 const MAI_USER = '01900000-0000-7000-8000-000000000031';
+const INBOX_USER = '01900000-0000-7000-8000-000000000032';
+const INBOX_POINTER = 'Inbox access is given under Permissions: an Inbox role (inbox_agent) at the person’s department makes them a member of that team.';
 const identity = (externalUserId = APP_USER, accountId = SOM, branchIds: string[] | null = null) => ({
   id: `identity-${accountId}`, app: 'oto_app', externalUserId, createdBy: OPERATOR,
   createdAt: '2026-10-22T01:00:00.000Z', hasAccess: true,
@@ -19,7 +21,7 @@ const unlinked = { id: APP_USER, fullName: 'ZZ TEST OTO Person', email: 'zz-test
   role: 'advisor', isActive: true, createdAt: '2026-10-22T01:00:00.000Z', allBranches: false,
   branches: [{ id: 'app-park', name: 'ZZ TEST Park', platformBranchId: BRANCH }] };
 
-async function fixture(page: Page, options: { linked?: boolean; read?: boolean; assign?: boolean; retainedAccess?: boolean } = {}) {
+async function fixture(page: Page, options: { linked?: boolean; inbox?: boolean; read?: boolean; assign?: boolean; retainedAccess?: boolean } = {}) {
   // Model a backend session separately from its immutable account identity.
   let fixtureSessionActor: string | null = null, fixtureSessionId = '';
   const fixtureOperatorContext = (actor: string, operatorId: string, branchId: string | null) => {
@@ -32,7 +34,10 @@ async function fixture(page: Page, options: { linked?: boolean; read?: boolean; 
   };
 
   const writes: Array<{ method: string; path: string; body: unknown; key: string | undefined }> = [];
-  const identities = new Map([[SOM, options.linked ? [identity()] : []], [MAI, [identity(MAI_USER, MAI)]]]);
+  const identities = new Map([[SOM, [
+    ...(options.linked ? [identity()] : []),
+    ...(options.inbox ? [{ ...identity(INBOX_USER), id: `inbox-${SOM}`, app: 'inbox' }] : []),
+  ]], [MAI, [identity(MAI_USER, MAI)]]]);
   let claimed = false;
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -62,7 +67,7 @@ async function fixture(page: Page, options: { linked?: boolean; read?: boolean; 
       const accountId = path.split('/')[2]!;
       return route.fulfill({ json: { assignments: [], effective: [
         { permission: 'app:pos:access', roleName: 'reception', scopeType: 'branch', scopeId: BRANCH },
-        ...((options.retainedAccess || identities.get(accountId)?.length) ? [
+        ...((options.retainedAccess || identities.get(accountId)?.some(linked => linked.app === 'oto_app')) ? [
           { permission: 'app:oto_app:access', roleName: options.retainedAccess ? 'operator_admin' : 'app_access_oto_app', scopeType: 'operator', scopeId: OPERATOR },
         ] : []),
       ] } });
@@ -102,7 +107,13 @@ const otoRow = (page: Page) => page.getByRole('dialog').getByRole('group', { nam
 test('Accounts and App access share the approved Apps dialog and one-action OTO App provisioning', async ({ page }, testInfo) => {
   const { writes } = await fixture(page);
   const dialog = await appsFor(page, 'Som', '/people/accounts');
-  for (const name of ['POS', 'Console', 'OTO App', 'Radar', 'Lucky Wheel', 'Inbox']) await expect(dialog.getByRole('group', { name: `${name} access`, exact: true })).toBeVisible();
+  // SCRUM-1087: Inbox access is an Inbox role given under Permissions, so an
+  // account with no Inbox link has no Inbox row, and the dialog says where it is given.
+  const rows = ['POS', 'Console', 'OTO App', 'Radar', 'Lucky Wheel'];
+  for (const name of rows) await expect(dialog.getByRole('group', { name: `${name} access`, exact: true })).toBeVisible();
+  await expect(dialog.getByRole('group')).toHaveCount(rows.length);
+  await expect(dialog.getByRole('group', { name: 'Inbox access', exact: true })).toHaveCount(0);
+  await expect(dialog.getByText(INBOX_POINTER, { exact: true })).toBeVisible();
   const oto = otoRow(page);
   await oto.getByRole('button', { name: 'Give them access', exact: true }).click();
   await expect(oto.getByRole('combobox').getByRole('option')).toHaveText(['Global admin', 'Operator admin', 'Admin', 'Manager', 'Staff']);
@@ -124,6 +135,15 @@ test('Accounts and App access share the approved Apps dialog and one-action OTO 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: testInfo.outputPath('apps-phone.png'), animations: 'disabled' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('an account already linked to the Inbox keeps its Inbox row so the link can still be removed', async ({ page }) => {
+  await fixture(page, { inbox: true });
+  const dialog = await appsFor(page);
+  const inbox = dialog.getByRole('group', { name: 'Inbox access', exact: true });
+  await expect(inbox.getByText(INBOX_USER, { exact: true })).toBeVisible();
+  await expect(inbox.getByRole('button', { name: 'Unlink', exact: true })).toBeEnabled();
+  await expect(dialog.getByRole('group')).toHaveCount(6);
 });
 
 test('existing-user linking and branch changes retain the approved choices and exact seam payloads', async ({ page }) => {

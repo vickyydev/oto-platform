@@ -148,7 +148,11 @@ test('the full permission catalogue and long park scopes remain usable on a phon
 test('the lifted branch grant and removal both require canonical previews before writing', async ({ page }, testInfo) => {
   const { writes, previews } = await fixture(page);
   const dialog = await permissionsForSom(page);
-  await expect(dialog.getByRole('combobox', { name: 'Role', exact: true }).getByRole('option')).toHaveText(['reception', 'staff', 'branch_manager', 'operator_admin']);
+  // SCRUM-1087: the three Inbox roles follow the four system bundles, because
+  // a person joins an Inbox team through an Inbox role given here.
+  await expect(dialog.getByRole('combobox', { name: 'Role', exact: true }).getByRole('option')).toHaveText([
+    'reception', 'staff', 'branch_manager', 'operator_admin', 'inbox_agent', 'inbox_manager', 'inbox_admin',
+  ]);
   await expect(dialog.getByRole('combobox', { name: 'Scope', exact: true })).toHaveValue('operator');
   await expect(dialog.getByRole('option', { name: 'Platform-wide (every operator)', exact: true })).toHaveCount(0);
   await dialog.getByRole('combobox', { name: 'Role', exact: true }).selectOption('staff');
