@@ -1734,7 +1734,10 @@ The answer (`PartySendPreviewSchema`, `packages/shared/src/party-send-preview.ts
   Send"; the time about the link's validity from now, in the message's language). Resend's words are
   whole: the request's own link and time.
 - **The recipient**: the contact's shown name (none when erased), the account's channel and its name
-  ("WhatsApp"), and the handle's last four characters, never the rest.
+  ("WhatsApp"), and the handle's last four characters, never the rest. An Inbox name is often the
+  number itself, so the name is read through `recipientNameOf` (packages/shared): a run of seven
+  digits or more is cut to "…" and its last four, an address left out, and a name with no letters
+  left is none ("The family's chat").
 - **Cancel** answers `message: null`: nothing is said to the family (the send posts nothing).
 - **The send's refusals in the send's words**: no linked chat (`PARTY_NO_CONVERSATION`), another chat
   named, a request already open, an archived party, no return page, a request no longer open, a link
@@ -1782,7 +1785,7 @@ with the record's fonts named again so it reads the same over today's editor), a
 | Record, Family links (`panes/FamilyPane.tsx`), every width and the phone's page | Send the menu link | the send window |
 | Record, Money (`panes/MoneyPane.tsx`), every width and the phone's page | Ask for the deposit by link / another payment: the amount, then **Continue** | the send window |
 | | Resend | the send window |
-| | Cancel the request | the send window with its cancel words: "Cancel the request for ฿3,000? The link stops working. Nothing is said to the family.", Keep it / Cancel the request |
+| | Cancel the request | the send window with its cancel words: "Cancel the request for ฿3,000? The link stops working. Nothing is said to the family.", Keep it / Cancel the request (while its preview is read, or when it is refused: "Cancel the request?", never "Send to the family?") |
 | Today's BEO editor, Billing (`beo-till-billing.tsx` `DepositRequestPanel`) | Request deposit (and Enter in its amount), Resend, Cancel request, Send the menu choice link | the send window |
 | Record, Family links | Copy the WhatsApp message | the copy window ("Nothing is sent. Copy it and paste it in the family's chat."; the message logged when it is copied, as before) |
 | Record, Family links | Copy the parent portal link, Copy the RSVP link | copied at once, as before, under "Copy · nothing is sent" |
