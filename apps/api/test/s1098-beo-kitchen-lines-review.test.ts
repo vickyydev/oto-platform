@@ -207,7 +207,8 @@ describe('SCRUM-1098 review: what stands for the client lane', () => {
     const more = between(record, 'const moreItems: MoreItem[] = !beo', '];\n');
     expect(more).toContain('{ id: "kitchen-sheet", label: "Print the kitchen sheet", group: 2, onSelect: printKitchen },');
     expect(between(more, ': phone', ': [\n          ...(canEdit')).not.toContain('kitchen-sheet');
-    expect(code(record)).toContain('const printKitchen = () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank");');
+    // SCRUM-1095 (C4): through the record's "Save first?" while a window holds changes, then the same tab.
+    expect(code(record)).toContain('const printKitchen = () => outside({ kind: "print" }, () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank"));');
   });
 
   // FINDING (LOW, client lane D5; PART_ROUTES 13.6): the Staff BEO prints the one list ("Drinks",

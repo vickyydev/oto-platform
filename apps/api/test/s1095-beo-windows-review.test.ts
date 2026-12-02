@@ -14,7 +14,10 @@ import { describe, expect, it } from 'vitest';
  * contact line D4, the whole plan moved with the start D25); and C2, the Food & Drinks window (the
  * one Allergies value, typed counts, Add a dish from the POS menu, the adults' own menu D6, the
  * cake without a price D12, a price only for a dish not on the POS menu D16, today's paid-line
- * refusal and additional-bill question, the phone's two sheets D3).
+ * refusal and additional-bill question, the phone's two sheets D3); C3, the Notes window (D5, the
+ * phone's notes sheet, an amount in a note waiting for the owner B27/R-10); C4, "Save first?" before
+ * a print and before anything the family is sent, the menu link and the reset of the family's
+ * choices in the Food & Drinks window; and More's Rename, Change park and Archive….
  *
  * Passing pins hold what the lane promises; `it.fails` FINDINGs are what still stands, each
  * with its severity and the prescribed fix (the contract:
@@ -23,7 +26,9 @@ import { describe, expect, it } from 'vitest';
  * tests/beo-event-window.check.ts (pure), tests/beo-event-window-routes.check.ts (the route
  * against a private database), tests/beo-event-window-ui.check.ts (the record and the window
  * under jsdom, in CI); C2's tests/beo-food-window.check.ts (pure), tests/beo-food-window-routes.check.ts
- * (the Food & Drinks route against a private database) and tests/beo-food-window-ui.check.ts.
+ * (the Food & Drinks route against a private database) and tests/beo-food-window-ui.check.ts; C3's
+ * tests/beo-notes-window.check.ts (pure) and tests/beo-notes-window-ui.check.ts; C4's and More's
+ * tests/beo-record-actions-ui.check.ts (both under jsdom, in CI).
  */
 
 const APP = (path: string) => fileURLToPath(new URL(`../../oto-app/${path}`, import.meta.url));
@@ -48,6 +53,12 @@ const move = source('server/lib/beoMovePlan.ts');
 const foodModel = record('windows/foodWindowModel.ts');
 const foodWindow = record('windows/FoodWindow.tsx');
 const editor = source('client/src/components/beo/beo-event-editor.tsx');
+const notesModel = record('windows/notesWindowModel.ts');
+const notesWindow = record('windows/NotesWindow.tsx');
+const renameWindow = record('windows/RenameWindow.tsx');
+const familyLinks = record('familyLinks.ts');
+const changePark = record('ChangeParkDialog.tsx');
+const context = record('RecordContext.tsx');
 
 /** The text of a function or a handler, from its opening to the next marker. */
 const between = (text: string, from: string, to: string): string => {
@@ -90,6 +101,18 @@ describe('SCRUM-1095 review: the window frame', () => {
       const text = code(record(`windows/${file}`));
       expect(text, file).not.toMatch(/apiRequest\(|package-snapshot|\/beo\/billing|method: "(POST|PATCH|DELETE)"/);
     }
+    // C4: the one other writer a window calls is the family's link (familyLinks.ts), after "Save first?",
+    // and it writes only today's four routes of that link.
+    const writers = windowFiles.filter((file) => /from "\.\.\/familyLinks"/.test(record(`windows/${file}`)));
+    expect(writers).toEqual(['FoodWindow.tsx']);
+    const posted = [...code(familyLinks).matchAll(/apiRequest\("(\w+)", (`[^`]*`|"[^"]*")/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(posted).toEqual([
+      'GET `/api/beo/set-menu-selections/${encodeURIComponent(eventId)}`',
+      'POST "/api/beo/set-menu-selections"',
+      'POST `/api/events/${encodeURIComponent(eventId)}/beo/menu-link`',
+      'POST "/api/beo/set-menu-selections"',
+      'POST `/api/beo/set-menu-selections/${encodeURIComponent(eventId)}/reset`',
+    ]);
   });
 
   it('pin: the device draft is kept per person, party and part, in try/catch, never written over while the one of before waits for its answer, and gone after Save or Close without saving', () => {
@@ -238,15 +261,77 @@ describe('SCRUM-1095 review: the Food & Drinks window (C2)', () => {
   });
 });
 
-describe('SCRUM-1095 review: what still stands after this lane', () => {
-  it.fails('FINDING (MEDIUM, story C3 and story D4, the next lanes): Notes and the Programme have no window yet, so their Edit still opens today\'s side sheet over the record; prescribed fix: their windows join RECORD_WINDOWS on the same frame (Notes a sheet on a phone, the Programme from story D4)', () => {
-    const named = between(windows, 'export const RECORD_WINDOWS', '};');
-    for (const part of ['notes:', 'programme:']) expect(named).toContain(part);
+describe('SCRUM-1095 review: the Notes window (C3)', () => {
+  it('pin: Notes\' Edit opens its own window (a sheet on a phone, D3); it saves only the Notes part, its version and the boxes that changed, never a price', () => {
+    expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('notes: NotesWindow,');
+    expect(code(notesWindow)).toContain('path: `/api/events/${encodeURIComponent(eventId)}/beo/parts/notes`,');
+    expect(code(notesWindow)).toContain('title={phone ? "Edit the notes" : "Edit Notes"}');
+    const body = between(code(notesModel), 'export function notesBodyOf(', '\n}\n');
+    expect(body).toContain('const body: Record<string, unknown> = { version: versions.notes ?? "" };');
+    expect(body).not.toMatch(/price|deposit|prepayment|allerg|kitchen|eventDate|startTime|title/i);
+    // A reminder left as it was keeps its stored id, so the route keeps its kind and any older price (PART_ROUTES 6).
+    expect(between(code(notesModel), 'export function remindersOf(', '\n}\n')).toContain('return { id: kept!.id, description: kept!.description, notes: kept!.notes };');
   });
 
-  it.fails('FINDING (LOW, C4, the next lane): the Food & Drinks window has no "Send the menu link" beside the set menu and no "Reset the family\'s choices" in its options (BUILD_PLAN 4.4): both write at once to the family\'s link, which a window that saves nothing without Save may not do unasked; prescribed fix: C4 adds both, asking "Save first?" while the window holds changes', () => {
-    expect(code(foodWindow)).toContain('Send the menu link');
-    expect(code(foodWindow)).toContain('Reset the family');
+  it('pin: the requests box is read for the window by the Notes part\'s own reader (notesPaneOf), the record\'s one reader of it; each box says who reads it (D5)', () => {
+    expect(code(notesModel)).toContain('const { boxes } = notesPaneOf(beo);');
+    expect(code(notesModel) + code(notesWindow)).not.toMatch(/specialRequests|internalStaffNotes/);
+    for (const words of ['"Printed on the Staff BEO"', '"For the team. Nothing here goes on the POS bill"', '"For the family. Not printed"']) expect(code(notesWindow)).toContain(words);
+  });
+
+  it('pin: an amount typed into the notes for the team is said to wait for the owner (B27/R-10, as every Notes board draws it); nothing is refused for it', () => {
+    expect(code(notesModel)).toContain('export const NOTE_AMOUNT = /฿\\s?\\d|\\d[\\d,.]*\\s?(baht|thb)\\b/i;');
+    expect(between(code(notesModel), 'export function notesRefusalOf(', '\n}\n')).not.toMatch(/AMOUNT|Amount/);
+  });
+});
+
+describe('SCRUM-1095 review: C4 and More', () => {
+  it('pin: "Save first?" is the record\'s, over every window: a print asks Save and print / Print the saved version, a link Save and continue; going on saves each draft as its own Save does', () => {
+    const outside = between(code(frame), 'const beforeOutside = useCallback(', '\n    [ask],\n  );');
+    expect(outside).toContain('if (held.length === 0) return true;');
+    expect(outside).toContain('if (!draft || !(await draft.save())) return false;');
+    expect(code(context)).toContain('beforeOutside: (action: OutsideAction) => Promise<boolean>;');
+  });
+
+  it('pin: the Food & Drinks window\'s "Send the menu link" and ⋯ "Reset the family\'s choices" go through "Save first?" and then the family\'s link; a link for another set menu and a reset are asked first', () => {
+    expect(code(foodWindow)).toContain('if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;');
+    expect(code(foodWindow)).toContain('if (!(await beforeOutside({ kind: "send", what: "Resetting the family\'s choices" }))) return;');
+    expect(code(familyLinks)).toContain('title: "Send a new menu link?",');
+    expect(code(familyLinks)).toContain('title: "Reset the family\'s choices?",');
+    // The link is for the set menu the BEO has SAVED, never a window's draft.
+    expect(code(familyLinks)).toContain('const read = queryClient.getQueryData<');
+  });
+
+  it('pin: More holds Rename, Change park and Archive… for a manager, never on a phone (D3); Rename saves the name only, through the Event part\'s route with its version and a draft of its own', () => {
+    const more = between(code(frame), 'const moreItems: MoreItem[] = !beo', '];\n');
+    expect(between(more, ': phone', ': [\n          ...(canEdit')).not.toMatch(/rename|change-park|archive/);
+    expect(more).toContain('{ id: "rename", label: "Rename", group: 3, onSelect: () => setRenaming(true) },');
+    expect(more).toContain('{ id: "archive", label: "Archive…", group: 3, onSelect: () => void archive() },');
+    expect(code(renameWindow)).toContain('draftName: "rename",');
+    expect(code(renameWindow)).toContain('path: `/api/events/${encodeURIComponent(eventId)}/beo/parts/event`,');
+    expect(between(code(model), 'export function renameBodyOf(', '\n}\n')).toContain('{ version: versions.event ?? "", event: { title: name } }');
+  });
+
+  it('pin: Change park sends the park only, with today\'s write (the server keeps its park-group and access rule); Archive… asks first and uses today\'s archive', () => {
+    expect(code(changePark)).toContain('await apiRequest("PATCH", `/api/admin/events/${encodeURIComponent(eventId)}`, { branchId: to });');
+    expect(code(changePark)).toContain('const choices = (parks.data ?? []).filter((p) => !p.archived || p.id === branchId);');
+    const archive = between(code(frame), 'const archive = async () => {', '\n  };\n');
+    expect(archive.indexOf('title: "Archive this party?",')).toBeLessThan(archive.indexOf('await apiRequest("POST", `/api/admin/events/${encodeURIComponent(eventId)}/archive`, { archived: true });'));
+  });
+});
+
+describe('SCRUM-1095 review: what still stands after this lane', () => {
+  // Notes joined in C3 (pin above); the Programme's window is story D's D4, next in the client lane.
+  it.fails('FINDING (MEDIUM, story D4, the next lane): the Programme has no window yet, so its Edit still opens today\'s side sheet over the record; prescribed fix: its window joins RECORD_WINDOWS on the same frame (PART_ROUTES 16.9)', () => {
+    expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('programme:');
+  });
+
+  it.fails('FINDING (LOW, story F or L, the papers): a reminder (not billed) typed in the Notes window is stored as the older POS line items\' "extra" kind (PART_ROUTES 6, 8.2), and the Staff BEO prints those under "Extras on the bill", which contradicts "Nothing here goes on the POS bill"; prescribed fix: the Staff BEO prints the reminders under their own label ("Reminders"), never among the extras on the bill', () => {
+    expect(between(code(source('server/pdf.ts')), 'const extraNames = [', '].filter(Boolean);')).not.toContain('pd?.items');
+  });
+
+  it.fails('FINDING (LOW, owner, B27/R-10): an amount typed into the notes for the team prints on the Staff BEO as typed (the 19 November ruling) although D16 says the Staff BEO prints no money; the window says it waits for the owner; prescribed fix: the owner rules; if no, the Staff BEO leaves amounts out of the notes (story F or L)', () => {
+    expect(code(source('server/pdf.ts'))).toMatch(/NOTE_AMOUNT|noteHoldsAmount/);
   });
 
   it.fails('FINDING (LOW, owner, B20): a drink\'s "Who drinks it" (Everyone, Kids, Adults) is kept on the drink as the approved board draws it, but no print or POS reads it until the owner rules; prescribed fix: the owner rules; yes, the Staff BEO and the Kitchen sheet print it on the bar line (story F or L); no, the control goes and the key is left unread', () => {
@@ -268,9 +353,9 @@ describe('SCRUM-1095 review: what still stands after this lane', () => {
 });
 
 it.skipIf(!existsSync(runner))(
-  'SCRUM-1095: the move and the windows\' models pure (tests/beo-move-plan.check.ts, tests/beo-event-window.check.ts, tests/beo-food-window.check.ts); the Event and the Food & Drinks routes against a private database (tests/beo-event-window-routes.check.ts, tests/beo-food-window-routes.check.ts)',
+  'SCRUM-1095: the move and the windows\' models pure (tests/beo-move-plan.check.ts, tests/beo-event-window.check.ts, tests/beo-food-window.check.ts, tests/beo-notes-window.check.ts); the Event and the Food & Drinks routes against a private database (tests/beo-event-window-routes.check.ts, tests/beo-food-window-routes.check.ts)',
   async () => {
-    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 7 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 7 checks passed']]) {
+    for (const [file, passed] of [['tests/beo-move-plan.check.ts', 'beo-move-plan.check: 5 checks passed'], ['tests/beo-event-window.check.ts', 'beo-event-window.check: 7 checks passed'], ['tests/beo-food-window.check.ts', 'beo-food-window.check: 7 checks passed'], ['tests/beo-notes-window.check.ts', 'beo-notes-window.check: 5 checks passed']]) {
       const pure = spawnSync(process.execPath, [runner, file!], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
       expect(pure.status, pure.stderr || pure.stdout).toBe(0);
       expect(pure.stdout).toContain(passed);

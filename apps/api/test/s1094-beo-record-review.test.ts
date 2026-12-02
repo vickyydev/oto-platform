@@ -339,8 +339,18 @@ describe('SCRUM-1094 review: the independent read of the whole story (one pass)'
 
 describe('SCRUM-1094 review: what still stands after B1 to B7', () => {
 
-  it.fails('FINDING (LOW, story C): Print and the menu link do not ask "Save first?" while a window holds unsaved changes (MINIMAL_BRIEF 2.7); prescribed fix: C4 asks before printing or sending', () => {
-    expect(code(record('BeoRecord.tsx'))).toContain('Save first?');
+  // Flipped by story C's C4 (SCRUM-1095): every print and every link the family is sent goes through
+  // the record's `beforeOutside`, which asks "Save first?" while a window holds unsaved changes.
+  it('pin (was FINDING LOW, story C): Print, the kitchen sheet, the PDF, the menu link and a payment link ask "Save first?" while a window holds unsaved changes (MINIMAL_BRIEF 2.7, DESIGN 2.2)', () => {
+    const frame = code(record('BeoRecord.tsx'));
+    expect(frame).toContain('title: "Save first?",');
+    expect(frame).toContain('{ id: "saved", label: "Print the saved version" },');
+    expect(frame).toContain('{ id: "save", label: "Save and print", primary: true },');
+    expect(frame).toContain('{ id: "save", label: "Save and continue", primary: true },');
+    expect(frame).toContain('const print = () => outside({ kind: "print" }, () => window.open(');
+    expect(frame).toContain('if (!(await beforeOutside({ kind: "print" }))) return;');
+    expect(code(record('panes/FamilyPane.tsx'))).toContain('if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;');
+    expect(code(record('panes/MoneyPane.tsx'))).toContain('if (what !== "cancel" && !(await beforeOutside({ kind: "send", what: "The payment link" }))) return;');
   });
 
   it.fails('FINDING (LOW, story F4 and Q18): "portions that do not match the kids" is not a marker: the park\'s set menus give one portion per choice group, so the comparison would mark every party; prescribed fix: count the portions per option of D14 once Settings holds them', () => {
