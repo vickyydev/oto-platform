@@ -1329,6 +1329,28 @@ jobs:
       - name: The app's BEO programme routes check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-programme-routes.check.ts
+      # SCRUM-1094 (BEO redesign story B): the record's switch per park
+      # (beo_record_view), its address, and what its frame says: the header,
+      # the five key facts (the POS's money, never ฿0; the allergy never "all
+      # clear") and the part list's markers following the data. No database.
+      - name: The app's BEO record check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-record-view.check.ts
+      # SCRUM-1094: the switch through the app's real routes on the migrated
+      # database: off by default, administrators only, park by park, each park
+      # group its own row, two switches at once both kept.
+      - name: The app's BEO record switch routes check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-record-view-db.check.ts
+      # SCRUM-1094: Studio > Events under jsdom: the switch off opens today's
+      # side sheet as before; on, the record opens with ?beo=<id>, × Esc and
+      # Back close it, a reload reopens it, a party not yours says so, the
+      # markers follow the data, today's editor stays reachable over it.
+      - name: The app's BEO record screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-record-ui.check.ts
       # SCRUM-827: the BEO pre-filled in one pass, the form under jsdom: Create
       # BEO's review opens with every section proposed and marked (the chat's
       # lines, the park's default for the title), a value the form holds kept

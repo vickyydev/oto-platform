@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { StudioLayout } from "@/components/layout/studio-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,10 +76,11 @@ import { format, parseISO } from "date-fns";
 import type { Event, InsertEvent, Department, Branch, EventStatus, BeoLocation } from "@shared/schema";
 import type { DepositSaveNote, OneDeposit } from "@shared/partyDeposit";
 import { AIEventAssistant } from "@/components/ai-event-assistant";
-import { BeoEventEditor, BeoTimelineEditor, BeoDayOfView } from "@/components/beo";
+import { BeoEventEditor, BeoTimelineEditor, BeoDayOfView, BeoRecord, useBeoRecordRoute } from "@/components/beo";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { fetchPersonBirthdays, type PersonBirthday } from "@/lib/person-birthdays";
-import { beoEventIdFrom, beoFillFrom, withoutBeoParam } from "@/lib/beo-deep-link";
+import { beoEventIdFrom, beoFillFrom, withoutBeoParam, withoutFillParam } from "@/lib/beo-deep-link";
+import { useBeoRecordView } from "@/lib/beo-record-view";
 
 // Color options for status columns
 const STATUS_COLORS = [
@@ -412,7 +413,21 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
   const [showBeoDayOf, setShowBeoDayOf] = useState(false);
   // SCRUM-660: the editor opened by the inbox's Create BEO runs its AI Fill on the confirmation.
   const [beoAutoFill, setBeoAutoFill] = useState<"inbox" | null>(null);
-  
+
+  // SCRUM-1094 (BEO redesign story B, B7): a park whose `beo_record_view` switch is on opens its
+  // parties as the BEO record, a page of its own with `?beo=<id>` in the address; every other
+  // park opens today's side sheet exactly as before (shared/beoRecordView.ts).
+  const recordView = useBeoRecordView(!!user);
+  const [recordAutoFill, setRecordAutoFill] = useState<"inbox" | null>(null);
+  const arriveAtBeoRef = useRef<((eventId: string, fill: "inbox" | null) => Promise<void>) | null>(null);
+  const beoRecord = useBeoRecordRoute({
+    // Back or Forward onto an address that names a party: only while a park opens the record, so
+    // with the switch off everywhere the page does exactly what it did (nothing).
+    onAddressNames: (eventId) => {
+      if (recordView.anyOn) void arriveAtBeoRef.current?.(eventId, null);
+    },
+  });
+
   // Calendar event preview state
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
 
@@ -858,43 +873,77 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
     setShowTaskForm(false);
   };
 
-  // Open BEO editor directly for birthday/private events
-  const openBeoEditor = (event: Event) => {
+  // Today's side-sheet editor for a birthday or private event.
+  const openBeoSideSheet = (event: Event) => {
     setViewingStudioEvent(event);
     setShowBeoEditor(true);
   };
 
+  // Open the BEO for birthday/private events: the record where the party's park has the
+  // `beo_record_view` switch on (SCRUM-1094), else the side sheet as always.
+  const openBeoEditor = (event: Event) => {
+    if (recordView.on(event.branchId)) {
+      beoRecord.open(event.id);
+      return;
+    }
+    openBeoSideSheet(event);
+  };
+
   // SCRUM-775: the platform inbox's Create BEO lands here through the suite
   // hand-off as `?beo=<event id>`, and the BEO editor opens as a click on the
-  // birthday's card opens it. The parameter is taken off the address first,
-  // so closing the editor does not reopen it on a reload. An event this
-  // person cannot see is said, not opened (the app's own read decides).
+  // birthday's card opens it. With no park opening the record (SCRUM-1094's
+  // switch off everywhere), exactly as before: the parameter is taken off the
+  // address first, so closing the editor does not reopen it on a reload; an
+  // event this person cannot see is said, not opened (the app's own read
+  // decides). With a park opening the record, `?beo=` stays while the record
+  // is open (a reload reopens it), `fill` is taken off (asked once), and a
+  // party this person cannot see opens the record's "not available" state.
+  const pageMounted = useRef(true);
   useEffect(() => {
+    pageMounted.current = true;
+    return () => {
+      pageMounted.current = false;
+    };
+  }, []);
+  const arriveAtBeo = async (eventId: string, fill: "inbox" | null) => {
+    const recordAnywhere = recordView.anyOn;
+    const { pathname, search } = window.location;
+    if (!recordAnywhere) window.history.replaceState(null, "", withoutBeoParam(pathname, search));
+    else if (fill) window.history.replaceState(window.history.state, "", withoutFillParam(pathname, search));
+    const res = await fetch(`/api/admin/events/${encodeURIComponent(eventId)}`, { credentials: "include" }).catch(() => null);
+    if (!pageMounted.current) return;
+    if (!res || !res.ok) {
+      if (recordAnywhere) {
+        beoRecord.adopt(eventId);
+        return;
+      }
+      toast({ title: "Event not found", description: "The event this link names is not one you can open.", variant: "destructive" });
+      return;
+    }
+    const event = (await res.json()) as Event;
+    if (!pageMounted.current) return;
+    if (recordAnywhere && recordView.on(event.branchId)) {
+      setRecordAutoFill(fill);
+      beoRecord.adopt(event.id);
+      return;
+    }
+    if (recordAnywhere) window.history.replaceState(window.history.state, "", withoutBeoParam(window.location.pathname, window.location.search));
+    setBeoAutoFill(fill);
+    openBeoSideSheet(event);
+  };
+  arriveAtBeoRef.current = arriveAtBeo;
+  // Once, on arrival, as soon as the switch is read (an unreadable switch is off everywhere).
+  const beoArrivalDone = useRef(false);
+  useEffect(() => {
+    if (beoArrivalDone.current || !recordView.ready) return;
+    beoArrivalDone.current = true;
     const eventId = beoEventIdFrom(window.location.search);
     if (!eventId) return;
     // SCRUM-660: `&fill=inbox` (Create BEO) asks the editor to run its AI Fill as it opens.
-    const fill = beoFillFrom(window.location.search);
-    window.history.replaceState(null, "", withoutBeoParam(window.location.pathname, window.location.search));
-    let cancelled = false;
-    void (async () => {
-      const res = await fetch(`/api/admin/events/${encodeURIComponent(eventId)}`, { credentials: "include" }).catch(() => null);
-      if (cancelled) return;
-      if (!res || !res.ok) {
-        toast({ title: "Event not found", description: "The event this link names is not one you can open.", variant: "destructive" });
-        return;
-      }
-      const event = (await res.json()) as Event;
-      if (!cancelled) {
-        setBeoAutoFill(fill);
-        openBeoEditor(event);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // Once, on arrival: the hand-off's address is read the moment the page opens.
+    void arriveAtBeo(eventId, beoFillFrom(window.location.search));
+    // The hand-off's address is read once; arriveAtBeo reads the switch as it stands then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [recordView.ready]);
 
   const openStudioEventView = async (event: Event) => {
     setViewingStudioEvent(event);
@@ -2449,7 +2498,8 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                     data-testid="button-open-full-editor"
                   >
                     <ExternalLink className="h-4 w-4 mr-1" />
-                    Open Full Details
+                    {/* SCRUM-1094: "Open BEO" where the park opens the record (BUILD_PLAN.md 4.1). */}
+                    {(previewEvent.eventType === "birthday" || previewEvent.eventType === "private_event") && recordView.on(previewEvent.branchId) ? "Open BEO" : "Open Full Details"}
                   </Button>
                 </DialogFooter>
               </>
@@ -2489,6 +2539,15 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                 variant="default" 
                 size="sm"
                 onClick={() => {
+                  // SCRUM-1094: where the park opens the record, Edit Event closes and the record opens.
+                  if (recordView.on(editingEvent.branchId)) {
+                    const id = editingEvent.id;
+                    setEditingEvent(null);
+                    setShowCreateDialog(false);
+                    setSelectedBranchId(activeBranchId);
+                    beoRecord.open(id);
+                    return;
+                  }
                   setViewingStudioEvent(editingEvent);
                   setShowBeoEditor(true);
                 }}
@@ -3815,6 +3874,18 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* SCRUM-1094: the BEO record of a party whose park has the record switched on. */}
+      {beoRecord.eventId ? (
+        <BeoRecord
+          key={beoRecord.eventId}
+          eventId={beoRecord.eventId}
+          onClose={beoRecord.close}
+          setGuard={beoRecord.setGuard}
+          autoFill={recordAutoFill}
+          onAutoFillTaken={() => setRecordAutoFill(null)}
+        />
+      ) : null}
 
       {/* BEO Editor Sheet - used for Birthday / Private Event only */}
       <Sheet open={showBeoEditor} onOpenChange={(open) => { if (!open) { setShowBeoEditor(false); setBeoAutoFill(null); setViewingStudioEvent(null); setStudioEventDetails(null); setStudioEventTasks([]); setStudioEventBookings([]); } else { setShowBeoEditor(true); } }}>
