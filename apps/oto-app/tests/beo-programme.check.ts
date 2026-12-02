@@ -257,6 +257,28 @@ await check("a party stored the old way: a row and a hidden row keyed by the tim
   assert.equal(t.steps.find((s) => s.time === "13:00")!.key, "kids_food::grp:zz dessert");
 });
 
+await check("a group at the minute keys its row before a dish with no group, whatever the list's order: that dish moved away leaves the group's tick and words where they are", () => {
+  const fries = line("ZZ Fries", { serviceTime: "15:30" });
+  const waffles = line("ZZ Waffles", { serviceTime: "15:30", serviceGroup: "ZZ Dessert" });
+  const src = (friesAt: string): Source => ({
+    startTime: "14:00",
+    kitchenPlan: kitchen({ kids: [line("ZZ Pizza"), { ...fries, serviceTime: friesAt }, waffles], kidsFoodTime: "14:30" }),
+    rows: [stored("kids_food::grp:zz dessert", true)],
+    stepWords: [{ sourceKey: "kids_food::grp:zz dessert", words: "ZZ TEST at the long table" }],
+  });
+  const together = buildBeoProgramme(src("15:30")).rows.find((r) => r.time === "15:30")!;
+  assert.deepEqual([together.key, together.isCompleted, together.words], ["kids_food::grp:zz dessert", true, "ZZ TEST at the long table"], "the fries listed first do not take the dessert's row");
+  const apart = buildBeoProgramme(src("16:15"));
+  const dessert = apart.rows.find((r) => r.time === "15:30")!;
+  const moved = apart.rows.find((r) => r.time === "16:15")!;
+  assert.deepEqual([dessert.key, dessert.isCompleted, dessert.words], ["kids_food::grp:zz dessert", true, "ZZ TEST at the long table"], "the dessert keeps its tick and its words");
+  assert.deepEqual([moved.key, moved.isCompleted, moved.words], [`kids_food::line:${fries.id}`, false, null], "the fries' new minute starts with no tick and no words");
+  assert.equal(buildBeoTimeline(src("16:15")).steps.find((s) => s.time === "15:30")!.isCompleted, true, "today's timeline alike");
+  // A dish of before with no id does not take the key either while a dish with one is served then.
+  const idless = buildBeoProgramme({ startTime: "14:00", kitchenPlan: kitchen({ kids: [{ itemName: "ZZ Old", quantity: 1, serviceTime: "15:00" }, { ...fries, serviceTime: "15:00" }], kidsFoodTime: "14:30" }) });
+  assert.equal(idless.rows.find((r) => r.time === "15:00")!.key, `kids_food::line:${fries.id}`);
+});
+
 await check("a line of before with neither a group nor an id keeps the time's key", () => {
   const src: Source = { startTime: "14:00", kitchenPlan: kitchen({ kids: [{ itemName: "ZZ Old", quantity: 1, serviceTime: "15:00" }], kidsFoodTime: "14:30" }) };
   assert.equal(buildBeoProgramme(src).rows.find((r) => r.time === "15:00")!.key, "kids_food::15:00");

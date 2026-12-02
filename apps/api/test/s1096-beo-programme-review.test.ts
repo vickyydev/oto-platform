@@ -148,7 +148,7 @@ it.skipIf(!existsSync(runner))(
   async () => {
     const pure = spawnSync(process.execPath, [runner, 'tests/beo-programme.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(pure.status, pure.stderr || pure.stdout).toBe(0);
-    expect(pure.stdout).toContain('beo-programme.check: 16 checks passed');
+    expect(pure.stdout).toContain('beo-programme.check: 17 checks passed');
     const { url, drop } = await createTestDatabase({ otoapp: true });
     try {
       const result = spawnSync(process.execPath, [runner, 'tests/beo-programme-routes.check.ts'], {
