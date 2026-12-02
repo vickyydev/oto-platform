@@ -1155,8 +1155,9 @@ jobs:
       # format too; a plain time and a range's start are read; an outside
       # company's show is never the park's line; every timed step goes into
       # its own empty field, its words onto the moment, or becomes an
-      # activity proposal, never a typed row; an unanswered question moves
-      # nothing. No database.
+      # activity proposal, never a typed row, and a step naming only a
+      # moment at another time is never a second row; an unanswered
+      # question moves nothing. No database.
       - name: The app's AI fill times and outside shows check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-fill-times.check.ts
@@ -1165,7 +1166,8 @@ jobs:
       # show as an activity marked Outside company, the chat's own moments
       # as activities, its words on a moment only where it has none, the
       # allergies merged into the Allergies box, the adults' mode only as
-      # said, a held activity's other time only when ticked, no typed
+      # said and offered beside one the BEO holds, a held activity's other
+      # time only when ticked, no typed
       # timeline row; the review's rows, Load into Editor's one programme
       # Save and Fetch from chat's programme listing.
       - name: The app's AI fill approval places check
@@ -1207,9 +1209,10 @@ jobs:
         run: npx tsx tests/beo-timeline.check.ts
       # SCRUM-1092: today's side-sheet editor makes no duplicate timeline
       # rows — Enter on a new step stores it once and a change to it changes
-      # that row; the blur after Enter stores nothing more; Load into Editor
-      # posts no step the party holds or the answer repeats, nothing on a
-      # second Load, and each new step once on a double press.
+      # that row; the blur after Enter stores nothing more. SCRUM-1099: Load
+      # into Editor posts no typed step and writes nothing itself; the
+      # form's Save writes the read's programme once, nothing on a second
+      # Load, and each new activity once on a double press.
       - name: The app's BEO timeline duplicates screens check
         if: steps.changes.outputs.app == 'true'
         env:
