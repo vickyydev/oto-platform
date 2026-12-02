@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { queryClient } from "@/lib/queryClient";
 import { beoRecordReadKey, useRecord, type RecordDraft } from "../RecordContext";
 import { RECORD_PART_INFO, type BeoRead } from "../recordModel";
+import { posWordsOf } from "../paneModel";
 import { useWindowDraft, windowDraftKey, type PartVersions, type WindowDraftState } from "../useWindowDraft";
 
 /**
@@ -16,7 +17,11 @@ import { useWindowDraft, windowDraftKey, type PartVersions, type WindowDraftStat
  *   - **A refusal keeps the typing.** `409 BEO_PART_CHANGED` shows the server's words as they are
  *     ("Changed by ZZ TEST Host A at 15:40") with **Load the newest**, which reads the part again
  *     and puts the person's own changes back on top, listed; any other refusal shows its words.
- *     The draft stays on screen and on the device in every case.
+ *     The draft stays on screen and on the device in every case. A 503 from the POS that cannot
+ *     say which lines are paid (TILL_VERIFICATION_UNAVAILABLE) is said in the POS's words.
+ *   - **A question before sending**, when the window has one (`askBeforeSave`: Food & Drinks asks
+ *     today's additional-bill question on a settled party): nothing is sent until it is answered
+ *     yes; no keeps the typing and says the Save was cancelled.
  *   - **After a Save** the record's read takes the versions the Save left and reads the party
  *     again (`refresh()`), so the part shows what was stored; the device's copy goes; the window
  *     closes with the toast ("Saved.").
@@ -44,10 +49,27 @@ export interface PartWindowSpec<D extends object> {
   path: string;
   /** The toast after a Save ("Saved.", "Saved. The POS uses this plan now."). */
   savedWords: string;
+  /** The toast from the route's answer, when it says more than "Saved." (Food & Drinks: the paid lines kept, the additional bill). */
+  savedWordsOf?: (answer: Record<string, unknown> | null) => string;
+  /**
+   * A question the window asks before the Save is sent, or null to send at once (Food & Drinks:
+   * today's additional-bill question on a settled party, SCRUM-1001). Asked on each press of
+   * Save; "yes" sends it, "no" sends nothing and keeps the typing.
+   */
+  askBeforeSave?: (args: { draft: D; seed: D; body: Record<string, unknown> }) => SaveQuestion | null;
   /** A changed field's words, for "Your changes are on top: start, kids". */
   fieldWords: (key: string) => string;
   /** The window closes (the record forgets it). */
   onClose: () => void;
+}
+
+/** A question asked before a Save is sent: its words, its two answers, and what is said when the answer is no. */
+export interface SaveQuestion {
+  words: string;
+  yes: string;
+  no: string;
+  /** "Save cancelled before billing." */
+  cancelled: string;
 }
 
 /** A line across the top of the window's body: a refusal, an error, or what "Load the newest" did. */
@@ -73,6 +95,10 @@ export interface PartWindowController<D extends object> extends Omit<WindowDraft
   /** After a refusal: the newest part with the person's changes on top. */
   loadNewest: () => Promise<void>;
   setBanner: (banner: WindowBanner | null) => void;
+  /** The question asked before the Save is sent (`askBeforeSave`), while it waits for its answer. */
+  question: SaveQuestion | null;
+  /** The answer: yes sends the Save; no sends nothing and says so, the typing kept. */
+  answerQuestion: (yes: boolean) => void;
 }
 
 const PART_LABELS: Record<string, string> = { event: "Event", food: "Food & Drinks", notes: "Notes", programme: "Programme" };
@@ -93,6 +119,9 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<WindowBanner | null>(null);
   const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState<SaveQuestion | null>(null);
+  /** The question was answered yes for this press of Save. */
+  const answeredYes = useRef(false);
   const label = PART_LABELS[spec.part] ?? RECORD_PART_INFO[spec.part].label;
 
   const close = useCallback(() => {
@@ -121,6 +150,13 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
       close();
       return true;
     }
+    // A question before sending (the additional bill on a settled party): asked, and nothing sent until it is answered yes.
+    const ask = answeredYes.current ? null : s.askBeforeSave?.({ draft, seed, body }) ?? null;
+    answeredYes.current = false;
+    if (ask) {
+      setQuestion(ask);
+      return false;
+    }
     savingRef.current = true;
     setSaving(true);
     try {
@@ -141,12 +177,15 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
         }
         setBanner(null);
         close();
-        toast(s.savedWords);
+        toast(s.savedWordsOf?.(answer) ?? s.savedWords);
         await refresh();
         return true;
       }
       const words = typeof answer?.error === "string" ? answer.error : typeof answer?.message === "string" ? answer.message : `The ${label} was not saved. Try again.`;
-      if (res.status === 409 && answer?.code === "BEO_PART_CHANGED") {
+      if (answer?.code === "TILL_VERIFICATION_UNAVAILABLE") {
+        // The POS could not say which lines are paid (SCRUM-1002): its words, as the record says the POS.
+        setBanner({ kind: "error", words: `${posWordsOf(words)} Nothing was saved; your changes are still here.` });
+      } else if (res.status === 409 && answer?.code === "BEO_PART_CHANGED") {
         const other = typeof answer.part === "string" && answer.part !== s.part ? `${PART_LABELS[answer.part] ?? answer.part}: ` : "";
         setBanner({ kind: "refused", words: `${other}${words}. Nothing was saved; your changes are still here.` });
       } else {
@@ -216,6 +255,17 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
     }
   }, [eventId, label]);
 
+  const answerQuestion = useCallback((yes: boolean) => {
+    const asked = question;
+    setQuestion(null);
+    if (!yes) {
+      if (asked) setBanner({ kind: "error", words: `${asked.cancelled} Your changes are still here.` });
+      return;
+    }
+    answeredYes.current = true;
+    void saveRef.current();
+  }, [question]);
+
   return {
     ...draftState,
     part: spec.part,
@@ -223,6 +273,8 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
     loading,
     banner,
     asking,
+    question,
+    answerQuestion,
     save,
     requestClose,
     stay: () => setAsking(false),

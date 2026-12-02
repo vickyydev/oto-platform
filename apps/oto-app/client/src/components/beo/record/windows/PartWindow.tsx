@@ -115,6 +115,15 @@ export function PartWindow<D extends object>({
                 ) : null}
               </div>
             ) : null}
+            {c.question ? (
+              <div className="br-win-banner br-refused" role="alertdialog" aria-label="Before saving" data-testid="beo-window-question">
+                <span className="br-win-banner-words">{c.question.words}</span>
+                <span style={{ display: "inline-flex", gap: 8 }}>
+                  <button type="button" className="br-ob" onClick={() => c.answerQuestion(true)} data-testid="beo-window-question-yes">{c.question.yes}</button>
+                  <button type="button" className="br-qb" onClick={() => c.answerQuestion(false)} data-testid="beo-window-question-no">{c.question.no}</button>
+                </span>
+              </div>
+            ) : null}
             <div className="br-win-body" data-testid="beo-window-body">{children}</div>
             <div className="br-win-foot">
               <span className="br-mu">{hint ?? ""}</span>
