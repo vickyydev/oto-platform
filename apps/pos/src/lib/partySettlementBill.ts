@@ -202,11 +202,17 @@ export function usePlannedSettleQuote(
    * page's next read of the plan) moves the quote though the form's counts
    * stay as they were. While the new quote is read the bill and Take balance
    * wait (`reading`), never showing the figure from before the change.
+   *
+   * SCRUM-1100 — the party's deposit is in the key too: a deposit taken on the
+   * page (Take a deposit), paid by link or at another till moves the quote's
+   * deposit and balance though neither the plan nor the counts moved, so the
+   * bill and Take balance never name the balance from before the deposit.
    */
   const key =
     party && settling && plan
       ? JSON.stringify([party.id, party.settlement?.id ?? null, party.settlement?.state ?? null,
-        partySettleFormDefaults(plan, party), plan, planRead?.kitchenPlan ?? null])
+        partySettleFormDefaults(plan, party), plan, planRead?.kitchenPlan ?? null,
+        party.deposit, party.availableDeposit ?? null])
       : null;
   useEffect(() => {
     if (!key || !plan || !party) return;

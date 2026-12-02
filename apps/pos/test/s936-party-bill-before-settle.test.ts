@@ -7,6 +7,7 @@ import { PartyDetail } from '@/components/parties/PartyDetail';
 import { PartyBalanceModal } from '@/components/parties/PartyBalanceModal';
 import { PartySettleModal } from '@/components/parties/PartySettleModal';
 import { PartyEditForm } from '@/components/parties/PartyEditForm';
+import { PartyDepositModal } from '@/components/parties/PartyDepositModal';
 import { MobilePartyDetail } from '@/components/mobile/parties/MobilePartyDetail';
 import { StepPayment } from '@/components/till/StepPayment';
 import {
@@ -910,5 +911,67 @@ describe('SCRUM-910 historical returned deposit is separate from editable receiv
     expect(party.deposit).toBe(1_000);
     expect(party.availableDeposit).toBe(500);
     expect(partyBillShown(party)).toMatchObject({ deposit: 500, outstanding: 16_400 });
+  });
+});
+
+describe('SCRUM-1100 — a deposit taken on the party page prices the party again at once', () => {
+  /**
+   * Seen on staging (SCRUM-1100's proof): after "Deposit received" the page kept
+   * "Deposit paid −฿0, Outstanding ฿17600" and "Take balance ฿17600" until the
+   * party was opened again, while the BEO already read ฿3,000 paid. The page's
+   * bill is the platform's quote of Settle party, and that quote was asked again
+   * only when the plan or the counts moved, never when the deposit did.
+   */
+  const DEPOSITED: PartySettleQuote = { ...QUOTE, depositSatang: 400_000, balanceSatang: 1_290_000 };
+  const afterDeposit = (): EventView => {
+    const view = viewOf(null);
+    view.party!.depositSatang = 400_000;
+    return view;
+  };
+
+  it('"Deposit received" asks the price again: the bill and Take balance name the new balance', async () => {
+    let deposited = false;
+    postMock.mockImplementation((async (url: string) => {
+      if (url === `/parties/${PARTY}/settle/preview`) return { quote: deposited ? DEPOSITED : QUOTE };
+      if (url === `/parties/${PARTY}/deposits`) {
+        deposited = true;
+        return {
+          replayed: false,
+          party: afterDeposit(),
+          deposit: { id: 'deposit-1', amountSatang: 300_000, method: 'cash', kind: 'cash', takenBy: 'Som', takenById: 'acc-som', takenAt: `${T}T08:00:00.000Z`, businessDate: T, attemptId: 'attempt-1', additionalBillId: null, writeBack: { editId: 'edit-1', syncState: 'synced', syncError: null } },
+          edit: { id: 'edit-1', syncState: 'synced', syncError: null, ignored: [] },
+        };
+      }
+      return undefined;
+    }) as unknown as typeof api.post);
+    const page = partyPage(partyOf(null));
+    await settle();
+    expect(flat(page.result.current)).toContain('Outstanding ฿15900');
+    expect(previews()).toBe(1);
+    const modal = elementOf(page.result.current, PartyDepositModal);
+    expect(modal === null).toBe(false);
+    const recorded = await (modal!.props.onConfirm as (a: number, m: string, d: number, r: string) => Promise<unknown>)(3_000, 'cash', 1_000, '');
+    expect(recorded).toEqual({ recorded: true, amount: 3_000 });
+    await settle();
+    expect(previews()).toBe(2);
+    const text = flat(page.result.current);
+    expect(text).toContain('Deposit paid −฿4000');
+    expect(text).toContain('Outstanding ฿12900');
+    expect(buttonIn(page.result.current, 'Take balance ฿12900') === null).toBe(false);
+    expect(buttonIn(page.result.current, 'Take balance ฿15900')).toBe(null);
+  });
+
+  it('a deposit the party page learns of on its next read (paid by link, another till) is priced too', async () => {
+    let deposited = false;
+    postMock.mockImplementation((async (url: string) => (url === `/parties/${PARTY}/settle/preview`
+      ? { quote: deposited ? DEPOSITED : QUOTE } : undefined)) as unknown as typeof api.post);
+    const page = partyPage(partyOf(null));
+    await settle();
+    expect(flat(page.result.current)).toContain('Outstanding ฿15900');
+    deposited = true;
+    page.rerender({ party: toOtoEvent(afterDeposit(), 'hkt-central') as unknown as PartyBooking, surface: 'till', onBack: () => undefined, onChanged: () => undefined });
+    await settle();
+    expect(previews()).toBe(2);
+    expect(flat(page.result.current)).toContain('Outstanding ฿12900');
   });
 });
