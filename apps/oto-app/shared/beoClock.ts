@@ -60,6 +60,25 @@ export function chatClockOf(value: unknown, options: { twelveHour?: boolean } = 
   return { time, until };
 }
 
+/**
+ * SCRUM-1127: every clock time a longer text writes ("Drinks at 14:30, the show 15:00-16:00",
+ * "เป่าเค้ก 16.30 น.", "drinks at 3.30 pm"), each as HH:MM with where it stands in the text (read as
+ * NFC): the forms `chatClockOf` reads, a range's start and end each a time of its own, a 12-hour
+ * time unless `twelveHour` is false. A date ("12.12.2026"), an amount ("3.000") and a bare number
+ * ("15 kids") are no time.
+ */
+const CHAT_TIME_IN = new RegExp(String.raw`(?<![\p{N}.:])${CHAT_TIME}(?![\p{N}\p{L}]|[.:]\p{N})`, "giu");
+export function chatClocksIn(text: unknown, options: { twelveHour?: boolean } = {}): Array<{ time: string; start: number; end: number }> {
+  if (typeof text !== "string" || !text) return [];
+  const twelveHour = options.twelveHour !== false;
+  const out: Array<{ time: string; start: number; end: number }> = [];
+  for (const m of text.normalize("NFC").matchAll(CHAT_TIME_IN)) {
+    const time = chatTimeOf(m[1], m[2], m[3] ?? null, twelveHour);
+    if (time !== null) out.push({ time, start: m.index ?? 0, end: (m.index ?? 0) + m[0].trimEnd().length });
+  }
+  return out;
+}
+
 /** A stored clock time ("9:30", "09:30", "14:00:00") as HH:MM and its minute of the day; null when it is none. */
 export function beoClockOf(value: unknown): { time: string; minute: number } | null {
   if (typeof value !== "string") return null;

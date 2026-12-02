@@ -102,7 +102,7 @@ Parsing rules:
 - That rule shapes the lists only. The adults' food itself (kitchenPlan.adultsMode) is "own" when the message gives the adults food of their own, "same" only when the message itself says the adults eat what the kids eat, "none" when it says the adults have no food; when the message says nothing of the adults' food, leave adultsMode out. Drinks are never dishes: the bar is not in kidsMenu or adultsMenu
 - Team: give a person or a role only when the message itself names them (for example "Host: Nok" or "our animator team"), written as the message writes the name itself: leave out a role word, a title or "the" before it ("Host: Nok" is "Nok", "พิธีกร พี่นก" is "พี่นก", "the Event Department" is "Event Department"). Never choose a person yourself
 - Timeline: only a timed moment the form has no time of its own for (a piñata at 13:30). The setup being ready, the guests arriving, the food or the drinks being served, the cake and a show are timed in their own fields, never as a timeline step: setupPlan.readyBy, event.startTime, event.kidsFoodTime, event.adultsFoodTime, event.barServiceTime, kitchenPlan.cakeTime, and each show's time in shows. A time given as a range ("15:00-17:00") is written as its start
-- Shows: each show or act the message names (a magician, the bubble show, face painting, an animator) is an entry of shows with its time; outsideCompany is true when the message says an outside company runs it or the family books it themselves
+- Shows: each show or act the message names (a magician, the bubble show, face painting, an animator) is an entry of shows with its time; outsideCompany is true when the message says an outside company runs it or the family books it themselves; its name is the short name a host would call it ("Magician", "Face painting", "Bubble show"), at most four words in the message's own language, never the whole sentence, and the message's other words about it (who runs or brings it, until when) are its note, which never says its name or its time again
 - Allergies: each allergy or food intolerance goes in event.allergies, in the message's own words, and not in specialRequests
 
 When existing event data is provided: only update fields that are explicitly mentioned or corrected in the new text. Carry all other fields forward from the existing data unchanged. Never invent or clear a field just because it is not mentioned in the new text.`;
@@ -169,7 +169,7 @@ export const BUILT_IN_BEO_PARSING_OUTPUT_FORMAT = `Parse the message and return 
     { "time": "HH:MM", "label": "A timed moment the form has no field of its own for" }
   ],
   "shows": [
-    { "name": "The show's or act's name", "time": "HH:MM", "outsideCompany": false, "note": "Other words about it" }
+    { "name": "The show's or act's short name", "time": "HH:MM", "outsideCompany": false, "note": "Other words about it" }
   ],
   "team": {
     "partyHost": "The party host's name or role, as written, without a role word or \"the\" before it",
@@ -477,10 +477,13 @@ const adultsModeSaid = z
  * park's own shows on the POS bill.
  */
 const FillShowSchema = z.object({
-  name: reqText(200).describe("the show's or act's name, in the message's own words"),
+  // SCRUM-1127: a short name, the rest of the sentence its note (beoFillWording.ts guards both after the answer).
+  name: reqText(200).describe(
+    "the show's or act's short name, what a host would call it (\"Magician\", \"Face painting\", \"Bubble show\"), at most four words, in the message's own words and language",
+  ),
   time: softTime("when it starts"),
   outsideCompany: optBool.describe("true or false: true when the message says an outside company runs it or the family books it themselves"),
-  note: optText(500).describe("the message's other words about it (who brings it, until when), in its own words"),
+  note: optText(500).describe("the message's other words about it (who runs or brings it, until when), in its own words; never its name or its time again"),
 });
 
 /**

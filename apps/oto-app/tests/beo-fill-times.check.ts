@@ -161,7 +161,8 @@ await check("G1: the fields the app requires name the new fields, so a park's sa
     "\n- event.barServiceTime: when the drinks are served, a time as HH:MM",
     "\n- event.allergies: each allergy or food intolerance the message names",
     "\n- kitchenPlan.adultsMode: one of \"own\", \"same\", \"none\": \"same\" only when the message says the adults eat what the kids eat",
-    "\n- shows[].name: the show's or act's name, in the message's own words (in every entry)",
+    // SCRUM-1127: a short name, as a host would call it.
+    "\n- shows[].name: the show's or act's short name, what a host would call it (\"Magician\", \"Face painting\", \"Bubble show\"), at most four words, in the message's own words and language (in every entry)",
     "\n- shows[].time: when it starts, a time as HH:MM",
     "\n- shows[].outsideCompany: true or false: true when the message says an outside company runs it",
   ]) {

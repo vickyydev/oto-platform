@@ -61,6 +61,7 @@ import { oneDepositOf, type GatewayFloor } from "./lib/depositSaveGuard";
 import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DbExecutor } from "./lib/packageSnapshot";
 import { readFillTillMenu, withTillMenu, type FillTillMenu } from "./lib/beoFillTillMenu";
+import { withProgrammeWording } from "./lib/beoFillWording";
 import { BeoAiApproveBodySchema, tillItemOf, type BeoAiFrom, type BeoAiProposal, type BeoAiReview, type BeoAiSourced } from "@shared/beoAiFill";
 
 interface ExtractEventRequest {
@@ -473,6 +474,10 @@ export async function runBeoFill(
       unanswered += withoutUnansweredQuestions(proposal, readRefs, readAlone);
       // SCRUM-1031: the expected extra guests and the socks, on a party the till settles only.
       withoutGuestsSocksOffParty(proposal, input.event?.eventType);
+      // SCRUM-1127: short names, notes beyond their field, each quote from its own line; nothing moves.
+      const lineOf = (from: BeoAiFrom): string | null =>
+        (from.line !== null ? readRefs.find((r) => r.line === from.line)?.text : undefined) ?? (readRefs.length === 0 ? ruling ?? input.fallbackText ?? null : null);
+      withProgrammeWording(proposal, lineOf);
     }
   }
   // SCRUM-1035: the form's own read is the ruling message's (or the pasted one's): a question it

@@ -41,6 +41,7 @@ import { momentWordsIn } from "@shared/beoSameMoment";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX } from "@shared/beoGuestsSocks";
 import { isTillPartyEventType } from "@shared/tillBilling";
 import { BeoFillSchema, parkClockAt, type BeoFill } from "./aiFill";
+import { withProgrammeWording } from "./beoFillWording";
 import type { InboxTranscriptLine } from "./inboxConfirmation";
 import type { DbExecutor } from "./packageSnapshot";
 
@@ -541,7 +542,7 @@ export const BEO_CONVERSATION_OUTPUT_FORMAT = `"event": {
   "cake": { "quantity": 1, "included": true, "price": 0 },
   "menuLines": [ { "notes": "the conversation's note on that dish", "option": "the catalogue's own name for the dish when its food code carries several names" } ],
   "setMenu": { "choices": [ { "notes": "the conversation's note on that dish" } ] },
-  "entertainment": [ { "time": "HH:MM", "outsideCompany": false, "note": "the conversation's other words about the show" } ],
+  "entertainment": [ { "name": "the show's short name", "time": "HH:MM", "outsideCompany": false, "note": "the conversation's other words about the show" } ],
   "requests": [ { "kind": "allergy" } ],
   "kitchenNotes": { "value": "the conversation's words for how the kitchen handles or serves the food", "said": "the conversation's words", "line": 0, "source": "team | family" }`;
 
@@ -576,6 +577,7 @@ Read every field of the form below from the conversation too, from the family's 
 - "kitchenNotes": what the conversation says the kitchen must know about handling or serving the food as a whole, in the conversation's own words, joined in one text: "no chilli", "no pork", "serve the fruit after the cake", "cut everything small for the little ones". A note about one dish stays that dish's "notes". An allergy or an intolerance is its "allergy" request only, never repeated here
 - A show or an act the conversation gives a time for ("the bubble show at 15:00") keeps its "entertainment" entry with that time as its "time", HH:MM, and is not given again as a "timeline" step
 - An outside company's show keeps its "time" like any other. "note" is the conversation's other words about a show (who brings it, until when), in its own words
+- "name" is the show's short name, what a host would call it ("magician", "face painting", "bubble show"), at most four words in the conversation's own language, never the whole sentence; "said" stays the conversation's words for the show exactly as written, and "note" never says its name or its time again
 
 Add these keys inside "catalogue", beside the ones above (the "event", "cake", "menuLines", "setMenu" choices, "entertainment" and "requests" entries take the keys shown here as well as their own):
 ${BEO_CONVERSATION_OUTPUT_FORMAT}`;
@@ -807,6 +809,8 @@ const MenuLineWithNotes = MenuLineAnswer.extend({
   option: optStr(300).describe('one of that food code\'s "names", exactly as listed, when it carries several; left out when the conversation does not say which'),
 });
 const EntertainmentWithTime = EntertainmentAnswer.extend({
+  // SCRUM-1127: what a host would call it; `said` stays the chat's own words (its quote).
+  name: optStr(200).describe("the show's short name, what a host would call it (\"magician\", \"face painting\"), at most four words, in the conversation's own language"),
   time: optTime,
   // SCRUM-1099 (D28): the show's own words ride with it, as its activity's note.
   note: optStr(500).describe("the conversation's other words about the show, exactly as written"),
@@ -1178,7 +1182,8 @@ export function resolveCatalogueAnswer(
     // the POS bill), whatever id the read gave it: it is a free line, an activity marked "Outside company".
     const outside = e.outsideCompany === true;
     const t = e.templateId && !outside ? catalogue.entertainment.find((x) => x.id === e.templateId) : undefined;
-    const name = t?.name ?? e.said;
+    // SCRUM-1127: a show the list lacks is named as the read names it in short, else in the chat's words.
+    const name = t?.name ?? e.name ?? e.said;
     if (!name) continue;
     // SCRUM-904: the show's time, when the chat gives one: the Entertainment Act's time.
     const time = e.time;
@@ -3209,7 +3214,8 @@ export interface BeoFillPlaced {
   /** A time the form read gives a field the form holds no such time for (its own, or a step's). */
   times: Partial<Record<"setupReadyBy" | "kidsFoodTime" | "adultsFoodTime" | "barServiceTime" | "cakeTime", string>>;
   shows: Array<{ name: string; time: string | null; outsideCompany: boolean; note: string | null }>;
-  activities: Array<{ name: string; time: string }>;
+  /** SCRUM-1127: `note`, the rest of a long name the read gave (absent when none). */
+  activities: Array<{ name: string; time: string; note?: string }>;
   stepWords: Array<{ key: BeoAiStepKey; words: string }>;
 }
 
@@ -3264,6 +3270,9 @@ export function placedFromFill(fill: BeoFill, existingData: unknown): BeoFillPla
   for (const t of fill.timeline ?? []) placeStep(t, from, p, held);
   sortPlacedSteps(p.details);
   withoutActivityRepeats(p);
+  // SCRUM-1127: the review's own wording (short names, notes beyond their field); no quote here.
+  const dishes = (menu: Array<{ itemName: string }> | undefined) => (menu ?? []).map((l) => l.itemName);
+  withProgrammeWording(p, () => null, { dishes: { kids: dishes(kp?.kidsMenu), adults: dishes(kp?.adultsMenu) } });
 
   const times: BeoFillPlaced["times"] = {};
   for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
@@ -3276,7 +3285,7 @@ export function placedFromFill(fill: BeoFill, existingData: unknown): BeoFillPla
   return {
     times,
     shows: p.entertainment.map((e) => ({ name: e.name, time: e.time ?? null, outsideCompany: e.outsideCompany === true, note: e.note ?? null })),
-    activities: (p.details.activities ?? []).map((a) => ({ name: a.name, time: a.time })),
+    activities: (p.details.activities ?? []).map((a) => ({ name: a.name, time: a.time, ...(a.note ? { note: a.note } : {}) })),
     stepWords: (p.details.stepWords ?? []).map((w) => ({ key: w.key, words: w.words })),
   };
 }
