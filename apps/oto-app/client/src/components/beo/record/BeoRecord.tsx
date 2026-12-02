@@ -196,6 +196,8 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const readFailed = !!beoRead.error && !notYours;
 
   const print = () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/pdf`, "_blank");
+  // SCRUM-1098 (F3, V3): the Kitchen sheet, large type for the pass, from the Staff BEO's kitchen builder.
+  const printKitchen = () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank");
   const download = async () => {
     const res = await fetch(`/api/events/${encodeURIComponent(eventId)}/beo/pdf`, { credentials: "include" });
     if (!res.ok) {
@@ -212,9 +214,10 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     URL.revokeObjectURL(url);
   };
   // The More menu of story B (MINIMAL_BRIEF.md 2.7): what works on a read-only record. AI Fill and
-  // "Open the chat" come with story G, the kitchen sheet with F, Rename, Change park and Archive
-  // with C. "Open in POS" is left out (D35). A phone's More (boards/C-Phone) holds the Day-of view
-  // and the PDF: the older form changes menus and money, which a phone does not (D3).
+  // "Open the chat" come with story G, Rename, Change park and Archive with C; the kitchen sheet is
+  // F's (SCRUM-1098), first of its group as the brief orders it. "Open in POS" is left out (D35). A
+  // phone's More (boards/C-Phone) holds the Day-of view and the PDF: the older form changes menus
+  // and money, which a phone does not (D3).
   const moreItems: MoreItem[] = !beo
     ? []
     : phone
@@ -224,6 +227,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
         ]
       : [
           ...(canEdit ? [{ id: "older-form", label: "Edit in the older BEO form", group: 1, onSelect: () => setOlderForm({ autoFill: null }) }] : []),
+          { id: "kitchen-sheet", label: "Print the kitchen sheet", group: 2, onSelect: printKitchen },
           { id: "download", label: "Download PDF", group: 2, onSelect: () => void download() },
           { id: "day-of", label: "Day-of view", group: 2, onSelect: () => setDayOf(true) },
         ];

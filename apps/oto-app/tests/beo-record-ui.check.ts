@@ -461,7 +461,7 @@ await check("today's editor over the record keeps what is typed: the BEO is not 
   assert.equal(record(), null);
 });
 
-await check("the More menu reaches today's editor, the PDF and the Day-of view; no Open in POS (D35)", async () => {
+await check("the More menu reaches today's editor, the kitchen sheet, the PDF and the Day-of view; no Open in POS (D35)", async () => {
   await pressCard(MILA);
   await waitFor("the record", recordRead);
   const trigger = byTestId("beo-record-more")!;
@@ -471,8 +471,19 @@ await check("the More menu reaches today's editor, the PDF and the Day-of view; 
   });
   await settle();
   await waitFor("the More menu", () => !!byTestId("beo-record-more-menu"));
-  assert.deepEqual([...byTestId("beo-record-more-menu")!.querySelectorAll('[role="menuitem"]')].map((el) => textOf(el)), ["Edit in the older BEO form", "Download PDF", "Day-of view"]);
+  assert.deepEqual([...byTestId("beo-record-more-menu")!.querySelectorAll('[role="menuitem"]')].map((el) => textOf(el)), ["Edit in the older BEO form", "Print the kitchen sheet", "Download PDF", "Day-of view"]);
   assert.doesNotMatch(byTestId("beo-record-more-menu")!.textContent ?? "", /Open in POS/);
+  // SCRUM-1098 (F3): the kitchen sheet opens in a new tab, as Print opens the Staff BEO.
+  opened.length = 0;
+  await act(async () => { byTestId("beo-record-more-kitchen-sheet")!.click(); });
+  await settle();
+  assert.deepEqual(opened, [`/api/events/${MILA}/beo/kitchen-pdf`]);
+  await act(async () => {
+    trigger.dispatchEvent(new PointerEventStub("pointerdown", { bubbles: true, button: 0 }));
+    trigger.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+  });
+  await settle();
+  await waitFor("the More menu again", () => !!byTestId("beo-record-more-menu"));
   await act(async () => { byTestId("beo-record-more-older-form")!.click(); });
   await settle();
   await waitFor("the older form", () => !!byTestId("beo-record-older-form"));

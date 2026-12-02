@@ -195,7 +195,11 @@ await check("the route: signed in, the Staff BEO's access check and reader, then
   assert.match(route, /return res\.status\(404\)\.json\(\{ error: "Event not found" \}\);/);
 });
 
-await check("today's editor and the view-only page open the Kitchen sheet beside Print (the record's More menu takes it when it is built)", async () => {
+await check("the record's More menu, today's editor and the view-only page open the Kitchen sheet", async () => {
+  // The record (SCRUM-1094): "Print the kitchen sheet", first of its group (MINIMAL_BRIEF 2.7); not on a phone (D3).
+  const record = read("client/src/components/beo/record/BeoRecord.tsx");
+  assert.ok(record.includes('const printKitchen = () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank");'), "the record opens the sheet in a new tab");
+  assert.match(record, /\{ id: "kitchen-sheet", label: "Print the kitchen sheet", group: 2, onSelect: printKitchen \},\n\s*\{ id: "download"/);
   const editor = read("client/src/components/beo/beo-event-editor.tsx");
   assert.match(editor, /window\.open\(`\/api\/events\/\$\{eventId\}\/beo\/kitchen-pdf`, '_blank'\)/);
   assert.match(editor, /data-testid="button-print-kitchen-sheet"/);
