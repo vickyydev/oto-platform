@@ -1934,12 +1934,16 @@ zero); `timeline` stays, and is now 0.
    performance" beside "A magician from an outside company", and a Thai show's step in English).
 3. The party's start or end said alone at its time ("Party starts", "Event ends"): nothing more.
 4. A step naming a moment the BEO makes (`momentWordsIn`; "Lunch for the adults" is the adults'
-   food; a step saying nothing but a dish of the menus is the kids' food): at that moment's time its
-   other words go on the moment ("guests arrive, photos at the photo zone" gives Guests arrive
-   "photos at the photo zone"); when the field has no time yet and is one of Food & Drinks (setup
-   ready, drinks, kids' or adults' food, cake; never the party's start or end), the step's time goes
-   in it, with the step's line, and its other words on the moment. A cake the party has none of
-   ("NONE") is no moment.
+   food; a step saying nothing but a dish of the menus is the kids' food; a cake the party has none
+   of, "NONE", is no moment), in this order:
+   - at the party's end, naming the end: its other words on Party ends ("17:00 Party ends / bar
+     closes" gives "bar closes"; what closes then is no service time);
+   - naming a field of Food & Drinks that has no time yet (setup ready, drinks, kids' or adults'
+     food, cake; never the party's start or end): the step's time goes in it, with the step's line,
+     and its other words on that moment, the words of another moment at that minute aside ("15:00
+     welcome drinks" at a 15:00 start is the drinks at 15:00, with no words);
+   - a moment at the step's own time: its other words on it ("guests arrive, photos at the photo
+     zone" gives Guests arrive "photos at the photo zone").
 5. Anything else is an activity proposal. A field holding another time keeps it: the step is a
    moment of its own ("16:00 Drinks" beside drinks at 14:15).
 
