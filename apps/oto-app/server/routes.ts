@@ -18461,11 +18461,12 @@ OTO Company Limited`,
         const isBirthday = event.eventType === "birthday" || event.eventType === "private_event";
 
         const billingAddOns = (billing as any)?.addOns;
-        const hasPartyDetails = !!(billingAddOns?.partyDetails?.packageName);
+        // SCRUM-1096 (D36 A): the card's package mark reads the party's package (its snapshot), no
+        // longer the POS Name box, which is not a home of the package any more.
         const sectionProgress = isBirthday ? {
           info: !!(event.eventDate && event.startTime && (event as any).childName && (event as any).bookingName && (event.locationId || (event as any).locationText) && ((event as any).numChildren || 0) > 0 && ((event as any).numAdults || 0) > 0),
           host: partyHostAssignments.some(ph => ph.eventId === event.id && ph.assignedEmployeeId),
-          package: packageSnapshotSet.has(event.id) || hasPartyDetails,
+          package: packageSnapshotSet.has(event.id),
           entertainment: entertainmentSelSet.has(event.id),
           setup: setupPlanSet.has(event.id),
           kitchen: kitchenPlanSet.has(event.id),
