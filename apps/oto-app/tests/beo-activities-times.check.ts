@@ -372,7 +372,19 @@ await check("an activity's people reach no view the till reads and no file of th
   const views = readdirSync(join(APP, "migrations")).filter((f) => f.endsWith(".sql") && /otoapp_v|CREATE (OR REPLACE )?VIEW/i.test(read(`migrations/${f}`)));
   assert.ok(views.length > 0, "the till's views are read");
   for (const f of views) {
-    assert.doesNotMatch(read(`migrations/${f}`), /head_count|entertainment_item_id|beo_assignment_targets|beo_entertainment_items/, f);
+    assert.doesNotMatch(read(`migrations/${f}`), /head_count|entertainment_item_id|beo_assignment_targets|assignment_target_id/, f);
+  }
+  // SCRUM-1097 (M7, D36, R7): the programme rows reach the till (app migration 0065): each activity's time,
+  // name and outside-company mark, never its people, its person or its note.
+  const activities = views.filter((f) => /beo_entertainment_items/.test(read(`migrations/${f}`)));
+  assert.deepEqual(activities, ["0065_otoapp_v_event_packages_adults_mode.sql"], "one view reads the activities: the programme rows");
+  for (const f of activities) {
+    const sql = read(`migrations/${f}`).replace(/^\s*--.*$/gm, "");
+    assert.equal(sql.split("beo_entertainment_items").length - 1, 1, `${f}: read once, for the programme`);
+    const block = sql.slice(sql.indexOf("'outside_company', act.outside_company"), sql.indexOf("AS programme"));
+    assert.match(block, /FROM beo_entertainment_items i\b/, f);
+    const columns = [...new Set([...block.matchAll(/\bi\.([a-z_]+)/g)].map((m) => m[1]!))].sort();
+    assert.deepEqual(columns, ["created_at", "custom_name", "event_id", "id", "outside_company", "sort_order", "start_time", "tenant_id"], `${f}: the columns of an activity it reads`);
   }
   // SCRUM-1051: the party view carries a line's serving time and group, as two keys, and nothing else of them.
   const carrying = views.filter((f) => /serviceGroup|service_group/.test(read(`migrations/${f}`)));
