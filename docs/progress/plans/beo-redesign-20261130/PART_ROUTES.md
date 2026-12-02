@@ -2160,7 +2160,12 @@ it is an outside company's; no row, time or value is added; nothing is sent. In 
    says nothing beyond the name as the chat gave it and its time (in any form the reader accepts;
    "Outside company" too, on a show the list lacks: the company's words whole, never "outside" or
    "ภายนอก" alone, which may say where) is left out, and so is a part that says nothing
-   the note's earlier parts did not ("с 15:30 до 16:15; until 16:15" keeps the first).
+   the note's earlier parts did not ("с 15:30 до 16:15; until 16:15" keeps the first). A part that
+   ends on its field's own time said again loses that time and the words that only lead to it
+   ("from ZZ TEST Magic Co performs at 15:00" is "from ZZ TEST Magic Co", "… в 16:00", "… เวลา
+   15.30 น."); a time that ends a range ("с 15:30 до 16:15", "15:00-16:00") or a time inside the
+   words stays (`withoutRestatedTime`; added after the staging run of 3 December, where the read's
+   short name left "performs at 15:00" at the end of the magician's note).
 2. **(a) A short name.** A show the park's list lacks, and an activity of the chat's own, named in
    more than four words or 24 characters keep the leading words up to the first break (a bracket, a
    quote that opens after a word, a comma or a dash, a time, a joining word: "from", "by", "for",
@@ -2171,7 +2176,8 @@ it is an outside company's; no row, time or value is added; nothing is sent. In 
    quote is the name's own, "ช่วงเวลา" a word of its own). A show the conversation's read named in
    short itself keeps in its note what the chat's words for it (`said`) say beyond that name and its
    note: the rest after the name ("Фокусник ZZ TEST" is "ZZ TEST"), or the words whole when the name
-   is in another language. A show of the park's list keeps the list's name.
+   is in another language. A show of the park's list keeps the list's name. A short name the read
+   gave keeps its case as given ("magician" on staging), as a free line keeps the family's words.
 3. **(b) again**, on the joined note, against the short name.
 4. **(b) Words on a moment.** Words that say nothing beyond what Food & Drinks holds for that moment
    (its time; the dishes of that menu; for the cake its type in words, "the family's own", "from the
