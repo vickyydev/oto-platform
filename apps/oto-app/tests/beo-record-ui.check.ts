@@ -478,7 +478,8 @@ await check("the More menu reaches today's editor, the kitchen sheet, the PDF an
   });
   await settle();
   await waitFor("the More menu", () => !!byTestId("beo-record-more-menu"));
-  assert.deepEqual([...byTestId("beo-record-more-menu")!.querySelectorAll('[role="menuitem"]')].map((el) => textOf(el)), ["Edit in the older BEO form", "Print the kitchen sheet", "Download PDF", "Day-of view"]);
+  // SCRUM-1095 (story C): Rename, Change park and Archive… close the menu for a manager (beo-record-actions-ui.check.ts holds them).
+  assert.deepEqual([...byTestId("beo-record-more-menu")!.querySelectorAll('[role="menuitem"]')].map((el) => textOf(el)), ["Edit in the older BEO form", "Print the kitchen sheet", "Download PDF", "Day-of view", "Rename", "Change park · ZZ TEST park", "Archive…"]);
   assert.doesNotMatch(byTestId("beo-record-more-menu")!.textContent ?? "", /Open in POS/);
   // SCRUM-1098 (F3): the kitchen sheet opens in a new tab, as Print opens the Staff BEO.
   opened.length = 0;
