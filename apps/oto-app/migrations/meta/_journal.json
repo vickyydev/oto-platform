@@ -456,6 +456,13 @@
       "when": 1796227258445,
       "tag": "0066_beo_steps_release",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796247981668,
+      "tag": "0067_workshop_booking_roster",
+      "breakpoints": true
     }
   ]
 }

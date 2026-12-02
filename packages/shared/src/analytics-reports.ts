@@ -443,6 +443,7 @@ export const SalesReportSchema = ReportScopeSchema.extend({
     }),
   ),
   payments: z.array(z.object({ method: z.string(), amountSatang: Money, count: Count })),
+  electronicRefundsInCashSatang: Money.optional(),
   tiers: z.array(
     z.object({ tier: z.string(), ticketRevenueSatang: Money, dropOffRevenueSatang: Money, saleCount: Count }),
   ),

@@ -17,6 +17,7 @@ import {
   SaleResumeBodySchema,
   TaxableCategorySchema,
   WalletTenderInstructionSchema,
+  normaliseBandCode,
   normalizePhone,
   wholeSatangWhenMoney,
   type Permission,
@@ -1010,6 +1011,7 @@ export async function saleRoutes(app: App): Promise<void> {
         querystring: z.object({
           branchId: z.string().uuid().optional(),
           stationId: z.string().uuid().optional(),
+          shopPaymentRecovery: z.literal('true').optional(),
           memberId: z.string().uuid().optional(),
           status: z.enum(['tendering', 'paid', 'finalised', 'voided', 'refunded']).optional(),
           /** One trading day — the till's own list. Same thing as from = to. */
@@ -1047,6 +1049,7 @@ export async function saleRoutes(app: App): Promise<void> {
       }
       return listSales(app.db, auth.operatorId, {
         ...req.query,
+        shopPaymentRecovery: req.query.shopPaymentRecovery === 'true',
         branchId,
         branchIds,
         from: req.query.businessDate ?? req.query.from,
@@ -1108,8 +1111,8 @@ export async function saleRoutes(app: App): Promise<void> {
         const bands = await findBandsByCode(app.db, auth.operatorId, req.query.band);
         const found = await listSales(app.db, auth.operatorId, {
           ...scope,
-          // S2-20 E3 — an event band has no sale: History lists the sales, so it names none.
-          saleIds: [...new Set(bands.map((b) => b.saleId).filter((id): id is string => id !== null))],
+          saleIds: bands.flatMap(b => b.saleId ? [b.saleId] : []),
+          bandWalletCodes: bands.map(b => normaliseBandCode(b.code)),
         });
         return {
           match: { by: 'band' as const, bandIds: bands.map((b) => b.id) },

@@ -989,7 +989,7 @@ describe('SCRUM-910: phone whole closure with a retained deposit', () => {
       expect(post.mock.calls[0]?.[1]).toMatchObject({ mode: 'whole', reason: reasons[0] });
       expect(post.mock.calls[0]?.[1]).not.toHaveProperty('amountSatang');
       expect(post.mock.calls[0]?.[1]).not.toHaveProperty('tender');
-      expect(words(page.result.current)).toContain('Money returned');
+      expect(words(page.result.current)).toContain('Refund recorded');
       expect(words(page.result.current)).toContain('Deposit stays with the party: THB 16900');
     } finally { disposeFlow(); page.unmount(); get.mockRestore(); post.mockRestore(); link.mockRestore(); }
   });

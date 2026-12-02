@@ -2125,7 +2125,7 @@ export const getFloorReport = (date: string, branchId: string): FloorReport => {
     { key: 'fnb', label: 'F&B', amountTHB: fnbTHB },
     { key: 'merch', label: 'Merch', amountTHB: merchTHB },
     { key: 'parties', label: 'Parties', amountTHB: partiesTHB },
-    { key: 'dropoff', label: 'Drop-off', amountTHB: dropoffTHB },
+    { key: 'dropoff', label: 'Drop-off visits (whole sale)', amountTHB: dropoffTHB },
   ];
 
   return {

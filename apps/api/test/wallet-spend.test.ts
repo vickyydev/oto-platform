@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   auditLog,
+  band,
   box,
   boxCommand,
   branch,
@@ -16,7 +17,7 @@ import {
   wallet,
   walletEntry,
 } from '@oto/db';
-import { WALLET_TENDER_CODE, countsAsTillTakings, mintVoucherQr, newId } from '@oto/shared';
+import { WALLET_TENDER_CODE, bandShortCode, countsAsTillTakings, mintVoucherQr, newId } from '@oto/shared';
 import { classify } from '../src/services/refunds';
 import { tenderMethodOf } from '../src/services/payments/attempt';
 import { createWalletWithGrant, debitWallet, loadWallet, prepaidBalanceOf } from '../src/services/wallet';
@@ -170,6 +171,26 @@ describe('credit at the F&B counter is a tender the platform writes', () => {
     expect(entries.find((entry) => entry.kind === 'grant')?.branchId).toBe(chalong!.id);
     expect(entries.find((entry) => entry.kind === 'spend')?.branchId).toBe(branchId);
     await assertLedgerTruth();
+  });
+
+  it('finds the admission plus full and split food purchases on a bracelet, excluding the other family', async () => {
+    const admission = newId();
+    const open = await ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie: reception },
+      payload: { id: admission, stationId, lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }] } });
+    expect(open.statusCode).toBe(200);
+    expect((await finalise(admission, {})).statusCode).toBe(200);
+    const [adult] = await ctx.db.select().from(band).where(and(eq(band.saleId, admission), eq(band.kind, 'adult')));
+    const full = await fnbOrder();
+    const split = await fnbOrder(10);
+    const differentFamily = await fnbOrder();
+    expect((await finalise(full.saleId, { wallet: { key: adult!.code, useCredit: true }, actionId: newId() })).json().finalised).toBe(true);
+    expect((await finalise(split.saleId, { wallet: { key: adult!.code, useCredit: true }, tender: { tenderedSatang: split.owed }, actionId: newId() })).json().finalised).toBe(true);
+    expect((await finalise(differentFamily.saleId, {})).statusCode).toBe(200);
+    for (const code of [adult!.code, bandShortCode(adult!.code)!]) {
+      const history = await ctx.app.inject({ method: 'GET', url: '/sales/lookup?branchId=' + branchId + '&band=' + encodeURIComponent(code), headers: { cookie: reception } });
+      expect(history.statusCode).toBe(200);
+      expect(history.json().sales.map((s: { id: string }) => s.id).sort()).toEqual([admission, full.saleId, split.saleId].sort());
+    }
   });
 
   it('use credit covering the whole order: one wallet attempt, one spend entry, the sale closed, the drawer shut', async () => {

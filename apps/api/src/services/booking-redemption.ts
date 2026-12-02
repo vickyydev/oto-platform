@@ -36,6 +36,7 @@ import {
   commitSale,
   finaliseSale,
   priceCart,
+  type CartAddOnInput,
   type CartLineInput,
   type CommitSaleInput,
   type SaleActor,
@@ -346,6 +347,19 @@ export async function raiseBookingTaxDriftAlert(
 }
 
 /** The cart the booking's lines make — ids minted here, figures from the booking. */
+function bookingAddOns(line: BookingLineView): CartAddOnInput[] {
+  const byProduct = new Map<string, CartAddOnInput>();
+  for (const item of line.addOns) {
+    const addOn = byProduct.get(item.productId) ?? { id: item.productId, name: item.name, unitSatang: item.unitSatang, quantity: 0 };
+    addOn.quantity += item.quantity;
+    if (item.variantId) {
+      (addOn.variantBreakdown ??= []).push({ variantId: item.variantId, variantLabel: item.variantLabel ?? item.variantId, quantity: item.quantity });
+    }
+    byProduct.set(item.productId, addOn);
+  }
+  return [...byProduct.values()];
+}
+
 export function cartLinesOfBooking(lines: readonly BookingLineView[]): CartLineInput[] {
   return lines.map((line) => ({
     id: line.supervision?.checkinId ?? newId(),
@@ -358,7 +372,7 @@ export function cartLinesOfBooking(lines: readonly BookingLineView[]): CartLineI
     kids: line.kids,
     adults: line.adults,
     socks: line.socks,
-    addOns: line.addOns.map((a) => ({ id: a.productId, name: a.name, unitSatang: a.unitSatang, quantity: a.quantity })),
+    addOns: bookingAddOns(line),
   }));
 }
 

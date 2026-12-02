@@ -29,6 +29,8 @@ import {
   ticketPackage,
   tier,
   visit,
+  walletEntry,
+  walletKey,
   type ProductVariant,
   type SaleClockTrust,
   type SaleLineKind,
@@ -5716,6 +5718,7 @@ async function attemptOfAction(
 
 export interface SaleListFilters {
   branchId?: string;
+  shopPaymentRecovery?: boolean;
   /**
    * The branches the caller's grants reach (SCRUM-297), for a list asked with
    * no branch named. Narrows the answer the way `branchId` does, and for the
@@ -5728,6 +5731,7 @@ export interface SaleListFilters {
   memberId?: string;
   /** S2-11 — History's band and phone lookups: exactly these sales. */
   saleIds?: string[];
+  bandWalletCodes?: string[];
   /** S2-11 — every sale of any of these members (a phone can name more than one). */
   memberIds?: string[];
   /** SCRUM-648 — the support lookup's receipt number, exact (unique per branch, so possibly one per park). */
@@ -5804,9 +5808,25 @@ export async function listSales(
   const where = [eq(sale.operatorId, operatorId)];
   if (filters.branchId) where.push(eq(sale.branchId, filters.branchId));
   if (filters.branchIds) where.push(inArray(sale.branchId, filters.branchIds));
+  if (filters.shopPaymentRecovery) {
+    where.push(inArray(sale.status, ['tendering', 'paid']),
+      sql`exists (select 1 from ${saleLine} where ${saleLine.saleId} = ${sale.id} and ${saleLine.kind} = 'merch_item')`,
+      sql`exists (select 1 from ${paymentAttempt} where ${paymentAttempt.saleId} = ${sale.id})`,
+      sql`not exists (select 1 from ${saleHold} where ${saleHold.saleId} = ${sale.id} and ${saleHold.releasedAt} is null)`);
+  }
   if (filters.stationId) where.push(eq(sale.stationId, filters.stationId));
   if (filters.memberId) where.push(eq(sale.memberId, filters.memberId));
-  if (filters.saleIds) where.push(inArray(sale.id, filters.saleIds.length ? filters.saleIds : [NO_SALE]));
+  if (filters.saleIds) {
+    const admission = inArray(sale.id, filters.saleIds.length ? filters.saleIds : [NO_SALE]);
+    const codes = filters.bandWalletCodes;
+    if (codes?.length) {
+      const spends = db.select({ id: walletEntry.saleId }).from(walletEntry)
+        .innerJoin(walletKey, eq(walletKey.walletId, walletEntry.walletId))
+        .where(and(eq(walletEntry.operatorId, operatorId), eq(walletKey.operatorId, operatorId),
+          eq(walletEntry.kind, 'spend'), eq(walletKey.kind, 'band'), inArray(walletKey.value, codes)));
+      where.push(or(admission, inArray(sale.id, spends))!);
+    } else where.push(admission);
+  }
   if (filters.memberIds) {
     where.push(inArray(sale.memberId, filters.memberIds.length ? filters.memberIds : [NO_SALE]));
   }

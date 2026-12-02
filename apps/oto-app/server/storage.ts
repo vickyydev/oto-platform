@@ -11362,12 +11362,21 @@ export class DatabaseStorage implements IStorage {
                 id: string,
                 booking: Partial<InsertStudioEventBooking>,
         ): Promise<StudioEventBooking> {
-                const [updated] = await db
-                        .update(studioEventBookings)
-                        .set({ ...booking, updatedAt: new Date() })
-                        .where(eq(studioEventBookings.id, id))
-                        .returning();
-                return updated;
+                return db.transaction(async tx => {
+                        if ("amountPaid" in booking || "paymentMethod" in booking) {
+                                const [previous] = await tx.select().from(studioEventBookings)
+                                        .where(eq(studioEventBookings.id, id)).for("update");
+                                if (!previous) throw Object.assign(new Error("Booking not found"), { status: 404 });
+                                const method = "paymentMethod" in booking ? booking.paymentMethod : previous.paymentMethod;
+                                if (Number(booking.amountPaid ?? previous.amountPaid) > 0 && !method) {
+                                        throw Object.assign(new Error("Choose a payment method for the amount received."), { status: 400 });
+                                }
+                        }
+                        const [updated] = await tx.update(studioEventBookings)
+                                .set({ ...booking, updatedAt: new Date() })
+                                .where(eq(studioEventBookings.id, id)).returning();
+                        return updated;
+                });
         }
 
         async deleteStudioEventBooking(id: string): Promise<void> {

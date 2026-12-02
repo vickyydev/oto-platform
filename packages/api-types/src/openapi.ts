@@ -4441,6 +4441,7 @@ export interface paths {
                 query?: {
                     branchId?: string;
                     stationId?: string;
+                    shopPaymentRecovery?: "true";
                     memberId?: string;
                     status?: "tendering" | "paid" | "finalised" | "voided" | "refunded";
                     businessDate?: string;
@@ -33224,6 +33225,7 @@ export interface paths {
                                 amountSatang: number;
                                 count: number;
                             }[];
+                            electronicRefundsInCashSatang?: number;
                             tiers: {
                                 tier: string;
                                 ticketRevenueSatang: number;

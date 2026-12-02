@@ -51,7 +51,10 @@ describe('holdButtonReasons — each payment-step button says why it is shut', (
 
   it('offline, mid-payment, unsaved, owing nothing or without the role: both shut, with the reason', () => {
     expect(holdButtonReasons({ ...base, online: false }).hold).toBe(
-      'Holding a sale needs the connection — reconnect, or take the payment now.',
+      'Reconnect before holding this sale or taking payment.',
+    );
+    expect(holdButtonReasons({ ...base, online: false, boxLane: true, boxSale: true }).partPaid).toBe(
+      'Reconnect before holding this sale or taking payment.',
     );
     expect(holdButtonReasons({ ...base, paymentInProgress: true }).partPaid).toBe(
       'A payment is in progress — finish or cancel it first.',

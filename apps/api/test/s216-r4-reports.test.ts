@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { salesReportOf } from '../src/services/analytics-reports';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
@@ -385,6 +386,25 @@ describe('S2-15b round 4 — a day made through the routes', () => {
   const counted = () => [...day.ticket, ...day.fnb, ...day.merch];
   const salesRows = async () => ctx.db.select().from(sale).where(inArray(sale.id, counted()));
   const breakdownOf = (row: { taxBreakdown: unknown }) => row.taxBreakdown as TaxBreakdown;
+
+  it('explains QR and settled-card cash handbacks separately from the original sales tenders', async () => {
+    const scope = { branches: [{ branchId: central, name: 'ZZ TEST park' }], omitted: [], from: T, to: T };
+    const rollback = new Error('end isolated refund comparison');
+    await expect(ctx.db.transaction(async tx => {
+      const before = await salesReportOf(tx, scope);
+      const [target] = await tx.select({ id: refund.id }).from(refund).where(inArray(refund.saleId, counted())).limit(1);
+      const extra = [
+        { method: 'qr', route: 'cash', status: 'done', amountSatang: 23000 },
+        { method: 'card', route: 'terminal_void', status: 'failed', fallback: 'cash', amountSatang: 6500 },
+        { method: 'card', route: 'terminal_void', status: 'pending', amountSatang: 4000 },
+      ];
+      await tx.update(refund).set({ tenderAllocation: sql`${refund.tenderAllocation} || ${JSON.stringify(extra)}::jsonb` }).where(eq(refund.id, target!.id));
+      const after = await salesReportOf(tx, scope);
+      expect(after.electronicRefundsInCashSatang! - before.electronicRefundsInCashSatang!).toBe(29500);
+      expect(after.payments).toEqual(before.payments);
+      throw rollback;
+    })).rejects.toBe(rollback);
+  });
 
   it('Sales: revenue by category is every receipt’s category rows, summed', async () => {
     const report = await read<SalesReport>(manager, 'reports/sales', centralToday());

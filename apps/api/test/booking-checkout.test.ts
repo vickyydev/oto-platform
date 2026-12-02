@@ -8,6 +8,10 @@ import {
   branch,
   paymentAttempt,
   paymentNotification,
+  product,
+  stockItem,
+  stockLevel,
+  stockLocation,
   station,
   ticketPackage,
 } from '@oto/db';
@@ -20,12 +24,15 @@ import {
 } from '@oto/shared';
 import { signFrontendReturn, signJwt } from '@oto/payments-2c2p';
 import { DEV_BAND_HMAC_KEY } from '../src/env';
+import { cartLinesOfBooking } from '../src/services/booking-redemption';
+import { linesOf } from '../src/services/bookings';
 import { createJobRunner } from '../src/services/jobs';
 import { buildAlertChannels } from '../src/services/ops';
 import { openAttempt } from '../src/services/payments/attempt';
 import { gatewayFor, mintWebInvoiceNo } from '../src/services/payments/gateway';
 import {
   CENTRAL_BRANCH_CODE,
+  CHALONG_BRANCH_CODE,
   RECEPTION,
   createTestContext,
   signInAs,
@@ -302,6 +309,64 @@ describe('the server quotes the booking itself', () => {
     const made = await bookOk({ visitDate: WEEKDAY });
     // 2 × 420 + 2 × 350 + 2 × 50 = ฿1,640.
     expect(made.totalSatang).toBe(164_000);
+  });
+
+  it('holds the last online extra once, filters the catalogue, and checks the shelf again before payment', async () => {
+    const productId = newId();
+    const itemId = newId();
+    const place = (await ctx.db.select().from(stockLocation).where(eq(stockLocation.branchId, branchId))).find(p => p.active && !p.archivedAt);
+    expect(place).toBeDefined();
+    await ctx.db.insert(product).values({ id: productId, operatorId, branchId, kind: 'addon', name: 'ZZ TEST booking extra', priceSatang: 6000 });
+    await ctx.db.insert(stockItem).values({ id: itemId, operatorId, branchId, productId, name: 'ZZ TEST booking extra' });
+    const level = newId();
+    await ctx.db.insert(stockLevel).values({ id: level, stockItemId: itemId, stockLocationId: place!.id, quantity: 1 });
+    const catalogOffers = async () => {
+      const result = await ctx.app.inject({ method: 'GET', url: `/public/branches/${CENTRAL_BRANCH_CODE}/catalog` });
+      expect(result.statusCode).toBe(200);
+      return result.json().addOns.some((item: { id: string }) => item.id === productId);
+    };
+    expect(await catalogOffers()).toBe(true);
+    const basket = { lines: [{ packageId: oneHourId, kids: 1, adults: 0, addOns: [{ id: productId, quantity: 1 }] }] };
+    const requests = await Promise.all([book(basket), book(basket)]);
+    expect(requests.map(r => r.statusCode).sort()).toEqual([200, 409]);
+    const winning = requests.find(r => r.statusCode === 200)!.json();
+    expect(await catalogOffers()).toBe(false);
+    await ctx.db.update(stockLevel).set({ quantity: 0 }).where(eq(stockLevel.id, level));
+    expect((await checkout(winning.id)).statusCode).toBe(409);
+    const [held] = await ctx.db.select().from(booking).where(eq(booking.id, winning.id));
+    expect(held!.paymentAttemptId).toBeNull();
+    await ctx.db.update(stockLevel).set({ quantity: 1 }).where(eq(stockLevel.id, level));
+    expect((await checkout(winning.id)).statusCode).toBe(200);
+    await ctx.db.update(booking).set({ status: 'expired' }).where(eq(booking.id, winning.id));
+    expect(await catalogOffers()).toBe(true);
+  });
+
+  it('offers the in-stock size at this branch and carries that size through the booked ticket', async () => {
+    const productId = newId();
+    const medium = newId();
+    const large = newId();
+    await ctx.db.insert(product).values({ id: productId, operatorId, branchId, kind: 'addon', name: 'ZZ TEST sized extra', priceSatang: 6500 });
+    await ctx.db.insert(stockItem).values([
+      { id: medium, operatorId, branchId, productId, variantId: 'm', variantLabel: 'Medium', name: 'ZZ TEST sized extra' },
+      { id: large, operatorId, branchId, productId, variantId: 'l', variantLabel: 'Large', name: 'ZZ TEST sized extra' },
+    ]);
+    const [place] = await ctx.db.select().from(stockLocation).where(and(eq(stockLocation.branchId, branchId), eq(stockLocation.active, true)));
+    await ctx.db.insert(stockLevel).values({ id: newId(), stockItemId: medium, stockLocationId: place!.id, quantity: 1 });
+    const offered = async (park: string) => (await ctx.app.inject({
+      method: 'GET', url: '/public/branches/' + park + '/catalog',
+    })).json().addOns.filter((item: {name: string}) => item.name.startsWith('ZZ TEST sized extra'));
+    const options = await offered(CENTRAL_BRANCH_CODE);
+    expect(options.map((o: {name: string}) => o.name)).toEqual(['ZZ TEST sized extra (Medium)']);
+    expect(await offered(CHALONG_BRANCH_CODE)).toEqual([]);
+    const add = (id: string) => book({ lines: [{ packageId: oneHourId, kids: 1, adults: 0, addOns: [{ id, quantity: 1 }] }] });
+    expect((await add(productId + ':' + large)).statusCode).toBe(409);
+    const chosen = await add(options[0].id);
+    expect(chosen.statusCode, chosen.body).toBe(200);
+    const [row] = await ctx.db.select().from(booking).where(eq(booking.id, chosen.json().id));
+    const cart = cartLinesOfBooking(linesOf(row!));
+    expect(cart[0]!.addOns?.[0]).toMatchObject({ id: productId, quantity: 1,
+      variantBreakdown: [{ variantId: 'm', variantLabel: 'Medium', quantity: 1 }] });
+    expect(await offered(CENTRAL_BRANCH_CODE)).toEqual([]);
   });
 
   it('prices an extra from the branch catalogue, never from the caller', async () => {

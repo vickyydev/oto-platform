@@ -52,6 +52,8 @@ import { QuoteFaultNote } from '@/components/fnb/QuoteFaultNote';
 import { VariantPickerModal } from '@/components/shared/VariantPickerModal';
 import { ScanWristband, useHeldBandOnBox } from '@/components/fnb/ScanWristband';
 import { MerchGrid } from '@/components/merch/MerchGrid';
+import { ShopPaymentRecovery } from '@/components/merch/ShopPaymentRecovery';
+import { rememberShopPayment, forgetShopPayment } from '@/lib/shopPaymentBookmark';
 import { MerchCart } from '@/components/merch/MerchCart';
 import { FnbPayment, fnbPaymentResult, walletBalanceAfter } from '@/components/fnb/FnbPayment';
 import { walletKeyOf } from '@/api/wallet';
@@ -111,6 +113,7 @@ export default function MerchStation() {
   /** The platform's words when X or Clear could not void the sale rung up (SCRUM-866). */
   const [cancelRefusal, setCancelRefusal] = useState<string | null>(null);
   const [platformSale, setPlatformSale] = useState<ApiSale | null>(null);
+  const [recovered, setRecovered] = useState<ApiSale | null>(null);
   const completedSaleRef = useRef<string | null>(null);
   const paymentSnapshotRef = useRef<{ epoch: number; scope: string; prepare: () => Promise<SaleWriteOutcome>; complete: (sale: ApiSale, settlements: readonly PaymentSettlement[]) => void } | null>(null);
   /** Bumped on every new sale, so a late answer cannot land on the next guest. */
@@ -120,13 +123,13 @@ export default function MerchStation() {
 
   // Same reason as the till's (S2-06): a new build must not be swapped in
   // under a sale somebody is still ringing up.
-  const saleOnScreen = cart.length > 0 || completedOrder !== null;
+  const saleOnScreen = cart.length > 0 || completedOrder !== null || recovered !== null;
   useEffect(() => {
     setSaleOpen('merch-station', saleOnScreen);
     return () => setSaleOpen('merch-station', false);
   }, [saleOnScreen]);
   // SCRUM-878 — what a staff session's end keeps: a cart, never a finished sale.
-  const saleAtStake = completedOrder === null && cart.length > 0;
+  const saleAtStake = stage !== 'confirmation' && (cart.length > 0 || recovered !== null);
   useEffect(() => {
     setSaleAtStake('merch-station', saleAtStake);
     return () => setSaleAtStake('merch-station', false);
@@ -201,7 +204,8 @@ export default function MerchStation() {
     identity: saleIdentity,
     enabled: !locked && stage !== 'confirmation',
   });
-  const { subtotal, total, manualAmounts, taxBreakdown } = sale.totals;
+  const { subtotal, manualAmounts, taxBreakdown } = sale.totals;
+  const total = recovered ? recovered.totals.grossSatang / 100 : sale.totals.total;
 
   /**
    * THE PLATFORM LOOKED AT THIS SALE AND OBJECTED — SCRUM-352, the rule the
@@ -238,8 +242,11 @@ export default function MerchStation() {
       quoted[line.id] === undefined ? line : { ...line, lineTotal: quoted[line.id] },
     );
   }, [lines, sale.quote.lineTotals]);
+  const recoveryInScope = !recovered || (saleIdentity?.stationId === recovered.stationId
+    && (!recovered.branchId || recovered.branchId === saleIdentity.branchId)
+    && (operator?.role === 'manager' || recovered.soldBy?.accountId === operator?.id || recovered.resumedFromHold?.accountId === operator?.id));
   const paymentEpoch = saleEpochRef.current;
-  const paymentScope = JSON.stringify([paymentEpoch, paymentOrderIdentity(saleIdentity), lines, manualDiscounts, promoCodes]);
+  const paymentScope = JSON.stringify([paymentEpoch, paymentOrderIdentity(saleIdentity), recovered?.id, lines, manualDiscounts, promoCodes]);
   const paymentScopeRef = useRef({ epoch: paymentEpoch, scope: paymentScope });
   paymentScopeRef.current = { epoch: paymentEpoch, scope: paymentScope };
   const paymentContextCurrent = (): boolean => saleEpochRef.current === paymentEpoch && paymentScopeRef.current.scope === paymentScope;
@@ -505,6 +512,8 @@ export default function MerchStation() {
   };
 
   const resetOrder = () => {
+    const original = recovered?.id ?? saleWriter.committed?.id;
+    if (saleIdentity && original) forgetShopPayment(saleIdentity.branchId, saleIdentity.stationId, original);
     // A new sale takes new ids; any answer still in flight for the previous one
     // is ignored rather than drawn onto this guest.
     saleEpochRef.current += 1;
@@ -513,6 +522,7 @@ export default function MerchStation() {
     paymentSnapshotRef.current = null;
     setCancelRefusal(null);
     setPlatformSale(null);
+    setRecovered(null);
     setStage('scan');
     setWristband(null);
     setUseCredit(true);
@@ -585,6 +595,12 @@ export default function MerchStation() {
   /** Reaching the payment screen is the Pay press — the till's seam (S2-09a). */
   const recordSaleOnPlatform = async (epoch: number): Promise<SaleWriteOutcome> => {
     if (staffLocked.current || saleEpochRef.current !== epoch || !paymentContextCurrent()) return { ok: false, saleId: '', message: 'This order is locked or changed before it could be saved.', retryable: false };
+    if (recovered) {
+      if (recovered.stationId !== saleIdentity?.stationId || saleWriter.committed?.id !== recovered.id) {
+        return { ok: false, saleId: recovered.id, message: 'Reopen this payment at its original station.', retryable: false };
+      }
+      return { ok: true, written: true, sale: recovered, saleId: recovered.id, replay: true };
+    }
     // A rung-up order stays this sale even when the operator changes.
     const existing = recordedPayments.replay(saleWriter.committed, paymentScope);
     if (existing) return existing;
@@ -593,6 +609,9 @@ export default function MerchStation() {
     const payload = commitPayload();
     if (!payload) return { ok: false, saleId: saleWriter.committed?.id ?? '', message: unwritableReason(), retryable: false };
     const outcome = await recordedPayments.record(paymentScope, () => saleWriter.commit({ cart: payload, finalise: false }));
+    if (outcome.ok && outcome.written && paymentContextCurrent() && saleIdentity) {
+      rememberShopPayment(saleIdentity.branchId, saleIdentity.stationId, outcome.saleId);
+    }
     if (!staffLocked.current && (saleEpochRef.current !== epoch || !paymentContextCurrent()) && outcome.ok && outcome.written) {
       // The station moved on before the answer landed. The sale IS on the
       // platform and nothing on this screen will mention it again, so it is
@@ -618,6 +637,14 @@ export default function MerchStation() {
     if (!operator || written.status !== 'finalised') return;
     if (completedSaleRef.current === written.id) return;
     completedSaleRef.current = written.id;
+    if (saleIdentity) forgetShopPayment(saleIdentity.branchId, saleIdentity.stationId, written.id);
+    if (recovered) {
+      setPlatformSale(written);
+      setStage('confirmation');
+      void refreshSellableStock();
+      void announceSalePrinting(written.id, () => undefined);
+      return;
+    }
     const payment = fnbPaymentResult(settlements);
     setPlatformSale(written);
 
@@ -659,11 +686,11 @@ export default function MerchStation() {
     paymentSnapshotRef.current = { epoch: paymentEpoch, scope: paymentScope, prepare: () => recordSaleOnPlatform(paymentEpoch), complete: completeSale };
   }
   const paymentStage = usePaymentStage({
-    resumeSaleId: recordedPayments.resumeSaleId(saleWriter.committed, paymentScope),
+    resumeSaleId: recovered?.id ?? recordedPayments.resumeSaleId(saleWriter.committed, paymentScope),
     scope: paymentScope,
     isCurrentScope: (scope) => !staffLocked.current && scope === paymentScopeRef.current.scope && paymentScopeRef.current.epoch === saleEpochRef.current,
-    active: stage === 'payment',
-    paused: locked,
+    active: stage === 'payment' && recoveryInScope,
+    paused: locked || !recoveryInScope,
     totalSatang: Math.round(total * 100),
     prepareSale: () => paymentSnapshotRef.current?.prepare() ?? recordSaleOnPlatform(paymentEpoch),
     finaliseSale: saleWriter.finalise,
@@ -683,6 +710,7 @@ export default function MerchStation() {
     // A pending gateway QR: Back abandons it and stays at the method choice.
     if (paymentStage.canCancel) { void paymentStage.cancel(); return; }
     if (!paymentStage.canBack) return;
+    if (recovered) { resetOrder(); return; }
     if (!(await letOrderGo())) return;
     saleEpochRef.current += 1;
     paymentSnapshotRef.current = null;
@@ -701,7 +729,7 @@ export default function MerchStation() {
     // S2-14a round 2 — a scanned wallet no longer excludes the purchase: the
     // credit the stage takes rides the payment frame as a figure, so the
     // separate display shows "From your credit / Left to pay" (CLAUDE.md §7 rule 4).
-    excluded: promoCodes.length > 0 || !shopFromPlatform,
+    excluded: !!recovered || promoCodes.length > 0 || !shopFromPlatform,
     lines, manualDiscounts, quote: sale.quote, pending: sale.pending, quoteFailed: !!sale.error,
     payment: paymentStage.display, completedOrder, platformSale,
   }, !locked && (!stationOffline() || hasBridgeOrigin()));
@@ -712,6 +740,16 @@ export default function MerchStation() {
 
   const staffStation = (
     <div className="h-full w-full flex flex-col bg-background text-foreground overflow-hidden">
+      {stage === 'scan' && saleIdentity && operator && !stationOffline() && (
+        <ShopPaymentRecovery key={JSON.stringify([saleIdentity.branchId, saleIdentity.stationId, operator.id])}
+          branchId={saleIdentity.branchId} stationId={saleIdentity.stationId} accountId={operator.id} manager={operator.role === 'manager'}
+          onOpen={original => {
+            if (staffLocked.current || !saleWriter.adopt(original)) return;
+            saleEpochRef.current += 1;
+            setRecovered(original);
+            setStage('payment');
+          }} />
+      )}
       <div className="flex-1 min-h-0">
         {stage === 'scan' && (
           <ScanWristband
@@ -779,7 +817,13 @@ export default function MerchStation() {
           </div>
         )}
 
-        {stage === 'payment' && (
+        {stage === 'payment' && !recoveryInScope && (
+          <div role="status" className="space-y-2 p-4">
+            <p>This payment belongs to the original shop station and cashier.</p>
+            <Button onClick={resetOrder}>Return to Shop</Button>
+          </div>
+        )}
+        {stage === 'payment' && recoveryInScope && (
           <div className="h-full min-h-0 overflow-y-auto">
             {cancelRefusal && <TillRefusalNotice message={cancelRefusal} onDismiss={() => setCancelRefusal(null)} testId="payment-cancel-refusal" />}
             <FnbPayment
@@ -808,6 +852,13 @@ export default function MerchStation() {
           </div>
         )}
 
+        {stage === 'confirmation' && recovered && platformSale && (
+          <div role="status" className="mx-auto max-w-xl space-y-3 p-6">
+            <h2 className="text-xl font-semibold">Shop payment confirmed</h2>
+            <p>Receipt {platformSale.receiptNumber} · ฿{(platformSale.totals.grossSatang / 100).toFixed(2)}</p>
+            <Button onClick={resetOrder}>New sale</Button>
+          </div>
+        )}
         {stage === 'confirmation' && completedOrder && (
           <div className="h-full min-h-0 overflow-y-auto">
             <div className="mx-auto w-full max-w-xl px-6 pt-6">

@@ -122,12 +122,12 @@ export function holdButtonReasons(input: {
 }): { hold: string | null; partPaid: string | null } {
   const common = !input.canHold
     ? 'Your role cannot hold sales — ask a manager.'
-    : input.boxSale
-      ? BOX_SALE_NOT_HELD
-      : input.boxLane
-        ? BOX_LANE_NO_HOLD
-        : !input.online
-          ? 'Holding a sale needs the connection — reconnect, or take the payment now.'
+    : !input.online
+      ? 'Reconnect before holding this sale or taking payment.'
+      : input.boxSale
+        ? BOX_SALE_NOT_HELD
+        : input.boxLane
+          ? BOX_LANE_NO_HOLD
           : !input.saleId
             ? input.awaitingPrice ? HOLD_SHUT_UNSAID : 'The sale is still being saved — wait a moment.'
             : input.paymentInProgress

@@ -441,6 +441,8 @@ export default function Book() {
   // from the database. If the API is unreachable the page still works on the
   // last seeds, with a visible notice (failing-case rule).
   const [liveCatalog, setLiveCatalog] = useState<'loading' | 'ready' | 'offline'>('loading');
+  const [extras, setExtras] = useState<{ park: string; items: AddOn[] } | null>(null);
+  const [catalogRefresh, setCatalogRefresh] = useState(0);
   useEffect(() => {
     let cancelled = false;
     setLiveCatalog('loading');
@@ -450,6 +452,7 @@ export default function Book() {
         // Every catalogue read on the page is the active park's: point the
         // store at the park the platform just answered for.
         activatePark(cat.branch.code, cat.branch.name);
+        setExtras({ park, items: getAddOns() });
         // The platform's trading day is "today"; a date the family has not
         // chosen follows it.
         const platformToday = cat.rateMode.date;
@@ -467,7 +470,7 @@ export default function Book() {
     return () => {
       cancelled = true;
     };
-  }, [park]);
+  }, [park, catalogRefresh]);
 
   // The operator's open parks, for the chooser. Asked once, from the park the
   // page opened on; an address naming no park the platform knows falls back to
@@ -1132,6 +1135,10 @@ export default function Book() {
         window.location.assign(paymentPageHref(pay.redirectUrl));
       } catch (err) {
         setBookingBusy(false);
+        if (err instanceof ApiError && ['STOCK_SHORT', 'STOCK_SIZE_REQUIRED'].includes(err.code)) {
+          setCatalogRefresh(value => value + 1);
+          setStage('tickets');
+        }
         toast({
           title: "We couldn't start your payment",
           description:
@@ -1229,6 +1236,7 @@ export default function Book() {
 
         {stage === 'tickets' && (
           <BookTickets
+            availableExtras={liveCatalog === 'ready' && extras?.park === park ? extras.items : []}
             tier={tier}
             memberName={member ? nickname : null}
             lines={lines}

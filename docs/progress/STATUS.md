@@ -1,3 +1,7 @@
+## 3 December 2026, POS opening-week audit repairs in progress (SCRUM-1118–1125)
+
+Branch `lane/pos-audit-fixes-20261203`. The audit's drawer is correct. Keep the existing payment, refund, drop-off price, supervision and admissions rules. On an isolated database the last-unit checkout race and the three-person workshop roster passed, including HR arrival writeback. The four high-priority cases are online stock, workshop attendance, shop payment recovery after restart and the sales-to-drawer explanation. The remaining cases are bracelet History, complimentary bookings, drop-off report wording and the offline Hold instruction. Staging retesting and screenshot evidence are pending. The original audit used staging receipts.
+
 ## 3 December 2026, the BEO redesign's build plan runs on staging: where it stands (SCRUM-1086)
 
 **Resume here for the BEO.** Every story of the build plan that was not parked is on main and on staging; the blocks below give each one's commits, gates and proof. Nothing is on production (gate G3).

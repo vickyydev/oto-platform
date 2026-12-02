@@ -342,6 +342,7 @@ export async function availableFor(
   db: Exec,
   branchId: string,
   stockItemIds: readonly string[],
+  bookingScope: { excludeBookingId?: string; at?: Date } = {},
 ): Promise<Map<string, { available: number; atSellPoint: number }>> {
   const out = new Map<string, { available: number; atSellPoint: number }>();
   for (const id of stockItemIds) out.set(id, { available: 0, atSellPoint: 0 });
@@ -367,6 +368,21 @@ export async function availableFor(
     entry.available += row.quantity;
     if (row.sellPoint) entry.atSellPoint += row.quantity;
     out.set(row.stockItemId, entry);
+  }
+  const { rows: holds } = await db.execute<{ item: string; quantity: number }>(sql`
+    select share->>'stockItemId' as item, sum((share->>'quantity')::integer)::int as quantity
+    from pos.booking b
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(b.pricing_snapshot->'stockShares') = 'array'
+      then b.pricing_snapshot->'stockShares' else '[]'::jsonb end) share
+    where b.branch_id = ${branchId}::uuid and b.archived_at is null
+      and (b.status = 'paid' or (b.status = 'pending' and (b.expires_at is null or b.expires_at > ${bookingScope.at ?? new Date()})))
+      ${bookingScope.excludeBookingId ? sql`and b.id <> ${bookingScope.excludeBookingId}::uuid` : sql``}
+      and share->>'stockItemId' in (${sql.join([...out.keys()].map(id => sql`${id}::text`), sql`, `)})
+    group by share->>'stockItemId'`);
+  for (const held of holds) {
+    const item = out.get(held.item)!;
+    item.available = Math.max(0, item.available - held.quantity);
+    item.atSellPoint = Math.min(item.atSellPoint, item.available);
   }
   return out;
 }
@@ -774,6 +790,7 @@ export async function assertCartStock(
   db: Exec,
   branchId: string,
   lines: readonly StockLineInput[],
+  bookingScope: { excludeBookingId?: string; at?: Date } = {},
 ): Promise<void> {
   const catalogue = await loadStockCatalogue(
     db,
@@ -804,7 +821,7 @@ export async function assertCartStock(
       problems: sizeProblems,
     });
   }
-  const held = await availableFor(db, branchId, [...demand.keys()]);
+  const held = await availableFor(db, branchId, [...demand.keys()], bookingScope);
   const shortages: { stockItemId: string; name: string; requested: number; available: number }[] = [];
   for (const [stockItemId, requested] of demand) {
     const available = held.get(stockItemId)?.available ?? 0;

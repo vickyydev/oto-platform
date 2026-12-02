@@ -187,6 +187,8 @@ export interface BookingLineView {
 /** One extra on a booking line: what it was, how many, at the price it was paid at. */
 export interface BookingLineAddOnView {
   productId: string;
+  variantId?: string;
+  variantLabel?: string;
   name: string;
   unitSatang: number;
   quantity: number;
@@ -264,6 +266,7 @@ function addOnsOf(raw: unknown): BookingLineAddOnView[] {
     return [
       {
         productId: stringOrNull(bag.productId) ?? stringOrNull(bag.id) ?? '',
+        ...(typeof bag.variantId === 'string' ? { variantId: bag.variantId, variantLabel: stringOrNull(bag.variantLabel) ?? bag.variantId } : {}),
         name: stringOrNull(bag.name) ?? '',
         unitSatang: numberOr(bag.unitSatang, 0),
         quantity,

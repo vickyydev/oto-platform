@@ -542,7 +542,7 @@ export async function publicRoutes(app: App): Promise<void> {
     socks: z.number().int().min(0).max(50).optional(),
     /** Extras on the line, by id — priced from the branch catalogue, never from here. */
     addOns: z
-      .array(z.object({ id: z.string().min(1).max(64), quantity: z.number().int().min(1).max(20) }))
+      .array(z.object({ id: z.string().min(1).max(73), quantity: z.number().int().min(1).max(20) }))
       .max(10)
       .optional(),
   });

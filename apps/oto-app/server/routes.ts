@@ -21423,7 +21423,13 @@ OTO Company Limited`,
   app.post("/api/events/:id/bookings", requireAuth, requireManager, async (req, res, next) => {
     try {
       const { id } = req.params;
-      const booking = await storage.createStudioEventBooking({ ...req.body, eventId: id });
+      const { paymentMethod, sourceChannel } = req.body;
+      if (Number(req.body.amountPaid) > 0 && !paymentMethod) {
+        return res.status(400).json({ message: "Choose a payment method for the amount received." });
+      }
+      const booking = await storage.createStudioEventBooking({
+        ...req.body, eventId: id, paymentMethod: paymentMethod || null, sourceChannel: sourceChannel || null,
+      });
       res.status(201).json(booking);
     } catch (error) {
       next(error);
@@ -21449,8 +21455,10 @@ OTO Company Limited`,
     try {
       const { bookingId } = req.params;
       
-      // Handle arrived toggle - set arrivedAt timestamp
+      // A partial update can change the amount without re-sending its tender.
       const updates = { ...req.body };
+      if ("sourceChannel" in updates && !updates.sourceChannel) updates.sourceChannel = null;
+      if ("paymentMethod" in updates && !updates.paymentMethod) updates.paymentMethod = null;
       if (updates.arrived === true && !req.body.arrivedAt) {
         updates.arrivedAt = new Date();
       } else if (updates.arrived === false) {

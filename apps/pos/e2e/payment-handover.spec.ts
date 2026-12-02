@@ -84,3 +84,54 @@ for (const ending of ['paid', 'cancelled-then-cash'] as const) {
     }
   });
 }
+
+for (const ending of ['paid', 'cancelled'] as const) {
+  test(`SCRUM-1123 shop reload returns to the original QR, ${ending}, one receipt`, async ({ page, baseURL }) => {
+    if (!process.env.POS_E2E_DATABASE_URL || process.env.PAYMENTS_SIMULATOR !== 'on' || !baseURL
+      || !['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname)) throw new Error('Requires the local simulator');
+    const admin = await request.newContext({ baseURL });
+    const committed = new Set<string>();
+    page.on('response', async response => {
+      if (new URL(response.url()).pathname === '/api/sales' && response.request().method() === 'POST' && response.ok()) {
+        committed.add((await response.json()).sale.id);
+      }
+    });
+    try {
+      expect((await admin.post('/api/auth/sign-in', { data: { phone: adminPhone, password: adminPassword } })).status()).toBe(200);
+      await page.goto('/'); await signIn(page);
+      await page.getByRole('button', { name: /Reception Till 1/ }).click();
+      await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
+      const link = await (await page.request.get('/api/me/station/link')).json();
+      expect((await admin.patch('/api/stations/' + link.stationId, { data: { paymentRouting: { card: 'manual', qr: 'gateway' } },
+        headers: { 'Idempotency-Key': crypto.randomUUID() } })).status()).toBe(200);
+      await page.goto('/merch-station');
+      await page.getByRole('button', { name: /No wristband.*continue as guest/ }).click();
+      await page.getByRole('button', { name: /Grip Socks/ }).click();
+      await page.getByRole('dialog', { name: /Choose size.*Grip Socks/ }).getByRole('button').filter({ has: page.getByText('M', { exact: true }) }).click();
+      await page.getByRole('button', { name: /^Charge / }).click();
+      await page.getByRole('button', { name: /^(PromptPay|QR)/ }).click();
+      const response = page.waitForResponse(r => r.url().endsWith('/api/payments/attempts') && r.request().method() === 'POST');
+      await page.getByRole('button', { name: 'Show payment QR', exact: true }).click();
+      const { attempt } = await (await response).json();
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Cancel payment QR', exact: true })).toBeVisible({ timeout: 20_000 });
+      if (ending === 'paid') {
+        expect((await admin.post('/api/webhooks/2c2p/simulator', { data: { attemptId: attempt.id, event: 'paid' },
+          headers: { 'Idempotency-Key': crypto.randomUUID() } })).status()).toBe(200);
+      } else {
+        await page.getByRole('button', { name: 'Cancel payment QR', exact: true }).click();
+        await page.getByRole('button', { name: /^Cash / }).click();
+        await page.getByRole('button', { name: 'Record cash', exact: true }).click();
+      }
+      await expect(page.getByRole('heading', { name: 'Shop payment confirmed' })).toBeVisible({ timeout: 30_000 });
+      expect([...committed]).toEqual([attempt.saleId]);
+      const detail = await (await page.request.get('/api/sales/' + attempt.saleId)).json();
+      expect(detail.sale.status).toBe('finalised');
+      expect(detail.sale.receiptNumber).toBeTruthy();
+      expect(detail.attempts.filter((a: { method: string }) => a.method === 'qr')).toHaveLength(1);
+    } finally {
+      await page.request.post('/api/auth/sign-out');
+      await admin.dispose();
+    }
+  });
+}

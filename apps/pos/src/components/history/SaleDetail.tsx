@@ -1628,7 +1628,7 @@ export function SaleDetail(props: SaleDetailProps) {
             <Card className="p-4 bg-card/50 space-y-2" data-testid="refund-recorded">
               <div className="text-sm font-semibold flex items-center gap-2 text-emerald-400">
                 <Check className="w-4 h-4" />
-                Money returned · {justRefunded.number} · −฿{satangText(justRefunded.amountSatang)}
+                Refund recorded · {justRefunded.number} · −฿{satangText(justRefunded.amountSatang)}
               </div>
               {(justRefunded.retainedPartyDepositSatang ?? 0) > 0 && <p>Deposit stays with the party: THB {satangText(justRefunded.retainedPartyDepositSatang!)}</p>}
               {justRefunded.tenderAllocation.map((slice, i) => {

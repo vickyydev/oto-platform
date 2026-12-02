@@ -1073,12 +1073,18 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
 
   const saveBooking = async () => {
     if (!viewingStudioEvent || !bookingFormData.bookingName.trim()) return;
+    if (bookingFormData.amountPaid > 0 && !bookingFormData.paymentMethod) {
+      toast({ title: "Choose how the deposit was paid", variant: "destructive" });
+      return;
+    }
+    const bookingFields = { ...bookingFormData, paymentMethod: bookingFormData.paymentMethod || null,
+      sourceChannel: bookingFormData.sourceChannel || null };
     
     setSavingBooking(true);
     try {
       if (editingBooking) {
         // Update existing booking
-        const res = await apiRequest("PATCH", `/api/bookings/${editingBooking.id}`, bookingFormData);
+        const res = await apiRequest("PATCH", `/api/bookings/${editingBooking.id}`, bookingFields);
         if (res.ok) {
           const updated = await res.json();
           setStudioEventBookings(prev => prev.map(b => b.id === editingBooking.id ? updated : b));
@@ -1087,7 +1093,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
       } else {
         // Create new booking
         const res = await apiRequest("POST", `/api/events/${viewingStudioEvent.id}/bookings`, {
-          ...bookingFormData,
+          ...bookingFields,
           displayOrder: studioEventBookings.length,
         });
         if (res.ok) {
@@ -4158,12 +4164,12 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="paymentMethod">Payment Method</Label>
+                  <Label htmlFor="paymentMethod">Payment Method{bookingFormData.amountPaid > 0 ? " (required)" : " (optional)"}</Label>
                   <Select
                     value={bookingFormData.paymentMethod}
                     onValueChange={(value) => setBookingFormData(prev => ({ ...prev, paymentMethod: value }))}
                   >
-                    <SelectTrigger data-testid="select-payment-method">
+                    <SelectTrigger id="paymentMethod" aria-required={bookingFormData.amountPaid > 0} data-testid="select-payment-method">
                       <SelectValue placeholder="Select method" />
                     </SelectTrigger>
                     <SelectContent>

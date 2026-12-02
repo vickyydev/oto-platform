@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { assertCartStock, availableFor, lineStock, loadStockCatalogue, stockSharesForLines, type StockLineInput } from './stock';
 import type { FastifyBaseLogger } from 'fastify';
 import {
   attendee,
@@ -48,6 +49,7 @@ import { quoteBookingChild } from './booking-supervision';
 import { checkBookingFamilyLinks } from './family-online';
 import { audit } from './audit';
 import { bookingQrOf, holdIsOpen, type BookingRow } from './booking-payment';
+import { linesOf, type BookingLineView } from './bookings';
 import { resolveItemTaxCategories } from './menu';
 import { openAttempt } from './payments/attempt';
 import {
@@ -141,7 +143,7 @@ export interface QuotedLine {
   adultUnitSatang: number;
   socks: number;
   socksUnitSatang: number;
-  addOns: Array<{ id: string; productId: string; name: string; unitSatang: number; quantity: number }>;
+  addOns: Array<{ id: string; productId: string; name: string; unitSatang: number; quantity: number; variantId?: string; variantLabel?: string }>;
   lineTotalSatang: number;
 }
 
@@ -175,6 +177,29 @@ export interface BookingQuote {
 }
 
 type BranchRow = typeof branch.$inferSelect;
+
+async function reserveBookingExtras(tx: Exec, br: BranchRow, row: BookingRow, lines: BookingLineView[], now: Date) {
+  if (!lines.some(line => line.socks > 0 || line.addOns?.length)) return;
+  const socks = lines.some(line => line.socks > 0)
+    ? (await addOnProducts(tx, br, [], [SOCKS_CODE])).byCode.get(SOCKS_CODE) : null;
+  const extras: StockLineInput[] = [];
+  for (const line of lines) {
+    if (line.socks > 0) {
+      if (!socks) throw errors.badRequest('Regular Socks are no longer available at this park.');
+      extras.push({ kind: 'socks', productId: socks.id, quantity: line.socks, label: socks.name, payload: {} });
+    }
+    for (const item of line.addOns ?? []) {
+      extras.push({ kind: 'addon', productId: item.productId, quantity: item.quantity, label: item.name,
+        payload: item.variantId ? { variant: { variantId: item.variantId, variantLabel: item.variantLabel } } : {} });
+    }
+  }
+  // Serialize the check and hold so two families cannot buy the last unit.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${'booking-stock:' + br.id}, 0))`);
+  await assertCartStock(tx, br.id, extras, { excludeBookingId: row.id, at: now });
+  const shares = (await stockSharesForLines(tx, br.id, extras)).flatMap(items => items ?? []);
+  await tx.update(booking).set({ pricingSnapshot: { ...(row.pricingSnapshot as Record<string, unknown> | null), stockShares: shares } })
+    .where(eq(booking.id, row.id));
+}
 type ProductRow = typeof product.$inferSelect;
 
 /** An add-on product on sale at this branch: operator-wide, or this branch's own. */
@@ -278,6 +303,18 @@ export async function publicBasketInputs(
     if (!held || (!held.branchId && row.branchId)) byCode.set(row.code, row);
   }
   const offered = rows.filter((row) => !row.code || byCode.get(row.code) === row);
+  const stock = await loadStockCatalogue(exec, br.id, offered.map(row => row.id));
+  const available = await availableFor(exec, br.id, [...stock.itemsById.keys()]);
+  const bookable = offered.flatMap(row => {
+    const units = lineStock({ kind: 'addon', productId: row.id, quantity: 1, payload: {} }, stock);
+    if (units.unsized) {
+      return (stock.itemsByProduct.get(row.id) ?? []).filter(item =>
+        item.variantId && (available.get(item.id)?.available ?? 0) > 0
+      ).map(item => ({ row, id: row.id + ':' + item.id, size: item.variantLabel || item.variantId! }));
+    }
+    if (units.shares.some(unit => (available.get(unit.stockItemId)?.available ?? 0) < unit.quantity)) return [];
+    return [{ row, id: (row.code && PROTOTYPE_ID_BY_CODE[row.code]) || row.id, size: '' }];
+  });
   const areas = await resolveItemTaxCategories(exec, offered);
   const [cfg] = await exec
     .select()
@@ -285,16 +322,19 @@ export async function publicBasketInputs(
     .where(eq(branchTaxConfig.branchId, br.id))
     .limit(1);
   return {
-    addOns: offered.map((row) => ({
-      id: (row.code && PROTOTYPE_ID_BY_CODE[row.code]) || row.id,
-      name: row.name,
+    addOns: bookable.map(({ row, id, size }) => ({
+      id,
+      name: size ? row.name + ' (' + size + ')' : row.name,
       priceSatang: row.priceSatang,
       priceWeekendSatang:
         row.priceWeekendSatang === null || row.priceWeekendSatang === row.priceSatang
           ? null
           : row.priceWeekendSatang,
       taxCategory: areas.get(row.id) ?? row.taxCategoryOverride ?? null,
-      translations: (row.translations as PublicAddOn['translations']) ?? null,
+      translations: row.translations && size
+        ? Object.fromEntries(Object.entries(row.translations as NonNullable<PublicAddOn['translations']>).map(([lang, translation]) =>
+          [lang, { ...translation, name: translation.name + ' (' + size + ')' }]))
+        : (row.translations as PublicAddOn['translations']) ?? null,
     })),
     taxConfig: cfg ? (cfg.config as TaxConfigShape) : null,
   };
@@ -335,11 +375,14 @@ export async function quoteBooking(
   const addOnCodes = new Set<string>([SOCKS_CODE]);
   for (const line of wanted) {
     for (const addOn of line.addOns ?? []) {
-      if (UUID.test(addOn.id)) addOnIds.add(addOn.id);
+      const [id] = addOn.id.split(':');
+      if (id && UUID.test(id)) addOnIds.add(id);
       else if (PROTOTYPE_ADDON_CODES[addOn.id]) addOnCodes.add(PROTOTYPE_ADDON_CODES[addOn.id]!);
     }
   }
   const catalogue = await addOnProducts(exec, br, [...addOnIds], [...addOnCodes]);
+  const sized = wanted.some(line => line.addOns?.some(item => item.id.includes(':')))
+    ? await loadStockCatalogue(exec, br.id, [...addOnIds]) : null;
   const areas = await resolveItemTaxCategories(exec, [...catalogue.byId.values()]);
   const priceAt = (row: ProductRow): number =>
     resolveRate({ weekday: row.priceSatang, weekend: row.priceWeekendSatang ?? row.priceSatang }, mode);
@@ -392,8 +435,11 @@ export async function quoteBooking(
     for (const addOn of line.addOns ?? []) {
       if (addOn.quantity <= 0) continue;
       const code = PROTOTYPE_ADDON_CODES[addOn.id];
-      const row = UUID.test(addOn.id) ? catalogue.byId.get(addOn.id) : code ? catalogue.byCode.get(code) : undefined;
+      const [id, sizeId, ...rest] = addOn.id.split(':');
+      const row = id && UUID.test(id) ? catalogue.byId.get(id) : code ? catalogue.byCode.get(code) : undefined;
       if (!row) throw errors.badRequest('A selected extra is no longer available online');
+      const size = sized?.itemsByProduct.get(row.id)?.find(item => item.id === sizeId && item.variantId);
+      if (sizeId !== undefined && (!size || rest.length)) throw errors.badRequest('That size is no longer available at this park.');
       const unit = priceAt(row);
       const area: TaxableCategory | undefined = areas.get(row.id) ?? row.taxCategoryOverride ?? undefined;
       addOns.push({
@@ -403,7 +449,8 @@ export async function quoteBooking(
         quantity: addOn.quantity,
         ...(area ? { taxCategoryOverride: area } : {}),
       });
-      quotedAddOns.push({ id: addOn.id, productId: row.id, name: row.name, unitSatang: unit, quantity: addOn.quantity });
+      quotedAddOns.push({ id: addOn.id, productId: row.id, name: row.name, unitSatang: unit, quantity: addOn.quantity,
+        ...(size?.variantId ? { variantId: size.variantId, variantLabel: size.variantLabel || size.variantId } : {}) });
     }
     const cartLine: TicketCartLine = {
       id: `booking-line-${index}`,
@@ -738,6 +785,7 @@ export async function createPublicBooking(
       // the caller is not told whose it is.
       throw errors.badRequest('This booking id is already in use');
     }
+    await reserveBookingExtras(tx, br, inserted, quote.lines, now);
     for (const line of quote.lines) {
       for (let i = 0; i < line.kids; i++) {
         await tx.insert(attendee).values({
@@ -843,6 +891,9 @@ export async function openBookingCheckout(
         .for('update')
         .limit(1);
       if (!row || row.archivedAt) throw errors.notFound('Booking not found');
+      const [br] = await tx.select().from(branch).where(eq(branch.id, row.branchId)).limit(1);
+      if (!br) throw errors.notFound('Branch not found');
+      const lines = linesOf(row);
       if (row.paymentAttemptId) {
         const [existing] = await tx
           .select()
@@ -850,6 +901,9 @@ export async function openBookingCheckout(
           .where(eq(paymentAttempt.id, row.paymentAttemptId))
           .limit(1);
         if (!existing) throw new Error('the booking names a payment attempt that is not there');
+        if (holdIsOpen(row, now) && ['created', 'pending'].includes(existing.status)) {
+          await reserveBookingExtras(tx, br, row, lines, now);
+        }
         return { row, attempt: existing, replay: true };
       }
       if (row.status === 'paid' || row.status === 'redeemed') {
@@ -864,8 +918,7 @@ export async function openBookingCheckout(
       }
       if (row.totalSatang <= 0) throw errors.badRequest('This booking has nothing to pay');
 
-      const [br] = await tx.select().from(branch).where(eq(branch.id, row.branchId)).limit(1);
-      if (!br) throw errors.notFound('Branch not found');
+      await reserveBookingExtras(tx, br, row, lines, now);
       // The day it is PAID, not the visit day (OD-A10).
       const paidDay = businessDate(now, br.timezone, parseDayStart(br.businessDayStart));
       const invoiceNo = await mintWebInvoiceNo(tx, { businessDate: paidDay, prefix: env.PGW_INVOICE_PREFIX });

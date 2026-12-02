@@ -97,7 +97,7 @@ export function SalesReportView({
                 `sales-by-category_${filters.startDate}_${filters.endDate}`,
                 ['Category', 'Gross Revenue', '% of total', 'Tax Collected', 'Service Charge', 'Transactions'],
                 categories.map((c) => [
-                  categoryLabel(c.category),
+                  c.category === 'drop_off' ? 'Drop-off care fees' : categoryLabel(c.category),
                   csvBaht(c.grossRevenueSatang),
                   c.pctShare.toFixed(1),
                   csvBaht(c.taxCollectedSatang),
@@ -124,7 +124,7 @@ export function SalesReportView({
             {categories.length === 0 && <EmptyRow colSpan={6} />}
             {categories.map((c) => (
               <TableRow key={c.category}>
-                <TableCell>{categoryLabel(c.category)}</TableCell>
+                <TableCell>{c.category === 'drop_off' ? 'Drop-off care fees' : categoryLabel(c.category)}</TableCell>
                 <TableCell className="text-right tabular-nums">{thbFromSatang(c.grossRevenueSatang)}</TableCell>
                 <TableCell className="text-right tabular-nums">{c.pctShare.toFixed(1)}%</TableCell>
                 <TableCell className="text-right tabular-nums">{thbFromSatang(c.taxCollectedSatang)}</TableCell>
@@ -137,24 +137,30 @@ export function SalesReportView({
       </ReportCard>
 
       <ReportCard
-        title="Payment method mix"
+        title="Payment method mix by original tender"
         action={
           <ExportCsvButton
             disabled={loading || !!error}
             onExport={() =>
               downloadCsv(
                 `payment-mix_${filters.startDate}_${filters.endDate}`,
-                ['Method', 'Amount', 'Count'],
+['Original payment method', 'Sales mix amount (THB)', 'Count'],
                 payments.map((p) => [p.method, csvBaht(p.amountSatang), p.count])
               )
             }
           />
         }
       >
+        <p className="mb-3 text-sm text-muted-foreground">
+          {report.electronicRefundsInCashSatang !== undefined && (
+            <strong>QR and card refunds handed back in cash: {thbFromSatang(report.electronicRefundsInCashSatang)}. </strong>
+          )}
+          End of Day deducts these refunds from expected cash. Use the same branch and business date to reconcile the drawer.
+        </p>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Method</TableHead>
+              <TableHead>Original payment method</TableHead>
               <TableHead className="text-right">Amount</TableHead>
               <TableHead className="text-right">Count</TableHead>
             </TableRow>

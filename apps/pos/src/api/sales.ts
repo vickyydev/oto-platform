@@ -867,6 +867,7 @@ export const salesApi = {
       /** SCRUM-407 — one till's sales, e.g. the unpaid ones left at it. */
       stationId?: string;
       status?: ApiSale['status'];
+      shopPaymentRecovery?: boolean;
       businessDate?: string;
       limit?: number;
     } = {},
@@ -875,6 +876,7 @@ export const salesApi = {
     if (params.branchId) query.set('branchId', params.branchId);
     if (params.stationId) query.set('stationId', params.stationId);
     if (params.status) query.set('status', params.status);
+    if (params.shopPaymentRecovery) query.set('shopPaymentRecovery', 'true');
     if (params.businessDate) query.set('businessDate', params.businessDate);
     if (params.limit !== undefined) query.set('limit', String(params.limit));
     const suffix = query.toString();

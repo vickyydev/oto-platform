@@ -9929,6 +9929,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
+            "name": "shopPaymentRecovery",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid"
             },
             "in": "query",
@@ -89381,6 +89392,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "electronicRefundsInCashSatang": {
+                      "type": "integer"
+                    },
                     "tiers": {
                       "type": "array",
                       "items": {
@@ -125333,7 +125347,7 @@
                               "id": {
                                 "type": "string",
                                 "minLength": 1,
-                                "maxLength": 64
+                                "maxLength": 73
                               },
                               "quantity": {
                                 "type": "integer",

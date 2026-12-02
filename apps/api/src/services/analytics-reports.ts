@@ -604,6 +604,7 @@ export async function salesReportOf(db: Exec, scope: ReportScope): Promise<Sales
       ...head(scope),
       categories: [],
       payments: [],
+      electronicRefundsInCashSatang: 0,
       tiers: [],
       ticketTypes: [],
       weekdayWeekend: [],
@@ -713,10 +714,22 @@ export async function salesReportOf(db: Exec, scope: ReportScope): Promise<Sales
       .filter((r) => r.kind === kind)
       .map((r) => ({ itemId: r.key, name: r.label, qty: r.quantity, revenueSatang: r.revenue }));
 
+  // End of Day assigns each return to the original sale's business date.
+  const { rows: [handbacks] } = await db.execute<{ amount: string }>(sql`
+    select coalesce(sum((slice->>'amountSatang')::bigint), 0) as amount
+    from pos.refund r join pos.sale s on s.id = r.sale_id and s.operator_id = r.operator_id
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(r.tender_allocation) = 'array'
+      then r.tender_allocation else '[]'::jsonb end) slice
+    where s.branch_id in (${idsOf(scope)}) and ${belongsToBranchOwner('s')}
+      and s.business_date between ${scope.from}::date and ${scope.to}::date
+      and slice->>'method' in ('card', 'qr')
+      and ((slice->>'route' = 'cash' and slice->>'status' <> 'failed')
+        or (slice->>'status' = 'failed' and slice->>'fallback' = 'cash'))`);
   return {
     ...head(scope),
     categories,
     payments,
+    electronicRefundsInCashSatang: num(handbacks?.amount ?? 0),
     tiers,
     ticketTypes,
     weekdayWeekend,

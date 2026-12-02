@@ -335,7 +335,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
             <Card className="p-4 space-y-3" data-testid="refund-recorded">
               <div className="text-sm text-emerald-400 font-semibold flex gap-2">
                 <Check className="w-4 h-4" />
-                Money returned · {state.justRefunded.number} · −฿
+                Refund recorded · {state.justRefunded.number} · −฿
                 {satangText(state.justRefunded.amountSatang)}
               </div>
               {(state.justRefunded.retainedPartyDepositSatang ?? 0) > 0 && <p>Deposit stays with the party: THB {satangText(state.justRefunded.retainedPartyDepositSatang!)}</p>}

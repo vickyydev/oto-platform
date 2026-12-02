@@ -42,6 +42,7 @@ import {
 type DropOffPricing = ResolvedDropOffPricing;
 
 interface BookTicketsProps {
+  availableExtras: AddOn[];
   tier: CustomerTier;
   memberName: string | null;
   lines: CartLine[];
@@ -120,6 +121,7 @@ function generateTimeSlots(): string[] {
 }
 
 export function BookTickets({
+  availableExtras,
   tier,
   memberName,
   lines,
@@ -147,7 +149,7 @@ export function BookTickets({
 }: BookTicketsProps) {
   const { t, lang } = useLanguage();
   const tickets = useMemo(() => getTicketTypes(), []);
-  const allAddOns = useMemo(() => getAddOns(), []);
+
 
   // The rate the chosen day is priced at, in words, under the date.
   const rate = todayRateMode();
@@ -195,7 +197,8 @@ export function BookTickets({
       socks: 0,
       addOns: draft.addOns.map((a) => ({ ...a, price: resolveRateToday(a.price), quantity: 1 })),
     });
-    const valid = draft.kids + draft.adults > 0;
+    const unavailable = draft.addOns.filter(item => !availableExtras.some(option => option.id === item.id));
+    const valid = draft.kids + draft.adults > 0 && unavailable.length === 0;
 
     const toggleAddOn = (addOn: AddOn) => {
       setDraft((d) =>
@@ -259,7 +262,12 @@ export function BookTickets({
         <p className="text-xs text-slate-400 mt-2">{t('book.tickets.useStepper')}</p>
 
         <h3 className="text-lg font-semibold mt-6 mb-3">{t('book.tickets.extrasAddOns')}</h3>
-        <AddOnToggles addOns={allAddOns} selected={draft.addOns} onToggle={toggleAddOn} />
+        <AddOnToggles addOns={availableExtras} selected={draft.addOns} onToggle={toggleAddOn} />
+        {unavailable.map(item => (
+          <button key={item.id} type="button" className="rounded border px-3 py-2" onClick={() => toggleAddOn(item)}>
+            Remove unavailable extra · {item.name}
+          </button>
+        ))}
 
         <div className="sticky bottom-0 mt-auto pt-6 pb-2 bg-gradient-to-t from-sky-50 via-sky-50 to-transparent">
           {!valid && (

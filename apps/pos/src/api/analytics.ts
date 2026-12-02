@@ -52,7 +52,7 @@ export function floorReportOf(row: AnalyticsSummaryRow, date: string, branchId: 
       { key: 'fnb', label: 'F&B', amountTHB: thb(row.fnbSatang) },
       { key: 'merch', label: 'Merch', amountTHB: thb(row.merchSatang) },
       { key: 'parties', label: 'Parties', amountTHB: thb(row.partiesSatang) },
-      { key: 'dropoff', label: 'Drop-off', amountTHB: thb(row.dropoffSatang) },
+      { key: 'dropoff', label: 'Drop-off visits (whole sale)', amountTHB: thb(row.dropoffSatang) },
     ],
     partiesToday: row.partiesCount,
     dropOffInParkNow: 0,
