@@ -412,7 +412,7 @@ export function fetchChangesOf(answer: Pick<FetchAnswer, "fill" | "review">, for
   // SCRUM-1099 (D8): the chat's allergies beside what the Allergies box holds (the conversation's read,
   // else the form read's own field), each line on its own, never in Special requests.
   const allergies = proposal
-    ? allergyRequestsOf(proposal.details.requests).map((r) => ({ text: r.text.trim(), from: r.from }))
+    ? allergyRequestsOf(proposal.details?.requests ?? []).map((r) => ({ text: r.text.trim(), from: r.from }))
     : str(event.allergies) ? [{ text: str(event.allergies)!, from: ruling ?? TEAM }] : [];
   if (allergies.length > 0) beside("allergiesNotes", allergies);
 
@@ -579,14 +579,15 @@ export function fetchCatalogueChangesOf(
   }
 
   // SCRUM-1099 (D22): the chat's own moments, as activities of the programme.
-  for (const a of p.details.activities ?? []) {
+  // (A proposal from a server before story G, or one built with no details, lists none.)
+  for (const a of p.details?.activities ?? []) {
     const act = heldActOf(a.name);
     if (act && act.time === a.time) continue;
     if (act?.time) list("programme", "Programme", `${act.name} at ${act.time}`, `${timeOfferWords(a.time, act.time)} for ${act.name}`, a.from);
     else list("programme", "Programme", NONE, `${a.time} ${a.name}`, a.from);
   }
   // SCRUM-1099 (D23): the chat's words on a moment the BEO makes, beside the words a manager put there.
-  for (const w of p.details.stepWords ?? []) {
+  for (const w of p.details?.stepWords ?? []) {
     const had = review.held?.stepWords?.[w.key] ?? null;
     if (had && saysAlready(had, w.words)) continue;
     list("programme", `Words on ${momentLabelOf(w.key)}`, had ?? NONE, w.words, w.from);
