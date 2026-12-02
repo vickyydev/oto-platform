@@ -32,6 +32,7 @@ export function PartWindow<D extends object>({
   width,
   size = "full",
   headerActions,
+  testId,
   children,
 }: {
   controller: PartWindowController<D>;
@@ -44,6 +45,8 @@ export function PartWindow<D extends object>({
   /** "full": as tall as it needs, full height on a tablet; "tall": always 904 (Food & Drinks, Programme); "small": centred on a tablet too (Notes). */
   size?: "full" | "tall" | "small";
   headerActions?: ReactNode;
+  /** The window's test id when it is not its part's own window (More's Rename saves the Event part). */
+  testId?: string;
   children: ReactNode;
 }) {
   const { beo } = useRecord();
@@ -78,7 +81,7 @@ export function PartWindow<D extends object>({
             }}
             onPointerDownOutside={(e) => e.preventDefault()}
             onInteractOutside={(e) => e.preventDefault()}
-            data-testid={`beo-window-${c.part}`}
+            data-testid={testId ?? `beo-window-${c.part}`}
           >
             <div className="br-win-head">
               {info.dot ? <span aria-hidden="true" className="br-part-dot" style={{ background: info.dot }} /> : null}

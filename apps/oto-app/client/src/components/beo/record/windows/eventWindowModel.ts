@@ -467,3 +467,27 @@ export function eventBodyOf(input: {
   }
   return Object.keys(body).length > 1 ? body : null;
 }
+
+// ─── Rename (More, PART_ROUTES.md 14.4): the party's name, the Event part's `title` ───
+
+/** Rename's draft: the party's name as typed. */
+export interface RenameDraft {
+  title: string;
+}
+
+/** The route's limit on a party's name (server/lib/beoPartBodies.ts). */
+export const PARTY_NAME_MAX = 500;
+
+/** What Rename refuses before sending, in words; null when it may be sent. */
+export function renameRefusalOf(draft: RenameDraft): string | null {
+  const name = draft.title.trim();
+  if (!name) return "A party needs a name.";
+  if (name.length > PARTY_NAME_MAX) return `The party's name is at most ${PARTY_NAME_MAX} characters.`;
+  return null;
+}
+
+/** Rename's Save: the Event part's version and its name only (a field left out is not changed); null when the name is as it was. */
+export function renameBodyOf({ draft, seed, versions }: { draft: RenameDraft; seed: RenameDraft; versions: PartVersions }): Record<string, unknown> | null {
+  const name = draft.title.trim();
+  return name === seed.title.trim() ? null : { version: versions.event ?? "", event: { title: name } };
+}

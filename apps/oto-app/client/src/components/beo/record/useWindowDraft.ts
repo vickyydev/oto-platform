@@ -51,8 +51,8 @@ export interface StoredWindowDraft<D> {
 /** A draft older than this is not offered back. */
 export const WINDOW_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Where the device keeps one window's draft: per person, party and part. */
-export const windowDraftKey = (userId: string | null | undefined, eventId: string, part: RecordPart): string =>
+/** Where the device keeps one window's draft: per person, party and part (or a window's own name: More's "rename"). */
+export const windowDraftKey = (userId: string | null | undefined, eventId: string, part: RecordPart | "rename"): string =>
   `beo-window-draft:v1:${userId ?? "anyone"}:${eventId}:${part}`;
 
 const storageOf = (): Storage | null => {

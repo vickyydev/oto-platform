@@ -59,6 +59,12 @@ export interface PartWindowSpec<D extends object> {
   askBeforeSave?: (args: { draft: D; seed: D; body: Record<string, unknown> }) => SaveQuestion | null;
   /** A changed field's words, for "Your changes are on top: start, kids". */
   fieldWords: (key: string) => string;
+  /**
+   * The name the device keeps this window's draft under, when it is not the part's own (More's
+   * Rename saves the Event part through its route but is not the Event window: its draft must never
+   * be offered back to the Event window, nor the Event window's to it).
+   */
+  draftName?: "rename";
   /** The window closes (the record forgets it). */
   onClose: () => void;
 }
@@ -110,7 +116,7 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
   specRef.current = spec;
   // Seeded once from the read of this moment (the hook keeps its first values).
   const [opening] = useState(() => ({ seed: spec.seedOf(beo), versions: { ...(beo.partVersions ?? {}) } as PartVersions }));
-  const draftState = useWindowDraft<D>({ storageKey: windowDraftKey(user?.id, eventId, spec.part), seed: opening.seed, versions: opening.versions });
+  const draftState = useWindowDraft<D>({ storageKey: windowDraftKey(user?.id, eventId, spec.draftName ?? spec.part), seed: opening.seed, versions: opening.versions });
   const stateRef = useRef(draftState);
   stateRef.current = draftState;
 
