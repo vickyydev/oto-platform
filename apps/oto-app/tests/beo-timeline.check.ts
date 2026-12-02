@@ -19,12 +19,13 @@
 //   5. the same step (same minute, same words) shown once; anything less
 //      shown twice; a step staff removed stays removed; a stored row's tick
 //      carried over;
-//   6. every reader builds it here: the PDF route and the generator that
-//      stores the automatic rows (server/beo-routes.ts), the read route the
-//      editor's preview, the Day-of view and the view-only BEO ask
-//      (server/lib/beoTimelineRead.ts); the PDF prints each step's person,
-//      the cake's words, no order a second time, and a typed row with no
-//      time listed under the timeline.
+//   6. every reader builds it here: the generator that stores the automatic
+//      rows (server/beo-routes.ts), the read route the editor's preview, the
+//      Day-of view and the view-only BEO ask (server/lib/beoTimelineRead.ts);
+//      the PDF (SCRUM-1098, F2) prints the programme, the one list built from
+//      the same steps (shared/beoProgramme.ts): each row's person, the cake's
+//      words, no order a second time, and a typed row with no time listed
+//      under it.
 //
 // Run from apps/oto-app: npx tsx tests/beo-timeline.check.ts
 import assert from "node:assert/strict";
@@ -54,7 +55,8 @@ const {
   STEP_DRINKS,
   STEP_CAKE,
 } = await import("../shared/beoTimeline");
-const { beoPdfHtml, beoPdfTimelineOf } = await import("../server/pdf");
+const { beoPdfHtml } = await import("../server/pdf");
+const { buildBeoProgramme } = await import("../shared/beoProgramme");
 type Source = import("../shared/beoTimeline").BeoTimelineSource;
 type Timeline = import("../shared/beoTimeline").BeoTimeline;
 
@@ -337,10 +339,9 @@ await check("the generator that stores the automatic rows takes them from the ti
   assert.match(gen, /if \(suppressed\.has\(sourceKey\) \|\| \(legacyKey && suppressed\.has\(legacyKey\)\)\) continue;/, "a removed step stays removed");
 });
 
-await check("the PDF route prints the timeline the system makes, not the stored rows", () => {
-  const pdf = sliceFrom(routes, 'app.get("/api/events/:eventId/beo/pdf"', "generateBeoPdf(pdfData)");
-  assert.match(pdf, /const timeline = await readBeoTimeline\(event\);/);
-  assert.match(pdf, /\.\.\.beoPdfTimelineOf\(timeline\),/);
+await check("the PDF route prints the programme the system makes (the one list, SCRUM-1098), not the stored rows", () => {
+  const pdf = sliceFrom(routes, "async function beoPrintDataOf(", "\n}\n");
+  assert.match(pdf, /const programme = await readBeoProgramme\(eventId, event\.tenantId\);/);
   assert.doesNotMatch(pdf, /select\(\)\.from\(beoTimelineItems\)/, "no own read of the rows");
   assert.doesNotMatch(pdf, /offsetToTime/);
 });
@@ -374,31 +375,33 @@ await check("the screens show the built timeline: the editor's preview, the Day-
   assert.doesNotMatch(viewOnly, /\/beo\/timeline`/, "no read of the stored rows");
 });
 
-await check("the PDF prints each step with its person, in the system's order; no dish a second time; a typed row with no time listed", async () => {
-  const t = buildBeoTimeline({
+await check("the PDF prints each row of the one list with its person, in the system's order; no dish a second time; a typed row with no time listed", async () => {
+  // SCRUM-1098 (F2, D22): the Staff BEO's Programme is the one list (shared/beoProgramme.ts), made from
+  // these same steps; the Kitchen and the Bar list the dishes and drinks.
+  const src = {
     startTime: "14:00",
     endTime: "17:00",
     kitchenPlan: kitchen({}, { kids: [line("ZZ Margherita", 3), line("ZZ Fries")], kidsFoodTime: "14:00" }),
     activities: [{ id: "a1", customName: "ZZ Bubble show", startTime: "15:00", person: "ZZ Host" }, { id: "a2", customName: "ZZ Clown" }],
     rows: [row("ZZ Pinata", 0)],
-  });
-  const pdf = beoPdfTimelineOf(t);
-  assert.deepEqual(pdf.timelineUntimed, [], "the act with no time is the Entertainment part's");
-  const html = await beoPdfHtml({ eventTitle: "ZZ TEST party", eventDate: "2099-12-05", startTime: "14:00", endTime: "17:00", status: "confirmed", ...pdf });
-  const section = html.slice(html.indexOf("<h2>Timeline</h2>"));
-  const order = ["Guests arrive", "menu served", "ZZ Pinata", "ZZ Bubble show"].map((w) => section.indexOf(w));
+  };
+  const programme = buildBeoProgramme(src);
+  assert.deepEqual(programme.untimed.map((u) => [u.label, u.home]), [["ZZ Clown", "entertainment"]], "the act with no time is the Entertainment part's");
+  const html = await beoPdfHtml({ eventTitle: "ZZ TEST party", eventDate: "2099-12-05", startTime: "14:00", endTime: "17:00", status: "confirmed", programme });
+  const section = html.slice(html.indexOf("<h2>Programme</h2>"), html.indexOf('class="columns"'));
+  const order = ["Guests arrive", "menu served", "ZZ Pinata", "ZZ Bubble show", "Party ends"].map((w) => section.indexOf(w));
   assert.ok(order.every((i) => i > 0), JSON.stringify(order));
   assert.deepEqual([...order].sort((a, b) => a - b), order, "printed in the system's order");
-  assert.doesNotMatch(section.slice(0, section.indexOf('data-part="kitchen"')), /ZZ Margherita|ZZ Fries/, "the dishes print in the Kitchen, not again on the timeline");
-  assert.match(section, /· ZZ Host/);
+  assert.doesNotMatch(section, /ZZ Margherita|ZZ Fries/, "the dishes print in the Kitchen, not again on the Programme");
+  assert.match(section, /<td>ZZ Bubble show<\/td><td>ZZ Host<\/td>/, "its person in the Who column");
   assert.doesNotMatch(section, /No time set/);
-  // A typed row on a party with no start: kept, listed under the timeline, never given a time.
-  const noStart = beoPdfTimelineOf(buildBeoTimeline({ startTime: null, rows: [row("ZZ Speech", 30)], activities: [{ id: "a3", customName: "ZZ Clown" }] }));
-  assert.deepEqual(noStart.timelineUntimed, [{ description: "ZZ Speech" }]);
-  assert.match(await beoPdfHtml({ eventTitle: "ZZ TEST no start", eventDate: "2099-12-05", startTime: "", status: "confirmed", ...noStart }), /No time set: ZZ Speech/);
+  // A typed row on a party with no start: kept, listed under the Programme, never given a time.
+  const noStart = buildBeoProgramme({ startTime: null, rows: [row("ZZ Speech", 30)], activities: [{ id: "a3", customName: "ZZ Clown" }] });
+  assert.deepEqual(noStart.untimed.filter((u) => u.home === "timeline").map((u) => u.label), ["ZZ Speech"]);
+  assert.match(await beoPdfHtml({ eventTitle: "ZZ TEST no start", eventDate: "2099-12-05", startTime: "", status: "confirmed", programme: noStart }), /No time set: ZZ Speech/);
   // An old event with only typed rows still prints them.
-  const old = await beoPdfHtml({ eventTitle: "ZZ TEST old", eventDate: "2099-12-05", startTime: "14:00", status: "confirmed", ...beoPdfTimelineOf(buildBeoTimeline({ startTime: "14:00", rows: [row("ZZ Speech", 60)] })) });
-  assert.match(old, /15:00<\/td>\s*<td>ZZ Speech/);
+  const old = await beoPdfHtml({ eventTitle: "ZZ TEST old", eventDate: "2099-12-05", startTime: "14:00", status: "confirmed", programme: buildBeoProgramme({ startTime: "14:00", rows: [row("ZZ Speech", 60)] }) });
+  assert.match(old, /<td class="time">15:00<\/td><td>ZZ Speech<\/td>/);
   assert.equal(timelineStepLine({ label: "ZZ Show", detail: null, person: "ZZ Host" }), "ZZ Show · ZZ Host");
 });
 

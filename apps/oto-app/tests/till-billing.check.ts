@@ -18,16 +18,15 @@
 //     the park not linked, this deployment without the key) — never a figure
 //     of its own; another park group's party is not found; an event the till
 //     never settles (a camp, a workshop) answers "not_a_party" without asking
-//     the platform, and every screen and the BEO PDF say "Not settled at the
-//     till", never "Till not reachable";
+//     the platform, and every screen says "Not settled at the till", never
+//     "Till not reachable" (the BEO PDF prints no money since SCRUM-1098);
 //   - the Quote PDF's content is the till's quote line by line, the deposit,
 //     the balance and a validity note under the park's name; the PDF is made
 //     for a party with a quote, refused for one settled, one the till cannot
 //     price, or when the till is not reachable;
-//   - the BEO PDF's POS section prints the till's total, deposit and
-//     outstanding, never Party Details' typed base price and extras added up,
-//     and "Till not reachable" with no figure without the till; the PDF route
-//     asks the till when it is made and still prints without it;
+//   - the Staff BEO and the Kitchen sheet print no money (SCRUM-1098, D16):
+//     never the till's figures nor Party Details' typed sums; their routes ask
+//     the till nothing and print whether it answers or not;
 //   - the billing module's Deposit Paid against the real billing route: the
 //     party's writes run in one queue, so 300, 3000, 300, 3000 sent together
 //     end at ฿3,000 (sent all at once they could end at ฿300); clearing the
@@ -175,8 +174,11 @@ await check("the Quote PDF's content: the till's lines, ฿17,025, the deposit, 
  * The BEO PDF of the quoted party, its Party Details as staff typed them
  * before: a base price of 16,900 and a ฿500 extra (a typed sum of 17,400,
  * 14,400 outstanding after the ฿3,000 deposit) — none of which is the till's.
+ * SCRUM-1098 (BEO redesign F2; D16 A): the Staff BEO prints no money at all; the
+ * till's figures are the Money part's and the Quote PDF's (above), so the paper
+ * can never disagree with the POS.
  */
-const beoPdfOf = (till: TillBillingReading | undefined) =>
+const beoPdfOf = () =>
   beoPdfHtml({
     eventTitle: "ZZ TEST Floresta party 822",
     eventDate: "2026-11-18",
@@ -184,56 +186,34 @@ const beoPdfOf = (till: TillBillingReading | undefined) =>
     status: "upcoming",
     partyDetails: {
       packageName: "ZZ TEST Floresta Birthday",
-      packageBasePrice: 16_900,
       items: [
-        { label: "Kids' table", type: "included", price: 0 },
-        { label: "Bubble show", type: "extra", price: 500 },
+        { label: "Kids' table", type: "included" },
+        { label: "Bubble show", type: "extra" },
       ],
-      prepaymentReceived: 3_000,
-      depositDate: "2026-11-01",
     },
-    till,
   });
-/** The printed POS section alone. */
-const posSection = (html: string) => {
-  const at = html.indexOf("<h2>POS");
-  return at < 0 ? "" : html.slice(at, html.indexOf("</div>", at));
-};
 
-await check("the BEO PDF's POS section prints the till's ฿17,025 / ฿3,000 / ฿14,025, never Party Details' typed sum", async () => {
-  const pos = posSection(await beoPdfOf(ok(quoteAnswer(randomUUID()))));
-  assert.ok(pos, "the section is printed");
-  for (const words of ["Expected total (from the till):", "฿17,025", "Deposit paid:", "฿3,000", "Deposit Date:", "2026-11-01", "Outstanding:", "฿14,025", "Bubble show", "EXTRA"]) {
-    assert.ok(pos.includes(words), `the POS section says ${words}`);
+await check("the Staff BEO prints no money (D16): not the till's figures and never Party Details' typed sum; the package and the extras by name", async () => {
+  // SCRUM-822 pinned the till's ฿17,025 / ฿3,000 / ฿14,025 in a POS section of the BEO PDF; SCRUM-1098
+  // (BUILD_PLAN 5.1: "the POS money box and beoPdfMoney.ts leave it") prints none of it.
+  const html = await beoPdfOf();
+  const body = html.slice(html.indexOf("<body>")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  assert.ok(body.includes("Package: ZZ TEST Floresta Birthday · Included: Kids' table"), body);
+  assert.ok(body.includes("Extras on the bill: Bubble show · deposit and bill on the POS, no money on this sheet"), body);
+  for (const money of ["฿", "Expected total", "Deposit", "Outstanding", "Receipt", "POS Total", "Base Price", "Prepayment", "17,025", "17,400", "14,400", "16,900", "3,000", "500", "Till not reachable", "No quote from the till", "Not settled at the till"]) {
+    assert.ok(!body.includes(money), `the Staff BEO never prints ${money}`);
   }
-  for (const typed of ["POS Total", "Base Price", "Outstanding Balance", "Prepayment Received", "17,400", "14,400", "16,900", "500฿", "-3,000"]) {
-    assert.ok(!pos.includes(typed), `the POS section never prints ${typed}`);
-  }
-  const settled = posSection(await beoPdfOf(ok(saleAnswer(randomUUID()))));
-  assert.ok(settled.includes("Total (from the till):") && settled.includes("฿17,025") && settled.includes("Receipt:") && settled.includes("T1-000822"));
-  assert.match(settled, /Outstanding:<\/td><td[^>]*>฿0</);
+  assert.equal(html.includes("<h2>POS"), false, "no POS money box");
 });
 
-await check("the BEO PDF without the till: 'Till not reachable' and no figure; a party the till cannot price says so; no Party Details and no till, no section", async () => {
-  const down = posSection(await beoPdfOf({ status: "not_reachable", message: "The till did not answer." }));
-  assert.ok(down.includes("Till not reachable"));
-  assert.ok(!down.includes("฿") && !/\d{1,3},\d{3}/.test(down), `no figure: ${down}`);
-  const none = posSection(await beoPdfOf(ok(noQuoteAnswer(randomUUID()))));
-  assert.ok(none.includes("No quote from the till") && !none.includes("฿"));
-  const bare = await beoPdfHtml({ eventTitle: "ZZ TEST bare", eventDate: "2026-11-18", startTime: "13:00", status: "upcoming", till: { status: "not_linked", message: "x" } });
-  assert.equal(posSection(bare), "", "nothing to say about a party with no Party Details and no till figures");
-});
-
-await check("an event the till never settles: 'Not settled at the till' on screen and on the BEO PDF, never 'Till not reachable', no figure", async () => {
+await check("an event the till never settles: 'Not settled at the till' on screen, never 'Till not reachable', no figure", async () => {
   for (const type of ["birthday", "private_event", "school_group"]) assert.equal(isTillPartyEventType(type), true, type);
   for (const type of ["camp", "workshop", "other", "studio_event", "", null, undefined]) assert.equal(isTillPartyEventType(type), false, String(type));
   const reading: TillBillingReading = { status: "not_a_party", message: "ZZ not a party" };
   assert.equal(tillFiguresOf(reading), null);
   assert.deepEqual(tillProblemOf(reading), { headline: "Not settled at the till", detail: "ZZ not a party" });
   assert.equal(NOT_SETTLED_AT_THE_TILL, "Not settled at the till");
-  const pos = posSection(await beoPdfOf(reading));
-  assert.ok(pos.includes("Not settled at the till"), pos);
-  assert.ok(!pos.includes(TILL_NOT_REACHABLE) && !pos.includes("฿"), `no figure and no "Till not reachable": ${pos}`);
+  assert.notEqual(NOT_SETTLED_AT_THE_TILL, TILL_NOT_REACHABLE);
 });
 
 // ─── The stand-in platform ────────────────────────────────────────────────────
@@ -542,19 +522,19 @@ try {
     assert.equal((await get(keyed, `/api/events/${partyB}/beo/quote.pdf`, manager)).status, 404);
   });
 
-  await check("the BEO PDF asks the till for the party's money when it is made, and is still made when the till does not answer", async () => {
+  await check("the Staff BEO and the Kitchen sheet ask the till nothing (no money on either paper, SCRUM-1098 D16), and are made when the till does not answer", async () => {
     const before = asked.length;
-    const pdf = await get(keyed, `/api/events/${quoted}/beo/pdf`, staff);
-    assert.equal(pdf.status, 200, pdf.bytes.toString("utf8").slice(0, 300));
-    assert.equal(pdf.type, "application/pdf");
-    assert.equal(pdf.bytes.subarray(0, 5).toString("latin1"), "%PDF-");
-    assert.equal(asked.length, before + 1, "the till was asked once");
-    assert.equal(asked.at(-1)!.url, `/otoapp/parties/${quoted}/billing`);
-    assert.equal(asked.at(-1)!.headers.authorization, "Bearer zz-822-key");
+    for (const path of ["pdf", "kitchen-pdf"]) {
+      const pdf = await get(keyed, `/api/events/${quoted}/beo/${path}`, staff);
+      assert.equal(pdf.status, 200, pdf.bytes.toString("utf8").slice(0, 300));
+      assert.equal(pdf.type, "application/pdf");
+      assert.equal(pdf.bytes.subarray(0, 5).toString("latin1"), "%PDF-");
+    }
+    assert.equal(asked.length, before, "the till was not asked");
     reply = hangUp;
     const down = await get(keyed, `/api/events/${quoted}/beo/pdf`, staff);
     reply = answer;
-    assert.equal(down.status, 200, "the BEO is printed without the money");
+    assert.equal(down.status, 200, "the BEO is printed whether the till answers or not");
     assert.equal(down.bytes.subarray(0, 5).toString("latin1"), "%PDF-");
   });
 
@@ -643,4 +623,5 @@ try {
   platform.close();
   await pool.end();
 }
-process.exit(checks === 18 ? 0 : 1);
+// SCRUM-1098: the BEO PDF's two money checks are one, its paper carrying no money (17, was 18).
+process.exit(checks === 17 ? 0 : 1);

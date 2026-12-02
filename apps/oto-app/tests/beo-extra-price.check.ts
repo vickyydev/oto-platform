@@ -18,7 +18,9 @@
 //     once, on the kids' line; the adults' list counts only while it is theirs;
 //   - the till's menu not read: a coded line with no price is not priced here,
 //     and no total is said (nothing rather than a wrong figure);
-//   - the BEO PDF prints a drink's EXTRA price for each item, as the kitchen's.
+//   - the BEO PDF printed a drink's EXTRA price for each item; since SCRUM-1098
+//     (D16) the Staff BEO prints no price at all: what the editor shows and the
+//     till charges is unchanged.
 //
 // Run from apps/oto-app: npx tsx tests/beo-extra-price.check.ts
 import assert from "node:assert/strict";
@@ -137,7 +139,7 @@ await check("the extras' total as the till will charge them; nothing said when t
   assert.equal(beoExtraChargeOf(line("Fries", { productCode: "CF-11", price: 180 }), "food", unread).kind, "charged", "an entered price needs no till");
 });
 
-await check("the BEO PDF prints a drink's EXTRA price for each item, as the kitchen's (SCRUM-940 point 3)", async () => {
+await check("the BEO PDF prints no price on a dish or a drink (SCRUM-1098, D16): the Kitchen and the Bar read 'dish × count'", async () => {
   const html = await beoPdfHtml({
     eventTitle: "ZZ TEST 949",
     eventDate: WEEKDAY,
@@ -153,17 +155,17 @@ await check("the BEO PDF prints a drink's EXTRA price for each item, as the kitc
       ],
     },
   } as Parameters<typeof beoPdfHtml>[0]);
-  // SCRUM-1098 (F1; D16 A: "the Kitchen and Bar blocks carry no money"): the Kitchen prints the dish
-  // and its count only; this check pinned its price words. The Bar keeps them until F2.
+  // SCRUM-1098 (F1, F2; D16 A: "the Kitchen and Bar blocks carry no money"): the Kitchen and the Bar
+  // print the dish and its count only; this check pinned the drink's price for each item (SCRUM-940
+  // point 3, SCRUM-949).
   const kitchen = html.slice(html.indexOf('data-part="kitchen"'), html.indexOf("<h2>Bar</h2>"));
   assert.ok(kitchen.includes('<td class="dish">Margherita</td><td class="count">× 2</td>'), "the kitchen's line");
   assert.ok(!/฿|EXTRA/.test(kitchen), "no price in the Kitchen");
-  // SCRUM-1028: the Staff BEO's bar part is headed "Bar" (it was "Bar Plan"); what it prints is unchanged.
+  // SCRUM-1028: the Staff BEO's bar part is headed "Bar" (it was "Bar Plan").
   const bar = html.slice(html.indexOf("<h2>Bar</h2>"));
   assert.ok(html.includes("<h2>Bar</h2>"), "the bar part is printed");
-  assert.ok(bar.includes(">EXTRA</span> <span class=\"price\">145฿ each</span>"), "the drink's price for each item");
-  assert.ok(!bar.includes("90฿ each"), "never on a SET line");
-  assert.equal((bar.match(/ each<\/span>/g) ?? []).length, 1, "a line with no price prints none");
+  for (const drink of ['<td class="dish">Latte</td><td class="count">× 2</td>', '<td class="dish">Juice jug</td><td class="count">× 10</td>', '<td class="dish">Water</td><td class="count">× 1</td>']) assert.ok(bar.includes(drink), drink);
+  assert.ok(!/฿|EXTRA|\beach\b|SET/.test(bar), "no price, no badge on any drink");
 });
 
 await check("the BEO PDF prints a set-menu choice with its group's label again (SCRUM-1050, R13), single brackets, never ((Pizza)) (SCRUM-940 point 3)", async () => {
@@ -183,7 +185,8 @@ await check("the BEO PDF prints a set-menu choice with its group's label again (
   // in it, and a plain note, now print under the dish for the kitchen (BUILD_PLAN 5.1), never in brackets.
   assert.ok(html.includes('<td class="dish">Margherita (Pizza)</td>'), "the choice and its group");
   assert.ok(html.includes('<td class="dish">Chicken (Fried rice)<div class="dish-note" data-kitchen-note>no onion</div></td>'), "the words after the group, under the dish");
-  assert.ok(html.includes("Juice <span class=\"item-note\">(Drinks pitcher)</span>"), "the bar as before (until F2)");
+  // SCRUM-1098 (F2): the Bar from the same builder: a drink's note under it, as the Kitchen's.
+  assert.ok(html.includes('<td class="dish">Juice<div class="dish-note" data-kitchen-note>(Drinks pitcher)</div></td>'), "the bar's note under its drink");
   assert.ok(html.includes('<td class="dish">Margherita<div class="dish-note" data-kitchen-note>cut small</div></td>'), "a plain note under its dish");
   assert.equal(html.includes("(("), false, "never double brackets");
 });

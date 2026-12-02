@@ -30,7 +30,8 @@
 //      code (CF-43), the till's plan view reads it so; the family's link and
 //      the till's kitchen edit keep it; the kids' choice coming to the same
 //      dish makes it the kids' copy, uncoded, read once.
-//   4. the BEO PDF prints what the editor's hint says for an EXTRA line.
+//   4. the editor's hint says what an EXTRA line costs; the BEO PDF prints no
+//      money at all (SCRUM-1098, D16);
 //   5. the BEO PDF's dates are the park's.
 //   6. the family's link lists the choices just sent; the BEO sheets carry a
 //      hidden description.
@@ -67,7 +68,7 @@ const { registerBeoRoutes, lockKitchenPlanMutation, kitchenPlanDbDataOf, writeKi
 const { applyTillKitchenEdit } = await import("../server/lib/tillKitchenEdit");
 const tillWriters = { lockKitchenPlanMutation, kitchenPlanDbDataOf, writeKitchenPlanRow, barPlanDbDataOf, writeBarPlanRow };
 const { loadBeoCatalogue, chatTotalOf, adultsSameAsKidsFolds, figureSaidEach } = await import("../server/lib/beoCatalogueFill");
-const { beoPdfHtml, parkDateOf, parkDayMonthOf } = await import("../server/pdf");
+const { beoPdfHtml, parkDateOf, parkDayMonthOf, parkPrintedWordsOf } = await import("../server/pdf");
 const { db, pool: appDbPool } = await import("../server/db");
 const { initialReviewState, approveBodyOf, approvalResultWords, adultsFoldNoticeOf, withKidsChoice } = await import("../client/src/lib/beo-ai-review");
 const { BeoAiReviewBody } = await import("../client/src/components/beo/beo-ai-review");
@@ -648,7 +649,7 @@ try {
   });
 
   // --- 4 and 5. The BEO PDF: what an EXTRA costs, the park's dates ------------------------------
-  await check("theBeoPdfSaysWhatAnExtraCostsAsTheEditorDoes", async () => {
+  await check("theBeoPdfPrintsNoMoney_theEditorSaysWhatAnExtraCosts", async () => {
     const byCode = new Map([
       ["CF-31", { priceSatang: 42_000, priceWeekendSatang: 42_000 }],
       ["CF-24", { priceSatang: 40_000, priceWeekendSatang: 45_000 }],
@@ -665,49 +666,35 @@ try {
     ];
     const adults = [{ quantity: 1, itemName: "Pepperoni pizza for us", source: "additional", productCode: "CF-31" }];
     const bar = [{ quantity: 1, itemName: "Latte", productCode: "CF-58-4" }, { quantity: 1, itemName: "Water" }];
-    const pdf = (till: { known: boolean; byCode: Map<string, { priceSatang: number; priceWeekendSatang: number }> } | undefined, eventDate = SATURDAY) =>
-      beoPdfHtml({
-        eventTitle: "ZZ TEST 970", eventDate, startTime: "14:00", status: "upcoming",
-        kitchenPlan: { required: true, setMenuEnabled: true, setMenuTemplateName: "ZZ TEST set", menus: { kids, adults, adultsDiffer: true } as any },
-        barPlan: { items: bar },
-        ...(till ? { extrasTill: till } : {}),
-      } as Parameters<typeof beoPdfHtml>[0]);
-    const read = await pdf({ known: true, byCode });
-    /** The words of the price cell of the first row whose text starts as `row` says (tags aside). */
-    const price = (page: string, row: RegExp) => {
-      const at = page.search(row);
-      assert.ok(at >= 0, `no row ${row}`);
-      const open = page.indexOf('<td class="price-col">', at) + '<td class="price-col">'.length;
-      return page.slice(open, page.indexOf("</td>", open)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    };
-    // SCRUM-1098 (F1; D16 A: "In every option the Kitchen and Bar blocks carry no money"): the Kitchen
-    // prints each dish and its count only, from the one kitchen builder; this check pinned each kitchen
-    // line's price words (SCRUM-970, R24). What the till charges is the editor's rule, below, unchanged;
-    // the Bar still prints its words until F2.
+    const read = await beoPdfHtml({
+      eventTitle: "ZZ TEST 970", eventDate: SATURDAY, startTime: "14:00", status: "upcoming",
+      kitchenPlan: { required: true, setMenuEnabled: true, setMenuTemplateName: "ZZ TEST set", menus: { kids, adults, adultsDiffer: true } as any },
+      barPlan: { items: bar },
+    } as Parameters<typeof beoPdfHtml>[0]);
+    // SCRUM-1098 (F1, F2; D16 A: "In every option the Kitchen and Bar blocks carry no money"): the Kitchen
+    // and the Bar print each dish and drink with its count only, from the one kitchen builder, and the
+    // route reads no till menu for the paper; this check pinned each line's price words (SCRUM-970, R24).
+    // What the till charges is the editor's rule, below, unchanged.
     const kitchen = read.slice(read.indexOf('data-part="kitchen"'), read.indexOf("<h2>Bar</h2>"));
     assert.ok(kitchen.includes('<td class="dish">Margherita (Pizza)</td><td class="count">× 1</td>'), "the set choice with its label (R13, while its set menu has no kitchen names)");
     assert.ok(kitchen.includes('<td class="dish">Margherita</td><td class="count">× 2</td>'), "the coded extra, its own line");
     for (const dish of ["Pepperoni", "ZZ TEST mango sticky rice", "ZZ TEST bubble tea", "Pepperoni pizza for us"]) assert.ok(kitchen.includes(`<td class="dish">${dish}</td>`), dish);
-    assert.equal(/EXTRA|฿|till price|Price unresolved|data-unresolved-note/.test(kitchen), false, "no money in the Kitchen");
-    const unresolvedUnder = (partHtml: string) => (partHtml.match(/<p class="mark-note" data-unresolved-note><span class="mark">\*<\/span> Price unresolved - not charged<\/p>/g) ?? []).length;
-    // SCRUM-1028: the Staff BEO's bar part is headed "Bar" (it was "Bar Plan"); what it prints is unchanged.
+    // SCRUM-1028: the Staff BEO's bar part is headed "Bar" (it was "Bar Plan").
     assert.ok(read.includes("<h2>Bar</h2>"), "the bar part is printed");
     const barPart = read.slice(read.indexOf("<h2>Bar</h2>"));
-    assert.equal(price(barPart, />Latte/), "EXTRA till price 155 (weekend)");
-    assert.equal(price(barPart, />Water/), "EXTRA *");
-    assert.equal(unresolvedUnder(barPart), 1, "the words once under the Bar");
+    assert.ok(barPart.includes('<td class="dish">Latte</td><td class="count">× 1</td>') && barPart.includes('<td class="dish">Water</td><td class="count">× 1</td>'), "each drink and its count");
+    assert.equal(/EXTRA|฿|till price|Price unresolved|data-unresolved-note/.test(read.slice(read.indexOf("<body>"))), false, "no money anywhere on the paper");
     // The very words of the editor's hint (shared/beoExtras.ts), line by line.
     const ctx = { till: { known: true, byCode }, partyDate: SATURDAY };
     assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[1]!, "food", ctx)), "till price 450 (weekend)");
     assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[3]!, "food", ctx)), "Price unresolved - not charged");
+    assert.equal(beoExtraHintOf(beoExtraChargeOf(bar[0]!, "bar", ctx)), "till price 155 (weekend)");
     // A weekday party: the weekday price, in the editor's hint.
     const weekday = { till: { known: true, byCode }, partyDate: "2026-12-02" };
     assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[1]!, "food", weekday)), "till price 400");
     // The till's menu not read: the coded line with no price is unknown, and since SCRUM-991 the
-    // editor's hint says so ("Price unresolved"); the Bar's coded drink prints it.
-    const unread = await pdf(undefined);
+    // editor's hint says so ("Price unresolved").
     assert.equal(beoExtraHintOf(beoExtraChargeOf(kids[1]!, "food", { till: { known: false, byCode: new Map() }, partyDate: SATURDAY })), "Price unresolved");
-    assert.equal(price(unread.slice(unread.indexOf("<h2>Bar</h2>")), />Latte/), "EXTRA Price unresolved");
   });
 
   await check("theBeoPdfPrintsTheParksDates", async () => {
@@ -733,8 +720,10 @@ try {
     assert.equal(parkDayMonthOf(chosenAt, "Not/AZone"), "13 Nov", "a zone the clock does not know: the default");
     assert.equal(parkDateOf(new Date(chosenAt), "Asia/Bangkok"), "13/11/2026", "the footer's date, on the park's clock");
     assert.equal(parkDateOf(new Date(chosenAt), "Europe/London"), "12/11/2026");
-    const footer = (await pdf("Asia/Bangkok")).match(/Generated (\d{2}\/\d{2}\/\d{4})/)?.[1];
-    assert.equal(footer, parkDateOf(new Date(), "Asia/Bangkok"));
+    // SCRUM-1098 (F2, the board): "Printed 13 Nov 2026, 02:28" under the park's name, on the park's clock.
+    const printed = (await beoPdfHtml({ eventTitle: "ZZ TEST 970", eventDate: "2026-12-12", startTime: "11:00", status: "upcoming", parkTimeZone: "Asia/Bangkok", printedAt: chosenAt })).match(/Printed ([^<]+)</)?.[1];
+    assert.equal(printed, "13 Nov 2026, 02:28");
+    assert.equal(parkPrintedWordsOf(chosenAt, "Europe/London"), "12 Nov 2026, 19:28", "another park's own clock");
   });
 
   // --- 6. The family's link and the BEO sheets ----------------------------------------------------

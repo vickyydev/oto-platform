@@ -246,17 +246,20 @@ try {
     assert.equal(await notes(), null, "emptied");
   });
 
-  await check("the Staff BEO route prints a party with the new fields and one without; nothing of them reaches the platform", async () => {
-    // The print asks the till for the party's money (readingFor): the one request it sends.
+  await check("the Staff BEO and the Kitchen sheet print a party with the new fields and one without; nothing of them reaches the platform", async () => {
+    // SCRUM-1098 (D16): the papers carry no money, so their routes ask the platform nothing at all.
     const stored = await party("printed");
     assert.equal((await save(stored, { expectedExtraKids: 1, expectedExtraAdults: 6, socksArrangement: "guests" }, { kitchenNotes: "ZZ TEST kitchen words" })).status, 200);
+    const askedBefore = platformAsked.length;
     for (const id of [stored, await party("printed older")]) {
-      const res = await fetch(`${origin}/api/events/${id}/beo/pdf`, { headers: { cookie } });
-      assert.equal(res.status, 200, await res.clone().text());
-      assert.equal(res.headers.get("content-type"), "application/pdf");
-      assert.ok((await res.arrayBuffer()).byteLength > 1000, "a PDF");
+      for (const paper of ["pdf", "kitchen-pdf"]) {
+        const res = await fetch(`${origin}/api/events/${id}/beo/${paper}`, { headers: { cookie } });
+        assert.equal(res.status, 200, await res.clone().text());
+        assert.equal(res.headers.get("content-type"), "application/pdf");
+        assert.ok((await res.arrayBuffer()).byteLength > 1000, "a PDF");
+      }
     }
-    assert.ok(platformAsked.length > 0, "the app asked the platform (the till's billing read)");
+    assert.equal(platformAsked.length, askedBefore, "the papers asked the platform nothing");
     for (const asked of platformAsked) {
       assert.equal(/expected_?extra|socks_?(arrangement|note)|expectedExtra|socksArrangement|socksNote|grandma|kitchen ?notes/i.test(asked), false, asked.slice(0, 200));
     }

@@ -1047,7 +1047,7 @@ try {
     assert.equal(otherParkGroup.location, null);
   });
 
-  await check("a BEO generated: it opens only from a short-lived signed URL; another park group's or a signed-out read is refused", async () => {
+  await check("a BEO and its Kitchen sheet generated: each opens only from a short-lived signed URL; another park group's or a signed-out read is refused", async () => {
     const event = randomUUID();
     await q(
       `insert into core_events (id, tenant_id, branch_id, event_type, title, event_date, start_time)
@@ -1061,6 +1061,14 @@ try {
     const otherParkGroup = await call("GET", `/api/events/${event}/beo/pdf`, { cookie: cookie.b });
     assert.equal(otherParkGroup.status, 404, show(otherParkGroup));
     assert.equal(otherParkGroup.location, null);
+    // SCRUM-1098 (F3): the Kitchen sheet the same way, kept beside the BEO under its own name.
+    const kitchen = await call("GET", `/api/events/${event}/beo/kitchen-pdf`, { cookie: cookie.a });
+    const kitchenAt = await assertSignedUrl(kitchen, "the Kitchen sheet");
+    assert.ok(kitchenAt.includes(`/beo-pdfs/${event}-kitchen.pdf`), kitchenAt);
+    assert.equal((await call("GET", `/api/events/${event}/beo/kitchen-pdf`)).status, 401);
+    const otherKitchen = await call("GET", `/api/events/${event}/beo/kitchen-pdf`, { cookie: cookie.b });
+    assert.equal(otherKitchen.status, 404, show(otherKitchen));
+    assert.equal(otherKitchen.location, null);
   });
 
   await check("every URL the app handed out (each one followed above) was presigned for at most five minutes", async () => {

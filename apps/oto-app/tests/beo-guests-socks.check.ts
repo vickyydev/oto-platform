@@ -145,7 +145,9 @@ await check("the BEO's Save checks them before it writes anything; the print rou
   for (const write of ["db.update(coreEvents)", "beoPartyHostAssignments", "lockKitchenPlanMutation", "writeBarPlanRow", "tx.update(beoEventBilling)"]) {
     assert.ok(save.indexOf(write) > refused, `checked before ${write}`);
   }
-  const pdf = routes.slice(routes.indexOf('app.get("/api/events/:eventId/beo/pdf"'), routes.indexOf("generateBeoPdf(pdfData)"));
+  // SCRUM-1098 (F2, F3): both papers read the party in one reader, beoPrintDataOf.
+  const pdf = routes.slice(routes.indexOf("async function beoPrintDataOf("), routes.indexOf("\n}\n", routes.indexOf("async function beoPrintDataOf(")));
+  assert.ok(pdf.length > 0, "the papers' reader");
   for (const f of ["expectedExtraKids", "expectedExtraAdults", "socksArrangement", "socksNote"]) {
     assert.match(pdf, new RegExp(`${f}: event\\.${f},`), f);
   }
@@ -196,8 +198,9 @@ await check("Adult Waffles is a name at the BEO's edge only: the set menu, the t
   for (const f of readdirSync(join(APP, "migrations")).filter((x) => x.endsWith(".sql"))) assert.equal(read(`migrations/${f}`).includes("Adult Waffles"), false, f);
   const platform = ["apps/api/src", "apps/pos/src", "packages"].flatMap((p) => filesUnder(join(REPO, p)));
   assert.equal(platform.some((p) => /Adult Waffles/i.test(readFileSync(p, "utf8"))), false);
-  // Where it is read: the print and the editor.
-  assert.match(code(read("server/pdf.ts")), /const name = area === 'food' \? beoDishNameOf\(item\) : \(item\.itemName \?\? ''\);/);
+  // Where it is read: the print (SCRUM-1098: through the one kitchen builder both kitchen papers print
+  // from, applied last) and the editor.
+  assert.match(code(read("server/lib/beoKitchenLines.ts")), /if \(isPackageWafflesLine\(line\)\) name = BEO_ADULT_WAFFLES;/);
   assert.match(code(read("client/src/components/beo/beo-event-editor.tsx")), /value=\{beoDishNameOf\(item\)\}/);
 });
 

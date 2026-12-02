@@ -1,4 +1,3 @@
-import { beoQuantityOf } from "@shared/beoQuantity";
 import puppeteer from "puppeteer";
 import path from "path";
 import fs from "fs";
@@ -6,35 +5,19 @@ import DOMPurify from "isomorphic-dompurify";
 import { Readable } from "stream";
 import { getFileFromObjectStorage } from "./file-storage";
 import { formatParkSignedDate, getLocalDateString } from "./timezone-utils";
-import { tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
-import {
-  beoExtraChargeOf,
-  beoExtraHintOf,
-  beoExtraPrintWordsOf,
-  type BeoExtraCharge,
-  type BeoExtraContext,
-  type BeoExtraLine,
-} from "@shared/beoExtras";
 import { EXPECTED_EXTRA_LABEL, SOCKS_PRINT_LABEL, expectedExtraWordsOf, socksWordsOf } from "@shared/beoGuestsSocks";
-import { beoDishNameOf } from "@shared/beoAdultWaffles";
-import { lineServingTagOf } from "@shared/beoServingTimes";
-import { beoPdfTillMoneyHtml } from "./lib/beoPdfMoney";
+import { beoPackageIncludedOf } from "@shared/beoPackageLine";
+import type { BeoProgramme } from "@shared/beoProgramme";
 import {
+  NO_FOOD_FOR_PARTY,
   beoKitchenBlockOf,
   kitchenCountWords,
   kitchenNoteWords,
   kitchenTimeWords,
+  type BeoKitchenBlock,
   type KitchenList,
   type KitchenMenu,
 } from "./lib/beoKitchenLines";
-import {
-  STEP_ACTIVITY,
-  beoClockOf,
-  timelineStepLine,
-  untimedBesideTimeline,
-  type BeoTimeline,
-  type BeoTimelineActivity,
-} from "@shared/beoTimeline";
 
 // Resolve a stored branch logo before Chromium renders. Remote object storage
 // is the normal deployment path; the local file is kept for older dev uploads.
@@ -563,6 +546,7 @@ export interface BeoPdfData {
     required?: boolean;
     menus?: {
       // SCRUM-1033: a dish's own serving time and its group, when it stores them (shared/beoServingTimes.ts).
+      // A line's price is stored with it; the papers never print it (SCRUM-1098, D16).
       kids?: { quantity: number; itemName: string; notes?: string; price?: number; included?: boolean; source?: string; productCode?: string; serviceTime?: string; serviceGroup?: string }[];
       adults?: { quantity: number; itemName: string; notes?: string; price?: number; included?: boolean; source?: string; productCode?: string; serviceTime?: string; serviceGroup?: string }[];
       /** SCRUM-829: "Different for adults"; absent on a BEO saved before the switch (shared/kitchenAdults.ts). */
@@ -581,8 +565,6 @@ export interface BeoPdfData {
     cakeQuantity?: number;
     cakeTime?: string;
     cakeNotes?: string;
-    cakePrice?: number;
-    cakeIncluded?: boolean;
     notes?: string;
     /** SCRUM-1098: the Day-of view's "Dietary Notes", one of the places the one allergy is read from (D8). */
     dietaryNotes?: string;
@@ -600,39 +582,26 @@ export interface BeoPdfData {
   beoStepsDoneAt?: Date | string | null;
   barPlan?: {
     serviceTime?: string;
-    // SCRUM-949: an EXTRA drink's price for each item, as the kitchen's lines carry theirs.
     items?: { quantity: number; itemName: string; notes?: string; source?: string; price?: number; productCode?: string; serviceTime?: string; serviceGroup?: string }[];
   };
-  /**
-   * SCRUM-970: the till's menu as read for the party's park (the BEO editor's own reading), for
-   * what the till charges an EXTRA line with no price entered; absent or not read: such a coded
-   * line prints its badge alone, as before.
-   */
-  extrasTill?: BeoExtraContext["till"];
-  /** SCRUM-970: the park's time zone, for every date the PDF prints; the park group's default when absent. */
+  /** SCRUM-970: the park's time zone, for every date and time the papers print; the park group's default when absent. */
   parkTimeZone?: string;
+  /**
+   * The package's lines and notes as Party Details stores them (SCRUM-1098, D16: their names
+   * only, never an amount; the money is the POS's and lives in the Money part and the Quote PDF).
+   */
   partyDetails?: {
     packageName?: string;
-    packageBasePrice?: number;
-    items?: { id?: string; label: string; type: string; price: number; notes?: string }[];
-    prepaymentReceived?: number;
-    depositDate?: string;
+    items?: { id?: string; label: string; type: string; notes?: string }[];
     notes?: string;
   };
-  /** SCRUM-822: the party's money as the till answered it when the PDF was made, or why it did not. */
-  till?: TillBillingReading;
   /**
-   * SCRUM-1027: the party's one timeline as the system makes it (shared/beoTimeline.ts), in order:
-   * each step's time, what happens, its few words (what the cake is) and its person.
+   * SCRUM-1098 (F2, D22): the party's programme, the one list (shared/beoProgramme.ts,
+   * `readBeoProgramme`): its rows in time order with who runs each and a note, the rows hidden from
+   * the timeline (an activity hidden there is still on the Entertainment list) and the rows with no
+   * time. Absent: the paper prints no Programme.
    */
-  timeline?: {
-    time: string;
-    description: string;
-    detail?: string;
-    person?: string;
-  }[];
-  /** SCRUM-1027: the steps with no time and no other part of the page to show them; never given a time. */
-  timelineUntimed?: { description: string }[];
+  programme?: Pick<BeoProgramme, "rows" | "hidden" | "untimed">;
   /**
    * SCRUM-1028: the package as the party's own snapshot stores it (beo_package_snapshots), for the
    * header: its name and what it includes. Absent: no package applied.
@@ -643,35 +612,11 @@ export interface BeoPdfData {
     adultsIncluded?: number | null;
     includedSummary?: string | null;
   };
-  /**
-   * SCRUM-1028: each Entertainment activity as stored, in the editor's order, with its own people
-   * (SCRUM-1032: one or several, a role with its number) and its note (server/lib/beoTimelineRead.ts,
-   * as the timeline reads it), for the print's Entertainment part. (`activities` above is the Event
-   * Info's free text of that name.)
-   */
-  entertainmentActs?: readonly BeoTimelineActivity[];
+  /** When the paper was made (the park's clock prints it); now when absent. */
+  printedAt?: Date | string;
   branchName?: string;
   branchAddress?: string;
   branchLogoUrl?: string;
-}
-
-/**
- * SCRUM-1027: the party's one timeline as the PDF prints it (shared/beoTimeline.ts): each step's
- * time, what happens, its few words and its person, in the order the system made it (a food step
- * says the food is served; its dishes and drinks print once, in the Kitchen and the Bar); and a
- * typed row on a party with no start, which no other part of the page shows, listed, never given a
- * time (an activity with no time says so in the Entertainment part).
- */
-export function beoPdfTimelineOf(timeline: BeoTimeline): Pick<BeoPdfData, "timeline" | "timelineUntimed"> {
-  return {
-    timeline: timeline.steps.map((t) => ({
-      time: t.time,
-      description: t.label,
-      ...(t.detail ? { detail: t.detail } : {}),
-      ...(t.person ? { person: t.person } : {}),
-    })),
-    timelineUntimed: untimedBesideTimeline(timeline).map((u) => ({ description: timelineStepLine(u) })),
-  };
 }
 
 /** SCRUM-970: the park's time zone when it names one the clock knows; else the park group's default (Bangkok). */
@@ -699,16 +644,37 @@ export function parkDateOf(at: Date, timeZone: string | null | undefined): strin
   return `${day}/${month}/${year}`;
 }
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/**
+ * SCRUM-1098 (the boards): when a paper was printed, on the park's clock: "12 Dec 2026, 09:00";
+ * a moment that is none prints nothing.
+ */
+export function parkPrintedWordsOf(at: string | Date, timeZone: string | null | undefined): string {
+  const when = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(when.getTime())) return "";
+  const zone = parkZoneOf(timeZone);
+  const day = when.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: zone });
+  const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: zone });
+  return `${day}, ${time}`;
+}
 
-/** The party's date as the BEO prints it: "16 December '99" (a date that is no yyyy-mm-dd prints as stored). */
-function beoEventDateWords(dateStr: string): string {
-  const parts = (dateStr || "").split("-");
-  if (parts.length !== 3) return dateStr;
-  const day = parseInt(parts[2], 10);
-  const month = MONTHS[parseInt(parts[1], 10) - 1] || parts[1];
-  const yearShort = "'" + parts[0].slice(2);
-  return `${day} ${month} ${yearShort}`;
+/**
+ * SCRUM-1098 (the boards): the party's day as both papers print it, "Sat 12 Dec 2026"; a date that is
+ * no yyyy-mm-dd prints as stored. The stored date is the park's own day: read as such, never moved by
+ * the server's clock.
+ */
+export function beoEventDayWords(dateStr: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dateStr || "").trim());
+  if (!m) return dateStr || "";
+  const at = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(at.getTime()) || at.getUTCDate() !== Number(m[3])) return dateStr;
+  return at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(/,/g, "");
+}
+
+/** The party's times as both papers print them: "14:00–17:00", or the start alone. */
+function beoTimesWords(data: Pick<BeoPdfData, "startTime" | "endTime">): string {
+  const start = (data.startTime || "").trim();
+  const end = (data.endTime || "").trim();
+  return start && end ? `${start}–${end}` : start || end;
 }
 
 /** Text for the page footer, which Chromium draws outside the page's own HTML: escaped here. */
@@ -716,271 +682,296 @@ const escapeText = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 /**
- * The fonts every part of the Staff BEO prints in. Thai is named after the Latin faces so a Thai
+ * The fonts every part of both papers prints in. Thai is named after the Latin faces so a Thai
  * name or note never falls to a box: the app's image installs fonts-thai-tlwg (Loma, Garuda) beside
  * fonts-liberation (Arial's metric twin); Leelawadee UI and Tahoma cover Thai on a Windows desk.
  */
 const BEO_FONT_STACK = "'Helvetica Neue', Arial, 'Noto Sans Thai', Loma, Garuda, 'Leelawadee UI', Tahoma, sans-serif";
 
 /**
+ * SCRUM-1098 (F2, D21 B; Q1): THE PRINT'S BLOCK COLOURS, the one place they live. Both papers take
+ * them from here. They are PLACEHOLDERS, the editor's four section colours, until the operations
+ * lead's 12 November print reference arrives (Q1); matching them is story L2's change here and only
+ * here. Every one is a light tint that prints as a light grey in black and white: each block also has
+ * an ink border and an ink rule under its title, and the allergy a heavy black border and the word
+ * "Allergy", so nothing depends on a colour.
+ */
+export const BEO_PRINT_TINTS = {
+  party: "#FCEEF5",
+  programme: "#F2EEFB",
+  kitchen: "#EAF3FC",
+  setup: "#EAF3FC",
+  bar: "#EAF3FC",
+  entertainment: "#F2EEFB",
+  cake: "#EAF3FC",
+  notes: "#FFF6D6",
+  allergy: "#FFF1EF",
+} as const;
+/** The ink, the quiet text and the rules of both papers (the boards' tokens). */
+const BEO_PRINT_INK = { ink: "#1D1D1B", muted: "#4A433D", rule: "#8C8279", hairline: "#E6E0D9" } as const;
+/** What the footer says of the colours while they are placeholders (Q1). */
+export const BEO_PRINT_TINTS_NOTE = "Block colours are placeholders until the 12 Nov reference";
+
+/** The tokens of both papers as CSS custom properties. */
+const beoPrintTokensCss = () =>
+  `:root { ${Object.entries(BEO_PRINT_INK).map(([k, v]) => `--${k}: ${v};`).join(" ")} ${Object.entries(BEO_PRINT_TINTS).map(([k, v]) => `--tint-${k}: ${v};`).join(" ")} }`;
+
+/** The octagon the boards draw beside the word "Allergy" (ink only, so it prints in black and white). */
+const ALLERGY_ICON = '<svg class="allergy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>';
+
+/**
+ * The party's one allergy as both papers print it (D8; `beoKitchenBlockOf`, which reads it only
+ * through shared/beoAllergy.ts): its full text under a heavy black border, or "No allergy recorded.
+ * Ask the family." in grey with a dashed border. Never "all clear".
+ */
+function allergyBandHtml(allergy: BeoKitchenBlock["allergy"], cls: string, s: (v: string) => string): string {
+  const none = allergy.state !== "recorded";
+  return `<div class="${cls}${none ? " none" : ""}" data-allergy="${none ? "none_recorded" : "recorded"}"><span class="allergy-label">${ALLERGY_ICON}Allergy</span><span class="allergy-text">${s(allergy.words)}</span></div>`;
+}
+
+/**
  * SCRUM-1028: the line Chromium prints at the foot of EVERY page of the Staff BEO: the party, its day
- * and time, and "Page n of m", so a loose second page says whose party it belongs to.
+ * and time, and "Page n of m", so a loose second page says whose party it belongs to. SCRUM-1098
+ * (F2, the board): the day as the header prints it, and while the block colours are placeholders, so
+ * (Q1).
  */
 export function beoPdfFooterTemplate(data: Pick<BeoPdfData, "eventTitle" | "eventDate" | "startTime" | "endTime">): string {
-  const when = `${beoEventDateWords(data.eventDate)} ${data.startTime || ""}${data.endTime ? ` – ${data.endTime}` : ""}`.trim();
-  return `<div style="width: 100%; padding: 0 15mm; font-size: 8px; color: #718096; font-family: ${BEO_FONT_STACK}; display: flex; justify-content: space-between; gap: 12px;">
-    <span>Staff BEO &bull; ${escapeText(data.eventTitle || "")} &bull; ${escapeText(when)}</span>
+  const when = [beoEventDayWords(data.eventDate), beoTimesWords(data)].filter(Boolean).join(" · ");
+  return `<div style="width: 100%; padding: 0 15mm; font-size: 8px; color: ${BEO_PRINT_INK.muted}; font-family: ${BEO_FONT_STACK}; display: flex; justify-content: space-between; gap: 12px;">
+    <span>Staff BEO &middot; ${escapeText(data.eventTitle || "")}${when ? ` &middot; ${escapeText(when)}` : ""} &middot; ${escapeText(BEO_PRINT_TINTS_NOTE)}</span>
     <span style="white-space: nowrap;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
   </div>`;
+}
+
+/** The words a person or a place that is not set prints as (MINIMAL_BRIEF 4, point 6: one open, never a block). */
+const NOT_SET = "Not set";
+
+/** One row of the printed Programme: Time · Moment · Who · Note (the board's four columns). */
+export interface BeoPdfProgrammeLine {
+  time: string;
+  moment: string;
+  who: string;
+  /** "Who" is a person not set yet ("Not set", in grey). */
+  whoNotSet: boolean;
+  note: string;
+}
+
+/**
+ * SCRUM-1098 (F2, D22, D23, D26 B, D28): the Programme as the Staff BEO prints it, from the one list
+ * (shared/beoProgramme.ts): one row per moment in time order, with who runs it (an activity's people,
+ * "Outside company"; the party's host on "Guests arrive" and the setup's person on "Setup ready", else
+ * "Not set") and its note (what the BEO says beside it, the words added to it, whether a show is on the
+ * POS bill). Rows hidden from the timeline are not printed; a row with no time that no other block
+ * shows is listed under it, never given a time.
+ */
+export function beoPdfProgrammeLinesOf(
+  programme: Pick<BeoProgramme, "rows" | "untimed">,
+  people: { host?: string | null; setup?: string | null } = {},
+): { lines: BeoPdfProgrammeLine[]; untimed: string[] } {
+  const lines = programme.rows.filter((row) => !!row.time).map((row): BeoPdfProgrammeLine => {
+    let who = "";
+    let whoNotSet = false;
+    if (row.origin === "activity") {
+      who = [row.outsideCompany ? "Outside company" : null, row.person].filter(Boolean).join(" · ");
+    } else if (row.key === "setup_ready" || row.key === "guests_arrive") {
+      const named = (row.key === "setup_ready" ? people.setup : people.host)?.trim() ?? "";
+      who = named || NOT_SET;
+      whoNotSet = !named;
+    }
+    const mark = row.billedShow
+      ? row.billedShow.billable ? "On the POS bill" : null
+      : row.outsideCompany ? "Not on the POS bill" : null;
+    const note = [row.detail, row.words, mark].filter(Boolean).join(" · ");
+    return { time: row.time ?? "", moment: row.label, who, whoNotSet, note };
+  });
+  const untimed = programme.untimed.filter((row) => row.home === "timeline").map((row) => [row.label, row.detail, row.words].filter(Boolean).join(" · "));
+  return { lines, untimed };
+}
+
+/**
+ * A kitchen list's rows as both papers print them (PART_ROUTES 14.3): each time of its own over its
+ * dishes ("At 16:00 · Dessert"), each dish "name" and "× n" with its notes inside its own row (so a
+ * page never parts a dish from its note), each choice not made, or the list's empty words.
+ */
+function kitchenRowsHtml(list: KitchenList, emptyWords: string | null, s: (v: string) => string): string {
+  const rows: string[] = [];
+  for (const group of list.times) {
+    const at = kitchenTimeWords(group);
+    if (at && group.lines.length) rows.push(`<tr data-kitchen-at><td colspan="2" class="at-time">${s(at)}</td></tr>`);
+    for (const line of group.lines) {
+      const notes = line.notes.map((note) => `<div class="dish-note" data-kitchen-note>${s(kitchenNoteWords(note))}</div>`).join('');
+      rows.push(`<tr data-kitchen-line><td class="dish">${s(line.name)}${notes}</td><td class="count">${s(kitchenCountWords(line.count))}</td></tr>`);
+    }
+  }
+  for (const open of list.openChoices) rows.push(`<tr data-open-choice><td colspan="2" class="open-choice">${s(open)}</td></tr>`);
+  if (!rows.length && emptyWords) rows.push(`<tr data-kitchen-empty><td colspan="2" class="plain">${s(emptyWords)}</td></tr>`);
+  return rows.join('');
+}
+
+/** One activity as the Entertainment block prints it: its time, its name and marks, its note, its people. */
+interface BeoPdfAct {
+  time: string | null;
+  name: string;
+  marks: string[];
+  note: string | null;
+  people: string;
+}
+
+/**
+ * The Entertainment block's activities from the same list (D22): each activity once, an activity hidden
+ * from the timeline included (it still happens), a show on the POS bill with no activity of its name
+ * too; in time order, those with no time last ("No time set").
+ */
+function beoPdfActsOf(programme: Pick<BeoProgramme, "rows" | "hidden" | "untimed"> | undefined): BeoPdfAct[] {
+  if (!programme) return [];
+  const all = [...programme.rows, ...programme.hidden, ...programme.untimed].filter((row) => row.origin === "activity" || row.origin === "billed_show");
+  const timed = all.filter((row) => row.minuteOfDay !== null).sort((a, b) => (a.minuteOfDay ?? 0) - (b.minuteOfDay ?? 0));
+  const untimed = all.filter((row) => row.minuteOfDay === null);
+  return [...timed, ...untimed].map((row) => ({
+    time: row.time,
+    name: row.label,
+    marks: [row.outsideCompany ? "Outside company" : null, row.billedShow?.billable ? "On the POS bill" : null].filter((m): m is string => !!m),
+    note: row.origin === "activity" ? row.words : null,
+    people: row.person ?? "",
+  }));
 }
 
 /**
  * The Staff BEO as HTML, before Chromium prints it: what the page says, for a check to read.
  *
- * SCRUM-1028, the page as the park's operations brief draws it (BEO_COMPARISON.md, the mock-up):
- *   1. the header: the party's name, day, times, room or area and park; who the party is for and
- *      the contact, the planned guests and the hosts, as printed before; and the package box (the
- *      package, what it includes as its snapshot stores it, its lines and the till's money);
- *   2. the ONE timeline the system makes (SCRUM-1027);
- *   3. two columns: KITCHEN on the left (the kids' menu; the adults' menu as their own list when
- *      they eat differently, or one line when they eat the kids'; "Not Needed" when the kitchen is
- *      set so); SETUP, BAR, ENTERTAINMENT, CAKE and NOTES on the right (the whole width when there
- *      is no Kitchen to print).
- * Nothing is invented: every name, count, time, person and amount is the stored BEO's or the
- * till's; a dish with no count is one (beoQuantityOf); prices print where they printed before.
- * Since SCRUM-1030/1031/1042/1050: the header says the socks arrangement and the expected extra
- * guests when the party stores them; the Kitchen opens with its Kitchen Notes; the birthday
- * package's waffles read "Adult Waffles"; a set-menu choice prints its group's label again; a set
- * line whose name carries its count prints no "1x"; an EXTRA the till does not charge carries a
- * mark, its words said once under its list.
- * Since SCRUM-1098 (F1): the Kitchen prints from the one kitchen builder the Kitchen sheet prints
- * from (server/lib/beoKitchenLines.ts): "dish × count", no badge, price or mark, a set menu's slot
- * labels only until its kitchen names are filled, and the party's one allergy at its top and at the
- * top of every page it runs onto. (The Bar still prints as before until F2.)
- * Long orders run onto the next page row by row: no part is held whole (in either column), a
- * heading never ends a page alone, and every page's foot names the party and its page
- * (beoPdfFooterTemplate). The line
- * saying when the page was made sits under the park's name, where it can never take a page alone.
+ * SCRUM-1098 (BEO redesign story F, F2; BUILD_PLAN.md 5.1; D13, D16 to D21; the approved look is
+ * boards/Print-Staff.dc.html). In the order SCRUM-1028 set, each part a bordered block with a tinted
+ * band (D21 B: the colours are placeholders, BEO_PRINT_TINTS):
+ *   1. the header: the party's name, day, times and room; the park and when the paper was printed;
+ *   2. PARTY: the child, the hosts, the planned guests, the booking name and the contact; the package
+ *      and what it includes; what reception adds on arrival and the socks (SCRUM-1031); the extras on
+ *      the POS bill by name; then the party's one allergy (D8) in a band that closes it;
+ *   3. PROGRAMME: the one list (D22), Time · Moment · Who · Note, one row per moment;
+ *   4. two columns: KITCHEN on the left, from the one kitchen builder the Kitchen sheet prints from
+ *      (server/lib/beoKitchenLines.ts: "Margherita × 2", no slot labels once a set menu has its kitchen
+ *      names, the allergy again at its top and at the top of every page it runs onto); SETUP, BAR,
+ *      ENTERTAINMENT, CAKE and NOTES on the right (the whole width when there is no Kitchen to print).
+ * NO MONEY anywhere (D16): no price, badge or mark beside a dish, a drink, the cake or a package line,
+ * and no POS total, deposit or outstanding; the deposit and the bill are the POS's (the Money part and
+ * the Quote PDF). The serving time stays in each menu's heading (D18, until Q10). Nothing is invented:
+ * every name, count, time and person is the stored BEO's.
+ * Long orders run onto the next page row by row: no block is held whole (in either column), a heading
+ * never ends a page alone, a table's head (the Programme's, the Kitchen's allergy, each menu's heading)
+ * opens every page it runs onto, and every page's foot names the party and its page
+ * (beoPdfFooterTemplate).
  */
 export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
-  const formatCurrency = (amount: number) => `${amount.toLocaleString()}฿`;
   const s = (str: string) => DOMPurify.sanitize(str);
-  // SCRUM-970: every date the PDF prints is the park's (the server's clock is UTC: "Received 12 Nov"
-  // for a choice made on the 13th between midnight and 07:00 at the park).
+  // SCRUM-970: every date and time the paper prints is the park's (the server's clock is UTC).
   const parkZone = parkZoneOf(data.parkTimeZone);
-  // SCRUM-970: an EXTRA line prints what the editor's hint says for it (shared/beoExtras.ts): the price
-  // entered for each item, the till's price for the party's day, or "not charged"; the badge alone for
-  // a coded line the till's menu could not price.
-  const extrasCtx: BeoExtraContext = { till: data.extrasTill ?? { known: false, byCode: new Map() }, partyDate: data.eventDate || null };
-  const asExtraLine = (item: { quantity?: number; itemName?: string; price?: number; source?: string; productCode?: string }): BeoExtraLine =>
-    ({ itemName: item.itemName ?? "", quantity: item.quantity ?? 1, price: item.price ?? null, source: item.source ?? null, productCode: item.productCode ?? null });
-  const extraBadgeOf = (charge: BeoExtraCharge) => {
-    const words = beoExtraPrintWordsOf(charge);
-    return `<span class="extra-badge">EXTRA</span>${words ? ` <span class="price">${s(words)}</span>` : ''}`;
-  };
-  const SET_BADGE = '<span class="incl-badge" style="background:#dbeafe;color:#1e40af;border-color:#93c5fd;">SET</span>';
-
-  const formattedDate = beoEventDateWords(data.eventDate);
-  const formattedTime = data.startTime + (data.endTime ? ` – ${data.endTime}` : '');
   const locationDisplay = data.locationText || data.location || '';
+  const kitchen = beoKitchenBlockOf(data);
 
   /** One "Label: value" of a grid; nothing for a value that is not there. */
-  const fact = (label: string, value: string | number | null | undefined) =>
+  const fact = (label: string, value: string | number | null | undefined, attrs = '') =>
     value === undefined || value === null || value === ''
       ? ''
-      : `<div class="info-item"><span class="info-label">${s(label)}:</span><span class="info-value">${typeof value === 'number' ? value : s(value)}</span></div>`;
-  /** A fact across the grid's full width (SCRUM-1031); nothing for a value that is not there. */
-  const wideFact = (label: string, value: string | null | undefined) =>
-    value ? `<div class="info-item wide"><span class="info-label">${s(label)}:</span><span class="info-value">${s(value)}</span></div>` : '';
+      : `<div class="info-item"${attrs}><span class="info-label">${s(label)}:</span><span class="info-value">${typeof value === 'number' ? value : s(value)}</span></div>`;
+  /** A fact across the grid's full width; nothing for a value that is not there. */
+  const wideFact = (label: string, value: string | null | undefined, attrs = '') =>
+    value ? `<div class="info-item wide"${attrs}><span class="info-label">${s(label)}:</span><span class="info-value">${s(value)}</span></div>` : '';
+  /** A block: its tinted band with its title (and the band's few words on the right), then its body. */
+  const band = (title: string, aside = '', badge = '') =>
+    `<div class="band"><h2>${s(title)}${badge}</h2>${aside ? `<span class="band-aside">${s(aside)}</span>` : ''}</div>`;
 
   // ── 1. The header ───────────────────────────────────────────────────────────────────────────────
-  // The party's facts as the page printed them before (Event Details, Party Host), in one box. The
-  // date, time and room print once, in the title band. SCRUM-978: a host line only with a name in it.
-  // Read row by row in pairs, as the brief's drawing groups them: the child and the age, the planned
-  // children and adults, the host and the backup; then the contact.
+  const when = [beoEventDayWords(data.eventDate), beoTimesWords(data), locationDisplay].filter(Boolean).join(' · ');
+  const printed = parkPrintedWordsOf(data.printedAt ?? new Date(), parkZone);
+
+  // ── 2. Party ────────────────────────────────────────────────────────────────────────────────────
+  // The party's facts in the board's two columns, read row by row: the child and the host, the planned
+  // guests and the second host, the booking name and the contact. SCRUM-978: a host line only with a
+  // name in it; a role prints only for a party with no named host.
   const host = data.partyHost;
-  // SCRUM-1031: the socks arrangement as the last fact, the box's full width so a note of "Other /
-  // Custom" reads on one line ("Socks arrangement: Birthday Parent Pays"); then the expected extra
-  // guests on their own line, marked for reception as the brief's drawing marks it ("+1 child · +6
-  // adults"). Information only: nothing is charged from either. Neither stored: nothing prints.
-  const socksWords = socksWordsOf(data);
-  const expectedExtraWords = expectedExtraWordsOf(data);
-  const laterHeaderFacts: string[] = [wideFact(SOCKS_PRINT_LABEL, socksWords)];
-  const expectedExtraHtml = expectedExtraWords
-    ? `<p class="arrival" data-fact="expected-extra"><span class="info-label">${s(EXPECTED_EXTRA_LABEL)}:</span><span class="info-value">${s(expectedExtraWords)}</span></p>`
+  const childWords = [data.childName?.trim(), data.kidTurningAge ? `turns ${data.kidTurningAge}` : ''].filter(Boolean).join(', ');
+  const guestsWords = [
+    data.numChildren ? `${data.numChildren} ${data.numChildren === 1 ? 'kid' : 'kids'}` : '',
+    data.numAdults ? `${data.numAdults} ${data.numAdults === 1 ? 'adult' : 'adults'}` : '',
+  ].filter(Boolean).join(' · ');
+  // The package: its name and what it includes in the words the BEO editor's Event Info shows from the
+  // same snapshot (SCRUM-1029, shared/beoPackageLine.ts: "12 kids + 4 adults, play, programme, cake"),
+  // then the lines Party Details includes, by name only.
+  const pd = data.partyDetails;
+  const pkg = data.packageSnapshot;
+  const packageName = pd?.packageName || pkg?.packageName || '';
+  const includedLines = (pd?.items ?? []).filter((i) => i.type === 'included').map((i) => [i.label, i.notes ? `(${i.notes})` : ''].filter(Boolean).join(' '));
+  const included = [beoPackageIncludedOf(pkg), ...includedLines].filter(Boolean).join(', ');
+  const packageWords = [packageName, included ? `Included: ${included}` : ''].filter(Boolean).join(' · ');
+  // The extras the POS bills, by name only (D16): Party Details' extra lines and the shows on the POS bill.
+  const extraNames = [
+    ...(pd?.items ?? []).filter((i) => i.type === 'extra').map((i) => [i.label, i.notes ? `(${i.notes})` : ''].filter(Boolean).join(' ')),
+    ...beoPdfActsOf(data.programme).filter((a) => a.marks.includes('On the POS bill')).map((a) => a.name),
+  ].filter(Boolean);
+  const extrasHtml = extraNames.length
+    ? `<div class="info-item wide" data-fact="extras"><span class="info-label">Extras on the bill:</span><span class="info-value">${s(extraNames.join(' · '))}</span> <span class="quiet">· deposit and bill on the POS, no money on this sheet</span></div>`
     : '';
-  const headerFacts = [
-    fact('Child', data.childName),
-    fact('Kid Turning Age', data.kidTurningAge ?? undefined),
-    fact('Children', data.numChildren || undefined),
-    fact('Adults', data.numAdults || undefined),
-    fact('Party Host', host?.assignedName),
+  // SCRUM-1031: what reception adds on arrival and how the socks are paid, in the brief's words, one
+  // line across the box. Information only: nothing is charged from either. Neither stored: nothing.
+  const expectedExtraWords = expectedExtraWordsOf(data);
+  const socksWords = socksWordsOf(data);
+  const arrivalHtml = expectedExtraWords || socksWords
+    ? `<div class="info-item wide arrival">${expectedExtraWords ? `<span data-fact="expected-extra"><span class="info-label">${s(EXPECTED_EXTRA_LABEL)}:</span><span class="info-value">${s(expectedExtraWords)}</span></span>` : ''}${expectedExtraWords && socksWords ? '<span class="sep"> · </span>' : ''}${socksWords ? `<span data-fact="socks"><span class="info-label">${s(SOCKS_PRINT_LABEL)}:</span><span class="info-value">${s(socksWords)}</span></span>` : ''}</div>`
+    : '';
+  const partyFacts = [
+    fact('Birthday child', childWords),
+    fact('Party host', host?.assignedName),
     host?.roleName && !host.assignedName ? fact('Host role', host.roleName) : '',
-    fact('Backup', host?.backupName),
-    fact('Booking Name', data.bookingName),
+    fact('Guests planned', guestsWords),
+    fact('Second host', host?.backupName),
+    fact('Booking name', data.bookingName),
     fact('Parent', data.parentName),
     fact('WhatsApp', data.whatsappPhone),
-    ...laterHeaderFacts,
+    wideFact('Package', packageWords, ' data-fact="package"'),
+    arrivalHtml,
+    extrasHtml,
   ].filter(Boolean);
   const hostNotesHtml = host?.notes ? `<p class="notes">${s(host.notes)}</p>` : '';
-  const factsHtml = headerFacts.length || hostNotesHtml || expectedExtraHtml
-    ? `<div class="facts" data-part="party">
-        <div class="info-grid">${headerFacts.join('')}</div>
-        ${expectedExtraHtml}
+  // The party's one allergy closes the Party block, always: recorded in full, or "No allergy recorded.
+  // Ask the family." (D8; BUILD_PLAN 5.1: "the band under the facts").
+  const partyHtml = `
+    <section class="block part" data-part="party" style="--tint: var(--tint-party);">
+      ${band('Party')}
+      <div class="block-body">
+        ${partyFacts.length ? `<div class="info-grid">${partyFacts.join('')}</div>` : ''}
         ${hostNotesHtml}
-      </div>`
-    : '';
-
-  // SCRUM-822: the POS box's money is the till's (server/lib/beoPdfMoney.ts), as on the BEO's screens;
-  // Party Details' lines are printed as written, with no price and no sum of the app's own.
-  // SCRUM-1028: the box sits in the header beside the party's facts and says what the package
-  // includes as its snapshot stores it ("Included: 10 kids + 4 adults, <the package's summary>").
-  // The till's money line prints where it printed before (Party Details or the till's figures): a
-  // party with only a package snapshot shows the package and what it includes, nothing more.
-  const packageHtml = (() => {
-    const pd = data.partyDetails;
-    const till = tillFiguresOf(data.till);
-    const pkg = data.packageSnapshot;
-    if (!pd && !till && !pkg) return '';
-    const includedItems = pd?.items?.filter(i => i.type === "included") || [];
-    const extraItems = pd?.items?.filter(i => i.type === "extra") || [];
-    const packageName = pd?.packageName || till?.packageName || pkg?.packageName || '';
-    const allowance = [
-      pkg?.kidsIncluded != null ? `${pkg.kidsIncluded} kids` : '',
-      pkg?.adultsIncluded != null ? `${pkg.adultsIncluded} adults` : '',
-    ].filter(Boolean).join(' + ');
-    const included = [allowance, pkg?.includedSummary?.trim() ?? ''].filter(Boolean).join(', ');
-
-    return `
-      <div class="pos-box" data-part="package">
-        <h2>POS${packageName ? `: ${s(packageName)}` : ''}</h2>
-        ${included ? `<p class="pkg-included">Included: ${s(included)}</p>` : ''}
-        ${includedItems.length ? `
-          <h3>Included</h3>
-          <table class="menu-table pos-table">
-            ${includedItems.map(item => `<tr>
-              <td>${s(item.label || item.description)}${item.notes ? ` <span class="item-note">(${s(item.notes)})</span>` : ''}</td>
-              <td class="badge-col"><span class="incl-badge">INCL</span></td>
-            </tr>`).join('')}
-          </table>
-        ` : ''}
-        ${extraItems.length ? `
-          <h3>Extras</h3>
-          <table class="menu-table pos-table">
-            ${extraItems.map(item => `<tr>
-              <td>${s(item.label || item.description)}${item.notes ? ` <span class="item-note">(${s(item.notes)})</span>` : ''}</td>
-              <td class="badge-col"><span class="extra-badge">EXTRA</span></td>
-            </tr>`).join('')}
-          </table>
-        ` : ''}
-        ${pd || till ? beoPdfTillMoneyHtml(data.till, pd?.depositDate) : ''}
-        ${pd?.notes ? `<p class="notes">${s(pd.notes)}</p>` : ''}
+        ${allergyBandHtml(kitchen.allergy, 'allergy-band', s)}
       </div>
-    `;
-  })();
+    </section>`;
 
-  // ── 2. The one timeline ─────────────────────────────────────────────────────────────────────────
-  // SCRUM-1027: the one timeline, in the order the system made it (equal times: party, food,
-  // activity, other); a sort by the clock alone keeps that order. A step's person and its few words
-  // (what the cake is) print beside it; the dishes and drinks are not repeated here, the Kitchen and
-  // the Bar list them. A typed step with no time is listed under it, never given one.
-  const timelineUntimed = data.timelineUntimed ?? [];
-  const timelineHtml = data.timeline?.length || timelineUntimed.length ? `
-    <div class="part timeline-part" data-part="timeline">
-      <h2>Timeline</h2>
-      ${data.timeline?.length ? `
-      <table class="timeline-table">
-        <colgroup><col style="width: 52px;" /><col /></colgroup>
+  // ── 3. Programme ────────────────────────────────────────────────────────────────────────────────
+  // SCRUM-1098 (F2, D22): the one list, printed once, each row with who runs it and its note. Its band
+  // and its columns' heads are the table's head, so they open every page the Programme runs onto.
+  const programmeLines = data.programme
+    ? beoPdfProgrammeLinesOf(data.programme, { host: host?.assignedName || host?.roleName || null, setup: data.setupPlan?.responsible ?? null })
+    : { lines: [], untimed: [] };
+  const programmeHtml = programmeLines.lines.length || programmeLines.untimed.length ? `
+    <section class="block part programme-part" data-part="programme" style="--tint: var(--tint-programme);">
+      <table class="programme-table">
+        <colgroup><col class="time-col" /><col /><col class="who-col" /><col class="note-col" /></colgroup>
         <thead>
-          <tr>
-            <th>Time</th>
-            <th>Activity</th>
-          </tr>
+          <tr><th colspan="4" class="band-cell">${band('Programme', 'in time order')}</th></tr>
+          ${programmeLines.lines.length ? '<tr class="cols"><th>Time</th><th>Moment</th><th>Who</th><th>Note</th></tr>' : ''}
         </thead>
         <tbody>
-          ${[...data.timeline].sort((a, b) => (a.time || '').localeCompare(b.time || '')).map(item => `
-            <tr>
-              <td style="font-weight: 600;">${s(item.time)}</td>
-              <td>${s(item.description)}${item.detail ? ` <span class="item-note">${s(item.detail)}</span>` : ''}${item.person ? ` <span class="item-note">· ${s(item.person)}</span>` : ''}</td>
-            </tr>
-          `).join('')}
+          ${programmeLines.lines.map((line) => `<tr data-programme-row><td class="time">${s(line.time)}</td><td>${s(line.moment)}</td><td${line.whoNotSet ? ' class="quiet"' : ''}>${s(line.who)}</td><td class="quiet">${s(line.note)}</td></tr>`).join('')}
         </tbody>
       </table>
-      ` : ''}
-      ${timelineUntimed.length ? `<p class="notes" data-timeline-untimed>No time set: ${timelineUntimed.map(u => s(u.description)).join('; ')}</p>` : ''}
-    </div>
+      ${programmeLines.untimed.length ? `<p class="notes" data-programme-untimed>No time set: ${programmeLines.untimed.map((u) => s(u)).join('; ')}</p>` : ''}
+    </section>
   ` : '';
 
-  // ── 3. Kitchen, the left column ─────────────────────────────────────────────────────────────────
-  // SCRUM-958 (SCRUM-940 point 3): a line's note in brackets, once: a set-menu choice's note is
-  // already its group in brackets ("(Pizza)", the parent link's and the approval's mark), so it
-  // printed "Margherita ((Pizza))".
-  const noteInBrackets = (note: string) => {
-    const t = note.trim();
-    return t.startsWith('(') && t.includes(')') ? t : `(${t})`;
-  };
-
-  type FoodLine = { quantity?: number; itemName?: string; notes?: string; price?: number; included?: boolean; source?: string; productCode?: string; groupId?: string; serviceTime?: string; serviceGroup?: string };
-  // SCRUM-1050 (R24, the owner's answer of 19 November): an EXTRA line the till does not charge
-  // (no price entered and no till code: "Price unresolved - not charged") carries a small mark
-  // beside its badge instead of those words, and the words print ONCE under the list that has
-  // such lines (the Kitchen, the Bar), beside the mark. When a line counts so is the editor's own
-  // rule, unchanged (shared/beoExtras.ts), and nothing about what is charged changes.
-  const UNRESOLVED_MARK = '*';
-  const unresolvedWords = beoExtraHintOf({ kind: "not_charged", why: "no_price" }) ?? '';
-  const unresolvedIn = { food: false, bar: false };
-  const unresolvedNote = (area: "food" | "bar") => unresolvedIn[area]
-    ? `<p class="mark-note" data-unresolved-note><span class="mark">${UNRESOLVED_MARK}</span> ${s(unresolvedWords)}</p>`
-    : '';
-  // SCRUM-1050: a set-menu line whose stored name already carries its count ("French fries x3",
-  // the set menu's own label) and that holds no count of its own (none stored, or the 1 every
-  // writer stores when the set menu names none: resolveSetMenuLines, beoQuantityOf) prints with no
-  // "1x" before it; every other line with no count still prints 1x, and a set line with a count of
-  // its own above one prints it as stored.
-  const COUNT_IN_NAME = /(?:^\d+\s?[x×]\s|\s[x×]\s?\d+$)/i;
-  const countInName = (item: FoodLine) =>
-    item.source === 'set_menu' && beoQuantityOf(item.quantity) === 1 && COUNT_IN_NAME.test((item.itemName ?? '').trim());
-  // One dish: its count (none stored is one, the owner's answer), its name as stored, its note, and
-  // its badge with the price words it printed before (SCRUM-906/970: an EXTRA's price for each item).
-  // SCRUM-1050 (R13, the owner's answer of 19 November): a set-menu choice prints its group's label
-  // beside it again, "Margherita (Pizza 2)", as the print did before 19 November (SCRUM-958: in one
-  // pair of brackets). SCRUM-1042: the birthday package's waffles read "Adult Waffles" here
-  // (shared/beoAdultWaffles.ts); the stored line keeps its name. SCRUM-1033: a dish served at a time
-  // of its own carries it beside its name, with its group's name when it has one ("13:00", "Dessert ·
-  // 13:00"); a dish served at its menu's time carries nothing (shared/beoServingTimes.ts).
-  const foodRow = (item: FoodLine, area: "food" | "bar", charge?: BeoExtraCharge, menuTime?: string) => {
-    const isSet = item.source === 'set_menu';
-    const rawNote = item.notes?.trim() ?? '';
-    const note = rawNote
-      ? isSet && area === 'food'
-        ? ` ${s(noteInBrackets(rawNote))}`
-        : ` <span class="item-note">${s(noteInBrackets(rawNote))}</span>`
-      : '';
-    const name = area === 'food' ? beoDishNameOf(item) : (item.itemName ?? '');
-    const lineCharge = isSet ? null : charge ?? beoExtraChargeOf(asExtraLine(item), area, extrasCtx);
-    const unresolved = lineCharge?.kind === 'not_charged';
-    if (unresolved) unresolvedIn[area] = true;
-    const serving = lineServingTagOf(item, menuTime);
-    return `<tr>
-      <td class="qty">${countInName(item) ? '' : `${beoQuantityOf(item.quantity)}x`}</td>
-      <td class="dish">${s(name)}${note}${serving ? ` <span class="at" data-serving>${s(serving)}</span>` : ''}</td>
-      <td class="price-col">${isSet ? SET_BADGE : unresolved ? `<span class="extra-badge">EXTRA</span><span class="mark">${UNRESOLVED_MARK}</span>` : extraBadgeOf(lineCharge!)}</td>
-    </tr>`;
-  };
-  const foodTable = (lines: FoodLine[], area: "food" | "bar", style = '', charges?: readonly BeoExtraCharge[], menuTime?: string) =>
-    `<table class="menu-table"${style ? ` style="${style}"` : ''}>
-      <colgroup><col class="qty-col" /><col /><col class="price-col-w" /></colgroup>
-      ${lines.map((l, at) => foodRow(l, area, charges?.[at], menuTime)).join('')}
-    </table>`;
-  const kp = data.kitchenPlan;
-  const foodNeeded = !!kp && kp.required !== false;
-
+  // ── 4. Kitchen, the left column ─────────────────────────────────────────────────────────────────
   // SCRUM-1098 (BEO redesign F1; BUILD_PLAN.md 5.1, D13, D16, D17, D19, D20, D6, D8): the Kitchen
   // prints from the one kitchen builder the Kitchen sheet prints from (server/lib/beoKitchenLines.ts),
   // so the two papers never name the same food differently: one line per dish, its name left and a
   // bold "× 2" right; the same dish in a list and at a time added up, a set dish and an extra of it
   // included, its note under it ("3 of them: no chilli"); a dish of its own time under "At 16:00";
-  // no "1x", no SET or EXTRA badge, no price or mark, no set-menu box; a set menu's slot labels only
+  // no "1x", no SET or EXTRA badge, no amount or mark, no set-menu box; a set menu's slot labels only
   // until every choice of it has a kitchen name (R6), then its kitchen names and portions; a choice
   // not made in bold; the adults' own list, "Adults eat the kids' menu", "No adults' food" or, in bold,
   // "Adults' food not chosen yet"; each menu's heading keeps its guests and serving time (D18).
@@ -989,22 +980,7 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
   // frame and each menu's heading the head of its own table, which Chromium repeats on each page.
   // The kitchen set to Not Needed says so in the words it printed before; no kitchen plan, or one
   // with nothing on it, prints no Kitchen at all (SCRUM-978: nothing is inferred).
-  const kitchen = beoKitchenBlockOf(data);
-  const kitchenRows = (list: KitchenList, emptyWords: string | null) => {
-    const rows: string[] = [];
-    for (const group of list.times) {
-      const at = kitchenTimeWords(group);
-      if (at && group.lines.length) rows.push(`<tr data-kitchen-at><td colspan="2" class="at-time">${s(at)}</td></tr>`);
-      for (const line of group.lines) {
-        // A dish's notes sit in its own row, so a page never parts a dish from its note.
-        const notes = line.notes.map((note) => `<div class="dish-note" data-kitchen-note>${s(kitchenNoteWords(note))}</div>`).join('');
-        rows.push(`<tr data-kitchen-line><td class="dish">${s(line.name)}${notes}</td><td class="count">${s(kitchenCountWords(line.count))}</td></tr>`);
-      }
-    }
-    for (const open of list.openChoices) rows.push(`<tr data-open-choice><td colspan="2" class="open-choice">${s(open)}</td></tr>`);
-    if (!rows.length && emptyWords) rows.push(`<tr data-kitchen-empty><td colspan="2" class="plain">${s(emptyWords)}</td></tr>`);
-    return rows.join('');
-  };
+  const kitchenRows = (list: KitchenList, emptyWords: string | null) => kitchenRowsHtml(list, emptyWords, s);
   const kitchenMenuTable = (menu: KitchenMenu, attrs: string) => `
       <table class="kitchen-menu" ${attrs}>
         <colgroup><col /><col class="count-col" /></colgroup>
@@ -1018,17 +994,16 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
     const served = adults.servedAt ? ` · served ${s(adults.servedAt)}` : '';
     return `<p class="adults-line${adults.bold ? ' bold' : ''}" data-adults="${adults.mode}">${s(adults.line)}${served}</p>`;
   })();
-  const allergyHtml = kitchen.allergy.state === 'recorded'
-    ? `<div class="allergy" data-allergy="recorded"><span class="allergy-label">Allergy</span><span class="allergy-text">${s(kitchen.allergy.words)}</span></div>`
-    : `<div class="allergy none" data-allergy="none_recorded"><span class="allergy-label">Allergy</span><span class="allergy-text">${s(kitchen.allergy.words)}</span></div>`;
+  const allergyHtml = allergyBandHtml(kitchen.allergy, 'allergy', s);
   // SCRUM-1030, the brief: the Kitchen Notes print at the top of the Kitchen, before the menus, as
   // written, and only with the kitchen needed, as before; empty, nothing.
   const kitchenNotes = kitchen.kitchenNotes
     ? `<p class="notes kitchen-notes" data-kitchen-notes><span class="note-label">Kitchen notes:</span> ${s(kitchen.kitchenNotes)}</p>`
     : '';
   const kitchenHtml = kitchen.printsKitchen ? `
-    <div class="part kitchen-part" data-part="kitchen">
-      <h2>Kitchen${kitchen.food === 'not_needed' ? ' <span class="badge-outline" data-no-food>Not Needed</span>' : ''}</h2>
+    <section class="block part kitchen-part" data-part="kitchen" style="--tint: var(--tint-kitchen);">
+      ${band('Kitchen', '', kitchen.food === 'not_needed' ? ' <span class="badge-outline" data-no-food>Not Needed</span>' : '')}
+      <div class="block-body">
       <table class="kitchen-frame" data-kitchen-frame>
         <thead><tr><th>${allergyHtml}</th></tr></thead>
         <tbody><tr><td>
@@ -1037,125 +1012,104 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
           ${adultsHtml}
         </td></tr></tbody>
       </table>
-    </div>` : '';
+      </div>
+    </section>` : '';
 
-  // ── 4. The right column: Setup, Bar, Entertainment, Cake, Notes ─────────────────────────────────
-  // SCRUM-978: a part with nothing to print prints no heading.
+  // ── 5. The right column: Setup, Bar, Entertainment, Cake, Notes ─────────────────────────────────
+  // SCRUM-978: a block with nothing to print prints no heading.
   const setup = data.setupPlan;
   const setupHasText = !!setup && !!(setup.readyBy || setup.responsible || setup.tasks?.length || setup.notes);
+  const taskWords = (setup?.tasks ?? []).map((task) => [task.itemLabel, task.notes ? `(${task.notes})` : ''].filter(Boolean).join(' ')).filter(Boolean);
   const setupHtml = setupHasText || data.decoration ? `
-    <div class="part box" data-part="setup">
-      <h2>Setup</h2>
-      <div class="info-grid one">
-        ${fact('Ready By', setup?.readyBy)}
-        ${fact('Who', setup?.responsible)}
+    <section class="block part box" data-part="setup" style="--tint: var(--tint-setup);">
+      ${band('Setup', setup?.readyBy ? `ready by ${setup.readyBy}` : '')}
+      <div class="block-body lines">
+        <div class="info-item"><span class="info-label">Who sets up:</span>${setup?.responsible ? `<span class="info-value">${s(setup.responsible)}</span>` : `<span class="info-value quiet">${NOT_SET}</span>`}</div>
         ${fact('Decoration', data.decoration)}
+        ${taskWords.length ? `<div class="info-item" data-setup-tasks><span class="info-label">Tasks:</span><span class="info-value">${s(taskWords.join(' · '))}</span></div>` : ''}
+        ${setup?.notes ? `<p class="notes">${s(setup.notes)}</p>` : ''}
       </div>
-      ${setup?.tasks?.length ? `
-        <table class="timeline-table" style="margin-top: 4px;">
-          <thead>
-            <tr>
-              <th>Task</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${setup.tasks.map(task => `
-              <tr>
-                <td>${s(task.itemLabel)}</td>
-                <td>${task.notes ? s(task.notes) : ''}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      ` : ''}
-      ${setup?.notes ? `<p class="notes">${s(setup.notes)}</p>` : ''}
-    </div>
+    </section>
   ` : '';
 
-  const bar = data.barPlan;
-  const barItems = bar?.items ?? [];
-  const barHtml = bar && (bar.serviceTime || barItems.length > 0) ? `
-    <div class="part box" data-part="bar">
-      <h2>Bar</h2>
-      ${bar.serviceTime ? `<div class="info-item" style="margin-bottom:4px;"><span class="info-label">Service Time:</span><span class="info-value">${s(bar.serviceTime)}</span></div>` : ''}
-      ${barItems.length ? foodTable(barItems, 'bar', '', undefined, bar.serviceTime) : ''}
-      ${barItems.length ? unresolvedNote('bar') : ''}
-    </div>
+  // SCRUM-1098 (F2, D16, D19): the Bar from the same builder: "Lemonade × 6", a drink of its own time
+  // under "At 15:00", its note under it; no badge, amount or mark. The serving time on its band.
+  const bar = kitchen.bar;
+  const barHtml = bar ? `
+    <section class="block part box" data-part="bar" style="--tint: var(--tint-bar);">
+      ${band('Bar', bar.servedAt ? `served ${bar.servedAt}` : '')}
+      <div class="block-body">
+        ${bar.times.some((t) => t.lines.length) ? `<table class="kitchen-menu bar-list" data-bar-list><colgroup><col /><col class="count-col" /></colgroup><tbody>${kitchenRows(bar, null)}</tbody></table>` : ''}
+      </div>
+    </section>
   ` : '';
 
-  // Each activity as stored, in the editor's order: its time (none stored: said so, never given
-  // one), its name (the timeline's own words for an act with none), its own note under its name, and
-  // its people (SCRUM-1032: one or several, "2 × Animator" for a role with its number).
-  // The Program and the Activities text of Event Info print here (they printed in Event Details).
-  const acts = data.entertainmentActs ?? [];
-  const actPeopleOf = (a: BeoTimelineActivity) => (Array.isArray(a.people) ? a.people.join(', ') : a.person ?? '').trim();
+  // Each activity of the one list, in time order: its time (none: said so, never given one), its
+  // name with "Outside company" (D28) and "On the POS bill" (D26 B), its own note under its name, and
+  // its people (SCRUM-1032: one or several, "2 × Animator" for a role with its number). The Program and
+  // the Activities text of Event Info print here (they printed in Event Details).
+  const acts = beoPdfActsOf(data.programme);
   // The people's column only when an act names someone.
-  const actsHavePeople = acts.some((a) => !!actPeopleOf(a));
+  const actsHavePeople = acts.some((a) => !!a.people.trim());
   const entertainmentHtml = acts.length || data.programName || data.activities ? `
-    <div class="part box" data-part="entertainment">
-      <h2>Entertainment</h2>
+    <section class="block part box" data-part="entertainment" style="--tint: var(--tint-entertainment);">
+      ${band('Entertainment')}
+      <div class="block-body">
       ${acts.length ? `
-        <table class="timeline-table">
-          <colgroup><col style="width: 66px;" /><col />${actsHavePeople ? '<col style="width: 34%;" />' : ''}</colgroup>
+        <table class="list-table">
+          <colgroup><col class="time-col" /><col />${actsHavePeople ? '<col style="width: 34%;" />' : ''}</colgroup>
           <tbody>
-            ${acts.map((a) => {
-              const raw = typeof a.startTime === 'string' ? a.startTime.trim() : '';
-              const time = beoClockOf(raw)?.time ?? raw;
-              const note = typeof a.notes === 'string' ? a.notes.trim() : '';
-              return `<tr>
-                <td style="font-weight: 600;">${time ? s(time) : '<span class="item-note" style="white-space: nowrap;">No time set</span>'}</td>
-                <td>${s(a.customName?.trim() || STEP_ACTIVITY)}${note ? `<div class="act-note" data-act-note>${s(note)}</div>` : ''}</td>
-                ${actsHavePeople ? `<td data-act-people>${s(actPeopleOf(a))}</td>` : ''}
-              </tr>`;
-            }).join('')}
+            ${acts.map((a) => `<tr>
+                <td class="time">${a.time ? s(a.time) : '<span class="quiet">No time set</span>'}</td>
+                <td>${s([a.name, ...a.marks].join(' · '))}${a.note ? `<div class="act-note" data-act-note>${s(a.note)}</div>` : ''}</td>
+                ${actsHavePeople ? `<td data-act-people>${s(a.people)}</td>` : ''}
+              </tr>`).join('')}
           </tbody>
         </table>
       ` : ''}
-      <div class="info-grid one" style="margin-top: 4px;">
+      ${data.programName || data.activities ? `<div class="lines">
         ${fact('Program', data.programName)}
         ${fact('Activities', data.activities)}
+      </div>` : ''}
       </div>
-    </div>
+    </section>
   ` : '';
 
-  // The cake has its own part (it printed inside the kitchen before): what it is, how many, INCL or
-  // EXTRA with the price it printed with, its time and its notes; and the event's own cake notes.
-  // Shown when it showed before: with a kitchen plan whose kitchen is needed (the editor hides the
-  // cake when the kitchen is Not Needed). The timeline keeps the cake moment, as it always has.
-  const hasCake = foodNeeded && !!kp?.cakeMode && kp.cakeMode !== 'NONE';
-  const eventCakeNotes = foodNeeded ? data.cakeNotes : undefined;
-  const cakeHtml = hasCake || eventCakeNotes ? `
-    <div class="part box" data-part="cake">
-      <h2>Cake</h2>
-      ${hasCake && kp ? `
-        <p>
-          ${kp.cakeMode === 'EXTERNAL' ? 'Own cake (guest brings)' : 'Our cake (provided)'}
-          ${(kp.cakeQuantity ?? 1) > 1 ? ` <strong>x${kp.cakeQuantity}</strong>` : ''}
-          ${kp.cakeIncluded !== undefined ? (kp.cakeIncluded ? ' <span class="incl-badge">INCL</span>' : ` <span class="extra-badge">EXTRA</span>${kp.cakePrice ? ` ${formatCurrency(kp.cakePrice)}` : ''}`) : ''}
-          ${kp.cakeTime ? ` &mdash; Time: ${s(kp.cakeTime)}` : ''}
-          ${kp.cakeNotes ? ` &mdash; ${s(kp.cakeNotes)}` : ''}
-        </p>
-      ` : ''}
-      ${eventCakeNotes ? `<p class="notes"><strong>Cake Notes:</strong> ${s(eventCakeNotes)}</p>` : ''}
-    </div>
+  // The cake (D12, D16: no price and no INCL or EXTRA): what it is, how many, its notes; its time on
+  // the band; and the event's own cake notes. Shown when it showed before: with a kitchen plan whose
+  // kitchen is needed (the editor hides the cake when the kitchen is Not Needed). The Programme keeps
+  // the cake moment.
+  const cake = kitchen.cake;
+  const eventCakeNotes = kitchen.food === 'needed' ? data.cakeNotes : undefined;
+  const cakeHtml = cake || eventCakeNotes ? `
+    <section class="block part box" data-part="cake" style="--tint: var(--tint-cake);">
+      ${band('Cake', cake?.time ?? '')}
+      <div class="block-body lines">
+        ${cake ? `<p data-cake>${s([cake.words, cake.quantity > 1 ? kitchenCountWords(cake.quantity) : '', cake.notes ?? ''].filter(Boolean).join(' · '))}</p>` : ''}
+        ${eventCakeNotes ? `<p class="notes"><span class="note-label">Cake notes:</span> ${s(eventCakeNotes)}</p>` : ''}
+      </div>
+    </section>
   ` : '';
 
-  // The notes as written: a note may carry an amount the family agreed (the owner's answer).
+  // The notes as written (a note may carry an amount the family agreed: the owner's answer of 19
+  // November; it is the family's words, not the paper's money). The allergy is not repeated here: it
+  // is the band under the party's facts and the top of the Kitchen (D8, E11).
   const notesSection = [
-    data.allergiesNotes ? { title: 'Allergies & Dietary Notes', content: data.allergiesNotes } : null,
     data.specialRequests ? { title: 'Special Requests', content: data.specialRequests } : null,
+    pd?.notes ? { title: 'POS notes', content: pd.notes } : null,
   ].filter(Boolean) as { title: string; content: string }[];
   const notesHtml = notesSection.length ? `
-    <div class="part box" data-part="notes">
-      <h2>Notes</h2>
+    <section class="block part box" data-part="notes" style="--tint: var(--tint-notes);">
+      ${band('Notes')}
+      <div class="block-body">
       ${notesSection.map(n => `
         <div class="note-block">
           <p class="note-title">${s(n.title)}</p>
           <p class="note-text">${s(n.content)}</p>
         </div>
       `).join('')}
-    </div>
+      </div>
+    </section>
   ` : '';
 
   const logoDataUrl = await getLogoAsDataUrl(data.branchLogoUrl);
@@ -1165,115 +1119,114 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
 <head>
   <meta charset="UTF-8">
   <style>
+    ${beoPrintTokensCss()}
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: ${BEO_FONT_STACK};
       font-size: 11px;
-      line-height: 1.25;
-      color: #1a202c;
+      line-height: 1.3;
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
     td, p, .info-value, h3 { overflow-wrap: break-word; word-break: normal; }
     .header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: flex-end;
       gap: 16px;
-      border-bottom: 2px solid #2d3748;
-      padding-bottom: 8px;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 6px;
       margin-bottom: 8px;
     }
-    .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .logo img { max-height: 50px; max-width: 100px; }
-    .branch-info { text-align: right; flex: 0 0 auto; max-width: 35%; }
-    .branch-name { font-size: 13px; font-weight: 700; color: #2d3748; }
-    .branch-address { font-size: 9px; color: #718096; }
-    .event-title { font-size: 18px; font-weight: 700; color: #1a202c; margin-bottom: 3px; }
-    .event-meta { display: flex; flex-wrap: wrap; column-gap: 15px; row-gap: 2px; color: #4a5568; font-size: 11px; align-items: center; }
-    .event-datetime { font-size: 20px; font-weight: 900; color: #1a202c; letter-spacing: -0.5px; }
-    .status-badge {
-      display: inline-block; padding: 1px 6px; background: #ebf8ff;
-      color: #2b6cb0; border-radius: 3px; font-size: 9px; font-weight: 600; text-transform: uppercase;
-    }
-    .header-band { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 8px; }
-    .facts { flex: 1 1 0; min-width: 0; border: 1px solid #cbd5e0; border-radius: 4px; padding: 6px 8px; break-inside: avoid; }
-    .pos-box { flex: 0 0 44%; min-width: 0; border: 1px solid #cbd5e0; border-radius: 4px; padding: 6px 8px; background: #f7fafc; break-inside: avoid; }
-    .header-band > .pos-box:only-child { flex: 1 1 auto; }
-    .pkg-included { font-size: 10px; color: #4a5568; background: #edf2f7; border-radius: 3px; padding: 2px 6px; margin-bottom: 4px; }
-    .part { margin-bottom: 8px; }
+    .header-left { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
+    .logo img { max-height: 44px; max-width: 96px; }
+    .kicker { font-size: 10px; font-weight: 600; color: var(--muted); }
+    .event-title { font-size: 19px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+    .event-when { font-size: 12px; font-weight: 700; color: var(--ink); }
+    .branch-info { text-align: right; flex: 0 0 auto; max-width: 38%; }
+    .branch-name { font-size: 12px; font-weight: 700; color: var(--ink); }
+    .branch-address { font-size: 9px; color: var(--muted); }
+    .generated { font-size: 9px; color: var(--muted); margin-top: 1px; }
+    .block { border: 1px solid var(--ink); border-radius: 6px; margin-bottom: 8px; background: #fff; }
+    .part { break-inside: auto; }
     .box { break-inside: auto; }
-    .badge-outline { font-size: 9px; font-weight: 600; color: #718096; border: 1px solid #cbd5e0; padding: 0 4px; border-radius: 2px; margin-left: 6px; text-transform: none; letter-spacing: 0; }
+    .band {
+      display: flex; align-items: center; gap: 8px; min-height: 22px; padding: 2px 8px;
+      background: var(--tint); border-bottom: 1px solid var(--ink); border-radius: 5px 5px 0 0;
+      break-after: avoid; page-break-after: avoid;
+    }
+    .band-aside { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--ink); white-space: nowrap; }
     h2 {
-      font-size: 12px; font-weight: 700; color: #1a202c; text-transform: uppercase; letter-spacing: 0.5px;
-      border-bottom: 1px solid #cbd5e0; padding-bottom: 2px; margin-bottom: 4px;
+      font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: 0.2px;
       break-after: avoid; page-break-after: avoid;
     }
-    .pos-box h2 { font-size: 11px; margin-bottom: 4px; }
     h3 {
-      font-size: 11px; font-weight: 600; color: #4a5568; margin: 6px 0 3px 0;
+      font-size: 11px; font-weight: 700; color: var(--ink); margin: 6px 0 2px 0;
       break-after: avoid; page-break-after: avoid;
     }
+    .block-body { padding: 4px 8px 6px; }
+    .lines > * + * { margin-top: 2px; }
+    .badge-outline { font-size: 9px; font-weight: 600; color: var(--muted); border: 1px solid var(--rule); padding: 0 4px; border-radius: 2px; margin-left: 6px; }
     .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
-    .info-grid.one { grid-template-columns: 1fr; }
     .info-grid .wide { grid-column: 1 / -1; }
     .info-item { font-size: 11px; min-width: 0; }
-    .info-label { font-weight: 600; color: #4a5568; margin-right: 4px; }
-    .info-value { color: #1a202c; }
-    .info-table { width: 100%; border-collapse: collapse; }
-    .info-table td { padding: 2px 8px 2px 0; vertical-align: top; font-size: 11px; }
-    .timeline-table { width: 100%; border-collapse: collapse; font-size: 10px; table-layout: fixed; }
-    .timeline-table th, .timeline-table td { border: 1px solid #e2e8f0; padding: 2px 6px; text-align: left; vertical-align: top; }
-    .timeline-table th { background: #f7fafc; font-weight: 600; color: #4a5568; font-size: 9px; text-transform: uppercase; }
+    .info-label { font-weight: 700; color: var(--ink); margin-right: 4px; }
+    .info-value { color: var(--ink); }
+    .quiet { color: var(--muted); }
+    .allergy-icon { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; flex: none; }
+    .allergy-band, .allergy { display: flex; gap: 8px; align-items: baseline; border: 2px solid var(--ink); border-radius: 6px; background: var(--tint-allergy); padding: 4px 8px; font-weight: 700; color: var(--ink); }
+    .allergy-band { margin-top: 6px; font-size: 12px; }
+    .allergy { margin: 0 0 6px 0; font-size: 11px; }
+    .allergy-label { flex: none; padding-right: 8px; border-right: 1px solid var(--ink); white-space: nowrap; }
+    .allergy-text { white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
+    .allergy-band.none, .allergy.none { border-style: dashed; border-color: var(--muted); background: #fff; color: var(--muted); font-weight: 600; }
+    .allergy-band.none .allergy-label, .allergy.none .allergy-label { border-right-color: var(--muted); }
     thead { display: table-header-group; }
     tr { break-inside: avoid; page-break-inside: avoid; }
-    .menu-table { width: 100%; border-collapse: collapse; margin: 2px 0 6px 0; table-layout: fixed; }
-    .menu-table td { padding: 1px 4px; font-size: 11px; vertical-align: top; }
-    .menu-table .qty-col { width: 30px; }
-    .menu-table .price-col-w { width: 40%; }
-    .col-right .menu-table .price-col-w { width: 46%; }
-    .menu-table .qty { font-weight: 600; text-align: right; color: #4a5568; }
-    .menu-table .price-col { text-align: right; }
-    .pos-table .badge-col { width: 56px; text-align: right; }
-    .price { color: #4a5568; font-size: 10px; }
-    .incl-badge, .extra-badge { white-space: nowrap; }
-    .incl-badge { background: #c6f6d5; color: #276749; padding: 0 4px; border-radius: 2px; font-size: 9px; font-weight: 600; }
-    .extra-badge { background: #fefcbf; color: #975a16; padding: 0 4px; border-radius: 2px; font-size: 9px; font-weight: 600; }
-    .item-note { color: #888; font-size: 10px; font-style: italic; }
-    .notes { margin-top: 4px; padding: 4px 6px; background: #f7fafc; border-radius: 3px; font-size: 10px; font-style: italic; white-space: pre-wrap; }
-    .kitchen-notes { margin: 0 0 4px 0; font-size: 11px; }
-    .note-label { font-weight: 600; font-style: normal; color: #4a5568; }
-    .arrival { margin-top: 4px; padding: 2px 6px; background: #fffbeb; border: 1px solid #f6e05e; border-radius: 3px; font-size: 11px; }
-    .mark { color: #975a16; font-weight: 700; font-size: 10px; margin-left: 2px; }
-    .mark-note { font-size: 9px; color: #718096; margin: 0 0 6px 0; break-before: avoid; page-break-before: avoid; }
-    .at { display: inline-block; font-size: 9px; font-weight: 600; color: #1e3a8a; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 2px; padding: 0 3px; margin-left: 2px; white-space: nowrap; font-style: normal; }
-    .act-note { color: #4a5568; font-size: 10px; font-style: italic; margin-top: 1px; white-space: pre-wrap; }
-    .plain { font-size: 11px; color: #4a5568; }
+    .programme-table, .list-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .programme-table .band-cell { padding: 0; text-align: left; font-weight: normal; }
+    .programme-table .time-col { width: 46px; }
+    .programme-table .who-col { width: 26%; }
+    .programme-table .note-col { width: 30%; }
+    .programme-table tr.cols th { font-size: 9px; font-weight: 700; color: var(--muted); text-align: left; padding: 3px 8px 2px; border-bottom: 1px solid var(--rule); }
+    .programme-table td { padding: 2px 8px; font-size: 11px; vertical-align: top; border-top: 1px solid var(--hairline); }
+    .programme-table tbody tr:first-child td { border-top: none; }
+    td.time { font-weight: 700; white-space: nowrap; }
+    .list-table .time-col { width: 64px; }
+    .list-table td { padding: 1px 4px 1px 0; font-size: 11px; vertical-align: top; border-top: 1px solid var(--hairline); }
+    .list-table tr:first-child td { border-top: none; }
+    .notes { margin-top: 4px; padding: 3px 6px; border-left: 2px solid var(--rule); font-size: 10px; white-space: pre-wrap; }
+    .kitchen-notes { margin: 0 0 4px 0; padding: 0; border-left: none; font-size: 11px; }
+    .note-label { font-weight: 700; color: var(--ink); }
+    .arrival { margin-top: 2px; }
+    .act-note { color: var(--muted); font-size: 10px; font-style: italic; margin-top: 1px; white-space: pre-wrap; }
+    .plain { font-size: 11px; color: var(--muted); }
     .kitchen-frame { width: 100%; border-collapse: collapse; }
     .kitchen-frame > thead > tr > th, .kitchen-frame > tbody > tr > td { padding: 0; text-align: left; font-weight: normal; vertical-align: top; }
     .kitchen-frame > tbody > tr { break-inside: auto; page-break-inside: auto; }
-    .allergy { display: flex; gap: 8px; align-items: baseline; border: 2px solid #1a202c; border-radius: 4px; background: #fff1ef; padding: 3px 8px; margin: 0 0 6px 0; font-size: 11px; font-weight: 700; color: #1a202c; }
-    .allergy-label { flex: none; padding-right: 8px; border-right: 1px solid #1a202c; }
-    .allergy-text { white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
-    .allergy.none { border-style: dashed; border-color: #718096; background: #f7fafc; color: #4a5568; font-weight: 600; }
-    .allergy.none .allergy-label { border-right-color: #718096; }
     .kitchen-menu { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 2px 0 6px 0; }
     .kitchen-menu th { text-align: left; font-weight: normal; padding: 0; }
     .kitchen-menu .count-col { width: 44px; }
-    .kitchen-menu td { padding: 1px 4px; font-size: 11px; vertical-align: top; border-top: 1px solid #e2e8f0; overflow-wrap: break-word; }
+    .kitchen-menu td { padding: 1px 0; font-size: 11px; vertical-align: top; border-top: 1px solid var(--hairline); overflow-wrap: break-word; }
+    .kitchen-menu tbody tr:first-child td { border-top: 1px solid var(--rule); }
+    .kitchen-menu tbody tr:last-child td { border-bottom: 1px solid var(--rule); }
     .kitchen-menu td.count { text-align: right; font-weight: 700; font-size: 12px; white-space: nowrap; }
-    .kitchen-menu .dish-note { padding-left: 12px; color: #4a5568; font-style: italic; font-size: 10px; }
-    .kitchen-menu td.at-time { font-weight: 600; color: #1a202c; padding-top: 4px; }
+    .kitchen-menu .dish-note { padding-left: 12px; color: var(--muted); font-style: italic; font-size: 10px; }
+    .kitchen-menu td.at-time { font-weight: 700; color: var(--ink); padding-top: 4px; }
     .kitchen-menu tr[data-kitchen-at] { break-after: avoid; page-break-after: avoid; }
-    .kitchen-menu td.open-choice { font-weight: 700; color: #1a202c; }
-    .menu-facts { font-weight: normal; font-size: 10px; color: #4a5568; }
-    .adults-line { font-size: 11px; color: #4a5568; margin: 4px 0 0; }
-    .adults-line.bold { font-weight: 700; color: #1a202c; }
+    .kitchen-menu td.open-choice { font-weight: 700; color: var(--ink); }
+    .bar-list { margin: 0; }
+    .bar-list tbody tr:first-child td { border-top: none; }
+    .menu-facts { font-weight: normal; font-size: 10px; color: var(--ink); }
+    .adults-line { font-size: 11px; color: var(--ink); margin: 4px 0 0; }
+    .adults-line.bold { font-weight: 700; color: var(--ink); }
     .note-block { margin-bottom: 4px; }
-    .note-title { font-weight: 600; font-size: 10px; color: #4a5568; break-after: avoid; }
+    .note-title { font-weight: 700; font-size: 10px; color: var(--muted); break-after: avoid; }
     .note-text { font-size: 11px; white-space: pre-wrap; }
-    .columns { display: flex; gap: 14px; align-items: flex-start; }
-    .col-left { flex: 0 0 50%; min-width: 0; }
+    .columns { display: flex; gap: 10px; align-items: flex-start; }
+    .col-left { flex: 0 0 54%; min-width: 0; }
     .col-right { flex: 1 1 0; min-width: 0; }
-    .generated { font-size: 8px; color: #a0aec0; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -1281,24 +1234,21 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
     <div class="header-left">
       ${logoDataUrl ? `<div class="logo"><img src="${logoDataUrl}" alt="Logo" /></div>` : ''}
       <div style="min-width: 0;">
+        <div class="kicker">Staff BEO${data.status ? ` · <span class="status">${s(data.status)}</span>` : ''}</div>
         <div class="event-title">${s(data.eventTitle)}</div>
-        <div class="event-meta">
-          <span class="event-datetime">${s(formattedDate)} &bull; ${s(formattedTime)}</span>
-          ${locationDisplay ? `<span>${s(locationDisplay)}</span>` : ''}
-          <span class="status-badge">${s(data.status)}</span>
-        </div>
+        ${when ? `<div class="event-when" data-when>${s(when)}</div>` : ''}
       </div>
     </div>
     <div class="branch-info">
       ${data.branchName ? `<div class="branch-name">${s(data.branchName)}</div>` : ''}
       ${data.branchAddress ? `<div class="branch-address">${s(data.branchAddress)}</div>` : ''}
-      <div class="generated">Generated ${parkDateOf(new Date(), parkZone)} &bull; Banquet Event Order</div>
+      ${printed ? `<div class="generated">Printed ${s(printed)}</div>` : ''}
     </div>
   </div>
 
-  ${factsHtml || packageHtml ? `<div class="header-band">${factsHtml}${packageHtml}</div>` : ''}
+  ${partyHtml}
 
-  ${timelineHtml}
+  ${programmeHtml}
 
   <div class="columns">
     ${kitchenHtml ? `<div class="col-left">
@@ -1317,8 +1267,8 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
   return html;
 }
 
-export async function generateBeoPdf(data: BeoPdfData): Promise<Buffer> {
-  const html = await beoPdfHtml(data);
+/** The Staff BEO's and the Kitchen sheet's PDF: A4, backgrounds printed, the footer on every page. */
+async function beoPrintPdf(html: string, footerTemplate: string): Promise<Buffer> {
   const browser = await puppeteer.launch({
     headless: true,
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || "/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium",
@@ -1342,11 +1292,185 @@ export async function generateBeoPdf(data: BeoPdfData): Promise<Buffer> {
       printBackground: true,
       displayHeaderFooter: true,
       headerTemplate: "<span></span>",
-      footerTemplate: beoPdfFooterTemplate(data),
+      footerTemplate,
     });
 
     return Buffer.from(pdfUint8Array);
   } finally {
     await browser.close();
   }
+}
+
+export async function generateBeoPdf(data: BeoPdfData): Promise<Buffer> {
+  return beoPrintPdf(await beoPdfHtml(data), beoPdfFooterTemplate(data));
+}
+
+// ── The Kitchen sheet (SCRUM-1098, F3; BUILD_PLAN.md 2.7 and 5.2, V3) ──────────────────────────────
+
+/**
+ * The line Chromium prints at the foot of every page of the Kitchen sheet: the paper, the party, when
+ * it was printed on the park's clock, and "Page n of m".
+ */
+export function beoKitchenSheetFooterTemplate(data: Pick<BeoPdfData, "eventTitle" | "printedAt" | "parkTimeZone">): string {
+  const printed = parkPrintedWordsOf(data.printedAt ?? new Date(), data.parkTimeZone);
+  return `<div style="width: 100%; padding: 0 15mm; font-size: 8px; color: ${BEO_PRINT_INK.muted}; font-family: ${BEO_FONT_STACK}; display: flex; justify-content: space-between; gap: 12px;">
+    <span>Kitchen sheet &middot; ${escapeText(data.eventTitle || "")}${printed ? ` &middot; printed ${escapeText(printed)}` : ""} &middot; ${escapeText(BEO_PRINT_TINTS_NOTE)}</span>
+    <span style="white-space: nowrap;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+  </div>`;
+}
+
+/** What the Kitchen sheet says when there is nothing for the kitchen to cook. */
+export const KITCHEN_SHEET_NO_PLAN = "Nothing for the kitchen on this BEO yet.";
+
+/**
+ * The Kitchen sheet as HTML, before Chromium prints it (SCRUM-1098, F3; V3; the approved look is
+ * boards/Print-KitchenSheet.dc.html): the Staff BEO's Kitchen block in large type for the pass, from
+ * the SAME kitchen builder (server/lib/beoKitchenLines.ts), so the two papers never name the same food
+ * differently:
+ *   1. "Kitchen sheet", the party's name, its day, room and times; the planned guests and the ones who
+ *      may come;
+ *   2. the party's one allergy first, in full, under a heavy black border (D8), and at the top of every
+ *      page the sheet runs onto;
+ *   3. the Kitchen notes before the dishes (E14);
+ *   4. the serving times: the kids' menu, the adults' menu and the cake, in clock order (the drinks are
+ *      the Staff BEO's Bar and the bar slip's, as the board draws it);
+ *   5. the kids' menu and the adults' menu, "dish × count" only (D13, D19), each heading with its
+ *      guests and serving time (D18), repeated on the next page with the menu; a choice not made and
+ *      "Adults' food not chosen yet" in bold.
+ * No prices, no slot labels once the set menu has its kitchen names (R6), no badges (D16).
+ */
+export async function beoKitchenSheetHtml(data: BeoPdfData): Promise<string> {
+  const s = (str: string) => DOMPurify.sanitize(str);
+  const kitchen = beoKitchenBlockOf(data);
+  const locationDisplay = data.locationText || data.location || '';
+  const when = [beoEventDayWords(data.eventDate), locationDisplay, beoTimesWords(data)].filter(Boolean).join(' · ');
+  const guests = [
+    data.numChildren ? `${data.numChildren} ${data.numChildren === 1 ? 'kid' : 'kids'}` : '',
+    data.numAdults ? `${data.numAdults} ${data.numAdults === 1 ? 'adult' : 'adults'}` : '',
+  ].filter(Boolean).join(' · ');
+  const extra = expectedExtraWordsOf(data);
+
+  const rows = (list: KitchenList, emptyWords: string | null) => kitchenRowsHtml(list, emptyWords, s);
+  // Each menu is a table whose head is its band (title, guests, serving time), so the band opens every
+  // page the menu runs onto.
+  const menuTable = (menu: KitchenMenu, attrs: string) => `
+    <table class="sheet-menu" ${attrs}>
+      <colgroup><col /><col class="count-col" /></colgroup>
+      <thead><tr><th colspan="2"><div class="sheet-band"><h2 data-menu-heading>${s(menu.title)}</h2>${menu.facts.length ? `<span class="band-aside">${s(menu.facts.join(' · '))}</span>` : ''}</div></th></tr></thead>
+      <tbody>${rows(menu, menu.emptyWords)}</tbody>
+    </table>`;
+  const adults = kitchen.adults;
+  const adultsHtml = !adults
+    ? ''
+    : adults.mode === 'own'
+      ? menuTable(adults.menu, 'data-menu="adults" data-adults="own"')
+      : `<p class="sheet-line${adults.bold ? ' bold' : ''}" data-adults="${adults.mode}">${s(adults.line)}${adults.servedAt ? ` · served ${s(adults.servedAt)}` : ''}</p>`;
+  // The board's three serving times (kids, adults, cake), in clock order; the drinks are not the kitchen's.
+  const times = kitchen.times.filter((t) => t.key !== 'bar');
+  const timesHtml = times.length ? `
+    <div class="sheet-times" data-sheet-times style="grid-template-columns: repeat(${times.length}, minmax(0, 1fr));">
+      ${times.map((t) => `<div class="sheet-time" data-time="${t.key}"><div class="sheet-time-label">${s(t.label)}</div><div class="sheet-time-at">${s(t.time)}</div>${t.detail ? `<div class="sheet-time-detail">${s(t.detail)}</div>` : ''}</div>`).join('')}
+    </div>` : '';
+  const kitchenNotesHtml = kitchen.kitchenNotes ? `
+    <section class="sheet-notes" data-kitchen-notes>
+      <h2>Kitchen notes</h2>
+      <p>${s(kitchen.kitchenNotes)}</p>
+    </section>` : '';
+  const nothing = kitchen.food === 'not_needed'
+    ? `<p class="sheet-line bold" data-no-food>${s(NO_FOOD_FOR_PARTY)}</p>`
+    : kitchen.food === 'no_plan' || (!kitchen.kids && !adults && !kitchen.kitchenNotes)
+      ? `<p class="sheet-line" data-no-plan>${s(KITCHEN_SHEET_NO_PLAN)}</p>`
+      : '';
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    ${beoPrintTokensCss()}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: ${BEO_FONT_STACK};
+      font-size: 16px;
+      line-height: 1.3;
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    td, p, h2, .allergy-text { overflow-wrap: break-word; word-break: normal; }
+    .sheet-header { display: flex; align-items: flex-end; gap: 16px; padding-bottom: 8px; margin-bottom: 12px; border-bottom: 3px solid var(--ink); }
+    .sheet-header .left { flex: 1 1 auto; min-width: 0; }
+    .sheet-header .right { flex: none; text-align: right; }
+    .kicker { font-size: 14px; font-weight: 700; }
+    .sheet-title { font-size: 26px; font-weight: 700; line-height: 1.25; }
+    .sheet-when { font-size: 16px; font-weight: 700; }
+    .sheet-guests { font-size: 18px; font-weight: 700; }
+    .sheet-extra { font-size: 14px; }
+    .frame { width: 100%; border-collapse: collapse; }
+    .frame > thead > tr > th, .frame > tbody > tr > td { padding: 0; text-align: left; font-weight: normal; vertical-align: top; }
+    .frame > tbody > tr { break-inside: auto; page-break-inside: auto; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    .allergy-icon { width: 26px; height: 26px; vertical-align: -5px; margin-right: 8px; flex: none; }
+    .sheet-allergy { display: flex; gap: 16px; align-items: center; min-height: 64px; padding: 8px 16px; margin-bottom: 12px; border: 4px solid var(--ink); border-radius: 8px; background: var(--tint-allergy); }
+    .sheet-allergy .allergy-label { flex: none; font-size: 22px; font-weight: 700; padding-right: 16px; border-right: 2px solid var(--ink); white-space: nowrap; }
+    .sheet-allergy .allergy-text { font-size: 20px; font-weight: 700; white-space: pre-wrap; min-width: 0; }
+    .sheet-allergy.none { border-style: dashed; border-color: var(--muted); background: #fff; color: var(--muted); }
+    .sheet-allergy.none .allergy-label { border-right-color: var(--muted); }
+    .frame > tbody > tr > td > * + * { margin-top: 12px; }
+    .sheet-notes { border: 2px solid var(--ink); border-radius: 8px; padding: 8px 16px; break-inside: avoid; }
+    .sheet-notes h2 { font-size: 16px; font-weight: 700; }
+    .sheet-notes p { font-size: 20px; font-weight: 700; white-space: pre-wrap; margin-top: 2px; }
+    .sheet-times { display: grid; gap: 12px; break-inside: avoid; }
+    .sheet-time { border: 2px solid var(--ink); border-radius: 8px; padding: 6px 14px; }
+    .sheet-time-label { font-size: 15px; font-weight: 700; }
+    .sheet-time-at { font-size: 32px; font-weight: 700; line-height: 1.2; }
+    .sheet-time-detail { font-size: 14px; }
+    .sheet-menu { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; border: 2px solid var(--ink); border-radius: 8px; }
+    .sheet-menu th { padding: 0; text-align: left; font-weight: normal; }
+    .sheet-band { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 4px 16px; background: var(--tint-kitchen); border-bottom: 2px solid var(--ink); border-radius: 6px 6px 0 0; }
+    .sheet-band h2 { font-size: 18px; font-weight: 700; }
+    .band-aside { margin-left: auto; font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .sheet-menu .count-col { width: 96px; }
+    .sheet-menu td { padding: 4px 16px; font-size: 22px; line-height: 1.25; vertical-align: top; border-top: 1px solid var(--rule); }
+    .sheet-menu tbody tr:first-child td { border-top: none; }
+    .sheet-menu td.count { text-align: right; font-size: 26px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+    .sheet-menu .dish-note { padding-left: 16px; font-size: 18px; font-style: italic; color: var(--muted); }
+    .sheet-menu td.at-time { font-size: 18px; font-weight: 700; padding-top: 8px; }
+    .sheet-menu tr[data-kitchen-at] { break-after: avoid; page-break-after: avoid; }
+    .sheet-menu td.open-choice { font-weight: 700; }
+    .sheet-menu td.plain { color: var(--muted); }
+    .sheet-line { font-size: 20px; }
+    .sheet-line.bold { font-weight: 700; }
+    .badge-outline { font-size: 14px; font-weight: 700; border: 2px solid var(--ink); border-radius: 4px; padding: 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="sheet-header">
+    <div class="left">
+      <div class="kicker">Kitchen sheet${kitchen.food === 'not_needed' ? ' <span class="badge-outline">Not Needed</span>' : ''}</div>
+      <div class="sheet-title">${s(data.eventTitle)}</div>
+      ${when ? `<div class="sheet-when" data-when>${s(when)}</div>` : ''}
+    </div>
+    ${guests || extra ? `<div class="right">
+      ${guests ? `<div class="sheet-guests" data-guests>${s(guests)}</div>` : ''}
+      ${extra ? `<div class="sheet-extra" data-fact="expected-extra">${s(extra)} may come</div>` : ''}
+    </div>` : ''}
+  </div>
+  <table class="frame" data-kitchen-frame>
+    <thead><tr><th>${allergyBandHtml(kitchen.allergy, 'sheet-allergy', s)}</th></tr></thead>
+    <tbody><tr><td>
+      ${kitchenNotesHtml}
+      ${timesHtml}
+      ${kitchen.kids ? menuTable(kitchen.kids, 'data-menu="kids"') : ''}
+      ${adultsHtml}
+      ${nothing}
+    </td></tr></tbody>
+  </table>
+</body>
+</html>`;
+}
+
+export async function generateBeoKitchenPdf(data: BeoPdfData): Promise<Buffer> {
+  return beoPrintPdf(await beoKitchenSheetHtml(data), beoKitchenSheetFooterTemplate(data));
 }

@@ -1,8 +1,8 @@
 // SCRUM-1028 — ZZ TEST parties for the Staff BEO print (server/pdf.ts beoPdfHtml): no real
 // family, no real number; the dish and drink names are menu words only. Read by
 // tests/beo-staff-print.check.ts, and by a local render to a PDF and pictures.
-import { buildBeoTimeline, type BeoTimelineSource } from "../../shared/beoTimeline";
-import { beoPdfTimelineOf, type BeoPdfData } from "../../server/pdf";
+import { buildBeoProgramme, type BeoProgrammeSource } from "../../shared/beoProgramme";
+import type { BeoPdfData } from "../../server/pdf";
 
 /** The print's own type of the menus wants a count on every line; a stored line may have none (it prints as 1). */
 type Menus = NonNullable<NonNullable<BeoPdfData["kitchenPlan"]>["menus"]>;
@@ -13,9 +13,12 @@ const id = () => `zz-1028-${++n}`;
 export const set = (itemName: string, group: string, quantity?: number): Line => ({ id: id(), itemName, notes: `(${group})`, source: "set_menu", included: true, price: 0, groupId: `g-${group}`, ...(quantity === undefined ? {} : { quantity }) });
 export const dish = (itemName: string, quantity?: number, over: Partial<Line> = {}): Line => ({ id: id(), itemName, source: "additional", included: false, ...(quantity === undefined ? {} : { quantity }), ...over });
 
-/** The stored BEO's parts a timeline is built from, as the route reads them. */
-function timelineOf(src: BeoTimelineSource) {
-  return beoPdfTimelineOf(buildBeoTimeline(src));
+/**
+ * SCRUM-1098 (F2): the stored BEO's parts the programme, the one list, is built from, as the route
+ * reads them (server/lib/beoProgrammeRead.ts); the print reads the list (shared/beoProgramme.ts).
+ */
+export function programmeOf(src: BeoProgrammeSource): Pick<BeoPdfData, "programme"> {
+  return { programme: buildBeoProgramme(src) };
 }
 
 const kidsSet = [
@@ -86,26 +89,23 @@ export const normalParty: BeoPdfData = {
     cakeQuantity: 1,
     cakeTime: "13:30",
     cakeNotes: "Mix flavour",
-    cakeIncluded: true,
     notes: "ZZ TEST kitchen note: pizzas cut in eight",
   },
   barPlan: bar,
   partyDetails: {
     packageName: "ZZ TEST Weekend Birthday",
     items: [
-      { label: "ZZ TEST Kids' table", type: "included", price: 0 },
-      { label: "ZZ TEST Photo zone", type: "extra", price: 500, notes: "PRO" },
+      { label: "ZZ TEST Kids' table", type: "included" },
+      { label: "ZZ TEST Photo zone", type: "extra", notes: "PRO" },
     ],
-    depositDate: "2099-11-20",
     notes: "ZZ TEST POS note",
   },
-  till: { status: "not_reachable", message: "ZZ TEST no till here" },
   packageSnapshot: { packageName: "ZZ TEST Weekend Birthday", kidsIncluded: 10, adultsIncluded: 4, includedSummary: "play, basic program, cake (ice cream)" },
-  entertainmentActs: acts,
   branchName: "ZZ TEST Park",
   branchAddress: "ZZ TEST address",
   parkTimeZone: "Asia/Bangkok",
-  ...timelineOf({
+  printedAt: "2099-12-05T02:00:00.000Z",
+  ...programmeOf({
     startTime: "11:00",
     endTime: "14:00",
     setupPlan: { setupRequired: true, setupTasks: { readyBy: "10:00", simplifiedTasks: [{ itemLabel: "ZZ TEST Balloon arch" }, { itemLabel: "ZZ TEST Table cloths" }] } },
@@ -130,9 +130,8 @@ export function longParty(): BeoPdfData {
     eventTitle: "ZZ TEST Long Order Party",
     kitchenPlan: { ...normalParty.kitchenPlan!, menus: longMenus as unknown as Menus },
     barPlan: longBar,
-    entertainmentActs: longActs,
     specialRequests: Array.from({ length: 6 }, (_, i) => `ZZ TEST request ${i + 1}: a long note written by the team that runs over more than one line of the column.`).join("\n"),
-    ...timelineOf({
+    ...programmeOf({
       startTime: "11:00",
       endTime: "14:00",
       setupPlan: { setupRequired: true, setupTasks: { readyBy: "10:00", simplifiedTasks: [] } },
@@ -221,9 +220,13 @@ export const milaAdults: Line[] = [
 const milaMenus = { kids: milaKids, adults: milaAdults, adultsDiffer: true, adultsMode: "own", kidsFoodTime: "14:45", adultsFoodTime: "15:30" };
 const milaBar = { serviceTime: "14:30", items: [dish("Lemonade", 6), dish("Orange Juice", 4)] };
 const milaActs = [
-  { id: "zz-mila-act-1", customName: "Magician", startTime: "15:00", person: "Outside company" },
+  { id: "zz-mila-act-1", customName: "Magician", startTime: "15:00", person: null, outsideCompany: true },
   { id: "zz-mila-act-2", customName: "ZZ TEST Bubble Show", startTime: "15:45", person: null },
 ];
+/** The show AI approval put on the POS bill (D26 B): the activity of its name is marked so. */
+const milaShows = [{ id: "zz-mila-show-1", name: "ZZ TEST Bubble Show", billable: true }];
+/** Words a manager added to a row the BEO makes (D23). */
+const milaWords = [{ sourceKey: "guests_arrive", words: "Photo zone, free play" }];
 
 /** The ZZ TEST Mila party: Sat 12 Dec 2026, 14:00 to 17:00, as the approved print boards draw it. */
 export const milaParty: BeoPdfData = {
@@ -261,18 +264,20 @@ export const milaParty: BeoPdfData = {
   },
   setMenuItems: milaSetMenu,
   barPlan: milaBar,
-  till: { status: "not_reachable", message: "ZZ TEST no till here" },
   packageSnapshot: { packageName: "ZZ TEST Gold Birthday", kidsIncluded: 12, adultsIncluded: 4, includedSummary: "play, programme, cake" },
-  entertainmentActs: milaActs,
   branchName: "OTO Central Floresta",
   parkTimeZone: "Asia/Bangkok",
-  ...timelineOf({
+  // 09:00 at the park on the party's day, as the boards print it.
+  printedAt: "2026-12-12T02:00:00.000Z",
+  ...programmeOf({
     startTime: "14:00",
     endTime: "17:00",
     setupPlan: { setupRequired: true, setupTasks: { readyBy: "13:30", simplifiedTasks: [{ itemLabel: "Balloon arch" }, { itemLabel: "Table cloths" }] } },
     kitchenPlan: { foodRequired: true, menus: milaMenus, cakeMode: "EXTERNAL", cakeTime: "16:00", cakeNotes: "candles", cakeQuantity: 1, serviceSchedule: [] },
     barPlan: milaBar,
     activities: milaActs,
+    stepWords: milaWords,
+    billedShows: milaShows,
   }),
 };
 
@@ -284,9 +289,8 @@ export const thaiParty: BeoPdfData = {
   eventTitle: "ZZ TEST งานวันเกิด น้องทดสอบ",
   childName: "ZZ TEST น้องทดสอบ",
   kitchenPlan: { ...normalParty.kitchenPlan!, setMenuEnabled: false, menus: thaiMenus as unknown as Menus },
-  entertainmentActs: thaiActs,
   specialRequests: "ZZ TEST ขอเค้กช็อกโกแลต และ a quiet corner",
-  ...timelineOf({
+  ...programmeOf({
     startTime: "11:00",
     endTime: "14:00",
     kitchenPlan: { foodRequired: true, menus: thaiMenus, cakeMode: "INTERNAL", cakeTime: "13:30", cakeNotes: "Mix flavour", cakeQuantity: 1, serviceSchedule: [] },

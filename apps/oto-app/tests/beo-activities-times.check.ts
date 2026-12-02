@@ -8,14 +8,16 @@
 //      and what it is refused in words; an activity of before with its one
 //      person, or none;
 //   2. the timeline's step for an activity carries all its people; the print's
-//      Entertainment part prints them and the activity's note;
+//      Programme (the one list, SCRUM-1098) and Entertainment part print them and
+//      the activity's note;
 //   3. serving times: a dish's own time, a group's time (its dishes share it),
 //      no time (served at its menu's time, as before), a time equal to the
 //      menu's (no second step); the editor's change of one line; what a Save
 //      may hold;
 //   4. the timeline makes one short food step at each other time, named by
 //      its groups, for the kids', the adults' own and the bar's lists;
-//   5. the print shows the time beside the dish, or its group with its time;
+//   5. the print lists a dish of its own time under that time, with its group
+//      (SCRUM-1098: the Kitchen and the Bar from the one kitchen builder);
 //   6. app migration 0055 expand only; an activity's people reach nothing of the till; serving times reach it only as the party view's two keys: no
 //      view the till reads names them and no platform file does.
 //
@@ -37,8 +39,8 @@ process.env.DATABASE_URL ??= "postgres://zz-test-1032@127.0.0.1:1/none";
 const people = await import("../shared/beoActivityPeople");
 const serving = await import("../shared/beoServingTimes");
 const { buildBeoTimeline, beoTimedMadeSteps, timelineStepLine, STEP_KIDS_MENU, STEP_ADULTS_MENU, STEP_DRINKS } = await import("../shared/beoTimeline");
-const { beoPdfHtml, beoPdfTimelineOf } = await import("../server/pdf");
-const { normalParty } = await import("./fixtures/beo-staff-print");
+const { beoPdfHtml } = await import("../server/pdf");
+const { normalParty, programmeOf } = await import("./fixtures/beo-staff-print");
 type PdfData = import("../server/pdf").BeoPdfData;
 
 const APP = fileURLToPath(new URL("../", import.meta.url));
@@ -144,10 +146,11 @@ await check("the timeline's step for an activity carries all its people, in thei
   assert.ok(t.steps.filter((s) => s.kind !== "activity").every((s) => s.people.length === 0 && s.person === null));
 });
 
-await check("the print: the timeline names the activity's people; Entertainment prints them and the activity's note under its name", async () => {
-  const html = await pdf({ entertainmentActs: acts, ...beoPdfTimelineOf(buildBeoTimeline({ ...party, activities: acts })) });
-  const timeline = part(html, "timeline");
-  assert.match(timeline, /ZZ Bubble show <span class="item-note">· ZZ Nok, ZZ Ploy \(left\), 2 × ZZ Animator<\/span>/);
+await check("the print: the Programme names the activity's people; Entertainment prints them and the activity's note under its name", async () => {
+  // SCRUM-1098 (F2, D22): both read the one list (shared/beoProgramme.ts); the Programme's Who column.
+  const html = await pdf(programmeOf({ ...party, activities: acts }));
+  const programme = part(html, "programme");
+  assert.match(programme, /<td class="time">12:00<\/td><td>ZZ Bubble show<\/td><td>ZZ Nok, ZZ Ploy \(left\), 2 × ZZ Animator<\/td><td class="quiet">ZZ bring the bubble machine; outdoor area ถ้าฝนไม่ตก<\/td>/);
   const ent = part(html, "entertainment");
   assert.match(ent, /ZZ Bubble show<div class="act-note" data-act-note>ZZ bring the bubble machine; outdoor area ถ้าฝนไม่ตก<\/div><\/td>\s*<td data-act-people>ZZ Nok, ZZ Ploy \(left\), 2 × ZZ Animator<\/td>/);
   assert.match(ent, /ZZ Treasure hunt<\/td>\s*<td data-act-people>1 × ZZ Host<\/td>/, "a role with its number; no note: nothing under the name");
@@ -157,7 +160,7 @@ await check("the print: the timeline names the activity's people; Entertainment 
 });
 
 await check("the print: no activity names anyone, no people's column (as before); the fixture party of before prints as it did", async () => {
-  const html = await pdf({ entertainmentActs: [{ id: "x", customName: "ZZ Clown", startTime: "12:00", person: null }] });
+  const html = await pdf(programmeOf({ ...party, activities: [{ id: "x", customName: "ZZ Clown", startTime: "12:00", person: null }] }));
   assert.doesNotMatch(part(html, "entertainment"), /data-act-people|<col style="width: 34%;" \/>/);
   const older = part(await beoPdfHtml(normalParty), "entertainment");
   assert.match(older, /ZZ TEST Bubble show<\/td>\s*<td data-act-people>ZZ TEST Host Noi<\/td>/);
@@ -301,7 +304,7 @@ await check("the print's Kitchen and Bar: the time beside the dish, or its group
   const k = part(html, "kitchen");
   // SCRUM-1098 (F1; DESIGN.md 5.3 point 3): in the Kitchen a dish of its own time is listed under that
   // time, "At 13:00 · ZZ Dessert", after its menu's own dishes, the same in both menus; this check
-  // pinned the time beside the dish. The Bar keeps its tag beside the drink until F2.
+  // pinned the time beside the dish. SCRUM-1098 (F2): the Bar from the same builder, the same way.
   const under = [...k.matchAll(/<tr data-kitchen-at><td colspan="2" class="at-time">([^<]*)<\/td><\/tr>\s*<tr data-kitchen-line><td class="dish">([^<]*)</g)].map(([, at, dish]) => `${at} ${dish}`);
   assert.deepEqual(under, ["At 12:15 ZZ Juice", "At 13:00 · ZZ Dessert ZZ Skewers", "At 12:45 ZZ Salmon"], "the adults' own list under its own times");
   const firstAt = k.indexOf("data-kitchen-at");
@@ -309,8 +312,10 @@ await check("the print's Kitchen and Bar: the time beside the dish, or its group
   assert.ok(k.indexOf(">ZZ Pizza (ZZ Pizza 1)<") < firstAt, "no time of its own: with the menu's dishes");
   assert.equal((k.match(/data-serving/g) ?? []).length, 0);
   const b = part(html, "bar");
-  assert.match(b, /ZZ Coffee <span class="at" data-serving>ZZ Coffee (&|&amp;) tea · 13:30<\/span>/);
-  assert.equal((b.match(/data-serving/g) ?? []).length, 1);
+  const barUnder = [...b.matchAll(/<tr data-kitchen-at><td colspan="2" class="at-time">([^<]*)<\/td><\/tr>\s*<tr data-kitchen-line><td class="dish">([^<]*)</g)].map(([, at, drink]) => `${at!.replace(/&amp;/g, "&")} ${drink}`);
+  assert.deepEqual(barUnder, ["At 13:30 · ZZ Coffee & tea ZZ Coffee"]);
+  assert.ok(b.indexOf(">ZZ Mors<") > 0 && b.indexOf(">ZZ Mors<") < b.indexOf("data-kitchen-at"), "the bar's own time: first");
+  assert.equal((b.match(/data-serving/g) ?? []).length, 0);
   // The fixture party of before prints no time beside any dish.
   const before = await beoPdfHtml(normalParty);
   assert.doesNotMatch(before, /data-serving/);

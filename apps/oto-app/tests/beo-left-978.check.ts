@@ -165,9 +165,6 @@ const kitchenPlan = (id: string, menus: Record<string, unknown>, over: Record<st
      values ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9)`,
     [randomUUID(), id, over.setMenu ?? true, (over.setMenu ?? true) ? setMenuId : null, JSON.stringify(menus), over.cakeMode ?? "NONE", over.cakeQuantity ?? 1, over.cakeTime ?? null, over.cakeNotes ?? null],
   );
-/** The rows of a PDF's tables, each as its text reads ("3x Margherita — kids only EXTRA 400฿ each"). */
-const rowsOf = (html: string) =>
-  html.split("<tr>").slice(1).map((r) => r.slice(0, r.indexOf("</tr>")).replace(/<[^>]+>/g, " ").replace(/&mdash;/g, "—").replace(/\s+/g, " ").trim());
 /**
  * SCRUM-1098 (F1): the Kitchen's lines as the kitchen reads them ("Margherita × 3 · no basil"), from the
  * one kitchen builder: no badge, no price, no "1x" (D13, D16, D19).
@@ -253,16 +250,17 @@ try {
 
   await check("PARTY HOST and SETUP PLAN print only with something under them", async () => {
     // SCRUM-1028: the host prints in the header's facts ("Party Host: <name>"), the setup plan in the
-    // right column's part headed "Setup"; each still only with something in it.
+    // right column's part headed "Setup"; each still only with something in it. SCRUM-1098 (F2): in the
+    // Party block, in the board's words ("Party host: <name>").
     // What the PDF route builds after the editor's Save of a BEO with no host and no setup.
     const afterSave = await pdf({ required: true, menus: { kids: [] } }, {
       partyHost: { assignedName: undefined, backupName: undefined, roleName: undefined, responsibilities: undefined, notes: undefined },
       setupPlan: { readyBy: undefined, responsible: undefined, tasks: undefined, notes: undefined },
     });
-    assert.equal(afterSave.includes("Party Host"), false);
+    assert.equal(/Party host|Party Host/.test(afterSave), false);
     assert.equal(afterSave.includes("<h2>Setup</h2>"), false);
     const filled = await pdf({ required: true, menus: { kids: [] } }, { partyHost: { assignedName: "ZZ Noi" }, setupPlan: { readyBy: "13:30" } });
-    assert.ok(filled.includes('<span class="info-label">Party Host:</span><span class="info-value">ZZ Noi</span>'));
+    assert.ok(filled.includes('<span class="info-label">Party host:</span><span class="info-value">ZZ Noi</span>'));
     assert.ok(filled.includes("<h2>Setup</h2>") && filled.includes("13:30"));
     const tasksOnly = await pdf({ required: true, menus: { kids: [] } }, { setupPlan: { tasks: [{ itemLabel: "ZZ balloons" }] } });
     assert.ok(tasksOnly.includes("<h2>Setup</h2>") && tasksOnly.includes("ZZ balloons"));
@@ -751,9 +749,9 @@ try {
     for(const [quantity,want] of cases){
       const item={itemName:"ZZ TEST983 dish",quantity,price:120,source:"additional"} as never;
       const html=await pdf({required:true,setMenuEnabled:false,menus:{kids:[item]}},{barPlan:{items:[{...item as object,itemName:"ZZ TEST983 drink"} as never]}});
-      // SCRUM-1098 (F1, D19): the Kitchen prints the count after the dish ("ZZ TEST983 dish × 2").
+      // SCRUM-1098 (F1, F2, D19): the Kitchen and the Bar print the count after the dish ("ZZ TEST983 dish × 2").
       assert.ok(kitchenLinesOf(html).includes(`ZZ TEST983 dish × ${want}`),String(quantity));
-      assert.ok(rowsOf(html).some(row=>row.startsWith(`${want}x ZZ TEST983 drink `)),"bar "+String(quantity));
+      assert.ok(kitchenLinesOf(html).includes(`ZZ TEST983 drink × ${want}`),"bar "+String(quantity));
       assert.equal(/nullx|undefinedx|× (?:null|undefined|NaN)/.test(html),false);
     }
   });

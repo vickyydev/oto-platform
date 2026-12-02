@@ -35,12 +35,9 @@ import {
 } from "@shared/schema";
 import crypto from "crypto";
 import { eq, and, asc, desc, sql, inArray } from "drizzle-orm";
-import { beoPdfTimelineOf, generateBeoPdf, type BeoPdfData } from "./pdf";
-import { readingFor } from "./party-billing-routes";
+import { generateBeoKitchenPdf, generateBeoPdf, type BeoPdfData } from "./pdf";
+import { readBeoProgramme } from "./lib/beoProgrammeRead";
 import { readFillTillMenu } from "./lib/beoFillTillMenu";
-import { tillMenuIndexOf } from "@shared/tillMenu";
-import { isTillPartyEventType } from "@shared/tillBilling";
-import { isPartyItemCode } from "@shared/beoExtras";
 import { partyPackageTotal } from "@shared/partyPackageTotal";
 import { syncApprovedBeoAdditions } from "./lib/beoAdditionalBilling";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
@@ -59,7 +56,7 @@ import {
 import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DepositSaveNote } from "@shared/partyDeposit";
 import { OBJECT_STORAGE } from "./config/env";
-import { activityPeopleOf, beoActivitiesOf, beoTimelineSourceOf, madeStepRowsOf, moveHiddenStepKeys, readBeoTimeline, tickMadeStep } from "./lib/beoTimelineRead";
+import { activityPeopleOf, beoTimelineSourceOf, madeStepRowsOf, moveHiddenStepKeys, readBeoTimeline, tickMadeStep } from "./lib/beoTimelineRead";
 import { writeActivityPeople } from "./lib/beoActivityPeopleWrite";
 import { activityPeopleOfBody } from "@shared/beoActivityPeople";
 import { servingRefusal } from "@shared/beoServingTimes";
@@ -232,17 +229,201 @@ async function withAdultsSetCodes(tx: any, eventId: string, setMenu: { enabled: 
 }
 
 /**
- * SCRUM-970: whether the BEO PDF needs the till's menu to say what an EXTRA line costs: a line
- * not on the set menu with a till code and no price entered (the till's price is charged), or an
- * item made for the party (the till's own price, whatever is typed). Otherwise nothing is asked.
+ * SCRUM-1098 (BEO redesign F2, F3; BUILD_PLAN.md 2.7): what both papers print, the Staff BEO
+ * (`GET …/beo/pdf`) and the Kitchen sheet (`GET …/beo/kitchen-pdf`), read once here for a party
+ * whose access the route has checked, so the two papers read the same stored BEO the same way:
+ * the party, its hosts, setup, kitchen and bar plans, the set menu's items of the party's own park
+ * group (kitchen names and portions, D14 C), the Day-of dietary notes (one place the allergy is read
+ * from, D8), the steps mark (D6), the package's snapshot and Party Details' lines by name, and the
+ * programme, the one list (D22). No money is read (D16): not the POS's figures, not the POS's menu,
+ * not a typed price; the papers carry none.
  */
-function pdfExtrasNeedTill(menus: unknown, barItems: unknown): boolean {
-  const m = asMenuCollection(menus);
-  return [...asMenuItems(m.kids), ...asMenuItems(m.adults), ...asMenuItems(barItems)].some((line) => {
-    const code = typeof line.productCode === "string" ? line.productCode.trim() : "";
-    if (!code || line.source === "set_menu") return false;
-    return isPartyItemCode(code) || !(typeof line.price === "number" && line.price > 0);
-  });
+async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<BeoPdfData> {
+  const eventId = event.id;
+  const [partyHost] = await db.select().from(beoPartyHostAssignments)
+    .where(eq(beoPartyHostAssignments.eventId, eventId));
+
+  const [setupPlan] = await db.select().from(beoSetupPlans)
+    .where(eq(beoSetupPlans.eventId, eventId));
+
+  const [kitchenPlan] = await db.select().from(beoKitchenPlans)
+    .where(eq(beoKitchenPlans.eventId, eventId));
+
+  const [pdfBarPlan] = await db.select().from(beoBarPlans)
+    .where(eq(beoBarPlans.eventId, eventId));
+
+  const [pdfSetMenuSel] = await db.select({
+    isSubmitted: beoSetMenuSelections.isSubmitted,
+    submittedAt: beoSetMenuSelections.submittedAt,
+    templateId: beoSetMenuSelections.templateId,
+  }).from(beoSetMenuSelections)
+    .where(eq(beoSetMenuSelections.eventId, eventId));
+
+  let pdfSetMenuTemplateName: string | undefined;
+  // SCRUM-1098 (F1): the set menu's items too, so the Kitchen takes a line's group label by its
+  // group id and, once every choice has one, the kitchen's names and portions (D14 C, R6). Only the
+  // party's own park group's set menu is read.
+  let pdfSetMenuItems: unknown[] | undefined;
+  const resolvedSetMenuTemplateId = pdfSetMenuSel?.templateId || kitchenPlan?.setMenuTemplateId;
+  if (resolvedSetMenuTemplateId) {
+    const [tmpl] = await db.select({ name: beoSetMenuTemplates.name, items: beoSetMenuTemplates.items })
+      .from(beoSetMenuTemplates)
+      .where(and(eq(beoSetMenuTemplates.id, resolvedSetMenuTemplateId), eq(beoSetMenuTemplates.tenantId, event.tenantId)));
+    pdfSetMenuTemplateName = tmpl?.name;
+    pdfSetMenuItems = Array.isArray(tmpl?.items) ? tmpl.items : undefined;
+  }
+
+  const [billing] = await db.select().from(beoEventBilling)
+    .where(eq(beoEventBilling.eventId, eventId));
+
+  // SCRUM-1098 (F2, D22): the programme, the one list, as the record's Programme part reads it.
+  const programme = await readBeoProgramme(eventId, event.tenantId);
+
+  let location = null;
+  if (event.locationId) {
+    const [loc] = await db.select().from(beoLocations)
+      .where(eq(beoLocations.id, event.locationId));
+    location = loc;
+  }
+
+  let branch = null;
+  if (event.branchId) {
+    const [b] = await db.select().from(branches)
+      .where(eq(branches.id, event.branchId));
+    branch = b;
+  }
+
+  let partyHostUserName = "";
+  let partyHostRoleName = "";
+  let partyHostEmployeeName = "";
+  let backupHostEmployeeName = "";
+  if (partyHost?.resolvedUserId) {
+    const [resolvedUser] = await db.select().from(users).where(eq(users.id, partyHost.resolvedUserId));
+    partyHostUserName = resolvedUser?.fullName || "";
+  }
+  if (partyHost?.assignedRoleId) {
+    const [role] = await db.select().from(roles).where(eq(roles.id, partyHost.assignedRoleId));
+    partyHostRoleName = role?.name || "";
+  }
+  if (partyHost?.assignedEmployeeId) {
+    const [employee] = await db.select().from(employees).where(eq(employees.id, partyHost.assignedEmployeeId));
+    partyHostEmployeeName = employee?.nickname || employee?.fullName || "";
+  }
+  if (partyHost?.backupEmployeeId) {
+    const [backupEmployee] = await db.select().from(employees).where(eq(employees.id, partyHost.backupEmployeeId));
+    backupHostEmployeeName = backupEmployee?.nickname || backupEmployee?.fullName || "";
+  }
+
+  let setupUserName = "";
+  if (setupPlan?.resolvedUserId) {
+    const [resolvedUser] = await db.select().from(users).where(eq(users.id, setupPlan.resolvedUserId));
+    setupUserName = resolvedUser?.fullName || "";
+  }
+
+  const [pdfPkgSnapshot] = await db.select().from(beoPackageSnapshots)
+    .where(eq(beoPackageSnapshots.eventId, eventId));
+
+  const billingAddOns = (billing as any)?.addOns;
+  const partyDetails = billingAddOns?.partyDetails || null;
+  // D16: Party Details' lines by name and kind only; their prices, the base price and the deposit stay unread.
+  const partyDetailsLines = Array.isArray(partyDetails?.items)
+    ? (partyDetails.items as any[]).map((i) => ({ id: i?.id, label: String(i?.label || i?.description || ""), type: String(i?.type || ""), notes: i?.notes || undefined }))
+    : undefined;
+
+  const setupTasksData = setupPlan?.setupTasks as any;
+  const simplifiedTasks = setupTasksData?.simplifiedTasks || [];
+  const setupResponsible = setupTasksData?.responsible || setupUserName || "";
+
+  return {
+    eventTitle: event.title,
+    eventDate: event.eventDate,
+    startTime: event.startTime || "",
+    endTime: event.endTime || undefined,
+    status: event.status,
+    childName: event.childName || undefined,
+    parentName: event.parentName || undefined,
+    bookingName: (event as any).bookingName || undefined,
+    whatsappPhone: event.whatsappPhoneRaw || undefined,
+    kidTurningAge: event.kidTurningAge ?? undefined,
+    numChildren: event.numChildren || undefined,
+    numAdults: event.numAdults || undefined,
+    // SCRUM-1031: the expected extra guests and the socks arrangement, as the party stores them.
+    expectedExtraKids: event.expectedExtraKids,
+    expectedExtraAdults: event.expectedExtraAdults,
+    socksArrangement: event.socksArrangement,
+    socksNote: event.socksNote,
+    programName: event.programName || undefined,
+    programDetails: event.programDetails || undefined,
+    activities: event.activities || undefined,
+    decoration: event.decoration || undefined,
+    location: location?.name || undefined,
+    locationText: (event as any).locationText || location?.name || undefined,
+    allergiesNotes: event.allergiesNotes || undefined,
+    cakeNotes: event.cakeNotes || undefined,
+    specialRequests: event.specialRequests || undefined,
+    internalStaffNotes: event.internalStaffNotes || undefined,
+    partyHost: partyHost ? {
+      assignedName: partyHostEmployeeName || partyHostUserName || undefined,
+      backupName: backupHostEmployeeName || undefined,
+      roleName: partyHostRoleName || undefined,
+      responsibilities: (partyHost.responsibilities as string[]) || undefined,
+      notes: partyHost.notes || undefined,
+    } : undefined,
+    setupPlan: setupPlan ? {
+      readyBy: setupTasksData?.readyBy || undefined,
+      responsible: setupResponsible || undefined,
+      tasks: simplifiedTasks.length > 0
+        ? simplifiedTasks.map((t: any) => ({
+            itemLabel: t.itemLabel || t.label || "",
+            notes: t.notes || undefined,
+          }))
+        : undefined,
+      notes: setupPlan.setupNotes || undefined,
+    } : undefined,
+    kitchenPlan: kitchenPlan ? {
+      required: kitchenPlan.foodRequired ?? true,
+      menus: kitchenPlan.menus as any || undefined,
+      setMenuEnabled: kitchenPlan.setMenuEnabled,
+      setMenuTemplateName: pdfSetMenuTemplateName,
+      // SCRUM-970: the moment as such (ISO), printed on the park's clock.
+      setMenuSelectionStatus: pdfSetMenuSel
+        ? { isSubmitted: pdfSetMenuSel.isSubmitted, submittedAt: pdfSetMenuSel.submittedAt ? new Date(pdfSetMenuSel.submittedAt).toISOString() : null }
+        : null,
+      cakeMode: kitchenPlan.cakeMode || undefined,
+      cakeQuantity: kitchenPlan.cakeQuantity,
+      cakeTime: kitchenPlan.cakeTime || undefined,
+      cakeNotes: kitchenPlan.cakeNotes || undefined,
+      notes: kitchenPlan.kitchenNotes || undefined,
+      // SCRUM-1098 (F1, D8): the Day-of view's dietary notes, one place the one allergy is read from.
+      dietaryNotes: kitchenPlan.dietaryNotes || undefined,
+    } : undefined,
+    // SCRUM-1098 (F1): the set menu's items (labels by group id, kitchen names and portions) and the
+    // party's steps mark (a party made since the release with its steps open: adults "not chosen yet").
+    setMenuItems: pdfSetMenuItems,
+    beoStepsDoneAt: event.beoStepsDoneAt ?? null,
+    barPlan: pdfBarPlan ? {
+      serviceTime: pdfBarPlan.serviceTime || undefined,
+      items: (pdfBarPlan.items as any[]) || [],
+    } : undefined,
+    partyDetails: partyDetails ? {
+      packageName: partyDetails.packageName || undefined,
+      items: partyDetailsLines,
+      notes: partyDetails.notes || undefined,
+    } : undefined,
+    programme,
+    // SCRUM-1028: the header's package as the party's snapshot stores it.
+    packageSnapshot: pdfPkgSnapshot ? {
+      packageName: pdfPkgSnapshot.packageName,
+      kidsIncluded: pdfPkgSnapshot.kidsIncluded,
+      adultsIncluded: pdfPkgSnapshot.adultsIncluded,
+      includedSummary: pdfPkgSnapshot.includedSummary,
+    } : undefined,
+    branchName: branch?.name || undefined,
+    branchAddress: branch?.address || undefined,
+    branchLogoUrl: branch?.logoUrl || undefined,
+    // SCRUM-970: the party's park's clock, for the dates and times the papers print.
+    parkTimeZone: branch?.timezone || undefined,
+  };
 }
 
 function isStaleSetMenuSubmission(
@@ -2862,256 +3043,25 @@ export function registerBeoRoutes(app: Express) {
   // BEO PDF GENERATION
   // ---
 
+  // SCRUM-1098 (BEO redesign F2, F3): the Staff BEO and the Kitchen sheet read the same party the
+  // same way (beoPrintDataOf), after the same access check: signed in, the party in the caller's
+  // park group at a park they may see; else 404. Neither paper carries money (D16).
   app.get("/api/events/:eventId/beo/pdf", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
-      
+
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
         return res.status(404).json({ error: "Event not found" });
       }
-      
+
       const [event] = await db.select().from(coreEvents)
         .where(eq(coreEvents.id, eventId));
-      
+
       if (!event) {
         return res.status(404).json({ error: "Event not found" });
       }
 
-      const [partyHost] = await db.select().from(beoPartyHostAssignments)
-        .where(eq(beoPartyHostAssignments.eventId, eventId));
-      
-      const [entertainment] = await db.select().from(beoEntertainmentAssignments)
-        .where(eq(beoEntertainmentAssignments.eventId, eventId));
-      
-      const entertainmentItems = await db.select().from(beoEntertainmentItems)
-        .where(eq(beoEntertainmentItems.eventId, eventId))
-        .orderBy(asc(beoEntertainmentItems.sortOrder));
-      
-      const [setupPlan] = await db.select().from(beoSetupPlans)
-        .where(eq(beoSetupPlans.eventId, eventId));
-      
-      const setupItems = await db.select().from(beoSetupItems)
-        .where(eq(beoSetupItems.eventId, eventId))
-        .orderBy(asc(beoSetupItems.sortOrder));
-      
-      const [kitchenPlan] = await db.select().from(beoKitchenPlans)
-        .where(eq(beoKitchenPlans.eventId, eventId));
-
-      const [pdfBarPlan] = await db.select().from(beoBarPlans)
-        .where(eq(beoBarPlans.eventId, eventId));
-
-      const [pdfSetMenuSel] = await db.select({
-        isSubmitted: beoSetMenuSelections.isSubmitted,
-        submittedAt: beoSetMenuSelections.submittedAt,
-        templateId: beoSetMenuSelections.templateId,
-      }).from(beoSetMenuSelections)
-        .where(eq(beoSetMenuSelections.eventId, eventId));
-
-      let pdfSetMenuTemplateName: string | undefined;
-      // SCRUM-1098 (F1): the set menu's items too, so the Kitchen takes a line's group label by its
-      // group id and, once every choice has one, the kitchen's names and portions (D14 C, R6).
-      let pdfSetMenuItems: unknown[] | undefined;
-      const resolvedSetMenuTemplateId = pdfSetMenuSel?.templateId || kitchenPlan?.setMenuTemplateId;
-      if (resolvedSetMenuTemplateId) {
-        const [tmpl] = await db.select({ name: beoSetMenuTemplates.name, items: beoSetMenuTemplates.items })
-          .from(beoSetMenuTemplates)
-          .where(and(eq(beoSetMenuTemplates.id, resolvedSetMenuTemplateId), eq(beoSetMenuTemplates.tenantId, event.tenantId)));
-        pdfSetMenuTemplateName = tmpl?.name;
-        pdfSetMenuItems = Array.isArray(tmpl?.items) ? tmpl.items : undefined;
-      }
-
-      const [billing] = await db.select().from(beoEventBilling)
-        .where(eq(beoEventBilling.eventId, eventId));
-      
-      // SCRUM-1027: the one timeline the system makes from the stored BEO, as every reader shows it.
-      const timeline = await readBeoTimeline(event);
-
-      let location = null;
-      if (event.locationId) {
-        const [loc] = await db.select().from(beoLocations)
-          .where(eq(beoLocations.id, event.locationId));
-        location = loc;
-      }
-
-      let branch = null;
-      if (event.branchId) {
-        const [b] = await db.select().from(branches)
-          .where(eq(branches.id, event.branchId));
-        branch = b;
-      }
-
-      let partyHostUserName = "";
-      let partyHostRoleName = "";
-      let partyHostEmployeeName = "";
-      let backupHostEmployeeName = "";
-      if (partyHost?.resolvedUserId) {
-        const [resolvedUser] = await db.select().from(users).where(eq(users.id, partyHost.resolvedUserId));
-        partyHostUserName = resolvedUser?.fullName || "";
-      }
-      if (partyHost?.assignedRoleId) {
-        const [role] = await db.select().from(roles).where(eq(roles.id, partyHost.assignedRoleId));
-        partyHostRoleName = role?.name || "";
-      }
-      if (partyHost?.assignedEmployeeId) {
-        const [employee] = await db.select().from(employees).where(eq(employees.id, partyHost.assignedEmployeeId));
-        partyHostEmployeeName = employee?.nickname || employee?.fullName || "";
-      }
-      if (partyHost?.backupEmployeeId) {
-        const [backupEmployee] = await db.select().from(employees).where(eq(employees.id, partyHost.backupEmployeeId));
-        backupHostEmployeeName = backupEmployee?.nickname || backupEmployee?.fullName || "";
-      }
-
-      let entertainmentUserName = "";
-      let entertainmentRoleName = "";
-      if (entertainment?.resolvedUserId) {
-        const [resolvedUser] = await db.select().from(users).where(eq(users.id, entertainment.resolvedUserId));
-        entertainmentUserName = resolvedUser?.fullName || "";
-      }
-      if (entertainment?.assignedRoleId) {
-        const [role] = await db.select().from(roles).where(eq(roles.id, entertainment.assignedRoleId));
-        entertainmentRoleName = role?.name || "";
-      }
-
-      let setupUserName = "";
-      if (setupPlan?.resolvedUserId) {
-        const [resolvedUser] = await db.select().from(users).where(eq(users.id, setupPlan.resolvedUserId));
-        setupUserName = resolvedUser?.fullName || "";
-      }
-
-      const lineItems = await db.select().from(eventLineItems)
-        .where(eq(eventLineItems.eventId, eventId))
-        .orderBy(asc(eventLineItems.sortOrder));
-
-      const [pdfPkgSnapshot] = await db.select().from(beoPackageSnapshots)
-        .where(eq(beoPackageSnapshots.eventId, eventId));
-      let pdfPkgSnapshotWithItems = null;
-      if (pdfPkgSnapshot) {
-        const items = await db.select().from(beoPackageSnapshotItems)
-          .where(eq(beoPackageSnapshotItems.snapshotId, pdfPkgSnapshot.id))
-          .orderBy(asc(beoPackageSnapshotItems.sortOrder));
-        pdfPkgSnapshotWithItems = { ...pdfPkgSnapshot, items };
-      }
-
-      const pdfEntSelections = await db.select().from(beoEntertainmentSelections)
-        .where(eq(beoEntertainmentSelections.eventId, eventId))
-        .orderBy(asc(beoEntertainmentSelections.sortOrder));
-
-      const billingAddOns = (billing as any)?.addOns;
-      const partyDetails = billingAddOns?.partyDetails || null;
-
-      const setupTasksData = setupPlan?.setupTasks as any;
-      const simplifiedTasks = setupTasksData?.simplifiedTasks || [];
-      const setupResponsible = setupTasksData?.responsible || setupUserName || "";
-
-      const pdfData: BeoPdfData = {
-        eventTitle: event.title,
-        eventDate: event.eventDate,
-        startTime: event.startTime || "",
-        endTime: event.endTime || undefined,
-        status: event.status,
-        childName: event.childName || undefined,
-        parentName: event.parentName || undefined,
-        bookingName: (event as any).bookingName || undefined,
-        whatsappPhone: event.whatsappPhoneRaw || undefined,
-        kidTurningAge: event.kidTurningAge ?? undefined,
-        numChildren: event.numChildren || undefined,
-        numAdults: event.numAdults || undefined,
-        // SCRUM-1031: the expected extra guests and the socks arrangement, as the party stores them.
-        expectedExtraKids: event.expectedExtraKids,
-        expectedExtraAdults: event.expectedExtraAdults,
-        socksArrangement: event.socksArrangement,
-        socksNote: event.socksNote,
-        programName: event.programName || undefined,
-        programDetails: event.programDetails || undefined,
-        activities: event.activities || undefined,
-        decoration: event.decoration || undefined,
-        location: location?.name || undefined,
-        locationText: (event as any).locationText || location?.name || undefined,
-        allergiesNotes: event.allergiesNotes || undefined,
-        cakeNotes: event.cakeNotes || undefined,
-        specialRequests: event.specialRequests || undefined,
-        internalStaffNotes: event.internalStaffNotes || undefined,
-        partyHost: partyHost ? {
-          assignedName: partyHostEmployeeName || partyHostUserName || undefined,
-          backupName: backupHostEmployeeName || undefined,
-          roleName: partyHostRoleName || undefined,
-          responsibilities: (partyHost.responsibilities as string[]) || undefined,
-          notes: partyHost.notes || undefined,
-        } : undefined,
-        setupPlan: setupPlan ? {
-          readyBy: setupTasksData?.readyBy || undefined,
-          responsible: setupResponsible || undefined,
-          tasks: simplifiedTasks.length > 0
-            ? simplifiedTasks.map((t: any) => ({
-                itemLabel: t.itemLabel || t.label || "",
-                notes: t.notes || undefined,
-              }))
-            : undefined,
-          notes: setupPlan.setupNotes || undefined,
-        } : undefined,
-        kitchenPlan: kitchenPlan ? {
-          required: kitchenPlan.foodRequired ?? true,
-          menus: kitchenPlan.menus as any || undefined,
-          setMenuEnabled: kitchenPlan.setMenuEnabled,
-          setMenuTemplateName: pdfSetMenuTemplateName,
-          // SCRUM-970: the moment as such (ISO), printed on the park's clock.
-          setMenuSelectionStatus: pdfSetMenuSel
-            ? { isSubmitted: pdfSetMenuSel.isSubmitted, submittedAt: pdfSetMenuSel.submittedAt ? new Date(pdfSetMenuSel.submittedAt).toISOString() : null }
-            : null,
-          cakeMode: kitchenPlan.cakeMode || undefined,
-          cakeQuantity: kitchenPlan.cakeQuantity,
-          cakeTime: kitchenPlan.cakeTime || undefined,
-          cakeNotes: kitchenPlan.cakeNotes || undefined,
-          cakePrice: (kitchenPlan.menus as any)?.cakePrice ?? undefined,
-          cakeIncluded: (kitchenPlan.menus as any)?.cakeIncluded ?? undefined,
-          notes: kitchenPlan.kitchenNotes || undefined,
-          // SCRUM-1098 (F1, D8): the Day-of view's dietary notes, one place the one allergy is read from.
-          dietaryNotes: kitchenPlan.dietaryNotes || undefined,
-        } : undefined,
-        // SCRUM-1098 (F1): the set menu's items (labels by group id, kitchen names and portions) and the
-        // party's steps mark (a party made since the release with its steps open: adults "not chosen yet").
-        setMenuItems: pdfSetMenuItems,
-        beoStepsDoneAt: event.beoStepsDoneAt ?? null,
-        barPlan: pdfBarPlan ? {
-          serviceTime: pdfBarPlan.serviceTime || undefined,
-          items: (pdfBarPlan.items as any[]) || [],
-        } : undefined,
-        partyDetails: partyDetails ? {
-          packageName: partyDetails.packageName || undefined,
-          packageBasePrice: partyDetails.packageBasePrice ?? undefined,
-          items: partyDetails.items || undefined,
-          prepaymentReceived: partyDetails.prepaymentReceived ?? undefined,
-          depositDate: partyDetails.depositDate || undefined,
-          notes: partyDetails.notes || undefined,
-        } : undefined,
-        // SCRUM-822: the POS section prints the till's figures (or why there are none), as the BEO's screens show them.
-        till: await readingFor(event, req.requestId),
-        // SCRUM-1027: the one timeline, and the steps with no time that no other part of the page shows.
-        ...beoPdfTimelineOf(timeline),
-        // SCRUM-1028: the header's package as the party's snapshot stores it, and the Entertainment
-        // part's activities, each with its time and its own person (as the timeline reads them).
-        packageSnapshot: pdfPkgSnapshot ? {
-          packageName: pdfPkgSnapshot.packageName,
-          kidsIncluded: pdfPkgSnapshot.kidsIncluded,
-          adultsIncluded: pdfPkgSnapshot.adultsIncluded,
-          includedSummary: pdfPkgSnapshot.includedSummary,
-        } : undefined,
-        entertainmentActs: await beoActivitiesOf(event.tenantId, entertainmentItems),
-        branchName: branch?.name || undefined,
-        branchAddress: branch?.address || undefined,
-        branchLogoUrl: branch?.logoUrl || undefined,
-        // SCRUM-970: the party's park's clock, for the dates the PDF prints.
-        parkTimeZone: branch?.timezone || undefined,
-        // SCRUM-970: what the till charges each EXTRA line, read as the BEO editor reads it (the party's
-        // park's till menu, held a minute); not read: a coded line with no price prints its badge alone.
-        // Asked only for a party the till settles, and only when a line's charge needs it (a coded EXTRA
-        // with no price entered, or an item made for the party): the platform is asked nothing else.
-        ...(isTillPartyEventType(event.eventType) && pdfExtrasNeedTill(kitchenPlan?.menus, pdfBarPlan?.items)
-          ? { extrasTill: tillMenuIndexOf([{ ...(await readFillTillMenu(db, { tenantId: event.tenantId, branchId: event.branchId }, req.requestId)), parkId: event.branchId ?? "", parkName: "", readAt: null }]) }
-          : {}),
-      };
-
+      const pdfData = await beoPrintDataOf(event);
       const pdfBuffer = await generateBeoPdf(pdfData);
 
       const filename = `BEO_${event.title.replace(/[^a-zA-Z0-9]/g, '_')}_${event.eventDate}.pdf`;
@@ -3122,7 +3072,47 @@ export function registerBeoRoutes(app: Express) {
         res.setHeader("Cache-Control", "private, no-store");
         return res.redirect(302, url);
       }
-      
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      res.send(pdfBuffer);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // SCRUM-1098 (F3; BUILD_PLAN.md 2.7, 5.2, V3): the Kitchen sheet, A4 in large type for the pass,
+  // printed from the same kitchen builder as the Staff BEO's Kitchen (server/lib/beoKitchenLines.ts).
+  // The same access check and the same reads as the Staff BEO; kept beside it in storage under its
+  // own name, a short-lived link as the Staff BEO's.
+  app.get("/api/events/:eventId/beo/kitchen-pdf", requireAuth, async (req, res, next) => {
+    try {
+      const { eventId } = req.params;
+
+      if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      const [event] = await db.select().from(coreEvents)
+        .where(eq(coreEvents.id, eventId));
+
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+
+      const pdfData = await beoPrintDataOf(event);
+      const pdfBuffer = await generateBeoKitchenPdf(pdfData);
+
+      const filename = `Kitchen_${event.title.replace(/[^a-zA-Z0-9]/g, '_')}_${event.eventDate}.pdf`;
+      if (OBJECT_STORAGE === "s3") {
+        const objectName = `${eventId}-kitchen.pdf`;
+        await uploadToObjectStorage(pdfBuffer, "beo-pdfs", objectName, "application/pdf");
+        const url = await s3PresignedGet("beo-pdfs", objectName, 300);
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.redirect(302, url);
+      }
+
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
       res.setHeader('Content-Length', pdfBuffer.length);

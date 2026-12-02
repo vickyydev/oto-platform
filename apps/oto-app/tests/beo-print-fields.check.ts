@@ -13,11 +13,10 @@
 //   3. SCRUM-1042, the birthday package's waffles read "Adult Waffles"; a dish
 //      typed by hand, a drink and any other dish keep their names; the stored
 //      lines are not changed by printing;
-//   4. SCRUM-1050, as SCRUM-1098 (F1) reads it: a count written in a set line's
-//      name is its count, printed once ("French fries × 3"); the set menu's
-//      group label beside a dish until its kitchen names are filled (R13, R6);
-//      the Kitchen carries no price or mark (D16), the Bar keeps its mark and
-//      its words once under its list (R24) until F2.
+//   4. SCRUM-1050, as SCRUM-1098 (F1, F2) reads it: a count written in a set
+//      line's name is its count, printed once ("French fries × 3"); the set
+//      menu's group label beside a dish until its kitchen names are filled (R13,
+//      R6); neither the Kitchen nor the Bar carries a price or a mark (D16).
 //
 // Run from apps/oto-app: npx tsx tests/beo-print-fields.check.ts
 import assert from "node:assert/strict";
@@ -54,17 +53,19 @@ const part = (html: string, name: string) => {
   const at = html.indexOf(`data-part="${name}"`);
   if (at < 0) return "";
   const next = html.indexOf("data-part=", at + 10);
-  return html.slice(at, next < 0 ? undefined : next);
+  // SCRUM-1098 (F2): to the tag that opens the next part; the allergy's drawing is no words.
+  return html.slice(at, next < 0 ? undefined : html.lastIndexOf("<", next)).replace(/<svg[\s\S]*?<\/svg>/g, "");
 };
-const rowsOf = (html: string) =>
-  html.split("<tr>").slice(1).map((r) => r.slice(0, r.indexOf("</tr>")).replace(/<[^>]+>/g, " ").replace(/&mdash;/g, "—").replace(/\s+/g, " ").trim());
 const textOf = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&mdash;/g, "—").replace(/&bull;/g, "•").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const kitchenWith = (menus: Record<string, unknown>, over: Partial<NonNullable<PdfData["kitchenPlan"]>> = {}, party: Partial<PdfData> = {}): PdfData => ({
   ...normalParty,
   ...party,
   kitchenPlan: { ...normalParty.kitchenPlan!, setMenuEnabled: false, menus: menus as unknown as Menus, ...over },
 });
-const header = (html: string) => html.slice(0, html.indexOf('data-part="timeline"'));
+// SCRUM-1098 (F2): the header and the Party block, before the Programme (the one list).
+const header = (html: string) => html.slice(0, html.indexOf('data-part="programme"'));
+/** SCRUM-1098 (F2): the Party block's package line, its words only. */
+const packageLineOf = (html: string) => textOf(/<div class="info-item wide" data-fact="package">[\s\S]*?<\/div>/.exec(html)?.[0] ?? "");
 /** SCRUM-1098 (F1): the Kitchen's lines as the kitchen reads them ("Margherita × 2 · no dip"), in the page's order. */
 const kitchenLinesOf = (html: string) =>
   [...html.matchAll(/<tr data-kitchen-line>([\s\S]*?)<\/tr>/g)].map(([, row]) => {
@@ -77,7 +78,7 @@ const UNRESOLVED = beoExtraHintOf({ kind: "not_charged", why: "no_price" })!;
 
 await check("SCRUM-1030: the Kitchen Notes print at the top of the Kitchen, after its allergy and before the menus, under their label", async () => {
   const k = part(await beoPdfHtml(normalParty), "kitchen");
-  const t = textOf(k).replace(/^data-part="kitchen">\s*/, "");
+  const t = textOf(k).replace(/^data-part="kitchen"[^>]*>\s*/, "");
   // SCRUM-1098 (F1, D8): the party's one allergy opens the Kitchen, then its notes (the board's order).
   assert.ok(t.startsWith("Kitchen Allergy ZZ TEST: one child has a nut allergy Kitchen notes: ZZ TEST kitchen note: pizzas cut in eight Kids' menu"), t.slice(0, 160));
   assert.ok(k.indexOf("data-kitchen-notes") < k.indexOf("Kids' menu"), "before the kids' menu");
@@ -139,18 +140,20 @@ await check("SCRUM-1031: the expected extra guests print on their own line in th
     const facts = part(page, "party");
     assert.ok(textOf(facts).includes(words), `${words} in ${textOf(facts)}`);
     assert.equal(facts.split('data-fact="expected-extra"').length - 1, 1, "one line");
-    assert.ok(page.indexOf('data-fact="expected-extra"') < page.indexOf('data-part="timeline"'), "in the header");
+    assert.ok(page.indexOf('data-fact="expected-extra"') < page.indexOf('data-part="programme"'), "in the Party block, before the Programme");
   }
   for (const over of [{}, { expectedExtraKids: 0, expectedExtraAdults: 0 }, { expectedExtraKids: null, expectedExtraAdults: null }]) {
     const head = header(await beoPdfHtml({ ...normalParty, ...over }));
     assert.equal(/expected extra/i.test(textOf(head)), false, JSON.stringify(over));
   }
-  // A party with nothing else in its facts still prints the two (a box of their own).
+  // A party with nothing else in its facts still prints the two, on one line across the Party block
+  // (SCRUM-1098, F2: what reception adds on arrival, then the socks, as the board's line reads).
   const bare = await beoPdfHtml({ eventTitle: "ZZ TEST bare", eventDate: "2099-12-05", startTime: "11:00", status: "confirmed", expectedExtraAdults: 2, socksArrangement: "guests" });
-  assert.match(textOf(part(bare, "party")), /Socks arrangement: Guests Pay Individually Expected extra \(add to POS on arrival\): \+2 adults/);
-  // Information only: neither touches the package box's money.
-  const pkg = textOf(part(await beoPdfHtml({ ...normalParty, expectedExtraKids: 1, expectedExtraAdults: 6, socksArrangement: "birthday_parent" }), "package"));
-  assert.equal(pkg, textOf(part(await beoPdfHtml(normalParty), "package")));
+  assert.match(textOf(part(bare, "party")), /Expected extra \(add to POS on arrival\): \+2 adults · Socks arrangement: Guests Pay Individually/);
+  // Information only: neither touches the package's line (and the paper carries no money, D16).
+  const pkg = packageLineOf(await beoPdfHtml({ ...normalParty, expectedExtraKids: 1, expectedExtraAdults: 6, socksArrangement: "birthday_parent" }));
+  assert.ok(pkg.startsWith("Package:"), pkg);
+  assert.equal(pkg, packageLineOf(await beoPdfHtml(normalParty)));
 });
 
 // ── 3. Adult Waffles ─────────────────────────────────────────────────────────
@@ -182,7 +185,8 @@ await check("SCRUM-1042: the birthday package's waffles read Adult Waffles; a ty
   assert.ok(k.includes("Mini Pancakes (Sweets x2) × 1"), "the other choice keeps its name");
   const adultsRows = kitchenLinesOf(part(page, "kitchen").slice(part(page, "kitchen").indexOf('data-adults="own"')));
   assert.equal(adultsRows[0], "Adult Waffles (Sweets) × 2", "the adults' copy of the package's item");
-  assert.ok(rowsOf(part(page, "bar")).includes("1x Mini Waffles SET"), "the bar's lines are never renamed");
+  // SCRUM-1098 (F2): the Bar from the same builder, "dish × count"; a drink is never renamed.
+  assert.deepEqual(kitchenLinesOf(part(page, "bar")), ["Mini Waffles × 1"], "the bar's lines are never renamed");
   assert.equal(JSON.stringify(menus), before, "printing changes no stored line");
 });
 
@@ -223,7 +227,7 @@ await check("SCRUM-1050, R13: a set-menu choice prints its group's label beside 
   assert.deepEqual(rows, ["Margherita (Pizza 2) × 1", "Hawaii (Pizza 1) × 1"]);
 });
 
-await check("SCRUM-1050, R24 with SCRUM-1098 (D16): the Kitchen carries no price or mark; the Bar's EXTRA the till does not charge keeps its mark, its words once", async () => {
+await check("SCRUM-1050, R24 with SCRUM-1098 (D16): neither the Kitchen nor the Bar carries a price or a mark; what the till charges is the editor's rule, unchanged", async () => {
   // Two unresolved dishes (one kids', one adults') and one in the bar; a priced dish; a coded one the till did not price.
   const kids = [dish("ZZ TEST cupcakes", 2), dish("Fruit skewers", 2, { price: 120 }), dish("ZZ TEST coded", 1, { productCode: "CF-99" })];
   const adults = [dish("ZZ TEST cheese plate", 1)];
@@ -236,15 +240,12 @@ await check("SCRUM-1050, R24 with SCRUM-1098 (D16): the Kitchen carries no price
   // and its count only. What the till charges is unchanged (the editor's rule, below).
   assert.deepEqual(kitchenLinesOf(k), ["ZZ TEST cupcakes × 2", "Fruit skewers × 2", "ZZ TEST coded × 1", "ZZ TEST cheese plate × 1"]);
   assert.equal(/EXTRA|฿|Price unresolved|data-unresolved-note|class="mark"/.test(k), false, textOf(k));
+  // SCRUM-1098 (F2; D16 A): this check pinned the Bar's mark and its words once under the list (R24);
+  // the Bar now prints the drink and its count only, from the same builder as the Kitchen.
   const b = part(page, "bar");
-  assert.ok(rowsOf(b).includes("3x ZZ TEST punch EXTRA *"));
-  assert.equal(b.split(UNRESOLVED).length - 1, 1, "the words once in the Bar");
-  const note = b.slice(b.indexOf("<p class=\"mark-note\""), b.indexOf("</p>", b.indexOf("<p class=\"mark-note\"")) + 4);
-  assert.equal(textOf(note), `* ${UNRESOLVED}`, "beside the mark");
-  // A list with no such line says nothing of it.
-  const none = await beoPdfHtml(kitchenWith({ kids: [dish("Fruit skewers", 2, { price: 120 })] }, {}, { barPlan: { serviceTime: "11:30", items: [{ itemName: "Mors", quantity: 2, source: "set_menu" }] } }));
-  assert.equal(none.includes(UNRESOLVED), false);
-  assert.equal(none.includes("data-unresolved-note"), false);
+  assert.deepEqual(kitchenLinesOf(b), ["ZZ TEST punch × 3", "Mors × 2"]);
+  assert.equal(/EXTRA|SET|฿|Price unresolved|data-unresolved-note|class="mark"/.test(b), false, textOf(b));
+  assert.equal(page.includes(UNRESOLVED), false, "the words nowhere on the paper");
   // The words and when a line counts so are the editor's own rule, unchanged.
   assert.equal(UNRESOLVED, "Price unresolved - not charged");
   const ctx = { till: { known: false, byCode: new Map() }, partyDate: "2099-12-05" };
