@@ -24,7 +24,9 @@
 //   6. the allergy typed is sent as the one Allergies value, alone; the POS that cannot say what is
 //      paid answers 503 and the window says it in the POS's words, the typing kept;
 //   7. on a phone (D3) the allergy's pencil opens the allergy's own sheet, which sends
-//      `{ version, allergies }` only; the kitchen notes' pencil opens theirs.
+//      `{ version, allergies }` only; the kitchen notes' pencil opens theirs, and on a settled
+//      party their Save asks today's additional-bill question first (the route bills after it);
+//      the allergy alone is not asked.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-food-window-ui.check.ts
@@ -471,7 +473,7 @@ await check("6. the allergy typed is sent alone as the one Allergies value; the 
   await waitFor("closed", () => !foodWindow());
 });
 
-await check("7. on a phone (D3): the allergy's pencil opens its own sheet, which sends { version, allergies } only; the kitchen notes' pencil opens theirs", async () => {
+await check("7. on a phone (D3): the allergy's pencil opens its own sheet, which sends { version, allergies } only; the kitchen notes' pencil opens theirs, which on a settled party asks today's additional-bill question first", async () => {
   reset({ phone: true });
   await mountRecord();
   await waitFor("the phone's overview", () => !!byTestId("beo-record-phone-home"));
@@ -492,6 +494,38 @@ await check("7. on a phone (D3): the allergy's pencil opens its own sheet, which
   assert.equal(byTestId("fw-allergy"), null);
   await type("fw-kitchen-notes", "No chilli");
   await press("beo-window-save");
+  await waitFor("closed", () => !foodWindow());
+  assert.deepEqual(foodSaves()[1]!.body, { version: "f".repeat(64), kitchenNotes: "No chilli" });
+  // The review of the lane: the kitchen notes' Save writes the kitchen plan, and the route bills the
+  // party's new priced lines after it (SCRUM-1001), so on a settled party with a priced line above
+  // what the POS billed (raised elsewhere: 3 Margherita, 2 billed) the phone's sheet asks today's
+  // question first, as the window does; the allergy alone bills nothing and is not asked.
+  const plan = freshPlan();
+  reset({ phone: true, till: "sale", plan: { ...plan, menus: { ...plan.menus, kids: [{ ...margherita, quantity: 3 }, choice, fries] } } });
+  await mountRecord();
+  await waitFor("the phone's overview", () => !!byTestId("beo-record-phone-home"));
+  await waitFor("the POS's money read", () => asked.some((a) => a.path.endsWith("/till-billing")));
+  await settle(4);
+  await press("beo-record-allergy-edit");
+  await waitFor("the allergy's sheet", () => !!foodWindow());
+  await type("fw-allergy", "Peanuts");
+  await press("beo-window-save");
+  await waitFor("closed", () => !foodWindow());
+  assert.deepEqual(foodSaves()[0]!.body, { version: V.food, allergies: "Peanuts" }, "the allergy alone: not asked");
+  await press("beo-record-part-food");
+  await press("beo-record-kitchen-notes-edit");
+  await waitFor("the kitchen notes' sheet", () => !!foodWindow());
+  await type("fw-kitchen-notes", "No chilli");
+  await press("beo-window-save");
+  await waitFor("the question", () => !!byTestId("beo-window-question"));
+  assert.equal(textOf(byTestId("beo-window-question")!.querySelector(".br-win-banner-words")), "Save the BEO and bill newly added priced items to this same party if its main receipt is already paid? Included/free items stay included. The original receipt stays unchanged.");
+  assert.equal(foodSaves().length, 1, "nothing sent before the answer");
+  await press("beo-window-question-no");
+  assert.equal(foodSaves().length, 1, "Cancel sends nothing");
+  assert.equal((byTestId("fw-kitchen-notes") as HTMLTextAreaElement).value, "No chilli", "the typing kept");
+  await press("beo-window-save");
+  await waitFor("asked again", () => !!byTestId("beo-window-question"));
+  await press("beo-window-question-yes");
   await waitFor("closed", () => !foodWindow());
   assert.deepEqual(foodSaves()[1]!.body, { version: "f".repeat(64), kitchenNotes: "No chilli" });
   phone = false;

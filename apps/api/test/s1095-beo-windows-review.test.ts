@@ -241,7 +241,11 @@ describe('SCRUM-1095 review: the Food & Drinks window (C2)', () => {
   it('pin: a settled party asks today\'s additional-bill question before the Save, word for word, only when the Save may bill (SCRUM-1001)', () => {
     const question = /export const BILL_AT_SAVE_QUESTION = "([^"]+)";/.exec(foodModel)![1]!;
     expect(editor).toContain(`window.confirm("${question}")`);
-    expect(code(foodWindow)).toContain('bodyBillsAtSave(body) && mayBillOf(draft, readsRef.current.till)');
+    expect(between(code(foodWindow), 'function billQuestionOf(', '\n}\n')).toContain('return bodyBillsAtSave(body) && mayBillOf(draft, till)');
+    // The window and the phone's kitchen-notes sheet both ask it: the route bills after any Save that
+    // writes the kitchen plan, the kitchen notes alone included (the review of the lane).
+    expect(between(code(foodWindow), 'function FoodPlanWindow(', '\n}\n')).toContain('askBeforeSave: ({ draft, body }) => billQuestionOf(draft, body, readsRef.current.till),');
+    expect(between(code(foodWindow), 'function FoodPhoneSheet(', '\n}\n')).toContain('askBeforeSave: ({ draft, body }) => billQuestionOf(draft, body, readsRef.current.till),');
     expect(between(code(foodModel), 'export function mayBillOf(', '\n}\n')).toContain('return mayBillAtSave(approved, reading);');
     const save = between(code(partWindow), 'const save = useCallback(', '}, [close, eventId, label, refresh, toast]);');
     const ask = save.indexOf('const ask = answeredYes.current ? null : s.askBeforeSave?.({ draft, seed, body }) ?? null;');

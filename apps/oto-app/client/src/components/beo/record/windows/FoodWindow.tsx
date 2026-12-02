@@ -14,7 +14,7 @@ import { resetFamilyChoices, sendMenuLink } from "../familyLinks";
 import { AttentionDot } from "../panes/parts";
 import { dayWordsOf } from "../paneModel";
 import { PartWindow } from "./PartWindow";
-import { usePartWindow, type PartWindowController } from "./usePartWindow";
+import { usePartWindow, type PartWindowController, type SaveQuestion } from "./usePartWindow";
 import { typedClockOf } from "./eventWindowModel";
 import {
   BILL_AT_SAVE_QUESTION,
@@ -132,9 +132,22 @@ function TimeBox({ id, value, onChange, label, testId }: { id?: string; value: s
   );
 }
 
+/**
+ * Today's additional-bill question (SCRUM-1001), word for word, before a Save that writes the kitchen
+ * or the bar and may bill: the route bills the party's new priced lines after any such Save, so the
+ * window and the phone's kitchen-notes sheet both ask it (the allergy alone writes neither).
+ */
+function billQuestionOf(draft: FoodDraft, body: Record<string, unknown>, till: Parameters<typeof mayBillOf>[1]): SaveQuestion | null {
+  return bodyBillsAtSave(body) && mayBillOf(draft, till)
+    ? { words: BILL_AT_SAVE_QUESTION, yes: "Save and bill", no: "Cancel", cancelled: "Save cancelled before billing." }
+    : null;
+}
+
 /** The phone's sheets (boards/C-Phone): the allergy, or the kitchen notes, each with its own Save. */
 function FoodPhoneSheet({ onClose, focus }: { onClose: () => void; focus: FoodWindowFocus }) {
-  const { eventId } = useRecord();
+  const { eventId, reads } = useRecord();
+  const readsRef = useRef(reads);
+  readsRef.current = reads;
   const c = usePartWindow<FoodDraft>({
     part: "food",
     seedOf: (b) => foodDraftOf(b as unknown as FoodRead),
@@ -148,7 +161,11 @@ function FoodPhoneSheet({ onClose, focus }: { onClose: () => void; focus: FoodWi
       if (full && "kitchenNotes" in full) body.kitchenNotes = full.kitchenNotes;
       return Object.keys(body).length > 1 ? body : null;
     },
+    // The kitchen notes write the kitchen plan, after which the route bills (SCRUM-1001): asked as the window asks.
+    askBeforeSave: ({ draft, body }) => billQuestionOf(draft, body, readsRef.current.till),
     savedWords: focus === "allergy" ? SAVED_ALLERGY : "Saved.",
+    // The kitchen notes' Save says what the route answered of the bill, as the window does.
+    savedWordsOf: (answer) => (focus === "allergy" ? SAVED_ALLERGY : foodSavedWordsOf(answer)),
     fieldWords: (key) => FOOD_FIELD_WORDS[key as keyof FoodDraft] ?? key,
     onClose,
   });
@@ -254,10 +271,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
     refusalOf: (draft) => invalid.current.values().next().value ?? foodRefusalOf(draft, seedRef.current ?? draft),
     bodyOf: foodBodyOf,
     // SCRUM-1001: asked only when this Save may put something new on the party's bills at the POS.
-    askBeforeSave: ({ draft, body }) =>
-      bodyBillsAtSave(body) && mayBillOf(draft, readsRef.current.till)
-        ? { words: BILL_AT_SAVE_QUESTION, yes: "Save and bill", no: "Cancel", cancelled: "Save cancelled before billing." }
-        : null,
+    askBeforeSave: ({ draft, body }) => billQuestionOf(draft, body, readsRef.current.till),
     savedWords: "Saved. The POS uses this plan now.",
     savedWordsOf: foodSavedWordsOf,
     fieldWords: (key) => FOOD_FIELD_WORDS[key as keyof FoodDraft] ?? key,
