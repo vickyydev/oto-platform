@@ -18,7 +18,8 @@
 //      saves the party's name through the Event part's route with its version, nothing else;
 //   6. Change park lists the parks the person may open (not an archived one) and moves the party with
 //      today's write; Archive… asks first, then archives with today's write and closes the record;
-//   7. a phone's More stays the Day-of view and the PDF (D3).
+//   7. a phone's More stays the Day-of view and the PDF (D3);
+//   8. a party with no inbox chat: the menu link says so at once, nothing asked or sent.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-record-actions-ui.check.ts
@@ -113,6 +114,8 @@ const margherita = { id: "zz-k1", itemName: "ZZ TEST Margherita", quantity: 2, p
 let versions = { ...V };
 /** The family's menu link as the server holds it (`GET /api/beo/set-menu-selections/:id`), null when none. */
 let selection: { templateId: string; isSubmitted: boolean } | null = null;
+/** Whether the party has an inbox chat the assistant can post the link in. */
+let hasChat = true;
 const beoOf = () => ({
   ...EVENT,
   kidTurningAge: 6, locationId: null, locationText: "ZZ TEST Party Room 2", location: null, branch: { name: "ZZ TEST park", timezone: "Asia/Bangkok" },
@@ -172,7 +175,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     }
     if (rest === "/menu-link" && method === "POST") return json({ posted: true, replayed: false });
     if (rest === "/till-billing") return json({ status: "ok", billing: quoteAnswer(beo[1]!), readAt: new Date().toISOString() });
-    if (rest === "/deposit-request") return json({ status: "ok", readAt: "2099-12-01T08:42:00.000Z", answer: { eventId: beo[1], hasConversation: true, current: null, history: [] } });
+    if (rest === "/deposit-request") return json({ status: "ok", readAt: "2099-12-01T08:42:00.000Z", answer: { eventId: beo[1], hasConversation: hasChat, current: null, history: [] } });
     if (rest === "/timeline/built") return json({ steps: [], untimed: [] });
     if (rest === "/billing" || rest === "/party-host") return json(null);
     return json([]);
@@ -237,7 +240,8 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
 let root: ReturnType<typeof createRoot> | null = null;
 let host: HTMLElement | null = null;
 let routeNow: { eventId: string | null } = { eventId: null };
-const reset = (opts: { phone?: boolean; selection?: typeof selection } = {}) => {
+const reset = (opts: { phone?: boolean; selection?: typeof selection; chat?: boolean } = {}) => {
+  hasChat = opts.chat ?? true;
   phone = !!opts.phone;
   versions = { ...V };
   selection = opts.selection === undefined ? null : opts.selection;
@@ -445,6 +449,18 @@ await check("7. a phone's More stays the Day-of view and the PDF (D3): no Rename
   phone = false;
 });
 
+await check("8. a party with no inbox chat: \"Send the menu link\" says the assistant has nowhere to post, at once: nothing asked, nothing saved, nothing sent", async () => {
+  reset({ chat: false });
+  await mountRecord();
+  await openFoodWindow();
+  await typeSomething();
+  await press("fw-menu-link");
+  assert.equal(question(), null, "no \"Save first?\" for a link that cannot be sent");
+  assert.equal(textOf(byTestId("fw-link-said")), "This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first.");
+  assert.deepEqual(writes(), []);
+  assert.ok(foodWindow(), "the window stays with its typing");
+});
+
 await unmount();
 console.log(`beo-record-actions-ui.check: ${checks} checks passed`);
-process.exit(checks === 7 ? 0 : 1);
+process.exit(checks === 8 ? 0 : 1);
