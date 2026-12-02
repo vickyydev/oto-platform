@@ -506,18 +506,22 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                       onFinished={() => setPart(null)}
                     />
                   </>
-                ) : phone ? (
-                  <PhoneRecord words={words} cells={cells} markers={markers} moreItems={moreItems} dirty={dirty} view={phoneView} onView={setPhoneView} onClose={requestClose} panes={panes} />
                 ) : (
                   <>
-                    <RecordHeader words={words} dirty={dirty} moreItems={moreItems} onPrint={print} onClose={requestClose} />
-                    <SummaryBar cells={cells} onGo={setPart} layout={layout} />
-                    <div className="br-body-row">
-                      <PartList current={shown} markers={markers} onGo={setPart} />
-                      <div className="br-pane">
-                        <RecordPane part={shown} panes={panes} />
-                      </div>
-                    </div>
+                    {phone ? (
+                      <PhoneRecord words={words} cells={cells} markers={markers} moreItems={moreItems} dirty={dirty} view={phoneView} onView={setPhoneView} onClose={requestClose} panes={panes} />
+                    ) : (
+                      <>
+                        <RecordHeader words={words} dirty={dirty} moreItems={moreItems} onPrint={print} onClose={requestClose} />
+                        <SummaryBar cells={cells} onGo={setPart} layout={layout} />
+                        <div className="br-body-row">
+                          <PartList current={shown} markers={markers} onGo={setPart} />
+                          <div className="br-pane">
+                            <RecordPane part={shown} panes={panes} />
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
                 {toastWords ? <div role="status" className="br-toast">{toastWords}</div> : null}

@@ -30,6 +30,7 @@ import {
 import { PARTY_NEEDS_START_TIME, START_TIME_NOT_A_TIME, isStartTime } from "@shared/eventStartTime";
 import { NO_QUOTE_WHY, RECORD_PART_INFO, clockOf, partyDayOf, summaryOf, timesOf, type AttentionItem, type RecordReads, type SummaryCell } from "../recordModel";
 import type { RecordTone } from "../recordTones";
+import { notesPaneOf, type PaneRead } from "../paneModel";
 
 export type { FoodSub, StepKey, StepPart };
 
@@ -198,9 +199,9 @@ export function stepperOf({ reads, attention, current, passed, programme }: Step
       return programme.first && programme.last ? `${plural(programme.count, "moment", "moments")}, ${programme.first} to ${programme.last}` : plural(programme.count, "moment", "moments");
     }
     if (!begun("notes")) return "Not started";
-    const said = (beo as { specialRequests?: unknown }).specialRequests;
-    const requests = typeof said === "string" ? said.trim() : "";
-    return requests ? "A note for the team" : "No notes yet";
+    // The Notes part's own reader (paneModel.notesPaneOf), the one place the record reads the requests box.
+    const { boxes } = notesPaneOf(beo as PaneRead);
+    return boxes.requests.trim() ? "A note for the team" : boxes.finalMessage.trim() || boxes.reminders.length > 0 ? "Notes written" : "No notes yet";
   };
   const items: StepperItem[] = STEP_PARTS.map((part) => {
     const isCurrent = partOfStep(current) === part;

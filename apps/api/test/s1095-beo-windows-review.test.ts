@@ -129,7 +129,9 @@ describe('SCRUM-1095 review: the window frame', () => {
     const keep = between(code(draft), '  useEffect(() => {\n    if (stored) return;', '}, [held, dirty, stored, storageKey]);');
     expect(keep).toContain('writeStoredDraft<D>(storageKey,');
     expect(code(frame)).toContain('for (const draft of Object.values(draftsRef.current)) draft?.discard?.();');
-    expect(code(frameUi)).toContain('Restore your unsaved changes from {clockWordsOf(c.offer.at, timeZone) ?? "before"}?');
+    // SCRUM-1101: the window's banners are one component the window and a new party's step both draw.
+    expect(code(frameUi)).toContain('<WindowBanners controller={c} timeZone={timeZone} />');
+    expect(code(record('windows/WindowBanners.tsx'))).toContain('Restore your unsaved changes from {clockWordsOf(c.offer.at, timeZone) ?? "before"}?');
   });
 
   it('pin: "Load the newest" puts the person\'s own rows on top of the newest list row by row, never their whole list of before over it (the review of the lane: the family\'s new choice was dropped)', () => {
