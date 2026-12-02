@@ -92,4 +92,6 @@ export function useRecord(): RecordContextValue {
 /** The query keys the record reads with: one invalidation of `beoRecordReadKey(id)` refreshes them all. */
 export const beoRecordReadKey = (eventId: string) => ["/api/events", eventId, "beo"] as const;
 export const beoActivitiesKey = (eventId: string) => ["/api/events", eventId, "beo", "entertainment-items"] as const;
+/** SCRUM-1096 (D4): the programme as one list (`GET …/beo/programme`), under the BEO's prefix so a Save's `refresh()` reads it again. */
+export const programmeReadKey = (eventId: string) => ["/api/events", eventId, "beo", "programme"] as const;
 export const eventStatusesKey = ["/api/admin/event-statuses"] as const;

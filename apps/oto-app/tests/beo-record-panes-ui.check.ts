@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 import { JSDOM } from "jsdom";
 import { beoAllergyOf } from "../shared/beoAllergy";
-import { buildBeoTimeline } from "../shared/beoTimeline";
+import { buildBeoProgramme } from "../shared/beoProgramme";
 import { quoteAnswer, saleAnswer } from "./fixtures/till-billing";
 
 const APP = fileURLToPath(new URL("../", import.meta.url));
@@ -173,13 +173,16 @@ const PARTIES: Record<string, Record<string, unknown>> = {
     allergy: beoAllergyOf({ dietaryNotes: "No pork", specialRequests: "Allergy: sesame" }),
   }),
 };
-const timelineOf = (id: string) => {
+/** SCRUM-1096 (D4): the one list as `GET …/beo/programme` answers it, built by the server's own builder. */
+const programmeOf = (id: string) => {
   const p = PARTIES[id]! as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- the fixture as the server spreads it
-  return buildBeoTimeline({
-    startTime: p.startTime, endTime: p.endTime, setupPlan: p.setupPlan, kitchenPlan: p.kitchenPlan, barPlan: p.barPlan,
-    activities: id === MILA ? ACTS.map((a) => ({ id: a.id, customName: a.customName, startTime: a.startTime, people: [] })) : [],
+  const programme = buildBeoProgramme({
+    startTime: p.startTime, endTime: p.endTime, suppressedSources: p.suppressedTimelineSources ?? [], setupPlan: p.setupPlan, kitchenPlan: p.kitchenPlan, barPlan: p.barPlan,
+    activities: id === MILA ? ACTS.map((a) => ({ id: a.id, customName: a.customName, startTime: a.startTime, notes: a.notes, outsideCompany: a.outsideCompany, people: [] })) : [],
     rows: [],
+    billedShows: ((p.entertainmentSelections ?? []) as Array<{ id: string; name: string; billable?: boolean }>).map((sel) => ({ id: sel.id, name: sel.name, billable: sel.billable !== false })),
   });
+  return { version: p.partVersions.programme, partVersions: p.partVersions, programme };
 };
 const READ_AT = new Date().toISOString();
 const READ_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(READ_AT));
@@ -237,7 +240,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     return json({ request: { ...paidRequest, id: "req-2", state: "requested", amountSatang: (body?.amount ?? 0) * 100 }, replayed: false });
   }
   if (rest === "beo/entertainment-items") return json(id === MILA ? ACTS : []);
-  if (rest === "beo/timeline/built") return json(timelineOf(id));
+  if (rest === "beo/programme" && method === "GET") return json(programmeOf(id));
   if (rest === "beo/billing" && method === "PUT") {
     const amount = Number(body?.depositPaidAmount) || 0;
     const date = typeof body?.depositPaidAt === "string" ? body.depositPaidAt.slice(0, 10) : null;
@@ -371,7 +374,8 @@ await check("a full party, Programme and Notes: one list in time order, grey row
   await show("programme");
   await waitFor("the programme read", () => allByTestId("beo-record-programme-row").length > 0);
   const rows = allByTestId("beo-record-programme-row");
-  assert.deepEqual(rows.map((r) => r.getAttribute("data-key")), ["setup_ready", "guests_arrive", "bar_service", "kids_food", "entertainment::act-magic", "adults_food", "entertainment::act-bubble", "cake"]);
+  // SCRUM-1096 (D4): the one list, with Party ends from the end time.
+  assert.deepEqual(rows.map((r) => r.getAttribute("data-key")), ["setup_ready", "guests_arrive", "bar_service", "kids_food", "entertainment::act-magic", "adults_food", "entertainment::act-bubble", "cake", "party_end"]);
   const bar = rows.find((r) => r.getAttribute("data-key") === "bar_service")!;
   assert.ok(bar.classList.contains("br-made"));
   assert.match(textOf(bar)!, /Bar time, in Food & Drinks/);

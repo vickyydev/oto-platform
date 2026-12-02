@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 import { JSDOM } from "jsdom";
 import { beoAllergyOf } from "../shared/beoAllergy";
-import { buildBeoTimeline } from "../shared/beoTimeline";
+import { buildBeoProgramme } from "../shared/beoProgramme";
 import { quoteAnswer } from "./fixtures/till-billing";
 
 const APP = fileURLToPath(new URL("../", import.meta.url));
@@ -160,11 +160,14 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   }
   if (rest === "beo/deposit-request" && method === "GET") return json({ status: "ok", readAt: READ_AT, answer: { eventId: MILA, hasConversation: true, current: paidRequest, history: [] } });
   if (rest === "beo/entertainment-items") return json(ACTS);
-  if (rest === "beo/timeline/built") {
-    return json(buildBeoTimeline({
+  // SCRUM-1096 (D4): the one list, built by the server's own builder.
+  if (rest === "beo/programme" && method === "GET") {
+    const programme = buildBeoProgramme({
       startTime: PARTY.startTime, endTime: PARTY.endTime, setupPlan: PARTY.setupPlan as never, kitchenPlan: PARTY.kitchenPlan as never, barPlan: PARTY.barPlan as never,
-      activities: ACTS.map((a) => ({ id: a.id, customName: a.customName, startTime: a.startTime, people: [] })), rows: [],
-    }));
+      activities: ACTS.map((a) => ({ id: a.id, customName: a.customName, startTime: a.startTime, notes: a.notes ?? null, outsideCompany: !!a.outsideCompany, people: [] })), rows: [],
+      billedShows: ((PARTY.entertainmentSelections ?? []) as Array<{ id: string; name: string; billable?: boolean }>).map((sel) => ({ id: sel.id, name: sel.name, billable: sel.billable !== false })),
+    });
+    return json({ version: PARTY.partVersions.programme, partVersions: PARTY.partVersions, programme });
   }
   if (rest === "rsvp-summary") return json({ total: 0, attending: 0, declined: 0, maybe: 0, totalKids: 0, totalAdults: 0 });
   if (rest === "parent-portal-token" || rest === "guest-invite-token") return json({ error: "none" }, 404);

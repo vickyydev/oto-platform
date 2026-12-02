@@ -253,9 +253,12 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
     expect(window).toContain('if (res.status >= 400 && res.status < 500) {\n        press.spend();');
   });
 
-  it('pin: the Programme part draws only what its one reader answers (story D swaps the reader); an outside company\'s show is never on the POS bill; a show\'s amount is the POS\'s line', () => {
-    expect(code(record('panes/ProgrammePane.tsx'))).toContain('programmeReadOf({ beo: beo as PaneRead, timeline: timeline.data ?? null, activities: reads.activities, till: reads.till })');
-    expect(code(programme)).toContain('const show = !outside && fold && billed.has(fold) ? billed.get(fold)! : null;');
+  it('pin: the Programme part draws only what its one reader answers (story D swapped the reader for the one list, SCRUM-1096 D4); an outside company\'s show is never on the POS bill; a show\'s amount is the POS\'s line', () => {
+    const pane = code(record('panes/ProgrammePane.tsx'));
+    expect(pane).toContain('useQuery<{ programme?: unknown }>({ queryKey: programmeReadKey(eventId), staleTime: 0, refetchOnMount: "always", retry: false })');
+    expect(pane).toContain('programmeReadOf({ beo: beo as PaneRead, programme, till: reads.till })');
+    expect(pane).not.toContain('timeline/built');
+    expect(code(programme)).toContain('!!row.billedShow && row.billedShow.billable && !row.outsideCompany;');
     expect(code(programme)).toContain('.filter((l) => l.role === "entertainment")');
     expect(code(programme)).not.toMatch(/\.price\s*\*|price:\s*\w+\.price/);
   });
@@ -373,7 +376,7 @@ it.skipIf(!existsSync(runner))(
   () => {
     const panes = spawnSync(process.execPath, [runner, 'tests/beo-record-panes.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(panes.status, panes.stderr || panes.stdout).toBe(0);
-    expect(panes.stdout).toContain('beo-record-panes.check: 22 checks passed');
+    expect(panes.stdout).toContain('beo-record-panes.check: 23 checks passed');
   },
   90_000,
 );

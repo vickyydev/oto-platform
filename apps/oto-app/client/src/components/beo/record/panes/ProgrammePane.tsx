@@ -1,11 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Info } from "lucide-react";
-import type { BeoTimeline } from "@shared/beoTimeline";
-import { builtTimelineKey } from "../../beo-built-timeline";
 import { PartHeading } from "../PartHeading";
-import { useRecord } from "../RecordContext";
+import { programmeReadKey, useRecord } from "../RecordContext";
 import type { PaneRead } from "../paneModel";
-import { programmeReadOf, type ProgrammeRead, type ProgrammeRow } from "../programmeRead";
+import { isProgramme, programmeReadOf, type ProgrammeRead, type ProgrammeRow } from "../programmeRead";
 import { AttentionDot, OlderBoxes, OnATablet } from "./parts";
 
 /**
@@ -13,21 +11,24 @@ import { AttentionDot, OlderBoxes, OnATablet } from "./parts";
  * (read)", C-Tablet, C-TabletUpright, C-Phone): the Programme part, read-only: one list in time
  * order. Rows the BEO makes from its own times read grey with where they come from; an outside
  * company's activity is marked; a show the POS bills says "On the POS bill" with the POS's
- * amount. The list is the party's programme as it is stored today (`programmeReadOf`, the one
- * reader story D's one list replaces); an older party's Activities box shows under "From older
- * boxes".
+ * amount. SCRUM-1096 (D4): the list is the ONE list (`GET …/beo/programme`, read by
+ * `programmeReadOf`), each moment once, with the words a manager put on a row the BEO makes and
+ * an older typed row's likely repeat marked; an older party's Activities box shows under "From
+ * older boxes".
  *
  * Drawn as each board draws it: wide, Time · Moment · Who runs it with the source under the
  * moment (C-Overview); a tablet, Time · Moment · Who · Note (C-Tablet, C-TabletUpright); a phone
  * and the read-only Party Details, the time and the moment with one quiet line under it (C-Phone).
  */
 
-/** The party's timeline as the server builds it, read with the record (one refresh reads it again). */
+/** The party's programme as one list, read with the record (one refresh reads it again: its key is under the BEO's prefix). */
 export function useProgrammeRead(eventId: string): { read: ProgrammeRead | null; loading: boolean } {
   const { beo, reads } = useRecord();
-  const timeline = useQuery<BeoTimeline>({ queryKey: builtTimelineKey(eventId), staleTime: 0, refetchOnMount: "always", retry: false });
-  if (timeline.isLoading) return { read: null, loading: true };
-  return { read: programmeReadOf({ beo: beo as PaneRead, timeline: timeline.data ?? null, activities: reads.activities, till: reads.till }), loading: false };
+  const list = useQuery<{ programme?: unknown }>({ queryKey: programmeReadKey(eventId), staleTime: 0, refetchOnMount: "always", retry: false });
+  if (list.isLoading) return { read: null, loading: true };
+  if (list.isError) return { read: null, loading: false };
+  const programme = isProgramme(list.data?.programme) ? list.data.programme : null;
+  return { read: programmeReadOf({ beo: beo as PaneRead, programme, till: reads.till }), loading: false };
 }
 
 /** A row's spoken words: its time, its moment, who runs it. */

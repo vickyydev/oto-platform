@@ -15,10 +15,11 @@
 //     a choice not made, "Always included"; the adults' own menu with its preorder line and no
 //     money, "same as kids", "not chosen yet" only on a party made since the release; the bar,
 //     setup and table (who sets up from the editor's own field), the cake with no price;
-//   - Programme: the one reader of today's timeline and activities: rows the BEO makes grey with
-//     their source, an outside company's activity, a show on the POS bill with the POS's amount,
-//     an activity with no time last with its attention key, a typed row, hidden moments, the
-//     older Activities box;
+//   - Programme: the one reader of the ONE list (SCRUM-1096 D4, `GET …/beo/programme`): rows the BEO
+//     makes grey with their source, Party ends, words on a row, food and drinks at one minute as one
+//     row, an outside company's activity, a show on the POS bill with the POS's amount, an activity
+//     with no time last with its attention key, a typed row and its likely repeat, hidden moments,
+//     the older Activities box;
 //   - Notes: the three boxes and who reads each; the older POS notes and cake notes;
 //   - Money: the Deposit and Still to pay rows equal the summary bar's cells for a quote, a sale
 //     with an additional bill open, and the POS not answering (never ฿0); a deposit larger than
@@ -31,7 +32,7 @@
 //   npx tsx tests/beo-record-panes.check.ts
 import assert from "node:assert/strict";
 import { beoAllergyOf, NO_ALLERGY_RECORDED } from "../shared/beoAllergy";
-import { buildBeoTimeline, type BeoTimeline } from "../shared/beoTimeline";
+import { buildBeoProgramme, type BeoProgramme, type BeoProgrammeSource } from "../shared/beoProgramme";
 import type { TillBillingReading } from "../shared/tillBilling";
 import type { PartyDepositReading, PartyDepositRequest } from "../shared/partyDeposit";
 import { attentionOf, summaryOf, type ActivityRead, type RecordReads } from "../client/src/components/beo/record/recordModel";
@@ -388,16 +389,19 @@ const ACTS: ActivityRead[] = [
   { id: "act-bubble", customName: "ZZ TEST Bubble Show", startTime: "15:45", notes: "Near the stage", outsideCompany: false },
   { id: "act-paint", customName: "Face painting", startTime: null, notes: "", outsideCompany: false },
 ];
-const timelineOf = (beo: PaneRead, acts: ActivityRead[], rows: Parameters<typeof buildBeoTimeline>[0]["rows"] = []): BeoTimeline =>
-  buildBeoTimeline({
+/** SCRUM-1096 (D4): the one list as `GET …/beo/programme` answers it, built by the server's own builder. */
+const listOf = (beo: PaneRead, acts: ActivityRead[], rows: BeoProgrammeSource["rows"] = [], stepWords: BeoProgrammeSource["stepWords"] = []): BeoProgramme =>
+  buildBeoProgramme({
     startTime: beo.startTime,
     endTime: beo.endTime,
     suppressedSources: beo.suppressedTimelineSources ?? [],
     setupPlan: beo.setupPlan as never,
     kitchenPlan: beo.kitchenPlan as never,
     barPlan: beo.barPlan as never,
-    activities: acts.map((a) => ({ id: a.id!, customName: a.customName, startTime: a.startTime, people: a.id === "act-bubble" ? ["ZZ TEST Host B"] : [] })),
+    activities: acts.map((a) => ({ id: a.id!, customName: a.customName ?? null, startTime: a.startTime ?? null, notes: a.notes ?? null, outsideCompany: !!a.outsideCompany, people: a.id === "act-bubble" ? ["ZZ TEST Host B"] : [] })),
     rows,
+    stepWords,
+    billedShows: (beo.entertainmentSelections ?? []).map((s, i) => ({ id: String(s.id ?? `sel-${i}`), name: String(s.name ?? ""), billable: s.billable !== false })),
   });
 
 const quoteWithShow = () => {
@@ -406,18 +410,19 @@ const quoteWithShow = () => {
   return quote;
 };
 
-check("Programme, a full party: one list in time order; rows the BEO makes grey with their source; an outside company's; a show on the POS bill with the POS's amount; an activity with no time last", () => {
-  const read = programmeReadOf({ beo: mila, timeline: timelineOf(mila, ACTS), activities: ACTS, till: ok(quoteWithShow()) });
+check("Programme, a full party (SCRUM-1096 D4, the one list): in time order; rows the BEO makes grey with their source; Party ends; an outside company's; a show on the POS bill with the POS's amount; an activity with no time last", () => {
+  const read = programmeReadOf({ beo: mila, programme: listOf(mila, ACTS, [], [{ sourceKey: "guests_arrive", words: "photo zone, free play" }]), till: ok(quoteWithShow()) });
   assert.deepEqual(read.rows.map((r) => [r.time, r.name, r.made, r.who, r.mark]), [
     ["13:30", "Setup ready", true, null, null],
     ["14:00", "Guests arrive", true, null, null],
-    ["14:30", "Drinks Service", true, null, null],
+    ["14:30", "Drinks", true, null, null],
     ["14:45", "Kids' menu served", true, null, null],
     ["15:00", "Magician", false, "Outside company", "Not on the POS bill"],
     ["15:30", "Adults' menu served", true, null, null],
     ["15:45", "ZZ TEST Bubble Show", false, "ZZ TEST Host B", "On the POS bill ฿1,500"],
     ["16:00", "Adults' menu served", true, null, null],
     ["16:00", "Cake moment", true, null, null],
+    ["17:00", "Party ends", true, null, null],
     [null, "Face painting", false, null, null],
   ]);
   const byKey = Object.fromEntries(read.rows.map((r) => [r.key, r]));
@@ -426,41 +431,52 @@ check("Programme, a full party: one list in time order; rows the BEO makes grey 
   assert.match(ownTime.key, /^adults_food::(grp|line):/);
   assert.equal(ownTime.time, "16:00");
   assert.deepEqual(
-    ["setup_ready", "guests_arrive", "bar_service", "kids_food", "adults_food", ownTime.key, "cake"].map((k) => byKey[k]!.source),
-    ["Ready-by time, in Food & Drinks", "The party's start, in Event", "Bar time, in Food & Drinks", "Kids' menu time, in Food & Drinks", "Adults' menu time, in Food & Drinks", "A dish's own time, in Food & Drinks", "Cake time, in Food & Drinks"],
+    ["setup_ready", "guests_arrive", "bar_service", "kids_food", "adults_food", ownTime.key, "cake", "party_end"].map((k) => byKey[k]!.source),
+    ["Ready-by time, in Food & Drinks", "The party's start, in Event", "Bar time, in Food & Drinks", "Kids' menu time, in Food & Drinks", "Adults' menu time, in Food & Drinks", "A dish's own time, in Food & Drinks", "Cake time, in Food & Drinks", "The party's end, in Event"],
   );
-  assert.equal(byKey.cake!.words, "Own cake: Candles");
+  assert.equal(byKey.cake!.words, "Own cake: Candles", "what the BEO says of the cake");
+  assert.equal(byKey.guests_arrive!.words, "photo zone, free play", "the words a manager put on a row the BEO makes (D23)");
   assert.equal(byKey["entertainment::act-bubble"]!.words, "Near the stage");
   assert.deepEqual([byKey["entertainment::act-magic"]!.outsideCompany, byKey["entertainment::act-magic"]!.onPosBill], [true, null], "an outside company's show is never on the POS bill");
   assert.equal(byKey["entertainment::act-paint"]!.attentionKey, "activity:act-paint", "the marker's key, so the dot sits on the row");
   assert.ok(attentionOf(readsOf(mila, { activities: ACTS })).some((i) => i.key === "activity:act-paint"));
-  assert.equal(read.summary, "10 moments, 13:30 to 16:00 · in time order. Grey rows come from the BEO's own times.");
+  assert.equal(read.summary, "11 moments, 13:30 to 17:00 · in time order. Grey rows come from the BEO's own times.");
   assert.equal(read.hidden, 1, "the setup task staff hid from the print");
   assert.equal(read.olderActivities, null);
   // The setup tasks with no time stay in Food & Drinks; they are not moments of the programme.
   assert.equal(read.rows.some((r) => r.key.startsWith("setup_task::")), false);
 });
 
+check("Programme, one row per moment (D22): food and drinks at one minute are one row with every source named; the cake stays its own moment", () => {
+  const sameMinute: PaneRead = { ...mila, barPlan: { ...mila.barPlan!, serviceTime: "14:45" } };
+  const read = programmeReadOf({ beo: sameMinute, programme: listOf(sameMinute, []), till: null });
+  assert.deepEqual(read.rows.filter((r) => r.time === "14:45").map((r) => [r.name, r.source]), [["Food and drinks: kids' menu, bar", "Kids' menu time and bar time, in Food & Drinks"]]);
+  assert.deepEqual(read.rows.filter((r) => r.time === "16:00").map((r) => r.name), ["Adults' menu served", "Cake moment"]);
+});
+
 check("Programme: a show on the POS bill says so without a figure when the POS does not name the line (never one of the app's own)", () => {
-  const read = programmeReadOf({ beo: mila, timeline: timelineOf(mila, ACTS), activities: ACTS, till: { status: "not_reachable", message: "ZZ TEST: the POS is off" } });
+  const read = programmeReadOf({ beo: mila, programme: listOf(mila, ACTS), till: { status: "not_reachable", message: "ZZ TEST: the POS is off" } });
   const bubble = read.rows.find((r) => r.key === "entertainment::act-bubble")!;
   assert.deepEqual([bubble.onPosBill, bubble.mark], [{ amount: null }, "On the POS bill"]);
   assert.doesNotMatch(JSON.stringify(read), /฿/);
   // A show billed before shows became activities: still on the POS bill, a row of its own with no time.
-  const alone = programmeReadOf({ beo: mila, timeline: timelineOf(mila, []), activities: [], till: ok(quoteWithShow()) });
+  const alone = programmeReadOf({ beo: mila, programme: listOf(mila, []), till: ok(quoteWithShow()) });
   assert.deepEqual(alone.rows.filter((r) => r.key.startsWith("show:")).map((r) => [r.time, r.name, r.mark]), [[null, "ZZ TEST Bubble Show", "On the POS bill ฿1,500"]]);
 });
 
-check("Programme, an older party and an empty one: a row typed on the timeline as it is, the older Activities box; one moment at its time; nothing yet", () => {
-  const read = programmeReadOf({ beo: older, timeline: timelineOf(older, [], [{ id: "row-1", label: "Cake moment", offsetFromStartMinutes: 150, isSystemGenerated: false, sortOrder: 1 }]), activities: [], till: null });
-  assert.deepEqual(read.rows.map((r) => [r.time, r.name, r.made, r.source]), [
-    ["13:00", "Guests arrive", true, "The party's start, in Event"],
-    ["15:30", "Cake moment", false, "Typed on the timeline"],
+check("Programme, an older party and an empty one: a row typed on the timeline as it is, marked when it looks like a repeat (D24); the older Activities box; one moment at its time; nothing yet", () => {
+  const read = programmeReadOf({ beo: older, programme: listOf(older, [], [{ id: "row-1", label: "Magic show", offsetFromStartMinutes: 150, isSystemGenerated: false, sortOrder: 1 }]), till: null });
+  assert.deepEqual(read.rows.map((r) => [r.time, r.name, r.made, r.source, r.mark]), [
+    ["13:00", "Guests arrive", true, "The party's start, in Event", null],
+    ["15:30", "Magic show", false, "Typed on the timeline", null],
+    ["16:00", "Party ends", true, "The party's end, in Event", null],
   ]);
   assert.equal(read.olderActivities, "Magic show 15:00\nFace painting");
-  assert.equal(programmeReadOf({ beo: bare, timeline: timelineOf(bare, []), activities: [], till: null }).summary, "1 moment, at 10:00 · in time order. Grey rows come from the BEO's own times.");
-  assert.deepEqual(programmeReadOf({ beo: bare, timeline: null, activities: null, till: null }), { rows: [], summary: "Nothing in the programme yet.", hidden: 0, olderActivities: null });
-  assert.equal(madeRowSourceOf("party_end"), "The party's end, in Event", "story D's Party ends row has its words already");
+  const repeat = programmeReadOf({ beo: mila, programme: listOf(mila, [], [{ id: "row-2", label: "Birthday cake", offsetFromStartMinutes: 120, isSystemGenerated: false, sortOrder: 1 }]), till: null });
+  assert.deepEqual(repeat.rows.filter((r) => r.key === "row:row-2").map((r) => [r.time, r.mark]), [["16:00", "Looks like a repeat of \"Cake moment\""]]);
+  assert.equal(programmeReadOf({ beo: bare, programme: listOf(bare, []), till: null }).summary, "1 moment, at 10:00 · in time order. Grey rows come from the BEO's own times.");
+  assert.deepEqual(programmeReadOf({ beo: bare, programme: null, till: null }), { rows: [], summary: "Nothing in the programme yet.", hidden: 0, olderActivities: null });
+  assert.equal(madeRowSourceOf("party_end"), "The party's end, in Event", "story D's Party ends row has its words");
   assert.equal(madeRowSourceOf("row:abc"), null);
 });
 
@@ -613,4 +629,4 @@ check("Family links: the family's menu choices and the RSVP replies in words", (
 });
 
 console.log(`beo-record-panes.check: ${checks} checks passed`);
-process.exit(checks === 22 ? 0 : 1);
+process.exit(checks === 23 ? 0 : 1);
