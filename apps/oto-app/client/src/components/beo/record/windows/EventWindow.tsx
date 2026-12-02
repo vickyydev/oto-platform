@@ -172,8 +172,10 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
     const how = reseeding.current;
     reseeding.current = null;
     if (!how || how.restore) {
-      // A restored draft is not asked again.
-      setMoveBase(draft.start);
+      // A restored draft that chose Move all is not asked again (the choice is in it). One whose start moved
+      // without it is asked again from its own starting start: whether the question was answered is not
+      // kept on the device, and "Only the start" is never saved unasked (the review of the lane).
+      setMoveBase(how?.restore && !draft.moveAll ? seed.start : draft.start);
       setMoveSaid(null);
       return;
     }

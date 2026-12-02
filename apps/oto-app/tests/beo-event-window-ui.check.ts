@@ -492,7 +492,7 @@ await check("6. the device draft: a reload offers it back (\"Restore your unsave
   assert.equal(eventWindow(), null, "no window comes back for a draft closed without saving");
 });
 
-await check("7. Move all (D25): the start 14:00 → 15:00 asks to move the whole plan; Move all moves the end and the Save carries the move; Only the start sends none; Save waits for the answer", async () => {
+await check("7. Move all (D25): the start 14:00 → 15:00 asks to move the whole plan; Move all moves the end and the Save carries the move; Only the start sends none; Save waits for the answer, after a reload too", async () => {
   reset();
   await mountRecord();
   await openEventWindow();
@@ -527,6 +527,36 @@ await check("7. Move all (D25): the start 14:00 → 15:00 asks to move the whole
   await press("beo-window-save");
   await waitFor("closed", () => !eventWindow());
   assert.deepEqual(partSaves()[0]!.body, { version: V.event, event: { startTime: "13:30" } });
+  // The review of the lane: the page reloaded before the question was answered. The restored start is
+  // asked about again (the answer is not kept on the device), never saved as "Only the start" unasked.
+  reset();
+  await mountRecord();
+  await openEventWindow();
+  await type("ew-start", "15:00");
+  await waitFor("the question", () => !!byTestId("ew-move-question"));
+  await settle(2);
+  await mountRecord(false);
+  await waitFor("the offer", () => !!byTestId("beo-window-restore"));
+  await press("beo-window-restore-yes");
+  await waitFor("asked again", () => textOf(byTestId("ew-move-question"))?.startsWith("The start moved from 14:00 to 15:00. Move the whole plan by +60 min?") ?? false);
+  await press("beo-window-save");
+  assert.equal(textOf(byTestId("beo-window-banner")), "The start moved: choose Move all or Only the start first.");
+  assert.equal(partSaves().length, 0, "nothing sent unasked");
+  await press("ew-move-all");
+  // Move all chosen, then the page reloaded again: the answer is in the draft, so it is not asked a second time.
+  await settle(2);
+  await mountRecord(false);
+  await waitFor("the offer", () => !!byTestId("beo-window-restore"));
+  await press("beo-window-restore-yes");
+  await settle(2);
+  assert.equal(byTestId("ew-move-question"), null, "Move all was chosen before the reload");
+  await press("beo-window-save");
+  await waitFor("closed", () => !eventWindow());
+  assert.deepEqual(partSaves()[0]!.body, {
+    version: V.event,
+    event: { startTime: "15:00", endTime: "18:00" },
+    movePlan: { minutes: 60, foodVersion: V.food, programmeVersion: V.programme },
+  });
 });
 
 await check("8. Other extra (D10) fills the package's typed line with its name and price; an add-on's count, price and billing change (D11); nothing else is priced in the window", async () => {

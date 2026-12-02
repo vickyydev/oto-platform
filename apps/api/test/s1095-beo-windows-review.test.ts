@@ -199,6 +199,8 @@ describe('SCRUM-1095 review: the Event window (C1)', () => {
   it('pin: the window asks once when the start moves (D25) and Save waits for the answer', () => {
     expect(code(eventWindow)).toContain('Move the whole plan by ${signedMinutes(delta)}?');
     expect(code(eventWindow)).toContain('pendingMove.current ? "The start moved: choose Move all or Only the start first." : eventRefusalOf(');
+    // A restored draft whose start moved without Move all is asked again, never saved unasked (the review of the lane).
+    expect(code(eventWindow)).toContain('setMoveBase(how?.restore && !draft.moveAll ? seed.start : draft.start);');
   });
 });
 
