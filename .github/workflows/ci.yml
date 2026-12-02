@@ -1310,6 +1310,25 @@ jobs:
       - name: The app's BEO part routes check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-part-routes.check.ts
+      # SCRUM-1096 (BEO redesign story D, its server part): the programme as
+      # one list: every row the BEO makes and every activity in time order,
+      # Party ends from the end time, words on a row, food and drinks at one
+      # minute as one row, stable keys for a dish's own time with the keys of
+      # before still found, hidden rows apart, older typed rows marked as
+      # likely repeats; the same-moment words in English, Thai and Russian.
+      # No database.
+      - name: The app's BEO programme list check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-programme.check.ts
+      # SCRUM-1096: the programme through the app's real routes on the migrated
+      # database: the list read, the Programme window's one Save (device ids
+      # stored once, the version refused naming who moved it, bodies and roles
+      # refused, the same-moment guard, a new time of a row as its field's),
+      # hide and show one row, each recorded; a party stored with the keys of
+      # before keeps its ticks and hidden rows and moves them on the next Save.
+      - name: The app's BEO programme routes check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-programme-routes.check.ts
       # SCRUM-827: the BEO pre-filled in one pass, the form under jsdom: Create
       # BEO's review opens with every section proposed and marked (the chat's
       # lines, the park's default for the title), a value the form holds kept
