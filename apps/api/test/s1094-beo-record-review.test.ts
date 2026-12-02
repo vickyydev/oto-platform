@@ -274,10 +274,11 @@ describe('SCRUM-1094 review: the tablets, the phone and the Party Details page (
     expect(code(record('panes/EventPane.tsx'))).toContain('Event is changed on a tablet or computer.');
     expect(code(record('panes/FoodPane.tsx'))).toContain('Menus, the bar, setup and the cake are changed on a tablet or computer.');
     expect(code(record('panes/ProgrammePane.tsx'))).toContain('The programme is changed on a tablet or computer.');
-    expect(code(moneyPane)).toContain('A deposit paid in cash or by bank transfer is recorded on a tablet or computer.');
     expect(code(record('PhoneRecord.tsx'))).toContain('On a phone you can change the notes and the allergy. Menus and money are changed on a tablet or computer.');
-    // The typed deposit (R4) is not offered on a phone; the payment link stays (C-Phone).
-    expect(code(moneyPane)).toMatch(/\{details \? null : phone \? \(/);
+    // SCRUM-1100 (H5): no deposit is typed on any width; a phone says the board's short words (C-Phone), and the
+    // payment link stays.
+    expect(code(moneyPane)).toContain('{phone ? BEO_DEPOSIT_AT_THE_POS_SHORT : BEO_DEPOSIT_AT_THE_POS}');
+    expect(code(moneyPane)).not.toContain('recorded on a tablet or computer');
     // Every way in on a phone is the record's one edit(part), so story C swaps the windows in one place.
     const phoneEdits = ['PhoneRecord.tsx', 'panes/FoodPane.tsx', 'panes/NotesPane.tsx']
       .flatMap((file) => [...code(record(file)).matchAll(/edit\("(\w+)"\)/g)].map((m) => m[1]));
