@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, CircleAlert, Pencil, X } from "lucide-react";
 import { ONE_OFF_EVENT_COLOR_OPTIONS } from "@/lib/event-types";
-import { bahtOfSatang } from "@shared/tillBilling";
+import { bahtOfSatang, tillFiguresOf } from "@shared/tillBilling";
 import { useRecord } from "../RecordContext";
 import { AttentionDot } from "../panes/parts";
 import { PartWindow } from "./PartWindow";
@@ -78,7 +78,9 @@ interface HostList {
 }
 
 export function EventWindow({ onClose }: { onClose: () => void }) {
-  const { eventId, beo, layout } = useRecord();
+  const { eventId, beo, layout, reads } = useRecord();
+  // A party settled at the POS: its add-ons are on its sale already (D11's note, as today's editor kept them editable).
+  const settled = tillFiguresOf(reads.till)?.kind === "sale";
   const read = beo as unknown as EventRead & { branchId?: string | null; partyHost?: Record<string, unknown> | null };
   const eventType = read.eventType ?? "birthday";
   const birthday = eventType === "birthday";
@@ -438,6 +440,9 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
             ) : null}
             {draft.pkg && !hasTypedLine && (lines.isSuccess || !fresh) && packageLines !== null ? (
               <span className="br-mu" data-testid="ew-extra-none">This package has no &quot;Other extra&quot; line yet, so an extra with its own price is not added here.</span>
+            ) : null}
+            {draft.pkg && settled ? (
+              <span className="br-mu" data-testid="ew-addons-settled">The party is settled at the POS: a change to the add-ons here is not charged or refunded there.</span>
             ) : null}
             {draft.pkg ? <span className="br-mu">An extra with its price is charged at the POS. A show picked in Programme is not charged yet.</span> : null}
           </div>
