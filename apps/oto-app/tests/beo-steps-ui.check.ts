@@ -21,9 +21,10 @@
 //      record, never the steps;
 //   8. a party booked from the inbox (fill=inbox): today's AI Fill review runs over the steps first;
 //      when it closes, the steps open on Event with the values it stored;
-//   9. and 10., the review of the lane: leaving a step through the stepper saves what it holds first,
+//   9. to 11., the review of the lane: leaving a step through the stepper saves what it holds first,
 //      as Next does (a refusal stays on the step); a reload comes back at the step whose typing this
-//      device kept, which offers it back.
+//      device kept, which offers it back; New Event with no park chosen asks the start and has no
+//      preset guests where a park opens the record.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-steps-ui.check.ts
@@ -167,7 +168,8 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (path === "/api/beo/record-view") return json({ parks: recordParks });
   if (path === "/api/admin/events" && method === "POST") {
     const id = NEW_ID(++made);
-    const p = newParty(id, { ...body, branchId: body.branchId, title: body.title || "ZZ TEST new party", eventType: body.eventType ?? "birthday", childName: body.childName || null });
+    // No park named: the server makes it at the person's first park (POST /api/admin/events).
+    const p = newParty(id, { ...body, branchId: body.branchId ?? PARK, title: body.title || "ZZ TEST new party", eventType: body.eventType ?? "birthday", childName: body.childName || null });
     return json(eventOf(p), 201);
   }
   if (path === "/api/admin/events") return json([...parties.values()].map(eventOf));
@@ -260,7 +262,7 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
 
 let root: ReturnType<typeof createRoot> | null = null;
 let host: HTMLElement | null = null;
-async function mount(address: string, parks: string[], opts: { user?: typeof MANAGER; keepDevice?: boolean } = {}) {
+async function mount(address: string, parks: string[], opts: { user?: typeof MANAGER; keepDevice?: boolean; activePark?: string } = {}) {
   if (root) await act(async () => { root!.unmount(); });
   host?.remove();
   recordParks = parks;
@@ -269,7 +271,7 @@ async function mount(address: string, parks: string[], opts: { user?: typeof MAN
   queryClient.clear();
   if (!opts.keepDevice) dom.window.localStorage.clear();
   // The park chosen in the app's park picker (the Events page's and New Event's park).
-  dom.window.localStorage.setItem("oto_active_branch_id", PARK);
+  dom.window.localStorage.setItem("oto_active_branch_id", opts.activePark ?? PARK);
   dom.window.history.replaceState(null, "", address);
   host = doc.createElement("div");
   doc.body.appendChild(host);
@@ -522,7 +524,7 @@ await check("8. booked from the inbox (fill=inbox): today's AI Fill review runs 
   assert.deepEqual(writes().map((a) => [a.path, a.body]), [[`/api/events/${BOOKED}/beo/parts/event`, { version: approvedEvent, event: { bookingName: "ZZ TEST Family" } }]]);
 });
 
-// ─── 9 and 10. The review of the lane (one pass) ────────────────────────────
+// ─── 9 to 11. The review of the lane (one pass) ─────────────────────────────
 
 await check("9. review: leaving a step through the stepper saves what it holds first, as Next does; a refusal keeps the typing and the step", async () => {
   const id = NEW_ID(91);
@@ -590,6 +592,32 @@ await check("10. review: a reload comes back at the step whose typing this devic
   assert.deepEqual(writes().map((a) => [a.path, a.body.requests]), [[`/api/events/${id}/beo/parts/notes`, "ZZ TEST typed, then the page reloaded"]]);
 });
 
+await check("11. review: New Event with no park chosen (all parks) asks the start with no preset guests where a park opens the record; with none, as before", async () => {
+  await mount("/studio/events/kanban", [], { activePark: "__ALL_BRANCHES__" });
+  await openNewEvent();
+  assert.equal(byTestId("input-new-event-start"), null, "no park opens the record: no start box");
+  assert.equal((byTestId("input-num-children") as HTMLInputElement).value, "10");
+  await mount("/studio/events/kanban", [PARK], { activePark: "__ALL_BRANCHES__" });
+  await openNewEvent();
+  const start = byTestId("input-new-event-start") as HTMLInputElement;
+  assert.ok(start, "the start is asked");
+  assert.equal(start.value, "");
+  assert.equal((byTestId("input-num-children") as HTMLInputElement).value, "", "no preset 10 children");
+  assert.equal((byTestId("input-num-adults") as HTMLInputElement).value, "", "no preset 5 adults");
+  await type("input-event-title", "ZZ TEST all parks");
+  asked.length = 0;
+  await press("button-submit-event");
+  assert.equal(textOf(byTestId("text-new-event-start-needed")), PARTY_NEEDS_START_TIME);
+  assert.equal(writes().length, 0, "nothing sent without a start");
+  await type("input-new-event-start", "16:00");
+  await press("button-submit-event");
+  await waitFor("the event made", () => asked.some((a) => a.method === "POST" && a.path === "/api/admin/events"));
+  const sent = asked.find((a) => a.method === "POST" && a.path === "/api/admin/events")!.body;
+  assert.deepEqual([sent.startTime, sent.numChildren ?? null, sent.numAdults ?? null], ["16:00", null, null]);
+  await waitFor("the steps", () => !!steps());
+  await atStep("event");
+});
+
 await act(async () => { root?.unmount(); });
 console.log(`beo-steps-ui.check: ${checks} checks passed`);
-process.exit(checks === 10 ? 0 : 1);
+process.exit(checks === 11 ? 0 : 1);

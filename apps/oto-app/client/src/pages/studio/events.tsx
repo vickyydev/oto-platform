@@ -82,7 +82,7 @@ import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { fetchPersonBirthdays, type PersonBirthday } from "@/lib/person-birthdays";
 import { beoEventIdFrom, beoFillFrom, withoutBeoParam, withoutFillParam } from "@/lib/beo-deep-link";
 import { useBeoRecordView } from "@/lib/beo-record-view";
-import { newEventStartOf, newEventStartRefusal } from "@/components/beo/record/steps/stepsModel";
+import { newEventRecordOn as recordOnForNewEvent, newEventStartOf, newEventStartRefusal } from "@/components/beo/record/steps/stepsModel";
 
 // Color options for status columns
 const STATUS_COLORS = [
@@ -432,12 +432,14 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
 
   // SCRUM-1101 (story I, D37): New Event for a park whose record is on asks the start time and has no
   // preset guests, and Create opens the new party's steps; for any other park the dialog is as before.
-  const newEventRecordOn = !editingEvent && recordView.on(selectedBranchId || activeBranchId);
+  // With no park chosen (all parks) it asks wherever any park opens the record: the server makes the
+  // party at the person's first park, which may be one of them.
+  const newEventRecordOn = !editingEvent && recordOnForNewEvent(selectedBranchId || activeBranchId, recordView);
   const [newEventStartSaid, setNewEventStartSaid] = useState<string | null>(null);
   /** The park chosen in New Event changed: the fields still holding the old park's start values take the new park's. */
   const newEventParkChanged = (from: string | null, to: string | null) => {
-    const was = newEventStartOf(recordView.on(from));
-    const now = newEventStartOf(recordView.on(to));
+    const was = newEventStartOf(recordOnForNewEvent(from, recordView));
+    const now = newEventStartOf(recordOnForNewEvent(to, recordView));
     setNewEventStartSaid(null);
     setFormData((prev) => ({
       ...prev,
@@ -2959,7 +2961,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
               onClick={() => {
                 setShowTypeSelector(false);
                 // SCRUM-1101 (D37): no preset start or guests where the park opens the record; as before elsewhere.
-                setFormData({ ...defaultFormData, ...newEventStartOf(recordView.on(activeBranchId)) });
+                setFormData({ ...defaultFormData, ...newEventStartOf(recordOnForNewEvent(activeBranchId, recordView)) });
                 setNewEventStartSaid(null);
                 setPendingTasks([]);
                 resetTaskForm();

@@ -338,6 +338,16 @@ export function newEventStartOf(recordOn: boolean): { startTime: string; numChil
   return recordOn ? { startTime: "", numChildren: null, numAdults: null } : { startTime: "14:00", numChildren: 10, numAdults: 5 };
 }
 
+/**
+ * Whether New Event asks as a park that opens the record (the start asked, no preset guests): the chosen
+ * park's own switch; with no park chosen (all parks), whether any park opens the record, since the server
+ * then makes the party at the person's first park, which may be one (the review of the lane). With no park
+ * opening the record anywhere, exactly as before.
+ */
+export function newEventRecordOn(park: string | null | undefined, reading: { on: (park: string | null | undefined) => boolean; anyOn: boolean }): boolean {
+  return park ? reading.on(park) : reading.anyOn;
+}
+
 /** New Event's own refusal before Create, where the park asks the start (the server's words, SCRUM-836). */
 export function newEventStartRefusal(recordOn: boolean, startTime: string | null | undefined): string | null {
   if (!recordOn) return null;

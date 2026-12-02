@@ -156,8 +156,8 @@ describe('SCRUM-1101 review: the routes', () => {
 
 describe('SCRUM-1101 review: New Event (I1, D37) and the inbox\'s party (I3)', () => {
   it('pin: the start box and the empty guests only where the chosen park opens the record; refused before anything is sent; Create opens the steps only there', () => {
-    expect(events).toContain('const newEventRecordOn = !editingEvent && recordView.on(selectedBranchId || activeBranchId);');
-    expect(events).toContain('setFormData({ ...defaultFormData, ...newEventStartOf(recordView.on(activeBranchId)) });');
+    expect(events).toContain('const newEventRecordOn = !editingEvent && recordOnForNewEvent(selectedBranchId || activeBranchId, recordView);');
+    expect(events).toContain('setFormData({ ...defaultFormData, ...newEventStartOf(recordOnForNewEvent(activeBranchId, recordView)) });');
     expect(events).toContain('{newEventRecordOn ? (');
     const submit = between(events, 'const handleSubmit = () => {', 'let normalizedPhone');
     expect(submit).toContain('const startRefused = newEventStartRefusal(newEventRecordOn, formData.startTime);');
@@ -174,6 +174,15 @@ describe('SCRUM-1101 review: New Event (I1, D37) and the inbox\'s party (I3)', (
     // Drawn afresh only once the party's read after the review is in.
     const resume = between(frame, 'if (!stepsHeld || beoRead.isFetching) return;', '}, [stepsHeld');
     expect(resume).toContain('setStepsGeneration((n) => n + 1);');
+  });
+
+  it('pin (review): with no park chosen (all parks) New Event asks as a park that opens the record wherever any park does, so the server\'s first park never gets today\'s presets unasked', () => {
+    const model = code(record('steps/stepsModel.ts'));
+    expect(between(model, 'export function newEventRecordOn(', '\n}\n')).toContain('return park ? reading.on(park) : reading.anyOn;');
+    expect(events).toContain('import { newEventRecordOn as recordOnForNewEvent,');
+    const parkChanged = between(events, 'const newEventParkChanged = (', '\n  };');
+    expect(parkChanged).toContain('newEventStartOf(recordOnForNewEvent(from, recordView))');
+    expect(parkChanged).toContain('newEventStartOf(recordOnForNewEvent(to, recordView))');
   });
 
   it('pin: the three checks run in CI', () => {
@@ -200,7 +209,7 @@ it.skipIf(!existsSync(runner))(
   async () => {
     const pure = spawnSync(process.execPath, [runner, 'tests/beo-steps.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(pure.status, pure.stderr || pure.stdout).toBe(0);
-    expect(pure.stdout).toContain('beo-steps.check: 9 checks passed');
+    expect(pure.stdout).toContain('beo-steps.check: 10 checks passed');
     const { url, drop } = await createTestDatabase({ otoapp: true });
     try {
       const result = spawnSync(process.execPath, [runner, 'tests/beo-steps-routes.check.ts'], {
@@ -225,7 +234,7 @@ it.skipIf(!existsSync(runner))(
       cwd: APP(''), env: { ...process.env, TZ: 'UTC', TSX_TSCONFIG_PATH: 'tests/tsconfig.jsx.json' }, encoding: 'utf8', timeout: 240_000,
     });
     expect(ui.status, `${ui.stdout}\n${ui.stderr}`.slice(-4000)).toBe(0);
-    expect(ui.stdout).toContain('beo-steps-ui.check: 10 checks passed');
+    expect(ui.stdout).toContain('beo-steps-ui.check: 11 checks passed');
   },
   300_000,
 );

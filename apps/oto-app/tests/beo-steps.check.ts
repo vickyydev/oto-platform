@@ -21,7 +21,8 @@
 //   - New Event (D37): no preset start and no preset 10 children and 5 adults where the park opens
 //     the record, exactly as before elsewhere; the start asked in the server's own words;
 //   - the review of the lane: a part whose typing this device kept unsaved is where a person comes
-//     back (its step offers it back).
+//     back (its step offers it back); New Event with no park chosen asks as a park that opens the
+//     record does when any park does.
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-steps.check.ts
@@ -44,6 +45,7 @@ import {
 import { attentionOf, type BeoRead, type RecordReads } from "../client/src/components/beo/record/recordModel";
 import {
   foodSubOfAttention,
+  newEventRecordOn,
   newEventStartOf,
   newEventStartRefusal,
   progressOf,
@@ -290,5 +292,13 @@ check("review: a part whose typing this device kept unsaved is where a person co
   assert.equal(resumeStepOf(["event"], [], []), "food.allergy", "nothing kept: as before");
 });
 
+check("review: New Event with no park chosen asks the start where any park opens the record; a chosen park decides for itself", () => {
+  const reading = (parks: string[]) => ({ on: (park: string | null | undefined) => !!park && parks.includes(park), anyOn: parks.length > 0 });
+  assert.equal(newEventRecordOn(null, reading(["park-a"])), true, "all parks, one opens the record: the start asked, no presets");
+  assert.equal(newEventRecordOn(null, reading([])), false, "no park opens the record: exactly as before");
+  assert.equal(newEventRecordOn("park-b", reading(["park-a"])), false);
+  assert.equal(newEventRecordOn("park-a", reading(["park-a"])), true);
+});
+
 console.log(`beo-steps.check: ${checks} checks passed`);
-process.exit(checks === 9 ? 0 : 1);
+process.exit(checks === 10 ? 0 : 1);
