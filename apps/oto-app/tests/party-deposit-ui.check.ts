@@ -14,6 +14,9 @@
 //      id, after the amount is checked (empty, a fraction, too much: said,
 //      nothing sent); Resend and Cancel request send the press to the open
 //      request's own path; "Send the menu choice link" posts the press;
+//      SCRUM-1116: each of them first opens the window that shows who receives
+//      it and the words (its preview read), and only the window's Send makes
+//      the press, with the preview's fingerprint;
 //   3. a refusal is said in the server's words; a party with no chat is
 //      said, and every press is off; a staff member sees the state, no button;
 //   4. the section mounts the panel under "From the till" and above the
@@ -91,6 +94,25 @@ const asked: Asked[] = [];
 let reading: Record<string, unknown> = { status: "ok", answer: { eventId: EVENT, hasConversation: true, current: null, history: [] }, readAt: "2026-11-11T08:00:00.000Z" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 let answerPress: (body: Record<string, unknown>, path: string) => Response = () => json({ request: request("requested"), replayed: false });
+/** SCRUM-1116: what each send's preview answers, as this app's server relays the platform's. */
+const previewOf = (path: string, query: URLSearchParams) => {
+  const action = path.endsWith("/menu-link/preview") ? "menu_link" : path.endsWith("/resend/preview") ? "deposit_resend" : path.endsWith("/cancel/preview") ? "deposit_cancel" : "deposit_request";
+  const amountSatang = action === "menu_link" ? null : action === "deposit_request" ? Number(query.get("amount")) * 100 : 300_000;
+  return {
+    action,
+    eventId: EVENT,
+    recipient: { conversationId: "33333333-3333-4333-8333-333333333825", name: "ZZ TEST Family", channel: "whatsapp", channelName: "WhatsApp", handleEnding: "0000" },
+    message: action === "deposit_cancel" ? null : {
+      text: action === "menu_link" ? "Here is the link to choose the menu: https://app.zz-test.example/menu-select/tok" : "To confirm your party we kindly ask for a deposit of ฿3,000. Pay here: {{link}} (valid until {{validUntil}}).",
+      language: "en",
+      templateKey: action === "menu_link" ? "party_menu_link" : "party_deposit_request",
+      placeholders: action === "deposit_request" ? [{ name: "link", words: "Payment link · made when you press Send" }, { name: "validUntil", words: "14 Nov, 15:02" }] : [],
+    },
+    amountSatang,
+    requestId: action === "deposit_resend" || action === "deposit_cancel" ? REQUEST : null,
+    fingerprint: `zz-fp-${action}`,
+  };
+};
 g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
   assert.equal(url.origin, "http://localhost", "the panel asks only its own server");
@@ -100,6 +122,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (method === "GET" && url.pathname === `/api/events/${EVENT}/beo/deposit-request`) return json(reading);
   if (method === "GET" && url.pathname === `/api/events/${EVENT}/beo/till-billing`) return json({ status: "ok", billing: quoteAnswer(EVENT), readAt: "2026-11-11T08:00:00.000Z" });
   if (method === "GET" && url.pathname === `/api/events/${EVENT}/beo/billing`) return json(null);
+  if (method === "GET" && url.pathname.endsWith("/preview")) return json(previewOf(url.pathname, url.searchParams));
   if (method === "GET") return json([]);
   return answerPress(body, url.pathname);
 };
@@ -160,6 +183,14 @@ const mountPanel = async (r: Record<string, unknown> | undefined, isManager = tr
   await settle();
 };
 const presses = () => asked.filter((a) => a.method === "POST");
+const previews = () => asked.filter((a) => a.method === "GET" && a.path.endsWith("/preview"));
+/** The window opened by a press of the panel's button, its preview read. */
+const windowRead = async () => {
+  for (let i = 0; i < 40 && !byTestId("beo-send-window-message") && !byTestId("beo-send-window-cancel-words"); i++) await settle();
+  assert.ok(byTestId("beo-send-window"), "the window is open");
+};
+/** The window's Send: the one way the press is made. */
+const send = async () => { await click("beo-send-window-send"); await settle(); };
 const text = (id: string) => byTestId(id)?.textContent?.replace(/\s+/g, " ").trim() ?? null;
 
 let checks = 0;
@@ -243,13 +274,23 @@ await check("Request deposit: the amount is checked first (empty, a fraction, to
   await click("button-request-deposit");
   assert.match(text("text-deposit-request-error")!, /at most ฿1,000,000/);
   assert.deepEqual(presses(), [], "nothing was sent for an amount that cannot be asked");
+  assert.equal(byTestId("beo-send-window"), null, "and no window opened for it");
   await fill("input-deposit-request-amount", "3000");
   await click("button-request-deposit");
+  await windowRead();
+  assert.deepEqual(previews().map((p) => p.path), [`/api/events/${EVENT}/beo/deposit-request/preview`]);
+  assert.equal(text("beo-send-window-to"), "ZZ TEST Family · WhatsApp · number ending 0000");
+  assert.equal(text("beo-send-window-amount"), "฿3,000");
+  assert.match(text("beo-send-window-message")!, /Pay here: Payment link · made when you press Send \(valid until 14 Nov, 15:02\)/);
+  assert.deepEqual(presses(), [], "nothing is sent until the window's Send");
+  await send();
   assert.equal(presses().length, 1);
   const sent = presses()[0]!;
   assert.equal(sent.path, `/api/events/${EVENT}/beo/deposit-request`);
   assert.equal(sent.body.amount, 3000);
+  assert.equal(sent.body.previewFingerprint, "zz-fp-deposit_request");
   assert.match(String(sent.body.actionId), /^[0-9a-f-]{36}$/);
+  assert.equal(byTestId("beo-send-window"), null, "the window closed on the answer");
   assert.equal(text("text-deposit-request-error"), null);
   assert.match(text("text-deposit-request-note")!, /the payment link is in the family's chat/);
 });
@@ -259,28 +300,35 @@ await check("a refusal is said in the server's words; a 4xx ends the press (the 
   answerPress = () => json({ code: "DEPOSIT_PAGE_NOT_OPENED", message: "The payment page could not be opened, so nothing was sent to the family. Press Request deposit again in a moment." }, 400);
   await fill("input-deposit-request-amount", "3000");
   await click("button-request-deposit");
+  await windowRead();
+  await send();
+  assert.equal(byTestId("beo-send-window"), null, "a refusal closes the window");
   assert.match(text("text-deposit-request-error")!, /The payment page could not be opened/);
   const refused = presses()[0]!.body.actionId;
   // This app's server could not reach the till: the press may have landed there.
   answerPress = () => json({ code: "PLATFORM_UNREACHABLE", message: "The till did not answer, so the deposit was not requested. Try again in a moment: the same press never asks twice." }, 502);
   await click("button-request-deposit");
+  await windowRead();
+  await send();
   assert.equal(presses().length, 2);
   const unanswered = presses()[1]!.body.actionId;
   assert.match(String(unanswered), /^[0-9a-f-]{36}$/);
   assert.notEqual(unanswered, refused, "a refused press is over: the platform closed it, so the next press is a new one");
-  assert.match(text("text-deposit-request-error")!, /The till did not answer/);
+  assert.ok(byTestId("beo-send-window"), "an answer that never came keeps the window open");
+  assert.match(text("beo-send-window-failed")!, /The till did not answer/);
   // The connection drops: no answer at all.
   answerPress = () => {
     throw new TypeError("Failed to fetch");
   };
-  await click("button-request-deposit");
+  await send();
   assert.equal(presses().length, 3);
   assert.equal(presses()[2]!.body.actionId, unanswered, "the till out of reach keeps the press");
-  assert.ok(text("text-deposit-request-error"));
+  assert.ok(text("beo-send-window-failed"));
   answerPress = () => json({ request: request("requested"), replayed: false });
-  await click("button-request-deposit");
+  await send();
   assert.equal(presses().length, 4);
   assert.equal(presses()[3]!.body.actionId, unanswered, "after a lost connection the retry is the same press");
+  assert.equal(byTestId("beo-send-window"), null);
   assert.equal(text("text-deposit-request-error"), null);
 });
 
@@ -288,9 +336,20 @@ await check("Resend and Cancel request press the open request's own path with a 
   await mountPanel(ok(request("requested")));
   answerPress = (_body, path) => json(path.endsWith("/cancel") ? { request: request("cancelled"), replayed: false } : { request: request("requested"), replayed: false });
   await click("button-deposit-resend");
+  await windowRead();
+  assert.equal(text("beo-send-window-title"), "Send to the family?");
+  await send();
   await click("button-deposit-cancel");
+  await windowRead();
+  assert.equal(text("beo-send-window-title"), "Cancel the request for ฿3,000?");
+  assert.equal(text("beo-send-window-cancel-words"), "The link stops working. Nothing is said to the family.");
+  assert.equal(text("beo-send-window-send"), "Cancel the request");
+  await send();
   answerPress = () => json({ conversationId: "c", messageId: "m", language: "en", replayed: false });
   await click("button-send-menu-link");
+  await windowRead();
+  assert.equal(presses().length, 2, "the menu link is not sent before the window's Send");
+  await send();
   assert.deepEqual(presses().map((p) => p.path), [
     `/api/events/${EVENT}/beo/deposit-request/${REQUEST}/resend`,
     `/api/events/${EVENT}/beo/deposit-request/${REQUEST}/cancel`,
@@ -298,7 +357,7 @@ await check("Resend and Cancel request press the open request's own path with a 
   ]);
   for (const p of presses()) {
     assert.match(String(p.body.actionId), /^[0-9a-f-]{36}$/);
-    assert.deepEqual(Object.keys(p.body), ["actionId"]);
+    assert.deepEqual(Object.keys(p.body), ["actionId", "previewFingerprint"]);
   }
   assert.match(text("text-deposit-request-note")!, /menu choice link is in the family's chat/);
 });
@@ -371,6 +430,8 @@ for (const what of ["resend", "cancel"] as const) {
       return json({ code: "DEPOSIT_PARTY_REMOVED", message: refusal }, 409);
     };
     await click(`button-deposit-${what}`);
+    await windowRead();
+    await send();
     await settle();
     assert.equal(presses().length, 1);
     assert.equal(presses()[0]!.path, `/api/events/${EVENT}/beo/deposit-request/${REQUEST}/${what}`);
@@ -398,9 +459,11 @@ await check("a press that got no answer (the till out of reach) does not read th
   await settle();
   answerPress = () => json({ code: "PLATFORM_UNREACHABLE", message: "The till did not answer." }, 502);
   await click("button-deposit-resend");
+  await windowRead();
+  await send();
   assert.equal(reads, 0);
   answerPress = () => json({ code: "DEPOSIT_PARTY_REMOVED", message: "closed" }, 409);
-  await click("button-deposit-resend");
+  await send();
   assert.equal(reads, 1, "a refusal reads it again");
   answerPress = () => json({ request: request("requested"), replayed: false });
 });

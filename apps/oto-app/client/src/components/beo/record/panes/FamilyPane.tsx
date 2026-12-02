@@ -3,10 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, generateWhatsAppMessage, type ParentExperienceLanguage } from "@shared/localization";
 import { NO_CONVERSATION_WORDS } from "@shared/partyDeposit";
-import { pressRefused, refusalWords, usePressId } from "../../beo-till-billing";
+import { refusalWords, usePressId } from "../../beo-till-billing";
+import { CopyMessageWindow } from "../CopyMessageWindow";
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
-import { sendMenuLink as sendFamilyMenuLink } from "../familyLinks";
+import { SendToFamilyWindow, type SendAsk } from "../SendToFamilyWindow";
+import { linkForSavedSetMenu, menuLinkAnswered, menuLinkSendAsk } from "../familyLinks";
 import { menuChoicesWordsOf, rsvpWordsOf, type PaneRead, type RsvpSummaryRead } from "../paneModel";
 
 /**
@@ -16,7 +18,20 @@ import { menuChoicesWordsOf, rsvpWordsOf, type PaneRead, type RsvpSummaryRead } 
  * today), "Send the menu link" (posted by the assistant in the family's chat, managers), the
  * parent portal link and the RSVP link (each made on first use, as today's Generate Link did).
  * The same reads and writes as `beo-parent-experience-module.tsx`, so the two never disagree.
+ *
+ * SCRUM-1116: the buttons say what they do. Under "Copy · nothing is sent": the WhatsApp message
+ * (a window shows it in the chosen language before it is copied), the parent portal link and the
+ * RSVP link (copied at once). Under "Send to the family's chat": the menu link, through the window
+ * that shows who receives it and the exact words before anything is sent.
  */
+export const FAMILY_LINK_WORDS = {
+  copyGroup: "Copy · nothing is sent",
+  sendGroup: "Send to the family's chat",
+  whatsapp: "Copy the WhatsApp message",
+  portal: "Copy the parent portal link",
+  rsvp: "Copy the RSVP link",
+  menuLink: "Send the menu link",
+} as const;
 
 interface TokenData {
   token: string;
@@ -36,7 +51,7 @@ export function FamilyPane() {
   const party = beo as PaneRead;
   const queryClient = useQueryClient();
   const [language, setLanguage] = useState<ParentExperienceLanguage>("en");
-  const [busy, setBusy] = useState<"whatsapp" | "menu" | "portal" | "rsvp" | null>(null);
+  const [busy, setBusy] = useState<"portal" | "rsvp" | "menu" | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const press = usePressId();
 
@@ -84,14 +99,48 @@ export function FamilyPane() {
     }
   };
 
-  const whatsapp = () =>
-    run("whatsapp", async () => {
+  // "Copy the WhatsApp message": the window shows the message in the chosen language before it is
+  // copied; the RSVP link it carries is made on first use, as today's button made it.
+  const [whatsappOpen, setWhatsappOpen] = useState(false);
+  const [rsvpToken, setRsvpToken] = useState<string | null>(null);
+  const [whatsappProblem, setWhatsappProblem] = useState<string | null>(null);
+  const [copying, setCopying] = useState(false);
+  const messageOf = (lang: ParentExperienceLanguage, token: string) =>
+    generateWhatsAppMessage(lang, (party.childName ?? "").trim() || (party.title ?? "").trim(), `${origin}/rsvp/${token}`);
+  const whatsappMessage = rsvpToken ? messageOf(language, rsvpToken) : null;
+
+  const openWhatsapp = async () => {
+    setRefused(null);
+    setWhatsappProblem(null);
+    setWhatsappOpen(true);
+    try {
       const token = await tokenOf("guest-invite-token");
       if (!token) throw new Error("The RSVP link could not be made.");
-      const message = generateWhatsAppMessage(language, (party.childName ?? "").trim() || (party.title ?? "").trim(), `${origin}/rsvp/${token}`);
+      setRsvpToken(token);
+    } catch (err) {
+      setWhatsappProblem(refusalWords(err, "The WhatsApp message could not be made."));
+    }
+  };
+
+  const copyWhatsapp = async () => {
+    if (!rsvpToken) return;
+    const message = messageOf(language, rsvpToken);
+    setCopying(true);
+    setWhatsappProblem(null);
+    try {
       await apiRequest("POST", `/api/events/${encodeURIComponent(eventId)}/message-logs`, { channel: "whatsapp", language, renderedMessageText: message });
-      return (await copy(message)) ? "Copied the WhatsApp message. Paste it in the family's chat." : "The message could not be copied on this device.";
-    }, "The WhatsApp message could not be made.");
+      if (await copy(message)) {
+        setWhatsappOpen(false);
+        toast("Copied the WhatsApp message. Paste it in the family's chat.");
+      } else {
+        setWhatsappProblem("The message could not be copied on this device. Select it above and copy it by hand.");
+      }
+    } catch (err) {
+      setWhatsappProblem(refusalWords(err, "The WhatsApp message could not be made."));
+    } finally {
+      setCopying(false);
+    }
+  };
 
   const link = (what: "portal" | "rsvp") =>
     run(what, async () => {
@@ -101,20 +150,20 @@ export function FamilyPane() {
       return (await copy(url)) ? `Copied the ${what === "portal" ? "parent portal" : "RSVP"} link.` : url;
     }, "The link could not be made.");
 
-  // C4: the link works from the saved BEO ("Save first?" while a window holds changes), for the set
-  // menu the BEO has saved: made when the party has none yet, asked first when it is for another
-  // set menu (familyLinks.ts).
-  const sendMenuLink = async () => {
+  // "Send the menu link". C4: the link works from the saved BEO ("Save first?" while a window holds
+  // changes), for the set menu the BEO has saved: made when the party has none yet, asked first when
+  // it is for another set menu (familyLinks.ts). Then the window reads who receives it and the exact
+  // words; only its Send posts it.
+  const [sendAsk, setSendAsk] = useState<SendAsk | null>(null);
+  const openMenuLink = async () => {
     if (!(await beforeOutside({ kind: "send", what: "The menu link" }))) return;
     setBusy("menu");
     setRefused(null);
     try {
-      const said = await sendFamilyMenuLink(eventId, press.take(), ask);
-      press.spend();
-      if (said) toast(said);
+      if (!(await linkForSavedSetMenu(eventId, ask))) return;
+      setSendAsk(menuLinkSendAsk(eventId));
     } catch (err) {
       setRefused(refusalWords(err, "The menu link was not sent."));
-      if (pressRefused(err)) press.spend();
     } finally {
       setBusy(null);
     }
@@ -143,16 +192,42 @@ export function FamilyPane() {
           <span className="br-val" data-testid="beo-record-family-rsvp">{rsvpWordsOf(rsvp.data)}</span>
         </div>
       </div>
-      <div className="br-actions" style={{ marginTop: 16 }}>
-        <button type="button" className="br-tb" onClick={() => void whatsapp()} disabled={busy !== null} data-testid="beo-record-family-whatsapp">Copy the WhatsApp message</button>
-        {canEdit ? (
-          <button type="button" className="br-tb" onClick={() => void sendMenuLink()} disabled={busy !== null || noChat} data-testid="beo-record-family-menu-link">Send the menu link</button>
-        ) : null}
-        <button type="button" className="br-tb" onClick={() => void link("portal")} disabled={busy !== null} data-testid="beo-record-family-portal">Parent portal link</button>
-        <button type="button" className="br-tb" onClick={() => void link("rsvp")} disabled={busy !== null} data-testid="beo-record-family-rsvp-link">RSVP link</button>
+      <p className="br-mu" style={{ margin: "16px 0 0" }} data-testid="beo-record-family-copy-group">{FAMILY_LINK_WORDS.copyGroup}</p>
+      <div className="br-actions" style={{ marginTop: 4 }}>
+        <button type="button" className="br-tb" onClick={() => void openWhatsapp()} disabled={busy !== null || whatsappOpen} data-testid="beo-record-family-whatsapp">{FAMILY_LINK_WORDS.whatsapp}</button>
+        <button type="button" className="br-tb" onClick={() => void link("portal")} disabled={busy !== null} data-testid="beo-record-family-portal">{FAMILY_LINK_WORDS.portal}</button>
+        <button type="button" className="br-tb" onClick={() => void link("rsvp")} disabled={busy !== null} data-testid="beo-record-family-rsvp-link">{FAMILY_LINK_WORDS.rsvp}</button>
       </div>
-      {canEdit && noChat ? <p className="br-said">{NO_CONVERSATION_WORDS}</p> : null}
+      {canEdit ? (
+        <>
+          <p className="br-mu" style={{ margin: "16px 0 0" }} data-testid="beo-record-family-send-group">{FAMILY_LINK_WORDS.sendGroup}</p>
+          <div className="br-actions" style={{ marginTop: 4 }}>
+            <button type="button" className="br-tb" onClick={() => void openMenuLink()} disabled={busy !== null || noChat || sendAsk !== null} data-testid="beo-record-family-menu-link">{FAMILY_LINK_WORDS.menuLink}</button>
+          </div>
+          {noChat ? <p className="br-said">{NO_CONVERSATION_WORDS}</p> : null}
+        </>
+      ) : null}
       {refused ? <p role="alert" className="br-refused" data-testid="beo-record-family-refused">{refused}</p> : null}
+      <CopyMessageWindow
+        open={whatsappOpen}
+        language={language}
+        onLanguage={setLanguage}
+        message={whatsappMessage}
+        problem={whatsappProblem}
+        copying={copying}
+        onCopy={() => void copyWhatsapp()}
+        onClose={() => setWhatsappOpen(false)}
+      />
+      <SendToFamilyWindow
+        ask={sendAsk}
+        press={press}
+        onClose={() => setSendAsk(null)}
+        onAnswered={(outcome) => {
+          if (outcome.ok) toast("The menu link is in the family's chat.");
+          else setRefused(outcome.words);
+          menuLinkAnswered(eventId);
+        }}
+      />
     </>
   );
 }

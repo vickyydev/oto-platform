@@ -30,6 +30,7 @@ import {
 import type { BeoEventBilling } from "@shared/schema";
 import { DepositBuffer, patchOverEventDeposit, summaryBillingOf, type BillingPatch, type EventDeposit } from "@/lib/beo-deposit-buffer";
 import { BeoBillingModule } from "./beo-billing-module";
+import { SendToFamilyWindow, type SendAsk, type SendOutcome } from "./record/SendToFamilyWindow";
 
 /**
  * A PARTY'S MONEY IN THE BEO, FROM THE TILL (SCRUM-822).
@@ -449,6 +450,11 @@ export function refusalWords(err: unknown, fallback: string): string {
  * above moves on its own, written back by the platform. "Send the menu choice
  * link" posts the parent's set-menu link the same way. Nothing here is money:
  * the figures stay the till's.
+ *
+ * SCRUM-1116: nothing reaches the family on one click here either. Request
+ * deposit (after the amount is checked), Resend, Cancel request and Send the
+ * menu choice link each open the window that shows who receives it and the
+ * exact words; only its Send makes the press (`SendToFamilyWindow`).
  */
 export function DepositRequestPanel({
   eventId,
@@ -475,7 +481,8 @@ export function DepositRequestPanel({
   useEffect(() => {
     if (asked && asked > 0) setAmount((typed) => (typed === "" ? String(asked) : typed));
   }, [asked]);
-  const [busy, setBusy] = useState<"request" | "resend" | "cancel" | "menu" | null>(null);
+  const [sending, setSending] = useState<{ what: "request" | "resend" | "cancel" | "menu"; ask: SendAsk } | null>(null);
+  const busy = sending?.what ?? null;
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const press = usePressId();
@@ -487,38 +494,32 @@ export function DepositRequestPanel({
   const words = current ? depositStateWordsOf(current) : null;
   const noChat = answer ? !answer.hasConversation : false;
 
-  const post = async (what: NonNullable<typeof busy>, path: string, body: Record<string, unknown>, fallback: string) => {
-    setBusy(what);
+  const openWindow = (what: NonNullable<typeof busy>, ask: SendAsk) => {
     setError(null);
     setNote(null);
-    try {
-      const res = await apiRequest("POST", path, { actionId: press.take(), ...body });
-      press.spend();
-      const made = (await res.json()) as PartyDepositActionAnswer | { replayed: boolean };
-      if (what === "menu") setNote("The menu choice link is in the family's chat.");
-      else if (what === "request") setNote(`${(made as PartyDepositActionAnswer).replayed ? "Already asked: " : ""}the payment link is in the family's chat.`);
-      onChanged?.();
-    } catch (err) {
-      // A refusal ends the press; a lost connection, or the till out of reach, keeps it for the retry.
-      setError(refusalWords(err, fallback));
-      if (pressRefused(err)) {
-        press.spend();
-        // SCRUM-841: a refusal can mean the request moved on the platform (its party was removed,
-        // it was paid or closed elsewhere), so the state is read again at once; the refusal's words stay.
-        onChanged?.();
-      }
-    } finally {
-      setBusy(null);
-    }
+    setSending({ what, ask });
   };
+  const answered = (what: NonNullable<typeof busy>, outcome: SendOutcome) => {
+    if (outcome.ok) {
+      if (what === "menu") setNote("The menu choice link is in the family's chat.");
+      else if (what === "request") setNote(`${(outcome.answer as PartyDepositActionAnswer | null)?.replayed ? "Already asked: " : ""}the payment link is in the family's chat.`);
+    } else {
+      // A refusal ends the press (the window spent it). SCRUM-841: a refusal can mean the request
+      // moved on the platform (its party was removed, it was paid or closed elsewhere), so the state
+      // is read again at once; the refusal's words stay.
+      setError(outcome.words);
+    }
+    onChanged?.();
+  };
+  const base = `/api/events/${eventId}/beo/deposit-request`;
   const request = () => {
     const baht = depositAmountOf(amount);
     const bad = depositRequestProblem(baht);
-    if (bad) {
-      setError(bad);
+    if (bad || baht === null) {
+      setError(bad ?? "Type the deposit to ask for, in baht.");
       return;
     }
-    void post("request", `/api/events/${eventId}/beo/deposit-request`, { amount: baht }, "The deposit was not requested.");
+    openWindow("request", { previewPath: `${base}/preview?amount=${baht}`, sendPath: base, body: { amount: baht }, fallback: "The deposit was not requested." });
   };
 
   const tone =
@@ -600,7 +601,7 @@ export function DepositRequestPanel({
                   variant="outline"
                   size="sm"
                   disabled={busy !== null}
-                  onClick={() => void post("resend", `/api/events/${eventId}/beo/deposit-request/${open.id}/resend`, {}, "The link was not resent.")}
+                  onClick={() => openWindow("resend", { previewPath: `${base}/${open.id}/resend/preview`, sendPath: `${base}/${open.id}/resend`, fallback: "The link was not resent." })}
                   data-testid="button-deposit-resend"
                 >
                   {busy === "resend" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Send className="h-4 w-4 mr-1" />}
@@ -610,7 +611,7 @@ export function DepositRequestPanel({
                   variant="outline"
                   size="sm"
                   disabled={busy !== null}
-                  onClick={() => void post("cancel", `/api/events/${eventId}/beo/deposit-request/${open.id}/cancel`, {}, "The request was not cancelled.")}
+                  onClick={() => openWindow("cancel", { previewPath: `${base}/${open.id}/cancel/preview`, sendPath: `${base}/${open.id}/cancel`, fallback: "The request was not cancelled." })}
                   data-testid="button-deposit-cancel"
                 >
                   {busy === "cancel" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <XCircle className="h-4 w-4 mr-1" />}
@@ -652,7 +653,7 @@ export function DepositRequestPanel({
                   variant="outline"
                   size="sm"
                   disabled={busy !== null || noChat}
-                  onClick={() => void post("menu", `/api/events/${eventId}/beo/menu-link`, {}, "The menu link was not sent.")}
+                  onClick={() => openWindow("menu", { previewPath: `/api/events/${eventId}/beo/menu-link/preview`, sendPath: `/api/events/${eventId}/beo/menu-link`, fallback: "The menu link was not sent." })}
                   data-testid="button-send-menu-link"
                 >
                   {busy === "menu" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Link2 className="h-4 w-4 mr-1" />}
@@ -673,6 +674,12 @@ export function DepositRequestPanel({
             )}
           </>
         )}
+        <SendToFamilyWindow
+          ask={sending?.ask ?? null}
+          press={press}
+          onClose={() => setSending(null)}
+          onAnswered={(outcome) => { if (sending) answered(sending.what, outcome); }}
+        />
       </CardContent>
     </Card>
   );

@@ -1722,6 +1722,23 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/party-deposit-ui.check.ts
+      # SCRUM-1116: nothing reaches a family on one click — the previews of
+      # the BEO's sends relayed with the provision key and no press, fenced as
+      # the sends (a manager, the party's park group, their own parks), the
+      # send's refusals in its words; a press whose fingerprint no longer
+      # matches refused with the new preview, a matching one forwarded without
+      # it, one with none sent as before. Then the record's window under
+      # jsdom: nothing posted until Send, Cancel and Escape post nothing, Send
+      # once on a double click, the changed preview, Cancel request's words,
+      # the phone.
+      - name: The app's send preview checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/party-send-preview.check.ts
+      - name: The app's send window screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-send-window-ui.check.ts
       # SCRUM-840: a Save never lowers or clears a deposit it did not
       # deliberately change — the BEO open with no deposit, the gateway fact
       # lands, the stale form is saved: the deposit stays in every place, the

@@ -237,10 +237,18 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
   it('pin: a payment by link is asked once per press (D33): its own id, kept for a retry after a lost answer; Resend and Cancel are today\'s routes', () => {
     const link = between(moneyPane, 'function PaymentLink(', '\n}\n');
     expect(link).toContain('const press = usePressId();');
-    expect(link).toContain('await apiRequest("POST", path, { actionId: press.take(), ...body });');
-    expect(link).toContain('if (pressRefused(err)) {');
-    expect(link).toContain('/beo/deposit-request/${link.id}/resend');
-    expect(link).toContain('/beo/deposit-request/${link.id}/cancel');
+    expect(link).toContain('const base = `/api/events/${encodeURIComponent(eventId)}/beo/deposit-request`;');
+    expect(link).toContain('sendPath: `${base}/${link.id}/resend`');
+    expect(link).toContain('sendPath: `${base}/${link.id}/cancel`');
+    // SCRUM-1116: no press is made here; the window's Send makes it with this press id.
+    expect(code(link)).not.toMatch(/apiRequest\("POST"/);
+    expect(link).toContain('<SendToFamilyWindow');
+    expect(link).toContain('press={press}');
+    const window = code(record('SendToFamilyWindow.tsx'));
+    expect(window).toContain('body: JSON.stringify({ actionId: press.take(), previewFingerprint: fingerprint, ...(ask.body ?? {}) }),');
+    // Spent once the server answered (a 2xx or a 4xx); kept while no answer came, for the retry.
+    expect(window).toContain('if (res.ok) {\n        press.spend();');
+    expect(window).toContain('if (res.status >= 400 && res.status < 500) {\n        press.spend();');
   });
 
   it('pin: the Programme part draws only what its one reader answers (story D swaps the reader); an outside company\'s show is never on the POS bill; a show\'s amount is the POS\'s line', () => {

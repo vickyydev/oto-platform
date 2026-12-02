@@ -16,13 +16,16 @@
 //      payment link and sends nothing then; a raise goes through the Billing section's own write
 //      with the deposit the record read (SCRUM-840), and the record reads the party again;
 //   4. "Ask for another payment by link" (D33): one press, its own id kept for the retry after a
-//      lost answer, so the request is never made twice;
+//      lost answer, so the request is never made twice; SCRUM-1116: Continue opens the window
+//      that shows who receives it and the words, and only its Send makes the press;
 //   5. an empty party: "Not set" with the attention dots, the grey allergy line with its dot,
 //      adults' food not chosen; an older party: its older boxes, its invoice rows "not the bill";
 //   6. staff who are not managers read the parts with no money actions ("Only a manager can type
 //      or change the deposit."), and no "Send the menu link";
 //   7. Family links: the menu choices, the RSVP replies, and "Copy the WhatsApp message" making
-//      the RSVP link once and logging the message, as today's Parent Experience does.
+//      the RSVP link once and logging the message, as today's Parent Experience does; SCRUM-1116:
+//      the copy buttons sit under "Copy · nothing is sent", and the message shows in a window
+//      before it is copied.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-record-panes-ui.check.ts
@@ -247,6 +250,14 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (rest === "rsvp-summary") return json({ total: 0, attending: 0, declined: 0, maybe: 0, totalKids: 0, totalAdults: 0 });
   if (rest === "message-logs") return json({ id: "log-1" }, 201);
   if (rest === "beo/menu-link") return json({ conversationId: "conv-1", messageId: "m1", language: "en", replayed: false });
+  // SCRUM-1116: the preview the window reads before a send, as this app's server relays the platform's.
+  if (rest === "beo/deposit-request/preview" && method === "GET") {
+    return json({
+      action: "deposit_request", eventId: id, amountSatang: Number(url.searchParams.get("amount")) * 100, requestId: null, fingerprint: "zz-fp-ask",
+      recipient: { conversationId: "conv-1", name: "ZZ TEST Family", channel: "whatsapp", channelName: "WhatsApp", handleEnding: "0000" },
+      message: { text: "Please pay the deposit here: {{link}} (valid until {{validUntil}}).", language: "en", templateKey: "party_deposit_request", placeholders: [{ name: "link", words: "Payment link · made when you press Send" }, { name: "validUntil", words: "14 Dec, 10:00" }] },
+    });
+  }
   return json([]);
 };
 
@@ -412,34 +423,56 @@ await check("the managers' typed deposit is one action: below what was paid by l
   PARTIES[MILA] = { ...PARTIES[MILA]!, oneDeposit: { amountThb: 3000, date: "2026-11-23" } };
 });
 
-await check("'Ask for another payment by link' (D33): one press; a lost answer keeps its id, so the retry is the same request", async () => {
+await check("'Ask for another payment by link' (D33): Continue opens the window, nothing is sent before its Send; a lost answer keeps its id, so the retry is the same request", async () => {
   await click(byTestId("beo-record-money-ask"));
   assert.equal(textOf(byTestId("beo-record-money-ask")), null);
   await type(byTestId("beo-record-money-ask-amount"), "1500");
+  assert.equal(textOf(byTestId("beo-record-money-ask-send")), "Continue");
   askFailures = 1;
   await click(byTestId("beo-record-money-ask-send"));
-  await waitFor("the refusal", () => !!byTestId("beo-record-money-link-refused"));
-  assert.equal(textOf(byTestId("beo-record-money-link-refused")), "ZZ TEST: the POS did not answer in time");
-  await click(byTestId("beo-record-money-ask-send"));
+  await waitFor("the window's preview", () => !!byTestId("beo-send-window-message"));
+  assert.equal(textOf(byTestId("beo-send-window-amount")), "฿1,500");
+  assert.equal(textOf(byTestId("beo-send-window-to")), "ZZ TEST Family · WhatsApp · number ending 0000");
+  const posted = () => asked.filter((a) => a.method === "POST" && a.path === `/api/events/${MILA}/beo/deposit-request`);
+  assert.equal(posted().length, 0, "nothing is sent before the window's Send");
+  await click(byTestId("beo-send-window-send"));
+  await waitFor("the answer that never came, in the window", () => !!byTestId("beo-send-window-failed"));
+  assert.equal(textOf(byTestId("beo-send-window-failed")), "ZZ TEST: the POS did not answer in time");
+  await click(byTestId("beo-send-window-send"));
   await waitFor("the request made", () => !!byTestId("beo-record-money-link-said"));
-  const posts = asked.filter((a) => a.method === "POST" && a.path === `/api/events/${MILA}/beo/deposit-request`);
+  assert.equal(byTestId("beo-send-window"), null, "the window closed on the answer");
+  const posts = posted();
   assert.equal(posts.length, 2);
   const ids = posts.map((p) => (p.body as { actionId: string }).actionId);
   assert.equal(ids[0], ids[1], "the retry carries the same press id");
   assert.deepEqual(posts.map((p) => (p.body as { amount: number }).amount), [1500, 1500]);
+  assert.deepEqual(posts.map((p) => (p.body as { previewFingerprint: string }).previewFingerprint), ["zz-fp-ask", "zz-fp-ask"]);
 });
 
 await check("Family links: the menu choices, the RSVP replies; Copy the WhatsApp message makes the RSVP link once and logs the message", async () => {
   await show("family");
   assert.equal(textOf(byTestId("beo-record-family-menu")), "In, 23 Nov");
   assert.equal(textOf(byTestId("beo-record-family-rsvp")), "No replies yet");
+  assert.equal(textOf(byTestId("beo-record-family-copy-group")), "Copy · nothing is sent");
+  assert.equal(textOf(byTestId("beo-record-family-send-group")), "Send to the family's chat");
+  assert.equal(textOf(byTestId("beo-record-family-portal")), "Copy the parent portal link");
+  assert.equal(textOf(byTestId("beo-record-family-rsvp-link")), "Copy the RSVP link");
   copied.length = 0;
   await click(byTestId("beo-record-family-whatsapp"));
+  await waitFor("the message in its window", () => !!byTestId("beo-copy-window-message"));
+  assert.match(textOf(byTestId("beo-copy-window-message"))!, /\/rsvp\/zz-test-rsvp-token/);
+  assert.equal(textOf(byTestId("beo-copy-window-nothing-sent")), "Nothing is sent. Copy it and paste it in the family's chat.");
+  assert.equal(copied.length, 0, "nothing is copied before Copy");
+  assert.equal(asked.filter((a) => a.method === "POST" && a.path === `/api/events/${MILA}/message-logs`).length, 0, "nor logged");
+  await click(byTestId("beo-copy-window-copy"));
   await waitFor("copied", () => copied.length === 1);
+  await waitFor("the window closed", () => !byTestId("beo-copy-window"));
   assert.match(copied[0]!, /\/rsvp\/zz-test-rsvp-token/);
   assert.equal(asked.filter((a) => a.method === "POST" && a.path === `/api/events/${MILA}/guest-invite-token`).length, 1);
   assert.equal(asked.filter((a) => a.method === "POST" && a.path === `/api/events/${MILA}/message-logs`).length, 1);
   await click(byTestId("beo-record-family-whatsapp"));
+  await waitFor("the message in its window again", () => !!byTestId("beo-copy-window-message"));
+  await click(byTestId("beo-copy-window-copy"));
   await waitFor("copied again", () => copied.length === 2);
   assert.equal(asked.filter((a) => a.method === "POST" && a.path === `/api/events/${MILA}/guest-invite-token`).length, 1, "the link is made once");
   assert.ok(byTestId("beo-record-family-menu-link"), "a manager may send the menu link");

@@ -1,6 +1,7 @@
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { depositRequestKey } from "../beo-till-billing";
 import { beoRecordReadKey, type RecordQuestion } from "./RecordContext";
+import type { SendAsk } from "./SendToFamilyWindow";
 
 /**
  * SCRUM-1095 (BEO redesign story C, C4; BUILD_PLAN.md 4.4 "Send the menu link sits beside the set
@@ -56,7 +57,7 @@ export const NO_SET_MENU_SAVED = "This party has no set menu saved, so there is 
  * menu saved, a link the party already has is sent as it is (as Family links always did); with
  * neither, nothing is sent and the words say why.
  */
-async function linkForSavedSetMenu(eventId: string, ask: (q: RecordQuestion) => Promise<string | null>): Promise<boolean> {
+export async function linkForSavedSetMenu(eventId: string, ask: (q: RecordQuestion) => Promise<string | null>): Promise<boolean> {
   const saved = savedSetMenuOf(eventId);
   const selection = await selectionOf(eventId);
   if (!saved.enabled || !saved.templateId) {
@@ -70,13 +71,32 @@ async function linkForSavedSetMenu(eventId: string, ask: (q: RecordQuestion) => 
       words: "The family's menu link is for another set menu. A new link replaces it: the choices they sent and the set-menu dishes on this BEO are cleared.",
       answers: [
         { id: "cancel", label: "Cancel" },
-        { id: "new", label: "Make a new link and send it", primary: true },
+        // SCRUM-1116: the send itself is the window's (who receives it and the words, then Send).
+        { id: "new", label: "Make a new link", primary: true },
       ],
     });
     if (answer !== "new") return false;
   }
   await apiRequest("POST", "/api/beo/set-menu-selections", { eventId, templateId: saved.templateId });
+  // A link made again clears the set-menu dishes: the record reads the part as it now is, sent or not.
+  void queryClient.invalidateQueries({ queryKey: beoRecordReadKey(eventId) });
   return true;
+}
+
+/**
+ * SCRUM-1116 — NOTHING REACHES A FAMILY ON ONE CLICK: "Send the menu link" opens the window
+ * (`SendToFamilyWindow`) once the link is ready (`linkForSavedSetMenu`); the window reads who
+ * receives it and the exact words from the code that sends, and only its Send posts the link.
+ */
+export function menuLinkSendAsk(eventId: string): SendAsk {
+  const path = `/api/events/${encodeURIComponent(eventId)}/beo/menu-link`;
+  return { previewPath: `${path}/preview`, sendPath: path, fallback: "The menu link was not sent." };
+}
+
+/** After the window's press was answered: the record and the deposit request's read (it names the chat's state) read again. */
+export function menuLinkAnswered(eventId: string): void {
+  void queryClient.invalidateQueries({ queryKey: beoRecordReadKey(eventId) });
+  void queryClient.invalidateQueries({ queryKey: depositRequestKey(eventId) });
 }
 
 /**

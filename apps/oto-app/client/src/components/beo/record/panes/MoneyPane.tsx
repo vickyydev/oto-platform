@@ -6,9 +6,10 @@ import { apiRequest } from "@/lib/queryClient";
 import { BEO_DEPOSIT_MANAGERS_ONLY } from "@shared/beoDepositManager";
 import { NO_CONVERSATION_WORDS, depositAmountOf, depositRequestProblem, type DepositSaveNote } from "@shared/partyDeposit";
 import { bahtOfSatang } from "@shared/tillBilling";
-import { depositRequestKey, pressRefused, refusalWords, tillBillingKey, usePressId } from "../../beo-till-billing";
+import { depositRequestKey, refusalWords, tillBillingKey, usePressId } from "../../beo-till-billing";
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
+import { SendToFamilyWindow, type SendAsk, type SendOutcome } from "../SendToFamilyWindow";
 import { moneyPaneOf, typedDepositProblem, type MoneyPane as MoneyPaneWords, type PaneRead } from "../paneModel";
 import { OnATablet, Rule } from "./parts";
 
@@ -164,46 +165,50 @@ function Breakdown({ pane }: { pane: MoneyPaneWords }) {
  * The payment link (SCRUM-825, D33): its state in today's words; a manager resends or cancels an
  * open one, or asks for a payment by link when none is open. Each press carries its own id, kept
  * while the answer may have been lost, so a retry is the same press and is never made twice.
+ *
+ * SCRUM-1116: nothing is sent on one click. The amount is typed first, as before, and Continue
+ * opens the window that shows who receives it and the exact words (the link marked, since it is
+ * made on Send); Resend opens it with the words as they go again; Cancel the request asks
+ * "Cancel the request for ฿3,000? The link stops working." with what the family is told. Only the
+ * window's Send makes the press (`SendToFamilyWindow`).
  */
 function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords; canEdit: boolean; eventId: string; onMoved: () => void }) {
   // C4: a link the family is sent works from the saved BEO ("Save first?" while a window holds changes).
   const { beforeOutside } = useRecord();
   const press = usePressId();
-  const [busy, setBusy] = useState<"ask" | "resend" | "cancel" | null>(null);
+  const [sending, setSending] = useState<{ what: "ask" | "resend" | "cancel"; ask: SendAsk } | null>(null);
+  const busy = sending?.what ?? null;
   const [asking, setAsking] = useState(false);
   const [amount, setAmount] = useState("");
   const [refused, setRefused] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
 
-  const post = async (what: NonNullable<typeof busy>, path: string, body: Record<string, unknown>, fallback: string) => {
+  const base = `/api/events/${encodeURIComponent(eventId)}/beo/deposit-request`;
+  // "Save first?" is asked before the window opens; Cancel the request sends no link and is not asked.
+  const open = async (what: "ask" | "resend" | "cancel", ask: SendAsk) => {
     if (what !== "cancel" && !(await beforeOutside({ kind: "send", what: "The payment link" }))) return;
-    setBusy(what);
     setRefused(null);
     setSaid(null);
-    try {
-      await apiRequest("POST", path, { actionId: press.take(), ...body });
-      press.spend();
+    setSending({ what, ask });
+  };
+  const answered = (what: "ask" | "resend" | "cancel", outcome: SendOutcome) => {
+    if (outcome.ok) {
       setSaid(what === "ask" ? "The payment link is in the family's chat." : what === "resend" ? "The link was posted again in the family's chat." : "The request was cancelled.");
       setAsking(false);
-      onMoved();
-    } catch (err) {
-      setRefused(refusalWords(err, fallback));
-      if (pressRefused(err)) {
-        press.spend();
-        onMoved();
-      }
-    } finally {
-      setBusy(null);
+    } else {
+      setRefused(outcome.words);
     }
+    // A refusal can mean the request moved on the platform (paid, closed, its party removed): read it again.
+    onMoved();
   };
   const ask = () => {
     const baht = depositAmountOf(amount);
     const problem = depositRequestProblem(baht);
-    if (problem) {
-      setRefused(problem);
+    if (problem || baht === null) {
+      setRefused(problem ?? "Type the deposit to ask for, in baht.");
       return;
     }
-    void post("ask", `/api/events/${encodeURIComponent(eventId)}/beo/deposit-request`, { amount: baht }, "The payment link was not asked for.");
+    void open("ask", { previewPath: `${base}/preview?amount=${baht}`, sendPath: base, body: { amount: baht }, fallback: "The payment link was not asked for." });
   };
 
   const link = pane.link;
@@ -226,11 +231,23 @@ function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords
       {canEdit && !pane.linkProblem ? (
         link?.open ? (
           <div className="br-actions">
-            <button type="button" className="br-tb" disabled={busy !== null} onClick={() => void post("resend", `/api/events/${encodeURIComponent(eventId)}/beo/deposit-request/${link.id}/resend`, {}, "The link was not resent.")} data-testid="beo-record-money-link-resend">
-              {busy === "resend" ? "Resending…" : "Resend"}
+            <button
+              type="button"
+              className="br-tb"
+              disabled={busy !== null}
+              onClick={() => void open("resend", { previewPath: `${base}/${link.id}/resend/preview`, sendPath: `${base}/${link.id}/resend`, fallback: "The link was not resent." })}
+              data-testid="beo-record-money-link-resend"
+            >
+              Resend
             </button>
-            <button type="button" className="br-tb" disabled={busy !== null} onClick={() => void post("cancel", `/api/events/${encodeURIComponent(eventId)}/beo/deposit-request/${link.id}/cancel`, {}, "The request was not cancelled.")} data-testid="beo-record-money-link-cancel">
-              {busy === "cancel" ? "Cancelling…" : "Cancel the request"}
+            <button
+              type="button"
+              className="br-tb"
+              disabled={busy !== null}
+              onClick={() => void open("cancel", { previewPath: `${base}/${link.id}/cancel/preview`, sendPath: `${base}/${link.id}/cancel`, fallback: "The request was not cancelled." })}
+              data-testid="beo-record-money-link-cancel"
+            >
+              Cancel the request
             </button>
           </div>
         ) : asking ? (
@@ -247,7 +264,7 @@ function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords
               data-testid="beo-record-money-ask-amount"
             />
             <button type="button" className="br-ob" onClick={ask} disabled={busy !== null || pane.noChat} data-testid="beo-record-money-ask-send">
-              {busy === "ask" ? "Sending…" : "Send the link"}
+              Continue
             </button>
             <button type="button" className="br-qb" onClick={() => { setAsking(false); setRefused(null); }} disabled={busy !== null}>Cancel</button>
           </div>
@@ -268,6 +285,12 @@ function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords
       ) : null}
       {refused ? <p role="alert" className="br-refused" data-testid="beo-record-money-link-refused">{refused}</p> : null}
       {said && !refused ? <p className="br-said" data-testid="beo-record-money-link-said">{said}</p> : null}
+      <SendToFamilyWindow
+        ask={sending?.ask ?? null}
+        press={press}
+        onClose={() => setSending(null)}
+        onAnswered={(outcome) => { if (sending) answered(sending.what, outcome); }}
+      />
     </div>
   );
 }
