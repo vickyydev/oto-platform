@@ -95,7 +95,7 @@ import {
   type ReviewTeamField,
   type ReviewTeamProposal,
 } from "@/lib/beo-ai-review";
-import { BEO_AI_FROM_THE_CHAT, SET_MENU_CHOSEN_FROM_CHAT, choicesFromChatOnly } from "@shared/beoAiFill";
+import { BEO_AI_FROM_THE_CHAT, SET_MENU_CHOSEN_FROM_CHAT, allergiesMerged, choicesFromChatOnly } from "@shared/beoAiFill";
 import { BeoPackageInfo, BeoSlipsTime } from "./beo-package-module";
 import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit } from "@shared/beoDepositManager";
 import { BeoParentExperienceModule } from "./beo-parent-experience-module";
@@ -124,7 +124,7 @@ import { beoExtraChargeOf, beoKitchenChargesOf, type BeoExtraCharge } from "@sha
 import { BeoExtrasTotal, BeoPartyDateContext, ExtraPriceBox } from "./beo-extra-price";
 import { ONE_OFF_EVENT_COLOR_OPTIONS } from "@/lib/event-types";
 import { aiFillDateLine, dayLabel } from "@/lib/beo-ai-date";
-import { timelineStepsToPost, type TimelineRowWords } from "@/lib/beo-timeline-repeats";
+import { writeLoadedProgramme, type FillPlaced } from "@/lib/beo-load-programme";
 import AssignmentSearchBar, { type AssignmentValue } from "@/components/core/AssignmentSearchBar";
 import type { 
   Event, 
@@ -1771,6 +1771,11 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       activities: eventData.activities,
       decoration: eventData.decoration,
       locationText,
+      // SCRUM-1099 (D29): the food and drinks times the form holds, so the read and Load into Editor
+      // put a step's time only in a field that is empty, never over one the form holds.
+      kidsFoodTime,
+      adultsFoodTime,
+      barServiceTime,
     },
     setupPlan: {
       readyBy: setupReadyBy,
@@ -1882,6 +1887,18 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     }
   };
 
+  /**
+   * SCRUM-1099 (D8): the party's one Allergies box. It is no field of this form: the form holds it
+   * only once Fetch from chat or Load into Editor added the chat's allergies to it (saved with Save);
+   * else it is the saved one.
+   */
+  const heldAllergies = (): string => {
+    const typed = (eventData as { allergiesNotes?: unknown }).allergiesNotes;
+    if (typeof typed === "string") return typed;
+    const saved = (beoData as { allergiesNotes?: unknown } | undefined)?.allergiesNotes;
+    return typeof saved === "string" ? saved : "";
+  };
+
   /** SCRUM-826: what the form holds now, in the fields Fetch from chat compares. */
   const fetchFormValues = (): FetchFormValues => ({
     title: eventData.title ?? "",
@@ -1917,6 +1934,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     barServiceTime,
     // SCRUM-1030: the Kitchen Notes; SCRUM-1031: the expected extra guests and the socks arrangement.
     kitchenNotes,
+    // SCRUM-1099 (D8): the Allergies box, as the form holds it after a fetch, else as saved.
+    allergiesNotes: heldAllergies(),
     expectedExtraKids: typeof eventData.expectedExtraKids === "number" ? eventData.expectedExtraKids : null,
     expectedExtraAdults: typeof eventData.expectedExtraAdults === "number" ? eventData.expectedExtraAdults : null,
     socksArrangement: typeof eventData.socksArrangement === "string" ? eventData.socksArrangement : "",
@@ -2086,9 +2105,24 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         ...(e.internalStaffNotes && { internalStaffNotes: e.internalStaffNotes }),
         ...(e.activities && { activities: e.activities }),
         ...(e.decoration && { decoration: e.decoration }),
+        // SCRUM-1099 (D8): the allergies added under what the party's Allergies box holds (saved with Save), never Special requests.
+        ...(e.allergies && { allergiesNotes: allergiesMerged(heldAllergies(), e.allergies) }),
       }));
       if (e.locationText) setLocationText(e.locationText);
+      // SCRUM-1099 (D29): the food and drinks times have fields of their own in the read now.
+      if (e.kidsFoodTime) setKidsFoodTime(e.kidsFoodTime);
+      if (e.adultsFoodTime) setAdultsFoodTime(e.adultsFoodTime);
+      if (e.barServiceTime) setBarServiceTime(e.barServiceTime);
     }
+    // SCRUM-1099 (D29): a time one of the read's steps gives an empty field (put in its place on the
+    // server, `placedFromFill`): the drinks at 15:00, the cake's time, the setup's ready-by.
+    const placed: FillPlaced | null = p.placed && typeof p.placed === "object" ? (p.placed as FillPlaced) : null;
+    const placedTimes = placed?.times ?? {};
+    if (placedTimes.kidsFoodTime && !p.event?.kidsFoodTime) setKidsFoodTime(placedTimes.kidsFoodTime);
+    if (placedTimes.adultsFoodTime && !p.event?.adultsFoodTime) setAdultsFoodTime(placedTimes.adultsFoodTime);
+    if (placedTimes.barServiceTime && !p.event?.barServiceTime) setBarServiceTime(placedTimes.barServiceTime);
+    if (placedTimes.setupReadyBy && !p.setupPlan?.readyBy) setSetupReadyBy(placedTimes.setupReadyBy);
+    if (placedTimes.cakeTime && !p.kitchenPlan?.cakeTime) setCakeTime(placedTimes.cakeTime);
 
     // SCRUM-814: the message's date is never applied silently: only when it differs from the
     // booked date and the reviewer ticked it.
@@ -2204,32 +2238,24 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       }
     }
 
-    if (p.timeline?.length > 0) {
-      const startTime = p.event?.startTime || eventData.startTime || "10:00";
-      const [sh, sm] = startTime.split(":").map(Number);
-      const startMins = sh * 60 + sm;
-
+    // SCRUM-1099 (D22, D23, D28): the read's steps are no longer posted as typed timeline rows (the
+    // SCRUM-1092 stopgap's path retires with them). Its shows (an outside company's marked) and its own
+    // moments are written as activities of the programme, at once as the rows were, and its words go
+    // on a moment the BEO makes that has none: one Save of the Programme, its ids minted here, so a
+    // second press or a second Load adds nothing the plan holds.
+    let programmeNotice: string | null = null;
+    if (placed && (placed.shows.length > 0 || placed.activities.length > 0 || placed.stepWords.length > 0)) {
       aiFillWritingTimeline.current = true;
       try {
-        const steps: Array<{ label: string; offsetFromStartMinutes: number; sortOrder: number }> = p.timeline.map((t: { time?: string; label?: string }, i: number) => {
-          const [th, tm] = (t.time || "00:00").split(":").map(Number);
-          const itemMins = th * 60 + tm;
-          return { label: t.label || "", offsetFromStartMinutes: itemMins - startMins, sortOrder: i + 1 };
-        });
-        // SCRUM-1092: the rows stored now, read first; a step that repeats one of them (or an
-        // earlier step of this answer) is not posted again, so a second Load adds nothing.
-        const stored: TimelineRowWords[] = await (await apiRequest("GET", `/api/events/${eventId}/beo/timeline`)).json();
-        for (const step of timelineStepsToPost(stored, steps)) {
-          await apiRequest("POST", `/api/events/${eventId}/beo/timeline`, {
-            label: step.label,
-            offsetFromStartMinutes: step.offsetFromStartMinutes,
-            assignedToType: "PARTY_HOST",
-            sortOrder: step.sortOrder,
-          });
-        }
-        queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo", "timeline"] });
-      } catch (err) {
-        console.error("Failed to create timeline items:", err);
+        programmeNotice = await writeLoadedProgramme(eventId, placed);
+        await Promise.all(
+          [["/api/events", eventId, "beo", "programme"], ["/api/events", eventId, "beo", "entertainment-items"], ["/api/events", eventId, "beo", "timeline"]].map((queryKey) =>
+            queryClient.invalidateQueries({ queryKey }),
+          ),
+        );
+      } catch (err: unknown) {
+        const said = err instanceof Error && err.message ? err.message : "the server could not be reached just now";
+        programmeNotice = `The programme was not changed: ${said.replace(/[.\s]+$/, "")}.`;
       } finally {
         aiFillWritingTimeline.current = false;
       }
@@ -2243,7 +2269,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     setAiFillUseDate(false);
     setAiFillSource(null);
     setAiFillNotice(null);
-    toast({ title: "BEO data loaded", description: "AI-parsed data has been filled in. Review and save when ready." });
+    toast({ title: "BEO data loaded", description: `AI-parsed data has been filled in. Review and save when ready.${programmeNotice ? ` ${programmeNotice}` : ""}` });
   };
 
   // SCRUM-814: the date the AI Fill read, beside the date the form holds.
