@@ -21,7 +21,8 @@
 //   - SCRUM-1050: AI Fill no longer proposes a typed timeline row for a step
 //     the Timeline makes itself (setup ready, guests arrive, a food service,
 //     the cake, a show of the entertainment); a moment of its own (a piñata)
-//     stays an "Other timed step".
+//     stays an "Other timed step". SCRUM-1099 (D22, D29): it is an activity
+//     proposal now, and a show with no time takes its step's time.
 //
 // Every model answer here is scripted: no model key is used, nothing is recorded.
 //
@@ -225,7 +226,8 @@ function questionsLeft(p: BeoAiProposal): string[] {
   if (p.details.setup.tasks.length) left.push("setup.tasks");
   if (p.details.pos.items.length) left.push("pos.items");
   if (p.details.hosts?.partyHost) left.push("hosts");
-  if (p.details.timeline.length) left.push("timeline");
+  // SCRUM-1099: a moment of the chat's own is an activity proposal now, never a typed row.
+  if (p.details.timeline.length || p.details.activities?.length) left.push("timeline");
   return left;
 }
 const ALL_ASKED = ["addOns", "otherLines", "menuLines", "bar", "entertainment", "kidsFoodTime", "cake", "locationText", "requests", "setup.readyBy", "setup.tasks", "pos.items", "hosts", "timeline"];
@@ -684,10 +686,12 @@ try {
       catalogue,
       refs,
     );
-    // The review: a show with no time makes no step of its own, so the chat's step for it stays a
-    // typed step; nothing moves into the show.
-    assert.deepEqual(p.details.timeline.map((t) => [t.time, t.label]), [["13:45", "Piñata"], ["15:10", "Bubble show"]], "the moments the Timeline does not make");
-    assert.equal(p.entertainment[0]?.time, undefined, "the show keeps no time the chat gave only to a step");
+    // SCRUM-1099 (D29, reversing the SCRUM-1035 review's rule): a show with no time takes the time of
+    // the chat's step for it; the piñata, a moment of its own, is an activity proposal (D22); no step
+    // is a typed timeline row.
+    assert.deepEqual(p.details.timeline, [], "no typed timeline row");
+    assert.deepEqual((p.details.activities ?? []).map((a) => [a.time, a.name]), [["13:45", "Piñata"]], "the moment the Timeline does not make");
+    assert.equal(p.entertainment[0]?.time, "15:10", "the show takes the time the chat gave its step");
     // A step the team only asked about is not proposed at all.
     const askedRefs = refsOf([["family", "The bubble show please. (ZZ TEST)"], ["team", "Shall we do the bubble show at 15:10? (ZZ TEST)"]]);
     const asked = resolveCatalogueAnswer({ entertainment: [{ templateId: cat.bubble, said: "The bubble show", line: 1 }], timeline: [{ time: "15:10", label: "Bubble show", line: 2 }] }, catalogue, askedRefs);
@@ -702,7 +706,7 @@ try {
       from: team(1),
       event: null,
     });
-    assert.deepEqual(details.timeline.map((t) => [t.time, t.label]), [["15:45", "Piñata"]]);
+    assert.deepEqual([details.timeline, (details.activities ?? []).map((a) => [a.time, a.name])], [[], [["15:45", "Piñata"]]]);
   });
 } finally {
   await Promise.all(servers.map((s) => new Promise<void>((resolve) => s.close(() => resolve()))));

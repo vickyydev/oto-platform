@@ -739,7 +739,12 @@ try {
     const res = await fill(ev.timeline);
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const review: BeoAiReview = res.body.review;
-    assert.deepEqual(review.proposal.details.timeline.map((t) => [t.time, t.label]), [["15:00", "welcome drinks"], ["16:30", "Games"]], "only the chat's own moments");
+    // SCRUM-1099 (D22, D29): no typed row; "welcome drinks" at 15:00 is the drinks' time, the games an activity proposal.
+    assert.deepEqual(
+      [review.proposal.details.timeline, (review.proposal.details.activities ?? []).map((a) => [a.time, a.name]), review.proposal.event.barServiceTime?.value],
+      [[], [["16:30", "Games"]], "15:00"],
+      "only the chat's own moments",
+    );
     const ok = await approve(ev.timeline, approveBodyOf(review, initialReviewState(review, { fill: res.body.fill }), { conversationId: review.conversationId ?? null, messageId: null }));
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     const steps = await q<{ label: string; is_system_generated: boolean }>("select label, is_system_generated from beo_timeline_items where event_id = $1", [ev.timeline]);
@@ -780,7 +785,7 @@ try {
     // The resolver on its own: the same steps of the proof dropped, the chat's own kept.
     const refs: TranscriptRef[] = texts.map((text, i) => ({ line: i + 1, id: `t${i}`, source: "family", at: at(i), ruling: false, text }));
     const read = resolveCatalogueAnswer(answers.get("TIMELINE-946") ? (answers.get("TIMELINE-946") as any).catalogue : {}, review.catalogue, refs);
-    assert.deepEqual(read.details.timeline.map((t) => t.label), ["welcome drinks", "Games"]);
+    assert.deepEqual([read.details.timeline, (read.details.activities ?? []).map((a) => a.name), read.event.barServiceTime?.value], [[], ["Games"], "15:00"]);
   });
 
   // --- 6b. A moment of the party is not a setup task (the lane's reviews) ----------------------
@@ -815,7 +820,11 @@ try {
       { packages: [], setMenus: [], entertainment: [], food: [] },
       refs,
     );
-    assert.deepEqual(read.details.timeline.map((t) => [t.time, t.label]), [["15:00", "Food"], ["15:30", "Games"]]);
+    // SCRUM-1099 (D22, D29): "Food" at 15:00 is the kids' food time; the games an activity proposal.
+    assert.deepEqual(
+      [read.details.timeline, (read.details.activities ?? []).map((a) => [a.time, a.name]), read.event.kidsFoodTime?.value],
+      [[], [["15:30", "Games"]], "15:00"],
+    );
   });
 
   // --- 7. A show is an Entertainment Act, not Activities' text too ----------------------------

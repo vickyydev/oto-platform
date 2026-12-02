@@ -806,7 +806,8 @@ try {
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const review: BeoAiReview = res.body.review;
     assert.ok(review.ruling, "the team's confirmation rules");
-    assert.deepEqual(review.proposal.details.timeline.map((t) => [t.time, t.label]), [["16:00", "Cake"]], "the show and the drinks are not steps of their own");
+    // SCRUM-1099 (D29): the ruling's cake step times the cake (no cake was given a time); no step is a typed row.
+    assert.deepEqual([review.proposal.details.timeline, review.proposal.cake?.time, review.proposal.details.activities], [[], "16:00", undefined], "the show and the drinks are not steps of their own");
     const state = initialReviewState(review, { fill: res.body.fill, bookedDate: BOOKED });
     const ok = await approve(ev.ruled, approveBodyOf(review, state, { conversationId: review.conversationId ?? null, messageId: null }));
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
@@ -815,7 +816,11 @@ try {
     const labels = steps.map((s) => s.label);
     assert.equal(labels.filter((l) => /bubble/i.test(l)).length, 1, `the bubble show once: ${JSON.stringify(steps)}`);
     assert.equal(labels.filter((l) => /drink/i.test(l)).length, 1, `the drinks once: ${JSON.stringify(steps)}`);
-    assert.equal(labels.filter((l) => l === "Cake").length, 1, "the ruling's other step stays");
+    // SCRUM-1099 (D29): the ruling's "16:00 Cake" is the cake's time, never a typed row; who brings the
+    // cake is not said, so the editor asks its type (SCRUM-787) before the Timeline shows its moment.
+    assert.equal(labels.filter((l) => l === "Cake").length, 0, "no typed cake row");
+    const [kitchen] = await q("select cake_time from beo_kitchen_plans where event_id = $1", [ev.ruled]);
+    assert.equal(kitchen?.cake_time, "16:00", "the cake's time from the ruling's step");
     const acts = await q("select custom_name, start_time from beo_entertainment_items where event_id = $1", [ev.ruled]);
     assert.deepEqual(acts.map((a) => [a.custom_name, a.start_time]), [["Bubble show", "15:00"]]);
   });

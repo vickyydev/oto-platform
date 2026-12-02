@@ -660,7 +660,8 @@ try {
       assert.deepEqual(p.event.numAdults, { value: 6, from: ruling });
       assert.deepEqual(p.event.startTime, { value: "14:00", from: ruling });
       assert.deepEqual(p.deposit, { amount: 5000, paid: true, date: "2026-11-03", from: ruling });
-      assert.deepEqual(p.cake, { mode: "INTERNAL", notes: "ice-cream cake", time: null, from: ruling });
+      // SCRUM-1099 (D29): the chat's cake step ("16:00 the cake") times the cake, with its own line.
+      assert.deepEqual(p.cake, { mode: "INTERNAL", notes: "ice-cream cake", time: "16:00", timeFrom: ruling, from: ruling });
       assert.deepEqual(reviews[lang]!.replaces, [], `${lang}: an empty BEO replaces nothing`);
       // SCRUM-827: the rest of the BEO on the same proposal, each with its source.
       const d = p.details;
@@ -677,7 +678,7 @@ try {
         ],
         `${lang}: the family's wish is the family's whatever the model says; the ruling's request once; its activities the team's`,
       );
-      assert.deepEqual(d.timeline, [{ time: "16:00", label: WORDS[lang].cakeStep, from: ruling }], `${lang}: the chat's timed step`);
+      assert.deepEqual([d.timeline, d.activities, d.stepWords], [[], undefined, undefined], `${lang}: the chat's timed step is the cake's time (SCRUM-1099), no typed row`);
       assert.deepEqual(d.setup, { readyBy: { value: "13:30", from: ruling }, responsible: null, tasks: [] }, `${lang}: the setup plan from the ruling`);
       assert.deepEqual(d.pos, { name: { value: WORDS[lang].pkg, from: ruling }, notes: null, items: [] }, `${lang}: the POS box from the ruling`);
       assert.equal(d.bookingName, null);
@@ -718,7 +719,8 @@ try {
       assert.equal(meta.catalogueRead.outcome, "filled");
       // SCRUM-827: the rest, as counts too — the requests, the steps, and the details the ruling gave (the title, the ready-by, the POS name).
       // SCRUM-946: the Thai activity is the bubble show's act (above), so one request fewer.
-      assert.deepEqual(meta.catalogue, { package: true, addOns: lang === "ru" ? 1 : 0, setMenu: true, choices: 1, menuLines: 1, notInMenu: 1, entertainment: 2, notInCatalogue: 0, requests: lang === "th" ? 2 : 3, timeline: 1, details: 3 });
+      // SCRUM-1099: the cake step is the cake's time now, so no typed step is counted.
+      assert.deepEqual(meta.catalogue, { package: true, addOns: lang === "ru" ? 1 : 0, setMenu: true, choices: 1, menuLines: 1, notInMenu: 1, entertainment: 2, notInCatalogue: 0, requests: lang === "th" ? 2 : 3, timeline: 0, details: 3 });
       assert.equal(rows.activity[0]!.summary_text, `AI Fill read the inbox conversation for the BEO of "ZZ TEST 815 ${lang}"`);
       for (const word of Object.values(WORDS[lang])) assert.ok(!rows.activity[0]!.metadata_json.includes(word), `${lang}: no "${word}" in the activity row`);
     }

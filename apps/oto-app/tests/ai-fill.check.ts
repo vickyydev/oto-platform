@@ -890,10 +890,12 @@ try {
       { kind: "activity", text: "treasure hunt", from: { source: "family", at: at(3), line: 3 } },
       { kind: "special_request", text: "quiet corner", from: { source: "family", at: at(1), line: 1 } },
     ]);
-    assert.deepEqual(proposal.details.timeline, [
-      { time: "15:00", label: "the show", from: { source: "family", at: at(1), line: 1 } },
-      { time: "16:00", label: "Cake", from: { source: "family", at: at(3), line: 3 } },
-    ], "in clock order, the repeated step the later line's");
+    // SCRUM-1099 (D22, D29): no step is a typed timeline row. The cake's step times the cake (its
+    // field was empty: the first step's line, the same moment again adds nothing); a moment of its
+    // own is an activity proposal.
+    assert.deepEqual(proposal.details.timeline, [], "no typed timeline row");
+    assert.deepEqual(proposal.details.activities, [{ name: "the show", time: "15:00", from: { source: "family", at: at(1), line: 1 } }]);
+    assert.deepEqual([proposal.cake?.time, proposal.cake?.mode, proposal.cake?.from], ["16:00", null, { source: "team", at: at(2), line: 2 }]);
     // The prompt asks for them, and the fields the app requires name them (SCRUM-816).
     const block = beoCatalogueSystemBlock(CATALOGUE, { conversation: true });
     assert.ok(block.includes('"requests": [ { "kind": "special_request | decoration | activity"') && block.includes('"timeline": [ { "time": "HH:MM"'));
@@ -931,14 +933,19 @@ try {
       [["decoration", "unicorn theme", "family"], ["special_request", "No nuts", "family"], ["activity", "treasure hunt", "family"], ["special_request", "quiet corner", "family"], ["decoration", "balloons", "team"]],
       "the ruling's own words join only where the conversation holds no such words",
     );
-    assert.deepEqual(d.timeline.map((t) => [t.time, t.label]), [["15:00", "the show"], ["16:00", "Cake"]], "the conversation's steps stand; the ruling's are not added beside them");
+    assert.deepEqual(
+      [d.timeline, (d.activities ?? []).map((a) => [a.time, a.name])],
+      [[], [["15:00", "the show"]]],
+      "the conversation's steps stand (SCRUM-1099: as an activity proposal); the ruling's are not added beside them",
+    );
     // No conversation read (the ruling alone): the ruling's requests and steps, all the team's; the title without an age
     // (no event loaded: the form's own type says it is a birthday).
     const bare = detailsFromFill(resolveCatalogueAnswer({}, CATALOGUE, [], ruling), fill, { existingData: { event: { eventType: "birthday" } }, from: ruling, event: null });
     assert.deepEqual(bare.title, { value: "Mali's Birthday", from: { source: "default", at: null, line: null } });
     assert.deepEqual(bare.bookingName, { value: "Khun Noi", from: ruling });
     assert.deepEqual(bare.requests.map((r) => [r.kind, r.text, r.from]), [["special_request", "no nuts please", ruling], ["decoration", "balloons", ruling], ["activity", "treasure hunt and games", ruling]]);
-    assert.deepEqual(bare.timeline, [{ time: "17:00", label: "the end", from: ruling }]);
+    // SCRUM-1099: the ruling's step is an activity proposal, never a typed row (no end time is known to make it Party ends).
+    assert.deepEqual([bare.timeline, bare.activities], [[], [{ name: "the end", time: "17:00", from: ruling }]]);
     assert.equal(bare.setup.tasks.length, 2);
     assert.equal(detailsFromFill(resolveCatalogueAnswer({}, CATALOGUE, [], ruling), BeoFillSchema.parse({}), { existingData: {}, from: ruling, event: { childName: "  ", kidTurningAge: 5, eventType: "birthday" } }).title, null, "no child's name: no title, never a made-up one");
     // SCRUM-827 review: "Mali's 6th Birthday" is a birthday's name (as apps/api's Book Date names only birthdays so):
@@ -1032,7 +1039,9 @@ try {
     assert.equal(d.setupReadyBy.value, "13:30");
     assert.deepEqual(d.setupTasks.map((t) => [t.label, t.extra, t.from?.source]), [["Kids' table", "12 seats", "team"]]);
     assert.deepEqual(d.posItems.map((i) => [i.label, i.extra]), [["Extra hour", "extra"]]);
-    assert.deepEqual(d.timeline.map((s) => [s.extra, s.label, s.from?.source]), [["16:00", "Cake", "team"]]);
+    // SCRUM-1099 (D29): the chat's "16:00 Cake" step times the cake, the team's line; no step is a typed row.
+    assert.deepEqual(d.timeline, []);
+    assert.deepEqual([state.cake?.value.time, state.cake?.from?.source], ["16:00", "team"]);
     assert.equal(d.team.proposals.partyHost?.match?.label, "Nok (Siriporn)");
     assert.deepEqual(d.team.accepted, []);
     assert.equal(sourceOf(editedText(d.posNotes, "typed here")), "staff");
@@ -1053,12 +1062,13 @@ try {
     assert.equal(untouched.details?.setupResponsible, "Ying");
     assert.deepEqual(untouched.details?.setupTasks, [{ itemLabel: "Kids' table", notes: "12 seats" }]);
     assert.deepEqual(untouched.details?.posItems, [{ description: "Extra hour", type: "extra" }]);
-    assert.deepEqual(untouched.details?.timeline, [{ time: "16:00", label: "Cake" }]);
+    assert.equal(untouched.details?.timeline, undefined, "SCRUM-1099: no typed timeline row");
+    assert.deepEqual(untouched.cake, { mode: null, notes: null, time: "16:00" }, "the cake's time from the chat's step, its type not said");
     assert.equal(untouched.details?.team, undefined, "nobody ticked: nobody assigned");
     assert.ok(!untouched.sources.some((s) => s.field === "title"), "a typed title is nobody's line: no source");
     assert.ok(untouched.sources.some((s) => s.field === "specialRequests" && s.source === "family"), "held and the chat's: its source is recorded though nothing is written");
     assert.ok(untouched.sources.some((s) => s.field === "locationText" && s.source === "team"));
-    assert.ok(untouched.sources.some((s) => s.field === "timeline:0" && s.source === "team"));
+    assert.ok(untouched.sources.some((s) => s.field === "cake" && s.source === "team"));
     assert.equal(BeoAiApproveBodySchema.safeParse(untouched).success, true, JSON.stringify(BeoAiApproveBodySchema.safeParse(untouched)));
     // Typed before the review and not yet saved: the review keeps it, and the one Save writes it as it stands
     // (the saved BEO holds nothing of it), with no source — it is nobody's line; a saved value is still not sent.
@@ -1096,7 +1106,7 @@ try {
     assert.equal(marks.title, "default");
     assert.equal(marks["team:partyHost"], "team");
     assert.equal(marks.posNotes, "staff");
-    assert.deepEqual(approvedSectionsOf(marks).sort(), ["event-info", "party-details", "party-host", "setup-plan", "timeline"]);
+    assert.deepEqual(approvedSectionsOf(marks).sort(), ["event-info", "kitchen-plan", "party-details", "party-host", "setup-plan"]);
     assert.deepEqual(approvedSectionsOf({}), []);
   });
 
