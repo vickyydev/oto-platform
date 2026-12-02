@@ -21,7 +21,8 @@
 //     older Activities box;
 //   - Notes: the three boxes and who reads each; the older POS notes and cake notes;
 //   - Money: the Deposit and Still to pay rows equal the summary bar's cells for a quote, a sale
-//     with an additional bill open, and the POS not answering (never ฿0); the POS's breakdown;
+//     with an additional bill open, and the POS not answering (never ฿0); a deposit larger than
+//     the bill leaves ฿0 to pay, as the POS's party page says, never a figure below nothing; the POS's breakdown;
 //     the payment link's state; the managers' typed deposit's rule (never lowered below what was
 //     paid by link); the older invoice rows "not the bill";
 //   - Family links: the menu choices and the RSVP replies in words.
@@ -539,6 +540,19 @@ check("Money, a settled sale with an additional bill open: Still to pay is the s
   assert.deepEqual([settled.rows[1].amount, cellsOf(mila, ok(saleAnswer(MILA))).still.value], ["Paid", "Paid"]);
 });
 
+check("Money, a quote whose deposit is more than the bill: Still to pay is ฿0, as the POS's party page shows it, in the row, the cell and the breakdown; never a figure below nothing", () => {
+  const answer = quoteAnswer(MILA);
+  // A ฿20,000 deposit on a ฿17,025 bill: the POS's quote answers a balance of -฿2,975.
+  const quote = { ...answer.quote, depositSatang: 2_000_000, balanceSatang: answer.quote.totalSatang - 2_000_000 };
+  const till = ok({ ...answer, quote });
+  const pane = moneyPaneOf(mila, till, null, NOW);
+  const cells = cellsOf(mila, till);
+  assert.deepEqual([pane.rows[0].amount, cells.deposit.value], ["฿20,000", "฿20,000 paid"], "the deposit is the POS's figure");
+  assert.deepEqual([pane.rows[1].amount, cells.still.value], ["฿0", "฿0"], "the POS's party page shows Outstanding ฿0 (apps/pos partyBillShown clamps it)");
+  assert.equal(pane.breakdown!.at(-1)!.amount, "฿0");
+  assert.doesNotMatch(JSON.stringify([pane.rows, cells, pane.breakdown]), /-฿/);
+});
+
 check("Money with no figures from the POS: the words say why, in the rows and the cells alike, never ฿0", () => {
   const cases: [TillBillingReading | null, string][] = [
     [null, "Reading the POS…"],
@@ -596,4 +610,4 @@ check("Family links: the family's menu choices and the RSVP replies in words", (
 });
 
 console.log(`beo-record-panes.check: ${checks} checks passed`);
-process.exit(checks === 21 ? 0 : 1);
+process.exit(checks === 22 ? 0 : 1);

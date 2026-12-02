@@ -10,7 +10,7 @@
  *
  * Rules kept:
  *   - money is the POS's: the Deposit and Still to pay cells show the POS's figures as
- *     `GET /beo/till-billing` answers them (`tillFiguresOf`, `openAdditionalBillsOf`), the
+ *     `GET /beo/till-billing` answers them (`tillFiguresOf`, `partyBillStateOf`), the
  *     same figures the POS's party page shows; when the POS cannot be reached they say so,
  *     never ฿0 (D31, 2.6);
  *   - the allergy is read only through the read's `allergy` (shared/beoAllergy.ts) and never
@@ -19,7 +19,7 @@
  */
 import { adultsModeOf } from "@shared/kitchenAdults";
 import { NO_ALLERGY_RECORDED, type BeoAllergy } from "@shared/beoAllergy";
-import { bahtOfSatang, openAdditionalBillsOf, tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
+import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
 import type { PartyDepositReading, PartyDepositRequest } from "@shared/partyDeposit";
 
 // ─── The parts ──────────────────────────────────────────────────────────────
@@ -385,9 +385,11 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   }
 
   // Still to pay: the quote's balance before the party is settled; the sale's outstanding and
-  // every open additional bill after it (shared/tillBilling.ts).
+  // every open additional bill after it, read as every BEO screen reads it (shared/tillBilling.ts
+  // `partyBillStateOf`): never below nothing, as the POS's party page shows a deposit larger than
+  // the bill (Outstanding ฿0, never "-฿2,975").
   const open = openAdditionalBillsOf(till);
-  const outstanding = figures.outstandingSatang + open.outstandingSatang;
+  const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;
   const stillValue = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);
   const stillSub = open.words ? `${open.words} · ${fromPos.charAt(0).toLowerCase()}${fromPos.slice(1)}` : fromPos;
   // An upright tablet's two short lines (C-TabletUpright: "23 Nov · link", "POS at 15:42").

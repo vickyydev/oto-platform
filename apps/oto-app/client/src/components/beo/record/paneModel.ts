@@ -9,7 +9,7 @@
  *   - the allergy is read only from the read's one value (`allergy`, shared/beoAllergy.ts); with
  *     nothing recorded the words are "No allergy recorded. Ask the family.", never "all clear";
  *   - money is the POS's: the Deposit and Still to pay rows read the same figures as the summary
- *     bar's two cells (`tillFiguresOf`, `openAdditionalBillsOf`); the breakdown is the POS's own
+ *     bar's two cells (`tillFiguresOf`, `partyBillStateOf`); the breakdown is the POS's own
  *     lines; nothing is added up here; the POS not answering is said, never ฿0;
  *   - the app's own invoice rows are read-only, only on a party that has them, "not the bill",
  *     totals never shown (D31 A);
@@ -26,7 +26,7 @@ import { beoExtraChargeOf } from "@shared/beoExtras";
 import { beoPackageAllowanceOf } from "@shared/beoPackageLine";
 import { addOnsBoughtOf } from "@shared/partyPackageTotal";
 import { expectedExtraWordsOf, socksWordsOf } from "@shared/beoGuestsSocks";
-import { bahtOfSatang, openAdditionalBillsOf, tillFiguresOf, tillProblemOf, type TillBillingReading } from "@shared/tillBilling";
+import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, tillProblemOf, type TillBillingReading } from "@shared/tillBilling";
 import { depositProblemOf, depositStateWordsOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
 import { clockOf, lengthOf, partyDayOf, timesOf, type AttentionItem, type BeoRead } from "./recordModel";
 
@@ -620,7 +620,8 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
     const depositWords = figures.depositSatang > 0
       ? `Paid${day ? ` ${day}` : ""}${paidByLink ? " by payment link in the chat" : ", recorded in the BEO"}`
       : "No deposit yet";
-    const outstanding = figures.outstandingSatang + open.outstandingSatang;
+    // The summary bar's figure (recordModel.ts): `partyBillStateOf`, never below nothing.
+    const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;
     const stillAmount = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);
     rows = [
       { id: "deposit", label: "Deposit", words: depositWords, amount: figures.depositSatang > 0 ? bahtOfSatang(figures.depositSatang) : null },
@@ -665,7 +666,8 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
       id: "still",
       label: (till.billing.additionalBills?.length ?? 0) > 0 ? "Still to pay on the main bill" : "Still to pay",
       note: `POS figure${readAt ? ` at ${readAt}` : ""}`,
-      amount: bahtOfSatang(figures.outstandingSatang),
+      // As the POS's party page shows it: a deposit larger than the bill leaves ฿0, never "-฿".
+      amount: bahtOfSatang(Math.max(0, figures.outstandingSatang)),
       strong: true,
       rule: true,
     });

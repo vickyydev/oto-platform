@@ -151,7 +151,7 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
     const money = between(model, 'function moneyCellsOf(', '\nconst paidAt');
     expect(money).toContain('const figures = tillFiguresOf(till);');
     expect(money).toContain('bahtOfSatang(figures.depositSatang)');
-    expect(money).toContain('const outstanding = figures.outstandingSatang + open.outstandingSatang;');
+    expect(money).toContain('const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;');
     expect(money).toContain(': [POS_NOT_REACHABLE, "Try again from Money"];');
     expect(money).not.toMatch(/totalValue|prepaymentAmount|lineItems|amountThb \*/);
     expect(model).toContain('export const POS_NOT_REACHABLE = "POS not reachable";');
@@ -212,7 +212,7 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
     const money = between(paneModel, 'export function moneyPaneOf(', '\n}\n');
     expect(money).toContain('const figures = tillFiguresOf(till);');
     expect(money).toContain('const open = openAdditionalBillsOf(till);');
-    expect(money).toContain('const outstanding = figures.outstandingSatang + open.outstandingSatang;');
+    expect(money).toContain('const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;');
     expect(money).toContain('const stillAmount = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);');
     expect(between(model, 'function moneyCellsOf(', '\nconst paidAt')).toContain('const stillValue = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);');
     expect(money).not.toMatch(/totalValue|prepaymentAmount|amountThb \*|depositPaidAmount/);
@@ -319,6 +319,15 @@ describe('SCRUM-1094 review: the independent read of the whole story (one pass)'
     // The Party Details page holds no editor: its read stays live.
     expect(code(record('BeoRecordReadOnly.tsx'))).toContain('const { beoRead, reads } = useRecordReads(eventId);');
   });
+
+  it('pin (was FINDING MEDIUM, B5 and D31): Still to pay never reads below nothing: the cell, the Money row and the breakdown read as the POS\'s party page shows a deposit larger than the bill (฿0)', () => {
+    const cells = between(model, 'function moneyCellsOf(', '\nconst paidAt');
+    expect(cells).toContain('const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;');
+    expect(cells).not.toContain('figures.outstandingSatang + open.outstandingSatang');
+    const money = between(paneModel, 'export function moneyPaneOf(', '\n}\n');
+    expect(money).toContain('const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;');
+    expect(money).toContain('amount: bahtOfSatang(Math.max(0, figures.outstandingSatang)),');
+  });
 });
 
 describe('SCRUM-1094 review: what still stands after B1 to B7', () => {
@@ -337,7 +346,7 @@ it.skipIf(!existsSync(runner))(
   () => {
     const panes = spawnSync(process.execPath, [runner, 'tests/beo-record-panes.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(panes.status, panes.stderr || panes.stdout).toBe(0);
-    expect(panes.stdout).toContain('beo-record-panes.check: 21 checks passed');
+    expect(panes.stdout).toContain('beo-record-panes.check: 22 checks passed');
   },
   90_000,
 );
