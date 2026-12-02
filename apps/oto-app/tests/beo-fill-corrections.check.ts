@@ -556,7 +556,10 @@ try {
 
   // --- 3. Fetch from chat: nothing offered twice, each new line on its own --------------------
   await check("fetchFromChatComparesByWhatIsSaid", () => {
-    const held = "Allergy: she is allergic to peanuts\nZZ typed by staff: grandma needs a seat near the door";
+    // SCRUM-1099 (D8): the allergies are offered beside the party's Allergies box, no longer in Special
+    // requests; a special request that only says an allergy again is that allergy's.
+    const held = "Allergy: she is allergic to peanuts";
+    const typed = "ZZ typed by staff: grandma needs a seat near the door";
     // The proof's fetch 4: the same allergy with a lead-in, a new one, and the new one said twice.
     const review = reviewOf({}, {
       requests: [
@@ -566,25 +569,31 @@ try {
         { kind: "special_request", text: "a high chair for the baby", from: familyFrom(5) },
       ],
     });
-    const changes = fetchChangesOf({ fill: {}, review }, formOf({ specialRequests: held }));
+    const changes = fetchChangesOf({ fill: {}, review }, formOf({ specialRequests: typed, allergiesNotes: held }));
+    const allergies = changes.filter((c) => c.field === "allergiesNotes");
     const requests = changes.filter((c) => c.field === "specialRequests");
-    assert.deepEqual(requests.map((c) => c.line), ["Allergy: one of the kids is lactose intolerant", "a high chair for the baby"], "the held allergy is not offered again; the lactose line once");
-    assert.equal(requests[0]!.value, `${held}\nAllergy: one of the kids is lactose intolerant`, "each offered under what the form holds");
-    assert.notEqual(changeKey(requests[0]!), changeKey(requests[1]!), "each line its own row");
-    // Accepted alone, a new line is added on its own; accepted together, both.
-    assert.deepEqual(applyFetchChanges([requests[1]!]), { specialRequests: `${held}\na high chair for the baby` });
-    assert.deepEqual(applyFetchChanges(requests), { specialRequests: `${held}\nAllergy: one of the kids is lactose intolerant\na high chair for the baby` });
+    assert.deepEqual(allergies.map((c) => c.line), ["one of the kids is lactose intolerant"], "the held allergy is not offered again; the lactose line once");
+    assert.equal(allergies[0]!.value, `${held}\none of the kids is lactose intolerant`, "offered under what the box holds");
+    assert.deepEqual(requests.map((c) => c.line), ["a high chair for the baby"], "the lactose line is not a request as well");
+    assert.notEqual(changeKey(allergies[0]!), changeKey(requests[0]!), "each line its own row");
+    // Accepted alone, a new line is added on its own; accepted together, both, each to its own field.
+    assert.deepEqual(applyFetchChanges([requests[0]!]), { specialRequests: `${typed}\na high chair for the baby` });
+    assert.deepEqual(applyFetchChanges([...allergies, ...requests]), {
+      allergiesNotes: `${held}\none of the kids is lactose intolerant`,
+      specialRequests: `${typed}\na high chair for the baby`,
+    });
     // Declined, a line is held back on this chat; the other is still offered.
-    const declined = rememberDeclined(NO_DECLINED, "mark-5", [requests[0]!], [requests[1]!]);
-    assert.deepEqual(offeredChanges(requests, declined, "mark-5").offered.map((c) => c.line), ["a high chair for the baby"]);
+    const both = [...allergies, ...requests];
+    const declined = rememberDeclined(NO_DECLINED, "mark-5", [allergies[0]!], [requests[0]!]);
+    assert.deepEqual(offeredChanges(both, declined, "mark-5").offered.map((c) => c.line), ["a high chair for the baby"]);
     // Case, punctuation and a lead-in aside; the words in their order.
     assert.equal(saysAlready("allergy - SHE IS ALLERGIC TO PEANUTS!", "Allergy: Important: she is allergic to peanuts"), true);
     assert.equal(saysAlready("Allergy: ลูกแพ้ถั่วลิสง", "Allergy: ลูกแพ้ถั่วลิสง"), true, "a Thai line with its marks");
     assert.equal(saysAlready("she is allergic to peanuts", "she is not allergic to peanuts"), false, "other words are another line");
     assert.equal(saysAlready("peanuts allergic", "allergic to peanuts"), false);
     // A form that already says every line: nothing offered.
-    const all = fetchChangesOf({ fill: {}, review }, formOf({ specialRequests: `${held}\nOne of the kids is lactose intolerant.\nA high chair for the baby` }));
-    assert.equal(all.filter((c) => c.field === "specialRequests").length, 0);
+    const all = fetchChangesOf({ fill: {}, review }, formOf({ specialRequests: `${typed}\nA high chair for the baby`, allergiesNotes: `${held}\nOne of the kids is lactose intolerant.` }));
+    assert.equal(all.filter((c) => c.field === "specialRequests" || c.field === "allergiesNotes").length, 0);
   });
 
   // --- 4. The WhatsApp number is not a Special requests line ---------------------------------
@@ -758,17 +767,20 @@ try {
     assert.equal(labels.filter((l) => l === "Setup ready").length, 1, `the setup's ready-by once: ${JSON.stringify(labels)}`);
     assert.equal(labels.filter((l) => /balloons/i.test(l)).length, 0, `the setup task is no timed step: ${JSON.stringify(labels)}`);
     // SCRUM-1099 (D22, D29): "welcome drinks" at 15:00 is the drinks' time, its row the BEO's own, never a
-    // typed row. "Games", an activity proposal, is written by the approval of story G (G3): its row
-    // joins this list there.
+    // typed row. "Games", an activity proposal, is written by the approval (G3) as an activity of the
+    // programme: its row is the activity's, once, and no typed row.
     assert.ok(!labels.includes("welcome drinks") && labels.includes("Drinks Service"), `the drinks once, as the bar's: ${JSON.stringify(labels)}`);
+    assert.equal(labels.filter((l) => l === "Games").length, 1, `the games once: ${JSON.stringify(labels)}`);
+    assert.equal(steps.filter((t) => !t.is_system_generated).length, 0, `no typed row: ${JSON.stringify(steps)}`);
+    assert.deepEqual((await q("select custom_name, start_time from beo_entertainment_items where event_id = $1", [ev.timeline])), [{ custom_name: "Games", start_time: "16:30" }]);
     // SCRUM-1027: the party's one timeline as every reader shows it, read from the route, in time order.
     const madeRes = await fetch(`${base}/api/events/${ev.timeline}/beo/timeline/built`, { headers: { "x-test-as": "manager" } });
     assert.equal(madeRes.status, 200);
     const made = (await madeRes.json()) as { steps: Array<{ time: string; label: string }>; untimed: Array<{ label: string; home: string }> };
-    const known = new Set(["Setup ready", "Guests arrive", "Drinks Service", "Cake moment"]);
+    const known = new Set(["Setup ready", "Guests arrive", "Drinks Service", "Cake moment", "Games"]);
     assert.deepEqual(
       made.steps.filter((s) => known.has(s.label)).map((s) => [s.time, s.label]).sort(),
-      [["14:30", "Setup ready"], ["15:00", "Drinks Service"], ["15:00", "Guests arrive"], ["16:00", "Cake moment"]],
+      [["14:30", "Setup ready"], ["15:00", "Drinks Service"], ["15:00", "Guests arrive"], ["16:00", "Cake moment"], ["16:30", "Games"]],
       JSON.stringify(made.steps),
     );
     assert.equal(new Set(made.steps.map((s) => `${s.time} ${s.label}`)).size, made.steps.length, "each step once");
@@ -995,9 +1007,11 @@ try {
       details: { timeline: [{ time: "16:00", label: "Games" }] },
     }));
     assert.equal(res.status, 200, JSON.stringify(res.body));
+    // SCRUM-1099 (D22): the "Games" step (a review opened before story G sends it so) is an activity
+    // of the programme, never a typed timeline row.
     assert.equal(
       approvalResultWords(res.body),
-      "Saved: the event's details (name, counts, times), the package, the kitchen plan and the timeline's steps.",
+      "Saved: the event's details (name, counts, times), the package, the kitchen plan and the programme.",
     );
     res = await approveAgain(ev.toast, bodyOf({ cake: { mode: "EXTERNAL", notes: "their own cake", time: "17:00" } }));
     assert.equal(res.status, 200, JSON.stringify(res.body));

@@ -522,20 +522,24 @@ try {
     assert.ok(held.some((line: Record<string, unknown>) => line.productCode === "CF-14"));
   });
 
-  await check("unknownEntertainmentIsAnUnresolvedRequestNotAFreeShow", async () => {
+  // SCRUM-1099 (BEO redesign story G, D28; BUILD_PLAN 2.5): a show the park's list does not have was
+  // Special Requests text ("entertainment and price unresolved") with no act. It is an activity of the
+  // programme now, marked Outside company, at its time and with its note, still never a free show or a
+  // line on the POS bill, and Special Requests are left as they were.
+  await check("unknownEntertainmentIsAnOutsideCompanysActivityNotAFreeShow", async () => {
     const before = await q("select id from beo_entertainment_selections where event_id=$1", [ev.guards]);
     assert.equal(before.length, 0);
     const manual = [(await beoRows(ev.guards)).event.special_requests, "ZZ TEST manual request kept beside unknown show"].filter(Boolean).join("\n");
     await q("update core_events set special_requests=$2 where id=$1", [ev.guards, manual]);
     const response = await approve(ev.guards, { conversationId: null, messageId: null, package: null, setMenu: null, menuLines: [], entertainment: [{ templateId: null, name: "ZZ TEST unknown show 988", quantity: 1, time: "16:45", notes: "ZZ TEST quiet show requested by the family" }], otherLines: [], event: {}, cake: null, deposit: null, sources: [] });
     assert.equal(response.status, 200, JSON.stringify(response.body));
-    assert.deepEqual(await q("select id from beo_entertainment_selections where event_id=$1", [ev.guards]), before);
-    assert.match((await beoRows(ev.guards)).event.special_requests, /ZZ TEST unknown show 988.*unresolved/);
-    const requests = (await beoRows(ev.guards)).event.special_requests;
-    assert.ok(requests.includes(manual), 'existing manual requests remain intact');
-    assert.match(requests, /requested time 16:45/);
-    assert.match(requests, /notes: ZZ TEST quiet show requested by the family/);
-    assert.deepEqual(await q("select id from beo_entertainment_items where event_id=$1", [ev.guards]), [], 'unknown show creates no act');
+    assert.deepEqual(await q("select id from beo_entertainment_selections where event_id=$1", [ev.guards]), before, "no show on the POS bill");
+    assert.equal((await beoRows(ev.guards)).event.special_requests, manual, "Special Requests as they were: no unresolved line");
+    assert.deepEqual(
+      await q("select custom_name, start_time, notes, outside_company from beo_entertainment_items where event_id=$1", [ev.guards]),
+      [{ custom_name: "ZZ TEST unknown show 988", start_time: "16:45", notes: "ZZ TEST quiet show requested by the family", outside_company: true }],
+      "an activity marked Outside company, at its time, with its note",
+    );
   });
 
   await check("staleReviewProtectsConcurrentManualSpecialRequests", async () => {

@@ -160,7 +160,9 @@ const review = (origin: "inbox" | "pasted"): BeoAiReview => ({
       ],
       setup: { readyBy: { value: "13:30", from: team(2) }, responsible: { value: "Ying", from: team(2) }, tasks: [{ itemLabel: "Balloon arch", notes: null, from: team(2) }] },
       pos: { name: { value: "Floresta", from: team(2) }, notes: null, items: [] },
-      timeline: [{ time: "16:00", label: "Cake", from: team(2) }],
+      // SCRUM-1099 (D22): no typed step; the chat's own moment is an activity of the programme.
+      timeline: [],
+      activities: [{ name: "Piñata", time: "16:30", from: team(2) }],
     },
   },
   catalogue: {
@@ -232,7 +234,9 @@ type Timeline = Array<{ id: string; label: string; offsetFromStartMinutes: numbe
 /** The BEO as the server holds it, per event; the approval writes into it the way server/lib/beoAiApprove.ts does. */
 const beos = new Map<string, Record<string, unknown>>();
 const timelines = new Map<string, Timeline>();
-const freshBeo = (id: string, title: string, over: Record<string, unknown> = {}) => ({
+/** SCRUM-1099: the programme's activities the approval writes, as `GET …/entertainment-items` answers them. */
+const activities = new Map<string, Array<{ id: string; customName: string; startTime: string | null; notes: string | null; outsideCompany: boolean; people: unknown[] }>>();
+const freshBeo =(id: string, title: string, over: Record<string, unknown> = {}) => ({
   id,
   title,
   eventDate: "2099-11-21",
@@ -305,11 +309,12 @@ function applyApproval(eventId: string, body: BeoAiApproveBody) {
   }
   if (d.team?.partyHost) beo.partyHost = { eventId, assignedEmployeeId: d.team.partyHost.id, assignmentMode: "INDIVIDUAL", assignedEmployeeName: "Nok" };
   const timeline = timelines.get(eventId)!;
-  const start = 14 * 60;
-  for (const step of d.timeline ?? []) {
-    const [h, m] = step.time.split(":").map(Number);
-    timeline.push({ id: `step_${timeline.length}`, label: step.label, offsetFromStartMinutes: h! * 60 + m! - start, assignedToType: "PARTY_HOST", isSystemGenerated: false, sortOrder: timeline.length + 1 });
+  // SCRUM-1099 (D22): the chat's own moments are activities of the programme, never typed rows.
+  const held = activities.get(eventId) ?? [];
+  for (const a of d.programmeActivities ?? []) {
+    if (!held.some((h) => h.customName === a.name)) held.push({ id: `act_${held.length}`, customName: a.name, startTime: a.time, notes: null, outsideCompany: false, people: [] });
   }
+  activities.set(eventId, held);
   // The BEO generates its own steps from itself (guests arrive, the cake) after the approval.
   timeline.push({ id: "auto_guests", label: "Guests arrive", offsetFromStartMinutes: 0, assignedToType: "PARTY_HOST", isSystemGenerated: true, sortOrder: 0 });
 }
@@ -327,8 +332,10 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const madeTimeline = /^\/api\/events\/([^/]+)\/beo\/timeline\/built$/.exec(url.pathname);
   if (madeTimeline && method === "GET") {
     const held = beos.get(madeTimeline[1]!)! as BeoTimelineSource;
-    return json(buildBeoTimeline({ startTime: held.startTime, endTime: held.endTime, setupPlan: held.setupPlan, kitchenPlan: held.kitchenPlan, barPlan: held.barPlan, activities: [], rows: timelines.get(madeTimeline[1]!) ?? [] }));
+    return json(buildBeoTimeline({ startTime: held.startTime, endTime: held.endTime, setupPlan: held.setupPlan, kitchenPlan: held.kitchenPlan, barPlan: held.barPlan, activities: activities.get(madeTimeline[1]!) ?? [], rows: timelines.get(madeTimeline[1]!) ?? [] }));
   }
+  const acts = /^\/api\/events\/([^/]+)\/beo\/entertainment-items$/.exec(url.pathname);
+  if (acts && method === "GET") return json(activities.get(acts[1]!) ?? []);
   const timeline = /^\/api\/events\/([^/]+)\/beo\/timeline$/.exec(url.pathname);
   if (timeline && method === "GET") return json(timelines.get(timeline[1]!) ?? []);
   if (timeline && method === "POST") return json({ id: `posted_${asked.length}`, ...body }, 201);
@@ -483,10 +490,14 @@ await check("Create BEO: the review opens with every section proposed and marked
   assert.equal([...doc.querySelectorAll('[data-testid="ai-review-setup-task"] input')].map((i) => (i as HTMLInputElement).value)[0], "Balloon arch");
   assert.equal(inputValue("input-ai-review-posName"), "Floresta");
   assert.equal((required("select-ai-review-cake") as HTMLSelectElement).value, "INTERNAL");
-  const step = required("ai-review-timeline-step");
-  assert.deepEqual([...step.querySelectorAll("input")].map((i) => i.value), ["16:00", "Cake"]);
+  // SCRUM-1099 (D22): the chat's own moment is an activity of the programme, no typed step.
+  assert.equal(byTestId("ai-review-timeline-step"), null, "no typed step row");
+  const step = required("ai-review-activity");
+  assert.deepEqual([...step.querySelectorAll("input")].map((i) => i.value), ["16:30", "Piñata"]);
   assert.equal(byTestId("ai-review-source", step)?.getAttribute("data-source"), "team");
-  assert.match(text("text-ai-review-timeline-auto")!, /The park's own steps .* are added from the BEO when you approve\.\s*from a template/);
+  assert.match(text("text-ai-review-timeline-auto")!, /The park's own moments .* come from their fields above: each once, never a second row\.\s*from a template/);
+  // SCRUM-1099 (D29): the kids', adults' and bar time rows always, empty where the chat gives none.
+  for (const id of ["input-ai-review-kidsFoodTime", "input-ai-review-adultsFoodTime", "input-ai-review-barServiceTime"]) assert.equal(inputValue(id), "", `${id}, empty`);
   assert.equal(inputValue("input-ai-review-deposit"), "5000");
   assert.match(text("text-ai-review-writes")!, /everything above, in one go\. Nothing opens after it/);
 });
@@ -524,7 +535,9 @@ await check("ONE press writes everything, with its sources; no second preview op
   assert.equal(d.setupResponsible, "Ying");
   assert.deepEqual(d.setupTasks, [{ itemLabel: "Balloon arch", notes: null }]);
   assert.equal(d.posName, "Floresta");
-  assert.deepEqual(d.timeline, [{ time: "16:00", label: "Cake" }]);
+  // SCRUM-1099 (D22): the activity, never a typed step.
+  assert.equal(d.timeline, undefined);
+  assert.deepEqual(d.programmeActivities, [{ name: "Piñata", time: "16:30" }]);
   assert.deepEqual(d.team, { partyHost: { kind: "employee", id: NOK, label: "Nok (ZZ TEST Siriporn)" } });
   assert.equal(approvedBody.event.childName, "Emma");
   assert.equal(approvedBody.event.numAdults, 6);
@@ -536,7 +549,7 @@ await check("ONE press writes everything, with its sources; no second preview op
   assert.equal(source("specialRequests"), "family");
   assert.equal(source("activities"), "team");
   assert.equal(source("setupReadyBy"), "team");
-  assert.equal(source("timeline:0"), "team");
+  assert.equal(source("activity:0"), "team");
   assert.equal(source("team:partyHost"), "team");
   assert.equal(source("package"), "team");
   assert.equal(asked.filter((a) => a.method === "POST" && a.path.endsWith("/beo/timeline")).length, 0, "the timeline's lines are the approval's, not posted one by one");
@@ -563,14 +576,14 @@ await check("the form reads the BEO back: the chat's sections open and marked, e
   assert.equal((required("input-setup-ready-by") as HTMLInputElement).value, "13:30", "the setup's ready-by is set");
   assert.equal(text("input-setup-responsible"), "Ying");
   assert.equal(text("input-setup-item-0"), "Balloon arch");
-  // SCRUM-1027: the section holds the other timed steps (the chat's); the timeline itself is made by
-  // the system and shown beside them, the BEO's own step and the chat's in time order.
-  assert.deepEqual([...doc.querySelectorAll('[data-testid^="input-timeline-label-"]')].map((el) => el.textContent?.trim()), ["Cake"], "the chat's step, the other timed step");
+  // SCRUM-1027: the timeline is made by the system. SCRUM-1099 (D22): the chat's own moment is an
+  // activity of the programme, no typed step: the BEO's own step and the activity, in time order.
+  assert.deepEqual([...doc.querySelectorAll('[data-testid^="input-timeline-label-"]')].map((el) => el.textContent?.trim()), [], "no typed step");
   await settle();
   const made = [...doc.querySelectorAll('[data-testid="editor-built-timeline-list-step"]')].map((el) => el.textContent?.replace(/\s+/g, " ").trim());
   assert.ok(made.includes("14:00Guests arrive"), `the BEO's own step: ${JSON.stringify(made)}`);
-  assert.ok(made.some((m) => m?.endsWith("Cake")), `the chat's step: ${JSON.stringify(made)}`);
-  assert.ok(made.indexOf("14:00Guests arrive") < made.findIndex((m) => m?.endsWith("Cake")), "in time order");
+  assert.ok(made.some((m) => m?.includes("Piñata")), `the chat's activity: ${JSON.stringify(made)}`);
+  assert.ok(made.indexOf("14:00Guests arrive") < made.findIndex((m) => m?.includes("Piñata")), "in time order");
   // Each field its own mark.
   assert.equal(labelMark("input-event-title"), "the park's default");
   assert.equal(labelMark("textarea-special-requests"), "from the family");
@@ -789,14 +802,17 @@ await check("SCRUM-903: no team confirmation and an empty catalogue — the revi
   assert.match(text("text-ai-review-no-catalogue")!, /catalogue is empty: every package, dish and show the chat names is a line to keep or leave out/);
   assert.equal(byTestId("button-ai-review-fallback"), null, "no ruling message: no free-text fill to load");
   assert.equal(byTestId("text-ai-review-final-message"), null, "Final Message to Parent stays empty");
+  // SCRUM-1099 (D28): a show not on the park's list is an activity marked Outside company, with its
+  // time and note, never charged; no longer an "unresolved request".
   const unknownShow = doc.querySelector('[data-testid="ai-review-not-in-catalogue"]');
   assert.ok(unknownShow, 'the unlisted magic show is reviewed');
-  assert.match(unknownShow.textContent!, /Other requests with entertainment and price unresolved/);
-  assert.match(unknownShow.textContent!, /Keep as an unresolved request/);
-  assert.doesNotMatch(unknownShow.textContent!, /free line|added to Entertainment Acts/i, 'an unknown show is neither priced free nor promised as an act');
+  assert.match(unknownShow.textContent!, /Not on the park's entertainment list: added to the programme as an activity marked Outside company/);
+  assert.match(unknownShow.textContent!, /Add as an activity · Outside company/);
+  assert.doesNotMatch(unknownShow.textContent!, /free line|unresolved|added to Entertainment Acts/i, 'an unknown show is neither priced free nor a show of the park');
   assert.equal(unknownShow.querySelector('[data-testid="ai-review-entertainment-act"]'), null);
-  assert.match(unknownShow.textContent!, /Requested time/);
-  await setValue(required("input-ai-review-entertainment-request-time") as HTMLInputElement, "17:25");
+  assert.match(unknownShow.textContent!, /Outside company/);
+  await setValue(required("input-ai-review-outside-time") as HTMLInputElement, "17:25");
+  await setValue(required("input-ai-review-outside-note") as HTMLInputElement, "ZZ TEST the family brings him");
 
   // Book Date's reason line under each value: the chat's words, whose line, when on the park's clock.
   const says = [...doc.querySelectorAll('[data-testid="text-ai-review-chat-says"]')].map((el) => el.textContent!.replace(/\s+/g, " ").trim());
@@ -834,7 +850,9 @@ await check("SCRUM-903: no team confirmation and an empty catalogue — the revi
   assert.equal(body.event.startTime, "15:00");
   assert.deepEqual(body.menuLines.map((l) => [l.itemName, l.productCode]), [["pizza", null]]);
   assert.deepEqual(body.entertainment.map((e) => [e.templateId, e.name]), [[null, "a magic show"]]);
-  assert.equal(body.entertainment[0]?.time, "17:25", "the edited requested time reaches approval without scheduling an act");
+  assert.equal(body.entertainment[0]?.time, "17:25", "the edited time reaches the approval");
+  assert.equal(body.entertainment[0]?.outsideCompany, true, "an activity marked Outside company");
+  assert.equal(body.entertainment[0]?.notes, "ZZ TEST the family brings him", "with its note");
   assert.deepEqual(body.deposit, { amount: 5000, paid: true, date: null }, "the original informational claim is identified for the backend to keep out of receipts");
   assert.ok(body.sources.length > 0 && body.sources.every((src) => src.source === "family" || src.source === "staff"), JSON.stringify(body.sources));
   assert.ok(!JSON.stringify(body).includes("quote") && !JSON.stringify(body).includes("NORULING-903"), "the chat's words never ride the approval");

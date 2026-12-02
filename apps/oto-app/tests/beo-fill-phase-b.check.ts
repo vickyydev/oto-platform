@@ -435,13 +435,15 @@ try {
     assert.equal(state.childAge?.value, 6);
     assert.deepEqual([state.kidsFoodTime?.value, state.adultsFoodTime?.value, state.barServiceTime?.value], ["14:30", "15:00", "14:15"]);
     assert.equal(state.details.whatsapp.value, "+66 81 234 5678", "the form holds no number: the chat's");
-    // Typed text is never overwritten: the allergy is offered beside it, first in Special requests.
+    // Typed text is never overwritten. SCRUM-1099 (D8, in place of the 12 November rule that put the
+    // allergy first in Special requests): the allergy goes to the party's Allergies box.
     assert.equal(state.details.specialRequests.value, "ZZ typed by staff");
-    assert.equal(state.details.specialRequests.chat, "Allergy: allergic to peanuts");
+    assert.equal(state.details.specialRequests.chat, null, "no allergy in Special requests");
+    assert.equal(state.details.allergies?.value, "allergic to peanuts");
     assert.deepEqual(requestsOfField([
       { kind: "special_request", text: "a quiet corner", from: family(2) },
       { kind: "allergy", text: "nuts", from: family(3) },
-    ], "special_request").map((r) => r.kind), ["allergy", "special_request"], "allergies first");
+    ], "special_request").map((r) => r.kind), ["special_request"], "the allergy is not a Special requests line");
     // The compatibility state opens as asked; approval preserves the original
     // paid claim as informational so it cannot become a requested deposit.
     assert.equal(state.deposit?.value.paid, false);
@@ -510,7 +512,9 @@ try {
     assert.equal(rows.event.whatsapp_phone_raw, "+66 81 234 5678");
     assert.equal(rows.event.booking_name, "ZZ TEST Anna");
     assert.equal(rows.event.location_text, "Party Room");
-    assert.equal(rows.event.special_requests, "Allergy: allergic to peanuts", "the allergy in Special requests");
+    // SCRUM-1099 (D8): the allergy in the party's Allergies box, never Special requests.
+    assert.equal(rows.event.allergies_notes, "allergic to peanuts", "the allergy in the Allergies box");
+    assert.equal(rows.event.special_requests, null, "nothing in Special requests");
     // The kitchen plan: the food's times, the cake's count, package and price, the dish's note, the option the chat names.
     assert.equal(rows.kitchen.menus.kidsFoodTime, "14:30");
     assert.equal(rows.kitchen.menus.adultsFoodTime, "15:00");
@@ -695,7 +699,9 @@ try {
     };
     const changes = fetchChangesOf({ fill: familyFill, review }, form);
     const by = Object.fromEntries(changes.map((c) => [c.field, c]));
-    assert.equal(by.specialRequests?.value, "ZZ typed by staff\nAllergy: allergic to peanuts", "beside the typed text, never over it");
+    // SCRUM-1099 (D8): the allergy is offered beside the party's Allergies box, no longer in Special requests.
+    assert.equal(by.allergiesNotes?.value, "allergic to peanuts", "the allergy, for the Allergies box");
+    assert.equal(by.specialRequests, undefined, "never in Special requests");
     assert.equal(by.prepaymentReceived, undefined, "the family's claim is never offered as received");
     assert.equal(by.depositDate, undefined);
     assert.equal(by.eventDate?.value, CHAT_DAY);
@@ -707,8 +713,8 @@ try {
     assert.equal(by.setupNotes?.value, "keep it away from the stage");
     assert.equal(by.bookingName?.from?.quote, "Booking under ZZ TEST Anna", "the conversation's words, not the ruling's");
     assert.ok(changes.every((c) => c.from === null || c.from.source === "family" || c.from.source === "default"), "every change from the family's lines");
-    // Typed text that already holds the chat's line is offered nothing.
-    assert.equal(fetchChangesOf({ fill: familyFill, review }, { ...form, specialRequests: "ZZ typed\nallergic to peanuts" }).find((c) => c.field === "specialRequests"), undefined);
+    // A box that already holds the chat's line is offered nothing.
+    assert.equal(fetchChangesOf({ fill: familyFill, review }, { ...form, allergiesNotes: "ZZ typed\nallergic to peanuts" }).find((c) => c.field === "allergiesNotes"), undefined);
     // The conversation's notes on the bill go beside the POS notes staff typed, never in their place.
     const withNotes = (value: string): BeoAiReview => ({
       ...review,

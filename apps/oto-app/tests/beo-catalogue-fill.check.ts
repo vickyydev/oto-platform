@@ -752,7 +752,8 @@ try {
     assert.ok(html.includes('data-testid="input-ai-review-posName"') && html.includes(`value="${WORDS.ru.pkg}"`), "the POS box");
     assert.ok(html.includes('data-testid="text-ai-review-no-team"'), "nobody named for the team: said in words");
     assert.ok(html.includes("from a template"), "the BEO's own timeline steps are a template's");
-    for (const section of ["Team", "POS", "Setup Plan", "Timeline"]) assert.ok(html.includes(`${section}</div>`), `the ${section} section`);
+    // SCRUM-1099 (D22): the chat's own moments are the Programme's (activities and words), no longer a Timeline of typed steps.
+    for (const section of ["Team", "POS", "Setup Plan", "Programme"]) assert.ok(html.includes(`${section}</div>`), `the ${section} section`);
     // SCRUM-814: the date the confirmation names beside the booked one, marked, applied only when ticked.
     assert.ok(html.includes('data-testid="ai-review-event-date"'), "the Date row");
     assert.ok(html.includes("Sat 21 Nov 2026") && html.includes("21 ноября"), "the read date and the message's words for it");
@@ -945,9 +946,11 @@ try {
   });
 
   await check("stepsWithNoStartTimeAreAnswered", async () => {
-    // SCRUM-827 review: the timeline holds a step as minutes from the party's start; a party with
-    // no start time yet has no place for the chat's timed steps. They are not dropped in silence:
-    // the rest is written, the answer names the steps and why, and the record counts them.
+    // SCRUM-827 review: the timeline held a step as minutes from the party's start, so a party with no
+    // start time had no place for the chat's timed steps. SCRUM-1099 (BEO redesign story G, D22): no
+    // typed timeline row is written any more; a step (here from a review opened before the story) is
+    // an activity of the programme at its own clock time, which needs no start time: nothing is
+    // "not written", the record counts the activities, and never the chat's words.
     const body = {
       conversationId: null, messageId: null, package: null, setMenu: null, menuLines: [], entertainment: [], otherLines: [],
       event: { numChildren: 9 }, cake: null, deposit: null,
@@ -957,26 +960,29 @@ try {
     const res = await approve(ev.noStart, body);
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.equal(res.body.written.event, true, "the rest is written");
-    assert.equal(res.body.written.timelineLines, 0, "recorded: no step written");
-    assert.deepEqual(res.body.notWritten, {
-      timeline: { reason: "no_start_time", message: "the party has no start time yet", steps: [{ time: "16:00", label: "ZZ cake" }, { time: "15:00", label: "ZZ show" }] },
-    }, "the answer names the steps, so the review can say so");
+    assert.equal(res.body.written.timelineLines, undefined, "no typed step");
+    assert.equal(res.body.written.activities, 2, "each step an activity");
+    assert.equal(res.body.notWritten, undefined, "nothing left out for want of a start time");
     const rows = await beoRows(ev.noStart);
     assert.equal(rows.event.num_children, 9);
     assert.equal(rows.event.activities, "ZZ games");
     assert.equal(rows.event.start_time, "", "still no start time");
-    assert.deepEqual(await q("select label from beo_timeline_items where event_id = $1 and label like 'ZZ %'", [ev.noStart]), [], "no step placed without a start");
+    assert.deepEqual(await q("select label from beo_timeline_items where event_id = $1 and label like 'ZZ %' and is_system_generated = false", [ev.noStart]), [], "no typed row");
+    assert.deepEqual(
+      await q("select custom_name, start_time from beo_entertainment_items where event_id = $1 order by sort_order", [ev.noStart]),
+      [{ custom_name: "ZZ cake", start_time: "16:00" }, { custom_name: "ZZ show", start_time: "15:00" }],
+    );
     const meta = rows.activity.map((r) => JSON.parse(r.metadata_json)).find((m) => m.step === "approved");
-    assert.equal(meta?.written.timelineLines, 0);
-    assert.deepEqual(meta?.notWritten, { timeline: { reason: "no_start_time", steps: 2 } }, "the record counts them");
+    assert.equal(meta?.written.activities, 2);
+    assert.equal(meta?.notWritten, undefined);
     assert.ok(!rows.activity.some((r) => r.metadata_json.includes("ZZ cake")), "never the chat's words in the activity row");
-    // The start time in the same approval: the steps are the timeline's own lines, as before; nothing is "not written".
+    // With the start time in the same approval: the same activities, none added twice, no typed row.
     const withStart = await approve(ev.noStart, { ...body, event: { startTime: "14:00" } });
     assert.equal(withStart.status, 200, JSON.stringify(withStart.body));
-    assert.equal(withStart.body.written.timelineLines, 2);
+    assert.equal(withStart.body.written.activities, undefined, "held already: nothing added");
     assert.equal(withStart.body.notWritten, undefined);
-    const placed = await q("select label, offset_from_start_minutes from beo_timeline_items where event_id = $1 and label like 'ZZ %' order by label", [ev.noStart]);
-    assert.deepEqual(placed, [{ label: "ZZ cake", offset_from_start_minutes: 120 }, { label: "ZZ show", offset_from_start_minutes: 60 }]);
+    assert.deepEqual(await q("select label from beo_timeline_items where event_id = $1 and label like 'ZZ %' and is_system_generated = false", [ev.noStart]), []);
+    assert.equal((await q("select id from beo_entertainment_items where event_id = $1", [ev.noStart])).length, 2);
   });
 
   await check("noBirthdayTitleForACampOrCorporateEvent", async () => {
@@ -1066,9 +1072,15 @@ try {
       [[WORDS.en.pizza, "Not in the menu"], [WORDS.en.fries, "Not in the menu"]],
       "the kept dishes as free lines, the sushi left out",
     );
-    assert.deepEqual(bRows.entertainment, [], "unmatched shows create no free selection");
-    for (const name of [WORDS.en.bubble, WORDS.en.face]) assert.ok(String(bRows.event.special_requests).includes(name), "unmatched show is retained as an unresolved request");
-    assert.deepEqual(await q("select id from beo_entertainment_items where event_id=$1", [ev.b]), [], "unmatched shows create no scheduled act");
+    assert.deepEqual(bRows.entertainment, [], "unmatched shows create no free selection: nothing on the POS bill");
+    // SCRUM-1099 (D28): a show the park's list does not have is an activity of the programme marked
+    // Outside company, with its time, no longer Special Requests text ("entertainment and price unresolved").
+    for (const name of [WORDS.en.bubble, WORDS.en.face]) assert.ok(!String(bRows.event.special_requests).includes(name), "no show in Special Requests");
+    assert.deepEqual(
+      (await q("select custom_name, outside_company from beo_entertainment_items where event_id=$1 order by sort_order", [ev.b])).map((r) => [r.custom_name, r.outside_company]),
+      [[WORDS.en.bubble, true], [WORDS.en.face, true]],
+      "each unmatched show an activity marked Outside company",
+    );
     assert.ok(String(bRows.event.special_requests).includes(WORDS.en.pkg), "the package's words kept in Special Requests");
     const bRow = bRows.activity.find((r) => !JSON.parse(r.metadata_json).step);
     assert.equal(bRow?.summary_text, `AI Fill read the inbox conversation for the BEO of "ZZ TEST 815 B"`);

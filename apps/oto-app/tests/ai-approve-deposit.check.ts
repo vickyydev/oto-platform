@@ -121,7 +121,8 @@ await check("the words: why an approval kept the deposit, and the result that sa
   // The review's result: the deposit is not among what was saved, and why is said after it.
   const kept = approvalResultWords({ notWritten: { deposit: { reason: "moved", message: MOVED_3000, amountThb: 3000, date: DAY } } });
   assert.ok(kept.endsWith(" Not written: the deposit — it changed while this review was open (now ฿3,000)."), kept);
-  assert.ok(kept.startsWith("Saved: the event's name and details,") && kept.includes("the timeline's steps and the team you ticked. Not written:"), kept);
+  // SCRUM-1099 (D22): the approval writes the programme's activities and words, never the timeline's typed steps.
+  assert.ok(kept.startsWith("Saved: the event's name and details,") && kept.includes("the programme's activities and words, the setup plan, the POS box and the team you ticked. Not written:"), kept);
   assert.ok(!/Saved:[^.]*deposit/.test(kept), "a deposit that was kept is not said to be saved");
   assert.ok(approvalResultWords({}).endsWith("the team you ticked and the deposit."), "an approval that wrote everything says so, as before");
   // The form wears no mark for a deposit that was not written.

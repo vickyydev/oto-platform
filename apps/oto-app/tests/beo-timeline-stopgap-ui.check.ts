@@ -13,11 +13,14 @@
 //   2. a change to that step afterwards changes the stored row: one row, no
 //      second POST;
 //   3. the blur that can follow Enter as the box closes stores nothing more;
-//   4. Load into Editor posts no step that repeats a stored row (the same
-//      minute and the same words, the timeline's own "same step"), nor one that
-//      repeats an earlier step of the same answer, nor a step with no words;
-//   5. Load into Editor a second time with the same answer posts nothing;
-//   6. a double press on Load into Editor posts each new step once.
+//   4. SCRUM-1099 (BEO redesign story G, D22): Load into Editor posts no typed
+//      step at all any more: the read's own moments, put in their place on
+//      the server (`placed`), are written through the programme's one Save as
+//      activities with ids minted on the device, words only on a moment that
+//      has none;
+//   5. Load into Editor a second time with the same answer sends nothing the
+//      plan holds;
+//   6. a double press on Load into Editor stores each new activity once.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-timeline-stopgap-ui.check.ts
@@ -112,8 +115,26 @@ const beo = {
   branchId: PARK, eventType: "birthday", inboxConversationId: null,
   kitchenPlan: null, setupPlan: null, barPlan: null, partyDetails: null, partyHost: null, timeline: [], beoTasks: [],
 };
-/** The free-text fill's answer (a park with no catalogue: the preview of before, then Load into Editor). */
-let answer: { summary: string; timeline: Array<{ time: string; label: string }> } = { summary: "ZZ 1092", timeline: [] };
+/**
+ * The free-text fill's answer (a park with no catalogue: the preview of before, then Load into Editor),
+ * with its steps put in their place as the server answers them (SCRUM-1099, `placed`).
+ */
+type Placed = { times: Record<string, string>; shows: unknown[]; activities: Array<{ name: string; time: string }>; stepWords: Array<{ key: string; words: string }> };
+let answer: { summary: string; timeline: Array<{ time: string; label: string }>; placed?: Placed } = { summary: "ZZ 1092", timeline: [] };
+/** SCRUM-1099: the programme of the party Load into Editor fills, as `GET …/beo/programme` answers it. */
+const programme: { version: number; acts: Array<{ id: string; name: string; time: string }>; words: Record<string, string> } = { version: 1, acts: [], words: {} };
+const programmeRead = () => ({
+  version: `v${programme.version}`,
+  partVersions: {},
+  programme: {
+    rows: [
+      { origin: "beo", key: "guests_arrive", keys: ["guests_arrive"], members: [{ key: "guests_arrive", label: "Guests arrive", words: programme.words.guests_arrive ?? null }] },
+      ...programme.acts.map((a) => ({ origin: "activity", key: `entertainment::${a.id}`, keys: [`entertainment::${a.id}`], activity: { id: a.id, name: a.name, time: a.time } })),
+    ],
+    hidden: [],
+    untimed: [],
+  },
+});
 
 g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
@@ -136,6 +157,16 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     return json(stored);
   }
   if (/\/beo\/timeline\/built$/.test(url.pathname)) return json({ steps: [], untimed: [] });
+  if (url.pathname === `/api/events/${E_LOAD}/beo/programme` && method === "GET") return json(programmeRead());
+  if (url.pathname === `/api/events/${E_LOAD}/beo/programme` && method === "PUT") {
+    assert.equal(body.version, `v${programme.version}`, "the Save names the version it read");
+    for (const a of (body.activities ?? []) as Array<{ id: string; name: string; time: string }>) {
+      if (!programme.acts.some((held) => held.id === a.id)) programme.acts.push({ id: a.id, name: a.name, time: a.time });
+    }
+    for (const w of (body.words ?? []) as Array<{ key: string; words: string }>) programme.words[w.key] = w.words;
+    programme.version += 1;
+    return json({ part: "programme", version: `v${programme.version}`, changed: ["activities"] });
+  }
   if (url.pathname === `/api/events/${E_LOAD}/beo` && method === "GET") return json({ ...beo, timeline: rows.get(E_LOAD) });
   if (url.pathname === "/api/ai/parse-beo" && method === "POST") return json(answer);
   if (/\/beo\/till-billing$/.test(url.pathname)) return json({ status: "not_reachable", message: "The till did not answer." });
@@ -261,40 +292,55 @@ const loadIntoEditor = async (message: string, presses = 1) => {
   await settle(12);
   assert.equal(byTestId("button-ai-fill-confirm"), null, "Load into Editor closed the dialog");
 };
-const posted = () => posts(E_LOAD).map((a) => [a.body.offsetFromStartMinutes, a.body.label]);
+const saves = () => asked.filter((a) => a.method === "PUT" && a.path === `/api/events/${E_LOAD}/beo/programme`);
 
-await check("Load into Editor posts no step that repeats a stored row, an earlier step of the answer, or says nothing", async () => {
+await check("Load into Editor posts no typed step: the read's own moments go to the programme's one Save", async () => {
   await mount(React.createElement(BeoEventEditor, { key: E_LOAD, eventId: E_LOAD, onClose: () => undefined }));
   answer = {
     summary: "ZZ 1092",
     timeline: [
-      { time: "14:00", label: "Guests arrive" },          // the BEO's own stored step
-      { time: "14:30", label: "ZZ TEST treasure  hunt." }, // the typed step already stored, in other case and punctuation
+      { time: "14:00", label: "Guests arrive, photos at the photo zone" },
       { time: "15:00", label: "ZZ TEST Games" },
-      { time: "15:00", label: "zz test games" },          // the same step twice in one answer
       { time: "16:00", label: "ZZ TEST Cake" },
-      { time: "16:30", label: "" },                       // a step with no words
     ],
+    // As the server places them (`placedFromFill`): the start's words on Guests arrive, the rest activities.
+    placed: {
+      times: {},
+      shows: [],
+      activities: [{ name: "ZZ TEST Games", time: "15:00" }, { name: "ZZ TEST Cake", time: "16:00" }],
+      stepWords: [{ key: "guests_arrive", words: "photos at the photo zone" }],
+    },
   };
   asked.length = 0;
   await loadIntoEditor("ZZ TEST Mila turns 6: games at 15:00, cake at 16:00. NO-CATALOGUE");
-  assert.deepEqual(posted(), [[60, "ZZ TEST Games"], [120, "ZZ TEST Cake"]], "only the two new steps");
-  assert.deepEqual(rows.get(E_LOAD)!.map((r) => r.label), ["Guests arrive", "ZZ TEST Treasure hunt", "ZZ TEST Games", "ZZ TEST Cake"]);
+  assert.deepEqual(posts(E_LOAD), [], "no typed step posted");
+  assert.equal(saves().length, 1, "one Save of the Programme");
+  const sent = saves()[0]!.body as { activities: Array<{ id: string; name: string; time: string; keepAsActivity: boolean }>; words: unknown };
+  assert.deepEqual(sent.activities.map((a) => [a.time, a.name, a.keepAsActivity]), [["15:00", "ZZ TEST Games", true], ["16:00", "ZZ TEST Cake", true]]);
+  assert.ok(sent.activities.every((a) => typeof a.id === "string" && a.id.length > 8), "each with an id minted on the device");
+  assert.deepEqual(sent.words, [{ key: "guests_arrive", words: "photos at the photo zone" }], "words on a moment with none");
+  assert.deepEqual(rows.get(E_LOAD)!.map((r) => r.label), ["Guests arrive", "ZZ TEST Treasure hunt"], "the stored rows as they were");
 });
 
-await check("Load into Editor a second time with the same answer posts nothing", async () => {
+await check("Load into Editor a second time with the same answer sends nothing the plan holds", async () => {
   asked.length = 0;
   await loadIntoEditor("ZZ TEST Mila turns 6: games at 15:00, cake at 16:00. NO-CATALOGUE");
-  assert.deepEqual(posted(), [], "no new rows");
-  assert.equal(rows.get(E_LOAD)!.length, 4, "the stored rows as they were");
+  assert.equal(saves().length, 0, "nothing new: no Save");
+  assert.deepEqual(posts(E_LOAD), []);
+  assert.equal(programme.acts.length, 2, "the activities as they were");
 });
 
-await check("a double press on Load into Editor posts each new step once", async () => {
-  answer = { summary: "ZZ 1092", timeline: [...answer.timeline, { time: "17:00", label: "ZZ TEST Goodbye song" }] };
+await check("a double press on Load into Editor stores each new activity once", async () => {
+  answer = {
+    ...answer,
+    timeline: [...answer.timeline, { time: "17:00", label: "ZZ TEST Goodbye song" }],
+    placed: { ...answer.placed!, activities: [...answer.placed!.activities, { name: "ZZ TEST Goodbye song", time: "17:00" }] },
+  };
   asked.length = 0;
   await loadIntoEditor("ZZ TEST Mila turns 6: and a goodbye song at 17:00. NO-CATALOGUE", 2);
-  assert.deepEqual(posted(), [[180, "ZZ TEST Goodbye song"]], "the one new step, once");
-  assert.equal(rows.get(E_LOAD)!.length, 5);
+  assert.equal(saves().length, 1, "one Save");
+  assert.deepEqual(programme.acts.map((a) => a.name), ["ZZ TEST Games", "ZZ TEST Cake", "ZZ TEST Goodbye song"], "the one new activity, once");
+  assert.deepEqual(posts(E_LOAD), []);
 });
 
 await act(async () => { root.unmount(); });

@@ -5,8 +5,9 @@
 // SCRUM-988 / D1: the real review shows paid chat claims as informational,
 // with read-only amount/date and no Received toggle. The server's not-written
 // response is visible and never marked saved. Requested-only amounts remain
-// editable without becoming received money; independent timeline failures
-// remain visible alongside the informational claim.
+// editable without becoming received money. SCRUM-1099: a step of the chat's
+// is an activity of the programme (no typed row, no start time needed), and
+// the informational claim is still said beside it.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/ai-approve-deposit-ui.check.ts
@@ -279,18 +280,21 @@ await check("a legacy review without an expected deposit still reports its paid 
   assert.ok(!says(SAVED_WITH));
 });
 
-await check("a timeline step with no place and a deposit that was kept: both are said", async () => {
+// SCRUM-1099 (BEO redesign story G, D22): a step of the chat's is no typed timeline row any more but
+// an activity of the programme at its own clock time, which needs no start time; the deposit that
+// was kept is still said, and nothing is said "not written" for the step.
+await check("a step on a party with no start time is an activity now; a deposit that was kept is said", async () => {
   const id = party(NONE);
   noStart.add(id);
   await open(id, review({ amount: 1000, date: "2099-03-01" }, NONE));
   stored.set(id, { amountThb: 3000, date: DAY });
   await click("button-ai-review-approve");
   await settle(10);
-  approval(id);
-  assert.ok(
-    says(`${SAVED_WITHOUT} Not written: the timeline's step (16:00 Cake) — the party has no start time yet. Set the start time, then add them to the Timeline. ${NOT_WRITTEN_3000}`),
-    page().slice(-600),
-  );
+  const sent = approval(id);
+  assert.equal(sent.details?.timeline, undefined, "no typed step sent");
+  assert.deepEqual(sent.details?.programmeActivities, [{ name: "Cake", time: "16:00" }], "the step, an activity at its time");
+  assert.ok(says(`${SAVED_WITHOUT} ${NOT_WRITTEN_3000}`), page().slice(-600));
+  assert.ok(!page().includes("no start time yet"), "nothing said about a start time");
 });
 
 await check("requested-only amount remains editable and never becomes received money", async () => {
