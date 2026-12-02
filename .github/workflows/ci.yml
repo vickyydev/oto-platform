@@ -1376,6 +1376,25 @@ jobs:
       - name: The app's BEO one-time moves check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-older-parties.check.ts
+      # SCRUM-1096 (D4): what the Programme window holds and sends on the one
+      # list: one row per moment, a new row under the id made on the device,
+      # only what changed, a new time of a row as its field's with the Food &
+      # Drinks version, hide and show, words key by key, the same moment
+      # offered as words, a show on the POS bill kept, an older repeat
+      # removed. No database.
+      - name: The app's BEO Programme window check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-programme-window.check.ts
+      # SCRUM-1096 (D4): the Programme part and window under jsdom: the switch
+      # off reads nothing new; the part reads the one list; Enter and a click
+      # add one row, a Save retried sends the same id; the same moment offered
+      # and the server's own refusal answered; a refusal keeps the typing; the
+      # device draft after a reload.
+      - name: The app's BEO Programme window screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-programme-window-ui.check.ts
       # SCRUM-1094 (BEO redesign story B): the record's switch per park
       # (beo_record_view), its address, and what its frame says: the header,
       # the five key facts (the POS's money, never ฿0; the allergy never "all
