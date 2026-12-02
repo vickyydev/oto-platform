@@ -91,6 +91,8 @@ describe('the party tab migration — charges, payments and edits', () => {
     expect(await cols('party_payment')).toEqual(
       [
         'id', 'operator_id', 'branch_id', 'otoapp_event_id', 'additional_bill_id', 'payment_attempt_id', 'party_date', 'account_id',
+        // SCRUM-1100 (0144): a deposit taken at the POS, and its write-back to the OTO App.
+        'kind', 'write_back_edit_id',
         'station_id', 'box_id', 'action_id', 'created_at', 'updated_at',
       ].sort(),
     );
