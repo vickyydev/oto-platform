@@ -486,7 +486,8 @@ await check("an older party: its older boxes where they belong; several allergy 
   assert.equal(textOf(byTestId("beo-record-allergy-line")), "Allergy · No pork sesame Also read from the Day-of view's Dietary Notes and Requests and notes for the team");
   assert.deepEqual(allByTestId("beo-record-food-kids-dishes-row").map(textOf), ["Adult Waffles × 10"]);
   assert.equal(byTestId("beo-record-food-adults")!.getAttribute("data-mode"), "own", "an older party's own list: never 'not chosen'");
-  assert.match(textOf(byTestId("beo-record-food-adults-dishes"))!, /Green Curry · extra No price yet · not charged × 4/);
+  // The adults' own menu marks no dish "extra" (the boards draw it so); an unpriced one still says so.
+  assert.equal(textOf(byTestId("beo-record-food-adults-dishes")), "Green Curry No price yet · not charged × 4");
   await show("notes");
   assert.equal(textOf(byTestId("beo-record-notes-older-rows-pos-notes")), "POS notes Bring the high chair Still printed");
   await show("programme");

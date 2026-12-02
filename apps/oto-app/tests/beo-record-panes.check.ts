@@ -324,13 +324,15 @@ check("Food & Drinks, a full party: slips, the kids' set menu with a choice made
   assert.equal(pane.kitchenNotes, "Cut the grapes in half. No chilli in the kids' food.");
 });
 
-check("Food & Drinks, a full party: the adults' own menu, a dish at its own time, the preorder line priced at the POS (no money here); bar, setup, cake", () => {
+check("Food & Drinks, a full party: the adults' own menu (no 'extra' on its dishes, as the boards draw it), a dish at its own time, the preorder line priced at the POS (no money here); bar, setup, cake", () => {
   const pane = foodPaneOf(mila, attentionOf(readsOf(mila)), NOW);
   assert.deepEqual([pane.adults.mode, pane.adults.served, pane.adults.line, pane.adults.attention], ["own", "15:30", null, false]);
+  // The adults' own menu is its own list (D6): every dish on it is the adults' preorder, so none is
+  // marked "extra" (boards/C-*: `kind !== "adults"`); the kids' list and the bar keep the mark.
   assert.deepEqual(pane.adults.rows.map((d) => [d.name, d.note, d.count, d.notCharged]), [
-    ["Pad Thai", "extra", "× 4", false],
-    ["Spring Rolls", "extra · at 16:00", "× 2", false],
-    ["Fruit Platter", "extra", "× 1", false],
+    ["Pad Thai", null, "× 4", false],
+    ["Spring Rolls", "at 16:00", "× 2", false],
+    ["Fruit Platter", null, "× 1", false],
   ]);
   assert.equal(pane.adults.preorder, "Adults' preorder · 3 dishes, 7 portions · priced at the POS");
   assert.doesNotMatch(pane.adults.preorder!, /฿/, "no figure of the app's own (the POS's total comes with story H4)");

@@ -328,6 +328,13 @@ describe('SCRUM-1094 review: the independent read of the whole story (one pass)'
     expect(money).toContain('const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;');
     expect(money).toContain('amount: bahtOfSatang(Math.max(0, figures.outstandingSatang)),');
   });
+
+  it('pin (was FINDING LOW, B4 and the boards): the adults\' own dishes carry no "extra" mark (boards/C-*: kind !== "adults"); the kids\' list and the bar keep it', () => {
+    const food = between(paneModel, 'export function foodPaneOf(', '\n}\n');
+    expect(food).toContain('dishRowsOf(adultsLines, "food", menus.adultsFoodTime, partyDate, "adults", false)');
+    expect(food).toContain('dishRowsOf(barLines, "bar", bar?.serviceTime, partyDate, "bar")');
+    expect(between(paneModel, 'function dishRowsOf(', '\n}\n')).toContain('const words = [set || !markExtras ? "" : "extra",');
+  });
 });
 
 describe('SCRUM-1094 review: what still stands after B1 to B7', () => {

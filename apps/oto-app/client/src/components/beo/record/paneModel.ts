@@ -370,7 +370,12 @@ export interface FoodPane {
  */
 const isSlotLabel = (line: PaneLine): boolean => line.source === "set_menu" && /^\(.+\)$/.test(text(line.notes));
 
-function dishRowsOf(lines: readonly PaneLine[], area: "food" | "bar", menuTime: unknown, partyDate: string | null, idPrefix: string): DishRow[] {
+/**
+ * The adults' own menu is a list of its own (D6): every dish on it is the adults' preorder, so none
+ * is marked "extra" (the boards: `kind !== "adults"`). The kids' list and the bar mark a line that
+ * is not part of the set menu or the package as "extra".
+ */
+function dishRowsOf(lines: readonly PaneLine[], area: "food" | "bar", menuTime: unknown, partyDate: string | null, idPrefix: string, markExtras = true): DishRow[] {
   type Built = DishRow & { merge: string | null; qty: number };
   const built: Built[] = [];
   lines.forEach((line, index) => {
@@ -379,7 +384,7 @@ function dishRowsOf(lines: readonly PaneLine[], area: "food" | "bar", menuTime: 
     const set = line.source === "set_menu";
     const note = isSlotLabel(line) ? "" : text(line.notes);
     const tag = lineServingTagOf(line, menuTime);
-    const words = [set ? "" : "extra", tag ? `at ${tag}` : "", note].filter(Boolean);
+    const words = [set || !markExtras ? "" : "extra", tag ? `at ${tag}` : "", note].filter(Boolean);
     const charge = beoExtraChargeOf(
       { itemName: name, quantity: beoQuantityOf(line.quantity), price: typeof line.price === "number" ? line.price : null, source: line.source ?? null, productCode: typeof line.productCode === "string" ? line.productCode : null, chargeApproved: line.chargeApproved },
       area,
@@ -428,7 +433,7 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
   // older plan's adults' own list reads Own as it always has (BUILD_PLAN.md 1.2).
   const mode = adultsModeOf({ ...menus, kids: kidsLines, adults: adultsLines }, "beoStepsDoneAt" in beo ? { beoStepsDoneAt: beo.beoStepsDoneAt } : undefined);
   const adultsServed = clockOf(menus.adultsFoodTime);
-  const adultsRows = mode === "own" ? dishRowsOf(adultsLines, "food", menus.adultsFoodTime, partyDate, "adults") : [];
+  const adultsRows = mode === "own" ? dishRowsOf(adultsLines, "food", menus.adultsFoodTime, partyDate, "adults", false) : [];
   const portions = adultsLines.filter((l) => text(l.itemName)).reduce((sum, l) => sum + beoQuantityOf(l.quantity), 0);
   const adultsLine = mode === "same"
     ? "Adults eat the kids' menu. Nothing is copied into a second list."
