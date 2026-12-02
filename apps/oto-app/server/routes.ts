@@ -8710,16 +8710,18 @@ OTO Company Limited`,
 
         if (validated.lastWorkingDay) {
           const newLastDay = new Date(validated.lastWorkingDay);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
           newLastDay.setHours(0, 0, 0, 0);
 
-          const newEmploymentState = newLastDay >= today ? 'LEAVING' : 'LEFT';
           // SCRUM-794: a profile still working until a later last day keeps its
           // status (the create's rule); moved to today or earlier, the
-          // employment ends now, as the create ends it.
+          // employment ends now, as the create ends it. The state and the
+          // status read the same day, Bangkok's, as the create does: the
+          // server's own calendar (UTC) is still on yesterday until 07:00 in
+          // Bangkok, which left a last day moved to yesterday ended but Leaving.
           const todayBangkok = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date());
-          const endsNow = validated.lastWorkingDay.split('T')[0] <= todayBangkok && employee.status === "active";
+          const lastDayStr = validated.lastWorkingDay.split('T')[0];
+          const newEmploymentState = lastDayStr >= todayBangkok ? 'LEAVING' : 'LEFT';
+          const endsNow = lastDayStr <= todayBangkok && employee.status === "active";
 
           await storage.updateEmployee(employeeId, {
             lastWorkingDay: new Date(validated.lastWorkingDay),
@@ -8727,7 +8729,7 @@ OTO Company Limited`,
             ...(endsNow ? { status: leaverStatusOf(offboarding.offboardingType) } : {}),
           }, tx);
           // SCRUM-769: moved to today or later, the person works out a notice again; a login in pay only reaches the whole app.
-          if (employee.userId && validated.lastWorkingDay.split('T')[0] >= todayBangkok) await liftPayOnlyIfWorkingWithin(tx, employee.userId);
+          if (employee.userId && lastDayStr >= todayBangkok) await liftPayOnlyIfWorkingWithin(tx, employee.userId);
 
           await storage.updateAssetsExpectedReturnBy(employeeId, newLastDay, tx);
 

@@ -22,7 +22,9 @@
 //      manager's termination there is still the right's 403.
 //   5. Any move of the last working day needs `confirmed: true` (an older
 //      page's save icon is told to reload); with it, a later day keeps the
-//      profile Leaving and a past one ends the employment.
+//      profile Leaving and a past one ends the employment. Past and later
+//      are Bangkok's days at any hour: on a server clock set to 05:00 in
+//      Bangkok (still the day before in UTC) yesterday ends it too.
 //   6. Cancel offboarding (started by mistake), refused in words and writing
 //      nothing: not confirmed; another park group's admin; a manager on a
 //      termination; a manager without the employee's branch; a stale
@@ -232,8 +234,8 @@ interface Answer {
   body: any; // eslint-disable-line @typescript-eslint/no-explicit-any -- a JSON answer read field by field below
 }
 let ORIGIN = "";
-async function call(method: string, path: string, cookie: string, body?: unknown): Promise<Answer> {
-  const res = await fetch(`${ORIGIN}${path}`, {
+async function call(method: string, path: string, cookie: string, body?: unknown, origin = ORIGIN): Promise<Answer> {
+  const res = await fetch(`${origin}${path}`, {
     method,
     headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), cookie },
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -248,8 +250,8 @@ async function call(method: string, path: string, cookie: string, body?: unknown
   return { status: res.status, body: parsed };
 }
 const show = (a: Answer) => `${a.status} ${JSON.stringify(a.body)}`;
-async function signIn(email: string): Promise<string> {
-  const res = await fetch(`${ORIGIN}/api/login`, {
+async function signIn(email: string, origin = ORIGIN): Promise<string> {
+  const res = await fetch(`${origin}/api/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ identifier: email, password: PASSWORD }),
@@ -427,6 +429,24 @@ try {
       [(await footprint(leaver)).employee!.status, (await footprint(leaver)).employee!.employment_state],
       ["resigned", "LEFT"],
     );
+  });
+  await check("at 05:00 in Bangkok (the day before on the server's UTC calendar) a move to yesterday ends the employment and leaves the profile Left; a move to that day keeps it Leaving", async () => {
+    // 05:00 in Bangkok on the day after `today` is 22:00 UTC on `today`: the
+    // server's own calendar still reads Bangkok's yesterday as today. The
+    // state is read from Bangkok's day, as the status and the create read it.
+    const dawnDay = plus(1);
+    const dawn = await serve(`${dawnDay}T05:00:00+07:00`);
+    const early = await person("early");
+    const started = await start(early.id, resignation(plus(10), { confirmed: true }));
+    assert.equal(started.status, 201, show(started));
+    const cookie = await signIn(admin.email, dawn);
+    const ended = await call("PATCH", `/api/employees/${early.id}/offboarding`, cookie, { lastWorkingDay: today, confirmed: true }, dawn);
+    assert.equal(ended.status, 200, show(ended));
+    const left = await footprint(early);
+    assert.deepEqual([left.employee!.status, left.employee!.employment_state], ["resigned", "LEFT"]);
+    const back = await call("PATCH", `/api/employees/${early.id}/offboarding`, cookie, { lastWorkingDay: dawnDay, confirmed: true }, dawn);
+    assert.equal(back.status, 200, show(back));
+    assert.equal((await footprint(early)).employee!.employment_state, "LEAVING");
   });
   await check("another park group's admin reaches none of it", async () => {
     const before = await footprint(viewer);
