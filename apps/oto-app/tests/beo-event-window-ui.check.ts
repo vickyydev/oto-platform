@@ -8,7 +8,7 @@
 //   1. the switch off: the Events page opens today's side sheet as before, no window, nothing
 //      saved through a part route;
 //   2. the switch on: Event's Edit opens the Event window (never the side sheet), seeded from the
-//      read; a part with no window yet (Food & Drinks) still opens the side sheet, and More keeps
+//      read; a part with no window yet (the Programme) still opens the side sheet, and More keeps
 //      "Edit in the older BEO form" (R9); opening writes nothing;
 //   3. Save sends ONLY the Event part, with its version and only what changed, to
 //      PUT …/beo/parts/event; the window closes, "Saved.", the record reads the party again and
@@ -334,7 +334,7 @@ await check("1. the switch off: the Events page opens today's side sheet as befo
   recordParks = [PARK];
 });
 
-await check("2. the switch on: Event's Edit opens the Event window seeded from the read, never the side sheet; Food & Drinks (no window yet) and More still reach the side sheet; opening writes nothing", async () => {
+await check("2. the switch on: Event's Edit opens the Event window seeded from the read, never the side sheet; the Programme (no window yet) and More still reach the side sheet; opening writes nothing", async () => {
   reset();
   await mountRecord();
   await openEventWindow();
@@ -354,10 +354,10 @@ await check("2. the switch on: Event's Edit opens the Event window seeded from t
   await press("beo-window-cancel");
   await waitFor("the window closed", () => !eventWindow());
   assert.equal(byTestId("beo-record-leave-question"), null);
-  // Food & Drinks has no window yet: today's side sheet, over the record (R9).
-  await press("beo-record-part-food");
-  await press("beo-record-edit-food");
-  await waitFor("the side sheet for Food & Drinks", sideSheetOpen);
+  // The Programme has no window yet (story D's D4): today's side sheet, over the record (R9).
+  await press("beo-record-part-programme");
+  await press("beo-record-edit-programme");
+  await waitFor("the side sheet for the Programme", sideSheetOpen);
   assert.equal(eventWindow(), null);
   await act(async () => { doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   await settle();

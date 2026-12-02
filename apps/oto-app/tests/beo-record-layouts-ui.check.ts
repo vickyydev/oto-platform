@@ -303,9 +303,11 @@ await check("a phone's Food & Drinks: the allergy line and the kitchen notes car
   assert.equal(textOf(words), "Menus, the bar, setup and the cake are changed on a tablet or computer.");
   assert.match(textOf(notes)!, /^Kitchen notes Cut the grapes in half\. Printed at the top of the kitchen block$/);
   assert.equal(occurrences(textOf(pane)!, ALLERGY), 1);
-  // The way in is the record's one edit(part): today's editor over the record in story B.
+  // The way in is the record's one edit(part): since SCRUM-1095 (C2) the kitchen notes' own sheet, never today's editor (D3).
   await click(byTestId("beo-record-kitchen-notes-edit"));
-  await waitFor("today's editor over the record", () => !!byTestId("beo-record-older-form"));
+  await waitFor("the kitchen notes' own sheet", () => !!byTestId("beo-window-food"));
+  assert.equal(textOf(byTestId("beo-window-food")!.querySelector("h2")), "Edit the kitchen notes");
+  assert.equal(byTestId("beo-record-older-form"), null, "never today's editor on a phone");
 });
 
 await check("a phone's Money: from the POS, the payment link stays, the typed deposit is recorded on a tablet or computer; Notes: Edit", async () => {

@@ -397,10 +397,10 @@ await check("markers follow the data: no allergy and no host open on Event with 
 });
 
 await check("a part with no window yet opens today's side-sheet editor over the record (R9); the record stays underneath", async () => {
-  // Event has its own window now (SCRUM-1095); Food & Drinks has none yet.
-  await act(async () => { byTestId("beo-record-part-food")!.click(); });
+  // Event and Food & Drinks have their own windows now (SCRUM-1095); the Programme has none yet (story D's D4).
+  await act(async () => { byTestId("beo-record-part-programme")!.click(); });
   await settle(2);
-  await act(async () => { byTestId("beo-record-edit-food")!.click(); });
+  await act(async () => { byTestId("beo-record-edit-programme")!.click(); });
   await settle();
   await waitFor("the older form over the record", () => !!byTestId("beo-record-older-form"));
   assert.ok(record(), "the record stays");
@@ -427,9 +427,10 @@ await check("today's editor over the record keeps what is typed: the BEO is not 
   };
   await pressCard(MILA);
   await waitFor("the record", recordRead);
-  await act(async () => { byTestId("beo-record-part-food")!.click(); });
+  // A part with no window yet opens today's editor over the record (R9): the Programme's (story D's D4).
+  await act(async () => { byTestId("beo-record-part-programme")!.click(); });
   await settle(2);
-  await act(async () => { byTestId("beo-record-edit-food")!.click(); });
+  await act(async () => { byTestId("beo-record-edit-programme")!.click(); });
   await settle();
   await waitFor("the older form filled from the read", () => titleShown() === "ZZ TEST Mila turns 6");
   await act(async () => { byTestId("input-event-title")!.click(); });
