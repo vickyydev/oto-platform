@@ -211,12 +211,15 @@ describe('SCRUM-1098 review: what stands for the client lane', () => {
     expect(code(record)).toContain('const printKitchen = () => outside({ kind: "print" }, () => window.open(`/api/events/${encodeURIComponent(eventId)}/beo/kitchen-pdf`, "_blank"));');
   });
 
-  // FINDING (LOW, client lane D5; PART_ROUTES 13.6): the Staff BEO prints the one list ("Drinks",
-  // "Party ends", food and drinks at one minute joined) while the Day-of view still reads the timeline
-  // of before (GET …/beo/timeline/built: "Drinks Service", no "Party ends"), so the paper and the screen
-  // can word one moment differently until D5. Prescribed fix: D5 moves the Day-of view to
-  // GET …/beo/programme, and this pin flips.
-  it.fails('FINDING (LOW, client lane D5): the Day-of view reads the one list the Staff BEO prints', () => {
-    expect(dayOf).toContain('/beo/programme');
+  // Was a FINDING (LOW, client lane D5; PART_ROUTES 13.6): the Staff BEO printed the one list while the
+  // Day-of view read the timeline of before (GET …/beo/timeline/built). SCRUM-1096 (D5) moved the Day-of
+  // view to GET …/beo/programme, under the record's own key, so the paper and the screen word each
+  // moment alike ("Drinks", "Party ends", food and drinks at one minute joined).
+  it('pin (was a FINDING, fixed by D5): the Day-of view reads the one list the Staff BEO prints', () => {
+    const list = source('client/src/components/beo/beo-programme-list.tsx');
+    expect(dayOf).toContain('useProgrammeList(eventId, { refetchInterval: 30000 })');
+    expect(dayOf).not.toContain('useBuiltTimeline');
+    expect(list).toContain('queryKey: programmeReadKey(eventId)');
+    expect(source('client/src/components/beo/record/RecordContext.tsx')).toContain('["/api/events", eventId, "beo", "programme"]');
   });
 });

@@ -20,6 +20,13 @@ import { describe, expect, it } from 'vitest';
  * and its window saves through the programme's route, on the frame every window shares; checked by
  * tests/beo-programme-window.check.ts (what the window holds and sends, pure) and
  * tests/beo-programme-window-ui.check.ts (the record and the window under jsdom).
+ *
+ * D5, the client lane (PART_ROUTES.md 13.6 and 18): the Day-of view, the read-only Party Details
+ * page, the side sheet's preview and the calendar preview read the one list; a tick on a joined row
+ * ticks only its parts not done; the Day-of view's own Add row stores a step once; the Activities box
+ * and the POS Name lose their readers beside the older boxes (D36). Checked by
+ * tests/beo-day-of-programme-ui.check.ts (the Day-of view and the calendar preview under jsdom) and
+ * tests/beo-programme-readers.check.ts (every reader the same rows, the tick, the census of D36).
  */
 
 const APP = (path: string) => fileURLToPath(new URL(`../../oto-app/${path}`, import.meta.url));
@@ -42,6 +49,12 @@ const progModel = source(`${RECORD}/windows/programmeWindowModel.ts`);
 const progPane = source(`${RECORD}/panes/ProgrammePane.tsx`);
 const windowsIndex = source(`${RECORD}/windows/index.tsx`);
 const partWindow = source(`${RECORD}/windows/usePartWindow.ts`);
+const BEO = 'client/src/components/beo';
+const dayOf = source(`${BEO}/beo-day-of-view.tsx`);
+const programmeList = source(`${BEO}/beo-programme-list.tsx`);
+const programmeLines = source(`${BEO}/programmeLines.ts`);
+const sideSheet = source(`${BEO}/beo-event-editor.tsx`);
+const aiApprove = source('server/lib/beoAiApprove.ts');
 
 /** One `app.<method>("<path>", …` registration's line. */
 const registration = (text: string, method: string, path: string): string => {
@@ -220,6 +233,56 @@ describe('SCRUM-1096 review: the Programme part and its window (D4)', () => {
   });
 });
 
+describe('SCRUM-1096 review: the Day-of view, the print and the calendar preview read the one list (D5)', () => {
+  it("pin: no screen reads the timeline of before; the Day-of view, Party Details, the side sheet's preview and the calendar preview read GET …/beo/programme under the record's key", () => {
+    expect(code(programmeList)).toContain('queryKey: programmeReadKey(eventId)');
+    expect(code(dayOf)).toContain('useProgrammeList(eventId, { refetchInterval: 30000 })');
+    expect(code(source(`${BEO}/beo-view-only.tsx`))).toContain('useProgrammeList(eventId)');
+    expect(code(source(`${BEO}/beo-timeline-editor.tsx`))).toContain('<BeoProgrammeList programme={built.programme}');
+    expect(code(source('client/src/pages/studio/events.tsx'))).toContain('<BeoPreviewProgramme eventId={previewEvent.id} />');
+    expect(existsSync(APP(`${BEO}/beo-built-timeline.tsx`))).toBe(false);
+    for (const page of [dayOf, programmeList, sideSheet]) expect(code(page)).not.toMatch(/timeline\/built|useBuiltTimeline|builtTimelineKey/);
+    // The print reads the one list since SCRUM-1098 (F2): the Programme block and the Entertainment block.
+    expect(code(beoRoutes)).toContain('const programme = await readBeoProgramme(eventId, event.tenantId);');
+  });
+
+  it("pin: a tick on a row ticks each part not done yet and unticks each part done (the stored row's route toggles); a part not stored yet ticks through its key; Party ends has no tick", () => {
+    const ticks = between(code(programmeLines), 'export function tickPathsOf(', '\n}\n');
+    expect(ticks).toContain('const ticking = !row.ticks.every((t) => t.isCompleted);');
+    expect(ticks).toContain('.filter((t) => t.isCompleted !== ticking)');
+    expect(ticks).toContain('/beo/timeline/steps/${encodeURIComponent(t.key)}/complete');
+    expect(code(dayOf)).toContain('for (const path of tickPathsOf(eventId, row))');
+    expect(code(dayOf)).toContain('{row.ticks.length > 0 && (');
+  });
+
+  it("pin: the Day-of view's own Add row posts a step once (Enter, then the blur as the box closes), each new row with an id of its own", () => {
+    const add = code(dayOf);
+    expect(add).toContain('if (postedLocalIds.current.has(item.id)) return;');
+    expect(add.indexOf('postedLocalIds.current.add(item.id);')).toBeGreaterThan(-1);
+    expect(add.indexOf('postedLocalIds.current.add(item.id);')).toBeLessThan(add.indexOf('addTimelineMutation.mutate({ label: v.trim()'));
+    expect(add).toContain('return `local-${Date.now()}-${nextLocalId.current}`;');
+    expect(add).not.toMatch(/setLocalTimelineItems\(\[\.\.\.(localTimelineItems|prev)/);
+  });
+
+  it("pin: on the Day-of view a row the BEO makes is hidden through the hide route (its stored row and tick kept), never by deleting its row; only a typed row is removed; the start and the end are Event's", () => {
+    const view = code(dayOf);
+    expect(view).toContain('apiRequest("POST", `/api/events/${eventId}/beo/timeline/hidden`, { key })');
+    expect(view).toContain('deleteTimelineMutation.mutate(item.typedRowId!)');
+    expect(view).toContain('!row.keys.some((k) => k === "guests_arrive" || k === "party_end")');
+  });
+
+  it('pin: D36: the calendar preview shows the programme, not the Activities text; the Day-of header has no Activities line (an older text shows read-only under the timeline); the Day-of POS section and the Events card read the package, not the POS Name', () => {
+    const events = code(source('client/src/pages/studio/events.tsx'));
+    expect(events).not.toContain('previewEvent.activities');
+    expect(code(dayOf)).not.toContain('text-activities');
+    expect(code(dayOf)).toContain('data-testid="day-of-older-activities"');
+    expect(code(dayOf)).toContain('const posPackageName = packageSnapshotData?.packageName || null;');
+    expect(code(dayOf)).not.toMatch(/posPartyDetails\?\.packageName/);
+    expect(code(appRoutes)).toContain('package: packageSnapshotSet.has(event.id),');
+    expect(code(appRoutes)).not.toContain('hasPartyDetails');
+  });
+});
+
 describe('SCRUM-1096 review: what still stands after the server part of story D', () => {
   it.fails('FINDING (LOW, story K): a party not saved since the release keeps its serving times\' rows and hidden rows under the keys of before ("kids_food::13:00"), read only through the alias every reader keeps for one release; prescribed fix: before the release that drops the alias, run the timeline generator over every upcoming party (generateTimelineFromBeo moves both the stored rows, with their ticks, and the hidden keys), then remove `legacyKey` from shared/beoTimeline.ts and its readers', () => {
     expect(timeline).not.toContain('legacyKey');
@@ -231,6 +294,18 @@ describe('SCRUM-1096 review: what still stands after the server part of story D'
 
   it.fails('FINDING (LOW, owner, D4): the board draws "Move the whole plan…" as a stepper inside the Programme window; the window opens the Event window instead, where moving the start asks D25\'s question (the move travels in the Event part\'s Save, PART_ROUTES 16.5, and the Programme\'s route takes no start); prescribed fix: if the owner wants the stepper here, the Programme window sends the Event part\'s Save with movePlan before its own, with nothing of its own unsaved', () => {
     expect(code(progWindow)).toContain('movePlan');
+  });
+
+  it.fails('FINDING (LOW, D36, story K4): the side-sheet editor (More, "Edit in the older BEO form", and every park with the record off) still types the Activities box and the POS Name; the record has neither, the calendar preview, the Day-of view and the Events card no longer read them, and an older value is still shown under "From older boxes" and printed; prescribed fix: both boxes go with the side sheet (K4, R9), and until then they stay, so a park with the record off loses nothing', () => {
+    expect(code(sideSheet)).not.toContain('data-testid="input-event-activities"');
+  });
+
+  it.fails('FINDING (LOW, D36, story G): AI Fill still proposes the Activities text and the POS Name, and its approval writes the POS Name (beoAiApprove: packageName from details.posName); prescribed fix: story G puts a show or a moment from the chat in the programme (an activity, or words on a row) and drops the POS Name from the proposal, the review and the approval', () => {
+    expect(code(aiApprove)).not.toContain('packageName: details.posName');
+  });
+
+  it.fails("FINDING (LOW, D22, story K4): the Day-of view's Add Step still stores a typed row through the old timeline route (kept for the Day-of view until K4, BUILD_PLAN 2.2), now stored once; D22 makes everything people add an activity with an id made on the device; prescribed fix: with K4 the Day-of view adds through PUT …/beo/programme (a new activity under a device id, the same-moment guard answered), or its Add goes", () => {
+    expect(code(dayOf)).not.toContain('apiRequest("POST", `/api/events/${eventId}/beo/timeline`, data)');
   });
 
   it.fails('FINDING (LOW, owner, D4): the board draws "Who runs it" on a row the BEO makes (Guests arrive: ZZ TEST Host A); the row holds words only (M3, PART_ROUTES 13.7 point 10), so the window offers words there and the Staff BEO names the party host and the setup\'s person itself; prescribed fix: if the owner wants a person on those rows, M3 gains a person and the window its picker', () => {
@@ -274,4 +349,21 @@ it.skipIf(!existsSync(runner))(
     expect(ui.stdout).toContain('beo-programme-window-ui.check: 9 checks passed');
   },
   300_000,
+);
+
+it.skipIf(!existsSync(runner))(
+  'SCRUM-1096 (D5): every reader the same rows, the tick and the census of D36 (tests/beo-programme-readers.check.ts); the Day-of view and the calendar preview under jsdom (tests/beo-day-of-programme-ui.check.ts, tests/beo-day-of-tick-ui.check.ts)',
+  () => {
+    const pure = spawnSync(process.execPath, [runner, 'tests/beo-programme-readers.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 120_000 });
+    expect(pure.status, `${pure.stdout}\n${pure.stderr}`.slice(-4000)).toBe(0);
+    expect(pure.stdout).toContain('beo-programme-readers.check: 9 checks passed');
+    for (const [check, words] of [['tests/beo-day-of-programme-ui.check.ts', 'beo-day-of-programme-ui.check: 12 checks passed'], ['tests/beo-day-of-tick-ui.check.ts', 'beo-day-of-tick-ui.check: 3 checks passed']] as const) {
+      const ui = spawnSync(process.execPath, [runner, check], {
+        cwd: APP(''), env: { ...process.env, TZ: 'UTC', TSX_TSCONFIG_PATH: 'tests/tsconfig.jsx.json' }, encoding: 'utf8', timeout: 240_000,
+      });
+      expect(ui.status, `${ui.stdout}\n${ui.stderr}`.slice(-4000)).toBe(0);
+      expect(ui.stdout).toContain(words);
+    }
+  },
+  600_000,
 );
