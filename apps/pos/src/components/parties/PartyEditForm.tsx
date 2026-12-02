@@ -241,6 +241,7 @@ export function PartyEditForm({ party, onSave, onCancel, kitchenPlan: planRead =
       branchId: _branchId,
       partyExtraCharges: _pec,
       partyPayments: _ppy,
+      partyDeposits: _pdp,
       lastEditedBy: _leb,
       lastEditedById: _lebi,
       lastEditedAt: _lea,

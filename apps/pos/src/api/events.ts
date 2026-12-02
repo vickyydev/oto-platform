@@ -207,6 +207,8 @@ export function toOtoEvent(v: EventView, branchSlug: string): OtoEvent {
       ...(v.party.charges ?? []).map(partyChargeToExtra),
     ].sort((a, b) => a.chargedAt.localeCompare(b.chargedAt)),
     partyPayments: (v.party.payments ?? []).map(partyPaymentToPrototype),
+    // SCRUM-1100 (H1) — deposits taken at the POS: inside `deposit`, never a payment on the tab.
+    ...(v.party.deposits?.length ? { partyDeposits: v.party.deposits.map(partyPaymentToPrototype) } : {}),
     additionalBills: v.party.additionalBills ?? [],
     ...(v.party.lastEdited
       ? {

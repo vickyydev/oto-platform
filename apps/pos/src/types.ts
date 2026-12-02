@@ -1542,6 +1542,11 @@ export interface PartyBooking {
   // --- POS-OWNED transactions against this party (NOT from Events) ---
   partyExtraCharges: PartyExtraCharge[];
   partyPayments: PartyPayment[];
+  /**
+   * SCRUM-1100 (H1) — deposits taken at the POS (cash or bank transfer): part of
+   * `deposit` above, never of `partyPayments`. Absent from a platform before it.
+   */
+  partyDeposits?: PartyPayment[];
   // --- POS edit audit: stamped by `updateParty` when a party is edited in the
   // till (the till may now edit a party in-place). Absent until first edited. ---
   lastEditedBy?: string; // operator name (auth context)

@@ -25,18 +25,21 @@ import { useOperator } from '@/auth/OperatorContext';
 import { useStation } from '@/station/StationContext';
 import {
   PARTY_CHARGE_NOT_CONFIRMED,
+  PARTY_DEPOSIT_NOT_CONFIRMED,
   PARTY_PAYMENT_NOT_CONFIRMED,
   cancelSettlementOnPlatform,
   chargePartyOnPlatform,
   editPartyKitchenOnPlatform,
   partyChargeConfirmationOf,
   partyChargePress,
+  partyDepositPress,
   partyEditOf,
   partyPaymentConfirmationOf,
   partyPaymentPress,
   partyWriteBlocker,
   payPartyOnPlatform,
   readPartyKitchenChoicesOnPlatform,
+  takePartyDepositOnPlatform,
   updatePartyOnPlatform,
   type PartyChargeConfirmation,
   type PartyChargeLine,
@@ -50,6 +53,7 @@ import { usePartyPlanReadState } from '@/hooks/usePartyPlanRead';
 import { partyBarLineLabel, partyCakeLabel, partyCakeOf, partyMenuLineLabel } from '@/lib/partyKitchen';
 import { kitchenReadAgainSaid } from '@/lib/partyKitchenEdit';
 import { PartyBalanceModal } from './PartyBalanceModal';
+import { PartyDepositModal, type PartyDepositConfirmation } from './PartyDepositModal';
 import { useTenderDisplay } from '@/lib/tenderDisplay';
 import { PartyFnbModal } from './PartyFnbModal';
 import { PartyTicketModal } from './PartyTicketModal';
@@ -78,6 +82,7 @@ import {
   ReceiptText,
   MessageCircle,
   CheckCircle2,
+  PiggyBank,
 } from 'lucide-react';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
@@ -144,8 +149,8 @@ function InfoRow({ icon: Icon, label, value }: { icon?: typeof Wallet; label: st
   );
 }
 
-/** S2-20 E4 — the party writes a till keeps ids for; SCRUM-907 the kitchen plan's. */
-type WriteKey = 'payment' | 'fnb' | 'ticket' | 'edit' | 'kitchen';
+/** S2-20 E4 — the party writes a till keeps ids for; SCRUM-907 the kitchen plan's; SCRUM-1100 a deposit's. */
+type WriteKey = 'payment' | 'fnb' | 'ticket' | 'edit' | 'kitchen' | 'deposit';
 
 /** "a", "a and b", "a, b and c" — for naming what the OTO App keeps. */
 const listOf = (items: string[]) =>
@@ -161,6 +166,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   useEffect(() => setFresh(null), [shown]);
   const party = fresh ?? shown;
   const [showBalance, setShowBalance] = useState(false);
+  // SCRUM-1100 (H1) — "Take a deposit", before the party is settled.
+  const [showDeposit, setShowDeposit] = useState(false);
   const [showFnb, setShowFnb] = useState(false);
   const [showTickets, setShowTickets] = useState(false);
   const [showMessage, setShowMessage] = useState(false);
@@ -314,6 +321,46 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
       toast({ title: 'Additional bill receipt', description: outcome.answer.receiptNotes.join(' ') });
     }
     return partyPaymentConfirmationOf(outcome, amount);
+  };
+
+  /**
+   * SCRUM-1100 (H1, D32 A) — "Deposit received": the amount, the tender, its
+   * reference and the deposit the page showed, as the modal froze them. The same
+   * press again (nothing answered) is the same request under the same ids, so a
+   * deposit is never taken twice; a definite no goes back to the form.
+   */
+  const handleTakeDeposit = async (
+    amount: number,
+    method: PartyPaymentMethod,
+    shownDeposit: number,
+    reference: string,
+  ): Promise<PartyDepositConfirmation> => {
+    const blocked = blockerOf(true);
+    if (!operator || blocked || !station) {
+      if (blocked) toast(blocked);
+      return { recorded: false, retry: true };
+    }
+    const outcome = await takePartyDepositOnPlatform({
+      party,
+      amount,
+      method,
+      shownDeposit,
+      ...(reference ? { reference } : {}),
+      stationId: station.stationId,
+      ids: idsFor('deposit', partyDepositPress(amount, method, shownDeposit, reference)),
+    });
+    if (!settled('deposit', outcome, 'Deposit not taken', PARTY_DEPOSIT_NOT_CONFIRMED) || !outcome.ok) {
+      return { recorded: false, retry: !outcome.ok && outcome.retryable };
+    }
+    const sync = outcome.answer.edit;
+    if (sync && sync.syncState !== 'synced') {
+      toast({
+        title: 'Deposit taken — the BEO has not confirmed it yet',
+        description: 'The deposit is counted here. It is written to the BEO again from Failures.',
+      });
+    }
+    const taken = outcome.answer.deposit?.amountSatang;
+    return { recorded: true, amount: taken === undefined ? amount : taken / 100 };
   };
 
   /**
@@ -503,6 +550,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
    * the party back to offer Settle party once more.
    */
   const mayCancelSettlement = settlement?.state === 'open' && can('pos:sale:void');
+  // SCRUM-1100 (H1) — a deposit is taken before the party is settled, never for a cancelled one.
+  // As Take balance, the platform checks the party payment permission and says so.
+  const mayTakeDeposit = party.status !== 'cancelled' && settlement?.state !== 'open' && settlement?.state !== 'settled';
   const confirmCancelSettlement = async () => {
     if (!cancelling || cancelling.busy || !settlement || settlement.state !== 'open') return;
     const reason = cancelling.reason.trim();
@@ -781,7 +831,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
     </SectionCard>
   );
 
-  const activitySection = (party.partyExtraCharges.length > 0 || party.partyPayments.length > 0) && (
+  const partyDeposits = party.partyDeposits ?? [];
+  const activitySection = (party.partyExtraCharges.length > 0 || party.partyPayments.length > 0 || partyDeposits.length > 0) && (
     <SectionCard icon={ReceiptText} title="POS activity">
       <div className="space-y-2 text-sm">
         {party.partyExtraCharges.map((c) => (
@@ -813,6 +864,24 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
                 <span className="flex items-center gap-2">
                   <Icon className="w-4 h-4 text-emerald-400" />
                   Payment · {paymentMethodLabel(p.method)}
+                </span>
+                <span className="tabular-nums text-emerald-400">−฿{bahtText(p.amount)}</span>
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {p.takenBy} · {fmtTimestamp(p.takenAt)}
+              </div>
+            </div>
+          );
+        })}
+        {/* SCRUM-1100 (H1) — deposits taken here: inside "Deposit paid", never a payment on the tab. */}
+        {partyDeposits.map((p) => {
+          const Icon = paymentMethodIcon(paymentMethodKind(p.method));
+          return (
+            <div key={p.id} className="rounded-lg border bg-background p-3">
+              <div className="flex items-center justify-between font-semibold">
+                <span className="flex items-center gap-2">
+                  <Icon className="w-4 h-4 text-emerald-400" />
+                  Deposit · {paymentMethodLabel(p.method)}
                 </span>
                 <span className="tabular-nums text-emerald-400">−฿{bahtText(p.amount)}</span>
               </div>
@@ -977,6 +1046,20 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
               <GlassWater className="w-5 h-5" />
               Add F&amp;B to party
             </Button>
+            {/* SCRUM-1100 (H1, D32 A) — a deposit in cash or by bank transfer, taken
+                here before the party is settled; after that, money is taken on its bill. */}
+            {mayTakeDeposit && (
+              <Button
+                variant="outline"
+                size="lg"
+                className="gap-2 h-12"
+                disabled={unpriced !== null || requoting || bill.outstanding <= 0}
+                onClick={() => openUnlessBlocked(() => setShowDeposit(true), true)}
+              >
+                <PiggyBank className="w-5 h-5" />
+                Take a deposit
+              </Button>
+            )}
             {/* SCRUM-916 — an open settlement's balance is taken on its own
                 payment screen (the settlement resumed), the tab's on the
                 balance screen once the settlement is paid. */}
@@ -1027,6 +1110,15 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
         stationId={station?.stationId ?? null}
         paused={operatorLocked}
         onBillMoved={onChanged}
+      />
+      <PartyDepositModal
+        open={showDeposit}
+        onOpenChange={setShowDeposit}
+        party={party}
+        operatorName={operator?.name ?? ''}
+        deposit={party.deposit}
+        stillToPay={bill.outstanding}
+        onConfirm={handleTakeDeposit}
       />
       <PartyFnbModal
         open={showFnb}

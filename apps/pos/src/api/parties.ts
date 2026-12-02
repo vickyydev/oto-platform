@@ -23,6 +23,7 @@ import type { ApiResponse } from '@oto/api-types';
 import {
   formatTHB,
   type EventDetailAnswer,
+  type PartyDepositBody,
   type PartyDetailAnswer,
   type PartyEditFields,
   type PartyKitchenChange,
@@ -68,6 +69,12 @@ export const partiesApi = {
   pay: (partyId: string, body: Record<string, unknown> & { paymentId: string; actionId: string }) =>
     api.post<PartyWriteAnswer>(`/parties/${encodeURIComponent(partyId)}/payments`, body, {
       idempotencyKey: `party-payment:${body.paymentId}`,
+      headers: { 'x-oto-action-id': body.actionId },
+    }),
+  /** SCRUM-1100 (H1) — a deposit taken at the counter, part of the party's one deposit. */
+  deposit: (partyId: string, body: PartyDepositBody & { actionId: string }) =>
+    api.post<PartyWriteAnswer>(`/parties/${encodeURIComponent(partyId)}/deposits`, body, {
+      idempotencyKey: `party-deposit:${body.paymentId}`,
       headers: { 'x-oto-action-id': body.actionId },
     }),
   /** SCRUM-804 — the party with the plan the OTO App published for it. */
@@ -295,6 +302,61 @@ export async function payPartyOnPlatform(args: {
     return failureOf(err);
   }
 }
+
+/**
+ * SCRUM-1100 (H1, D32 A) — "Take a deposit": a deposit taken at this counter,
+ * in cash or by bank transfer, before the party is settled. The amount and the
+ * tender as staff chose them, and the deposit the till showed — so a deposit
+ * that moved under the till (a link paid meanwhile) is refused with nothing
+ * taken. The platform checks the amount against what is still to pay and says
+ * why in words; the same press again (an answer lost, an offline retry) is the
+ * same request under the same ids and takes nothing twice.
+ */
+export async function takePartyDepositOnPlatform(args: {
+  party: PartyBooking;
+  /** Whole baht. */
+  amount: number;
+  method: PartyPaymentMethod;
+  /** The deposit the till showed when staff typed the amount, in baht. */
+  shownDeposit: number;
+  /** A bank transfer's reference, as staff read it. */
+  reference?: string;
+  stationId: string;
+  ids: PartyWriteIds;
+}): Promise<PartyWriteOutcome> {
+  const branchId = apiBranchIdForSlug(args.party.branchId);
+  if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED, retryable: false };
+  const reference = args.reference?.trim();
+  try {
+    const answer = await partiesApi.deposit(args.party.id, {
+      branchId,
+      stationId: args.stationId,
+      paymentId: args.ids.id,
+      actionId: args.ids.actionId,
+      amountSatang: satang(args.amount),
+      tender: { method: args.method, kind: paymentMethodKind(args.method), ...(reference ? { reference } : {}) },
+      expectedDepositSatang: satang(args.shownDeposit),
+    });
+    return { ok: true, party: partyOf(answer, args.party.branchId), answer };
+  } catch (err) {
+    return failureOf(err);
+  }
+}
+
+/** One press of "Deposit received", told apart from another: its amount, tender, reference and the deposit shown. */
+export const partyDepositPress = (amount: number, method: PartyPaymentMethod, shownDeposit: number, reference = ''): string =>
+  JSON.stringify([satang(amount), method, satang(shownDeposit), reference.trim()]);
+
+/** A deposit nothing answered may have been taken: the same press again confirms it, and never takes it twice. */
+export const PARTY_DEPOSIT_NOT_CONFIRMED = {
+  title: 'Deposit not confirmed',
+  description:
+    'The platform has not confirmed it, so it may already be recorded. Press Deposit received again — it is never taken twice.',
+  variant: 'destructive' as const,
+};
+
+/** The tenders a deposit is taken in at the POS: cash, and the park's "Other" tenders such as a bank transfer. */
+export const isPartyDepositTender = (kind: string): boolean => kind === 'cash' || kind === 'other';
 
 /** What staff are told while a routed tender does the collecting. */
 export const PARTY_TENDER_HINT = {
