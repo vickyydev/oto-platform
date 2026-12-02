@@ -236,6 +236,10 @@ describe.skipIf(!HAS_APP)('round 7 independent payroll ownership review', () => 
       'put /api/payroll/inputs/:month/revenue/:branchId hr.manage_payroll',
       'post /api/payroll/inputs/:month/override hr.manage_payroll',
       'put /api/payroll/inputs/:month/people/:employeeId hr.manage_payroll',
+      // SCRUM-1076: the booth voucher bonus, its rule read and saved, and the month's report.
+      'get /api/payroll/setup/rewards/booth hr.view_salary',
+      'post /api/payroll/setup/rewards/booth hr.manage_payroll',
+      'get /api/payroll/booth-vouchers/:month hr.view_salary',
       'get /api/payroll/setup/rewards hr.view_salary',
       'post /api/payroll/setup/rewards/service-policies/:branchId hr.manage_payroll',
       'post /api/payroll/setup/rewards/incentives hr.manage_payroll',
