@@ -1,4 +1,8 @@
 import { RECORD_TOKENS as T } from "./recordStyles";
+import { RECORD_TONES_CSS, RECORD_TONE_TOKENS } from "./recordTones";
+
+const A = RECORD_TONE_TOKENS.amber;
+const N = RECORD_TONE_TOKENS.neutral;
 
 /**
  * SCRUM-1116: THE LOOK OF THE WINDOW THAT ASKS BEFORE ANYTHING IS SENT TO A FAMILY, in the
@@ -9,6 +13,10 @@ import { RECORD_TOKENS as T } from "./recordStyles";
  *
  * The record's fonts are named again here (the same files, served with the app), so the title is
  * Prompt wherever the window opens.
+ *
+ * In the record's tones (recordTones.ts, carried here so they hold over today's editor too): who
+ * receives it and the message on the calm tint, the link made on Send marked amber, "This changed
+ * since you looked" an amber note, a refusal a red one.
  */
 
 const FONT_DIR = "/beo-record/fonts";
@@ -25,6 +33,7 @@ ${face("BEO Inter", "inter-latin.woff2", "400 700", LATIN)}
 ${face("BEO Prompt", "prompt-600-latin.woff2", "600", LATIN)}
 ${face("BEO Prompt", "prompt-600-thai.woff2", "600", THAI)}
 ${face("BEO Noto Sans Thai", "noto-sans-thai-thai.woff2", "400 700", THAI)}
+${RECORD_TONES_CSS}
 .beo-send-scrim{position:fixed;inset:0;z-index:70;background:rgba(29,29,27,.32)}
 .beo-send{position:fixed;left:50%;top:50%;z-index:71;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:32px;background:${T.surface};border-radius:16px;box-shadow:0 24px 64px -16px rgba(29,29,27,.35);font:400 16px/24px ${FONT};color:${T.ink};-webkit-font-smoothing:antialiased;text-align:left}
 .beo-send *,.beo-send *::before,.beo-send *::after{box-sizing:border-box}
@@ -36,8 +45,12 @@ ${face("BEO Noto Sans Thai", "noto-sans-thai-thai.woff2", "400 700", THAI)}
 .beo-send .bsw-row{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:16px;align-items:start;margin-top:16px}
 .beo-send .bsw-label{padding-top:3px;font:600 13px/18px ${FONT};color:${T.ink2}}
 .beo-send .bsw-value{min-width:0;font:600 16px/24px ${FONT};color:${T.ink};overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.beo-send .bsw-quote{margin:0;padding:12px 16px;border-left:3px solid ${T.line};border-radius:0 8px 8px 0;background:${T.subtle};font:400 16px/24px ${FONT};color:${T.ink};white-space:pre-wrap;overflow-wrap:anywhere}
-.beo-send .bsw-ph{padding:0 4px;border:1px dashed ${T.control};border-radius:4px;background:${T.surface};font-weight:600;color:${T.ink2};white-space:normal}
+.beo-send .bsw-quote{margin:0;padding:12px 16px;border-left:3px solid ${N.edge};border-radius:0 8px 8px 0;background:${N.fill};font:400 16px/24px ${FONT};color:${T.ink};white-space:pre-wrap;overflow-wrap:anywhere}
+.beo-send .bsw-ph{padding:0 4px;border:1px dashed ${A.icon};border-radius:4px;background:${A.fill};font-weight:600;color:${A.text};white-space:normal}
+.beo-send .bsw-row .bsw-label{padding-top:7px}
+.beo-send .bsw-to{display:inline-block;max-width:100%;padding:4px 12px;border-radius:8px;background:${N.fill};box-shadow:inset 0 0 0 1px ${N.edge};color:${T.ink}}
+.beo-send .br-note{margin:16px 0 0;font-weight:600}
+.beo-send .bsw-lead + .br-note{margin-top:12px}
 .beo-send .bsw-quiet{margin:16px 0 0;font:400 13px/18px ${FONT};color:${T.muted}}
 .beo-send .bsw-said{margin:16px 0 0;font:400 13px/18px ${FONT};color:${T.ink2}}
 .beo-send .bsw-notice{margin:16px 0 0;padding:8px 12px;border-radius:8px;background:${T.subtle};font:600 13px/18px ${FONT};color:${T.accentText}}

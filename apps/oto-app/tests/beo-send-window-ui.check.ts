@@ -225,6 +225,9 @@ await check("Send the menu link opens the window: who and the exact words; Cance
   assert.equal(textOf(byTestId("beo-send-window-to")), "ZZ TEST Family · WhatsApp · number ending 0001");
   assert.equal(byTestId("beo-send-window-message")!.textContent, MENU_WORDS, "the exact words, line breaks kept");
   assert.match(textOf(byTestId("beo-send-window"))!, /The assistant posts this in the family's chat\. It shows in the Inbox\./);
+  // SCRUM-1116: the window carries the record's tones, so they hold over today's editor too.
+  assert.ok([...doc.querySelectorAll("style")].some((s) => (s.textContent ?? "").includes(".beo-send .br-tone-amber{")), "the tones in the window's own style sheet");
+  assert.ok(byTestId("beo-send-window-to")!.classList.contains("bsw-to"), "who receives it on the calm tint");
   assert.equal(doc.activeElement, byTestId("beo-send-window-cancel"), "Cancel has the focus, not Send");
   assert.equal(posts("beo/menu-link").length, 0, "nothing is posted until Send");
   await press("beo-send-window-cancel");
@@ -279,6 +282,7 @@ await check("a press refused because what it would send changed: the new preview
   await press("beo-send-window-send");
   await waitFor("the new preview", () => textOf(byTestId("beo-send-window-to")) === "ZZ TEST Other Family · WhatsApp · number ending 0002");
   assert.equal(textOf(byTestId("beo-send-window-changed")), "This changed since you looked. Look again.");
+  assert.equal(byTestId("beo-send-window-changed")!.getAttribute("data-tone"), "amber", "SCRUM-1116: an amber note");
   assert.ok(byTestId("beo-send-window"), "the window stays open on the new preview");
   await press("beo-send-window-send");
   await waitFor("the window closed", () => !byTestId("beo-send-window"));
@@ -294,6 +298,7 @@ await check("a preview refused (no chat): its words in the window, no Send", asy
   await press("beo-record-family-menu-link");
   await windowRead();
   assert.match(textOf(byTestId("beo-send-window-unread"))!, /not linked to an inbox chat/);
+  assert.equal(byTestId("beo-send-window-unread")!.getAttribute("data-tone"), "red", "SCRUM-1116: a refusal is a red note");
   assert.equal((byTestId("beo-send-window-send") as HTMLButtonElement).disabled, true);
   await press("beo-send-window-send");
   assert.equal(posts("beo/menu-link").length, 0);

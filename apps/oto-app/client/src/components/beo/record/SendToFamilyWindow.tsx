@@ -12,6 +12,8 @@ import {
   type PartySendPreview,
 } from "@shared/partySendPreview";
 import { SEND_WINDOW_CSS } from "./sendWindowStyles";
+import { toneClass } from "./recordTones";
+import { Chip, Note, NoteIcon } from "./Tone";
 
 /**
  * SCRUM-1116 — NOTHING REACHES A FAMILY ON ONE CLICK: the one window every send to a family in
@@ -66,7 +68,8 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-type Phase = { kind: "reading" } | { kind: "ready"; preview: PartySendPreview } | { kind: "unread"; words: string };
+/** An unread preview: the server's refusal (red) or no answer at all (amber, try again). */
+type Phase = { kind: "reading" } | { kind: "ready"; preview: PartySendPreview } | { kind: "unread"; words: string; tone: "red" | "amber" };
 
 export function SendToFamilyWindow({
   ask,
@@ -99,13 +102,13 @@ export function SendToFamilyWindow({
       const body = await readJson(res);
       if (mine !== reads.current) return;
       if (!res.ok) {
-        setPhase({ kind: "unread", words: wordsOf(body, W.unread) });
+        setPhase({ kind: "unread", words: wordsOf(body, W.unread), tone: res.status >= 500 ? "amber" : "red" });
         return;
       }
       const parsed = PartySendPreviewSchema.safeParse(body);
-      setPhase(parsed.success ? { kind: "ready", preview: parsed.data } : { kind: "unread", words: W.unread });
+      setPhase(parsed.success ? { kind: "ready", preview: parsed.data } : { kind: "unread", words: W.unread, tone: "red" });
     } catch {
-      if (mine === reads.current) setPhase({ kind: "unread", words: W.noAnswer });
+      if (mine === reads.current) setPhase({ kind: "unread", words: W.noAnswer, tone: "amber" });
     }
   };
 
@@ -217,7 +220,10 @@ export function SendToFamilyWindow({
           {phase.kind === "reading" ? (
             <DialogPrimitive.Description className="bsw-lead" data-testid="beo-send-window-reading">{W.reading}</DialogPrimitive.Description>
           ) : phase.kind === "unread" ? (
-            <DialogPrimitive.Description role="alert" className="bsw-refused" data-testid="beo-send-window-unread">{phase.words}</DialogPrimitive.Description>
+            <DialogPrimitive.Description role="alert" className={`br-note ${toneClass(phase.tone)}`} data-tone={phase.tone} data-testid="beo-send-window-unread">
+              <NoteIcon tone={phase.tone} />
+              <span>{phase.words}</span>
+            </DialogPrimitive.Description>
           ) : cancelling ? (
             <>
               <DialogPrimitive.Description className="bsw-lead" data-testid="beo-send-window-cancel-words">
@@ -225,7 +231,7 @@ export function SendToFamilyWindow({
               </DialogPrimitive.Description>
               <div className="bsw-row">
                 <span className="bsw-label">Chat</span>
-                <span className="bsw-value" data-testid="beo-send-window-to">{recipientWordsOf(preview!.recipient)}</span>
+                <span className="bsw-value"><span className="bsw-to" data-testid="beo-send-window-to">{recipientWordsOf(preview!.recipient)}</span></span>
               </div>
             </>
           ) : (
@@ -233,12 +239,12 @@ export function SendToFamilyWindow({
               <DialogPrimitive.Description className="bsw-quiet" style={{ marginTop: 8 }}>{W.posted}</DialogPrimitive.Description>
               <div className="bsw-row">
                 <span className="bsw-label">{W.to}</span>
-                <span className="bsw-value" data-testid="beo-send-window-to">{recipientWordsOf(preview!.recipient)}</span>
+                <span className="bsw-value"><span className="bsw-to" data-testid="beo-send-window-to">{recipientWordsOf(preview!.recipient)}</span></span>
               </div>
               {amount && preview!.action === "deposit_request" ? (
                 <div className="bsw-row">
                   <span className="bsw-label">{W.amount}</span>
-                  <span className="bsw-value" data-testid="beo-send-window-amount">{amount}</span>
+                  <span className="bsw-value"><Chip tone="amber" amount testId="beo-send-window-amount">{amount}</Chip></span>
                 </div>
               ) : null}
               {preview!.message ? (
@@ -260,8 +266,8 @@ export function SendToFamilyWindow({
               ) : null}
             </>
           )}
-          {notice ? <p role="status" className="bsw-notice" data-testid="beo-send-window-changed">{notice}</p> : null}
-          {failed ? <p role="alert" className="bsw-refused" data-testid="beo-send-window-failed">{failed}</p> : null}
+          {notice ? <Note tone="amber" role="status" testId="beo-send-window-changed">{notice}</Note> : null}
+          {failed ? <Note tone="amber" role="alert" testId="beo-send-window-failed">{failed}</Note> : null}
           <div className="bsw-actions">
             <button type="button" ref={cancelButton} className="bsw-qb" onClick={close} disabled={sending} data-testid="beo-send-window-cancel">
               {cancelling ? W.cancelKeep : W.cancel}

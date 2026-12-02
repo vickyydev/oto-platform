@@ -2,11 +2,14 @@ import { useLayoutEffect, useRef } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, type ParentExperienceLanguage } from "@shared/localization";
 import { SEND_WINDOW_CSS } from "./sendWindowStyles";
+import { toneClass } from "./recordTones";
+import { Note, NoteIcon } from "./Tone";
 
 /**
  * SCRUM-1116: "Copy the WhatsApp message" shows the message before it is copied. Nothing is sent:
  * the window says so, holds the language choice, and its one primary action is Copy (the message
- * is logged when it is copied, as today's button logged it). The same look as the send window.
+ * is logged when it is copied, as today's button logged it). The same look as the send window:
+ * "Nothing is sent" on the calm tint with its icon, a problem in a red note (recordTones.ts).
  */
 export const COPY_WINDOW_WORDS = {
   title: "Copy the WhatsApp message",
@@ -64,7 +67,10 @@ export function CopyMessageWindow({
           }}
         >
           <DialogPrimitive.Title className="bsw-title">{W.title}</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="bsw-lead" data-testid="beo-copy-window-nothing-sent">{W.nothingSent}</DialogPrimitive.Description>
+          <DialogPrimitive.Description className={`br-note ${toneClass("neutral")}`} data-tone="neutral" data-testid="beo-copy-window-nothing-sent">
+            <NoteIcon tone="neutral" />
+            <span>{W.nothingSent}</span>
+          </DialogPrimitive.Description>
           <div className="bsw-row">
             <label className="bsw-label" htmlFor="beo-copy-window-language">{W.language}</label>
             <span>
@@ -92,7 +98,7 @@ export function CopyMessageWindow({
               )}
             </span>
           </div>
-          {problem ? <p role="alert" className="bsw-refused" data-testid="beo-copy-window-problem">{problem}</p> : null}
+          {problem ? <Note tone="red" role="alert" testId="beo-copy-window-problem">{problem}</Note> : null}
           <div className="bsw-actions">
             <button type="button" ref={closeButton} className="bsw-qb" onClick={onClose} disabled={copying} data-testid="beo-copy-window-close">{W.close}</button>
             <button type="button" className="bsw-pb" onClick={onCopy} disabled={copying || message === null} data-testid="beo-copy-window-copy">

@@ -35,6 +35,7 @@ import {
   RECORD_TONE_TOKENS,
   partBandStyle,
 } from "../client/src/components/beo/record/recordTones";
+import { SEND_WINDOW_CSS } from "../client/src/components/beo/record/sendWindowStyles";
 import {
   NO_QUOTE_WHY,
   RECORD_PART_INFO,
@@ -117,11 +118,13 @@ const selectorsOf = (css: string): string[] => {
   return [...rules.matchAll(/(^|\})\s*([^{}@]+)\{/g)].flatMap((m) => m[2]!.split(",").map((s) => s.trim())).filter(Boolean);
 };
 
-check("every rule of the tones is under the record or the send windows; nothing reaches a print", () => {
+check("every rule of the tones is under the record or the send windows; the send windows carry them; nothing reaches a print", () => {
   const selectors = selectorsOf(RECORD_TONES_CSS);
   assert.ok(selectors.length > 30, `${selectors.length} selectors`);
   assert.deepEqual(selectors.filter((s) => !/^\.beo-(rec|send)\b/.test(s)), []);
   for (const tone of RECORD_TONES) assert.ok(selectors.includes(`.beo-rec .br-tone-${tone}`) && selectors.includes(`.beo-send .br-tone-${tone}`), tone);
+  assert.ok(SEND_WINDOW_CSS.includes(RECORD_TONES_CSS), "the windows hold the tones over today's editor too");
+  assert.deepEqual(selectorsOf(SEND_WINDOW_CSS).filter((s) => !/^\.beo-send(-scrim)?\b|^\.beo-rec\b/.test(s)), []);
   assert.doesNotMatch(RECORD_TONES_CSS, /@media print|@page/);
 });
 
