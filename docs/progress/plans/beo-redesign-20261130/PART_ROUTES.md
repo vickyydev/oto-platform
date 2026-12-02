@@ -16,6 +16,7 @@ to `apps/oto-app/`.
 | The adults' mode (M5) | `shared/kitchenAdults.ts` (`adultsModeOf`, `adultsModeToStore`, `withAdultsModeStored`), `server/lib/beoAdultsMode.ts` |
 | Migration M1 to M4 | `migrations/0064_beo_parts_data.sql` |
 | The checks | `tests/beo-part-routes.check.ts` (database, real routes), `tests/beo-adults-mode.check.ts` and `tests/beo-allergy.check.ts` (pure); the house review `apps/api/test/s1093-beo-parts-review.test.ts` |
+| The programme as one list, its Save, hide and show (story D's server part, SCRUM-1096) | section 13 |
 
 ---
 
@@ -288,7 +289,8 @@ if A reaches it before I.
    never the newest row of any kind, so a change by a writer that keeps no row is never put on
    another person.
 4. **The programme part has a version now**; its route (`PUT …/beo/programme`, D2) and
-   `POST …/beo/move-plan` (C1, D25) are not built in story A.
+   `POST …/beo/move-plan` (C1, D25) are not built in story A. (The programme's route is built
+   by story D's server part: section 13.)
 5. **Hosts are named `{ type, id }`** and checked against the party's park group (the old Save
    took any id: a park-group crossing).
 6. **The WhatsApp number is written with the form the POS reads** (the old Save wrote the typed
@@ -427,11 +429,269 @@ before (201 with the row; 200 with the row; 404 for another party's row).
 - **LOW, story I:** the editor's Save is not one transaction, so its record is written after its
   writes; a failure between leaves that Save unrecorded (logged). Story I puts its writes and
   its row in one transaction when it sends every part with its version.
-- **LOW, story D:** rows typed through the old timeline routes and activities changed through the
-  old activity routes move the Programme version with no record, so a Programme window refused
-  over them reads "Changed elsewhere". Story D's `PUT …/beo/programme` writes
-  `beo_programme_changed`; the old routes retire with the old editor.
+- **LOW, story D (in part fixed by SCRUM-1096):** rows typed through the old timeline routes and
+  activities changed through the old activity routes move the Programme version with no record,
+  so a Programme window refused over them reads "Changed elsewhere". Story D's
+  `PUT …/beo/programme` writes `beo_programme_changed` (section 13); the old routes retire with
+  the old editor (K4), and the finding stands for them in `s1096-beo-programme-review`.
 - **LOW, story E:** the POS's kitchen edit records its change (`beo_kitchen_plan_till_edit`)
   without part versions, so a Food & Drinks window refused over it reads "Changed elsewhere".
   Story E gives that row `part: "food"` and the versions it left, adds its type to
   `BEO_PART_ROW_TYPES`, and names the POS user from its metadata.
+
+---
+
+## 13. The programme: the one list and its save (story D, its server part; SCRUM-1096)
+
+2 December 2026. What story D's server part (D1 to D3) built for D4 (the Programme part and its
+window) and D5 (the Day-of view, the print and the calendar preview reading the one list), in
+the client lane. The plan is `BUILD_PLAN.md` 2.2, 2.8, 2.9 and 4.5 (D22 to D26, D28); where this
+section is more specific it records a decision taken while building (13.7). Nothing a user sees
+changes in this part: today's editor, Day-of view and print read `buildBeoTimeline` and
+`GET …/beo/timeline/built` exactly as before, and the readers added here sit beside them.
+
+| What | Where |
+|---|---|
+| The one list (D1) | `shared/beoProgramme.ts` (`buildBeoProgramme`, `programmeRowLine`, `programmeWordKeys`, `programmeHideKeys`, `programmeMomentRows`) |
+| The stable keys of a dish's own serving time, and the keys of before | `shared/beoTimeline.ts` (`servingStepKeyOf`, `legacyServingKeyOf`, a made step's `legacyKey`); `server/lib/beoTimelineRead.ts` (`madeStepOfKey`, `movedHiddenKeys`, `moveHiddenStepKeys`); the generator `generateTimelineFromBeo` in `server/beo-routes.ts` |
+| The same-moment words, English, Thai and Russian (D3) | `shared/beoSameMoment.ts` (`SAME_MOMENT_WORDS`, `sameMomentOf`, `namesMoment`) |
+| The reader | `server/lib/beoProgrammeRead.ts` (`programmeSourceOf`, `readBeoProgramme`) |
+| The routes (D2, hide and show) | `server/beo-programme-routes.ts`, registered right after the part routes |
+| The body (zod) and its refusals in words | `server/lib/beoProgrammeBody.ts` |
+| The checks | `tests/beo-programme.check.ts` (pure, 16), `tests/beo-programme-routes.check.ts` (real routes, database, 12); the house review `apps/api/test/s1096-beo-programme-review.test.ts` |
+
+No migration: every table it writes exists since app migration 0064 (story A).
+
+### 13.1 `GET /api/events/:eventId/beo/programme`
+
+Anyone signed in who may see the party (as `GET …/beo/timeline/built`); another park group's or
+a deleted party: 404 `{ "error": "Event not found" }`. The Programme part's version is read
+**before** the rows (section 1's order), so a change landing meanwhile refuses the window's Save.
+
+```json
+{
+  "version": "<partVersions.programme>",
+  "partVersions": { "event": "…", "food": "…", "notes": "…", "programme": "…" },
+  "programme": { "rows": [ "13.2, in time order" ], "hidden": [ "hidden rows, in time order" ], "untimed": [ "rows with no time" ] }
+}
+```
+
+The ZZ TEST Mila party reads: 13:30 Setup ready · 14:00 Guests arrive · photo zone, free play ·
+14:30 Drinks · 14:45 Kids' menu served · 15:00 Magician · Outside company · 15:30 Adults' menu
+served · 15:45 ZZ TEST Bubble Show (on the POS bill) · 16:00 Cake moment: Own cake: Candles ·
+17:00 Party ends.
+
+### 13.2 A row
+
+| Field | What it holds |
+|---|---|
+| `key` | A row the BEO makes: its key (below); a joined food row: its first row's key; an activity: `entertainment::<activity id>`; an older typed row: `row:<row id>`; a show on the POS bill with no activity: `show:<selection id>` |
+| `keys` | Every key the row stands for: one, or each food and drink row joined at the minute. **Words, hide and a new time act on these keys**, one by one |
+| `time`, `minuteOfDay` | "HH:MM" on the park's clock, and its minute of the day; null in `untimed` |
+| `origin` | `beo` (made from the BEO's fields), `activity`, `typed` (an older row typed by hand), `billed_show` |
+| `kind` | `party`, `food`, `activity`, `other` (the order at an equal minute; "Party ends" always last) |
+| `label` | The row's words: "Guests arrive", "Drinks", "Food and drinks: adults' menu, bar", "Magician" |
+| `detail` | What the BEO says beside it: the cake ("Own cake: Candles"), a group served at its own time ("Dessert"); null on a joined row (its groups are in its label) |
+| `words` | A row the BEO makes: the words a manager added (`beo_timeline_step_words`; a joined row: its rows' words joined " · "); an activity: its note |
+| `person`, `people` | An activity's people in one line, and each as said ("ZZ Nok", "2 × Animator") |
+| `outsideCompany` | D28: an activity run by an outside company |
+| `billedShow` | D26 B: `{ id, name, billable }` of the show on the POS bill an activity is (its name, folded, is the selection's); its amount is the POS's (BUILD_PLAN 3.4, story H) |
+| `timeFrom` | Where its time changes: `event` (Guests arrive, Party ends: the Event window), `food` (a Food & Drinks field, re-timed from the Programme window too, 13.3), `activity`, null (an older typed row, a setup task: not re-timed here) |
+| `home` | Where a row with no time is shown instead (`timeline`, `setup`, `kitchen`, `bar`, `entertainment`) |
+| `repeatOf` | D24: an older typed row that reads like a row the BEO makes at its minute: `{ key, label }` ("Looks like a repeat of 'Cake moment'"); else null |
+| `ticks` | The stored rows the Day-of view ticks, `[{ key, rowId, isCompleted }]`, one per key (a joined row: several); none on Party ends and a show with no activity |
+| `isCompleted` | Every tick done |
+| `activity` | An activity as the window edits it: `{ id, name, time, note, outsideCompany, people }`, `people` as `GET …/entertainment-items` answers them (each `{ type, id, targetId, label, count, kept? }`) |
+
+**Keys of the rows the BEO makes:** `setup_ready`, `guests_arrive`, `bar_service`, `kids_food`,
+`adults_food`, `cake`, `party_end` (the list's only; never stored, never ticked: the end time
+stores no step, SCRUM-1027), `kitchen_service::<n>` (an old service block), `setup_task::<n>` and
+`setup_item::<n>` (no time of their own: in `untimed`, home `setup`). **A dish's or a drink's own
+serving time** (SCRUM-1033) is keyed by the first dish of its list served at that minute: its
+group, `kids_food::grp:<group, lower case, single spaces>`, or with no group its line,
+`kids_food::line:<line id>` (and `adults_food::`, `bar_service::` alike); a line of before with
+neither a group nor an id keeps `kids_food::<HH:MM>`. A group re-timed keeps its key, so its
+words, its hidden state and its stored row's tick go with it.
+
+**One row per moment:** rows of the menus and the bar (their own times and their dishes' own
+times, and old service blocks) at one minute are one row: "Food and drinks: kids' menu, bar" when
+the bar is one of them, else "Food: kids' menu (Dessert), adults' menu". The cake is its own
+moment. The stored rows stay one per key (`ticks`). The list calls the bar's row "Drinks"; its
+stored row keeps "Drinks Service", which today's Day-of view shows.
+
+**Older typed rows:** shown (R23, D24 A) unless they say exactly what a row the BEO makes (or one
+already shown) says at the same minute, as before (SCRUM-1027); a likely repeat is marked
+`repeatOf`, never hidden. No new typed rows are made (D22).
+
+### 13.3 `PUT /api/events/:eventId/beo/programme`
+
+The Programme window's one Save. Managers of the party's park group (`requireManager`, R10);
+staff 403; another park group's or a deleted party 404. Every level strict; **a field left out
+is not changed**.
+
+```json
+{
+  "version": "<partVersions.programme>",
+  "activities": [
+    { "id": "<uuid minted on the device when the row appeared>", "name": "Magician", "time": "15:00",
+      "note": "Photo after the show", "outsideCompany": true,
+      "people": [ { "type": "employee", "id": "<employee id>" }, { "type": "role", "id": "<role id>", "count": 2 } ] },
+    { "id": "<id of a stored activity>", "time": "15:10" },
+    { "id": "<uuid>", "name": "Birthday song", "time": "16:00", "keepAsActivity": true }
+  ],
+  "removeActivities": [ "<activity id>" ],
+  "words": [ { "key": "guests_arrive", "words": "photo zone, free play" }, { "key": "cake", "words": null } ],
+  "removeRows": [ "<older typed row id>" ],
+  "hide": [ "party_end" ],
+  "show": [ "bar_service" ],
+  "times": [ { "key": "bar_service", "time": "15:00" } ],
+  "foodVersion": "<partVersions.food>"
+}
+```
+
+| Field | Rule |
+|---|---|
+| `activities[]` | Added or changed **by id**. An id not stored is a new activity: it needs `name` and `time` ("activity 1: a new activity needs its time, for example 15:00."), and is stored under that id; an id stored is a change of the fields sent. The same id twice in one body is one activity (later fields win). An id of another party's activity: "an activity of this Save is not one of this party's." `name` 1 to 200 characters; `time` a clock time or empty; `note` up to 500 (SCRUM-1032's box); `outsideCompany` on or off; `people` SCRUM-1032's people list and rules (a person of another park group: "someone on this activity is not on the park's staff list."), written only when it differs from the stored people |
+| `keepAsActivity` | On a new activity: let it through the same-moment guard ("Keep as its own activity") |
+| `removeActivities[]` | Taken off the programme with their people; an id not stored changes nothing. Both changed and removed in one body: refused. A show on the POS bill stays on the bill (it is the POS's): its row comes back with no time |
+| `words[]` | Words on a row the BEO makes, by one of its `keys` (`programmeWordKeys`: shown, hidden or with no time, Party ends included; never an activity, which keeps its note): up to 500 characters; null or empty clears. Another key: "\"setup_task::7\" is not a row the BEO makes on this party." |
+| `removeRows[]` | Older typed rows removed (D24: a person removes a repeat). A row the BEO makes is hidden, not removed: refused |
+| `hide[]`, `show[]` | By key (`programmeHideKeys`: rows the BEO makes and activities). Hiding a hidden row, or showing a shown one, changes nothing; a key both hidden and shown: refused. Showing a serving time's row also drops its key of before (13.5) |
+| `times[]` | D23: a new time of a row the BEO makes is a new time of its field, written in Food & Drinks: `setup_ready` the setup's ready-by, `kids_food` / `adults_food` the menus' food times, `bar_service` the bar's time, `cake` the cake's time; a dish's own row (`kids_food::grp:…`, `…::line:…`) moves **every dish of its list served at that row's minute** (a group keeps its group). An empty time takes the row off the timeline (the field has no time). Guests arrive and Party ends: "\"Guests arrive\" takes its time from the party's start, which is changed in Event."; a setup task, an old service block: not re-timed here. A joined row is re-timed by sending each of its keys |
+| `foodVersion` | Needed with `times` (they write Food & Drinks): the Food & Drinks version the window read |
+
+**One transaction:** the BEO's write lock and the party's row lock; the versions read; the writes;
+then, when the Save changed anything: refused `409 BEO_PART_CHANGED` (section 3, `part:
+"programme"`, or `part: "food"` when its new times met a moved Food & Drinks) when the window's
+version is not the part's now, then the same-moment guard and the one-activity-once check on the
+new activities, then the `beo_programme_changed` record; any refusal writes nothing. After the
+commit the timeline generator stores the rows the Day-of view ticks.
+
+**A row sent twice is stored once.** A Save sent again (a double press, a retry after a lost
+answer) carries the same ids: its activities, words and rows are stored already, it changes
+nothing, and it is answered as saved (`changed: []`, the version now), with no second record,
+although its version moved (by its own first send). Two windows that change something are still
+refused against each other.
+
+**The answer, 200:** `{ part: "programme", version, partVersions, changed, additionalBilling:
+null, paidLinesKept: [], programme: {…13.1}, food? }`. `changed` lists the part's keys the Save
+changed (`activities`, `stepWords`, `typedRows`, `hiddenRows`, then Food & Drinks' `kitchenPlan`,
+`barPlan`, `setupPlan` when `times` moved them); `food` (Food & Drinks as stored, section 5's
+answer shape) only when it moved.
+
+**Refusals:**
+
+| Status | When | Body |
+|---|---|---|
+| 400 | a body it does not take, a value it cannot hold, a rule above | `{ "error": "The Programme was not saved: activity 2: the activity's time is a time such as 14:00, or empty." }` (`it does not save "sourceKey".` for an unknown field) |
+| 403 | not a manager | as `requireManager` answers |
+| 404 | another park group's party, a deleted one | `{ "error": "Event not found" }` |
+| 409 | the window's part moved | section 3's body: `{ "error": "Changed by ZZ TEST Host A at 15:40", "code": "BEO_PART_CHANGED", "part": "programme", … }` |
+| 409 | D3, a new activity named like a row the BEO makes at its minute | `{ "error": "This is already \"Cake moment\" at 16:00.", "code": "BEO_PROGRAMME_SAME_MOMENT", "activityId": "<the new id>", "key": "cake", "rowKey": "cake", "label": "Cake moment", "time": "16:00", "words": "Birthday cake" }`. In a joined row, `key` is the row it names (`bar_service`) and `label` that row's own ("Drinks") |
+| 409 | a new activity named like another activity at its minute (case, spacing and punctuation aside) | `{ "error": "Already in the plan: 15:00 Magician. Nothing was added.", "code": "BEO_PROGRAMME_ALREADY_IN_PLAN", "activityId": "<the new id>", "existingId": "<the stored one>", "time": "15:00" }` |
+
+**The record** (section 9): `beo_programme_changed`, part `programme` (`parts: ["programme",
+"food"]` when `times` moved Food & Drinks), the versions it left, `fields` as `changed`, and the
+counts `activitiesAdded`, `activitiesChanged`, `activitiesRemoved`, `wordsSet`, `wordsCleared`,
+`rowsRemoved`, `rowsHidden`, `rowsShown`, `timesMoved`; with `times`, `before` / `after` of the
+Food & Drinks times that moved. Never a name, a note or a word. Logbook: `BEO "…": Programme saved
+(activities, words on the timeline)`.
+
+### 13.4 Hide and show one row (the Day-of view's too)
+
+- `POST /api/events/:eventId/beo/timeline/hidden` with `{ "key": "cake" }`: hides one row by
+  key (`programmeHideKeys`); refused 400 for a key the party's programme does not have. Already
+  hidden: `{ hidden: false }`, nothing written. **The stored row and its tick are kept** (today's
+  delete of a row removes it): shown again, the row comes back ticked as it was. Record:
+  `beo_timeline_row_hidden` with `sourceKey`.
+- `DELETE /api/events/:eventId/beo/timeline/hidden/:key` (the key `encodeURIComponent`ed: it
+  holds `::` and a group's spaces): shows it again, its key of before too (13.5). Not hidden:
+  `{ shown: false }`. Record: `beo_timeline_row_shown` with `sourceKeys`. The generator runs.
+- Both answer `{ key, hidden | shown, version, partVersions, programme }`; managers only, the
+  party's own park group (as 13.3). No version is sent: one row is one change, and a Programme
+  window open meanwhile is refused naming who hid it.
+
+Hiding a row whose time is still used asks first, in the window (BUILD_PLAN 4.5: Remove the time,
+which is `times` with an empty time / Hide from the timeline only, which is `hide` / Cancel).
+
+### 13.5 Keys of before, for one release (risk "Re-keying the dish-time rows loses a Day-of tick")
+
+Before this release a dish's own serving time was keyed by the time (`kids_food::13:00`). Every
+reader still matches that key beside the stable one: today's timeline and the print
+(`buildBeoTimeline`), the one list, the Day-of view's first tick (`POST
+…/timeline/steps/:key/complete` with a key of before, from a page opened before the deploy, finds
+its step and ticks it; a row stored under the key of before takes the stable key with the tick),
+and hide and show. The generator (every Save of any part, AI approval, the POS's kitchen edit,
+"Restore auto items", `…/timeline/generate`) moves both: a stored row under the key of before takes
+the stable key with its tick, and a hidden key of before becomes the stable one (under the BEO's
+write lock; that move changes the Programme version once, so a Programme window open on such a
+party during another part's Save is refused "Changed elsewhere" once). Deploy outside party
+hours (BUILD_PLAN 9). **Before the release that drops the alias**, the generator must run over
+every upcoming party (finding in `s1096-beo-programme-review`, for story K).
+
+### 13.6 What D4 and D5 read, and stop reading
+
+**D4, the Programme part and its window** (client lane):
+
+- Read the pane from `GET …/beo/programme` (`rows`; "2 moments hidden · Show again" from
+  `hidden`; `untimed` under the list); the window opens with `partVersions.programme` and
+  `partVersions.food` from the same answer (or `GET /beo`, read first).
+- A new row gets `crypto.randomUUID()` the moment it appears and keeps it in the window's draft
+  (R1's device draft), so Enter plus a click or a second Save sends the same id.
+- Save sends 13.3's body. On `BEO_PROGRAMME_SAME_MOMENT`: show `error` with **Add these words to
+  "<label>"** (the default: send again without that activity and with `words: [{ key, words:
+  <the row's words, then ", ", then the name> }]`) and **Keep as its own activity** (send again
+  with `keepAsActivity: true` on it). On `BEO_PROGRAMME_ALREADY_IN_PLAN`: show `error` and drop
+  the new row. On `BEO_PART_CHANGED`: section 3.
+- A new time on a row with `timeFrom: "food"` goes in `times` (each of a joined row's `keys`),
+  with `foodVersion`; `timeFrom: "event"` rows send the user to the Event window; an older typed
+  row marked `repeatOf` offers **Keep both** (nothing) and **Remove this one** (`removeRows`).
+- Billed shows (`billedShow`) are read-only "On the POS bill" rows, the amount from the POS
+  (story H's line sources). An activity added by hand is never charged (D26 B).
+- Stops calling, from the new record: `POST`/`PUT`/`DELETE …/beo/entertainment-items[/:id]`,
+  `PUT …/entertainment-items/:id/people`, `POST`/`PATCH`/`PUT`/`DELETE …/beo/timeline[/:id]` and
+  `DELETE …/beo/timeline-suppressions`. They stay for the side-sheet editor and today's Day-of
+  view until K4.
+
+**D5, the Day-of view, the print and the calendar preview:** read `programme.rows` (and
+`untimed` where `buildBeoTimeline`'s were shown) in place of `buildBeoTimeline` and `GET
+…/beo/timeline/built`; print a row with `programmeRowLine` ("Guests arrive · photo zone, free
+play", "Magician · Outside company · ZZ Nok"); tick each of a row's `ticks` (a `rowId`: `POST
+…/beo/timeline/:rowId/complete`; none yet: `POST …/beo/timeline/steps/:key/complete`); Party ends
+has no tick. Then stop reading `core_events.activities` (the Activities box) and the POS Name
+(D36), whose boxes go with D4.
+
+**The one thing the client lane must add for this part to be used:** the Programme part (D4)
+reading `GET /api/events/:eventId/beo/programme` and saving through `PUT …/beo/programme`;
+nothing on the new record page is needed by the server part, and nothing of it shows until then.
+
+### 13.7 Decisions taken while building (where the plan left room)
+
+1. **Party ends is shown, never stored or ticked:** the generator's steps are unchanged, as the
+   SCRUM-1027 pin "the end time stores no step" asks; the Day-of view shows it without a tick.
+2. **A dish's serving row is keyed by the first dish served at its minute** (its group, else its
+   line): today's one row per minute stays one row (nothing a user sees changes), and a group or
+   dish re-timed keeps its key. Two groups at one minute stay one row keyed by the first.
+3. **The join takes the menus and the bar** (and old service blocks); the cake stays its own
+   moment. The list says "Drinks" for the bar, as the approved list does; the stored row keeps
+   "Drinks Service" for today's Day-of view.
+4. **The move of stored keys is done by the generator and read through an alias for one
+   release**, not by a one-off at deploy: nothing waits on a job, and no tick can be lost between
+   a deploy and a job. The sweep before the alias goes is story K's (finding).
+5. **Hide keeps the stored row and its tick**; show brings them back.
+6. **A Save sent again that is stored already is answered as saved**, not refused naming its own
+   author: the device ids make it a no-op, and nothing is written.
+7. **One activity once:** the board's "Already in the plan" is refused by the server too.
+8. **A new time of a row the BEO makes goes through the programme's own Save** (`times`, with the
+   Food & Drinks version, recorded for both parts), so the Programme window keeps its one Save
+   (R1) while D23's "re-timing changes the field it comes from" holds. The plan's route list
+   did not name it; Food & Drinks' own rules are not touched (only times are written).
+9. **The guard asks of a new activity only**, as the plan says; an activity re-timed onto a
+   moment is not asked.
+10. **A row the BEO makes holds words, not a person:** the approved board draws "Who runs it" on
+    Guests arrive, but M3 holds words only; the row's role stays the party host's (today's
+    `assignedToType`). D4 shows words on those rows.
+11. **A show on the POS bill marks the activity of its name** (AI approval writes both); one with
+    no activity is an untimed read-only row; removing that activity leaves the charge (the POS's).
+12. **The list is read by anyone who may see the party**, as `GET …/timeline/built` is (the Day-of
+    view and the read-only Party Details page read it); every write is a manager's.
