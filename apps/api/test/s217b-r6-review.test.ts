@@ -674,8 +674,10 @@ describe('A. fences and seams', () => {
       // SCRUM-1097 (E1, D6): the family's set-menu answer and a Save made before it write the kids' menu
       // only (nothing is copied into the adults' own list; the adults' food is stored as it was), and
       // the parent link's planned items say why they read the saved switch; no PDF, file, bucket or
-      // public-folder door is added; where the BEO's documents live is unchanged.
-      'beo-routes.ts': 'e3164937957b739b3ef45fc6937101fbd298c98cd0b49ee5a0029e94379d0d9f',
+      // public-folder door is added; where the BEO's documents live is unchanged. Its review: the family's
+      // answer goes into the adults' list only on a plan of before that keeps the set menu there, never
+      // into an adults' own menu planned before the family chose (the kids' list still empty).
+      'beo-routes.ts': 'f0fb28025dfbf3f5aa7327877b6caa8bf94d85eef920a79a69838c6259f63e12',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

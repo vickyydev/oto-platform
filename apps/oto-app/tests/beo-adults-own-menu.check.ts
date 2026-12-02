@@ -10,6 +10,8 @@
 //   1. the family's set-menu answer is the kids' menu: on an Own party the adults' own list and
 //      its mode stay as they were (no copy follows the kids' choice); a Same and a not-chosen
 //      party get nothing for the adults;
+//  1b. so is it on an Own party whose adults' preorder was planned before the family chose (the
+//      kids' list still empty, D7): the set menu goes to the kids, never into the adults' list;
 //   2. a BEO Save made before the family answered keeps the family's lines for the kids and the
 //      adults' list as it was sent, never the kids' lines copied for the adults;
 //   3. an AI approval of the kids' set menu leaves the adults' list and mode as they were; the
@@ -130,7 +132,7 @@ const padThai = (quantity = 4) => line("zz-a1", "ZZ TEST Pad Thai", quantity, { 
 const copyOfBefore = (kidsLine: Line) => ({ ...kidsLine, id: `${kidsLine.id}_adults` });
 
 const ev = {
-  parentOwn: randomUUID(), parentSame: randomUUID(), parentNew: randomUUID(),
+  parentOwn: randomUUID(), parentSame: randomUUID(), parentNew: randomUUID(), parentPreorder: randomUUID(),
   staleOwn: randomUUID(), staleOff: randomUUID(),
   aiOwn: randomUUID(), aiSame: randomUUID(), aiNew: randomUUID(), aiAdults: randomUUID(),
   tillOwn: randomUUID(),
@@ -275,6 +277,23 @@ try {
     await inStep(ev.parentSame, "same");
     assert.deepEqual((await kitchenOf(ev.parentNew))!.menus.adults, []);
     await inStep(ev.parentNew, "unset");
+  });
+
+  await check("1b. the adults' preorder planned before the family chose (D7): the family's answer is still the kids' menu, never written into the adults' own list", async () => {
+    // Own menu with the adults' dishes typed at booking, the kids' list still empty until the family answers the link.
+    await plan(ev.parentPreorder, { kids: [], adults: [padThai()], adultsDiffer: true, adultsMode: "own" });
+    const token = `zz-1097-preorder-${ev.parentPreorder}`;
+    await q("insert into beo_set_menu_selections (id, event_id, template_id, token, is_submitted, selections) values ($1, $2, $3, $4, false, null)", [randomUUID(), ev.parentPreorder, setMenuId, token]);
+    const res = await send("POST", `/api/beo/set-menu-selections/public/${token}/submit`, { selections: [{ groupId: PIZZA, chosenOptions: ["Hawaiian"] }, { groupId: RICE, chosenOptions: ["Chicken"] }] }, {});
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const stored = (await kitchenOf(ev.parentPreorder))!;
+    assert.deepEqual((stored.menus.kids as Line[]).filter((l) => l.source === "set_menu").map((l) => l.itemName), ["Hawaiian", "Chicken", "French fries"], "the kids' set menu is the family's answer");
+    assert.deepEqual(dishes(stored.menus.adults), dishes([padThai()]), "the adults' own list holds their preorder only");
+    assert.deepEqual(dishes(stored.simplified_menus!.adults), dishes([padThai()]), "and its older copy");
+    await inStep(ev.parentPreorder, "own");
+    // The kitchen slip's lines: the set menu is the kids', only the preorder is the adults'.
+    const lines = ((await viewOf(ev.parentPreorder))!.kitchen_plan.lines ?? []) as Array<{ name: string; audience?: string }>;
+    assert.deepEqual(lines.filter((l) => l.audience === "adults").map((l) => l.name), ["ZZ TEST Pad Thai"], "only the preorder prints for the adults");
   });
 
   await check("2. a BEO Save made before the family answered: the family's lines for the kids, the adults' list as sent, never the kids' lines copied for the adults", async () => {
@@ -435,4 +454,4 @@ try {
   await pool.end();
   await appDbPool.end().catch(() => undefined);
 }
-process.exit(checks === 8 ? 0 : 1);
+process.exit(checks === 9 ? 0 : 1);

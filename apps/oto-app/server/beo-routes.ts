@@ -412,11 +412,18 @@ function isStaleSetMenuSubmission(
     selection.submittedAt.toISOString() !== parsedClientDate.toISOString();
 }
 
+/**
+ * The list the family's set-menu answer is written into: the kids'. Only a plan of before that
+ * keeps the set menu in the adults' list as its one list (no kids' line, adults' set-menu lines)
+ * keeps it there. SCRUM-1097 (D6, D7): an adults' own menu planned before the family chose (the
+ * adults' preorder typed at booking, the kids' list still empty) is not that list: the set menu
+ * is the kids' menu, and written into the adults' it printed "adults only" with nothing for the kids.
+ */
 function resolveSetMenuBucket(value: unknown): KitchenMenuBucket {
   const menus = asMenuCollection(value);
   const kidsItems = asMenuItems(menus.kids);
   const adultsItems = asMenuItems(menus.adults);
-  return adultsItems.length > 0 && kidsItems.length === 0 ? "adults" : "kids";
+  return kidsItems.length === 0 && adultsItems.some((item) => item.source === "set_menu") ? "adults" : "kids";
 }
 
 /**
