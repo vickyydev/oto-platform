@@ -1,7 +1,7 @@
 import { additionalBillsOf } from "./party-additional-bills";
 import { receiptsOfBills } from './party-additional-bill-receipt';
 import { partyDepositHistoriesOf, type PartyDepositHistory } from './party-deposit-balance';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { account, employee, partyAdditionalBill, partyCharge, partyEdit, partyPayment, partySettlement, paymentAttempt, sale } from '@oto/db';
 import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
@@ -184,7 +184,16 @@ export async function partyLedgersOf(
     .from(partyEdit)
     .leftJoin(account, eq(account.id, partyEdit.accountId))
     .leftJoin(employee, eq(employee.id, account.employeeId))
-    .where(and(eq(partyEdit.branchId, q.branchId), inArray(partyEdit.otoappEventId, ids)))
+    .where(
+      and(
+        inArray(partyEdit.otoappEventId, ids),
+        // SCRUM-1100 review — a deposit FACT is the party's money wherever it was
+        // taken: one taken at a park the party has since left, whose write-back
+        // still waits, is laid over the deposit here too, as the settle quote and
+        // a link payment's confirmation lay it (`waitingDepositFactsOf`).
+        or(eq(partyEdit.branchId, q.branchId), sql`${partyEdit.fields} ? 'fact'`),
+      ),
+    )
     .orderBy(asc(partyEdit.createdAt), asc(partyEdit.id));
   for (const e of edits) {
     out.get(e.row.otoappEventId)?.edits.push({ ...e.row, staffName: nameOf(e) });

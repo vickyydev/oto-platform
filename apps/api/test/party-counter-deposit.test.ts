@@ -36,6 +36,7 @@ import { partyDepositOf } from '../src/services/party-deposit';
 import {
   ADMIN,
   CENTRAL_BRANCH_CODE,
+  CHALONG_BRANCH_CODE,
   RECEPTION,
   branchIdByCode,
   createTestContext,
@@ -631,5 +632,57 @@ describe('SCRUM-1100 H1 — bank transfer, and a write-back that waits', () => {
     expect((await takeDeposit(id, depositBody({ amount: 100_000 }))).status).toBe(200);
     const after = await partyFactsOf(ctx.db, { id: central, operatorId, timezone: hkt!.timezone }, T);
     expect(after.payments.reduce((n, p) => n + p.amountSatang, 0)).toBe(before.payments.reduce((n, p) => n + p.amountSatang, 0));
+  });
+});
+
+/**
+ * SCRUM-1100 review — a deposit taken before the party moved to another park,
+ * its write-back still waiting there (the OTO App did not answer). The money
+ * is the party's wherever it was taken: the party page, the settlement and the
+ * next deposit's figure all count it, as the quote and a link payment's
+ * confirmation already do (`waitingDepositFactsOf`).
+ */
+describe('SCRUM-1100 review — a deposit fact waiting at the park the party left', () => {
+  let chalong: string;
+  beforeAll(async () => {
+    chalong = await branchIdByCode(ctx.db, CHALONG_BRANCH_CODE);
+  });
+
+  /** ฿2,000 taken at the other park on top of the app's ฿1,000: the fact names ฿3,000 and waits. */
+  async function factLeftBehind(id: string) {
+    const at = new Date(Date.now() - 60_000);
+    await ctx.db.insert(partyEdit).values({
+      id: newId(),
+      operatorId,
+      branchId: chalong,
+      otoappEventId: id,
+      fields: { depositSatang: 300_000, depositDate: T, fact: 'pos_deposit' },
+      syncState: 'pending',
+      createdAt: at,
+      updatedAt: at,
+    });
+  }
+
+  it('the party page and the settlement count it, as the quote does', async () => {
+    const id = await newParty({ title: 'ZZ TEST H1 moved park settle', depositThb: 1_000 });
+    await factLeftBehind(id);
+    const page = await getParty(id);
+    expect(page.body.event.party).toMatchObject({ depositSatang: 300_000 });
+    const shown = await preview(id);
+    expect(shown.body.quote.depositSatang).toBe(300_000);
+    const res = await settle(id);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.quote.depositSatang).toBe(300_000);
+    expect(res.body.sale.outstandingSatang).toBe(shown.body.quote.balanceSatang);
+  });
+
+  it('a deposit taken here names the figure with it, so the app never drops either', async () => {
+    const id = await newParty({ title: 'ZZ TEST H1 moved park deposit', depositThb: 1_000 });
+    await factLeftBehind(id);
+    const res = await takeDeposit(id, depositBody({ amount: 50_000, expected: 300_000 }));
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.party.party).toMatchObject({ depositSatang: 350_000 });
+    // The older fact first, then this one: ฿1,000 + ฿2,000 + ฿500.
+    expect(await appDeposit(id)).toMatchObject({ satang: 350_000 });
   });
 });
