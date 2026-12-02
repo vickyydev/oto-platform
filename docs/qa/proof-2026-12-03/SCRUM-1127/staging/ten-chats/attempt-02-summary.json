@@ -1,0 +1,499 @@
+{
+  "label": "after-1127",
+  "runtime": "7f5086733be634fe97f6281b722b584e2a0658d4",
+  "at": "2026-12-02T19:59:05.478Z",
+  "results": [
+    {
+      "id": "C01",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "barQuote": "Drinks at 14:30",
+      "kidsFood": "14:45",
+      "kidsQuote": "Kids' menu at 14:45",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "magician",
+          "said": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00",
+          "time": "15:00",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "from an outside company (ZZ TEST Magic Co, the family booked him themselves)",
+          "quote": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [],
+      "activities": [],
+      "adultsMode": null,
+      "requests": [
+        "allergy: One child is allergic to peanuts"
+      ],
+      "allergies": 1,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00",
+        "quote": "The family brings their own cake",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C02",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:00",
+      "barQuote": "Bar for the parents 15:00-17:00",
+      "kidsFood": "15:00",
+      "kidsQuote": "Kids: pizza and fries at 15:00",
+      "adultsFood": "15:30",
+      "adultsQuote": "served at 15:30",
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Pinata",
+          "said": "Piñata at 16:15",
+          "time": "16:15",
+          "outside": false,
+          "note": null,
+          "quote": "Piñata at 16:15",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "bar_service",
+          "time": "15:00",
+          "words": "parents starts (15:00-17:00)",
+          "quote": "Bar for the parents 15:00-17:00."
+        }
+      ],
+      "activities": [],
+      "adultsMode": "own",
+      "requests": [],
+      "allergies": 0,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30",
+        "quote": "Park cake",
+        "timeQuote": null
+      },
+      "kids": [
+        "pizza x1",
+        "fries x1"
+      ],
+      "adults": [
+        "pad thai x1",
+        "spring rolls x1"
+      ]
+    },
+    {
+      "id": "C03",
+      "lang": "TH",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "barQuote": "เครื่องดื่มเสิร์ฟ 14.30 น.",
+      "kidsFood": "15:00",
+      "kidsQuote": "อาหารเด็กเสิร์ฟ 15.00 น.",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "มายากล",
+          "said": "โชว์มายากลจากบริษัทภายนอก (ZZ TEST เมจิกโชว์ ลูกค้าจ้างเอง)",
+          "time": "15:30",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "โชว์มายากลจากบริษัทภายนอก (ZZ TEST เมจิกโชว์ ลูกค้าจ้างเอง)",
+          "quote": "โชว์มายากลจากบริษัทภายนอก (ZZ TEST เมจิกโชว์ ลูกค้าจ้างเอง)",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "cake",
+          "time": "16:30",
+          "words": "blowing (client's own cake)",
+          "quote": "เป่าเค้ก 16.30 น. ลูกค้านำเค้กมาเอง"
+        }
+      ],
+      "activities": [],
+      "adultsMode": null,
+      "requests": [
+        "allergy: มีเด็กแพ้กุ้ง 1 คน",
+        "activity: Magic show by an outside company (ZZ TEST Magic Show, booked by the client) at 15:30; cake blowing at 16:30"
+      ],
+      "allergies": 1,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30",
+        "quote": "ลูกค้านำเค้กมาเอง",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C04",
+      "lang": "RU",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "barQuote": "Напитки в 14:30",
+      "kidsFood": "15:00",
+      "kidsQuote": "Детское меню в 15:00",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "аниматор",
+          "said": "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15",
+          "time": "15:30",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15",
+          "quote": "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "cake",
+          "time": "16:30",
+          "words": "presentation",
+          "quote": "Торт свой, выносим в 16:30."
+        }
+      ],
+      "activities": [],
+      "adultsMode": null,
+      "requests": [
+        "allergy: У одного ребёнка аллергия на орехи."
+      ],
+      "allergies": 1,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30",
+        "quote": "Торт свой, выносим в 16:30",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C05",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "barQuote": "14:30 drinks served",
+      "kidsFood": "15:00",
+      "kidsQuote": "15:00 kids' food",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Bubble show",
+          "said": "bubble show",
+          "time": "15:45",
+          "outside": false,
+          "note": null,
+          "quote": "bubble show",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "guests_arrive",
+          "time": "14:00",
+          "words": "photos at the photo zone",
+          "quote": "guests arrive, photos at the photo zone"
+        }
+      ],
+      "activities": [
+        {
+          "name": "goody bags and goodbye",
+          "time": "16:45",
+          "note": null,
+          "quote": "goody bags and goodbye"
+        }
+      ],
+      "adultsMode": null,
+      "requests": [
+        "activity: Photos at the photo zone on arrival, bubble show, cake and candles, goody bags"
+      ],
+      "allergies": 0,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:15",
+        "quote": "cake and candles (park cake)",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C06",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:30",
+      "barQuote": "drinks at 3.30 pm please",
+      "kidsFood": "15:00",
+      "kidsQuote": "the kids' lunch at 15:00",
+      "adultsFood": "15:30",
+      "adultsQuote": "the adults' food at 15:30",
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [],
+      "steps": [],
+      "stepWords": [],
+      "activities": [],
+      "adultsMode": null,
+      "requests": [],
+      "allergies": 0,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00",
+        "quote": "the family's own cake",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C07",
+      "lang": "TH",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:00",
+      "barQuote": "บาร์เครื่องดื่มผู้ใหญ่ 15:00-16:30",
+      "kidsFood": "14:30",
+      "kidsQuote": "อาหารเด็ก 14:30",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Face painting",
+          "said": "ระบายสีหน้า",
+          "time": "15:30",
+          "outside": false,
+          "note": null,
+          "quote": "ระบายสีหน้า",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [],
+      "activities": [
+        {
+          "name": "ล่าสมบัติ",
+          "time": "16:00",
+          "note": null,
+          "quote": "ล่าสมบัติ"
+        }
+      ],
+      "adultsMode": null,
+      "requests": [
+        "allergy: มีเด็กแพ้นมวัว 1 คน",
+        "activity: Face painting at 15:30; treasure hunt at 16:00"
+      ],
+      "allergies": 1,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30",
+        "quote": "เค้กของทางร้าน",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C08",
+      "lang": "RU",
+      "status": 200,
+      "proposal": true,
+      "bar": "15:00",
+      "barQuote": "Бар 15:00-17:00",
+      "kidsFood": "15:00",
+      "kidsQuote": "Детям пицца и картошка фри в 15:00",
+      "adultsFood": "15:30",
+      "adultsQuote": "подать в 15:30",
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "фокусник",
+          "said": "Фокусник от внешней компании в 16:00",
+          "time": "16:00",
+          "outside": true,
+          "outsideCompany": true,
+          "note": null,
+          "quote": "Фокусник от внешней компании в 16:00",
+          "timeQuote": null
+        },
+        {
+          "name": "Pinata",
+          "said": "Пиньята в 16:30",
+          "time": "16:30",
+          "outside": false,
+          "note": null,
+          "quote": "Пиньята в 16:30",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "kids_food",
+          "time": "15:00",
+          "words": "pizza and french fries",
+          "quote": "Детям пицца и картошка фри в 15:00."
+        },
+        {
+          "key": "adults_food",
+          "time": "15:30",
+          "words": "pasta and Caesar salad",
+          "quote": "Взрослым отдельное меню: паста и салат Цезарь, подать в 15:30."
+        }
+      ],
+      "activities": [],
+      "adultsMode": "own",
+      "requests": [
+        "activity: Piñata at 16:30; magician from an external company at 16:00"
+      ],
+      "allergies": 0,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:45",
+        "quote": "Торт от парка",
+        "timeQuote": null
+      },
+      "kids": [
+        "пицца x1",
+        "картошка фри x1"
+      ],
+      "adults": [
+        "паста x1",
+        "салат Цезарь x1"
+      ]
+    },
+    {
+      "id": "C09",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": null,
+      "barQuote": null,
+      "kidsFood": "15:30",
+      "kidsQuote": "kids' food at 15:30",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Bubble show",
+          "said": "the bubble show at 15:00",
+          "time": "15:00",
+          "outside": false,
+          "note": null,
+          "quote": "the bubble show at 15:00",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [],
+      "activities": [],
+      "adultsMode": null,
+      "requests": [],
+      "allergies": 0,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30",
+        "quote": "cake at 16:30 (the family brings it)",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C10",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:00",
+      "barQuote": "Bar for the adults from 14:00",
+      "kidsFood": "14:45",
+      "kidsQuote": "Kids' menu at 14:45",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Face painting",
+          "said": "Face painting 15:00-16:00 by an outside company (ZZ TEST Paint Studio)",
+          "time": "15:00",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "15:00-16:00 by an outside company (ZZ TEST Paint Studio)",
+          "quote": "Face painting 15:00-16:00 by an outside company (ZZ TEST Paint Studio)",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "guests_arrive",
+          "time": "14:00",
+          "words": "welcome drinks for the kids right away",
+          "quote": "Guests arrive 14:00, welcome drinks for the kids right away."
+        }
+      ],
+      "activities": [
+        {
+          "name": "Treasure hunt",
+          "time": "16:15",
+          "note": null,
+          "quote": "Treasure hunt"
+        }
+      ],
+      "adultsMode": "own",
+      "requests": [
+        "allergy: please no nuts in anything: one boy has a severe nut allergy",
+        "activity: Face painting 15:00-16:00 by an outside company (ZZ TEST Paint Studio); treasure hunt at 16:15"
+      ],
+      "allergies": 1,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30",
+        "quote": "Park cake",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    }
+  ]
+}

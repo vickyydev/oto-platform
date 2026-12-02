@@ -1,0 +1,1382 @@
+{
+  "unit": "SCRUM-1127",
+  "startedAt": "2026-12-02T19:56:19.743Z",
+  "mustContain": "6664330ebf7a3049d9788e2bc4ebfb260721036d",
+  "phase": "08-cleanup",
+  "images": [
+    {
+      "name": "p02-ai-fill-review-show.png",
+      "at": "2026-12-02T20:01:34.380Z",
+      "what": "AI Fill's review on the proof's own party: the outside show named \"Magician\" (short), the rest of the chat's words in its Note, the chat says quote its own sentence",
+      "masked": "every staff, account or family name met, the To line whole, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-ai-fill-approved-programme-1440.png",
+      "at": "2026-12-02T20:01:50.958Z",
+      "what": "the proof's own party after AI Fill's approval, its Programme part at 1440",
+      "masked": "every staff, account or family name met, the To line whole, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-ai-fill-approved-programme-390.png",
+      "at": "2026-12-02T20:01:56.630Z",
+      "what": "the proof's own party after AI Fill's approval, its Programme part at 390",
+      "masked": "every staff, account or family name met, the To line whole, the account corner; the events list behind is hidden"
+    }
+  ],
+  "requests": [
+    {
+      "at": "2026-12-02T19:56:23.417Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:23.675Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:23.816Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:23.817Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:23.817Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:23.818Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:23.835Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:23.835Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.646Z",
+      "method": "GET",
+      "path": "/api/announcements/active",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.648Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.648Z",
+      "method": "GET",
+      "path": "/api/checklists/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.649Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.650Z",
+      "method": "GET",
+      "path": "/api/tasks/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.650Z",
+      "method": "GET",
+      "path": "/api/studio-tasks/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.651Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:24.651Z",
+      "method": "GET",
+      "path": "/api/fix-reports/my-queue-info",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:56:54.606Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:57:24.754Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:57:24.861Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:57:54.919Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:58:24.953Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:58:25.032Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:58:55.151Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:59:25.149Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:59:25.289Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T19:59:55.367Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:13.158Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:13.323Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:13.323Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:13.323Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:13.323Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.236Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.237Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.238Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.238Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.238Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.239Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.240Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.240Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.240Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.342Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.643Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.743Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/steps",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.744Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.744Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.744Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.839Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.840Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.840Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:14.840Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:00:44.354Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:13.891Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.018Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.018Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.018Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.019Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.962Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.962Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.963Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.964Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.964Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.966Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.966Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.967Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:14.967Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:15.066Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:15.476Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:15.582Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:15.584Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:15.584Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.675Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.676Z",
+      "method": "GET",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.676Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.676Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.677Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.677Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.677Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-templates",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:17.678Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:19.497Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:35.294Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/ai-fill/approve",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.206Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.207Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.207Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.208Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.209Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.209Z",
+      "method": "GET",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.210Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:36.214Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:37.146Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:37.146Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/programme",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:37.147Z",
+      "method": "GET",
+      "path": "/api/beo/till-menu",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.329Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.329Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.330Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.330Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.330Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.332Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/timeline",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.334Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/programme",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:40.335Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "04-mine-ai-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:45.290Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:45.445Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:45.446Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:45.447Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:45.449Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.002Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.002Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.005Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.006Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.006Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.007Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.007Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.009Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.010Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.109Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.693Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.800Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.801Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:46.802Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:48.798Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/programme",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:51.388Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:51.499Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:51.500Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:51.506Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:51.507Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.044Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.045Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.046Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.047Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.047Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.047Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.049Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.050Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.050Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.145Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.508Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.610Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.611Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:52.611Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T20:01:54.597Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/programme",
+      "step": "04b-mine-programme-after-fill",
+      "status": 200
+    }
+  ],
+  "sendAttempts": [],
+  "blockedWrites": [],
+  "allowedWrites": [
+    {
+      "at": "2026-12-02T20:01:19.497Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "04-mine-ai-fill"
+    },
+    {
+      "at": "2026-12-02T20:01:35.294Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/ai-fill/approve",
+      "step": "04-mine-ai-fill"
+    }
+  ],
+  "harnessWrites": [
+    {
+      "at": "2026-12-02T19:56:32.072Z",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "02-make-party"
+    },
+    {
+      "at": "2026-12-02T20:01:13.231Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "02b-finish-steps"
+    },
+    {
+      "at": "2026-12-02T20:02:03.544Z",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "08-cleanup"
+    }
+  ],
+  "reads": {
+    "afterFill": {
+      "390": {
+        "rows": [
+          "14:00 Guests arrive The party's start, in Event",
+          "14:30 Drinks Bar time, in Food & Drinks",
+          "14:45 Kids' menu served Kids' menu time, in Food & Drinks",
+          "15:00 magician · from an outside company (ZZ TEST Magic Co, the family booked him themselves) Outside company · Not on the POS bill",
+          "16:00 Cake moment · Own cake: The family brings their own cake Cake time, in Food & Drinks",
+          "17:00 Party ends The party's end, in Event"
+        ],
+        "tones": [
+          "neutral:Not on the POS bill"
+        ],
+        "pageWider": false
+      },
+      "1440": {
+        "rows": [
+          "14:00 Guests arrive The party's start, in Event",
+          "14:30 Drinks Bar time, in Food & Drinks",
+          "14:45 Kids' menu served Kids' menu time, in Food & Drinks",
+          "15:00 magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) Not on the POS bill Outside company",
+          "16:00 Cake moment Own cake: The family brings their own cake Cake time, in Food & Drinks",
+          "17:00 Party ends The party's end, in Event"
+        ],
+        "tones": [
+          "neutral:Not on the POS bill"
+        ],
+        "pageWider": false
+      },
+      "blockedWrites": []
+    }
+  },
+  "failures": [
+    {
+      "name": "TimeoutError",
+      "message": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('beo-record-more-older-form')\u001b[22m\n",
+      "phase": "04-mine-ai-fill",
+      "at": "2026-12-02T20:00:46.733Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "7f5086733be634fe97f6281b722b584e2a0658d4",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "mila": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "park": "Oto Play Park, Central Floresta ",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "childName": "ZZ TEST Mila",
+    "partVersions": {
+      "event": "f9612a6738d6f649a3d01160ae150e9e5575b24f4bd68b9bd4510fa6c2a55131",
+      "food": "516b78044f02e60abbb8ee80f3a9bf8daf408a2a6c41729100dcf873c8c76d05",
+      "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+      "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+    },
+    "beoStepsDoneAt": "2026-12-02T02:08:27.294Z",
+    "allergy": {
+      "text": null,
+      "sources": [],
+      "state": "none_recorded"
+    },
+    "programme": {
+      "rows": [
+        "14:00 Guests arrive",
+        "17:00 Party ends"
+      ],
+      "hidden": [],
+      "untimed": []
+    },
+    "setMenu": {
+      "on": false,
+      "template": null
+    },
+    "deposit": {
+      "status": 200,
+      "current": null
+    }
+  },
+  "recordViewBefore": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "leftOver": [],
+  "closedLinks": [
+    {
+      "id": "01a1ca2f-2ee7-7e10-9853-423b65326894",
+      "eventDate": "2026-11-28",
+      "park": "Oto Play Park, Central Floresta ",
+      "state": "expired",
+      "closeReason": "gateway_expired",
+      "paidBefore": false,
+      "title": "ZZ Test Child's 7th Birthday"
+    }
+  ],
+  "withSetMenu": [
+    {
+      "id": "cfb752f4-e288-42d8-9770-9ae9a2a3f07e",
+      "eventDate": "2026-11-01",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "[name]",
+      "chat": false
+    },
+    {
+      "id": "ae836d70-6918-4e48-97ce-7a6add170a04",
+      "eventDate": "2026-11-09",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "[name]",
+      "chat": false
+    },
+    {
+      "id": "01a1c49b-4360-7fc5-90f4-5e5ba02cc2a8",
+      "eventDate": "2026-11-12",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "[name]",
+      "chat": true
+    },
+    {
+      "id": "cc75b567-2bc4-4d2c-96a3-f278539ea193",
+      "eventDate": "2026-11-14",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "[name]",
+      "chat": false
+    },
+    {
+      "id": "01a1ca2f-2ee7-7e10-9853-423b65326894",
+      "eventDate": "2026-11-28",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "ZZ Test Child's 7th Birthday",
+      "chat": true
+    },
+    {
+      "id": "46a7a00a-9e3a-4f4a-b655-0f540490d305",
+      "eventDate": "2026-12-01",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "ZZ TEST SCRUM-1100 refund",
+      "chat": false
+    },
+    {
+      "id": "a86b33d7-1599-4c9e-abec-7e8771b6f6b6",
+      "eventDate": "2026-12-01",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "ZZ TEST SCRUM-1100 deposit",
+      "chat": false
+    },
+    {
+      "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+      "eventDate": "2026-12-08",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "[name]",
+      "chat": true
+    },
+    {
+      "id": "6f9d8d71-1d0e-4cb3-adb5-87947c89a52f",
+      "eventDate": "2026-12-10",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "ZZ TEST 1028 Staff BEO",
+      "chat": false
+    },
+    {
+      "id": "01a1c460-f642-7d66-98d4-0926f4de5c6c",
+      "eventDate": "2026-12-10",
+      "park": "Oto Play Park, Central Floresta ",
+      "title": "[name]",
+      "chat": true
+    }
+  ],
+  "mine": {
+    "id": "47ddec58-67b1-4276-9de0-bc7e7cedc908",
+    "title": "ZZ TEST SCRUM-1127 finishing",
+    "childName": "ZZ TEST Finn",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "at": "2026-12-02T19:56:32.073Z",
+    "made": {
+      "partVersions": {
+        "event": "e85a32c3071eee30521dfb4beb16510bad6165be4f28409260f40cf18b83b244",
+        "food": "faca71736b4145282977b09593e90735dc40d72705cc1222b3c00beab3509e50",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      },
+      "programme": [
+        "14:00 Guests arrive",
+        "17:00 Party ends"
+      ],
+      "phone": null,
+      "chat": null
+    },
+    "stepsDoneAt": "2026-12-02T20:01:14.153Z"
+  },
+  "fill": {
+    "shows": [
+      {
+        "name": "magician",
+        "said": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00",
+        "time": "15:00",
+        "notInCatalogue": true,
+        "outsideCompany": true,
+        "note": "from an outside company (ZZ TEST Magic Co, the family booked him themselves)",
+        "quote": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00"
+      }
+    ],
+    "bar": {
+      "value": "14:30",
+      "quote": "Drinks at 14:30"
+    },
+    "kids": {
+      "value": "14:45",
+      "quote": "Kids' menu at 14:45"
+    },
+    "activities": [],
+    "stepWords": [],
+    "timeline": 0,
+    "reviewRow": {
+      "name": "magician",
+      "note": "from an outside company (ZZ TEST Magic Co, the family booked him themselves)",
+      "time": "15:00",
+      "chatSays": "The chat says “A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00” from the team · Thu 3 Dec 03:01",
+      "outside": "Outside company"
+    },
+    "childBefore": "Mila",
+    "approve": {
+      "status": 200,
+      "written": {
+        "allergies": true,
+        "event": true,
+        "kitchenLines": 0,
+        "freeKitchenLines": 0,
+        "cake": true,
+        "foodTimes": true,
+        "barServiceTime": true,
+        "outsideShows": 1
+      },
+      "notWritten": null
+    },
+    "after": {
+      "title": "ZZ TEST SCRUM-1127 finishing",
+      "childName": "ZZ TEST Finn",
+      "bar": "14:30",
+      "kids": "14:45",
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:00"
+      },
+      "allergy": "recorded",
+      "programme": [
+        {
+          "time": "14:00",
+          "label": "Guests arrive",
+          "outsideCompany": false,
+          "note": null,
+          "words": null,
+          "origin": "beo"
+        },
+        {
+          "time": "14:30",
+          "label": "Drinks",
+          "outsideCompany": false,
+          "note": null,
+          "words": null,
+          "origin": "beo"
+        },
+        {
+          "time": "14:45",
+          "label": "Kids' menu served",
+          "outsideCompany": false,
+          "note": null,
+          "words": null,
+          "origin": "beo"
+        },
+        {
+          "time": "15:00",
+          "label": "magician",
+          "outsideCompany": true,
+          "note": null,
+          "words": "from an outside company (ZZ TEST Magic Co, the family booked him themselves)",
+          "origin": "activity"
+        },
+        {
+          "time": "16:00",
+          "label": "Cake moment",
+          "outsideCompany": false,
+          "note": null,
+          "words": null,
+          "origin": "beo"
+        },
+        {
+          "time": "17:00",
+          "label": "Party ends",
+          "outsideCompany": false,
+          "note": null,
+          "words": null,
+          "origin": "beo"
+        }
+      ],
+      "typedRows": 0,
+      "partVersions": {
+        "event": "e85a32c3071eee30521dfb4beb16510bad6165be4f28409260f40cf18b83b244",
+        "food": "f70991bf2c713e7094897ac7a470074b3daf0b354bc97f8dd8d96ffc8a849d7c",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "3f7a8a40ae593b61ae6c1d6c2b41dde2d29471e7ead16e784b8b2cd964c47223"
+      }
+    }
+  },
+  "cleanup": {
+    "at": "2026-12-02T20:02:03.355Z",
+    "mine": {
+      "delete": 204,
+      "readBack": 404,
+      "inList": false,
+      "leftWithTitle": 0
+    },
+    "mila": {
+      "partVersionsSame": true,
+      "beoStepsDoneAtSame": true,
+      "allergySame": true,
+      "depositSame": true
+    },
+    "switchSame": true,
+    "sendAttempts": 0,
+    "blockedWrites": [],
+    "allowedWrites": [
+      "POST /api/ai/parse-beo (04-mine-ai-fill)",
+      "POST /api/events/:id/beo/ai-fill/approve (04-mine-ai-fill)"
+    ],
+    "harnessWrites": [
+      "POST /api/admin/events 201 (02-make-party)",
+      "POST /api/events/:id/beo/steps/finish 200 (02b-finish-steps)",
+      "DELETE /api/admin/events/:id 204 (08-cleanup)"
+    ]
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-02T20:02:04.871Z"
+  },
+  "browserClosedAt": "2026-12-02T20:02:05.311Z"
+}
