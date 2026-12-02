@@ -2684,7 +2684,9 @@ Where the park chosen in New Event opens the record: a **Start time** box, requi
 needs a start time") and sends nothing; Create makes the party as before (`POST /api/admin/events`)
 and opens its record, which shows the steps. Changing the park in the dialog moves the fields still
 holding the other park's start values. Where the park is off: exactly as before (no start box, 14:00,
-10 and 5, the toast, nothing opens).
+10 and 5, the toast, nothing opens). With no park chosen (all parks in the park picker), New Event asks as
+a park that opens the record wherever any park does (`newEventRecordOn` in `stepsModel.ts`): the server
+then makes the party at the person's first park, which may be one (22.9, point 2).
 
 ### 22.3 The steps (I2)
 
@@ -2693,7 +2695,8 @@ the stepper 280 (Event, Food & Drinks with its five parts while it is shown, Pro
 each with its line and its ✓ or "1 open" from the record's own marks; "N of 4 parts done"), the step
 (its fields 640 wide, the footer under it), the summary 288 (When, Guests, Allergy, the deposit and the
 still to pay as the POS reads them). A landscape tablet: 256 and 240 at the sides. An upright tablet:
-the steps a strip under the header, the facts a row under it.
+the steps a strip under the header, the facts a row under it. The money tile names its first figure
+"Deposit" inside it, as the second says "Still to pay" (the board's "Deposit: none yet"; 22.9, point 3).
 
 - **Each step is the part's own window** (`RECORD_WINDOWS`), drawn by `PartWindow` as a step when a
   `StepHost` is above it: the step's heading ("Step 2 of 4 · Food & Drinks, part 1 of 5", its title, the
@@ -2714,7 +2717,11 @@ the steps a strip under the header, the facts a row under it.
   comes back at the first step not done: this device's steps, and a part saved from any device that
   this device knows nothing of (a Food & Drinks Save does not say which of its five parts, so this
   device's own steps of it win). A step's unsaved typing is the window's device draft, offered back as
-  in the record. × with unsaved changes asks the record's leave question.
+  in the record; a part whose typing this device kept is where the person comes back, before any step
+  left to do and never Review (`resumeStepOf(passed, saved, held)`). A stepper entry leaves a step with
+  unsaved typing only through the step's own Save, as Next does (the record's `setDraft`, handed to the
+  steps as `heldDraft`); a refusal or a question keeps the step. × with unsaved changes asks the record's
+  leave question.
 - **More in the steps:** AI Fill (today's editor, R3), Open as a record (BUILD_PLAN 4.7 "skips the rest":
   what a step holds is saved, then the steps are finished), Change park. "Discard this new party…" (the
   board's) is not built: it would delete or archive a party, which the plan does not cover (it waits for
@@ -2791,3 +2798,37 @@ board draws plain When and Guests; the board's "AI" values to confirm are story 
   steps done (one transaction with the switch), or the side sheet's Save stamps them.
 - **Standing from section 12 (LOW, the side sheet):** the steps do not use the editor's Save (`PUT /beo`),
   so its record written after its writes stays as section 12 says, for the side sheet until K4.
+
+### 22.9 The independent review of story I (one pass)
+
+3 December 2026. The lane's diff read against BUILD_PLAN 4.7, 4.4, 4.8, 1.2, row I and `boards/B-NewParty`.
+Each finding has a check that failed before its fix:
+
+1. **MEDIUM: a step's typing could be left behind.** A stepper entry unmounted the step's window with no
+   Save and no leave question: the header stopped saying anything was unsaved, Review and Finish went
+   ahead without the typing, and in Food & Drinks the draft was offered back in another of its five parts,
+   where a Save there dropped it. A reload could also come back past the step whose typing the device kept
+   (every step passed, so Review, where no window offers it). Fixed in `steps/BeoSteps.tsx` (`leaveTo`,
+   through the window's own Save) and `shared/beoSteps.ts` (`resumeStepOf` reads the parts held on the
+   device). `tests/beo-steps-ui.check.ts` 9 and 10, `tests/beo-steps.check.ts` (resume).
+2. **LOW: New Event with all parks chosen kept today's presets.** It read no park's switch, so it asked no
+   start and kept 14:00, 10 and 5; the server made the party at the person's first park, which may open
+   the record, and its steps opened on those presets. Fixed in `events.tsx` and `stepsModel.ts`
+   (`newEventRecordOn`). `tests/beo-steps-ui.check.ts` 11, `tests/beo-steps.check.ts` (New Event).
+3. **LOW, the board: the summary did not name the deposit.** Its first money figure stood under "Money ·
+   from the POS" alone ("No quote from the POS" said nothing of the deposit); it is labelled "Deposit" in
+   its tile. `tests/beo-steps-ui.check.ts` 2, `tests/beo-steps.check.ts` (summary).
+
+Read and found as the plan says: older parties (0064, 0065), parties finished before, staff, a phone and a
+park with the switch off never open in the steps; each step is the window's own body (one set of fields:
+`PartWindow` draws the step, Food & Drinks hides the other four parts), Review the record's own panes;
+New Event asks the start with no presets where the park opens the record and is unchanged elsewhere;
+the inbox's party runs today's review window first and writes nothing of the chat before it; no step
+asks for or takes money (the money is the POS's reading, read-only), and no step sends anything to a
+family other than story C's menu link behind "Save first?" and SCRUM-1116's window; the routes are a
+manager's at a park they may open (SCRUM-1115). No phone number, email, real name or secret is in a
+check, a picture or this file.
+
+Seen and left: More's AI Fill in the steps unmounts a step with typing (it is offered back on that step
+when the review closes, as story C's draft does); a Food & Drinks Save from another device counts all
+five of its parts done on this one (22.6, decision 5).
