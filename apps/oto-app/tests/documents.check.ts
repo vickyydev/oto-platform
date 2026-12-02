@@ -786,10 +786,11 @@ try {
     assert.equal(countB, 0);
   });
 
-  await check("FINDING Q50: the app has no branch rule on a letter's creation — a manager limited to branch X writes one for branch Y's employee", async () => {
+  await check("Q50 resolved: a manager cannot create an HR letter or contract", async () => {
     const eAy = await employee(A.tenant, A.y, "a-y-letter");
     const made = await call("POST", `/api/employees/${eAy}/letters`, { cookie: cookie.aLimited, body: { letterType: "warning" } });
-    assert.equal(made.status, 201, `the app's behaviour, kept (Q50): ${show(made)}`);
+    assert.equal(made.status, 403, show(made));
+    assert.equal(await count("select count(*) as n from employee_letters where employee_id = $1", [eAy]), 0);
     const contract = await call("POST", "/api/contracts", { cookie: cookie.aLimited, body: { employeeId: eAy, templateId: tA.id, mergeDataJson: merge } });
     assert.equal(contract.status, 403, `where the app has a branch rule it stands: ${show(contract)}`);
   });

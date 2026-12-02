@@ -1053,7 +1053,7 @@ describe.skipIf(!HAS_APP_RUNTIME || !CHROMIUM)('F. the real app: the document ch
       for (const named of [
         '(H16)',
         'ticket check 2',
-        'FINDING Q50',
+        'Q50 resolved',
         'FINDING Q52',
         "round 6's review, F3",
         "round 6's review, F4",

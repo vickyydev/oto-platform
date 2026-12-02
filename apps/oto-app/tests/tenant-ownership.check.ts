@@ -450,8 +450,12 @@ try {
   await check("B's admin: B's rows, its branchless one included, none of the default park group's", async () => {
     assert.deepEqual(await seen(cookieB), new Set(["bBranch", "bNone", "bPromotion"]));
   })();
-  await check("a reader limited to one branch: that branch's rows only, no branchless row (the app's own rule)", async () => {
-    assert.deepEqual(await seen(cookieLimited), new Set(["aBranch"]));
+  await check("a manager sees only their branch in dashboard updates and cannot open the logbook", async () => {
+    assert.equal((await call(plain, "GET", "/api/activity-logs", { cookie: cookieLimited })).status, 403);
+    const res = await call(plain, "GET", "/api/dashboard/recent-updates", { cookie: cookieLimited });
+    assert.equal(res.status, 200);
+    const ids = new Set(res.body.logs.map((log: { id: string }) => log.id));
+    assert.deepEqual(Object.keys(rows).filter(key => ids.has(rows[key as keyof typeof rows])), ["aBranch"]);
   })();
   await check("another park group's branch named in the filter: 404", async () => {
     const res = await call(plain, "GET", `/api/activity-logs?branchId=${B.branch}`, { cookie: cookieA });
