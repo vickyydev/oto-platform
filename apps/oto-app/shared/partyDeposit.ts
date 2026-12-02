@@ -59,14 +59,37 @@ export const PartyDepositRequestSchema = z.object({
 });
 export type PartyDepositRequest = z.infer<typeof PartyDepositRequestSchema>;
 
+/**
+ * SCRUM-1100 (H1, D32 A) — a deposit taken at the POS in cash or by bank transfer (the platform's
+ * `PartyPosDepositViewSchema`): part of the party's one deposit beside what was paid by link. The
+ * money is counted where the cash is; the BEO only shows it ("at the POS").
+ */
+export const PartyPosDepositSchema = z.object({
+  id: z.string(),
+  amountSatang: Int,
+  methodCode: z.string(),
+  kind: z.string(),
+  takenAt: z.string(),
+  businessDate: z.string(),
+  writeBack: z.object({ editId: z.string(), syncState: z.enum(["synced", "pending", "failed"]), syncError: z.string().nullable() }).nullable(),
+});
+export type PartyPosDeposit = z.infer<typeof PartyPosDepositSchema>;
+
 /** `GET /otoapp/parties/:eventId/deposit-request`: the open request (else the newest), every one, and whether the party has a chat. */
 export const PartyDepositAnswerSchema = z.object({
   eventId: z.string(),
   hasConversation: z.boolean(),
   current: PartyDepositRequestSchema.nullable(),
   history: z.array(PartyDepositRequestSchema),
+  /** SCRUM-1100 (H1): the deposits taken at the POS, oldest first. A platform from before it answers none. */
+  posDeposits: z.array(PartyPosDepositSchema).optional(),
 });
 export type PartyDepositAnswer = z.infer<typeof PartyDepositAnswerSchema>;
+
+/** SCRUM-1100 (H1): what was taken at the POS as the party's deposit, in satang. */
+export function posDepositSatangOf(answer: Pick<PartyDepositAnswer, "posDeposits">): number {
+  return (answer.posDeposits ?? []).reduce((sum, d) => sum + d.amountSatang, 0);
+}
 
 /** A press answered: the request as it stands, and whether the press had been made before. */
 export const PartyDepositActionAnswerSchema = z.object({ request: PartyDepositRequestSchema, replayed: z.boolean() });

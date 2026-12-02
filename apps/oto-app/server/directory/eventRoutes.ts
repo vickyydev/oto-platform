@@ -87,8 +87,10 @@ export const editBodySchema = z
      * SCRUM-825 — the edit reports a FACT the platform settled, not a till's
      * change: a deposit the family paid through the gateway. Named only by the
      * platform's own write-back, and taken whatever this app changed since.
+     * SCRUM-1100 (H1): `pos_deposit`, a deposit taken at the POS in cash or
+     * by bank transfer, is the same kind of fact and never lowers the deposit.
      */
-    fact: z.literal("gateway_deposit").optional(),
+    fact: z.enum(["gateway_deposit", "pos_deposit"]).optional(),
     fields: z
       .object({
         title: z.string().trim().min(1).max(500),

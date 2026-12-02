@@ -664,8 +664,11 @@ export interface EventEditInput {
   /** When the edit was made at the till: the app's own later changes win over it. */
   editedAt: string;
   fields: EventEditFields;
-  /** SCRUM-825 — a fact the platform settled (a gateway-paid deposit): taken whatever this app changed since. */
-  fact?: "gateway_deposit";
+  /**
+   * SCRUM-825 — a fact the platform settled (a gateway-paid deposit): taken whatever this app changed since.
+   * SCRUM-1100 (H1) — `pos_deposit`: a deposit taken at the POS, taken the same way, and never lowering the deposit.
+   */
+  fact?: "gateway_deposit" | "pos_deposit";
 }
 
 export interface EventEditResult {
@@ -800,6 +803,15 @@ async function mirrorDepositToBilling(tx: PoolClient, eventId: string) {
  * refused after it). The same fact again finds the figures already as it
  * says them: a replay, nothing written. Marked but naming any other field,
  * it follows the order rule.
+ *
+ * A DEPOSIT TAKEN AT THE POS (SCRUM-1100, `fact: "pos_deposit"`) is the same
+ * kind of fact: the money is in the POS's drawer, and the platform names the
+ * party's one deposit after it (what it read, plus the deposit). It is written
+ * the same way, with one more rule: it NEVER LOWERS the deposit held here. A
+ * deposit this app already holds at or above the fact's figure (a payment by
+ * link that landed first and already counted it, a second deposit at the POS
+ * whose fact arrived before this one) is the fact already said: a replay,
+ * nothing written.
  */
 export async function editPartyEvent(
   pool: Pool,
@@ -814,7 +826,9 @@ export async function editPartyEvent(
   const settlementOnly = keys.length === 1 && keys[0] === "posSaleId";
   const posSaleId = keys.includes("posSaleId") ? blank(input.fields.posSaleId) : undefined;
   const depositFact =
-    input.fact === "gateway_deposit" && keys.every((key) => key === "prepaymentAmountThb" || key === "prepaymentDate");
+    (input.fact === "gateway_deposit" || input.fact === "pos_deposit") &&
+    keys.every((key) => key === "prepaymentAmountThb" || key === "prepaymentDate");
+  const posDeposit = depositFact && input.fact === "pos_deposit";
 
   return inTransaction(pool, async (tx) => {
     if (settlementOnly) {
@@ -842,7 +856,17 @@ export async function editPartyEvent(
     );
     const current = rows[0];
     if (!current) return refuse(404, "event_not_found", "Event not found");
-    if (depositFact) {
+    if (posDeposit) {
+      // SCRUM-1100 — never lower: the one deposit as every reader reads it (0045's
+      // `otoapp_v.events`), not only the event's own column, is compared.
+      const { rows: shown } = await tx.query<{ amount: number | null }>(
+        `select (deposit_satang / 100)::integer as amount from otoapp_v.events where id = $1 and tenant_id = $2`,
+        [event.id, event.tenantId],
+      );
+      const holds = shown[0]?.amount ?? current.amount ?? 0;
+      const says = input.fields.prepaymentAmountThb ?? 0;
+      if (holds >= says) return { ok: true, status: 200, body: await editAnswer(tx, event, input, keys, true) };
+    } else if (depositFact) {
       // The fact already stands here: nothing to write, and `updated_at` stays
       // where the last real change put it.
       const alreadySaid =

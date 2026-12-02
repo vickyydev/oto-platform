@@ -1,5 +1,5 @@
 import type { DepositSaveNote, DepositSaveReason, OneDeposit, PartyDepositAnswer } from "@shared/partyDeposit";
-import { depositMovedWords, depositWordsOf } from "@shared/partyDeposit";
+import { depositMovedWords, depositWordsOf, posDepositSatangOf } from "@shared/partyDeposit";
 import { dayOf, depositOfBillingColumns, sameDeposit, wholeBahtOf, type PartyDeposit } from "./partyDeposit";
 
 /**
@@ -59,13 +59,17 @@ export function expectedDepositOf(raw: unknown): PartyDeposit | undefined {
   return noDepositDay({ amountThb: wholeBahtOf(r.amountThb), date: dayOf(r.date) });
 }
 
-/** What the family paid through the chat: every paid request of the party, in whole baht. */
-export function gatewayPaidThbOf(answer: Pick<PartyDepositAnswer, "current" | "history">): number {
+/**
+ * What the family paid through the chat: every paid request of the party, in whole baht.
+ * SCRUM-1100 (H1): and every deposit taken at the POS, money as real as a paid link, so a Save
+ * never lowers the deposit below the two together.
+ */
+export function gatewayPaidThbOf(answer: Pick<PartyDepositAnswer, "current" | "history" | "posDeposits">): number {
   const paid = new Map<string, number>();
   for (const r of [...(answer.current ? [answer.current] : []), ...answer.history]) {
     if (r.state === "paid") paid.set(r.id, r.amountSatang);
   }
-  let satang = 0;
+  let satang = posDepositSatangOf(answer);
   for (const amount of paid.values()) satang += amount;
   return Math.ceil(satang / 100);
 }
