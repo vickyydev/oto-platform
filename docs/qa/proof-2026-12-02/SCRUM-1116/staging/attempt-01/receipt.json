@@ -1,0 +1,2380 @@
+{
+  "unit": "SCRUM-1116",
+  "startedAt": "2026-12-02T13:35:34.367Z",
+  "mustContain": "443485f98699d68551eac8f34fb0a6d181c60c0d",
+  "phase": "08-after",
+  "images": [
+    {
+      "name": "p01-record-1440.png",
+      "at": "2026-12-02T13:36:02.614Z",
+      "what": "the record at 1440 as it opens: the status chip, the five facts in their tints, the list marks",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-money-1440.png",
+      "at": "2026-12-02T13:36:04.730Z",
+      "what": "the Money part at 1440: chips, amounts in strong ink, the no-quote reason whole in a note box",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-family-links-1440.png",
+      "at": "2026-12-02T13:36:06.892Z",
+      "what": "Family links at 1440: \"Copy · nothing is sent\" and \"Send to the family's chat\"",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-copy-whatsapp-window.png",
+      "at": "2026-12-02T13:37:35.934Z",
+      "what": "Copy the WhatsApp message: its window, \"Nothing is sent. Copy it and paste it in the family's chat.\"; names and the link masked",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-money-link-expired-1440.png",
+      "at": "2026-12-02T13:37:50.897Z",
+      "what": "a party whose payment link expired: \"Link expired\" amber in Money",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-record-820.png",
+      "at": "2026-12-02T13:38:08.162Z",
+      "what": "the record at 820 wide",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-record-390.png",
+      "at": "2026-12-02T13:38:12.972Z",
+      "what": "the record at 390 wide",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-record-390-money.png",
+      "at": "2026-12-02T13:38:14.710Z",
+      "what": "the phone, the Money page",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-send-menu-link-window.png",
+      "at": "2026-12-02T13:39:01.691Z",
+      "what": "\"Send the menu link\" on a party with a chat: the window, To line and names masked",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-ask-deposit-amount.png",
+      "at": "2026-12-02T13:39:45.604Z",
+      "what": "Ask for the deposit by link: the amount typed first, then Continue",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p09-ask-deposit-window.png",
+      "at": "2026-12-02T13:40:47.240Z",
+      "what": "the deposit request window: the amount, the message, the payment link a marked placeholder; To line masked",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p10-older-editor-send-window.png",
+      "at": "2026-12-02T13:42:08.701Z",
+      "what": "today's older editor, Billing, \"Send the menu choice link\": the same window; To line and names masked",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p11-food-window-send-window.png",
+      "at": "2026-12-02T13:42:44.625Z",
+      "what": "the Food & Drinks window's \"Send the menu link\": the same send window over it; To line and names masked",
+      "masked": "every staff, account or family name met, the To line whole, every link in a message, the account corner; the events list behind is hidden"
+    }
+  ],
+  "requests": [
+    {
+      "at": "2026-12-02T13:35:38.176Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:38.425Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:38.592Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:38.593Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:38.596Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:38.596Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:38.600Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:38.600Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.190Z",
+      "method": "GET",
+      "path": "/api/announcements/active",
+      "query": "",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.190Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "query": "?start=2026-12-02&end=2026-12-02",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.191Z",
+      "method": "GET",
+      "path": "/api/checklists/today",
+      "query": "",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.191Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.191Z",
+      "method": "GET",
+      "path": "/api/tasks/today",
+      "query": "",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.191Z",
+      "method": "GET",
+      "path": "/api/studio-tasks/today",
+      "query": "",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.191Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:39.192Z",
+      "method": "GET",
+      "path": "/api/fix-reports/my-queue-info",
+      "query": "",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.283Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.390Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.391Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.391Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.391Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.985Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.986Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.986Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.986Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.987Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.987Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.988Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.988Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:58.988Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "query": "?limit=30",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:59.179Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:59.406Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:59.569Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:59.570Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:35:59.570Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:04.769Z",
+      "method": "GET",
+      "path": "/api/events/:id/parent-portal-token",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:04.769Z",
+      "method": "GET",
+      "path": "/api/events/:id/guest-invite-token",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:04.769Z",
+      "method": "GET",
+      "path": "/api/events/:id/rsvp-summary",
+      "query": "",
+      "step": "02-record-1440",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:29.191Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "02b-tokens",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:56.756Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:56.954Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:56.954Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:56.954Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:56.954Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.892Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.893Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.893Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.894Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.894Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.894Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.894Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.895Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:57.895Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "query": "?limit=30",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:58.030Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:58.298Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:58.446Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:58.448Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:36:58.448Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:37:01.155Z",
+      "method": "GET",
+      "path": "/api/events/:id/parent-portal-token",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:37:01.155Z",
+      "method": "GET",
+      "path": "/api/events/:id/guest-invite-token",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:37:01.156Z",
+      "method": "GET",
+      "path": "/api/events/:id/rsvp-summary",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:37:27.991Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "03-copy-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:37:58.216Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "03b-expired-money",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:37:58.623Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "03b-expired-money",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:37:59.299Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "03b-expired-money",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:02.687Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:02.797Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:02.797Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:02.797Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:02.797Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.141Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.142Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.143Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.143Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.143Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.143Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.143Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.143Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.144Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "query": "?limit=30",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.271Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.882Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.992Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.993Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:04.993Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:08.583Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:08.706Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:08.706Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:08.706Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:08.706Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.199Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.200Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.200Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.200Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.201Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.201Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.201Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.202Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.202Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "query": "?limit=30",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.322Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.530Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.642Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.643Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:09.643Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "04-widths",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.013Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.172Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.172Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.173Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.173Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.824Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.824Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.826Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.826Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.826Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.838Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.839Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.839Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.839Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "query": "?limit=30",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:24.950Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:25.134Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:25.297Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:25.297Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:25.297Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:27.893Z",
+      "method": "GET",
+      "path": "/api/events/:id/parent-portal-token",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:27.893Z",
+      "method": "GET",
+      "path": "/api/events/:id/guest-invite-token",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:27.893Z",
+      "method": "GET",
+      "path": "/api/events/:id/rsvp-summary",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:29.921Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:30.021Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/menu-link/preview",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:38:54.948Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "05-menu-link-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:39:25.133Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:39:25.449Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:39:26.002Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:39:45.645Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request/preview",
+      "query": "?amount=1000",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:39:55.377Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:40:25.478Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:40:25.589Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:40:26.733Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:40:55.718Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "06-deposit-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:01.294Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:01.511Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:01.511Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:01.511Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:01.512Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.476Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.476Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.477Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.477Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.477Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.477Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.477Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.477Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.478Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "query": "?limit=30",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.626Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.871Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.994Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.994Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:02.995Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.405Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.405Z",
+      "method": "GET",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.406Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.406Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.406Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "?branchId=6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.407Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.407Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-templates",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.407Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:04.414Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:05.993Z",
+      "method": "GET",
+      "path": "/api/events/:id/line-items",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:05.993Z",
+      "method": "GET",
+      "path": "/api/settings/line-item-templates",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:05.994Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:05.994Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:09.562Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:14.645Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:19.849Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:24.930Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:30.085Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:32.572Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:35.171Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:37.079Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/menu-link/preview",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:40.318Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:45.400Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:50.570Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:41:55.657Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:00.815Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:02.657Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:05.906Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:06.138Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:06.708Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:11.091Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:11.774Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:11.775Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:11.775Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:11.775Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:11.775Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:11.775Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:32.796Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "07-older-editor",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:36.502Z",
+      "method": "GET",
+      "path": "/api/user",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:36.604Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:36.604Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:36.604Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:36.604Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.381Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.382Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.382Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.383Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.383Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "query": "?range=all",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.383Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.383Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.383Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.384Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "query": "?limit=30",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.564Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.718Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.838Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.838Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:37.838Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:41.188Z",
+      "method": "GET",
+      "path": "/api/beo/till-menu",
+      "query": "?parkId=6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:41.189Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-templates",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:41.189Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:42.723Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-selections/:id",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:42.814Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    },
+    {
+      "at": "2026-12-02T13:42:42.979Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/menu-link/preview",
+      "query": "",
+      "step": "07b-food-window",
+      "status": 200
+    }
+  ],
+  "sendAttempts": [],
+  "blockedWrites": [],
+  "reads": {
+    "record1440": {
+      "title": "ZZ TEST Mila turns 6",
+      "status": "Birthday party Upcoming · Added 2 Dec · Saved 15:58",
+      "cells": {
+        "when": {
+          "words": "When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h",
+          "tone": "neutral",
+          "cut": false
+        },
+        "guests": {
+          "words": "Guests 12 kids · 10 adults No package",
+          "tone": "neutral",
+          "cut": false
+        },
+        "allergy": {
+          "words": "Allergy Not recorded Ask the family",
+          "tone": "amber",
+          "cut": false
+        },
+        "deposit": {
+          "words": "Deposit No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        },
+        "still": {
+          "words": "Still to pay No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        }
+      },
+      "chips": [
+        {
+          "words": "Upcoming",
+          "tone": "green"
+        },
+        {
+          "words": "Not set",
+          "tone": "amber"
+        }
+      ],
+      "parts": "Event 1 open Food & Drinks 1 open Programme Notes Money Family links",
+      "partMarks": [
+        {
+          "id": "beo-record-part-event",
+          "words": "Event1 open",
+          "tones": []
+        },
+        {
+          "id": "beo-record-part-food",
+          "words": "Food & Drinks1 open",
+          "tones": []
+        },
+        {
+          "id": "beo-record-part-programme",
+          "words": "Programme",
+          "tones": []
+        },
+        {
+          "id": "beo-record-part-notes",
+          "words": "Notes",
+          "tones": []
+        },
+        {
+          "id": "beo-record-part-money",
+          "words": "Money",
+          "tones": []
+        },
+        {
+          "id": "beo-record-part-family",
+          "words": "Family links",
+          "tones": []
+        }
+      ],
+      "money": "Deposit No quote from the POS Still to pay No quote from the POS",
+      "moneyRows": [
+        {
+          "id": "beo-record-money-deposit",
+          "tone": "grey",
+          "words": "DepositNo quote from the POS"
+        },
+        {
+          "id": "beo-record-money-still",
+          "tone": "grey",
+          "words": "Still to payNo quote from the POS"
+        },
+        {
+          "id": "beo-record-money-problem",
+          "tone": "grey",
+          "words": "This party has no package in the OTO App, so it cannot be settled here"
+        }
+      ],
+      "moneyNotes": [
+        {
+          "tone": "grey",
+          "words": "This party has no package in the OTO App, so it cannot be settled here"
+        }
+      ],
+      "family": "BEO for ZZ TEST Mila turns 6 ZZ TEST Mila turns 6 Sat 12 Dec 2026, 14:00–17:00 Birthday party Upcoming · Added 2 Dec · Saved 15:58 Print When Sat 12 Dec, 14:00–17:00 ZZ TEST Party Room A · 3 h Guests 12 kids · 10 adults No package Allergy Not recorded Ask the family Deposit No quote from the POS Why: see Money Still to pay No quote from the POS Why: see Money Event 1 open Food & Drinks 1 open Programme Notes Money Family links Family links Menu choices No set menu Message language English ไทย Русский 中文 RSVP No replies yet Copy · nothing is sent Copy the WhatsApp message Copy the parent portal link Copy the RSVP link Send to the family's chat Send the menu link This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first.",
+      "familyGroups": {
+        "copy": "Copy · nothing is sent",
+        "send": "Send to the family's chat"
+      },
+      "menuLinkEnabled": false
+    },
+    "tokens": {
+      "5745ae2d-031a-4465-bfa4-696e271f3ace": {
+        "status": 200,
+        "has": false
+      },
+      "01a1c49b-4360-7fc5-90f4-5e5ba02cc2a8": {
+        "status": 200,
+        "has": false
+      },
+      "01a1ca2f-2ee7-7e10-9853-423b65326894": {
+        "status": 200,
+        "has": true
+      },
+      "01a20827-1dab-7297-8376-f93ade59b5ab": {
+        "status": 200,
+        "has": false
+      },
+      "01a1ce2a-7996-764a-9ade-764e8027bfd7": {
+        "status": 200,
+        "has": true
+      },
+      "01a1c460-f642-7d66-98d4-0926f4de5c6c": {
+        "status": 200,
+        "has": false
+      }
+    },
+    "copyWindow": {
+      "title": "Copy the WhatsApp message",
+      "nothingSent": "Nothing is sent. Copy it and paste it in the family's chat.",
+      "language": "en",
+      "hasMessage": true,
+      "problem": null,
+      "buttons": [
+        "Close",
+        "Copy"
+      ],
+      "closed": true,
+      "focusBack": "beo-record-family-whatsapp",
+      "requestsWhileOpen": [
+        "GET /api/notifications/unread-count 200"
+      ],
+      "writesBlocked": 0
+    },
+    "expiredMoney": {
+      "cells": [
+        "when:neutral:WhenSat 28 Nov, 14:00Room not set",
+        "guests:neutral:Guests12 kids · 4 adultsAfter School Birthday Package, Central (10 kids)",
+        "allergy:amber:AllergyNot recordedAsk the family",
+        "deposit:grey:DepositNo quote from the POSWhy: see Money",
+        "still:grey:Still to payNo quote from the POSWhy: see Money"
+      ],
+      "link": "Link expired · ฿5,000 The payment link ran out unpaid. Press Request deposit to send a fresh one.",
+      "linkTone": "closed",
+      "chips": [
+        "grey:No quote from the POS",
+        "grey:No quote from the POS",
+        "amber:Link expired · ฿5,000"
+      ]
+    },
+    "widths": {
+      "390": {
+        "summary": "When 14:00–17:00 Sat 12 Dec · ZZ TEST Party Room A Guests 12 kids · 10 adults No package Deposit No POS quote Why: see Money Still to pay No POS quote Why: see Money",
+        "tones": [
+          "when:neutral",
+          "guests:neutral",
+          "deposit:grey",
+          "still:grey"
+        ],
+        "horizontalScroll": false
+      },
+      "820": {
+        "summary": "When Sat 12 Dec 14:00–17:00 · 3 h Guests 12 kids 10 adults Allergy Not recorded Ask the family Deposit No POS quote Why: see Money Still to pay No POS quote Why: see Money",
+        "tones": [
+          "when:neutral",
+          "guests:neutral",
+          "allergy:amber",
+          "deposit:grey",
+          "still:grey"
+        ],
+        "horizontalScroll": false
+      },
+      "phoneMoney": "Money From the POS, read-only Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer A deposit paid in cash or by bank transfer is recorded on a tablet or computer."
+    },
+    "menuLinkWindow": {
+      "buttonEnabled": true,
+      "buttonWords": "Send the menu link",
+      "title": "Send to the family?",
+      "toShape": "The family's chat · Instagram · account ending ####",
+      "message": "Here is the link to choose the menu for your party on Thursday 12 November 2026: [link] — pick what the children will enjoy and we will take care of the rest 🍕",
+      "unread": null,
+      "sendEnabled": true,
+      "windowWords": "Send to the family? The assistant posts this in the family's chat. It shows in the Inbox. To The family's chat · Instagram · account ending #### Message Here is the link to choose the menu for your party on Thursday 12 November ####: [link] — pick what the children will enjoy and we will take care of the rest 🍕 Cancel Send",
+      "closed": true,
+      "focusBack": "beo-record-family-menu-link",
+      "requestsWhileOpen": [
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/events/:id/beo/menu-link/preview 200",
+        "GET /api/notifications/unread-count 200"
+      ],
+      "postsToSendPaths": 0,
+      "nonGetRequests": [],
+      "safetyNetCaught": 0
+    },
+    "depositWindow": {
+      "windows": [
+        {
+          "kind": "ask",
+          "title": "Send to the family?",
+          "toShape": "The family's chat · Instagram · account ending ####",
+          "cancelWords": null,
+          "message": "To confirm your party on Thursday 12 November 2026 we kindly ask for a deposit of ฿1,000. You can pay it securely here: Payment link · made when you press Send (valid until 5 Dec, 20:39). Your booking is confirmed as soon as the deposit arrives 🎈",
+          "marked": "The marked part is made when you press Send.",
+          "unread": null,
+          "sendWords": "Send",
+          "sendEnabled": true,
+          "closed": true
+        }
+      ],
+      "linkState": null,
+      "continueWords": "Continue",
+      "requestsWhileOpen": [
+        "GET /api/notifications/unread-count 200",
+        "GET /api/events/:id/beo/deposit-request 200",
+        "GET /api/events/:id/beo/till-billing 200",
+        "GET /api/events/:id/beo/deposit-request/preview?amount=[number]",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/events/:id/beo/deposit-request 200",
+        "GET /api/events/:id/beo/till-billing 200"
+      ],
+      "postsToSendPaths": 0,
+      "nonGetRequests": [],
+      "safetyNetCaught": 0,
+      "depositBefore": null,
+      "depositAfter": null,
+      "sameRequest": true
+    },
+    "olderEditor": {
+      "via": "the record, More, \"Edit in the older BEO form\"",
+      "buttonEnabled": true,
+      "unavailable": null,
+      "title": "Send to the family?",
+      "toShape": "The family's chat · Instagram · account ending ####",
+      "message": "Here is the link to choose the menu for your party on Thursday 12 November 2026: [link] — pick what the children will enjoy and we will take care of the rest 🍕",
+      "unread": null,
+      "closed": true,
+      "requestsWhileOpen": [
+        "GET /api/events/:id/beo/menu-link/preview 200",
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/notifications/unread-count 200",
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/events/:id/beo/deposit-request 200",
+        "GET /api/events/:id/beo/till-billing 200",
+        "GET /api/beo/set-menu-selections/:id 200"
+      ],
+      "postsToSendPaths": 0,
+      "nonGetRequests": [],
+      "safetyNetCaught": 0
+    },
+    "foodWindow": {
+      "buttonVisible": true,
+      "title": "Send to the family?",
+      "toShape": "The family's chat · Instagram · account ending ####",
+      "foodWindowStillOpen": true,
+      "closed": true,
+      "focusBack": "fw-menu-link",
+      "requestsWhileOpen": [
+        "GET /api/beo/set-menu-selections/:id 200",
+        "GET /api/events/:id/beo 200",
+        "GET /api/events/:id/beo/menu-link/preview 200"
+      ],
+      "postsToSendPaths": 0,
+      "safetyNetCaught": 0,
+      "writesBlocked": 0,
+      "foodWindowClosed": true
+    }
+  },
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "443485f98699d68551eac8f34fb0a6d181c60c0d",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.37",
+  "mila": {
+    "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+    "title": "ZZ TEST Mila turns 6",
+    "eventDate": "2026-12-12",
+    "park": "Oto Play Park, Central Floresta ",
+    "status": "upcoming",
+    "chat": false
+  },
+  "recordView": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "withChat": [
+    {
+      "id": "01a1c49b-4360-7fc5-90f4-5e5ba02cc2a8",
+      "eventDate": "2026-11-12",
+      "park": "Oto Play Park, Central Floresta ",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "status": "tentative",
+      "type": "birthday",
+      "archived": false,
+      "menuLink": {
+        "selection": {
+          "templateId": "87e49b75-754f-4e5a-9336-995d5307b135",
+          "isSubmitted": false
+        },
+        "savedSet": true,
+        "sameSet": true
+      },
+      "menuLinkPressWritesNothing": true,
+      "deposit": {
+        "status": "ok",
+        "hasConversation": true,
+        "current": null
+      }
+    },
+    {
+      "id": "01a1ca2f-2ee7-7e10-9853-423b65326894",
+      "eventDate": "2026-11-28",
+      "park": "Oto Play Park, Central Floresta ",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "status": "tentative",
+      "type": "birthday",
+      "archived": false,
+      "menuLink": {
+        "selection": {
+          "templateId": "87e49b75-754f-4e5a-9336-995d5307b135",
+          "isSubmitted": false
+        },
+        "savedSet": true,
+        "sameSet": false
+      },
+      "menuLinkPressWritesNothing": false,
+      "deposit": {
+        "status": "ok",
+        "hasConversation": true,
+        "current": {
+          "id": "01a0bbdc-8c41-7ba1-b821-cf2fe22a50b5",
+          "state": "expired",
+          "amountSatang": 500000,
+          "linkExpiresAt": "2026-11-14T10:48:50.428Z"
+        }
+      }
+    },
+    {
+      "id": "01a20827-1dab-7297-8376-f93ade59b5ab",
+      "eventDate": "2026-12-05",
+      "park": "Oto Play Park, Central Floresta ",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "status": "tentative",
+      "type": "birthday",
+      "archived": false,
+      "menuLink": {
+        "selection": null,
+        "savedSet": false,
+        "sameSet": false
+      },
+      "menuLinkPressWritesNothing": false,
+      "deposit": {
+        "status": "ok",
+        "hasConversation": true,
+        "current": {
+          "id": "01a20827-1dab-7297-8376-f93ade59b5ab",
+          "state": "paid",
+          "amountSatang": 100,
+          "linkExpiresAt": "2026-11-26T11:25:21.950Z"
+        }
+      }
+    },
+    {
+      "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+      "eventDate": "2026-12-08",
+      "park": "Oto Play Park, Central Floresta ",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "status": "tentative",
+      "type": "birthday",
+      "archived": false,
+      "menuLink": {
+        "selection": {
+          "templateId": "3f02f557-1050-4c6e-9926-9f40e86b1adb",
+          "isSubmitted": true
+        },
+        "savedSet": true,
+        "sameSet": true
+      },
+      "menuLinkPressWritesNothing": true,
+      "deposit": {
+        "status": "ok",
+        "hasConversation": true,
+        "current": {
+          "id": "01a0bbdc-8c41-7812-bec0-b2c850cbd2d5",
+          "state": "paid",
+          "amountSatang": 400000,
+          "linkExpiresAt": "2026-11-15T05:57:34.176Z"
+        }
+      }
+    },
+    {
+      "id": "01a1c460-f642-7d66-98d4-0926f4de5c6c",
+      "eventDate": "2026-12-10",
+      "park": "Oto Play Park, Central Floresta ",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "status": "tentative",
+      "type": "birthday",
+      "archived": false,
+      "menuLink": {
+        "selection": null,
+        "savedSet": true,
+        "sameSet": false
+      },
+      "menuLinkPressWritesNothing": false,
+      "deposit": {
+        "status": "ok",
+        "hasConversation": true,
+        "current": null
+      }
+    }
+  ],
+  "before": {
+    "at": "2026-12-02T13:35:51.677Z",
+    "milaDeposit": {
+      "status": "ok",
+      "answer": {
+        "eventId": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+        "hasConversation": false,
+        "current": null,
+        "history": []
+      },
+      "readAt": "2026-12-02T13:35:50.036Z"
+    },
+    "withChat": [
+      {
+        "id": "01a1c49b-4360-7fc5-90f4-5e5ba02cc2a8",
+        "deposit": {
+          "status": "ok",
+          "hasConversation": true,
+          "current": null
+        }
+      },
+      {
+        "id": "01a1ca2f-2ee7-7e10-9853-423b65326894",
+        "deposit": {
+          "status": "ok",
+          "hasConversation": true,
+          "current": {
+            "id": "01a0bbdc-8c41-7ba1-b821-cf2fe22a50b5",
+            "state": "expired",
+            "amountSatang": 500000,
+            "linkExpiresAt": "2026-11-14T10:48:50.428Z"
+          }
+        }
+      },
+      {
+        "id": "01a20827-1dab-7297-8376-f93ade59b5ab",
+        "deposit": {
+          "status": "ok",
+          "hasConversation": true,
+          "current": {
+            "id": "01a20827-1dab-7297-8376-f93ade59b5ab",
+            "state": "paid",
+            "amountSatang": 100,
+            "linkExpiresAt": "2026-11-26T11:25:21.950Z"
+          }
+        }
+      },
+      {
+        "id": "01a1ce2a-7996-764a-9ade-764e8027bfd7",
+        "deposit": {
+          "status": "ok",
+          "hasConversation": true,
+          "current": {
+            "id": "01a0bbdc-8c41-7812-bec0-b2c850cbd2d5",
+            "state": "paid",
+            "amountSatang": 400000,
+            "linkExpiresAt": "2026-11-15T05:57:34.176Z"
+          }
+        }
+      },
+      {
+        "id": "01a1c460-f642-7d66-98d4-0926f4de5c6c",
+        "deposit": {
+          "status": "ok",
+          "hasConversation": true,
+          "current": null
+        }
+      }
+    ]
+  },
+  "chosen": {
+    "chatParty": {
+      "id": "01a1c49b-4360-7fc5-90f4-5e5ba02cc2a8",
+      "eventDate": "2026-11-12"
+    },
+    "copyParty": {
+      "id": "01a1ca2f-2ee7-7e10-9853-423b65326894",
+      "eventDate": "2026-11-28"
+    }
+  },
+  "after": {
+    "at": "2026-12-02T13:42:55.045Z",
+    "partiesWithChatRead": 5,
+    "depositChanged": [],
+    "milaUnchanged": true,
+    "requestsTotal": 219,
+    "nonGetRequests": [
+      "auth POST /api/auth/handoff 200"
+    ],
+    "postsToSendPaths": 0,
+    "previewReads": [
+      "05-menu-link-window /api/events/:id/beo/menu-link/preview 200",
+      "06-deposit-window /api/events/:id/beo/deposit-request/preview?amount=[number]",
+      "07-older-editor /api/events/:id/beo/menu-link/preview 200",
+      "07b-food-window /api/events/:id/beo/menu-link/preview 200"
+    ],
+    "safetyNetCaught": 0,
+    "writesBlocked": []
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-02T13:43:01.404Z"
+  },
+  "browserClosedAt": "2026-12-02T13:43:02.473Z"
+}
