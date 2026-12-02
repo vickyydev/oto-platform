@@ -12,11 +12,64 @@
  * activities read in ink, with who runs them, an outside company's marked (D28), a show the POS
  * bills marked "On the POS bill" with the POS's own amount when its quote names the line (D26 B;
  * the HR app adds nothing up). Nothing is invented: a row with no time says so.
+ *
+ * SCRUM-1127: the light colours of SCRUM-1116 (recordTones.ts, PART_ROUTES.md 18.4) carried into the
+ * programme, decided here beside the words so the part, the window and every width colour the same
+ * state the same way: an outside company's mark neutral (a plain fact), a show on the POS bill green
+ * (settled with the POS), an older row's likely repeat amber (needs a person), an activity with no
+ * time or no name an amber "Not set". Rows the BEO makes stay quiet (no tint), and the party's end
+ * keeps its time plain.
  */
 import { foldStepWords } from "@shared/beoTimeline";
-import type { BeoProgramme, BeoProgrammeRow } from "@shared/beoProgramme";
+import { PARTY_END_KEY, type BeoProgramme, type BeoProgrammeRow } from "@shared/beoProgramme";
 import { bahtOfSatang, type TillBillingReading } from "@shared/tillBilling";
 import type { PaneRead } from "./paneModel";
+import type { RecordTone } from "./recordTones";
+
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * SCRUM-1127: each programme state's tone (PART_ROUTES.md 18.4). The window's banners take the frame's
+ * (`windowBannerToneOf`, windows/windowBanner.ts); this is the programme's own.
+ */
+export const PROGRAMME_STATE_TONES = {
+  /** "Outside company · not on the POS bill": a plain fact, never amber or red. */
+  outsideCompany: "neutral",
+  /** "On the POS bill ฿1,500": settled with the POS. */
+  onPosBill: "green",
+  /** "Looks like a repeat of "Cake moment"": a person decides which one stays. */
+  repeat: "amber",
+  /** "This is already "Cake moment" at 16:00. Add your words to it?": a person answers. */
+  sameMoment: "amber",
+  /** An activity with no time or no name: "Time not set", "Name not set". */
+  notSet: "amber",
+} as const satisfies Record<string, RecordTone>;
+
+/** The words of a required value an activity lacks (the amber "Not set" of the other parts). */
+export const PROGRAMME_NOT_SET = { time: "Time not set", name: "Name not set" } as const;
+
+/** A piece of a row's line with its tone; null for plain words (a source, a note, "Typed on the timeline"). */
+export interface ProgrammeWords {
+  words: string;
+  tone: RecordTone | null;
+}
+
+/** The tone of a row's mark: an outside company's neutral, a show on the POS bill green, a likely repeat amber; else none. */
+export function programmeMarkToneOf(row: { outsideCompany: boolean; billed: boolean; repeat: boolean }): RecordTone | null {
+  if (row.outsideCompany) return PROGRAMME_STATE_TONES.outsideCompany;
+  if (row.billed) return PROGRAMME_STATE_TONES.onPosBill;
+  if (row.repeat) return PROGRAMME_STATE_TONES.repeat;
+  return null;
+}
+
+/** What an activity lacks that the plan asks for: its time (the attention dot's "An activity has no time") and its name. */
+export function programmeNotSetOf(activity: { name: string | null | undefined; time: string | null | undefined } | null): string[] {
+  if (!activity) return [];
+  const out: string[] = [];
+  if (!text(activity.time)) out.push(PROGRAMME_NOT_SET.time);
+  if (!text(activity.name)) out.push(PROGRAMME_NOT_SET.name);
+  return out;
+}
 
 export interface ProgrammeRow {
   key: string;
@@ -36,6 +89,12 @@ export interface ProgrammeRow {
   onPosBill: { amount: string | null } | null;
   /** The row's mark in words: "On the POS bill ฿1,500", "Not on the POS bill" (an outside company's, D28), an older row's likely repeat (D24). */
   mark: string | null;
+  /** SCRUM-1127: the mark's tone (`programmeMarkToneOf`): neutral, green or amber; null with no mark. */
+  markTone: RecordTone | null;
+  /** SCRUM-1127: what an activity lacks, each an amber chip: "Time not set", "Name not set". */
+  notSet: string[];
+  /** SCRUM-1127: the party's end: its time plain, where every other time is in strong ink. */
+  end: boolean;
   /** The attention key the row carries (`activity:<id>` for an activity with no time). */
   attentionKey: string | null;
 }
@@ -56,8 +115,6 @@ export interface ProgrammeInput {
   programme: BeoProgramme | null | undefined;
   till: TillBillingReading | null | undefined;
 }
-
-const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 /** Where a row the BEO makes comes from, by its key (shared/beoTimeline.ts `beoMadeSteps`). */
 export function madeRowSourceOf(key: string): string | null {
@@ -137,6 +194,7 @@ export function programmeReadOf({ beo, programme, till }: ProgrammeInput): Progr
       const billed = isBilledShow(row);
       const who = row.person || (outside ? "Outside company" : null);
       const amount = billed ? posShowAmountOf(till, row.billedShow!.name || row.label) : null;
+      const mark = outside ? (who === "Outside company" ? "Not on the POS bill" : "Outside company · not on the POS bill") : billed ? `On the POS bill${amount ? ` ${amount}` : ""}` : null;
       return {
         key: row.key,
         time,
@@ -147,15 +205,25 @@ export function programmeReadOf({ beo, programme, till }: ProgrammeInput): Progr
         source: null,
         outsideCompany: outside,
         onPosBill: billed ? { amount } : null,
-        mark: outside ? (who === "Outside company" ? "Not on the POS bill" : "Outside company · not on the POS bill") : billed ? `On the POS bill${amount ? ` ${amount}` : ""}` : null,
+        mark,
+        markTone: mark ? programmeMarkToneOf({ outsideCompany: outside, billed, repeat: false }) : null,
+        notSet: programmeNotSetOf(row.activity),
+        end: false,
         attentionKey: row.activity && !time ? `activity:${row.activity.id}` : null,
       };
     }
     if (row.origin === "typed") {
-      return { key: row.key, time, name: row.label, words: null, who: null, made: false, source: "Typed on the timeline", outsideCompany: false, onPosBill: null, mark: row.repeatOf ? repeatWords(row.repeatOf) : null, attentionKey: null };
+      const repeat = !!row.repeatOf;
+      return {
+        key: row.key, time, name: row.label, words: null, who: null, made: false, source: "Typed on the timeline", outsideCompany: false, onPosBill: null,
+        mark: row.repeatOf ? repeatWords(row.repeatOf) : null, markTone: repeat ? programmeMarkToneOf({ outsideCompany: false, billed: false, repeat }) : null, notSet: [], end: false, attentionKey: null,
+      };
     }
     const words = [text(row.detail), text(row.words)].filter(Boolean).join(" · ");
-    return { key: row.key, time, name: row.label, words: words || null, who: row.person, made: true, source: madeRowSourcesOf(row.keys), outsideCompany: false, onPosBill: null, mark: null, attentionKey: null };
+    return {
+      key: row.key, time, name: row.label, words: words || null, who: row.person, made: true, source: madeRowSourcesOf(row.keys), outsideCompany: false, onPosBill: null,
+      mark: null, markTone: null, notSet: [], end: row.key === PARTY_END_KEY, attentionKey: null,
+    };
   };
 
   const list = programme ?? { rows: [], hidden: [], untimed: [] };

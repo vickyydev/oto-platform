@@ -18,7 +18,12 @@
 //   5. the list's markers: "1 open" amber, ✓ green;
 //   6. inside the parts: a required value not set amber, the allergy line red or amber, the
 //      family's set-menu choices in green or waiting amber, adults' food not chosen amber, the
-//      Money rows and the payment link's state, an additional bill, the menu choices and RSVP.
+//      Money rows and the payment link's state, an additional bill, the menu choices and RSVP;
+//   7. SCRUM-1127, the programme (PART_ROUTES.md 18.4): each state's tone and the words drawn on
+//      it (its own, ink, a text button's coral) at 4.5:1; the part's marks (an outside company
+//      neutral, a show on the POS bill green, a likely repeat amber, an activity's "Not set" amber),
+//      rows the BEO makes untinted, the party's end plain; the edit windows' banners in the send
+//      windows' colours; a chip inside a line keeps the line's height.
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-record-tones.check.ts
@@ -36,6 +41,9 @@ import {
   partBandStyle,
 } from "../client/src/components/beo/record/recordTones";
 import { SEND_WINDOW_CSS } from "../client/src/components/beo/record/sendWindowStyles";
+import { buildBeoProgramme, type BeoProgrammeSource } from "../shared/beoProgramme";
+import { PROGRAMME_NOT_SET, PROGRAMME_STATE_TONES, programmeReadOf } from "../client/src/components/beo/record/programmeRead";
+import { WINDOW_QUESTION_TONE, windowBannerToneOf } from "../client/src/components/beo/record/windows/windowBanner";
 import {
   NO_QUOTE_WHY,
   RECORD_PART_INFO,
@@ -86,7 +94,7 @@ check("every pair of words and tint meets 4.5:1, and the table recordTones.ts st
   const T = RECORD_TOKENS;
   for (const tone of RECORD_TONES) {
     const c = RECORD_TONE_TOKENS[tone];
-    const measured = { text: contrast(c.text, c.fill), ink: contrast(T.ink, c.fill), ink2: contrast(T.ink2, c.fill), muted: contrast(T.muted, c.fill) };
+    const measured = { text: contrast(c.text, c.fill), ink: contrast(T.ink, c.fill), ink2: contrast(T.ink2, c.fill), muted: contrast(T.muted, c.fill), accent: contrast(T.accentText, c.fill) };
     for (const [words, ratio] of Object.entries(measured)) {
       assert.ok(ratio >= 4.5, `${tone}: ${words} on its tint is ${ratio.toFixed(2)}:1`);
       assert.ok(Math.abs(ratio - RECORD_TONE_CONTRAST[tone][words as keyof typeof measured]) < 0.01, `${tone}: ${words} stated ${RECORD_TONE_CONTRAST[tone][words as keyof typeof measured]}, measured ${ratio.toFixed(2)}`);
@@ -307,6 +315,86 @@ check("Family links: the menu choices green when in, amber not in yet, no tint w
   assert.equal(rsvpToneOf(undefined), "amber");
   assert.equal(rsvpToneOf({ total: 0 }), "amber");
   assert.equal(rsvpToneOf({ total: 3, attending: 2 }), "green");
+});
+
+// ─── 7. SCRUM-1127: the programme and the windows' banners ───────────────
+
+const PROG_EVENT = "11111111-1111-4111-8111-000000001127";
+const programmeSource = (): BeoProgrammeSource => ({
+  startTime: "14:00",
+  endTime: "17:00",
+  suppressedSources: [],
+  setupPlan: { setupRequired: true, setupTasks: { readyBy: "13:30" } },
+  kitchenPlan: { foodRequired: true, cakeMode: "EXTERNAL", cakeTime: "16:00", cakeNotes: "Candles", menus: { adultsMode: "same", kidsFoodTime: "14:45", kids: [{ id: "k1", itemName: "Margherita", quantity: 2 }], adults: [] } },
+  barPlan: { serviceTime: "14:45", items: [{ id: "d1", itemName: "Lemonade", quantity: 6 }] },
+  activities: [
+    { id: "a1", customName: "ZZ TEST Magician", startTime: "15:00", notes: null, outsideCompany: true, people: [], peopleEntries: [] },
+    { id: "a2", customName: "ZZ TEST Balloon artist", startTime: "15:20", notes: null, outsideCompany: true, person: "ZZ Nok", people: ["ZZ Nok"], peopleEntries: [{ type: "employee", id: "e-nok", targetId: "t-nok", label: "ZZ Nok", count: null }] },
+    { id: "a3", customName: "ZZ TEST Bubble Show", startTime: "15:45", notes: null, outsideCompany: false, people: [], peopleEntries: [] },
+    { id: "a4", customName: "ZZ TEST Face painting", startTime: null, notes: null, outsideCompany: false, people: [], peopleEntries: [] },
+    { id: "a5", customName: "", startTime: "16:30", notes: null, outsideCompany: false, people: [], peopleEntries: [] },
+  ],
+  rows: [{ id: "t1", label: "Birthday cake", offsetFromStartMinutes: 120, isSystemGenerated: false, sortOrder: 1 }],
+  stepWords: [],
+  billedShows: [{ id: "sel-1", name: "ZZ TEST Bubble Show", billable: true }],
+});
+const showQuote = (): TillBillingReading => {
+  const q = quoteAnswer(PROG_EVENT);
+  q.quote.lines.push({ role: "entertainment", label: "ZZ TEST Bubble Show", quantity: 1, unitSatang: 150_000, totalSatang: 150_000 });
+  return ok(q);
+};
+
+check("SCRUM-1127: each programme state's tone and each window banner's, with the words drawn on them (its own, ink, a text button's coral), meets 4.5:1", () => {
+  const T = RECORD_TOKENS;
+  const tones = new Set([
+    ...Object.values(PROGRAMME_STATE_TONES),
+    ...(["refused", "error", "loaded"] as const).map((kind) => windowBannerToneOf({ kind })),
+    windowBannerToneOf({ kind: "error", tone: "amber" }),
+    WINDOW_QUESTION_TONE,
+  ]);
+  assert.deepEqual([...tones].sort(), ["amber", "green", "neutral", "red"]);
+  for (const tone of tones) {
+    const c = RECORD_TONE_TOKENS[tone];
+    for (const [words, colour] of [["its own words", c.text], ["ink", T.ink], ["a text button", T.accentText]] as const) {
+      assert.ok(contrast(colour, c.fill) >= 4.5, `${tone}: ${words} ${contrast(colour, c.fill).toFixed(2)}:1`);
+    }
+  }
+  assert.deepEqual(PROGRAMME_STATE_TONES, { outsideCompany: "neutral", onPosBill: "green", repeat: "amber", sameMoment: "amber", notSet: "amber" });
+});
+
+check("SCRUM-1127: the Programme part: an outside company's mark neutral (never amber or red), a show on the POS bill green, a likely repeat amber, an activity's 'Not set' amber; rows the BEO makes untinted; the party's end plain", () => {
+  const read = programmeReadOf({ beo: mila(), programme: buildBeoProgramme(programmeSource()), till: showQuote() });
+  const by = (name: string) => read.rows.find((r) => r.name === name)!;
+  assert.deepEqual([by("ZZ TEST Magician").mark, by("ZZ TEST Magician").markTone], ["Not on the POS bill", "neutral"]);
+  assert.deepEqual([by("ZZ TEST Balloon artist").mark, by("ZZ TEST Balloon artist").markTone], ["Outside company · not on the POS bill", "neutral"]);
+  assert.deepEqual([by("ZZ TEST Bubble Show").mark, by("ZZ TEST Bubble Show").markTone], ["On the POS bill ฿1,500", "green"]);
+  assert.deepEqual([by("Birthday cake").mark, by("Birthday cake").markTone], ['Looks like a repeat of "Cake moment"', "amber"]);
+  assert.deepEqual(by("ZZ TEST Face painting").notSet, [PROGRAMME_NOT_SET.time]);
+  const nameless = read.rows.find((r) => r.key === "entertainment::a5")!;
+  assert.deepEqual([nameless.notSet, nameless.time], [[PROGRAMME_NOT_SET.name], "16:30"]);
+  for (const r of read.rows.filter((x) => x.made)) assert.deepEqual([r.mark, r.markTone, r.notSet], [null, null, []], `${r.name}: quiet`);
+  for (const r of read.rows.filter((x) => x.outsideCompany)) assert.equal(r.markTone, "neutral", `${r.name}: a plain fact, never amber or red`);
+  assert.deepEqual(read.rows.filter((r) => r.end).map((r) => r.name), ["Party ends"]);
+});
+
+check("SCRUM-1127: the edit windows' banners in the send windows' colours: 'Changed by … at …' amber, a refusal red, what Load the newest kept neutral, an answer that never came amber, the question before a Save amber", () => {
+  assert.equal(windowBannerToneOf({ kind: "refused" }), "amber");
+  assert.equal(windowBannerToneOf({ kind: "error" }), "red");
+  assert.equal(windowBannerToneOf({ kind: "loaded" }), "neutral");
+  assert.equal(windowBannerToneOf({ kind: "error", tone: "amber" }), "amber");
+  assert.equal(WINDOW_QUESTION_TONE, "amber");
+});
+
+/** A rule of the tones' style sheet by its selector: its body. */
+const toneRule = (selector: string) => new RegExp(`${selector.replace(/[.[\]]/g, (m) => `\\${m}`)}\\{([^}]*)\\}`).exec(RECORD_TONES_CSS)?.[1] ?? "";
+
+check("SCRUM-1127: a chip inside a line of words keeps the line's height (no row grows, no window scrolls more); in a window row's one line it cuts its own words and keeps its edge", () => {
+  const line = toneRule(".beo-rec .br-chip.br-chip-line,.beo-send .br-chip.br-chip-line");
+  assert.match(line, /display:inline;min-height:0/);
+  assert.match(line, /line-height:18px/);
+  assert.match(line, /white-space:inherit/, "cut with its line where the line is cut, wrapped where it wraps");
+  // 16 and its two edges: the line's 18.
+  assert.match(toneRule(".beo-rec .br-pw-sub .br-chip.br-chip-line"), /display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top;line-height:16px/);
 });
 
 console.log(`beo-record-tones.check: ${checks} checks passed`);

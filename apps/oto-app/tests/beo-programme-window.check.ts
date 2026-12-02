@@ -26,6 +26,10 @@
 //   8. an older typed row (D24): kept, marked as a likely repeat; "Remove this one" sends removeRows;
 //   9. the window's own refusals before sending, and the server's two refusals read from a 409;
 //  10. nothing changed: nothing to send.
+//  12. SCRUM-1127: each row's line in pieces with their tones, as the part tones them: an outside
+//      company's mark neutral, a show on the POS bill green, a likely repeat amber and first, an
+//      activity with no time or no name an amber "Not set" first; rows the BEO makes plain; the
+//      party's end plain; the chosen moment's line the same.
 //
 // Run from apps/oto-app: npx tsx tests/beo-programme-window.check.ts
 import assert from "node:assert/strict";
@@ -47,6 +51,7 @@ import {
   withRowTimeRemoved,
   withTypedRowRemoved,
   withWords,
+  chosenSourceOf,
   type ProgrammeAnswer,
   type ProgrammeDraft,
 } from "../client/src/components/beo/record/windows/programmeWindowModel";
@@ -279,7 +284,8 @@ check("8. an older typed row (D24): kept, marked as a likely repeat; \"Remove th
   const answer = answerOf(sourceOf({ rows: [{ id: TYPED, label: "Birthday cake", offsetFromStartMinutes: 120, isSystemGenerated: false, sortOrder: 1 }] }));
   const seed = programmeDraftOf(answer);
   const typed = windowRowsOf(answer, seed).find((r) => r.typedRowId === TYPED)!;
-  assert.deepEqual([typed.time, typed.timeEdit, typed.repeatOf, typed.sub], ["16:00", false, { key: "cake", label: "Cake moment" }, "Typed on the timeline · Looks like a repeat of \"Cake moment\""]);
+  // SCRUM-1127: the likely repeat (amber) leads its line, so a line cut short still shows it.
+  assert.deepEqual([typed.time, typed.timeEdit, typed.repeatOf, typed.sub], ["16:00", false, { key: "cake", label: "Cake moment" }, "Looks like a repeat of \"Cake moment\" · Typed on the timeline"]);
   const removed = withTypedRowRemoved(seed, TYPED);
   assert.deepEqual(bodyOf(removed, seed), { version: V.programme, removeRows: [TYPED] });
   assert.equal(windowRowsOf(answer, removed).some((r) => r.typedRowId === TYPED), false);
@@ -339,6 +345,47 @@ check("11. an older activity stored with no name (the side sheet's Add Act store
   assert.equal(programmeRefusalOf(withActivity(added, NEW_ID, { name: "" }), undefined, seed), "An activity has no name: type what happens, or remove it.");
 });
 
+check("12. SCRUM-1127: each row's line in pieces with their tones (outside company neutral, on the POS bill green, a likely repeat amber, an activity's \"Not set\" amber and first; rows the BEO makes plain; the party's end plain), the chosen moment's line the same", () => {
+  const NAMELESS = "e5e5e5e5-0000-4000-8000-000000001127";
+  const UNTIMED = "f6f6f6f6-0000-4000-8000-000000001127";
+  const src = sourceOf({ rows: [{ id: TYPED, label: "Birthday cake", offsetFromStartMinutes: 120, isSystemGenerated: false, sortOrder: 1 }] });
+  const answer = answerOf({
+    ...src,
+    activities: [
+      ...(src.activities ?? []),
+      { id: NAMELESS, customName: "", startTime: "16:30", notes: null, outsideCompany: false, people: [], peopleEntries: [] },
+      { id: UNTIMED, customName: "ZZ TEST Face painting", startTime: null, notes: "Near the door", outsideCompany: false, people: [], peopleEntries: [] },
+    ],
+  });
+  const seed = programmeDraftOf(answer);
+  const rows = windowRowsOf(answer, seed, quote());
+  const parts = (pick: (r: (typeof rows)[number]) => boolean) => rows.find(pick)!.subParts.map((p) => [p.words, p.tone]);
+  assert.deepEqual(parts((r) => r.activityId === MAGIC), [["Outside company · not on the POS bill", "neutral"]], "a plain fact, never amber or red");
+  assert.deepEqual(parts((r) => r.activityId === BUBBLE), [["On the POS bill ฿1,500", "green"], ["Near the stage", null]], "settled with the POS");
+  assert.deepEqual(parts((r) => r.typedRowId === TYPED), [["Looks like a repeat of \"Cake moment\"", "amber"], ["Typed on the timeline", null]], "needs a person");
+  assert.deepEqual(parts((r) => r.activityId === NAMELESS), [["Name not set", "amber"], ["Added by hand · not charged", null]]);
+  assert.deepEqual(parts((r) => r.activityId === UNTIMED), [["Time not set", "amber"], ["Added by hand · not charged", null], ["Near the door", null]]);
+  // Rows the BEO makes stay quiet: plain words only, never a tint.
+  for (const r of rows.filter((x) => x.made)) assert.ok(r.subParts.every((p) => p.tone === null), r.label);
+  // `sub` is the pieces' words, as before.
+  for (const r of rows) assert.equal(r.sub, r.subParts.map((p) => p.words).join(" · "), r.label);
+  // The party's end alone is plain; every other time in strong ink.
+  assert.deepEqual(rows.filter((r) => r.end).map((r) => r.label), ["Party ends"]);
+  // A new moment typed with a time and a name lacks nothing; its name emptied, it says so.
+  const added = (addMoment({ draft: seed, rows, id: NEW_ID, time: "16:50", name: "Disco", who: "outside", names }) as { draft: ProgrammeDraft }).draft;
+  const disco = windowRowsOf(answer, added, quote()).find((r) => r.activityId === NEW_ID)!;
+  assert.deepEqual(disco.subParts.map((p) => [p.words, p.tone]), [["Outside company · not on the POS bill", "neutral"]]);
+  const emptied = windowRowsOf(answer, withActivity(added, NEW_ID, { name: "" }), quote()).find((r) => r.activityId === NEW_ID)!;
+  assert.deepEqual(emptied.subParts.map((p) => [p.words, p.tone]), [["Name not set", "amber"], ["Outside company · not on the POS bill", "neutral"]]);
+  // The chosen moment's line under its title.
+  const line = (pick: (r: (typeof rows)[number]) => boolean, outside = false) => chosenSourceOf(rows.find(pick)!, { outsideCompany: outside }).map((p) => [p.words, p.tone]);
+  assert.deepEqual(line((r) => r.activityId === BUBBLE), [["On the POS bill ฿1,500", "green"]]);
+  assert.deepEqual(line((r) => r.activityId === MAGIC, true), [["Outside company · not on the POS bill", "neutral"]]);
+  assert.deepEqual(line((r) => r.activityId === NAMELESS), [["Added by hand · not charged", null]]);
+  assert.deepEqual(line((r) => r.typedRowId === TYPED), [["Looks like a repeat of \"Cake moment\"", "amber"], ["Typed on the timeline", null]]);
+  assert.deepEqual(line((r) => r.key === "cake"), [["Made by the BEO · Cake time, in Food & Drinks", null]]);
+});
+
 console.log(`beo-programme-window.check: ${checks} checks passed`);
 if (failed.length) console.log(`FAILED: ${failed.join(" | ")}`);
-process.exit(failed.length === 0 && checks === 11 ? 0 : 1);
+process.exit(failed.length === 0 && checks === 12 ? 0 : 1);

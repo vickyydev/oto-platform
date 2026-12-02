@@ -48,15 +48,16 @@ export const RECORD_TONE_TOKENS: Readonly<Record<RecordTone, ToneColours>> = {
 /**
  * The contrast of every pair of words and tint the record draws, measured (WCAG 2.1 relative
  * luminance), to two places: the tone's own words, the record's ink, ink-2 and
- * muted on each tint. tests/beo-record-tones.check.ts measures them again and holds each at 4.5:1
- * or more.
+ * muted on each tint, and (SCRUM-1127) the coral words of a text button on a tint (`accent`: the
+ * answers in the programme's amber note boxes, a banner's Load the newest).
+ * tests/beo-record-tones.check.ts measures them again and holds each at 4.5:1 or more.
  */
-export const RECORD_TONE_CONTRAST: Readonly<Record<RecordTone, Readonly<Record<"text" | "ink" | "ink2" | "muted", number>>>> = {
-  green: { text: 7.01, ink: 15.21, ink2: 8.75, muted: 5.38 },
-  amber: { text: 7.11, ink: 15.45, ink2: 8.89, muted: 5.46 },
-  red: { text: 9.95, ink: 15.34, ink2: 8.83, muted: 5.43 },
-  grey: { text: 6.96, ink: 14.82, ink2: 8.53, muted: 5.24 },
-  neutral: { text: 8.75, ink: 15.44, ink2: 8.89, muted: 5.46 },
+export const RECORD_TONE_CONTRAST: Readonly<Record<RecordTone, Readonly<Record<"text" | "ink" | "ink2" | "muted" | "accent", number>>>> = {
+  green: { text: 7.01, ink: 15.21, ink2: 8.75, muted: 5.38, accent: 5.92 },
+  amber: { text: 7.11, ink: 15.45, ink2: 8.89, muted: 5.46, accent: 6.01 },
+  red: { text: 9.95, ink: 15.34, ink2: 8.83, muted: 5.43, accent: 5.97 },
+  grey: { text: 6.96, ink: 14.82, ink2: 8.53, muted: 5.24, accent: 5.77 },
+  neutral: { text: 8.75, ink: 15.44, ink2: 8.89, muted: 5.46, accent: 6.01 },
 };
 
 /**
@@ -170,4 +171,26 @@ ${both(".br-strong", "font-weight:600;color:var(--br-ink,#1D1D1B)")}
 /* Inside the parts: a set-menu choice not in yet, and an extra with no price, as amber chips. */
 .beo-rec .br-choice-open{display:flex;width:fit-content;max-width:100%;min-height:32px;margin:4px 0;padding:4px 12px;border:1px solid ${A.edge};border-radius:8px;background:${A.fill};color:${A.text}}
 .beo-rec .br-flag{padding:0 8px;border:1px solid ${A.edge};border-radius:999px;background:${A.fill};color:${A.text}}
+
+/* SCRUM-1127: the programme (PART_ROUTES.md 18.4). A chip inside a line of words (a row's mark, an
+   activity's "Not set"): it keeps the line's height, so no row grows, and wraps or is cut with its line. */
+${both(".br-chip.br-chip-line", "display:inline;min-height:0;max-width:none;padding:0 6px;border-radius:6px;white-space:inherit;vertical-align:baseline;font-size:13px;line-height:18px;-webkit-box-decoration-break:clone;box-decoration-break:clone")}
+/* In a window row's one line, cut at its end: the chip keeps its edge and cuts its own words. */
+.beo-rec .br-pw-sub .br-chip.br-chip-line{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top;line-height:16px}
+/* Times in strong ink, the rows the BEO makes too (their words stay quiet); the party's end plain. */
+.beo-rec .br-prog-row.br-made .br-prog-time{color:var(--br-ink)}
+.beo-rec .br-prog-row.br-prog-end .br-prog-time{color:var(--br-ink-2);font-weight:400}
+.beo-rec .br-pw-row .br-pw-time{color:var(--br-ink)}
+.beo-rec .br-pw-row.br-pw-end .br-pw-time{color:var(--br-ink-2);font-weight:400}
+/* A question that waits on a person, in its tone (the same moment, a likely repeat): the note's look,
+   its answers as they are. The edge is drawn inside, so the box keeps its size. */
+.beo-rec .br-ask-box[data-tone]{background:var(--br-t-fill);box-shadow:inset 0 0 0 1px var(--br-t-edge)}
+.beo-rec .br-ask-box[data-tone] .br-ask-q{display:flex;align-items:flex-start;gap:8px;color:var(--br-t-text)}
+.beo-rec .br-ask-box[data-tone] .br-ask-q .br-note-icon{flex:none;margin-top:4px;color:var(--br-t-icon)}
+.beo-rec .br-ask-box[data-tone] .br-tb:hover,.beo-rec .br-ask-box[data-tone] .br-qb:hover{background:rgba(29,29,27,.06)}
+/* An edit window's banner in the send windows' colours: "Changed by … at …" amber, a refusal red, what
+   loading the newest kept neutral; the tint spans the window, its note's icon before the words. */
+.beo-rec .br-win-banner[data-tone]{background:var(--br-t-fill);color:var(--br-t-text);border-bottom-color:var(--br-t-edge)}
+.beo-rec .br-win-banner[data-tone] .br-note-icon{display:inline-block;margin-right:8px;vertical-align:-3px;color:var(--br-t-icon)}
+
 `;

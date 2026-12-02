@@ -6,13 +6,16 @@ import { queryClient } from "@/lib/queryClient";
 import { ACTIVITY_PEOPLE_MAX, ACTIVITY_ROLE_COUNT_MAX, activityPersonWords } from "@shared/beoActivityPeople";
 import { programmeReadKey, useRecord } from "../RecordContext";
 import { RECORD_PART_INFO } from "../recordModel";
-import { isProgramme, repeatWords } from "../programmeRead";
+import { isProgramme, PROGRAMME_STATE_TONES, repeatWords } from "../programmeRead";
+import { toneClass, type RecordTone } from "../recordTones";
+import { NoteIcon, StrongTimes, ToneLine } from "../Tone";
 import { PartWindow } from "./PartWindow";
 import { usePartWindow } from "./usePartWindow";
 import { typedClockOf } from "./eventWindowModel";
 import {
   addMoment,
   addWordsToMoment,
+  chosenSourceOf,
   hideQuestionOf,
   programmeBodyOf,
   programmeDraftOf,
@@ -60,6 +63,10 @@ import type { RecordWindowProps } from ".";
  *     "Hide on the print only" or "Remove the time") and show again; remove an activity; an older
  *     typed row that looks like a repeat (D24): Keep both or Remove this one. A show on the POS bill
  *     keeps its name and its charge (D26 B); an activity added by hand is never charged.
+ *   - SCRUM-1127: SCRUM-1116's light colours, as the model tones them (programmeWindowModel.ts):
+ *     the marks as chips inside their line (no row grows), the same-moment offer and a likely
+ *     repeat as amber note boxes with their answers, the frame's banners in the send windows'
+ *     colours, times and counts in strong ink, the party's end plain.
  *
  * Not on a phone (D3: the programme is changed on a tablet or computer).
  */
@@ -224,24 +231,38 @@ function useShownWhenItAppears<T extends HTMLElement>(key: unknown) {
   return ref;
 }
 
-/** A question in the window's body, on the subtle fill, with its answers. */
-function Ask({ words, children, testId, role = "alertdialog" }: { words: ReactNode; children: ReactNode; testId: string; role?: string }) {
+/**
+ * A question in the window's body, on the subtle fill, with its answers. With a `tone` (SCRUM-1127: a
+ * likely repeat, amber), a note box in that tone with its icon, the answers as they are.
+ */
+function Ask({ words, children, testId, role = "alertdialog", tone }: { words: ReactNode; children: ReactNode; testId: string; role?: string; tone?: RecordTone }) {
   const ref = useShownWhenItAppears<HTMLDivElement>(testId);
   return (
-    <div ref={ref} className="br-ask-box" role={role} data-testid={testId}>
-      <span className="br-ask-q">{words}</span>
+    <div ref={ref} className={`br-ask-box${tone ? ` ${toneClass(tone)}` : ""}`} role={role} data-testid={testId} data-tone={tone}>
+      {tone ? (
+        <span className="br-ask-q">
+          <NoteIcon tone={tone} />
+          <span>{words}</span>
+        </span>
+      ) : (
+        <span className="br-ask-q">{words}</span>
+      )}
       <div className="br-actions">{children}</div>
     </div>
   );
 }
 
-/** The same moment, offered as words on that row (the default) or kept as its own activity (D3). */
+/**
+ * The same moment, offered as words on that row (the default) or kept as its own activity (D3).
+ * SCRUM-1127: an amber note box in the record's note style (a person answers), its two answers as they are.
+ */
 function SameMoment({ label, time, onWords, onKeep, testId }: { label: string; time: string; onWords: () => void; onKeep: () => void; testId: string }) {
   const ref = useShownWhenItAppears<HTMLDivElement>(`${label} ${time}`);
+  const tone = PROGRAMME_STATE_TONES.sameMoment;
   return (
-    <div ref={ref} className="br-ask-box" role="alert" data-testid={testId}>
+    <div ref={ref} className={`br-ask-box ${toneClass(tone)}`} role="alert" data-testid={testId} data-tone={tone}>
       <span className="br-ask-q br-pw-same">
-        <span className="br-dot" aria-hidden="true" />
+        <NoteIcon tone={tone} />
         <span>{`This is already “${label}” at ${time}. Add your words to it?`}</span>
       </span>
       <div className="br-actions">
@@ -374,7 +395,7 @@ function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onC
   // ─── The header: the count, and the whole plan moved from the Event window (D25) ───
   const moveWholePlan = () => {
     if (controllerRef.current.dirty) {
-      c.setBanner({ kind: "error", words: "Save or cancel the programme first: the whole plan moves from the Event window, by changing the start." });
+      c.setBanner({ kind: "error", words: "Save or cancel the programme first: the whole plan moves from the Event window, by changing the start.", tone: "amber" });
       return;
     }
     onClose();
@@ -382,7 +403,7 @@ function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onC
   };
   const header = (
     <>
-      <span className="br-mu br-pw-count" data-testid="pw-count">{windowCountOf(rows)}</span>
+      <span className="br-mu br-pw-count" data-testid="pw-count"><StrongTimes words={windowCountOf(rows)} counts /></span>
       <button type="button" className="br-tb" onClick={moveWholePlan} data-testid="pw-move-plan">Move the whole plan…</button>
     </>
   );
@@ -542,7 +563,7 @@ function AddAlert({ words }: { words: string }) {
 
 function ListRow({ row: r, selected, onChoose, onTime }: { row: WindowRow; selected: boolean; onChoose: () => void; onTime: (time: string) => void }) {
   return (
-    <div role="listitem" className={`br-pw-row${selected ? " br-on" : ""}`} data-testid="pw-row" data-key={r.key} data-hidden={r.hidden || undefined}>
+    <div role="listitem" className={`br-pw-row${selected ? " br-on" : ""}${r.end ? " br-pw-end" : ""}`} data-testid="pw-row" data-key={r.key} data-hidden={r.hidden || undefined}>
       {r.timeEdit ? (
         <TimeBox value={r.time} onCommit={onTime} label={`Time of ${r.label}`} testId="pw-row-time" empty={r.activityId ? "allow" : "keep"} />
       ) : (
@@ -558,9 +579,9 @@ function ListRow({ row: r, selected, onChoose, onTime }: { row: WindowRow; selec
       >
         <span className="br-pw-words">
           <span className={`br-pw-name${r.made ? " br-made" : ""}${r.hidden ? " br-hid" : ""}`}>{r.label}</span>
-          {r.sub ? <span className="br-mu br-pw-sub">{r.sub}</span> : null}
+          {r.sub ? <span className="br-mu br-pw-sub"><ToneLine parts={r.subParts} /></span> : null}
         </span>
-        <span className="br-pw-who">{r.who}</span>
+        <span className="br-pw-who">{r.who ? <StrongTimes words={r.who} counts /> : null}</span>
         <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="br-pw-chev" />
       </button>
     </div>
@@ -597,15 +618,8 @@ function Chosen({
 }) {
   const a = r.activityId ? draft.activities[r.activityId] ?? null : null;
   const time = typedClockOf(r.time) ?? (r.time || "–");
-  const source = r.made
-    ? `Made by the BEO · ${r.source ?? "from its own times"}`
-    : r.origin === "typed"
-      ? r.sub
-      : r.billed
-        ? `On the POS bill${r.billed.amount ? ` ${r.billed.amount}` : ""}`
-        : a?.outsideCompany
-          ? "Outside company · not on the POS bill"
-          : "Added by hand · not charged";
+  // SCRUM-1127: the line under the title as its row tones it (programmeWindowModel.ts `chosenSourceOf`).
+  const source = chosenSourceOf(r, a);
   const lockText = r.locked === "start"
     ? "The party's start. Change it in Event, where moving the start offers to move the whole plan."
     : r.locked === "end"
@@ -628,7 +642,7 @@ function Chosen({
       <div>
         <p className="br-lb" style={{ margin: 0 }}>Chosen moment</p>
         <h3 className="br-h3 br-num" style={{ marginTop: 8 }} data-testid="pw-chosen-title">{`${time} · ${r.label}`}</h3>
-        <p className="br-mu" style={{ margin: 0 }} data-testid="pw-chosen-source">{source}</p>
+        <p className="br-mu" style={{ margin: 0 }} data-testid="pw-chosen-source"><ToneLine parts={source} /></p>
       </div>
       {a && !r.billed ? (
         <Field label="Name" htmlFor="pw-name">
@@ -669,7 +683,7 @@ function Chosen({
         : null}
       {lockText ? <p className="br-mu" style={{ margin: 0 }} data-testid="pw-lock">{lockText}</p> : null}
       {r.repeatOf && typedId && !keptBoth ? (
-        <Ask words={`${repeatWords(r.repeatOf)}. Both are printed until one is removed.`} testId="pw-repeat" role="group">
+        <Ask words={`${repeatWords(r.repeatOf)}. Both are printed until one is removed.`} testId="pw-repeat" role="group" tone={PROGRAMME_STATE_TONES.repeat}>
           <button type="button" className="br-qb" onClick={onKeepBoth} data-testid="pw-repeat-keep">Keep both</button>
           <button type="button" className="br-qb" onClick={() => { update((d) => withTypedRowRemoved(d, typedId)); afterGone(); }} data-testid="pw-repeat-remove">Remove this one</button>
         </Ask>

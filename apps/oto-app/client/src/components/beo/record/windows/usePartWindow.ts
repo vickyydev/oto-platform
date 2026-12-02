@@ -4,6 +4,7 @@ import { queryClient } from "@/lib/queryClient";
 import { beoRecordReadKey, useRecord, type RecordDraft } from "../RecordContext";
 import { RECORD_PART_INFO, type BeoRead } from "../recordModel";
 import { posWordsOf } from "../paneModel";
+import type { WindowBanner } from "./windowBanner";
 import { useWindowDraft, windowDraftKey, type PartVersions, type WindowDraftState } from "../useWindowDraft";
 
 /**
@@ -96,11 +97,8 @@ export interface SaveQuestion {
   cancelled: string;
 }
 
-/** A line across the top of the window's body: a refusal, an error, or what "Load the newest" did. */
-export interface WindowBanner {
-  kind: "refused" | "error" | "loaded";
-  words: string;
-}
+/** The banner across the top of the body (windowBanner.ts: its words, kind and tone). */
+export type { WindowBanner } from "./windowBanner";
 
 export interface PartWindowController<D extends object> extends Omit<WindowDraftState<D>, "loadNewest"> {
   part: WindowPart;
@@ -188,7 +186,7 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
       try {
         res = await fetch(s.path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "include" });
       } catch {
-        setBanner({ kind: "error", words: "The Save did not reach the app. Your changes are kept on this device: try again." });
+        setBanner({ kind: "error", words: "The Save did not reach the app. Your changes are kept on this device: try again.", tone: "amber" });
         return false;
       }
       const answer = (await res.json().catch(() => null)) as Record<string, unknown> | null;
@@ -273,7 +271,7 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
         newest = fresh ? { seed: specRef.current.seedOf(fresh), versions: { ...(fresh.partVersions ?? {}) } } : null;
       }
       if (!newest) {
-        setBanner({ kind: "error", words: `The newest ${label} could not be read. Your changes are still here: try again.` });
+        setBanner({ kind: "error", words: `The newest ${label} could not be read. Your changes are still here: try again.`, tone: "amber" });
         return;
       }
       const kept = stateRef.current.loadNewest(newest.seed, newest.versions);
@@ -285,7 +283,7 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
           : `The newest ${label} is loaded.`,
       });
     } catch {
-      setBanner({ kind: "error", words: `The newest ${label} could not be read. Your changes are still here: try again.` });
+      setBanner({ kind: "error", words: `The newest ${label} could not be read. Your changes are still here: try again.`, tone: "amber" });
     } finally {
       setLoading(false);
     }
@@ -295,7 +293,7 @@ export function usePartWindow<D extends object>(spec: PartWindowSpec<D>): PartWi
     const asked = question;
     setQuestion(null);
     if (!yes) {
-      if (asked) setBanner({ kind: "error", words: `${asked.cancelled} Your changes are still here.` });
+      if (asked) setBanner({ kind: "error", words: `${asked.cancelled} Your changes are still here.`, tone: "neutral" });
       return;
     }
     answeredYes.current = true;

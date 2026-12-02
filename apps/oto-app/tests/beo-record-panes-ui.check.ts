@@ -25,7 +25,10 @@
 //   7. Family links: the menu choices, the RSVP replies, and "Copy the WhatsApp message" making
 //      the RSVP link once and logging the message, as today's Parent Experience does; SCRUM-1116:
 //      the copy buttons sit under "Copy · nothing is sent", and the message shows in a window
-//      before it is copied.
+//      before it is copied;
+//   8. SCRUM-1127: the Programme's states in their tones on screen (an outside company neutral, a
+//      show on the POS bill green, a likely repeat amber, rows the BEO makes untinted, the party's
+//      end plain, times and counts in strong ink).
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-record-panes-ui.check.ts
@@ -179,11 +182,13 @@ const programmeOf = (id: string) => {
   const programme = buildBeoProgramme({
     startTime: p.startTime, endTime: p.endTime, suppressedSources: p.suppressedTimelineSources ?? [], setupPlan: p.setupPlan, kitchenPlan: p.kitchenPlan, barPlan: p.barPlan,
     activities: id === MILA ? ACTS.map((a) => ({ id: a.id, customName: a.customName, startTime: a.startTime, notes: a.notes, outsideCompany: a.outsideCompany, people: [] })) : [],
-    rows: [],
+    rows: id === MILA ? typedRows : [],
     billedShows: ((p.entertainmentSelections ?? []) as Array<{ id: string; name: string; billable?: boolean }>).map((sel) => ({ id: sel.id, name: sel.name, billable: sel.billable !== false })),
   });
   return { version: p.partVersions.programme, partVersions: p.partVersions, programme };
 };
+/** SCRUM-1127: an older typed row a check sets for the full party. */
+let typedRows: Array<{ id: string; label: string; offsetFromStartMinutes: number; isSystemGenerated: boolean; sortOrder: number }> = [];
 const READ_AT = new Date().toISOString();
 const READ_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(READ_AT));
 const tillOf = (id: string) => {
@@ -569,6 +574,50 @@ await check("staff who are not managers read every part, with no money actions a
   assert.equal(byTestId("beo-record-edit-event"), null);
 });
 
+// ─── 5. SCRUM-1127 ──────────────────────────────────────────────────────────
+
+/** The record's width as the layout reads it (useRecordLayout.ts): 1440 wide, 820 an upright tablet, 390 a phone. */
+const atWidth = (width: number) => {
+  win.matchMedia = (query: string) => {
+    const max = Number(/max-width: (\d+)px/.exec(query)?.[1] ?? 0);
+    return { matches: width <= max, media: query, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} };
+  };
+};
+
+await check("SCRUM-1127: the Programme's states in their tones: an outside company's mark neutral, a show on the POS bill green, a likely repeat amber, rows the BEO makes untinted, the party's end plain; times and counts in strong ink", async () => {
+  typedRows = [{ id: "typed-1", label: "Birthday cake", offsetFromStartMinutes: 120, isSystemGenerated: false, sortOrder: 1 }];
+  try {
+    await mount(MILA);
+    await show("programme");
+    await waitFor("the programme read", () => allByTestId("beo-record-programme-row").length > 0);
+    const row = (key: string) => doc.querySelector(`[data-testid="beo-record-programme-row"][data-key="${key}"]`) as HTMLElement;
+    const chips = (key: string) => [...row(key).querySelectorAll(".br-chip")].map((c) => [textOf(c), c.getAttribute("data-tone"), c.classList.contains("br-chip-line")]);
+    assert.deepEqual(chips("entertainment::act-magic"), [["Not on the POS bill", "neutral", true]], "a plain fact, never amber or red");
+    assert.deepEqual(chips("entertainment::act-bubble"), [["On the POS bill ฿1,500", "green", true]], "settled with the POS");
+    assert.deepEqual(chips("row:typed-1"), [['Looks like a repeat of "Cake moment"', "amber", true]], "needs a person");
+    for (const made of allByTestId("beo-record-programme-row").filter((r) => r.classList.contains("br-made"))) {
+      assert.equal(made.querySelector(".br-chip"), null, `${made.getAttribute("data-key")}: quiet, no tint`);
+    }
+    assert.ok(row("party_end").classList.contains("br-prog-end"), "the party's end plain");
+    assert.deepEqual(allByTestId("beo-record-programme-row").filter((r) => r.classList.contains("br-prog-end")).length, 1);
+    assert.deepEqual([...byTestId("beo-record-programme-summary")!.querySelectorAll(".br-strong")].map((s) => s.textContent), ["10 moments", "13:30", "17:00"]);
+    // The same tones at 820 and 390 wide (a tablet's note column, a phone's line under the moment).
+    for (const width of [820, 390]) {
+      atWidth(width);
+      await mount(MILA);
+      if (width === 390) await click(byTestId("beo-record-part-programme"));
+      else await show("programme");
+      await waitFor(`the programme at ${width}`, () => allByTestId("beo-record-programme-row").length > 0);
+      assert.deepEqual(chips("entertainment::act-magic").map(([, tone]) => tone), ["neutral"], `${width}`);
+      assert.deepEqual(chips("entertainment::act-bubble").map(([, tone]) => tone), ["green"], `${width}`);
+      assert.deepEqual(chips("row:typed-1").map(([, tone]) => tone), ["amber"], `${width}`);
+    }
+  } finally {
+    typedRows = [];
+    atWidth(1440);
+  }
+});
+
 if (root) await act(async () => { root!.unmount(); });
 console.log(`beo-record-panes-ui.check: ${checks} checks passed`);
-process.exit(checks === 10 ? 0 : 1);
+process.exit(checks === 11 ? 0 : 1);

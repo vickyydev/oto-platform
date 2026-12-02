@@ -5,7 +5,10 @@ import { LeaveQuestion } from "../LeaveQuestion";
 import { RECORD_PART_INFO } from "../recordModel";
 import { useRecord } from "../RecordContext";
 import { clockWordsOf } from "../paneModel";
+import { toneClass } from "../recordTones";
+import { NoteIcon } from "../Tone";
 import type { PartWindowController } from "./usePartWindow";
+import { WINDOW_QUESTION_TONE, windowBannerToneOf } from "./windowBanner";
 
 /**
  * SCRUM-1095 (BEO redesign story C; BUILD_PLAN.md 4.4, MINIMAL_BRIEF.md 2.12 and 3.C; boards/
@@ -24,6 +27,10 @@ import type { PartWindowController } from "./usePartWindow";
  * Programme boards draw them); a landscape tablet 24 px in from each edge, an upright tablet 16
  * (a `small` window, Notes, stays centred at 720). The height follows the visible part of the
  * screen, so with the on-screen keyboard open the footer and Save stay above it (risk C2).
+ *
+ * SCRUM-1127: the banners in the send windows' colours (`windowBannerToneOf`): "Changed by … at …"
+ * amber, a refusal red, what loading the newest kept neutral, the question before a Save amber; each
+ * with its note's icon, the tint across the window.
  */
 export function PartWindow<D extends object>({
   controller: c,
@@ -114,13 +121,14 @@ export function PartWindow<D extends object>({
             ) : null}
             {c.banner ? (
               <div
-                className={`br-win-banner${c.banner.kind === "refused" ? " br-refused" : ""}`}
+                className={`br-win-banner${c.banner.kind === "refused" ? " br-refused" : ""} ${toneClass(windowBannerToneOf(c.banner))}`}
                 role={c.banner.kind === "loaded" ? "status" : "alert"}
                 data-testid="beo-window-banner"
                 data-kind={c.banner.kind}
+                data-tone={windowBannerToneOf(c.banner)}
               >
                 <span className="br-win-banner-words">
-                  {c.banner.kind !== "loaded" ? <span className="br-dot" aria-hidden="true" /> : null}
+                  <NoteIcon tone={windowBannerToneOf(c.banner)} />
                   {c.banner.words}
                 </span>
                 {c.banner.kind === "refused" ? (
@@ -131,7 +139,7 @@ export function PartWindow<D extends object>({
               </div>
             ) : null}
             {c.question ? (
-              <div className="br-win-banner br-refused" role="alertdialog" aria-label="Before saving" data-testid="beo-window-question">
+              <div className={`br-win-banner br-refused ${toneClass(WINDOW_QUESTION_TONE)}`} role="alertdialog" aria-label="Before saving" data-testid="beo-window-question" data-tone={WINDOW_QUESTION_TONE}>
                 <span className="br-win-banner-words">{c.question.words}</span>
                 <span style={{ display: "inline-flex", gap: 8 }}>
                   <button type="button" className="br-ob" onClick={() => c.answerQuestion(true)} data-testid="beo-window-question-yes">{c.question.yes}</button>

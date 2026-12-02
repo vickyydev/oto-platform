@@ -15,7 +15,16 @@ import {
   type ActivityPersonType,
 } from "@shared/beoActivityPeople";
 import type { TillBillingReading } from "@shared/tillBilling";
-import { isBilledShow, madeRowSourcesOf, posShowAmountOf, repeatWords } from "../programmeRead";
+import {
+  isBilledShow,
+  madeRowSourcesOf,
+  posShowAmountOf,
+  programmeMarkToneOf,
+  programmeNotSetOf,
+  PROGRAMME_STATE_TONES,
+  repeatWords,
+  type ProgrammeWords,
+} from "../programmeRead";
 import type { PartVersions } from "../useWindowDraft";
 import { typedClockOf } from "./eventWindowModel";
 
@@ -40,6 +49,10 @@ import { typedClockOf } from "./eventWindowModel";
  *     activity at its minute is "Already in the plan".
  *   - A show on the POS bill (D26 B) keeps its name and its charge: it is not renamed or removed
  *     here. An activity added by hand is never charged.
+ *   - SCRUM-1127: each row's second line comes in pieces with their tones (`subParts`), as the
+ *     part tones them (programmeRead.ts): an outside company's mark neutral, a show on the POS bill
+ *     green, a likely repeat amber, an activity with no time or no name an amber "Not set"; the rest
+ *     plain words. The chosen moment's line the same (`chosenSourceOf`).
  */
 
 // ─── What the window reads ──────────────────────────────────────────────────
@@ -183,6 +196,10 @@ export interface WindowRow {
   detail: string | null;
   /** The second line, as the board writes it: hidden, the BEO's words, the words added, where it comes from; an activity's money mark and note. */
   sub: string;
+  /** SCRUM-1127: `sub` in pieces, each with its tone (null: plain words); `sub` is their words joined by " · ". */
+  subParts: ProgrammeWords[];
+  /** SCRUM-1127: the party's end: its time plain, where every other time is in strong ink. */
+  end: boolean;
   /** Who runs it: an activity's people, "Outside company"; "" for a row the BEO makes (it holds words, not a person). */
   who: string;
   hidden: boolean;
@@ -210,6 +227,37 @@ function activityMark(billed: { amount: string | null } | null, outside: boolean
 }
 
 /**
+ * SCRUM-1127: the activity's mark with its tone: on the POS bill green, an outside company's neutral;
+ * "Added by hand · not charged" plain (nothing is billed, and nothing waits on a person).
+ */
+function activityMarkPart(billed: { amount: string | null } | null, outside: boolean): ProgrammeWords {
+  const words = activityMark(billed, outside);
+  return { words, tone: billed || outside ? programmeMarkToneOf({ outsideCompany: !billed && outside, billed: !!billed, repeat: false }) : null };
+}
+
+const plain = (words: string | null | undefined): ProgrammeWords[] => (words ? [{ words, tone: null }] : []);
+const wordsOfParts = (parts: readonly ProgrammeWords[]): string => parts.map((p) => p.words).join(" · ");
+
+/**
+ * An older typed row's line: its likely repeat in amber first (D24; what waits on a person leads, so a
+ * line cut short at its end still shows it), then "Typed on the timeline".
+ */
+function typedParts(repeatOf: { label: string } | null): ProgrammeWords[] {
+  return [...(repeatOf ? [{ words: repeatWords(repeatOf), tone: PROGRAMME_STATE_TONES.repeat }] : []), { words: "Typed on the timeline", tone: null }];
+}
+
+/**
+ * SCRUM-1127: the chosen moment's line under its title, toned as its row: a row the BEO makes, where
+ * it comes from (quiet); an older typed row, its line; a show on the POS bill green; an outside
+ * company's neutral; an activity added by hand plain.
+ */
+export function chosenSourceOf(row: Pick<WindowRow, "made" | "source" | "origin" | "subParts" | "billed">, activity: Pick<ActivityDraft, "outsideCompany"> | null): ProgrammeWords[] {
+  if (row.made) return plain(`Made by the BEO · ${row.source ?? "from its own times"}`);
+  if (row.origin === "typed") return row.subParts;
+  return [activityMarkPart(row.billed, !!activity?.outsideCompany)];
+}
+
+/**
  * The list the window shows: every row of the programme as the draft holds it, in time order (a
  * row hidden stays in its place, marked, to be shown again; an activity removed, an older row removed
  * or a row whose time was taken away is gone; a new activity is in its place).
@@ -230,10 +278,11 @@ export function windowRowsOf(answer: ProgrammeAnswer, draft: ProgrammeDraft, til
     }
     if (row.origin === "billed_show") {
       const billed = { amount: posShowAmountOf(till, row.billedShow?.name ?? row.label) };
+      const subParts = [activityMarkPart(billed, false)];
       out.push({
         row: {
           key: row.key, keys: row.keys, origin: row.origin, activityId: null, typedRowId: null, time: "", minute: null, timeEdit: false, locked: null,
-          label: row.label, detail: null, sub: activityMark(billed, false), who: "", hidden: false, made: false, source: null, billed,
+          label: row.label, detail: null, sub: wordsOfParts(subParts), subParts, end: false, who: "", hidden: false, made: false, source: null, billed,
           outsideCompany: false, repeatOf: null, members: [], isNew: false,
         },
         kind,
@@ -245,10 +294,11 @@ export function windowRowsOf(answer: ProgrammeAnswer, draft: ProgrammeDraft, til
       const id = row.key.slice("row:".length);
       if (draft.removedRows[id]) return;
       if (!row.time && row.home !== "timeline") return;
+      const subParts = typedParts(row.repeatOf);
       out.push({
         row: {
           key: row.key, keys: row.keys, origin: row.origin, activityId: null, typedRowId: id, time: row.time ?? "", minute: row.minuteOfDay, timeEdit: false, locked: null,
-          label: row.label, detail: null, sub: ["Typed on the timeline", row.repeatOf ? repeatWords(row.repeatOf) : null].filter(Boolean).join(" · "),
+          label: row.label, detail: null, sub: wordsOfParts(subParts), subParts, end: false,
           who: "", hidden: false, made: false, source: "Typed on the timeline", billed: null, outsideCompany: false, repeatOf: row.repeatOf, members: [], isNew: false,
         },
         kind,
@@ -265,12 +315,14 @@ export function windowRowsOf(answer: ProgrammeAnswer, draft: ProgrammeDraft, til
     const members = row.members.map((m) => ({ key: m.key, label: m.label, words: draft.words[m.key] ?? m.words ?? "" }));
     const added = members.map((m) => text(m.words)).filter(Boolean).join(" · ");
     const source = madeRowSourcesOf(row.keys);
+    // A row the BEO makes stays quiet: its line is plain words, never a tint.
+    const subParts = [...plain(hidden ? "Hidden from the print" : null), ...plain(row.detail), ...plain(added || null), ...plain(source)];
     out.push({
       row: {
         key: row.key, keys: row.keys, origin: row.origin, activityId: null, typedRowId: null, time, minute,
         timeEdit: food, locked: row.key === "guests_arrive" ? "start" : row.key === PARTY_END_KEY ? "end" : null,
         label: row.label, detail: row.detail,
-        sub: [hidden ? "Hidden from the print" : null, row.detail, added || null, source].filter(Boolean).join(" · "),
+        sub: wordsOfParts(subParts), subParts, end: row.key === PARTY_END_KEY,
         who: "", hidden, made: true, source, billed: null, outsideCompany: false, repeatOf: null, members, isNew: false,
       },
       kind,
@@ -302,11 +354,19 @@ function activityRow(a: ActivityDraft, read: BeoProgrammeRow | null, draft: Prog
   const who = activityPeopleWords(a.people) || (a.outsideCompany ? "Outside company" : "");
   // An activity stored with no name (the side sheet's Add Act stores one at once) is said as every reader says it.
   const unnamed = read && !text(read.activity?.name) ? read.label : "New moment";
+  // SCRUM-1127: what it lacks first (an amber "Not set": a line cut short at its end still shows it),
+  // then the mark in its tone, then its note.
+  const subParts: ProgrammeWords[] = [
+    ...plain(hidden ? "Hidden from the print" : null),
+    ...programmeNotSetOf({ name: a.name, time: a.time }).map((words) => ({ words, tone: PROGRAMME_STATE_TONES.notSet })),
+    activityMarkPart(billed, a.outsideCompany),
+    ...plain(text(a.note) || null),
+  ];
   return {
     key, keys: [key], origin: "activity", activityId: a.id, typedRowId: null,
     time: a.time, minute: text(a.time) ? minuteOfTyped(a.time) ?? read?.minuteOfDay ?? null : null, timeEdit: true, locked: null,
     label: text(a.name) || unnamed, detail: null,
-    sub: [hidden ? "Hidden from the print" : null, activityMark(billed, a.outsideCompany), text(a.note) || null].filter(Boolean).join(" · "),
+    sub: wordsOfParts(subParts), subParts, end: false,
     who, hidden, made: false, source: null, billed, outsideCompany: a.outsideCompany, repeatOf: null, members: [], isNew: false,
   };
 }

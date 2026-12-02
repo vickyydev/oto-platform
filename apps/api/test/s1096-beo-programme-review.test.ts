@@ -353,12 +353,12 @@ it.skipIf(!existsSync(runner))(
   () => {
     const pure = spawnSync(process.execPath, [runner, 'tests/beo-programme-window.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(pure.status, pure.stderr || pure.stdout).toBe(0);
-    expect(pure.stdout).toContain('beo-programme-window.check: 11 checks passed');
+    expect(pure.stdout).toContain('beo-programme-window.check: 12 checks passed');
     const ui = spawnSync(process.execPath, [runner, 'tests/beo-programme-window-ui.check.ts'], {
       cwd: APP(''), env: { ...process.env, TZ: 'UTC', TSX_TSCONFIG_PATH: 'tests/tsconfig.jsx.json' }, encoding: 'utf8', timeout: 240_000,
     });
     expect(ui.status, `${ui.stdout}\n${ui.stderr}`.slice(-4000)).toBe(0);
-    expect(ui.stdout).toContain('beo-programme-window-ui.check: 9 checks passed');
+    expect(ui.stdout).toContain('beo-programme-window-ui.check: 10 checks passed');
   },
   300_000,
 );

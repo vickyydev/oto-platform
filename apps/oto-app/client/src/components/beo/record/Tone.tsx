@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { CircleAlert, Info } from "lucide-react";
 import { toneClass, type RecordTone } from "./recordTones";
 
@@ -13,11 +13,28 @@ import { toneClass, type RecordTone } from "./recordTones";
  * A short state on its light tint. `wrap` lets a long one take two lines (a payment link's
  * headline); `amount` keeps a figure at the size of the words around it, in strong ink's weight.
  */
-export function Chip({ tone, children, wrap = false, amount = false, testId }: { tone: RecordTone; children: ReactNode; wrap?: boolean; amount?: boolean; testId?: string }) {
+export function Chip({ tone, children, wrap = false, amount = false, line = false, testId }: { tone: RecordTone; children: ReactNode; wrap?: boolean; amount?: boolean; line?: boolean; testId?: string }) {
   return (
-    <span className={`br-chip ${toneClass(tone)}${wrap ? " br-chip-wrap" : ""}${amount ? " br-chip-amount" : ""}`} data-tone={tone} data-testid={testId}>
+    <span className={`br-chip ${toneClass(tone)}${wrap ? " br-chip-wrap" : ""}${amount ? " br-chip-amount" : ""}${line ? " br-chip-line" : ""}`} data-tone={tone} data-testid={testId}>
       {children}
     </span>
+  );
+}
+
+/**
+ * SCRUM-1127: a line made of pieces joined by " · ", each piece with a tone drawn as a chip inside the
+ * line (`.br-chip-line`: the line keeps its height, so no row grows), the rest plain words.
+ */
+export function ToneLine({ parts }: { parts: ReadonlyArray<{ words: string; tone: RecordTone | null }> }) {
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 ? " · " : null}
+          {p.tone ? <Chip tone={p.tone} line>{p.words}</Chip> : p.words}
+        </Fragment>
+      ))}
+    </>
   );
 }
 
@@ -38,10 +55,15 @@ export function Note({ tone, children, testId, role }: { tone: RecordTone; child
 }
 
 const CLOCK = /(\b\d{1,2}:\d{2}\b)/;
+/** SCRUM-1127: a time, or a count before "×" ("2 × Party Host") or of moments ("5 moments"). */
+const CLOCK_OR_COUNT = /(\b\d{1,2}:\d{2}\b|\b\d+ ×|\b\d+ moments?\b)/;
 
-/** Words with each time in them ("14:45") in strong ink, the words around it as they were. */
-export function StrongTimes({ words }: { words: string }) {
-  const pieces = words.split(CLOCK);
+/**
+ * Words with each time in them ("14:45") in strong ink, the words around it as they were. With
+ * `counts` (SCRUM-1127, the programme), a count is in strong ink too ("2 × Party Host", "5 moments").
+ */
+export function StrongTimes({ words, counts = false }: { words: string; counts?: boolean }) {
+  const pieces = words.split(counts ? CLOCK_OR_COUNT : CLOCK);
   if (pieces.length === 1) return <>{words}</>;
   return (
     <>

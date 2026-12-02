@@ -3,7 +3,8 @@ import { Info } from "lucide-react";
 import { PartHeading } from "../PartHeading";
 import { programmeReadKey, useRecord } from "../RecordContext";
 import type { PaneRead } from "../paneModel";
-import { isProgramme, programmeReadOf, type ProgrammeRead, type ProgrammeRow } from "../programmeRead";
+import { isProgramme, programmeReadOf, PROGRAMME_STATE_TONES, type ProgrammeRead, type ProgrammeRow, type ProgrammeWords } from "../programmeRead";
+import { StrongTimes, ToneLine } from "../Tone";
 import { AttentionDot, OlderBoxes, OnATablet } from "./parts";
 
 /**
@@ -19,6 +20,10 @@ import { AttentionDot, OlderBoxes, OnATablet } from "./parts";
  * Drawn as each board draws it: wide, Time · Moment · Who runs it with the source under the
  * moment (C-Overview); a tablet, Time · Moment · Who · Note (C-Tablet, C-TabletUpright); a phone
  * and the read-only Party Details, the time and the moment with one quiet line under it (C-Phone).
+ *
+ * SCRUM-1127: SCRUM-1116's light colours, as the model tones them, at every width: the marks as
+ * chips inside their line (no row grows), times and counts in strong ink, the party's end plain,
+ * rows the BEO makes quiet with their small icon and no tint.
  */
 
 /** The party's programme as one list, read with the record (one refresh reads it again: its key is under the BEO's prefix). */
@@ -37,6 +42,19 @@ const spoken = (r: ProgrammeRow) => `${r.time ?? "No time"}, ${r.name}${r.who ? 
 /** The moment with its own words after it, on one line ("Guests arrive · photo zone, free play"). */
 const momentLine = (r: ProgrammeRow) => (r.words ? `${r.name} · ${r.words}` : r.name);
 
+/**
+ * SCRUM-1127: the row's marks as the model tones them (programmeRead.ts): what an activity lacks first
+ * (amber "Time not set", "Name not set"), then its mark (an outside company's neutral, a show on the
+ * POS bill green, a likely repeat amber). Drawn as chips inside the line, so no row grows.
+ */
+const marksOf = (r: ProgrammeRow): ProgrammeWords[] => [
+  ...r.notSet.map((words) => ({ words, tone: PROGRAMME_STATE_TONES.notSet })),
+  ...(r.mark ? [{ words: r.mark, tone: r.markTone }] : []),
+];
+
+/** Who runs it, a role's count in strong ink ("2 × Party Host"). */
+const Who = ({ who }: { who: string | null }) => (who ? <StrongTimes words={who} counts /> : null);
+
 export function ProgrammePane() {
   const { eventId, layout, mode } = useRecord();
   const { read, loading } = useProgrammeRead(eventId);
@@ -49,7 +67,7 @@ export function ProgrammePane() {
         <p className="br-pane-sub" role="status">{loading ? "Reading the programme…" : "The programme could not be read."}</p>
       ) : (
         <>
-          <p className="br-pane-sub" data-testid="beo-record-programme-summary">{read.summary}</p>
+          <p className="br-pane-sub" data-testid="beo-record-programme-summary"><StrongTimes words={read.summary} counts /></p>
           {read.rows.length > 0 ? (
             <div className={`br-prog${tablet ? " br-prog4" : ""}`} data-layout={narrow ? "narrow" : tablet ? "tablet" : "wide"}>
               {narrow ? null : (
@@ -61,41 +79,48 @@ export function ProgrammePane() {
                 </div>
               )}
               <div role="list" aria-label="Programme, in time order" data-testid="beo-record-programme-rows">
-                {read.rows.map((r) => (
-                  <div key={r.key} role="listitem" className={`br-prog-row${r.made ? " br-made" : ""}`} data-testid="beo-record-programme-row" data-key={r.key} aria-label={spoken(r)}>
-                    <span className="br-prog-time">
-                      {r.time ?? "–"}
-                      {r.attentionKey ? <AttentionDot /> : null}
-                    </span>
-                    {narrow ? (
-                      <span className="br-prog-name">
-                        <span>{momentLine(r)}</span>
-                        {[r.who, r.mark, r.source].some(Boolean) ? <span className="br-prog-sub">{[r.who, r.mark, r.source].filter(Boolean).join(" · ")}</span> : null}
+                {read.rows.map((r) => {
+                  const marks = marksOf(r);
+                  return (
+                    <div key={r.key} role="listitem" className={`br-prog-row${r.made ? " br-made" : ""}${r.end ? " br-prog-end" : ""}`} data-testid="beo-record-programme-row" data-key={r.key} data-tone={r.markTone ?? undefined} aria-label={spoken(r)}>
+                      <span className="br-prog-time">
+                        {r.time ?? "–"}
+                        {r.attentionKey ? <AttentionDot /> : null}
                       </span>
-                    ) : tablet ? (
-                      <>
-                        <span className="br-prog-name"><span>{momentLine(r)}</span></span>
-                        <span className="br-prog-who">{r.who ?? ""}</span>
-                        <span className="br-prog-note">{[r.mark, r.source].filter(Boolean).join(" · ")}</span>
-                      </>
-                    ) : (
-                      <>
+                      {narrow ? (
                         <span className="br-prog-name">
-                          <span>{r.name}</span>
-                          {r.words ? <span className="br-mu">{r.words}</span> : null}
-                          {r.mark ? <span className="br-mark">{r.mark}</span> : null}
-                          {r.source ? (
-                            <span className="br-mu br-prog-source">
-                              {r.made ? <Info size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
-                              {r.source}
+                          <span>{momentLine(r)}</span>
+                          {r.who || marks.length > 0 || r.source ? (
+                            <span className="br-prog-sub">
+                              <ToneLine parts={[...(r.who ? [{ words: r.who, tone: null }] : []), ...marks, ...(r.source ? [{ words: r.source, tone: null }] : [])]} />
                             </span>
                           ) : null}
                         </span>
-                        <span className="br-prog-who">{r.who ?? ""}</span>
-                      </>
-                    )}
-                  </div>
-                ))}
+                      ) : tablet ? (
+                        <>
+                          <span className="br-prog-name"><span>{momentLine(r)}</span></span>
+                          <span className="br-prog-who"><Who who={r.who} /></span>
+                          <span className="br-prog-note"><ToneLine parts={[...marks, ...(r.source ? [{ words: r.source, tone: null }] : [])]} /></span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="br-prog-name">
+                            <span>{r.name}</span>
+                            {r.words ? <span className="br-mu">{r.words}</span> : null}
+                            {marks.length > 0 ? <span className="br-mark"><ToneLine parts={marks} /></span> : null}
+                            {r.source ? (
+                              <span className="br-mu br-prog-source">
+                                {r.made ? <Info size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
+                                {r.source}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="br-prog-who"><Who who={r.who} /></span>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               {read.hidden > 0 ? (
                 <p className="br-foot" data-testid="beo-record-programme-hidden">

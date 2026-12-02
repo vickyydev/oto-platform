@@ -28,7 +28,13 @@
 //   8. the device draft: typed, the page reloaded: the window comes back offering the draft, the
 //      new row under the id it had;
 //   9. the server's "Already in the plan" at Save: the new row dropped, its words shown, the rest
-//      of the typing kept.
+//      of the typing kept;
+//  10. SCRUM-1127: the window in SCRUM-1116's light colours: each row's marks as chips inside their
+//      line (an outside company neutral, a show on the POS bill green, a likely repeat amber, an
+//      activity's "Not set" amber), rows the BEO makes untinted, the party's end plain, the count
+//      in strong ink; the same-moment offer and a likely repeat as amber note boxes with their
+//      answers; "Changed by … at …" an amber banner, a refusal a red one, what Load the newest
+//      kept neutral.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-programme-window-ui.check.ts
@@ -606,6 +612,65 @@ await check("9. the server's \"Already in the plan\" at Save: the new row is dro
   assert.deepEqual(programmeSaves().at(-1)!.body, { version: V.programme, words: [{ key: "cake", words: "Candles on the left" }] });
 });
 
+await check("10. SCRUM-1127: the window in its colours: marks as chips inside their line, rows the BEO makes untinted, the party's end plain; the same-moment offer and a likely repeat amber note boxes with their answers; banners amber, red and neutral", async () => {
+  reset();
+  const UNTIMED = "e5e5e5e5-0000-4000-8000-000000001127";
+  const fresh = freshSource();
+  src = {
+    ...fresh,
+    activities: [
+      ...(fresh.activities ?? []).map((a) => (a.id === MAGIC ? { ...a, outsideCompany: true } : a)),
+      { id: UNTIMED, customName: "ZZ TEST Face painting", startTime: null, notes: null, outsideCompany: false, people: [], peopleEntries: [] },
+    ],
+    rows: [{ id: TYPED, label: "Birthday cake", offsetFromStartMinutes: 120, isSystemGenerated: false, sortOrder: 1 }],
+  };
+  await mountRecord();
+  await openProgrammeWindow();
+  const chips = (key: string) => [...rowOf(key)!.querySelectorAll(".br-chip")].map((c) => [textOf(c), c.getAttribute("data-tone"), c.classList.contains("br-chip-line")]);
+  assert.deepEqual(chips(`entertainment::${MAGIC}`), [["Outside company · not on the POS bill", "neutral", true]]);
+  assert.deepEqual(chips(`entertainment::${BUBBLE}`), [["On the POS bill ฿1,500", "green", true]]);
+  assert.deepEqual(chips(`row:${TYPED}`), [['Looks like a repeat of "Cake moment"', "amber", true]]);
+  assert.deepEqual(chips(`entertainment::${UNTIMED}`), [["Time not set", "amber", true]]);
+  for (const key of ["guests_arrive", "cake", "party_end"]) assert.deepEqual(chips(key), [], `${key}: quiet, no tint`);
+  assert.ok(rowOf("party_end")!.classList.contains("br-pw-end"), "the party's end plain");
+  assert.equal(allByTestId("pw-row", progWindow()!).filter((r) => r.classList.contains("br-pw-end")).length, 1);
+  assert.ok(byTestId("pw-count")!.querySelector(".br-strong"), "the count in strong ink");
+  // The chosen moment's line, toned as its row.
+  await chooseRow(`entertainment::${BUBBLE}`);
+  assert.deepEqual([...byTestId("pw-chosen-source")!.querySelectorAll(".br-chip")].map((c) => c.getAttribute("data-tone")), ["green"]);
+  // A likely repeat: an amber note box, its answers as they are.
+  await chooseRow(`row:${TYPED}`);
+  const repeat = byTestId("pw-repeat")!;
+  assert.equal(repeat.getAttribute("data-tone"), "amber");
+  assert.ok(repeat.classList.contains("br-tone-amber") && repeat.querySelector(".br-note-icon"), "the note's tint and icon");
+  assert.deepEqual([textOf(byTestId("pw-repeat-keep")), textOf(byTestId("pw-repeat-remove"))], ["Keep both", "Remove this one"]);
+  // The same moment: an amber note box in the record's note style, its two answers as they are.
+  await type("pw-add-time", "16:00");
+  await type("pw-add-name", "Birthday cake");
+  await press("pw-add");
+  const same = byTestId("pw-add-same")!;
+  assert.equal(same.getAttribute("data-tone"), "amber");
+  assert.ok(same.querySelector(".br-note-icon") && !same.querySelector(".br-dot"), "the note's icon, not the accent dot");
+  assert.match(textOf(same)!, /This is already “Cake moment” at 16:00\. Add your words to it\?/);
+  assert.deepEqual([textOf(byTestId("pw-add-same-words")), textOf(byTestId("pw-add-same-keep"))], ["Add these words to “Cake moment”", "Keep as its own activity"]);
+  await press("pw-add-same-words");
+  // "Changed by … at …": amber; a refusal: red; what Load the newest kept: neutral.
+  saveAnswers = [() => json({ error: "Changed by ZZ TEST Host B at 15:40", code: "BEO_PART_CHANGED", part: "programme", version: NEW_PROGRAMME, changedBy: "ZZ TEST Host B", changedAt: "2099-12-01T08:40:00.000Z" }, 409)];
+  await press("beo-window-save");
+  await waitFor("the refusal", () => !!byTestId("beo-window-banner"));
+  assert.deepEqual([byTestId("beo-window-banner")!.getAttribute("data-kind"), byTestId("beo-window-banner")!.getAttribute("data-tone")], ["refused", "amber"]);
+  assert.ok(byTestId("beo-window-banner")!.querySelector(".br-note-icon"));
+  versions = { ...versions, programme: NEW_PROGRAMME };
+  await press("beo-window-load-newest");
+  await waitFor("loaded", () => byTestId("beo-window-banner")?.getAttribute("data-kind") === "loaded");
+  assert.equal(byTestId("beo-window-banner")!.getAttribute("data-tone"), "neutral");
+  saveAnswers = [() => json({ error: "ZZ TEST: the words are too long" }, 422)];
+  await press("beo-window-save");
+  await waitFor("the server's refusal", () => byTestId("beo-window-banner")?.getAttribute("data-kind") === "error");
+  assert.equal(byTestId("beo-window-banner")!.getAttribute("data-tone"), "red");
+  assert.equal(textOf(byTestId("beo-window-banner")!.querySelector(".br-win-banner-words")), "ZZ TEST: the words are too long");
+});
+
 await unmount();
 console.log(`beo-programme-window-ui.check: ${checks} checks passed`);
-process.exit(checks === 9 ? 0 : 1);
+process.exit(checks === 10 ? 0 : 1);
