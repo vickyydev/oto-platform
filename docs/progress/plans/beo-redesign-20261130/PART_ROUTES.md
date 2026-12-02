@@ -1314,8 +1314,12 @@ only its screen knows (the Event window's unanswered start question) does it in 
   `beo-window-draft:v1:<person>:<party>:<part>` with the versions and the read it was made from, in
   try/catch (a private window keeps it in memory only); a reload reopens the window and offers
   "Restore your unsaved changes from 15:42?" (Restore / Discard; until answered the kept draft is never
-  written over); restored, it is saved with the versions it was made from, so a part changed since is
-  refused, never overwritten; a draft older than a week is not offered.
+  written over, and closing the window without an answer keeps it to be offered again); restored, it
+  is saved with the versions it was made from, so a part changed since is refused, never overwritten;
+  only a Save that went through, Discard or "Close without saving" remove it; a draft older than a
+  week is not offered.
+- **After "Load the newest"** the Event window asks about the start only when the person moved it: a
+  start another person changed is the newest start, not a move to ask about.
 - **Sizes**: wide centred at the part's width, at most 904 tall; a landscape tablet 24 px in from each
   edge, an upright one 16; the height follows `window.visualViewport`, so with a tablet's keyboard open
   the footer and Save stay above it (risk C2).
