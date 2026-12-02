@@ -77,6 +77,7 @@ import type { Event, InsertEvent, Department, Branch, EventStatus, BeoLocation }
 import type { DepositSaveNote, OneDeposit } from "@shared/partyDeposit";
 import { AIEventAssistant } from "@/components/ai-event-assistant";
 import { BeoEventEditor, BeoTimelineEditor, BeoDayOfView, BeoRecord, useBeoRecordRoute } from "@/components/beo";
+import { BeoPreviewProgramme } from "@/components/beo/beo-programme-list";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { fetchPersonBirthdays, type PersonBirthday } from "@/lib/person-birthdays";
 import { beoEventIdFrom, beoFillFrom, withoutBeoParam, withoutFillParam } from "@/lib/beo-deep-link";
@@ -2388,7 +2389,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
         )}
       </div>
 
-      {/* Event Preview Dialog - shows event overview (location, activities, decorations) */}
+      {/* Event Preview Dialog - shows event overview (location, programme, decorations) */}
       <Dialog open={!!previewEvent} onOpenChange={(open) => { if (!open) setPreviewEvent(null); }}>
         <DialogContent className="max-w-sm" onOpenAutoFocus={(e) => e.preventDefault()}>
           {previewEvent && (() => {
@@ -2450,11 +2451,9 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                       </div>
                     );
                   })()}
-                  {previewEvent.activities && (
-                    <div className="flex items-center gap-2 text-sm" data-testid="text-preview-activities">
-                      <PartyPopper className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                      <span>{previewEvent.activities}</span>
-                    </div>
+                  {/* SCRUM-1096 (D5, D36 A, B42): the party's programme, the one list, in place of the Activities text. */}
+                  {(previewEvent.eventType === "birthday" || previewEvent.eventType === "private_event") && (
+                    <BeoPreviewProgramme eventId={previewEvent.id} />
                   )}
                   {previewEvent.decoration && (
                     <div className="flex items-center gap-2 text-sm" data-testid="text-preview-decoration">

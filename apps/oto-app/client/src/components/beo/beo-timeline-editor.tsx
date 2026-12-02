@@ -13,7 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { BeoTimelineItem } from "@shared/schema";
-import { BeoBuiltTimelineList, useBuiltTimeline } from "./beo-built-timeline";
+import { BeoProgrammeList, invalidateProgrammeList, useProgrammeList } from "./beo-programme-list";
 
 interface BeoTimelineEditorProps {
   eventId: string;
@@ -68,6 +68,8 @@ export function BeoTimelineEditor({ eventId, startTime }: BeoTimelineEditorProps
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo", "timeline"] });
+      // SCRUM-1096 (D5): the preview below reads the one list, whose key is not under the timeline's.
+      void invalidateProgrammeList(eventId);
     },
     onError: (error: Error) => {
       toast({ title: "Failed to add", description: error.message, variant: "destructive" });
@@ -81,6 +83,8 @@ export function BeoTimelineEditor({ eventId, startTime }: BeoTimelineEditorProps
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo", "timeline"] });
+      // SCRUM-1096 (D5): the preview below reads the one list, whose key is not under the timeline's.
+      void invalidateProgrammeList(eventId);
     },
     onError: (error: Error) => {
       toast({ title: "Failed to delete", description: error.message, variant: "destructive" });
@@ -95,6 +99,8 @@ export function BeoTimelineEditor({ eventId, startTime }: BeoTimelineEditorProps
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo", "timeline"] });
+      // SCRUM-1096 (D5): the preview below reads the one list, whose key is not under the timeline's.
+      void invalidateProgrammeList(eventId);
       toast({ title: "Auto items restored" });
     },
     onError: (error: Error) => {
@@ -103,8 +109,9 @@ export function BeoTimelineEditor({ eventId, startTime }: BeoTimelineEditorProps
   });
 
   // SCRUM-1027: the timeline itself is made by the system (shared/beoTimeline.ts); this control
-  // keeps only the other timed steps, the rows typed by hand (or written by AI Fill).
-  const built = useBuiltTimeline(eventId);
+  // keeps only the other timed steps, the rows typed by hand (or written by AI Fill). SCRUM-1096 (D5):
+  // its preview is the ONE list (GET …/beo/programme), as the record, the Day-of view and the print read it.
+  const built = useProgrammeList(eventId);
   const otherSteps = (timeline || []).filter((item) => !item.isSystemGenerated);
   const allItems = [...otherSteps, ...localItems];
   const sortedTimeline = allItems.sort((a, b) => a.offsetFromStartMinutes - b.offsetFromStartMinutes);
@@ -235,7 +242,7 @@ export function BeoTimelineEditor({ eventId, startTime }: BeoTimelineEditorProps
       </Button>
       <div className="rounded-md border bg-background p-2" data-testid="editor-built-timeline">
         <p className="text-xs font-medium text-muted-foreground mb-1">The timeline as saved</p>
-        <BeoBuiltTimelineList timeline={built.data} testId="editor-built-timeline-list" />
+        <BeoProgrammeList programme={built.programme} testId="editor-built-timeline-list" />
       </div>
     </div>
   );
@@ -274,6 +281,8 @@ function TimelineRow({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo", "timeline"] });
+      // SCRUM-1096 (D5): the preview below reads the one list, whose key is not under the timeline's.
+      void invalidateProgrammeList(eventId);
     },
     onError: (error: Error) => {
       toast({ title: "Failed to update", description: error.message, variant: "destructive" });

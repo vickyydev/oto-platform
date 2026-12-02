@@ -79,7 +79,7 @@ import {
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BeoTimelineEditor } from "./beo-timeline-editor";
-import { builtTimelineKey } from "./beo-built-timeline";
+import { programmeReadKey } from "./record/RecordContext";
 import { BeoAiReviewDialog, SourceMark, type BeoAiPending } from "./beo-ai-review";
 import { BeoFetchFromChatDialog } from "./beo-fetch-from-chat";
 import { NO_DECLINED, fetchedMarksOf, type DeclinedChanges, type FetchAnswer, type FetchChange, type FetchFormValues, type FetchHeldCatalogue } from "@/lib/beo-fetch-from-chat";
@@ -866,9 +866,10 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   });
 
   // SCRUM-1027: an act is written at once, and the timeline the system makes reads it as stored.
+  // SCRUM-1096 (D5): that timeline is the ONE list (GET …/beo/programme).
   const actsChanged = () => {
     queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo", "entertainment-items"] });
-    queryClient.invalidateQueries({ queryKey: builtTimelineKey(eventId) });
+    queryClient.invalidateQueries({ queryKey: programmeReadKey(eventId) });
   };
 
   const addEntItemMutation = useMutation({

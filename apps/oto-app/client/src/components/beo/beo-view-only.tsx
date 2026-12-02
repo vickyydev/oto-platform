@@ -32,13 +32,12 @@ import {
   Download,
 } from "lucide-react";
 import type { BeoEventWithDetails } from "@shared/schema";
-import { timelineStepLine, untimedBesideTimeline } from "@shared/beoTimeline";
 import { bahtOfSatang, tillFiguresOf } from "@shared/tillBilling";
 import { ADULTS_SAME_AS_KIDS, adultsDifferOf } from "@shared/kitchenAdults";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
 import { BeoPackageModule } from "./beo-package-module";
 import { TillMoneyRows, useTillBilling } from "./beo-till-billing";
-import { useBuiltTimeline } from "./beo-built-timeline";
+import { programmeAfterMomentOf, programmeMomentOf, programmeUntimedLines, useProgrammeList } from "./beo-programme-list";
 
 interface BeoViewOnlyProps {
   eventId: string;
@@ -262,8 +261,10 @@ export function BeoViewOnly({ eventId, showHeader = true }: BeoViewOnlyProps) {
     refetchOnWindowFocus: true,
   });
 
-  // SCRUM-1027: the party's one timeline, made by the system from the stored BEO (shared/beoTimeline.ts).
-  const { data: timeline } = useBuiltTimeline(eventId);
+  // SCRUM-1096 (D5): the party's programme, the ONE list the record, the Day-of view and the Staff BEO
+  // read (GET …/beo/programme, shared/beoProgramme.ts): each moment once, the words put on a row, an
+  // activity's people and its outside company (BUILD_PLAN.md 4.8).
+  const { programme } = useProgrammeList(eventId);
 
   // SCRUM-822: the party's money is the till's, as in the editor, the Day-of view and the BEO PDF.
   const tillBilling = useTillBilling(eventId);
@@ -357,8 +358,8 @@ export function BeoViewOnly({ eventId, showHeader = true }: BeoViewOnlyProps) {
   const barPlan = (beoData as any).barPlan as any;
   const billing = beoData.billing as any;
   const partyDetails = (beoData as any).partyDetails as any;
-  const sortedTimeline = timeline?.steps ?? [];
-  const untimedTimeline = timeline?.untimed ? untimedBesideTimeline(timeline) : [];
+  const sortedTimeline = programme?.rows ?? [];
+  const untimedTimeline = programme ? programmeUntimedLines(programme) : [];
 
   const formatTimelineTime = (time: string) => {
     const [hours, mins] = time.split(":").map(Number);
@@ -806,19 +807,21 @@ export function BeoViewOnly({ eventId, showHeader = true }: BeoViewOnlyProps) {
             </AccordionTrigger>
             <AccordionContent className="pb-4">
               <div className="space-y-1">
-                {sortedTimeline.map((item) => (
-                  <div key={item.key} className="flex items-center gap-3 py-1">
-                    <span className="text-sm font-mono font-medium text-primary w-16 shrink-0">{formatTimelineTime(item.time)}</span>
-                    <span className="text-sm flex-1">
-                      {item.label}
-                      {item.detail && <span className="text-muted-foreground"> {item.detail}</span>}
-                      {item.person && <span className="text-muted-foreground"> · {item.person}</span>}
-                    </span>
-                  </div>
-                ))}
+                {sortedTimeline.map((item) => {
+                  const after = programmeAfterMomentOf(item);
+                  return (
+                    <div key={item.key} className="flex items-center gap-3 py-1" data-testid="view-programme-row" data-time={item.time ?? ""}>
+                      <span className="text-sm font-mono font-medium text-primary w-16 shrink-0">{item.time ? formatTimelineTime(item.time) : ""}</span>
+                      <span className="text-sm flex-1">
+                        <span data-moment>{programmeMomentOf(item)}</span>
+                        {after && <span className="text-muted-foreground"> · {after}</span>}
+                      </span>
+                    </div>
+                  );
+                })}
                 {untimedTimeline.length > 0 && (
                   <p className="text-xs text-muted-foreground pt-1" data-testid="text-view-timeline-untimed">
-                    No time set: {untimedTimeline.map(timelineStepLine).join("; ")}
+                    No time set: {untimedTimeline.join("; ")}
                   </p>
                 )}
               </div>

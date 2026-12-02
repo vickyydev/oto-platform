@@ -20,12 +20,12 @@
 //      shown twice; a step staff removed stays removed; a stored row's tick
 //      carried over;
 //   6. every reader builds it here: the generator that stores the automatic
-//      rows (server/beo-routes.ts), the read route the editor's preview, the
-//      Day-of view and the view-only BEO ask (server/lib/beoTimelineRead.ts);
-//      the PDF (SCRUM-1098, F2) prints the programme, the one list built from
-//      the same steps (shared/beoProgramme.ts): each row's person, the cake's
-//      words, no order a second time, and a typed row with no time listed
-//      under it.
+//      rows (server/beo-routes.ts) and the read route kept for one release
+//      (server/lib/beoTimelineRead.ts); the PDF (SCRUM-1098, F2) and, since
+//      SCRUM-1096 (D5), the editor's preview, the Day-of view and the
+//      view-only BEO read the programme, the one list built from the same
+//      steps (shared/beoProgramme.ts): each row's person, the cake's words,
+//      no order a second time, and a typed row with no time listed under it.
 //
 // Run from apps/oto-app: npx tsx tests/beo-timeline.check.ts
 import assert from "node:assert/strict";
@@ -354,24 +354,24 @@ await check("the read route the screens ask: signed in, the event's park checked
   assert.match(reader, /return buildBeoTimeline\(await beoTimelineSourceOf\(event, \{ rows: true, people: true \}\)\);/);
 });
 
-await check("the screens show the built timeline: the editor's preview, the Day-of view, the view-only BEO", () => {
-  const list = code(read("client/src/components/beo/beo-built-timeline.tsx"));
-  assert.match(list, /\["\/api\/events", eventId, "beo", "timeline", "built"\]/, "under the timeline's key: every change to its rows reads it again");
+await check("the screens show the one list (SCRUM-1096, D5): the editor's preview, the Day-of view, the view-only BEO", () => {
+  const list = code(read("client/src/components/beo/beo-programme-list.tsx"));
+  assert.match(list, /queryKey: programmeReadKey\(eventId\)/, "under the BEO's key (GET …/beo/programme): every Save and every tick reads it again");
   const editor = code(read("client/src/components/beo/beo-timeline-editor.tsx"));
-  assert.match(editor, /useBuiltTimeline\(eventId\)/);
-  assert.match(editor, /<BeoBuiltTimelineList timeline=\{built\.data\}/);
+  assert.match(editor, /useProgrammeList\(eventId\)/);
+  assert.match(editor, /<BeoProgrammeList programme=\{built\.programme\}/);
   assert.match(editor, /\(timeline \|\| \[\]\)\.filter\(\(item\) => !item\.isSystemGenerated\)/, "the control keeps only the other timed steps");
   const form = read("client/src/components/beo/beo-event-editor.tsx");
   // SCRUM-1029: the other timed steps are a part of Entertainment & Program.
   assert.match(form, /title="Other timed steps"/);
-  assert.match(form, /queryClient\.invalidateQueries\(\{ queryKey: builtTimelineKey\(eventId\) \}\);/, "an act written at once is read again into the preview");
+  assert.match(form, /queryClient\.invalidateQueries\(\{ queryKey: programmeReadKey\(eventId\) \}\);/, "an act written at once is read again into the preview");
   // SCRUM-1032: and on a change of an act's people (its own route), read again the same way.
   assert.equal(form.split("onSuccess: actsChanged,").length - 1, 4, "on add, change, people and removal of an act");
   const dayOf = code(read("client/src/components/beo/beo-day-of-view.tsx"));
-  assert.match(dayOf, /useBuiltTimeline\(eventId, \{ refetchInterval: 30000 \}\)/);
+  assert.match(dayOf, /useProgrammeList\(eventId, \{ refetchInterval: 30000 \}\)/);
   assert.doesNotMatch(dayOf, /beoData\.timeline/, "the Day-of view no longer reads the stored rows as its timeline");
   const viewOnly = code(read("client/src/components/beo/beo-view-only.tsx"));
-  assert.match(viewOnly, /useBuiltTimeline\(eventId\)/);
+  assert.match(viewOnly, /useProgrammeList\(eventId\)/);
   assert.doesNotMatch(viewOnly, /\/beo\/timeline`/, "no read of the stored rows");
 });
 
