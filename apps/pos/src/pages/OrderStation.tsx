@@ -84,6 +84,8 @@ import { MenuGrid } from '@/components/fnb/MenuGrid';
 import { FnbCart } from '@/components/fnb/FnbCart';
 import { FnbPayment, fnbPaymentResult, walletBalanceAfter } from '@/components/fnb/FnbPayment';
 import { walletKeyOf } from '@/api/wallet';
+import { BAND_FOOD_REFUSALS } from '@oto/shared';
+import { effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
 import { PickupCodeModal } from '@/components/fnb/PickupCodeModal';
@@ -122,11 +124,14 @@ export default function OrderStation() {
    * it did not — a deployment with no menu route — the ported catalogue is what
    * is on screen and the grid says so rather than passing it off as the park's.
    */
-  const { menuItems } = useCatalogStore();
+  const { menuItems: branchMenu, menuCategories } = useCatalogStore();
   const menuFromPlatform = menuIsServerBacked();
 
   const [stage, setStage] = useState<Stage>('scan');
   const [wristband, setWristband] = useState<Wristband | null>(null);
+  const menuItems = useMemo(() => wristband?.stayId
+    ? branchMenu.filter(item => effectiveTaxCategory(item, menuCategories) !== 'bar')
+    : branchMenu, [branchMenu, menuCategories, wristband?.stayId]);
   /**
    * S2-14a round 2 — whether this order spends the scanned wallet. Preselected
    * whenever the band carries credit (the prototype's tender card); staff can
@@ -637,6 +642,10 @@ export default function OrderStation() {
   };
 
   const handleAdd = (item: MenuItem) => {
+    if (wristband?.stayId && effectiveTaxCategory(item, menuCategories) === 'bar') {
+      toast({ title: BAND_FOOD_REFUSALS.CHILD_ITEM_RESTRICTED, variant: 'destructive' });
+      return;
+    }
     // Block adds entirely until staff record a food-consent override for a band
     // whose child the parent did not authorize to order food.
     if (wristband?.mayOrderFood === false && !foodOverride) {
@@ -1482,11 +1491,13 @@ export default function OrderStation() {
                       const alreadyPending = pendingPrepaidQty(ent.menuItemId);
                       const remaining = ent.qty - ent.redeemedQty - alreadyPending;
                       const fullyUsed = remaining <= 0;
+                      const unavailable = !menuItems.some(item => item.id === ent.menuItemId);
                       return (
                         <button
                           key={ent.menuItemId}
                           type="button"
-                          disabled={fullyUsed}
+                          disabled={fullyUsed || unavailable}
+                          title={unavailable ? "This item is unavailable for the child's band." : undefined}
                           onClick={() => handleRedeemPrepaidItem(ent)}
                           className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-all
                             ${fullyUsed

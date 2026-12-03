@@ -92,6 +92,7 @@ export type CartPrepaidInput = z.infer<typeof CartPrepaidSchema>;
 // --- Refusals, in the counter's words -------------------------------------------------
 
 export const BAND_FOOD_REFUSALS = {
+  CHILD_ITEM_RESTRICTED: "Alcohol cannot be ordered on a child's band. Choose another item.",
   /** The design's "Food not authorized" banner, word for word. */
   FOOD_NOT_AUTHORIZED: 'Parent did not authorize food orders for this child.',
   STAY_NOT_FOUND: 'This band is not checked in at the park any more — scan it again.',

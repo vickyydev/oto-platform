@@ -17,6 +17,8 @@ import {
   getDiscountReasons,
   recordFnbOrder,
 } from '@/mockApi';
+import { BAND_FOOD_REFUSALS } from '@oto/shared';
+import { effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import {
   hasModifiers,
@@ -78,7 +80,7 @@ export function MobileOrderStation() {
   const { branch } = useBranch();
   const { t } = useLanguage();
   const [, navigate] = useLocation();
-  const { menuItems } = useCatalogStore();
+  const { menuItems: branchMenu, menuCategories } = useCatalogStore();
   const saleWriter = useSaleWriter();
   const recordedPayments = useRecordedPaymentScope();
   const orderEpochRef = useRef(0);
@@ -87,6 +89,9 @@ export function MobileOrderStation() {
 
   const [stage, setStage] = useState<Stage>('scan');
   const [wristband, setWristband] = useState<Wristband | null>(null);
+  const menuItems = useMemo(() => wristband?.stayId
+    ? branchMenu.filter(item => effectiveTaxCategory(item, menuCategories) !== 'bar')
+    : branchMenu, [branchMenu, menuCategories, wristband?.stayId]);
   /** S2-14a round 2 — spend the scanned wallet on this order; preselected when it has credit. */
   const [useCredit, setUseCredit] = useState(true);
   const [cart, setCart] = useState<FnbOrderLine[]>([]);
@@ -206,6 +211,10 @@ export function MobileOrderStation() {
   };
 
   const handleAdd = (item: MenuItem) => {
+    if (wristband?.stayId && effectiveTaxCategory(item, menuCategories) === 'bar') {
+      toast({ title: BAND_FOOD_REFUSALS.CHILD_ITEM_RESTRICTED, variant: 'destructive' });
+      return;
+    }
     if (wristband?.mayOrderFood === false && !foodOverride) {
       setPendingItem(item);
       setShowFoodConsent(true);
@@ -570,11 +579,13 @@ export function MobileOrderStation() {
                         const alreadyPending = pendingPrepaidQty(ent.menuItemId);
                         const remaining = ent.qty - ent.redeemedQty - alreadyPending;
                         const fullyUsed = remaining <= 0;
+                      const unavailable = !menuItems.some(item => item.id === ent.menuItemId);
                         return (
                           <button
                             key={ent.menuItemId}
                             type="button"
-                            disabled={fullyUsed}
+                            disabled={fullyUsed || unavailable}
+                          title={unavailable ? "This item is unavailable for the child's band." : undefined}
                             onClick={() => handleRedeemPrepaidItem(ent)}
                             className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-all
                               ${

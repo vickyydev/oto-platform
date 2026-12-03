@@ -1501,6 +1501,9 @@ async function resolveItemLines(
         { cartLineId: line.id, productId: line.productId },
       );
     }
+    if (sizes === 'strict' && band.holder && found.category === 'bar') {
+      throw errors.conflict('CHILD_ITEM_RESTRICTED', BAND_FOOD_REFUSALS.CHILD_ITEM_RESTRICTED, { cartLineId: line.id });
+    }
     if (found.row.kind === 'addon') {
       throw errors.badRequest(
         `"${found.row.name}" is a ticket add-on: it goes on a ticket line, not on its own`,
