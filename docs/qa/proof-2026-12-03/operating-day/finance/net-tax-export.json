@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-03T14:28:10.590Z",
+  "matched": 218,
+  "exportTotals": 222,
+  "netDiffers": 218,
+  "hand": [
+    {
+      "receipt": "ZDM-000003",
+      "gross": 13500,
+      "ledgerNet": 12617,
+      "exportNet": 13500,
+      "ledgerVAT": 883,
+      "exportVAT": 883
+    },
+    {
+      "receipt": "ZDM-000001",
+      "gross": 24000,
+      "ledgerNet": 22430,
+      "exportNet": 24000,
+      "ledgerVAT": 1570,
+      "exportVAT": 1570
+    },
+    {
+      "receipt": "ZDA-000001",
+      "gross": 144000,
+      "ledgerNet": 134579,
+      "exportNet": 144000,
+      "ledgerVAT": 9421,
+      "exportVAT": 9421
+    },
+    {
+      "receipt": "ZDB-000001",
+      "gross": 213000,
+      "ledgerNet": 199065,
+      "exportNet": 213000,
+      "ledgerVAT": 13935,
+      "exportVAT": 13935
+    }
+  ]
+}

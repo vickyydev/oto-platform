@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, 21:45 Bangkok.** The [operating-day coverage table](../qa/proof-2026-12-03/operating-day/coverage.md) contains the first-hour evidence and links to blocking issues. The duty manager has reconciled the birthday cash, the over-delivered stock and two adjacent trading dates in the disposable run. The final staging drawer and late-sale gate are due after trading stops.
+
+
 **3 December 2026, 21:08 Bangkok.** The [operating-day staging audit](../qa/proof-2026-12-03/operating-day/plan.md) is running under SCRUM-1117. Open findings cover branch selection after refresh and guest information on resumed drop-off sales. The duty manager will reconcile both simulated tills and the birthday ledger at close.
 
 

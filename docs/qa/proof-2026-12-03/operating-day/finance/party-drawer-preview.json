@@ -1,0 +1,10 @@
+{
+  "time": "2026-12-03T14:09:59.047Z",
+  "expectedCash": 136050,
+  "physicallyReceivedParty": 2995,
+  "float": 6000,
+  "physicalDrawer": 145045,
+  "actualParty": "2995",
+  "cashLine": "Cash\t฿136,050\t฿139,045\t+฿2,995",
+  "partyLine": "Party prepayments\t฿2,995\t\n฿\n\t฿0"
+}

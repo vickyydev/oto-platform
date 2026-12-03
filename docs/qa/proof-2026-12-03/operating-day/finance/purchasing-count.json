@@ -1,0 +1,60 @@
+{
+  "purchase": {
+    "at": "2026-12-03T14:37:38.355Z",
+    "qty": 4,
+    "initialUnits": 11,
+    "actions": [
+      [
+        "lines",
+        200
+      ]
+    ],
+    "ordered": {
+      "cancelPreserved": true,
+      "status": 200,
+      "at": "2026-12-03T14:38:03.089Z"
+    },
+    "overdraft": {
+      "inputs": 5,
+      "ordered": 4,
+      "responses": [
+        [
+          "receive",
+          200
+        ]
+      ]
+    },
+    "finalUnits": 17
+  },
+  "repeat": {
+    "at": "2026-12-03T14:39:26.366Z",
+    "expectedQty": 2,
+    "enteredQty": 3,
+    "status": 200,
+    "keys": [
+      "order",
+      "requested",
+      "received",
+      "levelAfter"
+    ],
+    "notices": [],
+    "recorded": 2,
+    "after": [
+      "17"
+    ]
+  },
+  "count": {
+    "at": "2026-12-03T14:40:59.105Z",
+    "expected": 17,
+    "counted": 19,
+    "proof": [
+      [
+        "stock-takes",
+        200
+      ]
+    ],
+    "observedUnits": [
+      "19"
+    ]
+  }
+}

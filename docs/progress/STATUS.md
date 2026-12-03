@@ -1,3 +1,9 @@
+## 3 December 2026, 21:45 Bangkok, operating-day volume and money findings (SCRUM-1117)
+
+The three counter series reconciled to 244 finalised receipts at 21:32 with no missing sequence number. Both tills continue trading until 22:24. The signed drawer is still pending. The [coverage table](../qa/proof-2026-12-03/operating-day/coverage.md) links the roles, journeys and evidence.
+
+The public child-care menu accepted an alcoholic item for a named seven-year-old (SCRUM-1152). Two normal bottled-water bookings failed before payment (SCRUM-1154). At 240 paid checkouts, an older uncollected food order dropped out of cashier search even though Finance could export its receipt (SCRUM-1156). An approved card was left without a receipt after refresh and required a manager's terminal void (SCRUM-1153). The physical drawer showed a false ฿2,995 party-cash overage (SCRUM-1150), and VAT exports showed gross under Net subtotal on 218 matched receipts (SCRUM-1155). Receiving silently capped excess stock (SCRUM-1157). These are open staging findings. No product change is included in this checkpoint.
+
 ## 3 December 2026, 21:08 Bangkok, park-day rehearsal in progress (SCRUM-1117)
 
 Opening was 20:34 at the dedicated staging park with ฿6,000 float. By 21:07 its register showed 113 receipts. Across the two paired tills, help requests stayed with their own family. Two separate drop-off visits at the Forms station each produced one ฿915 payment and one band. The ฿10,900 birthday settlement appeared in HR on its own, with ฿0 outstanding, about 38 seconds after POS confirmation. The simulated card batch matched one ฿95 charge. See the [operating-day plan](../qa/proof-2026-12-03/operating-day/plan.md).

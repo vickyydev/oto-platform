@@ -1,0 +1,18 @@
+{
+  "from": "counter stock",
+  "to": "reserve shelf",
+  "available": 19,
+  "over": 25,
+  "overEnabled": true,
+  "message": [
+    "Available: 19",
+    "Max 19 available"
+  ],
+  "observed": [
+    "ZZ TEST Park Day reserve shelf",
+    "ZZ TEST Shiftdesk counter stock",
+    "ZZ TEST Park Day reserve shelf: 3",
+    "ZZ TEST Shiftdesk counter stock: 16"
+  ],
+  "posted": 3
+}

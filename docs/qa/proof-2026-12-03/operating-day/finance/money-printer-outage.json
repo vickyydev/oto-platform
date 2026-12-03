@@ -1,0 +1,73 @@
+{
+  "start": "2026-12-03T14:14:53.438Z",
+  "before": {
+    "connected": true,
+    "heartbeat": true,
+    "stops": [],
+    "queued": 0
+  },
+  "offline": {
+    "connected": false,
+    "heartbeat": false,
+    "stops": [],
+    "queued": 0
+  },
+  "sale": "01a23c42-1779-771d-a722-6b023079be1a",
+  "receipt": "ZDM-000003",
+  "gross": 13500,
+  "paid": "2026-12-03T14:15:02.202Z",
+  "jobsInitial": [
+    {
+      "kind": "kitchen_ticket",
+      "status": "queued"
+    },
+    {
+      "kind": "receipt",
+      "status": "queued"
+    }
+  ],
+  "during": {
+    "at": "2026-12-03T14:15:42.703Z",
+    "jobs": [
+      [
+        "kitchen_ticket",
+        "queued"
+      ],
+      [
+        "receipt",
+        "queued"
+      ]
+    ],
+    "alert": [
+      "2 jobs waiting"
+    ]
+  },
+  "wanBack": {
+    "connected": true,
+    "heartbeat": false,
+    "stops": [],
+    "queued": 0
+  },
+  "heartbeat": {
+    "connected": true,
+    "heartbeat": true,
+    "stops": [],
+    "queued": 0
+  },
+  "done": {
+    "at": "2026-12-03T14:16:23.372Z",
+    "elapsedFromReconnectMs": 525,
+    "jobs": [
+      {
+        "kind": "kitchen_ticket",
+        "status": "printed",
+        "printedAt": "2026-12-03T14:16:23.282Z"
+      },
+      {
+        "kind": "receipt",
+        "status": "printed",
+        "printedAt": "2026-12-03T14:16:22.976Z"
+      }
+    ]
+  }
+}
