@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, RefreshCw } from "lucide-react";
@@ -56,12 +56,13 @@ import { OnATablet, Rule } from "./parts";
  */
 const MONEY_WORDS_AT_THE_POS = {
   aside: "from the POS · read-only",
-  intro: "The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.",
+  intro: ["The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO."],
   phone: "From the POS, read-only",
 } as const;
+/** Two short lines, each its own line: where the price comes from, then where the deposit is recorded. */
 const MONEY_WORDS_DEPOSIT_TYPED = {
   aside: "price from the POS",
-  intro: "The price is the POS's quote of the party's package and extras. The deposit is recorded in the BEO, by a manager.",
+  intro: ["The price is the POS's quote of the party's package and extras.", "A manager records the deposit in the BEO."],
   phone: "Price from the POS",
 } as const;
 
@@ -101,7 +102,14 @@ export function MoneyPane() {
       {phone ? (
         <p className="br-pane-sub" style={{ marginBottom: 8 }} data-testid="beo-record-money-intro">{words.phone}</p>
       ) : (
-        <p className="br-intro" data-testid="beo-record-money-intro">{words.intro}</p>
+        <p className="br-intro" data-testid="beo-record-money-intro">
+          {words.intro.map((line, i) => (
+            <Fragment key={line}>
+              {i > 0 ? <br /> : null}
+              {line}
+            </Fragment>
+          ))}
+        </p>
       )}
       <div className="br-block" data-testid="beo-record-money-rows">
         {pane.rows.map((r) => (

@@ -131,7 +131,9 @@ check("B1: with no quote, the Deposit fact shows the deposit the party holds (ty
     assert.deepEqual([deposit.value, deposit.sub, deposit.upright?.value, deposit.upright?.sub], [h.cell[0], h.cell[1], h.cell[0], h.cell[2]], h.how);
     assert.equal(deposit.tone, "green", h.how);
     assert.equal(deposit.noFigure, undefined, `${h.how}: the cell holds a figure`);
-    assert.equal(deposit.phone, undefined, `${h.how}: the phone's overview reads it as wide`);
+    // No phone line of its own, as with a quote: a phone draws the wide words, or the upright short line where
+    // the park types its deposits (PhoneRecord.tsx, held on screen by beo-typed-deposit-ui).
+    assert.equal(deposit.phone, undefined, h.how);
     assert.equal(deposit.aria, `Deposit: ${h.cell[0]}, ${h.cell[1]}. Open Money`, h.how);
     // The same party with a quote of the same deposit: the same cell.
     const withQuote = cellsOf(reads(h.beo, quoted(h.satang), h.deposit)).deposit;

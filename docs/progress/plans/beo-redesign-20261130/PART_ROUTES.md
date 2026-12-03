@@ -1963,7 +1963,7 @@ The tone is decided beside the words, so a screen built later colours the same f
 |---|---|---|
 | `recordModel.headerOf` | `state: { words, tone }`, `rest` (`status` unchanged) | `partyStatusToneOf(value, name)`: cancelled red; tentative, pending, an enquiry, on hold amber; confirmed, upcoming, booked, completed green; else (In progress) neutral. The park's own status names are read too |
 | `recordModel.summaryOf` | `SummaryCell.tone` | When, Guests neutral; Allergy red recorded, amber none ("Not recorded · Ask the family"), never green; Deposit green paid, amber asked by a link and unpaid, its newest link expired, or the BEO asking one ("The BEO asks ฿3,000"), grey none taken or no figure; Still to pay amber owed, green nothing owed ("Paid", or ฿0), grey no figure |
-| `recordModel.moneyCellsOf` | no quote | the cells say "No quote from the POS" / "Why: see Money" (`NO_QUOTE_WHY`), never the POS's long reason cut; a narrow cell (`upright`, `phone`) "No POS quote"; the reason is in the cell's spoken words and whole in Money's note. Not billed at the POS: "Not at the POS" / "Not billed there" narrow. The deposit has a short line in every state ("Link sent 23 Nov", "Link expired", "BEO asks ฿3,000", "None taken yet"). SCRUM-1167: with no figures (no quote, not reachable, not billed there) a deposit the party holds (`heldDepositSatangOf`: the BEO's one deposit, or link and POS together when that is more) fills the Deposit cell in a quote's words and green ("฿2,500 paid" / "2 Dec · recorded in the BEO", "2 Dec · in the BEO" narrow); Still to pay keeps its no-figure words, never ฿0 or "Paid"; before the POS answers both read "Reading the POS…" |
+| `recordModel.moneyCellsOf` | no quote | the cells say "No quote from the POS" / "Why: see Money" (`NO_QUOTE_WHY`), never the POS's long reason cut; a narrow cell (`upright`, `phone`) "No POS quote"; the reason is in the cell's spoken words and whole in Money's note. Not billed at the POS: "Not at the POS" / "Not billed there" narrow. The deposit has a short line in every state ("Link sent 23 Nov", "Link expired", "BEO asks ฿3,000", "None taken yet"). SCRUM-1167: with no figures (no quote, not reachable, not billed there) a deposit the party holds (`heldDepositSatangOf`: the BEO's one deposit, or link and POS together when that is more) fills the Deposit cell in a quote's words and green ("฿2,500 paid" / "2 Dec · recorded in the BEO", "2 Dec · in the BEO" narrow, and on a phone's overview where the park types its deposits: `PhoneRecord`); Still to pay keeps its no-figure words, never ฿0 or "Paid"; before the POS answers both read "Reading the POS…" |
 | `recordModel.markerToneOf` | the list's markers | "1 open", "2 to check" amber (a small pill); ✓ green; Changed and none untinted |
 | `paneModel.ReadRow` | `tone`, `strong` | a required value not set (the attention dot's rows) an amber "Not set"; When and Guests in strong ink |
 | `paneModel.allergyLineOf` | `tone` | red recorded; amber none ("No allergy recorded. Ask the family.", grey before), never green |
@@ -3063,13 +3063,15 @@ money, and its Billing section's Deposit Paid keeps the rule it always had there
 deposit that moved is kept and said; any other is written, and the platform is not asked).
 
 **The words that were untrue where the deposit is typed (SCRUM-1167, W1 and W11).** Off: the
-record's Money part reads "price from the POS" beside its title and "The price is the POS's quote of
-the party's package and extras. The deposit is recorded in the BEO, by a manager." under it ("Price
-from the POS" on a phone), on the record and the read-only Party Details; the Staff BEO's extras line
-ends "· no money on this sheet" (the route hands the paper the party's park's setting,
-`posTakesDeposits`). On, or while the setting is read: "from the POS · read-only", "The POS holds the
-bill. These are its figures: nothing here is typed in or added up in the BEO.", "From the POS,
-read-only" and "· deposit and bill on the POS, no money on this sheet", as before. The other
+record's Money part reads "price from the POS" beside its title and two short lines under it, "The
+price is the POS's quote of the party's package and extras." / "A manager records the deposit in the
+BEO." ("Price from the POS" on a phone), on the record and the read-only Party Details; the phone's
+overview draws the Deposit fact on its short line ("2 Dec · in the BEO": "recorded in the BEO" was
+cut on a phone's tile); the Staff BEO's extras line ends "· no money on this sheet" (the route hands
+the paper the party's park's setting, `posTakesDeposits`). On, or while the setting is read: "from
+the POS · read-only", "The POS holds the bill. These are its figures: nothing here is typed in or
+added up in the BEO.", "From the POS, read-only", the phone's Deposit fact in its wide words, and "·
+deposit and bill on the POS, no money on this sheet", as before. The other
 sentences naming the POS (the pre-release check's list W2 to W10) name where the price comes from and
 stay.
 
@@ -3082,7 +3084,7 @@ together (the `gateway` refusal, in words); SCRUM-1034's refusal of a non-manage
 the record's Deposit cell names where the deposit came from ("recorded in the BEO", "at the POS").
 Not changed in either state: the Events page's cards and totals (24.3), the POS's own "Take a
 deposit" and Edit party, the payment link, the prints (but for the Staff BEO's extras line, SCRUM-1167
-below). Checks: `tests/beo-pos-deposits-db.check.ts`
+above). Checks: `tests/beo-pos-deposits-db.check.ts`
 (the setting's routes), `deposit-save.check.ts` (every door in both states, the floor, a non-manager,
 a party moved between the two kinds of park), `birthday-packages.check.ts` (SCRUM-813's one deposit
 in both states: before part 2's expectations where it is off), `beo-deposit-manager.check.ts`, and

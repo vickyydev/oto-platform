@@ -1,5 +1,6 @@
 import { Fragment, type ComponentType } from "react";
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useBeoPosDeposits } from "@/lib/beo-pos-deposits";
 import { useRecord } from "./RecordContext";
 import { MoreMenu, StatusWords, type MoreItem } from "./RecordHeader";
 import { SummaryTile } from "./SummaryBar";
@@ -13,6 +14,7 @@ import {
   markerSpoken,
   markerToneOf,
   markerWords,
+  type BeoRead,
   type PartMarker,
   type RecordHeaderWords,
   type RecordPart,
@@ -61,6 +63,10 @@ export function PhoneRecord({
   panes?: Partial<Record<RecordPart, ComponentType>>;
 }) {
   const { beo, attention, canEdit, edit } = useRecord();
+  // SCRUM-1167: where the park types its deposits (no POS takes them), a typed deposit's source
+  // ("recorded in the BEO") is cut on a phone's tile; there the Deposit fact takes its short line, as
+  // an upright tablet's ("2 Dec · in the BEO"). Where the POS takes deposits, as before.
+  const depositShort = useBeoPosDeposits().typed((beo as BeoRead).branchId);
 
   if (view !== "home") {
     const info = RECORD_PART_INFO[view];
@@ -106,7 +112,7 @@ export function PhoneRecord({
         </div>
         <div role="group" aria-label="Key facts" className="br-ph-facts" data-testid="beo-record-summary">
           {facts.map((cell) => {
-            const shown = cell.phone ?? { value: cell.value, sub: cell.sub };
+            const shown = cell.phone ?? (depositShort && cell.id === "deposit" && cell.upright ? cell.upright : { value: cell.value, sub: cell.sub });
             return (
               <button key={cell.id} type="button" className="br-cell br-cell-tiled" onClick={() => onView(cell.part)} aria-label={cell.aria} data-testid={`beo-record-cell-${cell.id}`} data-tone={cell.tone}>
                 <SummaryTile cell={cell} shown={shown} />
