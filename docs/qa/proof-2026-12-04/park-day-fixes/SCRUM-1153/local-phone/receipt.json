@@ -1,0 +1,15 @@
+{
+  "source": "dd8b30d2ed02bed209baa3d915908c5e18affd27",
+  "fixture": "Local native phone-size cashier using a simulated terminal. Refreshed after the card was sent, before approval.",
+  "role": "ordinary reception",
+  "viewport": [
+    390,
+    844
+  ],
+  "receipt": "T1-000001",
+  "pickup": "943",
+  "amountSatang": 9000,
+  "approved": 1,
+  "printJobs": 2,
+  "freshOrderAvailable": true
+}
