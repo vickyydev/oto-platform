@@ -19,7 +19,7 @@ export function ReconSummary({ record }: { record: EndOfDay }) {
 
   const hasVariance = record.lines.some((line) => line.actualTHB !== null && line.differenceTHB !== 0);
   const styles = {
-    ok: { ring: 'border-emerald-500/40 bg-emerald-500/10', text: 'text-emerald-400', Icon: CheckCircle2, label: hasVariance ? `Within ฿${RECON_TOLERANCE_THB} per channel` : 'Balanced' },
+    ok: { ring: 'border-emerald-500/40 bg-emerald-500/10', text: 'text-emerald-400', Icon: CheckCircle2, label: hasVariance ? `Within ฿${groupedBahtText(RECON_TOLERANCE_THB)} per channel` : 'Balanced' },
     off: { ring: 'border-rose-500/40 bg-rose-500/10', text: 'text-rose-400', Icon: AlertTriangle, label: 'Out of balance' },
     pending: { ring: 'border-amber-500/40 bg-amber-500/10', text: 'text-amber-400', Icon: Hourglass, label: 'Counts outstanding' },
   }[verdict];

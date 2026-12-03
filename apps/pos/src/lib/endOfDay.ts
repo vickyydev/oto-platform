@@ -1,6 +1,7 @@
 import { bahtFromSatang, satangFromBaht } from '@oto/shared';
 import { EdcTerminal, EndOfDay, ReconLine } from '@/types';
 import { paymentMethodLabel } from '@/lib/payments';
+import { groupedBahtText } from '@/lib/bahtText';
 
 // A channel is "matched" when actual is within this band of expected. The branch's
 // cash-up tolerates rounding/odd-satang noise; anything bigger is a real discrepancy.
@@ -18,7 +19,7 @@ export function differenceFlag(diff: number | null): ReconFlag {
 export function drawerDifferenceLabel(diff: number | null): string {
   if (diff === null) return 'Awaiting count';
   if (diff === 0) return 'Balanced';
-  return differenceFlag(diff) === 'ok' ? `Within ฿${RECON_TOLERANCE_THB} tolerance` : 'Over / short';
+  return differenceFlag(diff) === 'ok' ? `Within ฿${groupedBahtText(RECON_TOLERANCE_THB)} tolerance` : 'Over / short';
 }
 
 // Standard opening float a branch keeps in the drawer. Used as the start-of-day
