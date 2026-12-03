@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, check, date, index, integer, jsonb, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, check, date, index, integer, jsonb, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { CashMovementKind, EodLine, EodStrandedRow, StrandedKind, StrandedResolutionReason } from '@oto/shared';
 import { checkin } from './checkin';
 import { device, station } from './fleet';
@@ -99,6 +99,15 @@ export const endOfDay = pos.table(
     check('end_of_day_lines_check', sql`jsonb_typeof(${t.lines}) = 'array'`),
   ],
 );
+
+/** A manager's exception belongs to one signed close. The signed cash record stays immutable. */
+export const closedDaySalesAccess = pos.table('closed_day_sales_access', {
+  endOfDayId: uuid('end_of_day_id').primaryKey().references(() => endOfDay.id, { onDelete: 'cascade' }),
+  allowed: boolean('allowed').notNull(),
+  reason: text('reason').notNull(),
+  changedBy: uuid('changed_by').notNull().references(() => account.id, { onDelete: 'restrict' }),
+  changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * CASH TAKEN OUT OF THE BRANCH'S DRAWERS during a business day (SCRUM-215;

@@ -7812,6 +7812,85 @@
         }
       }
     },
+    "/sales/food-pickups/claim": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 12
+                  },
+                  "useAnyway": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "useAnyway"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/sales/{id}/food-pickup": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/sales/{id}/food-pickup/collect": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/sales/quote": {
       "post": {
         "description": "Price a ticket cart with the platform engine — the one answer to what this costs",
@@ -8222,6 +8301,10 @@
                   "pickupCode": {
                     "type": "string",
                     "maxLength": 12
+                  },
+                  "pickupClaimId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "manualDiscounts": {
                     "type": "array",
@@ -8916,6 +8999,10 @@
                     "type": "string",
                     "maxLength": 12
                   },
+                  "pickupClaimId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "manualDiscounts": {
                     "type": "array",
                     "items": {
@@ -9597,6 +9684,10 @@
                       "pickupCode": {
                         "type": "string",
                         "maxLength": 12
+                      },
+                      "pickupClaimId": {
+                        "type": "string",
+                        "format": "uuid"
                       },
                       "manualDiscounts": {
                         "type": "array",
@@ -10950,6 +11041,10 @@
                   "pickupCode": {
                     "type": "string",
                     "maxLength": 12
+                  },
+                  "pickupClaimId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "manualDiscounts": {
                     "type": "array",
@@ -84893,6 +84988,89 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/end-of-day/{date}/payment-access": {
+      "get": {
+        "description": "Read whether further counter payments are allowed after this close.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "path",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "put": {
+        "description": "Allow or block further counter payments for one closed branch day and record the reason.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "allowed",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "branchId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "path",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
           }
         }
       }

@@ -12,6 +12,7 @@ import {
   type RefundAllocationEntry,
 } from '@oto/shared';
 import {
+  ADMIN,
   BRANCH_MANAGER,
   CENTRAL_BRANCH_CODE,
   CHALONG_BRANCH_CODE,
@@ -25,6 +26,8 @@ import {
   teardownAll,
   type TestContext,
 } from './helpers';
+import { bindFoodNumber, claimFoodNumber } from '../src/services/food-pickup';
+import { openAttempt, settleAttempt } from '../src/services/payments/attempt';
 import { refundSale } from '../src/services/refunds';
 import { NO_TERMINAL_TID } from '../src/services/end-of-day';
 
@@ -437,6 +440,60 @@ describe('gate (3): the close', () => {
       expect(res.statusCode).toBe(409);
       expect(res.json().error.code).toBe('DAY_CLOSED');
     }
+  });
+
+  it('blocks new payments until the branch manager or owner allows them and preserves the signed cash count', async () => {
+    const endpoint = `/branches/${central}/end-of-day/${G}/payment-access`;
+    const change = (cookie: string, allowed: boolean, reason = 'ZZ TEST late counter transaction') =>
+      ctx.app.inject({ method: 'PUT', url: endpoint, headers: { cookie, 'idempotency-key': newId() }, payload: { allowed, reason } });
+    const pay = (method: 'cash' | 'card' | 'qr' | 'wallet') => ctx.db.transaction(async tx => {
+      const attempt = await openAttempt(tx, { operatorId, branchId: central, stationId: counter2,
+        businessDate: G, method, methodCode: method, amountSatang: 100 });
+      return settleAttempt(tx, attempt.id);
+    });
+    for (const method of ['cash', 'card', 'qr', 'wallet'] as const) {
+      await expect(pay(method)).rejects.toMatchObject({ code: 'TRADING_DAY_CLOSED', details: { branchId: central, date: G } });
+    }
+    expect((await change(receptionCookie, true)).statusCode).toBe(403);
+    expect((await change(chalongCookie, true)).statusCode).toBe(403);
+    expect((await change(managerCookie, true, '  ')).statusCode).toBe(400);
+    expect((await change(managerCookie, true)).statusCode).toBe(200);
+    const paid = await pay('cash');
+    const read = await ctx.app.inject({ method: 'GET', url: endpoint, headers: { cookie: managerCookie } });
+    expect(read.json().payments).toContainEqual(expect.objectContaining({ id: paid.id, amountSatang: 100 }));
+    const ownerCookie = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
+    expect((await change(ownerCookie, false)).statusCode).toBe(200);
+    await expect(pay('cash')).rejects.toMatchObject({ code: 'TRADING_DAY_CLOSED' });
+    expect((await getDay(managerCookie, G)).json()).toEqual(gClosed);
+    const audits = await ctx.db.select().from(schema.auditLog).where(and(eq(schema.auditLog.entityId, gClosed.id), eq(schema.auditLog.action, 'end_of_day.payment_access')));
+    expect(audits).toHaveLength(2);
+  });
+
+  it('a paid food pickup stays reserved after draft expiry, disappears on collection and accepts a repeated collection', async () => {
+    const [foodTill] = await ctx.db.select().from(schema.station).where(eq(schema.station.id, till1));
+    const [otherTill] = await ctx.db.select().from(schema.station).where(eq(schema.station.id, counter2));
+    const counter = { ...foodTill!, boxId: null };
+    const otherCounter = { ...otherTill!, boxId: null };
+    const sale = await ringUp({ branchId: central, stationId: till1, at: local(G, '17:00'), attempts: [{ method: 'cash', methodCode: 'cash', amountSatang: 100 }] });
+    const id = newId();
+    const code = '31';
+    await ctx.db.transaction(async tx => {
+      await claimFoodNumber(tx, counter, receptionId, { id, code }, false);
+      await bindFoodNumber(tx, counter, receptionId, sale.saleId, code, id);
+    });
+    await ctx.db.update(schema.foodPickup).set({ expiresAt: new Date(0) }).where(eq(schema.foodPickup.id, id));
+    const check = () => ctx.db.transaction(tx => claimFoodNumber(tx, otherCounter, receptionId, { id: newId(), code }, false));
+    expect((await check()).reserved).toBe(false);
+    const url = `/sales/${sale.saleId}/food-pickup`;
+    const get = await ctx.app.inject({ method: 'GET', url, headers: { cookie: receptionCookie } });
+    expect(get.json()).toMatchObject({ available: true, collectedAt: null });
+    expect((await ctx.app.inject({ method: 'POST', url: url + '/collect', headers: { cookie: chalongCookie } })).statusCode).toBe(403);
+    const collect = () => ctx.app.inject({ method: 'POST', url: url + '/collect', headers: { cookie: receptionCookie, 'idempotency-key': newId() } });
+    const first = await collect();
+    expect(first.statusCode, first.body).toBe(200);
+    expect(first.json().collectedAt).toEqual(expect.any(String));
+    expect((await collect()).json()).toEqual(first.json());
+    expect((await check()).reserved).toBe(true);
   });
 
   it('a closed day reads back exactly as saved after later sales and refunds of its own sales', async () => {

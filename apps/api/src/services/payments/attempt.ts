@@ -13,6 +13,7 @@ import {
   type PaymentAttemptView,
 } from '@oto/shared';
 import { errors } from '../../lib/errors';
+import { assertDayTakesPayments } from '../closed-day-payments';
 import type { Exec, Tx } from '../tx';
 
 /**
@@ -132,6 +133,8 @@ export interface OpenAttemptInput {
   actionId?: string | null;
   /** Taken while the box could not reach the cloud (Slice G). */
   offline?: boolean;
+  /** Redeeming money that was already collected, even if the branch has since closed. */
+  previouslyCollected?: boolean;
   /** The gateway's own number for this attempt, minted per attempt and unique for ever. */
   invoiceNo?: string | null;
   /**
@@ -156,6 +159,9 @@ export interface OpenAttemptInput {
  * money" instead of an error at a counter.
  */
 export async function openAttempt(tx: Tx, input: OpenAttemptInput): Promise<AttemptRow> {
+  if (input.stationId && !input.offline && !input.previouslyCollected) {
+    await assertDayTakesPayments(tx, input.operatorId, input.branchId, input.businessDate);
+  }
   if (input.saleId) {
     // All tender writers reserve under the same sale lock before requesting money.
     const [saleRow] = await tx

@@ -1016,6 +1016,13 @@
       "when": 1796200601558,
       "tag": "0144_party_payment_deposit",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796285198301,
+      "tag": "0145_closed_day_and_food_pickup",
+      "breakpoints": true
     }
   ]
 }

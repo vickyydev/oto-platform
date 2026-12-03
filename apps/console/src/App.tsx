@@ -13,6 +13,7 @@ import { SessionProvider, useSession, displayName } from '@/auth/SessionContext'
 import { PlatformStatusProvider } from '@/lib/platformStatus';
 import { accountTheme } from '@/lib/theme';
 import { Activity } from '@/pages/Activity';
+import { ClosedDayPayments } from '@/pages/ClosedDayPayments';
 import { AnalyticsSources } from '@/pages/AnalyticsSources';
 import { Configuration } from '@/pages/Configuration';
 import { Bookings } from '@/pages/Bookings';
@@ -208,6 +209,9 @@ function Routes() {
     <Switch>
       <Route path="/">
         <Redirect to={`/${DEFAULT_SECTION}`} />
+      </Route>
+      <Route path="/settings/closed-day/:branchId/:date">{({ branchId, date }) =>
+        <ClosedDayPayments key={`${branchId}:${date}`} branchId={branchId} date={date} />}
       </Route>
       {CONSOLE_SECTIONS.flatMap((page) => [...new Set([page.path, `/${page.id}`])].map((path) => (
         <Route key={path} path={path}>

@@ -260,6 +260,7 @@ export function MoneyOversightContent({ data, onRetry }: { data: MoneyData; onRe
             {day.available ? <>
               <p className="flex flex-wrap items-center gap-2 font-semibold">{day.businessDate}
                 <Tag>{day.status === 'closed' ? 'Closed' : 'Open'}</Tag>
+                {day.status === 'closed' && <a className="underline" href={`/settings/closed-day/${park.branchId}/${day.businessDate}`}>Payments after close</a>}
                 <StatusChip tone={verdictWords[day.verdict].tone}>{verdictWords[day.verdict].label}</StatusChip></p>
               <p className="text-muted-foreground">Float {day.floatSatang === null ? 'not set' : money(day.floatSatang)} · paid-outs {money(day.paidOutSatang)} · safe drops {money(day.safeDropSatang)} · expected {money(day.totalExpectedSatang)} · counted {money(day.totalActualSatang)} · difference {money(day.totalDifferenceSatang)}{day.linesOff ? ` · ${day.linesOff} lines off` : ''}</p>
               {day.closedBy && <p className="text-muted-foreground">Closed by {day.closedBy} at {recorded(day.closedAt)}</p>}

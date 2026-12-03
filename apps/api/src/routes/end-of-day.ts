@@ -14,6 +14,7 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { App } from '../app';
 import {
+  branchClockFor,
   closeEndOfDay,
   getEndOfDay,
   listCashMovements,
@@ -23,6 +24,7 @@ import {
   type CashActor,
 } from '../services/end-of-day';
 import { hasPermission } from '../services/permissions';
+import { closedDayPaymentSetting, lateCounterPayments, setClosedDayPaymentAccess } from '../services/closed-day-payments';
 import { opCtx, withTx } from '../services/tx';
 
 /**
@@ -51,6 +53,33 @@ async function closerOf(req: FastifyRequest, branchId: string): Promise<CashActo
 }
 
 export async function endOfDayRoutes(app: App): Promise<void> {
+  const paymentParams = BranchParams.extend({ date: z.string().date() });
+  const paymentAccess = '/branches/:branchId/end-of-day/:date/payment-access';
+  app.get(paymentAccess, {
+    config: { permission: 'pos:cash:read', target: { branchId: 'params.branchId' } },
+    schema: { params: paymentParams, description: 'Read whether further counter payments are allowed after this close.' },
+  }, async (req) => {
+    const { branchId, date } = req.params;
+    const { operatorId } = req.requireAuth();
+    const park = await branchClockFor(app.db, operatorId, branchId);
+    const setting = await closedDayPaymentSetting(app.db, operatorId, branchId, date);
+    const payments = setting ? await lateCounterPayments(app.db, operatorId, branchId, date, setting.closedAt) : [];
+    return { branchName: park.name, setting, payments };
+  });
+  app.put(paymentAccess, {
+    config: { permission: 'pos:cash:approve', target: { branchId: 'params.branchId' } },
+    schema: { params: paymentParams, body: z.object({ allowed: z.boolean(), reason: z.string().trim().min(1).max(500) }),
+      description: 'Allow or block further counter payments for one closed branch day and record the reason.' },
+  }, async (req) => {
+    const { branchId, date } = req.params;
+    const actor = actorOf(req);
+    return withTx(app.db, opCtx(req), 'end_of_day.payment_access', async (tx) => {
+      await branchClockFor(tx, actor.operatorId, branchId);
+      const setting = await setClosedDayPaymentAccess(tx, actor, branchId, date, req.body.allowed, req.body.reason);
+      return { setting };
+    });
+  });
+
   app.get(
     '/branches/:branchId/end-of-day',
     {

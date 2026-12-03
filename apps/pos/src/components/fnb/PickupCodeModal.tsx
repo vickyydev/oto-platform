@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError, idemKey } from '@/api/client';
 import {
   Dialog,
   DialogContent,
@@ -15,28 +16,63 @@ interface PickupCodeModalProps {
   open: boolean;
   total: number;
   initialCode?: string;
+  initialClaimId?: string | null;
+  stationId?: string | null;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (code: string) => void;
+  onConfirm: (code: string, claimId?: string) => void;
 }
 
 export function PickupCodeModal({
   open,
   total,
   initialCode = '',
+  initialClaimId,
+  stationId,
   onOpenChange,
   onConfirm,
 }: PickupCodeModalProps) {
   const [code, setCode] = useState(initialCode);
+  const [message, setMessage] = useState('');
+  const [conflict, setConflict] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const claim = useRef('');
+  const pending = useRef<object | null>(null);
 
   useEffect(() => {
-    if (open) setCode(initialCode);
-  }, [open, initialCode]);
+    if (!open) return;
+    claim.current = initialClaimId || idemKey();
+    setCode(initialCode);
+    setMessage('');
+    setConflict(false);
+    setUnreachable(false);
+    setChecking(false);
+    return () => { pending.current = null; };
+  }, [open, initialCode, initialClaimId, stationId]);
 
   const canConfirm = code.trim().length > 0;
 
-  const handleConfirm = () => {
-    if (!canConfirm) return;
-    onConfirm(code.trim());
+  const handleConfirm = async () => {
+    if (!canConfirm || checking) return;
+    if (!stationId || unreachable) { onConfirm(code.trim()); return; }
+    const request = {};
+    pending.current = request;
+    setChecking(true);
+    try {
+      const answer = await api.post<{ reserved: boolean; other: { station: string; receipt: string | null } | null }>(
+        '/sales/food-pickups/claim', { id: claim.current, code: code.trim(), useAnyway: conflict }, { idempotencyKey: idemKey() });
+      if (request !== pending.current) return;
+      if (answer.reserved) { onConfirm(code.trim(), claim.current); return; }
+      if (answer.other) {
+        setConflict(true);
+        setMessage(`Pickup ${code} is already in use at ${answer.other.station}${answer.other.receipt ? ' · ' + answer.other.receipt : ''} for this kitchen.`);
+      }
+    } catch (error) {
+      if (request !== pending.current) return;
+      const offline = !(error instanceof ApiError) || error.status >= 500 || error.code === 'STATION_FORCED_OFFLINE';
+      setUnreachable(offline);
+      setMessage(offline ? 'The kitchen pickup list is unavailable. Check the number with the other counter.' : error.message);
+    } finally { if (request === pending.current) setChecking(false); }
   };
 
   return (
@@ -61,24 +97,30 @@ export function PickupCodeModal({
           </div>
         </div>
 
-        <NumberKeypad value={code} onChange={setCode} maxLength={6} />
+        {message && <p role="alert" className="rounded border p-3 text-sm">{message}</p>}
+        <fieldset disabled={checking}><NumberKeypad value={code} onChange={value => {
+          pending.current = null; setChecking(false); setMessage(''); setConflict(false); setUnreachable(false); setCode(value);
+        }} maxLength={6} /></fieldset>
 
         <div className="flex gap-3 mt-2 min-w-0">
           <Button
             variant="outline"
             size="lg"
             className="h-14 px-6 shrink-0"
-            onClick={() => onOpenChange(false)}
+            onClick={() => {
+              if (conflict || unreachable) { setCode(''); setConflict(false); setUnreachable(false); setMessage(''); }
+              else onOpenChange(false);
+            }}
           >
-            Cancel
+            {conflict || unreachable ? 'Choose another number' : 'Cancel'}
           </Button>
           <Button
             size="lg"
             className="flex-1 min-w-0 h-14 text-lg font-bold whitespace-normal leading-tight"
-            disabled={!canConfirm}
+            disabled={!canConfirm || checking}
             onClick={handleConfirm}
           >
-            Continue to Payment • ฿{bahtText(total)}
+            {checking ? 'Checking pickup…' : conflict ? 'Use this number anyway' : unreachable ? 'Continue after checking' : `Continue to Payment • ฿${bahtText(total)}`}
           </Button>
         </div>
       </DialogContent>

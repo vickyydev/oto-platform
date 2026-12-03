@@ -226,6 +226,7 @@ export function expectedLinesOf(input: ExpectedInputs): EodLine[] {
 // --- Reading -------------------------------------------------------------------
 
 interface BranchClock {
+  name: string;
   id: string;
   operatorId: string;
   timezone: string;
@@ -235,12 +236,12 @@ interface BranchClock {
 /** The branch, inside the caller's operator — 404 for anybody else's. */
 export async function branchClockFor(db: Exec, operatorId: string, branchId: string): Promise<BranchClock> {
   const [row] = await db
-    .select({ id: branch.id, operatorId: branch.operatorId, timezone: branch.timezone, dayStart: branch.businessDayStart })
+    .select({ id: branch.id, name: branch.name, operatorId: branch.operatorId, timezone: branch.timezone, dayStart: branch.businessDayStart })
     .from(branch)
     .where(and(eq(branch.id, branchId), eq(branch.operatorId, operatorId)))
     .limit(1);
   if (!row) throw errors.notFound('Branch not found');
-  return { id: row.id, operatorId: row.operatorId, timezone: row.timezone, dayStartMinutes: parseDayStart(row.dayStart) };
+  return { id: row.id, name: row.name, operatorId: row.operatorId, timezone: row.timezone, dayStartMinutes: parseDayStart(row.dayStart) };
 }
 
 /** The branch's current business day. */

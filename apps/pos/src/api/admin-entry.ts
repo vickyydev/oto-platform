@@ -22,6 +22,12 @@ const templateKinds = new Set(['receipt', 'kids_wristband', 'adult_wristband',
 export function adminTargetFromSearch(search: string): string {
   const query = new URLSearchParams(search);
   const panel = query.get('panel');
+  if (panel === 'closed-day') {
+    const branch = query.get('branch') ?? '';
+    const date = query.get('date') ?? '';
+    return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(branch) && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? `/settings/closed-day/${branch}/${date}` : '/overview';
+  }
   if (!panel || !Object.hasOwn(ADMIN_PANEL_TARGETS, panel)) return '/overview';
   const target = ADMIN_PANEL_TARGETS[panel as keyof typeof ADMIN_PANEL_TARGETS];
   const template = query.get('template');

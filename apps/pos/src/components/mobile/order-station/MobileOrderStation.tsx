@@ -111,6 +111,7 @@ export function MobileOrderStation() {
   const [receiptNumber, setReceiptNumber] = useState<string | null>(null);
   const [newBalance, setNewBalance] = useState<number | null>(null);
   const [pickupCode, setPickupCode] = useState('');
+  const [pickupClaimId, setPickupClaimId] = useState<string | null>(null);
   const [showPickupModal, setShowPickupModal] = useState(false);
   const [showCartSheet, setShowCartSheet] = useState(false);
   const [handoffMode, setHandoffMode] = useState<HandoffMode>(null);
@@ -133,11 +134,12 @@ export function MobileOrderStation() {
     return {
       branchId, stationId: station.stationId, tier: getDefaultTier()?.id ?? 'tourist', channel: 'fnb',
       pickupCode: pickupCode || null, memberId: null, customerPhone: null, customerNickname: null,
+      pickupClaimId,
       accountId: operator.id, accountName: operator.name,
       // SCRUM-494 — the band's child: their own allergy line on the prep ticket, their prepaid items.
       bandHolder: bandHolderOf(wristband, foodOverride),
     };
-  }, [branch.id, station?.stationId, operator, pickupCode, wristband, foodOverride]);
+  }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
   const orderQuote = useItemCartQuote({ kind: 'fnb', lines, manualDiscounts, identity: orderIdentity, enabled: !locked && stage !== 'confirmation' });
   const { total, manualAmounts } = orderQuote.totals;
   const displayLines = useMemo(() => lines.map((line) => orderQuote.quote.lineTotals?.[line.id] === undefined
@@ -349,6 +351,7 @@ export function MobileOrderStation() {
     setReceiptNumber(null);
     setNewBalance(null);
     setPickupCode('');
+    setPickupClaimId(null);
     setShowPickupModal(false);
     setShowCartSheet(false);
     setHandoffMode(null);
@@ -359,7 +362,8 @@ export function MobileOrderStation() {
   };
 
   // Pickup code confirmed → show customer review via HandToCustomer
-  const handlePickupConfirm = (code: string) => {
+  const handlePickupConfirm = (code: string, claimId?: string) => {
+    setPickupClaimId(claimId ?? null);
     setPickupCode(code);
     setShowPickupModal(false);
     // Show the order to the customer for review before charging
@@ -717,6 +721,8 @@ export function MobileOrderStation() {
         open={showPickupModal}
         total={total}
         initialCode={pickupCode}
+        initialClaimId={pickupClaimId}
+        stationId={station?.stationId}
         onOpenChange={setShowPickupModal}
         onConfirm={handlePickupConfirm}
       />

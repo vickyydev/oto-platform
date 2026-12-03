@@ -264,6 +264,7 @@ export interface SaleCartPayload {
    * platform writes carries it too.
    */
   pickupCode?: string | null;
+  pickupClaimId?: string;
   promos: SaleCartPromoPayload[];
   /**
    * S2-10b — THE VOUCHER ON THIS CART, BY ITS CODE, and nothing else rides
@@ -1068,6 +1069,7 @@ export function buildCartPayload(
 export interface ItemCartIdentity extends CartIdentity {
   channel: 'fnb' | 'shop';
   pickupCode?: string | null;
+  pickupClaimId?: string | null;
   /** SCRUM-494 — the scanned band's stay (`Wristband.stayId`) and the food-consent override. */
   bandHolder?: { checkinId: string; foodOverride?: boolean } | null;
 }
@@ -1141,6 +1143,7 @@ export function buildItemCartPayload(
     // Omitted rather than sent as null: the route declares it optional, not
     // nullable, and a null would be refused by the schema before anything read it.
     ...(identity.pickupCode ? { pickupCode: identity.pickupCode } : {}),
+    ...(identity.pickupClaimId ? { pickupClaimId: identity.pickupClaimId } : {}),
     // The codes this station holds, in the engine's terms. Empty when it holds
     // none, which is every order today — see the note above.
     promos: promoPayload((options.promos ?? []).map(enginePromo)),

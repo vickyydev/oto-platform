@@ -564,6 +564,24 @@ export const sale = pos.table(
   ],
 );
 
+/** A counter can reserve a manual number while the family reviews the order. Paid orders stay until pickup. */
+export const foodPickup = pos.table('food_pickup', {
+  id: idPk(),
+  operatorId: uuid('operator_id').notNull().references(() => operator.id),
+  branchId: uuid('branch_id').notNull().references(() => branch.id),
+  stationId: uuid('station_id').notNull().references(() => station.id),
+  kitchenScope: uuid('kitchen_scope').notNull(),
+  code: text('code').notNull(),
+  saleId: uuid('sale_id').references(() => sale.id, { onDelete: 'cascade' }),
+  claimedBy: uuid('claimed_by').notNull().references(() => account.id),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  collectedAt: timestamp('collected_at', { withTimezone: true }),
+  collectedBy: uuid('collected_by').references(() => account.id),
+}, (t) => [
+  uniqueIndex('food_pickup_sale_unique').on(t.saleId),
+  index('food_pickup_waiting_idx').on(t.branchId, t.kitchenScope, t.code).where(sql`${t.collectedAt} is null`),
+]);
+
 /**
  * A DOCUMENT CHECK AT THE COUNTER, recorded before it prices anything
  * (SCRUM-307, given its own table by SCRUM-311).

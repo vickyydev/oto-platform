@@ -909,6 +909,7 @@ export async function settleParty(
         businessDate: committed.sale.businessDate,
         method: 'other',
         methodCode: PARTY_DEPOSIT_TENDER.code,
+        previouslyCollected: true,
         amountSatang: quote.depositSatang,
         actionId: depositActionId(body.settlementId),
         payload: {

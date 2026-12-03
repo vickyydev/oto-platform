@@ -96,6 +96,7 @@ import {
 import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { paidOnlineRefusal, paidOnlineStaysOf } from './booking-supervision';
+import { bindFoodNumber } from './food-pickup';
 import { refusePaidAtTillStays, refuseTenderOnStaysPaidAtTill } from './checkin-paid-at-till';
 import {
   attemptView,
@@ -376,6 +377,7 @@ export interface CartInput {
    * F&B line can be finalised — see `assertPickupCode`.
    */
   pickupCode?: string;
+  pickupClaimId?: string;
   manualDiscounts?: ManualDiscountInput[];
   /**
    * The park's promo codes the till applied, in the order it applied them.
@@ -4490,6 +4492,9 @@ export async function commitSale(
 
   const [written] = await tx.select().from(sale).where(eq(sale.id, saleId)).limit(1);
   if (!written) throw new Error('the sale was not written');
+  if (priced.pickupCode && actor.accountId && priced.lines.some(line => line.kind === 'fnb_item')) {
+    await bindFoodNumber(tx, st, actor.accountId, saleId, priced.pickupCode, input.pickupClaimId);
+  }
   /**
    * S2-14b — a ฿0 close takes its stock like any other close: the one finalise
    * point that is not `finaliseSale`. Never refuses (see `takeStockForSale`).
@@ -4938,6 +4943,9 @@ export async function finaliseSale(
   }
 
   const [st] = await tx.select().from(station).where(eq(station.id, row.stationId)).limit(1);
+  if (pickupCode && st && actor.accountId && fnbLines.length > 0 && !recordedPickupCode(fnbLines)) {
+    await bindFoodNumber(tx, st, actor.accountId, saleId, pickupCode);
+  }
 
   let owed = owedBefore;
   if (owed <= 0) {
@@ -5137,6 +5145,7 @@ export async function finaliseSale(
         methodCode,
         amountSatang,
         // What was handed over and what went back are COLUMNS now, not jsonb:
+        previouslyCollected: Boolean(online),
         // the cash-up adds them up. Only the till's own change figure, when it
         // disagrees with the platform's, stays in the payload — that is
         // evidence of a disagreement, not a second figure to count.

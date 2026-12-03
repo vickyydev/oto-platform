@@ -216,6 +216,7 @@ export default function OrderStation() {
     return () => setSaleRungUp('order-station', null);
   }, [rungUpNow]);
   const [pickupCode, setPickupCode] = useState('');
+  const [pickupClaimId, setPickupClaimId] = useState<string | null>(null);
   const [showPickupModal, setShowPickupModal] = useState(false);
   const [showCustomerDisplay, setShowCustomerDisplay] = useCustomerDisplayPref();
   const [customerTheme] = useCustomerTheme();
@@ -296,6 +297,7 @@ export default function OrderStation() {
       tier: getDefaultTier()?.id ?? 'tourist',
       channel: 'fnb',
       pickupCode: pickupCode || null,
+      pickupClaimId,
       // SCRUM-208 — name the band's member to the platform where the tab has
       // one, so the prep ticket carries the member's children's allergy line.
       // A guest order or a walk-in band names none; nothing is looked up here.
@@ -308,7 +310,7 @@ export default function OrderStation() {
       // allergy line and the prepaid lines are served from their stay.
       bandHolder: bandHolderOf(wristband, foodOverride),
     };
-  }, [branch.id, station?.stationId, operator, pickupCode, wristband, foodOverride]);
+  }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS ORDER. Every figure the order panel,
@@ -1034,6 +1036,7 @@ export default function OrderStation() {
     setCompletedOrder(null);
     setNewBalance(null);
     setPickupCode('');
+    setPickupClaimId(null);
     setShowPickupModal(false);
     setShowFoodConsent(false);
     setPendingItem(null);
@@ -1106,7 +1109,8 @@ export default function OrderStation() {
     if (await letOrderGo()) handleClearCart();
   };
 
-  const handlePickupConfirm = (code: string) => {
+  const handlePickupConfirm = (code: string, claimId?: string) => {
+    setPickupClaimId(claimId ?? null);
     setPickupCode(code);
     setShowPickupModal(false);
     setStage('payment');
@@ -1737,6 +1741,8 @@ export default function OrderStation() {
         open={showPickupModal}
         total={total}
         initialCode={pickupCode}
+        initialClaimId={pickupClaimId}
+        stationId={station?.stationId}
         onOpenChange={setShowPickupModal}
         onConfirm={handlePickupConfirm}
       />

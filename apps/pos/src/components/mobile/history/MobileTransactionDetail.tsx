@@ -1,3 +1,4 @@
+import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import { useState } from 'react';
 import {
@@ -237,6 +238,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
             <Card className="p-4 bg-card/50 flex justify-between">
               <span>Pickup ticket</span>
               <strong>#{detail.pickupCode}</strong>
+              <FoodPickupHandoff key={txn.id} saleId={txn.id} />
             </Card>
           )}
           <Card className="p-4 bg-card/50 space-y-2 text-sm">

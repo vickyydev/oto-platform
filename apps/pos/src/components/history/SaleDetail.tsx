@@ -1,3 +1,4 @@
+import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import type { BandScanSlot } from '@/lib/tabScan';
 import type { StationDisplayHandoff } from '@/lib/displaySession';
@@ -1405,6 +1406,7 @@ export function SaleDetail(props: SaleDetailProps) {
           Pickup ticket
         </div>
         <span className="text-2xl font-black tabular-nums">#{detail.pickupCode}</span>
+        <FoodPickupHandoff key={txn.id} saleId={txn.id} />
       </div>
     ) : null;
 

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
-import { and, eq } from 'drizzle-orm';
-import { member, sale } from '@oto/db';
+import { and, eq, isNull } from 'drizzle-orm';
+import { foodPickup, member, sale, station } from '@oto/db';
+import { claimFoodNumber } from '../services/food-pickup';
 import {
   BenefitBreakdownSchema,
   CartBandHolderSchema,
@@ -318,6 +319,7 @@ const Cart = z.object({
    * step for a sale committed without one.
    */
   pickupCode: z.string().max(12).optional(),
+  pickupClaimId: z.string().uuid().optional(),
   manualDiscounts: z.array(ManualDiscount).max(20).default([]),
   promos: z.array(Promo).max(10).default([]),
   /** Codes with no definition: refused by name. */
@@ -455,6 +457,46 @@ const ReprintBody = z.object({
 });
 
 export async function saleRoutes(app: App): Promise<void> {
+  app.post('/food-pickups/claim', {
+    config: { permission: 'pos:sale:create', stationTrading: true },
+    schema: { body: z.object({ id: z.string().uuid(), code: z.string().trim().min(1).max(12), useAnyway: z.boolean() }) },
+  }, async (req) => {
+    const auth = req.requireAuth();
+    const stationId = auth.stationId;
+    if (!stationId) throw errors.badRequest('Choose your station before entering a pickup number.');
+    return withTx(app.db, opCtx(req), 'food_pickup.claim', async tx => {
+      const [counter] = await tx.select().from(station).where(and(eq(station.id, stationId), eq(station.operatorId, auth.operatorId)));
+      if (!counter || counter.archivedAt) throw errors.notFound('Station not found');
+      await req.requirePermission('pos:sale:create', { branchId: counter.branchId });
+      return claimFoodNumber(tx, counter, auth.accountId, req.body, req.body.useAnyway);
+    });
+  });
+  const foodParams = z.object({ id: z.string().uuid() });
+  async function pickupFor(req: FastifyRequest, id: string, permission: Permission) {
+    const auth = req.requireAuth();
+    const [row] = await app.db.select({ id: foodPickup.id, branchId: foodPickup.branchId,
+      collectedAt: foodPickup.collectedAt, status: sale.status }).from(foodPickup).innerJoin(sale, eq(sale.id, foodPickup.saleId))
+      .where(and(eq(foodPickup.saleId, id), eq(foodPickup.operatorId, auth.operatorId)));
+    if (row) await req.requirePermission(permission, { branchId: row.branchId });
+    return row ?? null;
+  }
+  app.get('/:id/food-pickup', { config: { permission: 'pos:sale:read' }, schema: { params: foodParams } }, async req => {
+    const row = await pickupFor(req, req.params.id, 'pos:sale:read');
+    return { available: row?.status === 'finalised', collectedAt: row?.collectedAt ?? null };
+  });
+  app.post('/:id/food-pickup/collect', { config: { permission: 'pos:sale:update' }, schema: { params: foodParams } }, async req => {
+    const row = await pickupFor(req, req.params.id, 'pos:sale:update');
+    if (!row || row.status !== 'finalised') throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
+    return withTx(app.db, opCtx(req), 'food_pickup.collect', async tx => {
+      const [order] = await tx.select({ status: sale.status }).from(sale).where(eq(sale.id, req.params.id)).for('update');
+      if (order?.status !== 'finalised') throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
+      const [changed] = await tx.update(foodPickup).set({ collectedAt: new Date(), collectedBy: req.requireAuth().accountId })
+        .where(and(eq(foodPickup.id, row.id), isNull(foodPickup.collectedAt))).returning({ collectedAt: foodPickup.collectedAt });
+      if (changed) return changed;
+      const [existing] = await tx.select({ collectedAt: foodPickup.collectedAt }).from(foodPickup).where(eq(foodPickup.id, row.id));
+      return { collectedAt: existing?.collectedAt ?? null };
+    });
+  });
   /**
    * The acting account, carrying the scope check for whichever branch the cart
    * turns out to be for.
