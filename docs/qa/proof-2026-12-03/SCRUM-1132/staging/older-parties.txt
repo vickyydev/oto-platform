@@ -45,3 +45,12 @@ in a one-off job on the live HR app's service), or the command `node older-parti
 gates hold there too: settled_parties_folded_billed 0 (else each such party to the owner first) and
 today_parties_shared 0 at the deploy (else after midnight park time); `print-snapshot` prints the
 before-and-after fingerprint job.
+
+The landing's runs, 3 December 2026 (the view is app migration 0068: main took 0067 for the
+workshop booking roster). Before the platform's deploy, job-dc8knnff3r2c73f754n0, and right before
+the HR app's, job-dc8kv4ijnfac73e6in0g, both succeeded with the same counts as the review's run:
+5 upcoming, 1 own menu, 1 folded party (ZZ TEST) with 12 folded lines, 0 charged, 0 shared-name-only,
+0 newly charged, gate 1 today_parties_shared 0, gate 2 settled_parties_folded_billed 0. The snapshot
+right before the HR app's deploy (job-dc8kvl0m7kps73dmr1vg) and right after it
+(job-dc8l24mi0phs73d1hjjg): 5 parties, 4 the same, the ZZ TEST party 21 lines to 33. The fuller
+before-and-after comparison is in README.md, section (a).

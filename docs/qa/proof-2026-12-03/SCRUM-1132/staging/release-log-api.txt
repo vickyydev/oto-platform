@@ -1,0 +1,12 @@
+oto-api-staging deploy dep-dc8krrmq1p3s738e5340 at 09729957ab4e3f3dcc13cbac606f5b2d3e553c67: live, created 2026-12-03T11:09:34.94458Z, finished 2026-12-03T11:14:39.239993Z
+LOG 2026-12-03T11:12:03.731358253Z ==> Starting pre-deploy: pnpm db:migrate && pnpm db:platform-sync
+LOG 2026-12-03T11:13:02.521751742Z ==> Running 'pnpm db:migrate && pnpm db:platform-sync'
+LOG 2026-12-03T11:13:04.203627107Z > oto-platform@0.1.0 db:migrate /opt/render/project/src
+LOG 2026-12-03T11:13:04.203633687Z > pnpm --filter @oto/db migrate
+LOG 2026-12-03T11:13:04.59106139Z > @oto/db@0.1.0 migrate /opt/render/project/src/packages/db
+LOG 2026-12-03T11:13:04.59106489Z > drizzle-kit migrate
+LOG 2026-12-03T11:13:05.788037082Z [⣷] applying migrations...[✓] migrations applied successfully!
+LOG 2026-12-03T11:13:05.788064212Z > oto-platform@0.1.0 db:platform-sync /opt/render/project/src
+LOG 2026-12-03T11:13:05.788069993Z > pnpm --filter @oto/db platform:sync
+LOG 2026-12-03T11:13:06.183782778Z > @oto/db@0.1.0 platform:sync /opt/render/project/src/packages/db
+LOG 2026-12-03T11:13:14.694352705Z ==> Pre-deploy complete!
