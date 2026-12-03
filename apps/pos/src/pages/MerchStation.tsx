@@ -596,7 +596,7 @@ export default function MerchStation() {
   const recordSaleOnPlatform = async (epoch: number): Promise<SaleWriteOutcome> => {
     if (staffLocked.current || saleEpochRef.current !== epoch || !paymentContextCurrent()) return { ok: false, saleId: '', message: 'This order is locked or changed before it could be saved.', retryable: false };
     if (recovered) {
-      if (recovered.stationId !== saleIdentity?.stationId || saleWriter.committed?.id !== recovered.id) {
+      if (!recoveryInScope || recovered.stationId !== saleIdentity?.stationId || saleWriter.committed?.id !== recovered.id) {
         return { ok: false, saleId: recovered.id, message: 'Reopen this payment at its original station.', retryable: false };
       }
       return { ok: true, written: true, sale: recovered, saleId: recovered.id, replay: true };

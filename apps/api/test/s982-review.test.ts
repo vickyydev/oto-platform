@@ -11,13 +11,27 @@ describe('SCRUM-982 adversarial review: a kept charge cannot become another orde
   for (const screen of screens) {
     const source = readFileSync(resolve(root, 'apps/pos/src', screen), 'utf8');
     it(`HIGH: ${screen} supplies its existing sale to payment recovery before collection`, () => {
-      expect(source).toMatch(/resumeSaleId: (?:resumed\?\.saleId \?\? )?recordedPayments\.resumeSaleId\(saleWriter\.committed, paymentScope\)/);
+      if (screen === 'pages/MerchStation.tsx') {
+        expect(source).toContain('resumeSaleId: recovered?.id ?? recordedPayments.resumeSaleId(saleWriter.committed, paymentScope)');
+        expect(source).toContain("active: stage === 'payment' && recoveryInScope");
+        expect(source).toContain('paused: locked || !recoveryInScope');
+      } else {
+        expect(source).toMatch(/resumeSaleId: (?:resumed\?\.saleId \?\? )?recordedPayments\.resumeSaleId\(saleWriter\.committed, paymentScope\)/);
+      }
       expect(source).toMatch(/recordedPayments\.replay\(saleWriter\.committed, (?:scope|paymentScope)\)/);
       expect(source).toMatch(/recordedPayments\.record\((?:scope|paymentScope), \(\) => saleWriter\.commit\(/);
     });
     it(`HIGH: ${screen} keeps late preparation behind scope and lock guards`, () => {
       const start = source.indexOf('const existing = recordedPayments.replay(');
       expect(start).toBeGreaterThan(0);
+      if (screen === 'pages/MerchStation.tsx') {
+        const preparation = source.slice(source.indexOf('const recordSaleOnPlatform ='), start);
+        const beforeRecovered = preparation.split('if (recovered) {')[0];
+        expect(beforeRecovered).toContain('if (staffLocked.current || saleEpochRef.current !== epoch || !paymentContextCurrent()) return');
+        expect(preparation).toMatch(/if \(recovered\) \{\s*if \(!recoveryInScope \|\| recovered\.stationId !== saleIdentity\?\.stationId \|\| saleWriter\.committed\?\.id !== recovered\.id\) \{\s*return \{ ok: false,/);
+        expect(preparation).toContain('saleId: recovered.id, replay: true');
+        return;
+      }
       expect(source.slice(start - 450, start)).toContain('staffLocked.current');
       expect(source.slice(start - 450, start)).toContain('epoch');
     });
