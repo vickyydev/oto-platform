@@ -14,7 +14,9 @@
 //      breakdown folds open in place; the Quote PDF before the party is settled;
 //   3. the managers' typed deposit (R4) is one action: it refuses to go below what was paid by
 //      payment link and sends nothing then; a raise goes through the Billing section's own write
-//      with the deposit the record read (SCRUM-840), and the record reads the party again;
+//      with the deposit the record read (SCRUM-840), and the record reads the party again.
+//      SCRUM-1137: that is at a park where the POS does not take deposits (OFF, the default);
+//      where it does (ON) the Money part says the board's words and types nothing (H5);
 //   4. "Ask for another payment by link" (D33): one press, its own id kept for the retry after a
 //      lost answer, so the request is never made twice; SCRUM-1116: Continue opens the window
 //      that shows who receives it and the words, and only its Send makes the press;
@@ -225,6 +227,8 @@ const depositOf = (id: string) =>
 
 type Asked = { method: string; path: string; body: unknown };
 const asked: Asked[] = [];
+/** SCRUM-1137: the parks where the POS takes deposits, as `GET /api/beo/pos-deposits` answers them. */
+let posParks: string[] = [PARK];
 let askFailures = 0;
 let guestToken: string | null = null;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -236,6 +240,8 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const body = typeof init?.body === "string" ? JSON.parse(init.body) : null;
   asked.push({ method, path, body });
   if (path === "/api/admin/event-statuses") return json([{ id: "s1", name: "Confirmed", value: "confirmed" }]);
+  // SCRUM-1137: where the POS takes a party's deposit (on at the party's park unless a check turns it off).
+  if (path === "/api/beo/pos-deposits") return json({ parks: posParks });
   const m = /^\/api\/events\/([^/]+)\/(.*)$/.exec(path);
   if (!m || !PARTIES[m[1]!]) return json({ error: "Event not found" }, 404);
   const id = m[1]!;
@@ -423,7 +429,7 @@ await check("a full party, Money: the rows are the summary bar's cells; the POS'
   );
 });
 
-await check("H5: no deposit is typed in the record: the Money part says the board's words where the typed deposit was, with no field, no window and no write", async () => {
+await check("ON, H5: no deposit is typed in the record where the POS takes deposits: the Money part says the board's words where the typed deposit was, with no field, no window and no write", async () => {
   const atThePos = byTestId("beo-record-money-at-the-pos");
   assert.ok(atThePos, "the board's block");
   assert.equal(
@@ -438,6 +444,57 @@ await check("H5: no deposit is typed in the record: the Money part says the boar
   assert.equal(textOf(byTestId("beo-record-money-deposit")), "Deposit Paid 23 Nov by payment link in the chat ฿3,000");
   assert.equal(textOf(byTestId("beo-record-money-still-amount")), "฿14,025");
   assert.equal(asked.some((a) => a.method === "PUT" && a.path.endsWith("/beo/billing")), false, "nothing written to the Billing section");
+});
+
+// SCRUM-1137: OFF, a park where the POS does not take deposits yet (every park's default): the typed deposit as it was
+// before SCRUM-1100 part 2.
+const showMoney = async () => {
+  await click(byTestId("beo-record-cell-still"));
+  await waitFor("the Money part", () => !!byTestId("beo-record-pane-money"));
+};
+
+await check("OFF: the managers' typed deposit is one action: below what was paid by link it is refused and nothing is sent; a raise goes through the Billing section's write with the deposit read; the POS's words are not there", async () => {
+  posParks = [];
+  await mount(MILA);
+  await showMoney();
+  await waitFor("the typed deposit", () => !!byTestId("beo-record-money-typed-open"));
+  assert.equal(byTestId("beo-record-money-at-the-pos"), null, "no words to take it at the POS where the POS takes none");
+  assert.match(textOf(byTestId("beo-record-money-typed-deposit"))!, /^Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here\./);
+  assert.equal(textOf(byTestId("beo-record-money-typed-open")), "Change the deposit paid");
+  await click(byTestId("beo-record-money-typed-open"));
+  await waitFor("the deposit window", () => !!byTestId("beo-record-money-typed-dialog"));
+  assert.equal((byTestId("beo-record-money-typed-amount") as HTMLInputElement).value, "3000");
+  assert.equal((byTestId("beo-record-money-typed-day") as HTMLInputElement).value, "2026-11-23");
+  await type(byTestId("beo-record-money-typed-amount"), "2000");
+  await click(byTestId("beo-record-money-typed-save"));
+  assert.equal(textOf(byTestId("beo-record-money-typed-refused")), "฿3,000 was paid by payment link, so the deposit cannot be lower than that.");
+  assert.equal(asked.some((a) => a.method === "PUT"), false, "nothing sent");
+  await type(byTestId("beo-record-money-typed-amount"), "5000");
+  await click(byTestId("beo-record-money-typed-save"));
+  await waitFor("the window closed", () => !byTestId("beo-record-money-typed-dialog"));
+  const put = asked.filter((a) => a.method === "PUT");
+  assert.deepEqual(put.map((a) => [a.path, a.body]), [[
+    `/api/events/${MILA}/beo/billing`,
+    { depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-23T00:00:00.000Z", expectedDeposit: { amountThb: 3000, date: "2026-11-23" } },
+  ]]);
+  await waitFor("the toast", () => textOf(doc.querySelector(".br-toast")) === "Saved. The POS reads this deposit as paid in advance.");
+  assert.ok(asked.some((a) => a.method === "GET" && a.path === `/api/events/${MILA}/beo`), "the record read the party again");
+  PARTIES[MILA] = { ...PARTIES[MILA]!, oneDeposit: { amountThb: 3000, date: "2026-11-23" } };
+});
+
+await check("OFF: staff read the deposit with the reason and no button; ON again: the POS's words and no typed deposit", async () => {
+  await mount(MILA, STAFF);
+  await showMoney();
+  await waitFor("the typed deposit", () => !!byTestId("beo-record-money-typed-deposit"));
+  assert.equal(textOf(byTestId("beo-record-money-typed-managers-only")), "Only a manager can type or change the deposit.");
+  assert.equal(byTestId("beo-record-money-typed-open"), null);
+  assert.equal(byTestId("beo-record-money-at-the-pos"), null);
+  posParks = [PARK];
+  // Back where the POS takes deposits for the checks that follow, the Money part open.
+  await mount(MILA);
+  await showMoney();
+  await waitFor("the POS's words", () => !!byTestId("beo-record-money-at-the-pos"));
+  assert.equal(byTestId("beo-record-money-typed-deposit"), null);
 });
 
 await check("'Ask for another payment by link' (D33): Continue opens the window, nothing is sent before its Send; a lost answer keeps its id, so the retry is the same request", async () => {
@@ -666,4 +723,4 @@ await check("SCRUM-1127: Money at 1440, 820 and 390 wide: a link that ran out sa
 
 if (root) await act(async () => { root!.unmount(); });
 console.log(`beo-record-panes-ui.check: ${checks} checks passed`);
-process.exit(checks === 12 ? 0 : 1);
+process.exit(checks === 14 ? 0 : 1);

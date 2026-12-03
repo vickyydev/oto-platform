@@ -85,6 +85,7 @@ import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { fetchPersonBirthdays, type PersonBirthday } from "@/lib/person-birthdays";
 import { beoEventIdFrom, beoFillFrom, withoutBeoParam, withoutFillParam } from "@/lib/beo-deep-link";
 import { useBeoRecordView } from "@/lib/beo-record-view";
+import { useBeoPosDeposits } from "@/lib/beo-pos-deposits";
 import { newEventRecordOn as recordOnForNewEvent, newEventStartOf, newEventStartRefusal } from "@/components/beo/record/steps/stepsModel";
 
 // Color options for status columns
@@ -423,6 +424,9 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
   // parties as the BEO record, a page of its own with `?beo=<id>` in the address; every other
   // park opens today's side sheet exactly as before (shared/beoRecordView.ts).
   const recordView = useBeoRecordView(!!user);
+  // SCRUM-1137: where the POS takes a party's deposit (shared/beoPosDeposits.ts): Edit Event types a
+  // party's money only at a park where it does not yet (every park's default), as before.
+  const posDeposits = useBeoPosDeposits(!!user);
   const [recordAutoFill, setRecordAutoFill] = useState<"inbox" | null>(null);
   const arriveAtBeoRef = useRef<((eventId: string, fill: "inbox" | null) => Promise<void>) | null>(null);
   const beoRecord = useBeoRecordRoute({
@@ -1337,7 +1341,10 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
       const newTasks = pendingTasks.filter(t => !t.isExisting);
       // SCRUM-1100 (H5, D31, D32 A): a party's Total Value and deposit are the POS's, shown
       // read-only: the Save sends none of the four (the server keeps them as stored either way).
-      const posMoneyParty = partyMoneyIsThePos(editingEvent.eventType) || partyMoneyIsThePos(submitData.eventType);
+      // SCRUM-1137: where the park the party is saved at takes deposits at the POS. Where it does
+      // not (every park's default) the four are typed and sent as before SCRUM-1100 part 2.
+      const posMoneyParty = (partyMoneyIsThePos(editingEvent.eventType) || partyMoneyIsThePos(submitData.eventType))
+        && !posDeposits.typed(selectedBranchId || editingEvent.branchId);
       const { totalValue: _total, prepaymentAmount: _amount, prepaymentDate: _day, prepaymentMethod: _method, ...withoutMoney } = submitData;
       updateMutation.mutate({ 
         id: editingEvent.id, 
@@ -2772,9 +2779,11 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
             {/* Payment & Tasks sections only shown when editing, not when creating */}
             {editingEvent && (
               <>
-            {partyMoneyIsThePos(editingEvent.eventType) ? (
+            {partyMoneyIsThePos(editingEvent.eventType) && !posDeposits.typed(selectedBranchId || editingEvent.branchId) ? (
             // SCRUM-1100 (H5; BUILD_PLAN.md 4.8; DESIGN.md section 3; D31, D32 A): a party's Total Value
             // (the POS's base price) and its deposit are the POS's: shown, never typed here.
+            // SCRUM-1137: where the park it is saved at takes deposits at the POS (the words say so);
+            // read-only with no words while that is read. Elsewhere typed below, as before.
             <div className="space-y-3 pt-4 border-t" data-testid="event-money-read-only">
               <Label className="text-base font-medium">Payment Details</Label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2797,10 +2806,12 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                   <Input value={formData.prepaymentMethod ?? ""} readOnly disabled data-testid="select-payment-method" />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground" data-testid="text-event-money-from-the-pos">{EVENT_MONEY_FROM_THE_POS}</p>
+              {posDeposits.atThePos(selectedBranchId || editingEvent.branchId) ? (
+                <p className="text-xs text-muted-foreground" data-testid="text-event-money-from-the-pos">{EVENT_MONEY_FROM_THE_POS}</p>
+              ) : null}
             </div>
             ) : (
-            <div className="space-y-3 pt-4 border-t">
+            <div className="space-y-3 pt-4 border-t" data-testid="event-money-typed">
               <Label className="text-base font-medium">Payment Details</Label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-2">

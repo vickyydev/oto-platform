@@ -47,6 +47,7 @@ import {
   RECORD_ASK_DEPOSIT_BUTTON,
   notesPaneOf,
   rsvpWordsOf,
+  typedDepositProblem,
   type PaneRead,
   type ReadRow,
 } from "../client/src/components/beo/record/paneModel";
@@ -661,6 +662,23 @@ check("H5: a deposit typed before (R4) still reads, marked 'recorded in the BEO'
   assert.equal(both.paidAtPosSatang, 100_000);
 });
 
+check("SCRUM-1137, OFF: the managers' typed deposit (R4) where the POS takes none: whole baht and its day; raised freely; never lowered below what was paid by link and at the POS together, nor lowered while that cannot be read", () => {
+  const base = { day: "2026-12-02", storedBaht: 3000, paidByLinkSatang: 300_000 };
+  assert.equal(typedDepositProblem({ ...base, amountBaht: 5000 }), null, "a cash deposit on top of the link's: the whole deposit raised");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: 3000 }), null, "the same figure, its day changed");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: 2000 }), "฿3,000 was paid by payment link, so the deposit cannot be lower than that.");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: 2000, paidByLinkSatang: null }), "The deposit cannot be lowered now: the POS could not be asked what was paid by payment link. Try again in a moment.");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: 2000, paidByLinkSatang: 0 }), null, "a typed figure corrected down, nothing paid by link");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: null }), "Type the deposit paid, in baht.");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: 12.5 }), "The deposit is whole baht, 0 or more.");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: Number.NaN }), "The deposit is whole baht, 0 or more.");
+  assert.equal(typedDepositProblem({ ...base, amountBaht: 4000, day: "" }), "Choose the day it was paid.");
+  // SCRUM-1100 (H1): a deposit taken at the POS counts with the link's.
+  assert.equal(typedDepositProblem({ ...base, storedBaht: 4000, paidByLinkSatang: 0, paidAtPosSatang: 200_000, amountBaht: 1500 }), "฿2,000 was paid at the POS, so the deposit cannot be lower than that.");
+  assert.equal(typedDepositProblem({ ...base, storedBaht: 4000, paidAtPosSatang: 50_000, amountBaht: 3200 }), "฿3,500 was paid by payment link and at the POS, so the deposit cannot be lower than that.");
+  assert.equal(typedDepositProblem({ ...base, storedBaht: 4000, paidAtPosSatang: 50_000, amountBaht: 3500 }), null, "down to both together");
+});
+
 // ─── Family links ────────────────────────────────────────────────────────────
 
 check("SCRUM-1127: an expired, failed or cancelled link tells the person to press the record's own button, by the one name the button shows (before a deposit is paid and once one is); the older editor keeps its own", () => {
@@ -697,4 +715,4 @@ check("Family links: the family's menu choices and the RSVP replies in words", (
 });
 
 console.log(`beo-record-panes.check: ${checks} checks passed`);
-process.exit(checks === 26 ? 0 : 1);
+process.exit(checks === 27 ? 0 : 1);

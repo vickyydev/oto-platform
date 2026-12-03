@@ -839,6 +839,39 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
   };
 }
 
+/**
+ * Why the managers' typed deposit (R4, SCRUM-1034) is not sent; null when it may be. The party's one
+ * deposit is typed in total, whole baht. It is never lowered below what the family paid through a
+ * payment link, nor lowered at all while that cannot be read (the rule the BEO's Save keeps,
+ * server/lib/depositSaveGuard.ts); raising it, or changing only its day, always goes through.
+ *
+ * SCRUM-1137: offered only at a park where the POS does not take deposits yet (the per-park
+ * setting, shared/beoPosDeposits.ts); the server holds the same floor on its write.
+ */
+export function typedDepositProblem(input: {
+  amountBaht: number | null;
+  day: string;
+  storedBaht: number;
+  paidByLinkSatang: number | null;
+  /** SCRUM-1100 (H1): what was taken at the POS; the deposit is never lowered below link and POS together. */
+  paidAtPosSatang?: number | null;
+}): string | null {
+  const { amountBaht, day, storedBaht, paidByLinkSatang } = input;
+  const atPos = input.paidAtPosSatang ?? 0;
+  if (amountBaht === null) return "Type the deposit paid, in baht.";
+  if (!Number.isFinite(amountBaht) || !Number.isInteger(amountBaht) || amountBaht < 0) return "The deposit is whole baht, 0 or more.";
+  if (amountBaht > 1_000_000) return "The deposit is at most ฿1,000,000.";
+  if (amountBaht > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return "Choose the day it was paid.";
+  if (amountBaht < storedBaht) {
+    if (paidByLinkSatang === null) return "The deposit cannot be lowered now: the POS could not be asked what was paid by payment link. Try again in a moment.";
+    if (atPos > 0 && amountBaht * 100 < paidByLinkSatang + atPos) {
+      return `${bahtOfSatang(paidByLinkSatang + atPos)} was paid ${paidByLinkSatang > 0 ? "by payment link and at the POS" : "at the POS"}, so the deposit cannot be lower than that.`;
+    }
+    if (amountBaht * 100 < paidByLinkSatang) return `${bahtOfSatang(paidByLinkSatang)} was paid by payment link, so the deposit cannot be lower than that.`;
+  }
+  return null;
+}
+
 // ─── B4: Family links (today's Parent Experience) ───────────────────────────
 
 export interface RsvpSummaryRead {

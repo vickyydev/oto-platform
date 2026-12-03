@@ -40,7 +40,7 @@ import { createRequire, Module } from "node:module";
 import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 import { JSDOM } from "jsdom";
-import { FOUR_SECTIONS_EVENT, fourSectionsBeo, fourSectionsSnapshot } from "./fixtures/beo-four-sections";
+import { FOUR_SECTIONS_EVENT, FOUR_SECTIONS_PARK, fourSectionsBeo, fourSectionsSnapshot } from "./fixtures/beo-four-sections";
 import { beoPackageIncludedOf } from "../shared/beoPackageLine";
 
 const APP = fileURLToPath(new URL("../", import.meta.url));
@@ -115,6 +115,8 @@ const beoOf = (id: string) => fourSectionsBeo(id, OVER.get(id) ?? {});
 /** SCRUM-1029: the park's set menu templates, as the editor reads them (none, unless a check names one). */
 const SET_MENU = { id: "tpl_zz_central", name: "ZZ TEST Set Central", isActive: true, items: [{ id: "item_zz_fries", type: "always_included", label: "ZZ TEST fries" }] };
 let templates: unknown[] = [];
+/** SCRUM-1137: the parks where the POS takes deposits (on at the fixture's park unless a check turns it off). */
+let posParks: string[] = [FOUR_SECTIONS_PARK];
 
 g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
@@ -134,6 +136,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const rows = /^\/api\/events\/([^/]+)\/beo\/timeline$/.exec(url.pathname);
   if (rows) return json(beoOf(rows[1]!).timeline);
   if (url.pathname === "/api/beo/party-hosts") return json({ source: "employee", items: [] });
+  if (url.pathname === "/api/beo/pos-deposits") return json({ parks: posParks });
   if (url.pathname === "/api/user") return json(MANAGER);
   if (url.pathname === "/api/beo/set-menu-templates") return json(templates);
   if (/\/set-menu-selections\//.test(url.pathname)) return json(null, 404);
@@ -460,6 +463,36 @@ if (!RECORD) {
       );
     } finally {
       auth = authOf(MANAGER);
+    }
+  });
+
+  await check("SCRUM-1137, OFF (SCRUM-1034 as before SCRUM-1100 part 2): where the park's POS takes no deposits a manager types the deposit and its day in Event Info; anyone else reads it with the reason, and their Save sends it unchanged", async () => {
+    posParks = [];
+    try {
+      await open();
+      assert.ok(byTestId("input-prepayment"), "a manager's field");
+      assert.ok(byTestId("datepicker-deposit-date"), "and its day");
+      assert.equal(sectionOf("input-prepayment"), "event-info");
+      assert.equal(byTestId("text-deposit-managers-only"), null);
+      assert.equal(byTestId("text-deposit-at-the-pos"), null, "no words to take it at the POS");
+      auth = authOf({ ...MANAGER, role: "staff", fullName: "ZZ TEST staff" });
+      await open();
+      assert.equal(byTestId("input-prepayment"), null, "no field to type in");
+      assert.equal(byTestId("datepicker-deposit-date"), null);
+      assert.equal(text("text-prepayment"), "฿3,000");
+      assert.equal(text("text-deposit-date"), "1 May 2099");
+      assert.equal(text("text-deposit-managers-only"), "Only a manager can type or change the deposit.");
+      assert.equal(byTestId("text-deposit-at-the-pos"), null);
+      await click("button-save-beo");
+      const body = saves()[0]!.body;
+      assert.equal(body.depositChanged, false);
+      assert.deepEqual(
+        [(body.partyDetails as Record<string, unknown>).prepaymentReceived, (body.partyDetails as Record<string, unknown>).depositDate],
+        [3000, "2099-05-01"],
+      );
+    } finally {
+      auth = authOf(MANAGER);
+      posParks = [FOUR_SECTIONS_PARK];
     }
   });
 
@@ -879,4 +912,4 @@ if (!RECORD) {
 
 await act(async () => { root.unmount(); });
 console.log(`beo-four-sections-ui.check: ${checks} checks passed`);
-process.exit(checks === (RECORD ? 2 : 29) ? 0 : 1);
+process.exit(checks === (RECORD ? 2 : 30) ? 0 : 1);

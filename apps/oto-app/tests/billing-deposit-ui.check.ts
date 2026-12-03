@@ -12,6 +12,12 @@
 //      read-only with its day, and the words to take a cash or bank deposit at
 //      the POS; nothing is written by reading.
 //
+// SCRUM-1137 — that is where the party's park has "The POS takes deposits
+// here" on. Where it is off (every park's default) a manager types Deposit Paid
+// and Date Paid as before SCRUM-1100 part 2 (the checks marked OFF, as SCRUM-822
+// pinned them: one write per figure, never the emptied field's 0, Enter at
+// once); staff read it with no field.
+//
 // SCRUM-839 — the Financial Summary never reads a deposit of its own. On a
 // party with NO billing record it reads the event's own deposit (the party's
 // one deposit then: what the chat's payment, the Events page or the till
@@ -84,7 +90,7 @@ const built = buildSync({
       export { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
       export { getQueryFn } from './client/src/lib/queryClient';
       export { BeoBillingSection } from './client/src/components/beo/beo-till-billing';
-      export { eventDepositOf, summaryBillingOf, patchOverEventDeposit, beoBillingMutationScope } from './client/src/lib/beo-deposit-buffer';
+      export { eventDepositOf, summaryBillingOf, patchOverEventDeposit, beoBillingMutationScope, DEPOSIT_IDLE_MS } from './client/src/lib/beo-deposit-buffer';
       export { depositRequestKey } from './client/src/components/beo/beo-till-billing';
     `,
   },
@@ -94,7 +100,7 @@ const compiled = new Module(APP + "tests/billing-deposit-ui.native.cjs") as any;
 compiled.filename = APP + "tests/billing-deposit-ui.native.cjs";
 compiled.paths = nativeRequire.resolve.paths("react");
 compiled._compile(built.outputFiles[0].text, compiled.filename);
-const { React, act, createRoot, QueryClient, QueryClientProvider, useMutation, getQueryFn, BeoBillingSection, beoBillingMutationScope, eventDepositOf, summaryBillingOf, patchOverEventDeposit, depositRequestKey } = compiled.exports;
+const { React, act, createRoot, QueryClient, QueryClientProvider, useMutation, getQueryFn, BeoBillingSection, beoBillingMutationScope, eventDepositOf, summaryBillingOf, patchOverEventDeposit, depositRequestKey, DEPOSIT_IDLE_MS } = compiled.exports;
 
 // ─── The server, as the section sees it ──────────────────────────────────────
 
@@ -108,6 +114,9 @@ let eventRead: { prepaymentAmount: number | null; prepaymentDate: string | null 
 let depositRequest: Record<string, unknown> | null = null;
 let lineItems: Record<string, unknown>[] = [];
 let moved = 0;
+/** SCRUM-1137: the party's park's "The POS takes deposits here", as the editor passes it (on: "pos"; off: "typed"). */
+let depositMode: "typed" | "pos" | "reading" = "pos";
+let isManager = true;
 const requestOf = (state: "requested" | "paid") => ({
   id: "req-839", eventId: EVENT, conversationId: "c-1", amountSatang: 300000, currency: "THB", state, paymentLink: "https://pay.example/1",
   linkExpiresAt: null, invoiceNo: "INV-839", requestedAt: "2026-11-11T10:00:00.000Z", remindedAt: null, handedOverAt: null,
@@ -161,7 +170,8 @@ function Editor() {
     eventId: EVENT,
     billing,
     onBillingChange: (patch: Record<string, unknown>) => mutation.mutateAsync(patch),
-    isManager: true,
+    isManager,
+    depositMode,
     // As the editor passes it: the event's own deposit from the BEO's read.
     eventDeposit: eventDepositOf(eventRead),
     onDepositMoved: () => { moved += 1; },
@@ -353,6 +363,90 @@ await check("the family pays while the section is open: the editor is told once;
   depositRequest = null;
 });
 
+// ─── SCRUM-1137: OFF, a park where the POS does not take deposits yet (every park's default) ─────────────
+// A manager types Deposit Paid and Date Paid as before SCRUM-1100 part 2 (SCRUM-822: one write per figure).
+
+const field = () => {
+  const el = doc.querySelector('[data-testid="input-deposit-amount"]') as HTMLInputElement | null;
+  assert.ok(el, "the billing module shows the Deposit Paid field");
+  return el;
+};
+/** Keystrokes as the browser sends them: the field's value, then an input event. */
+const keys = async (...values: string[]) => {
+  for (const value of values) {
+    const input = field();
+    await act(async () => {
+      input.focus();
+      Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    });
+  }
+};
+const blur = async () => { await act(async () => { field().blur(); }); await settle(); };
+const enter = async () => {
+  await act(async () => { field().dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+  await settle();
+};
+
+await check("OFF: a manager's Deposit Paid field and Date Paid picker, no words to take it at the POS; typing 3000 on a party with no billing row sends ONE PUT after the pause", async () => {
+  depositMode = "typed";
+  row = null;
+  eventRead = { prepaymentAmount: null, prepaymentDate: null };
+  await mount();
+  assert.ok(doc.querySelector('[data-testid="datepicker-deposit-paid-at"]'), "the Date Paid picker");
+  assert.equal(doc.querySelector('[data-testid="text-deposit-at-the-pos"]'), null);
+  assert.equal(doc.querySelector('[data-testid="billing-deposit-read-only"]'), null);
+  assert.match(doc.querySelector('[data-testid="text-app-invoice-rows-words"]')?.textContent ?? "", /the deposit paid here is the party's one deposit and the till reads it\.$/);
+  await keys("3", "30", "300");
+  assert.equal(field().value, "300", "the field shows what is typed, not 0");
+  await keys("3000");
+  assert.equal(field().value, "3000");
+  assert.deepEqual(puts(), [], "nothing while typing");
+  await settle(DEPOSIT_IDLE_MS + 100, 2);
+  assert.deepEqual(puts(), [{ depositPaidAmount: 3000, depositPaid: true }]);
+  assert.equal(field().value, "3000");
+  await blur();
+  assert.equal(puts().length, 1, "the blur after it sends nothing more");
+});
+
+await check("OFF: clearing the field and retyping: one PUT with the new figure on blur, never a 0, and the deposit keeps its day; Enter sends at once", async () => {
+  row = { eventId: EVENT, depositPaid: true, depositPaidAmount: 3000, depositPaidAt: "2026-11-01T00:00:00.000Z" };
+  await mount();
+  assert.equal(field().value, "3000");
+  await keys("300", "30", "3", "", "5", "50", "500", "5000");
+  await blur();
+  assert.deepEqual(puts(), [{ depositPaidAmount: 5000, depositPaid: true }]);
+  assert.deepEqual(row, { eventId: EVENT, depositPaid: true, depositPaidAmount: 5000, depositPaidAt: "2026-11-01T00:00:00.000Z" });
+  assert.equal(field().value, "5000");
+  // An emptied field left on blur sends nothing and shows the saved figure; Enter sends at once.
+  await mount();
+  await keys("500", "50", "5", "");
+  await settle(DEPOSIT_IDLE_MS + 100, 2);
+  assert.deepEqual(puts(), [], "a pause on an emptied field sends nothing");
+  await blur();
+  assert.deepEqual(puts(), [], "nor does leaving it");
+  assert.equal(field().value, "5000", "the saved deposit is shown again");
+  await keys("2500");
+  await enter();
+  assert.deepEqual(puts(), [{ depositPaidAmount: 2500, depositPaid: true }]);
+  assert.equal(row!.depositPaidAt, "2026-11-01T00:00:00.000Z", "the day kept");
+});
+
+await check("OFF: staff read the deposit with no field and no words; reading writes nothing", async () => {
+  isManager = false;
+  try {
+    row = { eventId: EVENT, depositPaid: true, depositPaidAmount: 3000, depositPaidAt: "2026-11-01T00:00:00.000Z" };
+    await mount();
+    assert.equal(doc.querySelector('[data-testid="input-deposit-amount"]'), null);
+    assert.equal(shown(), "3000");
+    assert.equal(doc.querySelector('[data-testid="text-deposit-at-the-pos"]'), null);
+    assert.deepEqual(puts(), []);
+  } finally {
+    isManager = true;
+    depositMode = "pos";
+  }
+});
+
 await act(async () => { root.unmount(); });
 console.log(`billing-deposit-ui.check: ${checks} checks passed`);
-process.exit(checks === 7 ? 0 : 1);
+process.exit(checks === 10 ? 0 : 1);

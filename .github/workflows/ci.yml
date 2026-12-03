@@ -1947,6 +1947,15 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/deposit-save-ui.check.ts
+      # SCRUM-1137: under jsdom, Edit Event's Payment Details where the POS
+      # takes deposits (read-only, the words, none sent), where it does not
+      # (typed and sent as before), while the setting is read, a school group;
+      # and the Event Settings card, administrators only.
+      - name: The app's deposits at the POS screens check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/pos-deposits-switch-ui.check.ts
       # SCRUM-843: the AI Fill's "Approve and create" follows the same rule —
       # a review read with no deposit, the gateway fact lands, the review is
       # approved: the deposit stays in every place, the rest of the approval

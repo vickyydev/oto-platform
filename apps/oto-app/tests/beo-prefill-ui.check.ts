@@ -389,6 +389,8 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   }
   if (/\/beo\/till-billing$/.test(url.pathname)) return json({ status: "not_reachable", message: "The till did not answer." });
   if (url.pathname === "/api/beo/party-hosts") return json({ source: "employee", items: [{ id: NOK, fullName: "ZZ TEST Siriporn", nickname: "Nok" }] });
+  // SCRUM-1137: the POS takes deposits at the party's park, as these checks were written for (SCRUM-1100).
+  if (url.pathname === "/api/beo/pos-deposits") return json({ parks: [PARK] });
   if (url.pathname === "/api/user") return json(USER);
   if (/\/beo\/billing$/.test(url.pathname)) return json(null);
   if (/package-snapshot$/.test(url.pathname)) return json(null);

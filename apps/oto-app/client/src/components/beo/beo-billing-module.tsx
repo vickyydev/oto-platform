@@ -47,10 +47,17 @@ import {
   formatThb,
   type BillingTotals,
 } from "@shared/vat-utils";
+import { DatePicker } from "@/components/ui/date-picker";
 import { depositHeldWordsOf } from "@/lib/beo-deposit-buffer";
 import { bahtOfSatang } from "@shared/tillBilling";
 import { BEO_DEPOSIT_AT_THE_POS_SHORT } from "@shared/beoDepositManager";
 import type { EventLineItem, EventLineItemTemplate, BeoEventBilling } from "@shared/schema";
+
+/** The deposit's day as the date picker holds it: "2026-11-11"; undefined without one. */
+function depositIsoDayOf(paidAt: unknown): string | undefined {
+  const day = typeof paidAt === "string" ? paidAt.slice(0, 10) : paidAt instanceof Date && !Number.isNaN(paidAt.getTime()) ? paidAt.toISOString().slice(0, 10) : "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined;
+}
 
 /** The deposit's day as the summary says it: "11 Nov 2026"; null without one. */
 function depositDayOf(paidAt: unknown): string | null {
@@ -60,11 +67,20 @@ function depositDayOf(paidAt: unknown): string | null {
   return Number.isNaN(at.getTime()) ? null : at.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
+/**
+ * SCRUM-1137: how the summary's Deposit Paid reads at the party's park. "typed" where the park's
+ * POS does not take deposits yet (every park's default): a manager types Deposit Paid and Date Paid
+ * as before SCRUM-1100 part 2. "pos" where it does: shown, with the words to take it at the POS.
+ * "reading" while the setting is read: shown, with neither a field nor the words.
+ */
+export type BeoDepositMode = "typed" | "pos" | "reading";
+
 interface BeoBillingModuleProps {
   eventId: string;
   billing: BeoEventBilling | null;
   onBillingChange: (billing: Partial<BeoEventBilling>) => void;
   isManager: boolean;
+  depositMode?: BeoDepositMode;
   /**
    * SCRUM-1001: once the till holds the party's sale, its state as the Billing badge says it
    * (shared/tillBilling.ts partyBillStateOf); null before the party is settled or without the till.
@@ -97,6 +113,7 @@ export function BeoBillingModule({
   billing,
   onBillingChange,
   isManager,
+  depositMode = "pos",
   tillSale = null,
   tillCollection = null,
 }: BeoBillingModuleProps) {
@@ -380,18 +397,53 @@ export function BeoBillingModule({
             </div>
           </div>
 
-          {/* SCRUM-1100 (H5, D32 A, R4): the deposit is shown, never typed here: a cash or bank deposit
-              is taken at the POS, a deposit by payment link. A typed one of before still reads. */}
-          <div className="mt-4 pt-4 border-t" data-testid="billing-deposit-read-only">
-            <div className="flex items-center gap-2 flex-wrap text-sm">
-              <Label>Deposit Paid:</Label>
-              <span className="font-medium" data-testid="text-deposit-paid">{formatThb(billing?.depositPaid ? billing?.depositPaidAmount || 0 : 0)}</span>
-              {billing?.depositPaid && depositDayOf(billing?.depositPaidAt) ? (
-                <span className="text-muted-foreground" data-testid="text-deposit-paid-day">· {depositDayOf(billing?.depositPaidAt)}</span>
+          {depositMode === "typed" && isManager ? (
+            // SCRUM-1137: where the park's POS does not take deposits yet, a manager types the
+            // party's one deposit and its day here, as before SCRUM-1100 part 2 (SCRUM-822 sends the
+            // figure once; the server keeps a figure below what was paid by link or at the POS).
+            <div className="mt-4 pt-4 border-t" data-testid="billing-deposit-typed">
+              <div className="flex items-center gap-4 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <Label>Deposit Paid:</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    className="w-32"
+                    value={billing?.depositPaidAmount || 0}
+                    onChange={(e) => onBillingChange({ depositPaidAmount: parseInt(e.target.value) || 0, depositPaid: parseInt(e.target.value) > 0 })}
+                    data-testid="input-deposit-amount"
+                  />
+                  <span className="text-sm text-muted-foreground">THB</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Label>Date Paid:</Label>
+                  <DatePicker
+                    value={depositIsoDayOf(billing?.depositPaidAt)}
+                    onChange={(dateStr) => onBillingChange({ depositPaidAt: (dateStr ? `${dateStr}T00:00:00.000Z` : null) as unknown as BeoEventBilling["depositPaidAt"] })}
+                    placeholder="Select date"
+                    className="w-44"
+                    data-testid="datepicker-deposit-paid-at"
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
+            // SCRUM-1100 (H5, D32 A, R4): the deposit is shown, never typed here: a cash or bank deposit
+            // is taken at the POS, a deposit by payment link. A typed one of before still reads.
+            // SCRUM-1137: the POS's words only where the park's POS takes deposits.
+            <div className="mt-4 pt-4 border-t" data-testid="billing-deposit-read-only">
+              <div className="flex items-center gap-2 flex-wrap text-sm">
+                <Label>Deposit Paid:</Label>
+                <span className="font-medium" data-testid="text-deposit-paid">{formatThb(billing?.depositPaid ? billing?.depositPaidAmount || 0 : 0)}</span>
+                {billing?.depositPaid && depositDayOf(billing?.depositPaidAt) ? (
+                  <span className="text-muted-foreground" data-testid="text-deposit-paid-day">· {depositDayOf(billing?.depositPaidAt)}</span>
+                ) : null}
+              </div>
+              {depositMode === "pos" ? (
+                <p className="text-xs text-muted-foreground mt-1" data-testid="text-deposit-at-the-pos">{BEO_DEPOSIT_AT_THE_POS_SHORT}</p>
               ) : null}
             </div>
-            <p className="text-xs text-muted-foreground mt-1" data-testid="text-deposit-at-the-pos">{BEO_DEPOSIT_AT_THE_POS_SHORT}</p>
-          </div>
+          )}
         </CardContent>
       </Card>
 

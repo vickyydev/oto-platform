@@ -1,16 +1,19 @@
 import { useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, RefreshCw } from "lucide-react";
-import { BEO_DEPOSIT_AT_THE_POS, BEO_DEPOSIT_AT_THE_POS_HEADING, BEO_DEPOSIT_AT_THE_POS_SHORT } from "@shared/beoDepositManager";
-import { NO_CONVERSATION_WORDS, depositAmountOf, depositRequestProblem } from "@shared/partyDeposit";
+import { apiRequest } from "@/lib/queryClient";
+import { useBeoPosDeposits } from "@/lib/beo-pos-deposits";
+import { BEO_DEPOSIT_AT_THE_POS, BEO_DEPOSIT_AT_THE_POS_HEADING, BEO_DEPOSIT_AT_THE_POS_SHORT, BEO_DEPOSIT_MANAGERS_ONLY } from "@shared/beoDepositManager";
+import { NO_CONVERSATION_WORDS, depositAmountOf, depositRequestProblem, type DepositSaveNote } from "@shared/partyDeposit";
 import { bahtOfSatang } from "@shared/tillBilling";
-import { depositRequestKey, tillBillingKey, usePressId } from "../../beo-till-billing";
+import { depositRequestKey, refusalWords, tillBillingKey, usePressId } from "../../beo-till-billing";
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
 import { SendToFamilyWindow, type SendAsk, type SendOutcome } from "../SendToFamilyWindow";
-import { moneyPaneOf, type MoneyPane as MoneyPaneWords, type PaneRead } from "../paneModel";
+import { moneyPaneOf, typedDepositProblem, type MoneyPane as MoneyPaneWords, type PaneRead } from "../paneModel";
 import { Chip, Note } from "../Tone";
-import { Rule } from "./parts";
+import { OnATablet, Rule } from "./parts";
 
 /**
  * SCRUM-1094 (B5; BUILD_PLAN.md 2.6, D31, D33, R4, boards/C-Money): the Money part, from the POS
@@ -30,8 +33,16 @@ import { Rule } from "./parts";
  * the BEO", `depositSourceWordsOf`) and the POS still counts it in Still to pay.
  * The app's own invoice rows show read-only, only on a party that has them, "not the bill" (D31).
  *
+ * SCRUM-1137: the board's words only at a park where the POS takes deposits (the per-park setting,
+ * shared/beoPosDeposits.ts). At a park where it does not yet (every park's default) the managers'
+ * typed deposit is back as it was before SCRUM-1100 part 2 (`TypedDeposit`, below), never below what
+ * was paid by link and at the POS together; the server's Billing write holds the same rule. While
+ * the setting is being read neither shows. The new party's steps (story I) show neither: no step
+ * asks for money.
+ *
  * On a phone money is not changed (D3, boards/C-Phone): the payment link stays (asking for a
- * payment is not changing the bill), and the deposit's words are the board's short ones. On the
+ * payment is not changing the bill), and the deposit's words are the board's short ones (where the
+ * POS takes deposits) or say it is recorded on a tablet or computer (where it does not). On the
  * read-only Party Details page (B7) the part shows the POS's figures and the link's state only: no
  * action.
  *
@@ -40,10 +51,15 @@ import { Rule } from "./parts";
  * POS's reason for no figure whole in a note box, the payment link's state a chip in its tone.
  */
 export function MoneyPane() {
-  const { eventId, beo, reads, canEdit, layout, mode } = useRecord();
+  const { eventId, beo, reads, canEdit, refresh, toast, layout, mode } = useRecord();
   const phone = mode === "record" && layout === "phone";
   const details = mode === "details";
   const pane = moneyPaneOf(beo as PaneRead, reads.till, reads.deposit, reads.now);
+  // SCRUM-1137: the party's own park says whether its deposit is typed here or taken at the POS.
+  const posDeposits = useBeoPosDeposits();
+  const park = (beo as PaneRead).branchId;
+  const typedHere = mode === "record" && posDeposits.typed(park);
+  const atThePos = !details && posDeposits.atThePos(park);
   const [open, setOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const queryClient = useQueryClient();
@@ -116,14 +132,22 @@ export function MoneyPane() {
       <Rule />
       <PaymentLink pane={pane} canEdit={canEdit && !details} eventId={eventId} onMoved={() => void readAgain()} />
 
-      {details ? null : <Rule />}
-      {/* SCRUM-1100 (H5, D32 A): a cash or bank deposit is taken at the POS; the BEO only shows it. */}
-      {details ? null : (
+      {atThePos || typedHere ? <Rule /> : null}
+      {/* SCRUM-1100 (H5, D32 A): a cash or bank deposit is taken at the POS; the BEO only shows it.
+          SCRUM-1137: where the park's POS takes deposits; elsewhere a manager types it, as before. */}
+      {atThePos ? (
         <div data-testid="beo-record-money-at-the-pos">
           <p className="br-lb" style={{ margin: 0 }}>{BEO_DEPOSIT_AT_THE_POS_HEADING}</p>
           <p className="br-said" data-testid="beo-record-money-at-the-pos-words">{phone ? BEO_DEPOSIT_AT_THE_POS_SHORT : BEO_DEPOSIT_AT_THE_POS}</p>
         </div>
-      )}
+      ) : typedHere && phone ? (
+        <div data-testid="beo-record-money-typed-deposit">
+          <p className="br-lb" style={{ margin: 0 }}>{BEO_DEPOSIT_AT_THE_POS_HEADING}</p>
+          <OnATablet words="A deposit paid in cash or by bank transfer is recorded on a tablet or computer." testId="beo-record-money-on-a-tablet" />
+        </div>
+      ) : typedHere ? (
+        <TypedDeposit pane={pane} canEdit={canEdit} eventId={eventId} stored={(beo as PaneRead).oneDeposit ?? null} onSaved={refresh} toast={toast} />
+      ) : null}
 
       {pane.olderRows.length > 0 ? (
         <>
@@ -297,6 +321,126 @@ function PaymentLink({ pane, canEdit, eventId, onMoved }: { pane: MoneyPaneWords
         onClose={() => setSending(null)}
         onAnswered={(outcome) => { if (sending) answered(sending.what, outcome); }}
       />
+    </div>
+  );
+}
+
+/** The park's clock's day today, "2026-12-02". */
+const parkToday = (timeZone: string): string => {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+};
+
+/**
+ * The managers' typed deposit, ONE action until the POS takes a party's deposit (R4, SCRUM-1034):
+ * a deposit paid in cash or by bank transfer, typed as the party's one deposit in total, with its
+ * day. Sent as the Billing section's Deposit Paid is (`PUT …/beo/billing`), with the deposit the
+ * record read (SCRUM-840: one that moved meanwhile is kept and said, never written over).
+ *
+ * SCRUM-1137: as it was before SCRUM-1100 part 2, shown only at a park where the POS does not take
+ * deposits yet (the per-park setting). Never below what was paid by link and at the POS together
+ * (`typedDepositProblem`; the server's write holds the same floor and says so when it keeps one).
+ */
+function TypedDeposit({ pane, canEdit, eventId, stored, onSaved, toast }: {
+  pane: MoneyPaneWords;
+  canEdit: boolean;
+  eventId: string;
+  /** The party's one deposit as the record read it (`oneDeposit`: whole baht and its day). */
+  stored: { amountThb?: number | null; date?: string | null } | null;
+  onSaved: () => Promise<void>;
+  toast: (words: string) => void;
+}) {
+  const { beo } = useRecord();
+  const timeZone = (beo as PaneRead).branch?.timezone?.trim() || "Asia/Bangkok";
+  const storedBaht = Math.max(0, Math.round(Number(stored?.amountThb) || 0));
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [day, setDay] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  const start = () => {
+    setAmount(storedBaht > 0 ? String(storedBaht) : "");
+    setDay(stored?.date ?? parkToday(timeZone));
+    setRefused(null);
+    setOpen(true);
+  };
+  const save = async () => {
+    const baht = depositAmountOf(amount);
+    const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });
+    if (problem || baht === null) {
+      setRefused(problem ?? "Type the deposit paid, in baht.");
+      return;
+    }
+    setSaving(true);
+    setRefused(null);
+    try {
+      const res = await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/billing`, {
+        depositPaid: baht > 0,
+        depositPaidAmount: baht,
+        depositPaidAt: baht > 0 ? `${day}T00:00:00.000Z` : null,
+        expectedDeposit: { amountThb: storedBaht, date: stored?.date ?? null },
+      });
+      const answer = (await res.json()) as { depositSave?: DepositSaveNote };
+      await onSaved();
+      if (answer.depositSave) {
+        setRefused(answer.depositSave.message);
+        return;
+      }
+      setOpen(false);
+      toast(baht > 0 ? "Saved. The POS reads this deposit as paid in advance." : "Saved. The party has no deposit now.");
+    } catch (err) {
+      setRefused(refusalWords(err, "The deposit was not saved."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div data-testid="beo-record-money-typed-deposit">
+      <p className="br-lb" style={{ margin: 0 }}>{BEO_DEPOSIT_AT_THE_POS_HEADING}</p>
+      <p className="br-intro" style={{ marginTop: 8 }}>
+        Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance.
+      </p>
+      {canEdit ? (
+        <div className="br-actions">
+          <button type="button" className="br-tb" onClick={start} data-testid="beo-record-money-typed-open">
+            {storedBaht > 0 ? "Change the deposit paid" : "Record a deposit paid"}
+          </button>
+        </div>
+      ) : (
+        <p className="br-said" data-testid="beo-record-money-typed-managers-only">{BEO_DEPOSIT_MANAGERS_ONLY}</p>
+      )}
+      <DialogPrimitive.Root open={open} onOpenChange={(next) => { if (!next && !saving) setOpen(false); }}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="beo-rec-dialog-scrim" />
+          <DialogPrimitive.Content className="beo-rec br-ask" data-testid="beo-record-money-typed-dialog">
+            <DialogPrimitive.Title className="br-h2" style={{ flex: "none" }}>Deposit paid in cash or by transfer</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="br-body" style={{ margin: "8px 0 0", color: "var(--br-ink-2)" }}>
+              Type the party's whole deposit: what was paid by payment link and in cash or by transfer, together.
+              {storedBaht > 0 ? ` It is ${bahtOfSatang(storedBaht * 100)} now.` : ""}
+            </DialogPrimitive.Description>
+            <div className="br-field">
+              <label className="br-lb" htmlFor="beo-record-typed-amount">Deposit paid in total, ฿</label>
+              <input id="beo-record-typed-amount" className="br-in br-money-in" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={saving} data-testid="beo-record-money-typed-amount" />
+            </div>
+            <div className="br-field">
+              <label className="br-lb" htmlFor="beo-record-typed-day">Day it was paid</label>
+              <input id="beo-record-typed-day" type="date" className="br-in" style={{ width: 200 }} value={day} onChange={(e) => setDay(e.target.value)} disabled={saving} data-testid="beo-record-money-typed-day" />
+            </div>
+            {refused ? <p role="alert" className="br-refused" data-testid="beo-record-money-typed-refused">{refused}</p> : null}
+            <div className="br-ask-actions">
+              <DialogPrimitive.Close asChild>
+                <button type="button" className="br-qb" disabled={saving}>Cancel</button>
+              </DialogPrimitive.Close>
+              <button type="button" className="br-pb" onClick={() => void save()} disabled={saving} data-testid="beo-record-money-typed-save">
+                {saving ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </div>
   );
 }

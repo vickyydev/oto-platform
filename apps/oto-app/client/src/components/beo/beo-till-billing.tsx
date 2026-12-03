@@ -29,7 +29,7 @@ import {
 } from "@shared/partyDeposit";
 import type { BeoEventBilling } from "@shared/schema";
 import { DepositBuffer, patchOverEventDeposit, summaryBillingOf, type BillingPatch, type EventDeposit } from "@/lib/beo-deposit-buffer";
-import { BeoBillingModule } from "./beo-billing-module";
+import { BeoBillingModule, type BeoDepositMode } from "./beo-billing-module";
 import { SendToFamilyWindow, type SendAsk, type SendOutcome } from "./record/SendToFamilyWindow";
 
 /**
@@ -702,6 +702,7 @@ export function BeoBillingSection({
   billing,
   onBillingChange,
   isManager,
+  depositMode = "pos",
   eventDeposit = null,
   onDepositMoved,
 }: {
@@ -710,6 +711,12 @@ export function BeoBillingSection({
   /** One billing write; a promise settles when the server has answered. */
   onBillingChange: (billing: Partial<BeoEventBilling>) => Promise<unknown> | void;
   isManager: boolean;
+  /**
+   * SCRUM-1137: the party's park's "The POS takes deposits here": off ("typed", every park's
+   * default) a manager types Deposit Paid and Date Paid as before SCRUM-1100 part 2; on ("pos")
+   * the deposit is shown with the words to take it at the POS; "reading" while the setting is read.
+   */
+  depositMode?: BeoDepositMode;
   /** The event's own deposit (its Prepayment), shown by the summary while the party has no billing record. */
   eventDeposit?: EventDeposit | null;
   /** The chat's deposit request changed state without a press here (the family paid): the saved deposit is read again. */
@@ -763,12 +770,16 @@ export function BeoBillingSection({
       />
       <div className="space-y-1" data-testid="text-app-invoice-rows">
         <p className="text-sm font-medium">The app's own invoice rows</p>
-        <p className="text-xs text-muted-foreground">
-          Kept for the staff who use them. What the party pays is the till's, above; the deposit below is the party's one deposit, as the till reads it. It is paid by link or taken at the POS, never typed here.
+        <p className="text-xs text-muted-foreground" data-testid="text-app-invoice-rows-words">
+          {depositMode === "typed"
+            ? "Kept for the staff who use them. What the party pays is the till's, above; the deposit paid here is the party's one deposit and the till reads it."
+            : depositMode === "pos"
+              ? "Kept for the staff who use them. What the party pays is the till's, above; the deposit below is the party's one deposit, as the till reads it. It is paid by link or taken at the POS, never typed here."
+              : "Kept for the staff who use them. What the party pays is the till's, above; the deposit below is the party's one deposit, as the till reads it."}
         </p>
       </div>
       <div onChangeCapture={deposit.onChangeCapture} onBlur={deposit.onBlur} onKeyDown={deposit.onKeyDown}>
-        <BeoBillingModule eventId={eventId} billing={deposit.billing} onBillingChange={deposit.onBillingChange} isManager={isManager} tillSale={tillSale} tillCollection={partyBillStateOf(till.data)?.outstandingSatang ?? null} />
+        <BeoBillingModule eventId={eventId} billing={deposit.billing} onBillingChange={deposit.onBillingChange} isManager={isManager} depositMode={depositMode} tillSale={tillSale} tillCollection={partyBillStateOf(till.data)?.outstandingSatang ?? null} />
       </div>
     </div>
   );

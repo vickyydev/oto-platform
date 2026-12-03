@@ -141,6 +141,8 @@ const paidRequest = {
 
 type Asked = { method: string; path: string };
 const asked: Asked[] = [];
+/** SCRUM-1137: the parks where the POS takes deposits, as `GET /api/beo/pos-deposits` answers them. */
+let posParks: string[] = [PARK];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
@@ -149,6 +151,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const path = url.pathname;
   asked.push({ method, path });
   if (path === "/api/admin/event-statuses") return json([{ id: "s1", name: "Confirmed", value: "confirmed" }]);
+  if (path === "/api/beo/pos-deposits") return json({ parks: posParks });
   const m = /^\/api\/events\/([^/]+)\/(.*)$/.exec(path);
   if (!m || m[1] !== MILA) return json({ error: "Event not found" }, 404);
   const rest = m[2]!;
@@ -318,6 +321,21 @@ await check("a phone's Food & Drinks: the allergy line and the kitchen notes car
   assert.equal(byTestId("beo-record-older-form"), null, "never today's editor on a phone");
 });
 
+await check("SCRUM-1137, OFF: a phone's Money where the POS takes no deposits: the typed deposit is recorded on a tablet or computer (D3); no button, no POS words", async () => {
+  posParks = [];
+  try {
+    await mount(390);
+    await phonePart("money");
+    await waitFor("the typed deposit's words", () => !!byTestId("beo-record-money-on-a-tablet"));
+    assert.equal(textOf(byTestId("beo-record-money-typed-deposit")), "Deposit in cash or by bank transfer A deposit paid in cash or by bank transfer is recorded on a tablet or computer.");
+    assert.equal(byTestId("beo-record-money-typed-open"), null, "no typed deposit on a phone (D3)");
+    assert.equal(byTestId("beo-record-money-at-the-pos"), null);
+    assert.ok(byTestId("beo-record-money-ask"), "Ask for another payment by link stays on a phone (C-Phone)");
+  } finally {
+    posParks = [PARK];
+  }
+});
+
 await check("a phone's Money: from the POS, the payment link stays, a cash or bank deposit is taken at the POS (H5); Notes: Edit", async () => {
   await mount(390);
   await phonePart("money");
@@ -326,6 +344,7 @@ await check("a phone's Money: from the POS, the payment link stays, a cash or ba
   assert.ok(byTestId("beo-record-money-ask"), "Ask for another payment by link stays on a phone (C-Phone)");
   assert.equal(byTestId("beo-record-money-typed-open"), null, "no typed deposit on a phone (D3)");
   // SCRUM-1100 (H5, boards/C-Phone): the board's short words; nothing typed here.
+  await waitFor("the POS's words", () => !!byTestId("beo-record-money-at-the-pos-words"));
   assert.equal(textOf(byTestId("beo-record-money-at-the-pos-words")), "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.");
   assert.equal(byTestId("beo-record-money-on-a-tablet"), null);
   assert.equal(textOf(byTestId("beo-record-money-still-amount")), "฿14,025", "the same POS figure as the overview's cell");
@@ -424,7 +443,7 @@ await check("the read-only Party Details of a party that cannot be read says so"
 });
 
 if (root) await act(async () => { root!.unmount(); });
-const EXPECTED = 10;
+const EXPECTED = 11;
 assert.equal(checks, EXPECTED, `${EXPECTED} checks were to run`);
 console.log(`beo-record-layouts-ui.check: ${checks} checks passed`);
 process.exit(0);

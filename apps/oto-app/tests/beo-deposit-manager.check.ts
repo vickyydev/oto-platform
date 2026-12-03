@@ -246,30 +246,43 @@ await check("H5 and SCRUM-1137: every door reads the setting of the party's own 
   assert.match(create, /const money = newEventMoneyOf\(\{ eventType: req\.body\.eventType, fields: req\.body \?\? \{\}, posTakesDeposits \}\);/);
 });
 
-await check("H5: the screens — the editor and the record type no deposit, the Events page sends none for a party", () => {
+await check("H5 and SCRUM-1137: the screens read the setting of the party's park — where the POS takes deposits the editor, the record and the Events page type none; where it does not, a manager types it as before", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  // The one read every screen shares: a park reads typed only once the read answered and the park is not on.
+  const hook = read("../client/src/lib/beo-pos-deposits.ts");
+  assert.match(hook, /typed: \(branchId\) => ready && !posTakesDepositsIn\(parks, branchId\),/);
+  assert.match(hook, /atThePos: \(branchId\) => ready && posTakesDepositsIn\(parks, branchId\),/);
   const editor = read("../client/src/components/beo/beo-event-editor.tsx");
-  for (const gone of ['data-testid="input-prepayment"', 'data-testid="datepicker-deposit-date"', "canChangeDeposit", "mayChangeBeoDeposit", "setPrepaymentReceived(Number(v)"]) {
-    assert.equal(editor.includes(gone), false, `the older BEO form has no ${gone}`);
+  assert.match(editor, /const depositTyped = posDeposits\.typed\(beoData\?\.branchId\);/);
+  assert.match(editor, /const canChangeDeposit = !readOnly && depositTyped && mayChangeBeoDeposit\(user\?\.role\);/);
+  assert.match(editor, /canChangeDeposit \? \(/);
+  for (const there of ['data-testid="input-prepayment"', 'data-testid="datepicker-deposit-date"', "setPrepaymentReceived(Number(v)", 'data-testid="text-deposit-managers-only">{BEO_DEPOSIT_MANAGERS_ONLY}']) {
+    assert.ok(editor.includes(there), `the older BEO form has ${there} where the POS does not take deposits`);
   }
-  assert.match(editor, /data-testid="text-deposit-at-the-pos">\{BEO_DEPOSIT_AT_THE_POS_SHORT\}/);
+  assert.match(editor, /\{depositAtThePos \? \(\s*<p className="text-xs text-muted-foreground" data-testid="text-deposit-at-the-pos">\{BEO_DEPOSIT_AT_THE_POS_SHORT\}<\/p>/);
+  assert.match(editor, /depositMode=\{depositTyped \? "typed" : depositAtThePos \? "pos" : "reading"\}/);
   const module = read("../client/src/components/beo/beo-billing-module.tsx");
-  for (const gone of ['data-testid="input-deposit-amount"', 'data-testid="datepicker-deposit-paid-at"', "onBillingChange({ depositPaidAmount"]) {
-    assert.equal(module.includes(gone), false, `the Billing section has no ${gone}`);
+  assert.match(module, /\{depositMode === "typed" && isManager \? \(/);
+  for (const there of ['data-testid="input-deposit-amount"', 'data-testid="datepicker-deposit-paid-at"', "onBillingChange({ depositPaidAmount"]) {
+    assert.ok(module.includes(there), `the Billing section has ${there} where the POS does not take deposits`);
   }
+  assert.match(module, /\{depositMode === "pos" \? \(\s*<p className="text-xs text-muted-foreground mt-1" data-testid="text-deposit-at-the-pos">/);
   const pane = read("../client/src/components/beo/record/panes/MoneyPane.tsx");
-  for (const gone of ["TypedDeposit", "beo/billing", "typedDepositProblem", "Record a deposit paid", "Change the deposit paid"]) {
-    assert.equal(pane.includes(gone), false, `the record's Money part has no ${gone}`);
+  assert.match(pane, /const typedHere = mode === "record" && posDeposits\.typed\(park\);/);
+  for (const there of ["function TypedDeposit(", "/beo/billing", "typedDepositProblem({", "Record a deposit paid", "Change the deposit paid"]) {
+    assert.ok(pane.includes(there), `the record's Money part has ${there} where the POS does not take deposits`);
   }
-  assert.equal(read("../client/src/components/beo/record/paneModel.ts").includes("typedDepositProblem"), false);
+  assert.ok(read("../client/src/components/beo/record/paneModel.ts").includes("export function typedDepositProblem("));
   const page = read("../client/src/pages/studio/events.tsx");
-  assert.match(page, /const posMoneyParty = partyMoneyIsThePos\(editingEvent\.eventType\) \|\| partyMoneyIsThePos\(submitData\.eventType\);/);
+  assert.match(page, /const posMoneyParty = \(partyMoneyIsThePos\(editingEvent\.eventType\) \|\| partyMoneyIsThePos\(submitData\.eventType\)\)\s*&& !posDeposits\.typed\(selectedBranchId \|\| editingEvent\.branchId\);/);
   assert.match(page, /data: posMoneyParty\s*\? \{ \.\.\.withoutMoney, branchId: selectedBranchId \|\| editingEvent\.branchId \}/);
-  assert.match(page, /\{partyMoneyIsThePos\(editingEvent\.eventType\) \? \(/);
-  // The read-only Payment Details type nothing.
+  assert.match(page, /expectedPrepayment: \{ amountThb: editingEvent\.prepaymentAmount \?\? 0, date: editingEvent\.prepaymentDate \?\? null \},/);
+  assert.match(page, /\{partyMoneyIsThePos\(editingEvent\.eventType\) && !posDeposits\.typed\(selectedBranchId \|\| editingEvent\.branchId\) \? \(/);
+  // The read-only Payment Details type nothing; the words only where the POS takes deposits.
   const readOnly = page.slice(page.indexOf('data-testid="event-money-read-only"'), page.indexOf('data-testid="text-event-money-from-the-pos"'));
   assert.equal(readOnly.includes("onChange"), false);
   assert.equal((readOnly.match(/readOnly disabled/g) ?? []).length, 4);
+  assert.match(readOnly, /\{posDeposits\.atThePos\(selectedBranchId \|\| editingEvent\.branchId\) \? \(\s*<p className="text-xs text-muted-foreground" $/);
 });
 
 console.log(`beo-deposit-manager.check: ${checks} checks passed`);
