@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { bahtText } from '../src/lib/bahtText';
 import { chooseLanguageFirst, walkInByPhone } from './walk-in';
 
 /**
@@ -371,8 +372,8 @@ async function ticketSaleToQr(page: Page, attempt: number): Promise<Frame | null
   const payButton = page.getByRole('button', { name: /^Pay ฿/ });
   await expect(payButton).toBeEnabled({ timeout: 20_000 });
   const due = ((await payButton.textContent()) ?? '').replace(/^Pay ฿/, '').replace(/,/g, '').trim();
-  const total = `฿${Number(due)}`;
-  const figure = `฿${Number(due).toFixed(2)}`;
+  const total = `฿${bahtText(Number(due))}`;
+  const figure = total;
   await payButton.click();
   // A walk-in hands the display over for a phone number; Done hands it back.
   const done = page.getByRole('button', { name: 'Done', exact: true });
@@ -442,7 +443,7 @@ async function fnbOrderToQr(page: Page): Promise<Frame | null> {
   const charge = page.getByRole('button', { name: /^Charge ฿/ });
   await expect(charge).toBeEnabled({ timeout: 20_000 });
   const total = ((await charge.textContent()) ?? '').replace(/^Charge ฿/, '').replace(/,/g, '').trim();
-  const figure = `฿${Number(total)}`;
+  const figure = `฿${bahtText(Number(total))}`;
   await charge.click();
   const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
   await pickup.getByRole('button', { name: '8', exact: true }).click();
@@ -516,8 +517,8 @@ async function phoneSaleToQr(page: Page, attempt: number): Promise<Frame | null>
   if (await walkIn.isVisible()) await walkIn.click();
   await expect(pay).toBeEnabled({ timeout: 20_000 });
   const due = ((await pay.textContent()) ?? '').replace(/^Pay ฿/, '').replace(/,/g, '').trim();
-  const total = `฿${Number(due)}`;
-  const figure = `฿${Number(due).toFixed(2)}`;
+  const total = `฿${bahtText(Number(due))}`;
+  const figure = total;
   await pay.click();
   await expect(page.getByRole('heading', { name: 'Amount Due' })).toBeVisible({ timeout: 20_000 });
 
