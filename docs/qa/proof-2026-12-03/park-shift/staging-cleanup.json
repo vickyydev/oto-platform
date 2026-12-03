@@ -1,0 +1,30 @@
+{
+  "verifiedAt": "2026-12-03T10:53:43.901Z",
+  "environment": "staging",
+  "branch": "ZZ TEST Dec3 counter rehearsal",
+  "archived": true,
+  "fleet": {
+    "boxes": {
+      "http": 200,
+      "live": 0
+    },
+    "stations": {
+      "http": 200,
+      "live": 0
+    }
+  },
+  "accounts": [
+    {
+      "name": "ZZ TEST Dec3 rehearsal cashier",
+      "status": "inactive",
+      "rehearsalGrants": 0
+    },
+    {
+      "name": "ZZ TEST Dec3 VN shift manager",
+      "status": "inactive",
+      "rehearsalGrants": 0
+    }
+  ],
+  "closeReadStatus": 200,
+  "signedCloseMatches": true
+}

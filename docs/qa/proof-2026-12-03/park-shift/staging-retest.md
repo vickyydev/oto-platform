@@ -41,3 +41,16 @@ A cashier was blocked after closing and could follow the link to the access scre
 Two tills shared one kitchen across separate controller registrations. Pickup 71 on ZV1-000001 triggered a warning on the second till. The cashier changed to 72 on ZV2-000002 and explicitly kept 71 on ZV2-000003. After the first 71 was collected, the second order still triggered the warning. After both were collected, the next cashier used 71 on ZV2-000004. Staff and guest saw the same code, and Sales History retained the collection. The original cart could be retried after its earlier closed-day refusal. [Kitchen receipts and collection](https://oto-suite-dev.atlassian.net/browse/SCRUM-1134?focusedCommentId=15586).
 
 Two till browser sessions and three instances of the box software used staging with a dedicated synthetic branch. The rehearsal exercised real local durable storage and real staging receipt and close records. The kitchen output, bank settlement and physical devices still require park hardware for end-to-end acceptance.
+
+### Final staging readback
+
+The API, both till services and Admin ran `2efde1a49267e1aa5d4011ee9d1865c67399ba17` on staging. The cashier selected both kitchen choices at 1280 by 760 and 820 by 600. The final two screenshots show each complete label with the warning. Three controllers acknowledged the owner's stop with an empty queue. A fresh Admin sign-in confirmed the test branch was archived, with zero live tills, zero live boxes and two inactive test accounts with zero grants at the branch. The signed close still matched. [Cashier screenshots](https://oto-suite-dev.atlassian.net/browse/SCRUM-1134?focusedCommentId=15591). [Owner screenshot](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15590). [Parent audit](https://oto-suite-dev.atlassian.net/browse/SCRUM-1117?focusedCommentId=15592).
+
+| Staging service | Render deployment |
+| --- | --- |
+| oto-api-staging | dep-dc8khdifngtc739b1dr0 |
+| oto-pos-web-staging | dep-dc8kfuqfngtc739atb60 |
+| oto-pos-staging | dep-dc8kfv6tlv9c73d78tr0 |
+| oto-console-staging | dep-dc8khdvlot8c73b2i4tg |
+
+The final payment-handover browser check initially stopped because its two waiting food orders both requested pickup 1. The second order correctly displayed a kitchen warning. Independent numbers for the two orders preserve every settlement, handover and single-charge assertion. All six relevant browser checks passed on a rebuilt till. [Staging cleanup readback](staging-cleanup.json).
