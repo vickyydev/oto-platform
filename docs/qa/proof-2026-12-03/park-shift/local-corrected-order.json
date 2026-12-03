@@ -1,0 +1,12 @@
+{
+  "source": "built native cashier, disposable park",
+  "receipt": "T1-000001",
+  "tier": "thai",
+  "firstSatang": 87000,
+  "correctedSatang": 139000,
+  "states": [
+    "finalised",
+    "voided"
+  ],
+  "unpaidRows": 0
+}

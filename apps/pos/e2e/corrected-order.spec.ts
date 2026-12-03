@@ -115,27 +115,22 @@ test('Thai confirm → Pay → Back → change kids → Pay → cash: sold at th
   await page.getByRole('heading', { name: '2 Hours Play' }).click();
   await expect(page.getByRole('heading', { name: /^Configure:/ })).toBeVisible({ timeout: 15_000 });
 
-  // Pay: a rate verified for a walk-in needs a name before it can be saved to
-  // a profile, so the details step opens (SCRUM-762) and the family types a
-  // nickname on their display; Done rings the first sale up at the Thai rate.
+  // Identifying a new phone creates the family's profile. Staff can go straight
+  // to payment after verifying its Thai rate.
   const firstDue = await amountOnPay(page);
-  await page.getByRole('button', { name: /^Pay ฿/ }).click();
-  await expect(page.getByRole('heading', { name: 'Customer Details', exact: true })).toBeVisible({ timeout: 15_000 });
-  await page.getByPlaceholder('e.g. Mama, John').last().fill('ZZ TEST corrected order');
-  const firstWritten = page.waitForResponse(
-    (r) => new URL(r.url()).pathname === '/api/sales' && r.request().method() === 'POST',
-    { timeout: 20_000 },
-  );
-  await page.getByTestId('input-done').click();
-  const firstResponse = await firstWritten;
-  expect(firstResponse.status(), await firstResponse.text()).toBe(200);
-  const first = ((await firstResponse.json()) as { sale: LedgerSale }).sale;
+  const first = await ringUp(page);
+  expect(first.totals.grossSatang).toBe(satangOf(firstDue));
   expect(first.status).toBe('tendering');
   expect(first.customerTier).toBe('thai');
   await expectPaymentScreen(page);
 
   // Back to the details, Back to the order, one more child.
+  const voided = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === `/api/sales/${first.id}/void` && r.request().method() === 'POST',
+    { timeout: 20_000 },
+  );
   await page.getByTestId('payment-step').getByRole('button', { name: 'Back', exact: true }).click();
+  expect((await voided).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Customer Details', exact: true })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Customer Details', exact: true })).toHaveCount(0);
@@ -145,12 +140,7 @@ test('Thai confirm → Pay → Back → change kids → Pay → cash: sold at th
 
   // Pay again: the first sale is voided before the corrected one is rung up,
   // and the corrected one is priced at the Thai rate on the same approval.
-  const voided = page.waitForResponse(
-    (r) => new URL(r.url()).pathname === `/api/sales/${first.id}/void` && r.request().method() === 'POST',
-    { timeout: 20_000 },
-  );
   const second = await ringUp(page);
-  expect((await voided).status()).toBe(200);
   expect(second.id).not.toBe(first.id);
   expect(second.status).toBe('tendering');
   expect(second.customerTier).toBe('thai');

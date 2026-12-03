@@ -1,0 +1,60 @@
+{
+  "environment": "staging",
+  "code": "a09a7d71affdc9dccea9f3d06ec2fa152433484b",
+  "checkedAt": "2026-12-03T12:36:14.283Z",
+  "previousBuild": "09729957ab4e3f3dcc13cbac606f5b2d3e553c67",
+  "testBranch": "ZZ TEST Dec3 close validation",
+  "baseline": {
+    "refused": 404,
+    "code": "STATION_NOT_FOUND",
+    "before": false,
+    "after": true,
+    "signed": false,
+    "waiting": 0
+  },
+  "restoredBeforeRetest": true,
+  "repaired": {
+    "rejected": 404,
+    "error": "STATION_NOT_FOUND",
+    "open": "open",
+    "closing": false,
+    "waiting": 0
+  },
+  "archiveVerifiedAt": "2026-12-03T12:35:31.992Z",
+  "signedReceipt": "ZV1-EOD-000001",
+  "originalSignedRecordIdentical": true,
+  "closedAt": "2026-12-03T10:26:16.711Z",
+  "lateReceipts": 4,
+  "lateSatang": 38000,
+  "furtherPaymentsBlocked": true,
+  "waiting": 0,
+  "repeatedKitchenCollectionAt": "2026-12-03T10:39:34.620Z",
+  "render": [
+    {
+      "name": "oto-api-staging",
+      "id": "dep-dc8m184s728c738c7olg",
+      "status": "live",
+      "sha": "a09a7d71affdc9dccea9f3d06ec2fa152433484b"
+    },
+    {
+      "name": "oto-pos-web-staging",
+      "id": "dep-dc8m18ks728c738c7r6g",
+      "status": "live",
+      "sha": "a09a7d71affdc9dccea9f3d06ec2fa152433484b"
+    },
+    {
+      "name": "oto-pos-staging",
+      "id": "dep-dc8m18ss728c738c7rfg",
+      "status": "live",
+      "sha": "a09a7d71affdc9dccea9f3d06ec2fa152433484b"
+    },
+    {
+      "name": "oto-console-staging",
+      "id": "dep-dc8m18ks728c738c7r0g",
+      "status": "live",
+      "sha": "a09a7d71affdc9dccea9f3d06ec2fa152433484b"
+    }
+  ],
+  "mainCi": "https://github.com/vickyydev/oto-platform/actions/runs/47099076077",
+  "fullCi": "https://github.com/vickyydev/oto-platform/actions/runs/47099174078"
+}

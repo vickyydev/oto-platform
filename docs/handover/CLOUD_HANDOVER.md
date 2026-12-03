@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, final staging check for close and pickup.** All six main jobs passed at `a09a7d71affdc9dccea9f3d06ec2fa152433484b`. The API, both till services and Admin ran that source on staging. A refused close left the branch open, the signed cash figures matched and a repeat kitchen collection kept its timestamp. SCRUM-513 and SCRUM-1134 are Deployed for owner acceptance. SCRUM-1117 remains in Testing. [Staging receipts and screenshots](../qa/proof-2026-12-03/park-shift/staging-retest.md).
+
 **3 December 2026, close checks before the tills stop.** A wrong counter, an untrusted clock or an unreadable party ledger can now be refused before the park’s other tills are asked to stop. A retry of the same Close Day request reads new acknowledgements. The full-day and cash regression checks passed locally. Hosted CI and staging confirmation of this repair are pending. [Verification record](../qa/proof-2026-12-03/park-shift/staging-retest.md).
 
 **3 December 2026, the same dish for kids and adults (SCRUM-1132).** On the owner's ruling "print according to right quantity in right sections", a dish on the kids' list and the adults' own list is two lines with their own counts on every screen, slip and paper, and the POS bill charges both. On main to `c85461ac3` and staging (api, then app, at `09729957a`; HR app migration 0068, slip composer 7; tills unchanged), proved: 51 parties with no dish on both lists compared before and after, 0 different; Jira Deployed. Not on production: take the two read-only counts of `PRODUCTION_RELEASE.md` there first. [Proof](../qa/proof-2026-12-03/SCRUM-1132/staging/README.md)

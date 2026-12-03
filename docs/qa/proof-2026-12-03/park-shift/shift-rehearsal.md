@@ -1,5 +1,7 @@
 # POS working-day rehearsal, 3 December 2026
 
+This report records the first rehearsal. The subsequent staging retest tracks each original finding, the three-till close, the kitchen pickup warning and the release evidence. [Current test results](staging-retest.md).
+
 **Opening decision. Continue operational testing. Hold an unrestricted production opening.** The two-till rehearsal exposed a pickup collision outside the original eight fixes. Shared staging also still showed an empty workshop door roster and a manager account that could open the launcher but could not enter HR. [Audit and screenshot evidence](https://oto-suite-dev.atlassian.net/browse/SCRUM-1117?focusedCommentId=15534)
 
 ## Where the rehearsal ran

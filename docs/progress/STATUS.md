@@ -1,3 +1,7 @@
+## 3 December 2026, final staging check for close and pickup
+
+All six main jobs passed at `a09a7d71affdc9dccea9f3d06ec2fa152433484b`. The API, both till services and Admin ran that source on staging. A refused close left the branch open, the signed cash figures matched and a repeat kitchen collection kept its timestamp. SCRUM-513 and SCRUM-1134 are Deployed for owner acceptance. SCRUM-1117 remains in Testing. [Staging receipts and screenshots](../qa/proof-2026-12-03/park-shift/staging-retest.md).
+
 ## 3 December 2026, close checks before the tills stop
 
 A wrong counter, an untrusted clock or an unreadable party ledger can now be refused before the park’s other tills are asked to stop. A retry of the same Close Day request reads new acknowledgements. The full-day and cash regression checks passed locally. Hosted CI and staging confirmation of this repair are pending. [Verification record](../qa/proof-2026-12-03/park-shift/staging-retest.md).

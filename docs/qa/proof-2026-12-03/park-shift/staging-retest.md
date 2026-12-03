@@ -1,5 +1,15 @@
 # Opening-week POS staging retest, 3 December 2026
 
+## Final staging check for close and pickup
+
+The API, both till services and Admin ran `a09a7d71affdc9dccea9f3d06ec2fa152433484b` after all six main jobs passed. A separate full run passed all six jobs on the same source. [Main CI](https://github.com/vickyydev/oto-platform/actions/runs/47099076077). [Full run](https://github.com/vickyydev/oto-platform/actions/runs/47099174078). [Four Render deployment receipts and staging results](final-staging-retest.json).
+
+On the previous live API an invalid closing counter returned HTTP 404 and left the test branch closing. The owner cancelled that stop in Admin. On the repaired API the identical request returned HTTP 404 and the branch stayed open with zero tills waiting. Admin displayed the open day. Receipt ZV1-EOD-000001 retained its signed time, drawer and tender lines. The four authorised payments after close totalled THB 380 separately. Repeating a collection on ZV2-000004 kept the original timestamp. The additional branch was archived and disappeared from the active list. [Close screenshots](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15614). [Kitchen receipt](https://oto-suite-dev.atlassian.net/browse/SCRUM-1134?focusedCommentId=15613).
+
+Eleven additional native cashier and guest-display checks passed across disposable local runs. They covered online drop-off and nanny, a mixed paid/unpaid sibling booking, a party left open, refunding a part-paid sale, editing a ticket and the paired display. The revised cashier test follows automatic member creation and checks the void when staff press Back. History showed the original THB 870 order voided and one THB 1,390 receipt. [Local receipt record](local-corrected-order.json). [History screenshot](https://oto-suite-dev.atlassian.net/browse/SCRUM-1117?focusedCommentId=15612).
+
+The original eight fixes have individual staging screenshots below. The two operational follow-ups are Deployed for owner acceptance. The parent remains in Testing. Opening checks still include terminal settlement, gate and headcount, delivery to a designated messaging device and a rush at the park’s measured arrival rate. The park previously verified printing.
+
 ## Close checks before the tills stop
 
 The original three API shards failed across nine files. An embedded PostgreSQL run reproduced all 43 failures at the failing source. The 239 checks in those files and 17 close-day checks passed across the corrected reruns. The 46 pickup, close and idempotency regression checks passed. All 16 workspace typechecks, lint of the touched code and the generated contract check passed. The finance tests use the normal controller heartbeat and manager payment exception. The tests for a disconnected controller still require its own acknowledgement. [Original failed run](https://github.com/vickyydev/oto-platform/actions/runs/47088989887).
