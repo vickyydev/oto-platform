@@ -6492,6 +6492,7 @@ export interface paths {
             parameters: {
                 query?: {
                     includeArchived?: boolean;
+                    includeSupervision?: "1";
                 };
                 header?: never;
                 path: {
@@ -6508,6 +6509,50 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            supervision?: {
+                                policy: {
+                                    bands: {
+                                        id: string;
+                                        label: string;
+                                        minAge: number;
+                                        maxAge: number | null;
+                                        /** @enum {string} */
+                                        requirement: "none" | "drop_off" | "nanny";
+                                    }[];
+                                    siblingWaiver: {
+                                        enabled: boolean;
+                                        guardianMinAge: number;
+                                        /** @enum {string} */
+                                        waivableRequirement: "none" | "drop_off" | "nanny";
+                                        staffOnly: boolean;
+                                    };
+                                    confirmations: {
+                                        id: string;
+                                        text: string;
+                                        required: boolean;
+                                        order: number;
+                                    }[];
+                                };
+                                pricing: {
+                                    oneTimeFee: {
+                                        weekday: number;
+                                        weekend: number;
+                                    };
+                                    nannyHourly: {
+                                        weekday: number;
+                                        weekend: number;
+                                    };
+                                    extraHour: {
+                                        weekday: number;
+                                        weekend: number;
+                                    };
+                                    fullDayHours: number;
+                                    nannyRatioSoftMax: number;
+                                    /** @enum {string} */
+                                    prepaidFoodUnused: "refund" | "forfeit";
+                                };
+                                photoRetentionDays: number;
+                            };
                             packages: ({
                                 /** Format: uuid */
                                 id: string;

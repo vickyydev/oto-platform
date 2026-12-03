@@ -13195,6 +13195,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "in": "query",
+            "name": "includeSupervision",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid"
             },
             "in": "path",
@@ -13210,6 +13221,199 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "supervision": {
+                      "type": "object",
+                      "properties": {
+                        "policy": {
+                          "type": "object",
+                          "properties": {
+                            "bands": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "minAge": {
+                                    "type": "number"
+                                  },
+                                  "maxAge": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "requirement": {
+                                    "type": "string",
+                                    "enum": [
+                                      "none",
+                                      "drop_off",
+                                      "nanny"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "label",
+                                  "minAge",
+                                  "maxAge",
+                                  "requirement"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "siblingWaiver": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "guardianMinAge": {
+                                  "type": "number"
+                                },
+                                "waivableRequirement": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "drop_off",
+                                    "nanny"
+                                  ]
+                                },
+                                "staffOnly": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "guardianMinAge",
+                                "waivableRequirement",
+                                "staffOnly"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "confirmations": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "order": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "required",
+                                  "order"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "bands",
+                            "siblingWaiver",
+                            "confirmations"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "pricing": {
+                          "type": "object",
+                          "properties": {
+                            "oneTimeFee": {
+                              "type": "object",
+                              "properties": {
+                                "weekday": {
+                                  "type": "number"
+                                },
+                                "weekend": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "weekday",
+                                "weekend"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "nannyHourly": {
+                              "type": "object",
+                              "properties": {
+                                "weekday": {
+                                  "type": "number"
+                                },
+                                "weekend": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "weekday",
+                                "weekend"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "extraHour": {
+                              "type": "object",
+                              "properties": {
+                                "weekday": {
+                                  "type": "number"
+                                },
+                                "weekend": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "weekday",
+                                "weekend"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "fullDayHours": {
+                              "type": "number"
+                            },
+                            "nannyRatioSoftMax": {
+                              "type": "number"
+                            },
+                            "prepaidFoodUnused": {
+                              "type": "string",
+                              "enum": [
+                                "refund",
+                                "forfeit"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "oneTimeFee",
+                            "nannyHourly",
+                            "extraHour",
+                            "fullDayHours",
+                            "nannyRatioSoftMax",
+                            "prepaidFoodUnused"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "photoRetentionDays": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "policy",
+                        "pricing",
+                        "photoRetentionDays"
+                      ],
+                      "additionalProperties": false
+                    },
                     "packages": {
                       "type": "array",
                       "items": {

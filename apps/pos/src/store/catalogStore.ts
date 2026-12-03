@@ -54,6 +54,8 @@ export interface BranchCatalog {
   eventDropInPricing: EventDropInPricing;
   taxConfig: TaxConfig;
   supervisionPolicy: SupervisionPolicy;
+  /** The saved park fee replaces the prototype default after hydration. */
+  dropOffPricing?: DropOffPricing;
   discounts: Discount[];
   printTemplates: PrintTemplate[];
   devices: Device[];
@@ -64,7 +66,7 @@ export interface BranchCatalog {
 //   - branches registry (the registry itself)
 //   - discountReasons (shared reasons for staff discount justifications)
 //   - paymentMethods (same physical tenders everywhere)
-//   - dropOffPricing (global per the task spec)
+//   - dropOffPricing (prototype default until a park supplies its prices)
 //   - pricingOverrides (named holiday/weekend date ranges apply park-wide)
 
 // --- Branch registry (module-level active-branch state) --------------------
@@ -1009,7 +1011,7 @@ export function getCatalogSnapshot(): CatalogState {
       discounts: bc.discounts,
       discountReasons: state.discountReasons,
       paymentMethods: state.paymentMethods,
-      dropOffPricing: state.dropOffPricing,
+      dropOffPricing: bc.dropOffPricing ?? state.dropOffPricing,
       eventDropInPricing: bc.eventDropInPricing,
       pricingOverrides: state.pricingOverrides,
       edcTerminals: bc.edcTerminals,
@@ -1138,7 +1140,7 @@ export const getDiscounts = (): Discount[] => activeCatalog().discounts;
 export const getDiscountReasons = (): string[] => state.discountReasons; // global
 export const getPaymentMethods = (): PaymentMethod[] =>
   [...state.paymentMethods].sort((a, b) => a.sortOrder - b.sortOrder); // global
-export const getDropOffPricing = (): DropOffPricing => state.dropOffPricing; // global
+export const getDropOffPricing = (): DropOffPricing => activeCatalog().dropOffPricing ?? state.dropOffPricing;
 export const getEventDropInPricing = (): EventDropInPricing =>
   activeCatalog().eventDropInPricing;
 export const getPricingOverrides = (): PricingOverride[] => state.pricingOverrides; // global
@@ -1515,8 +1517,11 @@ export const upsertPaymentMethod = (m: PaymentMethod): void =>
 export const deletePaymentMethod = (id: string): void =>
   commitGlobal({ paymentMethods: removeById(state.paymentMethods, id) });
 
-export const updateDropOffPricing = (patch: Partial<DropOffPricing>): void =>
-  commitGlobal({ dropOffPricing: { ...state.dropOffPricing, ...patch } });
+export const updateDropOffPricing = (patch: Partial<DropOffPricing>): void => {
+  const current = activeCatalog().dropOffPricing;
+  if (current) commitBranch({ dropOffPricing: { ...current, ...patch } });
+  else commitGlobal({ dropOffPricing: { ...state.dropOffPricing, ...patch } });
+};
 
 export const setRoleBenefitTemplate = (t: RoleBenefitTemplate): void =>
   commitGlobal({
@@ -1754,6 +1759,7 @@ export const cloneBranchCatalog = (
       categoryRules: source.taxConfig.categoryRules.map((r) => ({ ...r })),
       discountPlacement: source.taxConfig.discountPlacement,
     },
+    ...(source.dropOffPricing ? { dropOffPricing: structuredClone(source.dropOffPricing) } : {}),
     supervisionPolicy: {
       bands: source.supervisionPolicy.bands.map((b) => ({ ...b })),
       siblingWaiver: { ...source.supervisionPolicy.siblingWaiver },

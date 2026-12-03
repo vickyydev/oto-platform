@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { supervisionConfigOf } from '../services/checkin';
 import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
 import {
   branch,
@@ -14,6 +15,7 @@ import {
 } from '@oto/db';
 import {
   PAYMENT_METHOD_KINDS,
+  PublicSupervisionConfigSchema,
   TaxConfigSchema,
   TicketPackageBodySchema,
   getRateModeForDate,
@@ -107,7 +109,7 @@ const TierListResponseSchema = z.object({ tiers: z.array(z.object({
   id: z.string(), name: z.string(), isDefault: z.boolean(),
   requiresVerification: z.boolean(), sortOrder: z.number().int(),
 })) });
-const TicketPackageListResponseSchema = z.object({ packages: z.array(z.object({
+const TicketPackageListResponseSchema = z.object({ supervision: PublicSupervisionConfigSchema.optional(), packages: z.array(z.object({
   id: z.string().uuid(), operatorId: z.string().uuid(), branchId: z.string().uuid(),
   name: z.string(), description: z.string().nullable(), durationLabel: z.string(), hours: z.number().int(),
   prices: z.record(z.string(), CataloguePriceSchema),
@@ -524,7 +526,7 @@ export async function catalogRoutes(app: App): Promise<void> {
       schema: {
         description: 'Ticket packages for a branch',
         params: BranchParams,
-        querystring: z.object({ includeArchived: z.coerce.boolean().default(false) }),
+        querystring: z.object({ includeArchived: z.coerce.boolean().default(false), includeSupervision: z.literal('1').optional() }),
         response: { 200: TicketPackageListResponseSchema },
       },
     },
@@ -537,7 +539,8 @@ export async function catalogRoutes(app: App): Promise<void> {
         req.query.includeArchived ? undefined : isNull(ticketPackage.archivedAt),
       );
       const rows = await app.db.select().from(ticketPackage).where(where).orderBy(asc(ticketPackage.createdAt));
-      return TicketPackageListResponseSchema.parse({ packages: rows });
+      const supervision = req.query.includeSupervision ? await supervisionConfigOf(app.db, req.params.branchId) : undefined;
+      return TicketPackageListResponseSchema.parse({ packages: rows, supervision });
     },
   );
 

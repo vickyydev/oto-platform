@@ -523,7 +523,7 @@ export const catalogApi = {
 tiers: () =>
     api.get<ApiResponse<'/tiers', 'get'>>('/tiers'),
 packages: (branchId: string) =>
-    api.get<ApiResponse<'/branches/{branchId}/ticket-packages', 'get'>>(`/branches/${branchId}/ticket-packages`),
+    api.get<ApiResponse<'/branches/{branchId}/ticket-packages', 'get'>>(`/branches/${branchId}/ticket-packages?includeSupervision=1`),
 pricingMode: (branchId: string, date?: string) =>
     api.get<{ date: string; mode: 'weekday' | 'weekend'; reason: string; overrideName?: string }>(
       `/branches/${branchId}/pricing-mode${date ? `?date=${date}` : ''}`,

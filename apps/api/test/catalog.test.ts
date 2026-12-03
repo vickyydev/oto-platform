@@ -55,6 +55,26 @@ describe('SCRUM-35 — ticket packages', () => {
     expect(fullDay.adultRules.thai.freeAdults).toBe(1);
   });
 
+  it('returns the same park care rules, fees and agreements used to validate registrations (SCRUM-1168)', async () => {
+    const created = await ctx.app.inject({ method: 'POST', url: '/branches', headers: { cookie },
+      payload: { code: 'zz-test-1168-catalog', name: 'ZZ TEST new care park', country: 'TH', timezone: 'Asia/Bangkok' } });
+    expect(created.statusCode).toBe(200);
+    const branch = created.json().id;
+    const agreement = await ctx.app.inject({ method: 'PUT', url: '/checkin/config/confirmations?branchId=' + branch,
+      headers: { cookie }, payload: { items: [{ id: 'new-care-note', text: 'Confirm the pickup plan', required: true, order: 1 }] } });
+    expect(agreement.statusCode).toBe(200);
+    const config = (await ctx.app.inject({ method: 'GET', url: '/checkin/config?branchId=' + branch, headers: { cookie } })).json();
+    const path = '/branches/' + branch + '/ticket-packages';
+    const plain = await ctx.app.inject({ method: 'GET', url: path, headers: { cookie } });
+    expect(plain.json()).not.toHaveProperty('supervision');
+    const till = await ctx.app.inject({ method: 'GET', url: path + '?includeSupervision=1', headers: { cookie } });
+    expect(till.statusCode).toBe(200);
+    expect(till.json().supervision.policy).toEqual(config.policy);
+    expect(till.json().supervision.pricing).toEqual(config.pricing);
+    expect(till.json().supervision).not.toHaveProperty('nannies');
+    expect(config.policy.confirmations).toContainEqual(expect.objectContaining({ text: 'Confirm the pickup plan', required: true }));
+  });
+
   it('creates, edits, archives', async () => {
     const create = await ctx.app.inject({
       method: 'POST',

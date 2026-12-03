@@ -1,5 +1,6 @@
-import type { AddOn, PaymentMethod, PricingOverride, TaxConfig, TicketType, TierDef } from '@/types';
-import { getActiveBranch, getCatalogSnapshot, hydrateFromApi, setActiveBranch, updateDropOffPricing, type CatalogState } from '@/store/catalogStore';
+import type { PublicSupervisionConfig } from '@oto/shared';
+import type { AddOn, PaymentMethod, PricingOverride, TaxConfig, TierDef } from '@/types';
+import { getActiveBranch, getCatalogSnapshot, hydrateFromApi, setActiveBranch, type BranchCatalog, type CatalogState } from '@/store/catalogStore';
 import { setBranchDayStart, setBranchRateMode, setBranchTimezone } from '@/lib/pricingMode';
 import type { ChildFoodMenu } from '@/components/shared/ChildFoodProvisionPicker';
 import type { PublicCatalog } from './platform';
@@ -25,11 +26,10 @@ export function prepareCatalog(branchSlug: string): PreparedCatalog | null {
 }
 
 export function restorePreparedCatalog(saved: PreparedCatalog): void {
-  const { pricingOverrides, paymentMethods, dropOffPricing, ...catalog } = saved.catalog;
+  const { pricingOverrides, paymentMethods, ...catalog } = saved.catalog;
   _apiBranches = [saved.branch];
   hydrateFromApi({ branches: [apiBranchToBranch(saved.branch)],
     perBranch: { [saved.branch.code]: catalog }, pricingOverrides, paymentMethods });
-  updateDropOffPricing(dropOffPricing);
   setActiveBranch(saved.branch.code);
   setBranchTimezone(saved.branch.timezone);
   setBranchDayStart(saved.branch.businessDayStart);
@@ -94,10 +94,7 @@ export async function loadCatalogFromApi(activeSlug?: string): Promise<void> {
   // the per-branch block below (SCRUM-206).
   const paymentMethods = await fetchPaymentMethods();
 
-  const perBranch: Record<
-    string,
-    Partial<{ tiers: TierDef[]; ticketTypes: TicketType[]; taxConfig: TaxConfig }>
-  > = {};
+  const perBranch: Record<string, Partial<BranchCatalog>> = {};
   let pricingOverrides: PricingOverride[] | undefined;
 
   const active = branches.find((b) => b.code === slug);
@@ -130,6 +127,7 @@ export async function loadCatalogFromApi(activeSlug?: string): Promise<void> {
       tiers,
       ticketTypes: packagesRes.packages.map(apiPackageToTicketType),
       ...(taxRes.config ? { taxConfig: taxRes.config as TaxConfig } : {}),
+      ...supervisionForCatalog(packagesRes.supervision),
     };
     pricingOverrides = holidaysRes.holidays.map(holidayToPricingOverride);
   }
@@ -176,6 +174,20 @@ export function publicChildFoodMenu(food: PublicCatalog['childFood']): ChildFood
   return { items, categories };
 }
 
+function supervisionForCatalog(config?: PublicSupervisionConfig): Partial<BranchCatalog> {
+  if (!config) return {};
+  const p = config.pricing;
+  return {
+    supervisionPolicy: config.policy,
+    dropOffPricing: {
+      oneTimeFeeTHB: { weekday: p.oneTimeFee.weekday / 100, weekend: p.oneTimeFee.weekend / 100 },
+      nannyHourlyRateTHB: { weekday: p.nannyHourly.weekday / 100, weekend: p.nannyHourly.weekend / 100 },
+      extraHourTHB: { weekday: p.extraHour.weekday / 100, weekend: p.extraHour.weekend / 100 },
+      fullDayHours: p.fullDayHours, nannyRatioSoftMax: p.nannyRatioSoftMax, prepaidFoodRefundPolicy: p.prepaidFoodUnused,
+    },
+  };
+}
+
 /**
  * Public /book hydration (no session): pull the branch's active packages +
  * tiers + holidays through the public endpoint so the customer site prices
@@ -208,7 +220,7 @@ export async function loadPublicCatalog(branchCode: string) {
         ticketTypes: cat.packages.map(apiPackageToTicketType),
         ...(cat.addOns ? { addOns: cat.addOns.map(publicAddOnToStore) } : {}),
         ...(cat.taxConfig ? { taxConfig: cat.taxConfig } : {}),
-        ...(cat.supervision ? { supervisionPolicy: cat.supervision.policy } : {}),
+        ...supervisionForCatalog(cat.supervision),
       },
     },
     pricingOverrides: cat.holidays.map((h, i) => ({
@@ -218,14 +230,5 @@ export async function loadPublicCatalog(branchCode: string) {
       endDate: h.endsOn,
     })),
   });
-  if (cat.supervision) {
-    const p = cat.supervision.pricing;
-    updateDropOffPricing({
-      oneTimeFeeTHB: { weekday: p.oneTimeFee.weekday / 100, weekend: p.oneTimeFee.weekend / 100 },
-      nannyHourlyRateTHB: { weekday: p.nannyHourly.weekday / 100, weekend: p.nannyHourly.weekend / 100 },
-      extraHourTHB: { weekday: p.extraHour.weekday / 100, weekend: p.extraHour.weekend / 100 },
-      fullDayHours: p.fullDayHours, nannyRatioSoftMax: p.nannyRatioSoftMax, prepaidFoodRefundPolicy: p.prepaidFoodUnused,
-    });
-  }
   return cat;
 }
