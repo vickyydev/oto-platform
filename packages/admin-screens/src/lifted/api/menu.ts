@@ -223,12 +223,12 @@ const menuApi = {
     api.patch<ApiResponse<'/menu/categories/{id}', 'patch'>>(`/menu/categories/${id}`, body, { idempotencyKey: idemKey() }),
   archiveCategory: (id: string) => api.delete<ApiResponse<'/menu/categories/{id}', 'delete'>>(`/menu/categories/${id}`, { idempotencyKey: idemKey() }),
 
-  createProduct: (branchId: string, body: ApiProductBody) =>
+  createProduct: (branchId: string, body: ApiProductBody, actionId = idemKey()) =>
     api.post<ApiResponse<'/branches/{branchId}/menu/products', 'post'>>(`/branches/${branchId}/menu/products`, body, {
-      idempotencyKey: idemKey(),
+      idempotencyKey: actionId,
     }),
-  updateProduct: (branchId: string, id: string, body: Partial<ApiProductBody>) =>
-    api.patch<ApiResponse<'/branches/{branchId}/menu/products/{id}', 'patch'>>(`/branches/${branchId}/menu/products/${id}`, body, { idempotencyKey: idemKey() }),
+  updateProduct: (branchId: string, id: string, body: Partial<ApiProductBody>, actionId = idemKey()) =>
+    api.patch<ApiResponse<'/branches/{branchId}/menu/products/{id}', 'patch'>>(`/branches/${branchId}/menu/products/${id}`, body, { idempotencyKey: actionId }),
   archiveProduct: (branchId: string, id: string) =>
     api.delete<ApiResponse<'/branches/{branchId}/menu/products/{id}', 'delete'>>(`/branches/${branchId}/menu/products/${id}`, { idempotencyKey: idemKey() }),
 

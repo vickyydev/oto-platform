@@ -213,3 +213,28 @@ test('native export retains the workbook filename and read gates never offer a c
     expect(limited.calls.some(call => call.path.endsWith('/export.xlsx'))).toBe(false);
   } finally { await reader.close(); }
 });
+
+test('a merchandise creator can retry an unconfirmed product without sending a second create identity', async ({ page }) => {
+  await fixture(page);
+  const keys: Array<string | undefined> = [];
+  await page.route('**/menu/products', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    keys.push(route.request().headers()['idempotency-key']);
+    if (keys.length === 1) return route.abort('failed');
+    return route.fallback();
+  });
+  await page.goto('/catalogue/merch');
+  await page.getByRole('button', { name: 'Add item', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'Add merch item' });
+  await form.getByLabel('Name *', { exact: true }).fill('ZZ TEST interrupted strap');
+  await form.getByRole('spinbutton').first().fill('120');
+  await form.getByRole('button', { name: 'Add item', exact: true }).click();
+  await expect(form.getByRole('alert')).toContainText('Save confirmation was interrupted');
+  await expect(form.getByLabel('Name *', { exact: true })).toBeDisabled();
+  await form.getByRole('button', { name: 'Retry save' }).click();
+  await expect(form).toHaveCount(0);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+  await expect(page.getByText('ZZ TEST interrupted strap was saved. Stock tracking still needs setup.')).toBeVisible();
+});

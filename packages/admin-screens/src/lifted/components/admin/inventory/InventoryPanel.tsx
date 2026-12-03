@@ -81,6 +81,7 @@ export function InventoryPanelWithPorts({ ports }: { ports: InventoryPanelPorts 
   const [tab, setTab] = useState<Tab>('items');
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [savePending, setSavePending] = useState(false);
   const pendingSave = useRef<{ actionId: string; branchId: string; groupId: string | null; body: StockItemBody } | null>(null);
   const saveInFlight = useRef(false);
@@ -128,7 +129,7 @@ export function InventoryPanelWithPorts({ ports }: { ports: InventoryPanelPorts 
       body: inventoryItemToStockBody(newItem, { existingSizeIds, productSized, newItem: !existing }) };
     const pending = pendingSave.current;
     if (pending.branchId !== branchId) { window.alert('Return to the original park to check this unfinished save.'); return; }
-    saveInFlight.current = true; setSaving(true); setSavePending(true);
+    saveInFlight.current = true; setSaving(true); setSavePending(true); setUnconfirmed(false);
     try {
       // One write: the item, its sizes, packs, pars and reorder settings, and
       // the link to the sellable it stocks (all of a sized product's sizes or
@@ -145,8 +146,10 @@ export function InventoryPanelWithPorts({ ports }: { ports: InventoryPanelPorts 
       if (!current()) return;
       if (isApiError(err) && err.status < 500 && err.code !== 'IDEMPOTENCY_IN_FLIGHT') {
         pendingSave.current = null; setSavePending(false);
+        window.alert(stockErrorWords(err));
+      } else {
+        setUnconfirmed(true);
       }
-      window.alert(stockErrorWords(err));
     } finally { saveInFlight.current = false; if (current()) setSaving(false); }
   };
 
@@ -346,6 +349,7 @@ export function InventoryPanelWithPorts({ ports }: { ports: InventoryPanelPorts 
         open={formOpen}
         busy={saving}
         frozen={savePending}
+        unconfirmed={unconfirmed}
         item={editing}
         stockLocations={activeLocations}
         merchItems={merchItems}
