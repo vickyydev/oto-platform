@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { partySettleFormDefaults, partySettlementLive, type PartySettleQuote } from '@oto/shared';
+import {
+  PARTY_SETTLE_REFUSALS,
+  partySettleFormDefaults,
+  partySettlementLive,
+  type PartyPlanStatus,
+  type PartySettleQuote,
+} from '@oto/shared';
 import {
   previewSettlementOnPlatform,
   readPartyPlanOnPlatform,
@@ -45,6 +51,10 @@ import { satangText } from './bahtText';
  * Anything else — no plan, no quote, or a settlement settled — is the tab's
  * bill exactly as the page read it before. So is a party the platform will
  * not settle as one sale (`settlesOnTab`): its balance is taken on the tab.
+ *
+ * SCRUM-1139 — this is what the page TAKES, and it stays so. What the page
+ * SHOWS of a party with no price (`partyBillNoQuote`) is read beside it,
+ * never in place of it.
  */
 export interface PartyBillShown {
   total: number;
@@ -135,13 +145,33 @@ export type PlannedQuote =
   | { state: 'none' }
   | { state: 'reading' }
   | { state: 'priced'; quote: PartySettleQuote }
-  | { state: 'refused'; message: string };
+  | { state: 'refused'; message: string }
+  /**
+   * SCRUM-1139 — the platform answered, and gives no price: it holds no plan
+   * with a package for the party (`from: 'plan'`), or it refused to price the
+   * plan's counts (`from: 'preview'`, its 409: a guest the package names no
+   * price for). `reason` is its own sentence, the one the BEO record's Money
+   * part shows beside "No quote from the POS".
+   */
+  | { state: 'no_quote'; reason: string; from: 'plan' | 'preview' };
 
 export const NO_PLANNED_QUOTE: PlannedQuote = { state: 'none' };
 const READING: PlannedQuote = { state: 'reading' };
 
 /** What the bill says when the platform's price of the party could not be read. */
 export const PARTY_BILL_UNREAD = 'What this party owes could not be read from the platform';
+
+/** SCRUM-1139 — the words of a party the POS has no price for, on its bill and its buttons. */
+export const PARTY_NO_PRICE_YET = 'No price yet';
+export const PARTY_CANNOT_SETTLE_YET = 'Cannot be settled yet';
+export const PARTY_DEPOSIT_NEEDS_PRICE = 'Take a deposit opens once the party has a price.';
+/** A plan the platform could not read from the OTO App at all (its view missing, or not granted). */
+export const PARTY_PLAN_UNREADABLE = "The platform cannot read this party's package from the OTO App, so it cannot be settled here";
+
+/** Why the plan read gives no price: the platform's own sentence for a party with no package. */
+export function noPlanReason(status: PartyPlanStatus): string {
+  return status === 'seam_missing' || status === 'seam_not_granted' ? PARTY_PLAN_UNREADABLE : PARTY_SETTLE_REFUSALS.NO_PLAN.message;
+}
 
 /** The quote the bill is read on, once priced: none for a party settled on its tab. */
 export function plannedQuoteOf(party: PartyBooking, planned: PlannedQuote): PartySettleQuote | null {
@@ -160,7 +190,27 @@ export function partyBillUnpriced(party: PartyBooking, planned: PlannedQuote): {
   if (partySettlementLive(party.settlement) || party.basePrice > 0) return null;
   if (planned.state === 'reading') return { note: null };
   if (planned.state === 'refused') return { note: planned.message };
+  // SCRUM-1139: the platform's refusal of the plan's counts takes nothing, as a refusal always did.
+  if (planned.state === 'no_quote' && planned.from === 'preview') return { note: planned.reason };
   return null;
+}
+
+/**
+ * SCRUM-1139 — A PARTY THE POS HAS NO PRICE FOR. A party not settled whose tab
+ * carries no package of its own (`basePrice` 0), for which the platform gives
+ * no price: no package in the OTO App (the plan read's `no_package`), or its
+ * refusal to price the plan's counts. Its page read the tab's ฿0 bill — "Total
+ * ฿0", a green "Outstanding ฿0" and "Fully paid" — for a party that owes its
+ * package. It now never reads paid, ฿0 or green: its Total says there is no
+ * price yet, its Outstanding is a dash, the reason is the platform's own
+ * sentence (the BEO record's), and its main button says it cannot be settled
+ * yet. What may be taken is unchanged: with no package, money charged on its
+ * tab is still taken there (`partyBillShown` reads the tab), and a refused
+ * price takes nothing (`partyBillUnpriced`). Null when the bill has a price.
+ */
+export function partyBillNoQuote(party: PartyBooking, planned: PlannedQuote): { reason: string } | null {
+  if (partySettlementLive(party.settlement) || party.basePrice > 0) return null;
+  return planned.state === 'no_quote' ? { reason: planned.reason } : null;
 }
 
 /**
@@ -168,12 +218,13 @@ export function partyBillUnpriced(party: PartyBooking, planned: PlannedQuote): {
  * party page shows (`partyBillShown` on the same quote, an open settlement's
  * balance included), else "Paid". While a party not settled is being priced
  * the row names no figure, and so does one whose package is owed but could
- * not be priced: never "Paid" while its package is owed.
+ * not be priced: never "Paid" while its package is owed. SCRUM-1139: nor for
+ * a party the POS has no price for (`partyBillNoQuote`), as its page says.
  */
 export type PartyListFigure = { kind: 'owed'; amount: number } | { kind: 'paid' } | null;
 
 export function partyListFigure(party: PartyBooking, planned: PlannedQuote = NO_PLANNED_QUOTE): PartyListFigure {
-  if (planned.state === 'reading' || partyBillUnpriced(party, planned)) return null;
+  if (planned.state === 'reading' || partyBillUnpriced(party, planned) || partyBillNoQuote(party, planned)) return null;
   const bill = partyBillShown(party, plannedQuoteOf(party, planned));
   if (bill.outstanding > 0) return { kind: 'owed', amount: bill.outstanding };
   return { kind: 'paid' };
@@ -229,11 +280,14 @@ export function usePlannedSettleQuote(
   if (!settling) return NO_PLANNED_QUOTE;
   if (planRead === undefined) return READING;
   if (planRead === null) return { state: 'refused', message: `${PARTY_BILL_UNREAD}. Open the party again to read it.` };
+  // SCRUM-1139 — the platform holds no plan with a package for it: no price, and its reason.
+  if (!plan) return { state: 'no_quote', reason: noPlanReason(planRead.status), from: 'plan' };
   if (!key) return NO_PLANNED_QUOTE;
   if (answer?.key !== key) return READING;
-  return answer.outcome.ok
-    ? { state: 'priced', quote: answer.outcome.quote }
-    : { state: 'refused', message: `${PARTY_BILL_UNREAD} — ${answer.outcome.message}` };
+  if (answer.outcome.ok) return { state: 'priced', quote: answer.outcome.quote };
+  // SCRUM-1139 — the platform refused to price the plan's counts: its own words, as the BEO shows them.
+  if (answer.outcome.status === 409) return { state: 'no_quote', reason: answer.outcome.message, from: 'preview' };
+  return { state: 'refused', message: `${PARTY_BILL_UNREAD} — ${answer.outcome.message}` };
 }
 
 /**

@@ -408,11 +408,11 @@ describe('SCRUM-936 — the parties list reads the page’s bill, never Paid whi
     expect(text).toContain('฿15900');
   });
 
-  it('a row for a party the platform holds no plan for still reads Paid with nothing owed', async () => {
+  it('a row for a party the platform holds no plan for names no figure, never Paid (SCRUM-1139)', async () => {
     noPlan();
     const row = renderHook((p: { party: PartyBooking }) => PartyRowFigure(p), { party: partyOf(null) });
     await settle();
-    expect(textOf(row.result.current).trim()).toBe('Paid');
+    expect(row.result.current).toBeNull();
   });
 });
 
@@ -509,12 +509,13 @@ describe('SCRUM-936 — the counter’s party page before Settle party', () => {
     expect(previews()).toBe(1);
   });
 
-  it('a party the platform holds no plan for reads as before', async () => {
+  it('a party the platform holds no plan for has no price yet, never Fully paid (SCRUM-1139)', async () => {
     noPlan();
     const page = partyPage(partyOf(null));
     await settle();
-    expect(buttonIn(page.result.current, 'Fully paid') === null).toBe(false);
-    expect(flat(page.result.current)).toContain('Outstanding ฿0');
+    expect(buttonIn(page.result.current, 'Fully paid')).toBeNull();
+    expect(buttonIn(page.result.current, 'Cannot be settled yet')!.props.disabled).toBe(true);
+    expect(flat(page.result.current).includes('Outstanding ฿0')).toBe(false);
   });
 });
 

@@ -719,7 +719,14 @@ export interface PartySettleForm {
   entertainmentIds: string[];
 }
 
-export type PartySettlePreviewOutcome = { ok: true; quote: PartySettleQuote } | { ok: false; message: string; code?: string };
+/**
+ * SCRUM-1139: `status` is the platform's answer when it gave one — 409 when it
+ * refused to price these counts (no package, a guest the package names no
+ * price for), in its own words — and absent when nothing answered.
+ */
+export type PartySettlePreviewOutcome =
+  | { ok: true; quote: PartySettleQuote }
+  | { ok: false; message: string; code?: string; status?: number };
 
 /** The settlement's figures as the platform prices them — never the till's own arithmetic. */
 export async function previewSettlementOnPlatform(args: {
@@ -740,7 +747,7 @@ export async function previewSettlementOnPlatform(args: {
     return {
       ok: false,
       message: err instanceof Error ? err.message : String(err),
-      ...(err instanceof ApiError ? { code: err.code } : {}),
+      ...(err instanceof ApiError ? { code: err.code, status: err.status } : {}),
     };
   }
 }

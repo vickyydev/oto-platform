@@ -10,6 +10,9 @@ import {
   PARTY_STATUS_LABELS,
 } from '@/lib/party';
 import {
+  PARTY_CANNOT_SETTLE_YET,
+  PARTY_NO_PRICE_YET,
+  partyBillNoQuote,
   partyBillShown,
   partyBillUnpriced,
   partySettlementLine,
@@ -137,8 +140,13 @@ export function MobilePartyDetail({
   const planned = plannedQuoteOf(party, plannedQuote);
   // Its package owed but not priced yet: a dash, never "Fully paid".
   const unpriced = partyBillUnpriced(party, plannedQuote);
+  // SCRUM-1139 — the platform gives no price for it: "No price yet" and its reason, as the counter's page.
+  const noQuote = partyBillNoQuote(party, plannedQuote);
+  const dashed = unpriced !== null || noQuote !== null;
   // The tab's own balance: what Take payment takes on this phone.
   const outstanding = computePartyOutstanding(party);
+  // SCRUM-1139 — Take payment with nothing it may take, on a party with no price.
+  const cannotSettle = noQuote !== null && (unpriced !== null || outstanding <= 0);
   const extras = partyExtraChargesTotal(party);
   const lineItemsTotal = partyLineItemsTotal(party);
   // SCRUM-916 — the bill as shown, as on the counter's party page: an open
@@ -183,7 +191,7 @@ export function MobilePartyDetail({
           </div>
           {/* Outstanding badge */}
           <div className="shrink-0 text-right">
-            {unpriced ? (
+            {dashed ? (
               <>
                 <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Due</div>
                 <div className="text-xl font-black tabular-nums text-muted-foreground">—</div>
@@ -213,7 +221,7 @@ export function MobilePartyDetail({
                   <InfoRow
                     // SCRUM-953 — the package the plan names, as the counter's page reads it.
                     label={planRead?.plan?.package.name ?? party.packageName ?? 'Base package'}
-                    value={unpriced ? '—' : planned ? `฿${satangText(planned.packageSatang)}` : `฿${bahtText(party.basePrice)}`}
+                    value={dashed ? '—' : planned ? `฿${satangText(planned.packageSatang)}` : `฿${bahtText(party.basePrice)}`}
                   />
                   {planned && planned.totalSatang > planned.packageSatang && (
                     <InfoRow label="Add-ons and extras" value={`฿${satangText(planned.totalSatang - planned.packageSatang)}`} />
@@ -238,7 +246,9 @@ export function MobilePartyDetail({
               )}
               <div className="flex items-center justify-between py-1 font-semibold border-t mt-1 pt-1.5">
                 <span>Total</span>
-                <span className="tabular-nums">{unpriced ? '—' : `฿${bahtText(bill.total)}`}</span>
+                <span className="tabular-nums">
+                  {noQuote ? PARTY_NO_PRICE_YET : unpriced ? '—' : `฿${bahtText(bill.total)}`}
+                </span>
               </div>
               <InfoRow label="Deposit paid" value={`−฿${bahtText(bill.deposit)}`} />
               {bill.paid > 0 && <InfoRow label="Payments taken" value={`−฿${bahtText(bill.paid)}`} />}
@@ -246,13 +256,17 @@ export function MobilePartyDetail({
                 <span className="font-bold">Outstanding</span>
                 <span
                   className={`text-2xl font-black tabular-nums ${
-                    unpriced ? 'text-muted-foreground' : bill.outstanding > 0 ? 'text-amber-400' : 'text-emerald-400'
+                    dashed ? 'text-muted-foreground' : bill.outstanding > 0 ? 'text-amber-400' : 'text-emerald-400'
                   }`}
                 >
-                  {unpriced ? '—' : `฿${bahtText(bill.outstanding)}`}
+                  {dashed ? '—' : `฿${bahtText(bill.outstanding)}`}
                 </span>
               </div>
-              {unpriced?.note && <p className="text-muted-foreground mt-1.5">{unpriced.note}</p>}
+              {noQuote ? (
+                <p className="text-muted-foreground mt-1.5">{noQuote.reason}</p>
+              ) : (
+                unpriced?.note && <p className="text-muted-foreground mt-1.5">{unpriced.note}</p>
+              )}
             </div>
           </SectionCard>
 
@@ -483,7 +497,9 @@ export function MobilePartyDetail({
           onClick={onTakePayment}
         >
           <Wallet className="w-5 h-5" />
-          {unpriced
+          {cannotSettle
+            ? PARTY_CANNOT_SETTLE_YET
+            : unpriced
             ? 'Take payment · —'
             : outstanding > 0
             ? `Take payment · ฿${bahtText(outstanding)}`
@@ -491,6 +507,8 @@ export function MobilePartyDetail({
               ? `${settlementOpen ? 'Settlement open' : 'Not settled'} · ฿${bahtText(bill.settlementOwed)}`
               : 'Fully paid'}
         </Button>
+        {/* SCRUM-1139 — why it cannot be settled yet, under the button. */}
+        {cannotSettle && <p className="text-xs text-muted-foreground text-center">{noQuote?.reason}</p>}
         {!unpriced && outstanding <= 0 && bill.settlementOwed > 0 && (
           <p className="text-xs text-muted-foreground text-center">
             {settlementOpen

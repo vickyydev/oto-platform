@@ -20,7 +20,17 @@ import {
   partyLineItemsTotal,
   PARTY_STATUS_LABELS,
 } from '@/lib/party';
-import { partyBillShown, partyBillUnpriced, partySettlementLine, plannedQuoteOf, usePlannedSettleQuote } from '@/lib/partySettlementBill';
+import {
+  PARTY_CANNOT_SETTLE_YET,
+  PARTY_DEPOSIT_NEEDS_PRICE,
+  PARTY_NO_PRICE_YET,
+  partyBillNoQuote,
+  partyBillShown,
+  partyBillUnpriced,
+  partySettlementLine,
+  plannedQuoteOf,
+  usePlannedSettleQuote,
+} from '@/lib/partySettlementBill';
 import { useOperator } from '@/auth/OperatorContext';
 import { useStation } from '@/station/StationContext';
 import {
@@ -225,6 +235,10 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   const planned = plannedQuoteOf(party, plannedQuote);
   // Its package owed but not priced yet: a dash, never "Fully paid".
   const unpriced = partyBillUnpriced(party, plannedQuote);
+  // SCRUM-1139 — the platform gives no price for it (no package, or a guest the package does not
+  // price): "No price yet" and the platform's reason, never ฿0, green or "Fully paid".
+  const noQuote = partyBillNoQuote(party, plannedQuote);
+  const dashed = unpriced !== null || noQuote !== null;
   const bill = partyBillShown(party, planned);
   const takesSettlement = bill.settlementOwed > 0;
   // SCRUM-967 — the plan moved (a kitchen change) and its price is being read
@@ -558,6 +572,12 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   // SCRUM-1100 (H1) — a deposit is taken before the party is settled, never for a cancelled one.
   // As Take balance, the platform checks the party payment permission and says so.
   const mayTakeDeposit = party.status !== 'cancelled' && settlement?.state !== 'open' && settlement?.state !== 'settled';
+  const depositOff = unpriced !== null || requoting || bill.outstanding <= 0;
+  // SCRUM-1139 — Take a deposit, off for a party with no price, says why (the platform refuses it
+  // with nothing owed on the tab, and takes no more than the tab owes when it has charges).
+  const depositNeedsPrice = mayTakeDeposit && depositOff && noQuote !== null;
+  // SCRUM-1139 — Take balance with nothing it may take, on a party with no price.
+  const cannotSettle = noQuote !== null && (unpriced !== null || bill.outstanding <= 0);
   const confirmCancelSettlement = async () => {
     if (!cancelling || cancelling.busy || !settlement || settlement.state !== 'open') return;
     const reason = cancelling.reason.trim();
@@ -596,7 +616,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
           <>
             <InfoRow
               label={plan?.package.name ?? party.packageName ?? 'Base package'}
-              value={unpriced ? '—' : planned ? `฿${satangText(planned.packageSatang)}` : `฿${bahtText(party.basePrice)}`}
+              value={dashed ? '—' : planned ? `฿${satangText(planned.packageSatang)}` : `฿${bahtText(party.basePrice)}`}
             />
             {/* SCRUM-936 — what Settle party adds to the package as planned. */}
             {planned && planned.totalSatang > planned.packageSatang && (
@@ -628,7 +648,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
         )}
         <div className="flex items-center justify-between py-1.5 font-semibold border-t mt-1 pt-2">
           <span>Total</span>
-          <span className="tabular-nums">{unpriced ? '—' : `฿${bahtText(bill.total)}`}</span>
+          <span className="tabular-nums">
+            {noQuote ? PARTY_NO_PRICE_YET : unpriced ? '—' : `฿${bahtText(bill.total)}`}
+          </span>
         </div>
         {party.depositReviewRequired && <p role="alert" className="text-sm text-amber-500">This party has an unresolved deposit refund. Review its payment records before settling it.</p>}
         <InfoRow label="Deposit paid" value={`−฿${bahtText(bill.deposit)}`} />
@@ -637,13 +659,18 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
           <span className="font-bold">Outstanding</span>
           <span
             className={`text-3xl font-black tabular-nums ${
-              unpriced ? 'text-muted-foreground' : bill.outstanding > 0 ? 'text-amber-400' : 'text-emerald-400'
+              dashed ? 'text-muted-foreground' : bill.outstanding > 0 ? 'text-amber-400' : 'text-emerald-400'
             }`}
           >
-            {unpriced ? '—' : `฿${bahtText(bill.outstanding)}`}
+            {dashed ? '—' : `฿${bahtText(bill.outstanding)}`}
           </span>
         </div>
-        {unpriced?.note && <p className="text-xs text-muted-foreground mt-2">{unpriced.note}</p>}
+        {noQuote ? (
+          <p className="text-xs text-muted-foreground mt-2">{noQuote.reason}</p>
+        ) : (
+          unpriced?.note && <p className="text-xs text-muted-foreground mt-2">{unpriced.note}</p>
+        )}
+        {depositNeedsPrice && <p className="text-xs text-muted-foreground mt-1">{PARTY_DEPOSIT_NEEDS_PRICE}</p>}
       </div>
     </SectionCard>
   );
@@ -1075,7 +1102,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
                 variant="outline"
                 size="lg"
                 className="gap-2 h-12"
-                disabled={unpriced !== null || requoting || bill.outstanding <= 0}
+                disabled={depositOff}
+                title={depositNeedsPrice ? PARTY_DEPOSIT_NEEDS_PRICE : undefined}
                 onClick={() => openUnlessBlocked(() => setShowDeposit(true), true)}
               >
                 <PiggyBank className="w-5 h-5" />
@@ -1089,6 +1117,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
               size="lg"
               className="gap-2 h-12"
               disabled={unpriced !== null || requoting || bill.outstanding <= 0 || (takesSettlement && !plan)}
+              title={cannotSettle ? noQuote?.reason : undefined}
               onClick={() =>
                 takesSettlement
                   ? openUnlessBlocked(() => setShowSettle(true), true)
@@ -1096,12 +1125,16 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
               }
             >
               <Wallet className="w-5 h-5" />
-              {unpriced || requoting
-                ? 'Take balance —'
-                : bill.outstanding > 0
-                  ? `Take balance ฿${bahtText(takesSettlement ? bill.settlementOwed : outstanding)}`
-                  : 'Fully paid'}
+              {cannotSettle
+                ? PARTY_CANNOT_SETTLE_YET
+                : unpriced || requoting
+                  ? 'Take balance —'
+                  : bill.outstanding > 0
+                    ? `Take balance ฿${bahtText(takesSettlement ? bill.settlementOwed : outstanding)}`
+                    : 'Fully paid'}
             </Button>
+            {/* SCRUM-1139 — why it cannot be settled yet, under the buttons. */}
+            {cannotSettle && <p className="basis-full text-right text-xs text-muted-foreground">{noQuote?.reason}</p>}
           </div>
         </div>
       </div>
