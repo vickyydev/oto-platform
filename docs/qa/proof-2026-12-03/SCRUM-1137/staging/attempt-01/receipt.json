@@ -1,0 +1,1252 @@
+{
+  "unit": "SCRUM-1137",
+  "startedAt": "2026-12-03T16:22:46.115Z",
+  "mustContain": "8b133a3c7c04e309c8eebc9ab27d7e26f28932b1",
+  "phase": "09-cleanup",
+  "images": [
+    {
+      "name": "p00-event-settings-floresta-on-chalong-off.png",
+      "at": "2026-12-03T16:23:01.928Z",
+      "what": "Event Settings, BEO record tab: \"The POS takes deposits here\" on at Central Floresta, off at Robinson Chalong",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p01-on-floresta-nothing-to-type.png",
+      "at": "2026-12-03T16:24:05.558Z",
+      "what": "ON: the record, the older form and Edit Event have nothing to type and say where the deposit is taken",
+      "parts": [
+        "Record, Money part: nothing to type; the deposit is taken at the POS",
+        "Older form, Billing: Deposit Paid read-only, with the words",
+        "Events page, Edit Event: Payment Details read-only, with the words"
+      ]
+    },
+    {
+      "name": "p02-on-floresta-direct-request-kept.png",
+      "at": "2026-12-03T16:24:22.681Z",
+      "what": "ON: a direct request that types a deposit is kept and said; every home unchanged",
+      "parts": [
+        "The answers, and every home read back",
+        "The record's Money part, read again after"
+      ]
+    },
+    {
+      "name": "p03-off-chalong-typed-2000-older-form.png",
+      "at": "2026-12-03T16:28:36.880Z",
+      "what": "OFF: a manager types the deposit in the older form, and Party Details reads it back",
+      "parts": [
+        "Billing: Deposit Paid typed 2,000 and Date Paid 1 Dec 2026",
+        "Party Details read back: the Deposit box and its date"
+      ]
+    },
+    {
+      "name": "p04-off-chalong-edit-event-2000-then-2500.png",
+      "at": "2026-12-03T16:28:37.012Z",
+      "what": "OFF: Edit Event reads the BEO's 2,000 and types 2,500",
+      "parts": [
+        "Edit Event opened: Prepayment Amount 2,000 (from the BEO)",
+        "Changed to 2,500, Update, opened again"
+      ]
+    },
+    {
+      "name": "p05-off-chalong-every-home-2500.png",
+      "at": "2026-12-03T16:30:24.817Z",
+      "what": "OFF: after the Events page's 2,500, the older form, Party Details, every stored home and the till's read hold one figure",
+      "parts": [
+        "Older form, Billing, read again: 2,500",
+        "Party Details, read again: 2,500",
+        "Every home, the till's own read among them"
+      ]
+    },
+    {
+      "name": "p06-on-floresta-pos-bill-unchanged.png",
+      "at": "2026-12-03T16:31:09.937Z",
+      "what": "ON: the POS still reads no deposit after the requests that typed one",
+      "parts": [
+        "The record's Money part (read after the requests)",
+        "POS party page at the invented till, 1 Dec: Party bill"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-03T16:22:49.261Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-03T16:22:58.515Z",
+      "method": "PUT",
+      "path": "/api/beo/pos-deposits",
+      "status": 200,
+      "step": "00-switch"
+    },
+    {
+      "at": "2026-12-03T16:23:18.345Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-03T16:23:18.453Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "status": 201,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-03T16:23:18.582Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-03T16:23:18.673Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "02-make-parties"
+    },
+    {
+      "at": "2026-12-03T16:24:12.488Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/billing",
+      "status": 200,
+      "step": "04-on-direct"
+    },
+    {
+      "at": "2026-12-03T16:24:12.575Z",
+      "by": "route",
+      "method": "PATCH",
+      "path": "/api/admin/events/:id",
+      "status": 200,
+      "step": "04-on-direct"
+    },
+    {
+      "at": "2026-12-03T16:24:34.795Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/billing",
+      "status": 201,
+      "step": "05-off-older-form"
+    },
+    {
+      "at": "2026-12-03T16:24:37.638Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/billing",
+      "status": 200,
+      "step": "05-off-older-form"
+    },
+    {
+      "at": "2026-12-03T16:25:35.066Z",
+      "method": "PATCH",
+      "path": "/api/admin/events/:id",
+      "status": 200,
+      "step": "06-off-edit-event"
+    },
+    {
+      "at": "2026-12-03T16:26:03.511Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:26:04.547Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:26:04.833Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:26:05.822Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:26:05.931Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:26:12.980Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:26:13.078Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:27:05.938Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:28:05.941Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:28:06.380Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "07-off-homes"
+    },
+    {
+      "at": "2026-12-03T16:29:05.979Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07b-pos-reads"
+    },
+    {
+      "at": "2026-12-03T16:29:27.062Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "07d-till-unlock"
+    },
+    {
+      "at": "2026-12-03T16:29:27.947Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "07d-till-unlock"
+    },
+    {
+      "at": "2026-12-03T16:29:28.129Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07d-till-unlock"
+    },
+    {
+      "at": "2026-12-03T16:30:28.104Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07g-every-home-card"
+    },
+    {
+      "at": "2026-12-03T16:30:40.879Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08-on-pos"
+    },
+    {
+      "at": "2026-12-03T16:30:40.987Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08-on-pos"
+    },
+    {
+      "at": "2026-12-03T16:30:49.454Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "08-on-pos"
+    },
+    {
+      "at": "2026-12-03T16:31:01.969Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "08b-on-pos-wait"
+    },
+    {
+      "at": "2026-12-03T16:31:02.079Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "08b-on-pos-wait"
+    },
+    {
+      "at": "2026-12-03T16:31:07.954Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "08b-on-pos-wait"
+    },
+    {
+      "at": "2026-12-03T16:31:18.113Z",
+      "by": "route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-03T16:31:18.262Z",
+      "by": "route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-03T16:31:22.302Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "09-cleanup"
+    }
+  ],
+  "reads": {},
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "8b133a3c7c04e309c8eebc9ab27d7e26f28932b1",
+  "runtimeContainsSha": true,
+  "browser": "153.0.8010.12",
+  "switchSet": {
+    "at": "2026-12-03T16:22:54.620Z",
+    "before": {
+      "parks": 0,
+      "floresta": false,
+      "chalong": false
+    },
+    "switchBefore": {
+      "floresta": "false",
+      "chalong": "false"
+    },
+    "put": {
+      "status": 200,
+      "sent": {
+        "on": true,
+        "florestaNamed": true
+      }
+    },
+    "switchAfter": {
+      "floresta": "true",
+      "chalong": "false"
+    },
+    "hint": "Off: a manager types a party's deposit and its date in the BEO, and its total value and payment method on the Events page. On: nobody types them: the deposit is taken at the POS with “Take a deposit” or paid by payment link, and the BEO only shows it. Turn it on when the park's POS takes deposits.",
+    "picture": "p00-event-settings-floresta-on-chalong-off.png",
+    "readBack": {
+      "floresta": true,
+      "chalong": false
+    },
+    "logRow": {
+      "status": 200
+    }
+  },
+  "switchLog": {
+    "status": 200,
+    "keys": [
+      "logs",
+      "totalCount"
+    ],
+    "rows": 30,
+    "ours": [
+      {
+        "summary": "The POS takes deposits here: turned on at Oto Play Park, Central Floresta ",
+        "at": "2026-12-03T16:22:59.233Z",
+        "branchId": "a park"
+      }
+    ]
+  },
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "chalong": {
+    "id": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+    "name": "Oto Play Park, Robinson Chalong"
+  },
+  "recordView": {
+    "floresta": true,
+    "chalong": false
+  },
+  "posDeposits": {
+    "floresta": true,
+    "chalong": false,
+    "parks": 1
+  },
+  "packages": {
+    "floresta": {
+      "id": "391b269d-159a-4039-89a2-51ac132da747",
+      "name": "Birthday package, Central Floresta",
+      "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    },
+    "chalong": null
+  },
+  "foundOurs": [],
+  "created": [
+    {
+      "id": "a692960c-294a-4ad0-9485-2a500337f5cf",
+      "title": "ZZ TEST SCRUM-1137 on",
+      "park": "Oto Play Park, Central Floresta ",
+      "at": "2026-12-03T16:23:18.346Z"
+    },
+    {
+      "id": "85286e64-ca8a-410f-89e0-ddcd8c4fd36b",
+      "title": "ZZ TEST SCRUM-1137 off",
+      "park": "Oto Play Park, Robinson Chalong",
+      "at": "2026-12-03T16:23:18.673Z"
+    }
+  ],
+  "on": {
+    "id": "a692960c-294a-4ad0-9485-2a500337f5cf",
+    "title": "ZZ TEST SCRUM-1137 on",
+    "eventDate": "2026-12-01",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "park": "Oto Play Park, Central Floresta ",
+    "packageSnapshot": 201,
+    "stepsFinish": 200
+  },
+  "off": {
+    "id": "85286e64-ca8a-410f-89e0-ddcd8c4fd36b",
+    "title": "ZZ TEST SCRUM-1137 off",
+    "eventDate": "2026-12-01",
+    "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+    "park": "Oto Play Park, Robinson Chalong",
+    "packageSnapshot": null
+  },
+  "homesMade": {
+    "on": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": null,
+        "prepaymentDate": null,
+        "prepaymentMethod": null,
+        "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      },
+      "partyDetails": null,
+      "oneDeposit": {
+        "amountThb": 0,
+        "date": null
+      },
+      "billingRow": {
+        "status": 200
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": {
+          "total": 1690000,
+          "deposit": 0,
+          "still": 1690000
+        },
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "off": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": null,
+        "prepaymentDate": null,
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": null,
+      "oneDeposit": {
+        "amountThb": 0,
+        "date": null
+      },
+      "billingRow": {
+        "status": 200
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    }
+  },
+  "onScreens": {
+    "at": "2026-12-03T16:23:26.624Z",
+    "money": {
+      "text": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No deposit yet Still to pay POS figure at 23:23 ฿16,900 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "typedOpen": 0,
+      "typedBlock": 0
+    },
+    "olderForm": {
+      "billing": "Deposit Paid: ฿0 Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
+      "typedBilling": 0,
+      "depositInputs": 0,
+      "atThePos": 2
+    },
+    "olderFormOpenAfterEscape": false,
+    "editFromActivity": true,
+    "editEvent": {
+      "text": "Payment Details Total Value (THB) Prepayment Amount (THB) Prepayment Date Payment Method A party's price and deposit are the POS's. The deposit is paid by payment link or taken at the POS with “Take a deposit” on the party's page; the POS prices the party from its package.",
+      "typed": 0,
+      "totalEditable": false,
+      "prepaymentEditable": false
+    },
+    "writes": [],
+    "picture": "p01-on-floresta-nothing-to-type.png"
+  },
+  "onDirect": {
+    "billing": {
+      "status": 200,
+      "depositSave": {
+        "kept": true,
+        "reason": "pos",
+        "amountThb": 0,
+        "date": null,
+        "message": "The deposit was not changed (it stays none): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this BEO only shows it. Your other changes were saved."
+      }
+    },
+    "patch": {
+      "status": 200,
+      "depositSave": {
+        "kept": true,
+        "reason": "pos",
+        "amountThb": 0,
+        "date": null,
+        "message": "The deposit was not changed (it stays none): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this page only shows it. Your other changes were saved."
+      },
+      "moneyKept": null
+    },
+    "before": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": null,
+        "prepaymentDate": null,
+        "prepaymentMethod": null,
+        "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      },
+      "partyDetails": null,
+      "oneDeposit": {
+        "amountThb": 0,
+        "date": null
+      },
+      "billingRow": {
+        "status": 200
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": {
+          "total": 1690000,
+          "deposit": 0,
+          "still": 1690000
+        },
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "after": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": null,
+        "prepaymentDate": null,
+        "prepaymentMethod": null,
+        "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      },
+      "partyDetails": null,
+      "oneDeposit": {
+        "amountThb": 0,
+        "date": null
+      },
+      "billingRow": {
+        "status": 200
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": {
+          "total": 1690000,
+          "deposit": 0,
+          "still": 1690000
+        },
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "unchanged": true,
+    "moneyAfter": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No deposit yet Still to pay POS figure at 23:24 ฿16,900 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+    "picture": "p02-on-floresta-direct-request-kept.png"
+  },
+  "offOlder": {
+    "at": "2026-12-03T16:24:27.735Z",
+    "before": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": null,
+        "prepaymentDate": null,
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": null,
+      "oneDeposit": {
+        "amountThb": 0,
+        "date": null
+      },
+      "billingRow": {
+        "status": 200
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "opened": {
+      "record": false
+    },
+    "billingBefore": {
+      "text": "Deposit Paid: THB Date Paid: Select date",
+      "amount": "0",
+      "atThePos": 0
+    },
+    "calendarMonth": "December 2026",
+    "billingAfter": {
+      "text": "Deposit Paid: THB Date Paid: December 1st, 2026",
+      "amount": "2000",
+      "day": "December 1st, 2026"
+    },
+    "partyDetails": {
+      "depositBox": "2,000",
+      "depositDay": "December 1st, 2026",
+      "readOnlyText": null,
+      "tile": "Deposit 2,000 December 1st, 2026"
+    },
+    "billingWrites": [
+      {
+        "status": 201,
+        "sent": {
+          "depositPaidAmount": 2000,
+          "depositPaid": true,
+          "expectedDeposit": {
+            "amountThb": 0,
+            "date": null
+          }
+        },
+        "depositSave": null,
+        "answered": {
+          "depositPaid": true,
+          "depositPaidAmount": 2000,
+          "depositPaidAt": null
+        }
+      },
+      {
+        "status": 200,
+        "sent": {
+          "depositPaidAt": "2026-12-01T00:00:00.000Z",
+          "expectedDeposit": {
+            "amountThb": 2000,
+            "date": null
+          }
+        },
+        "depositSave": null,
+        "answered": {
+          "depositPaid": true,
+          "depositPaidAmount": 2000,
+          "depositPaidAt": "2026-12-01T00:00:00.000Z"
+        }
+      }
+    ],
+    "after": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": 2000,
+        "prepaymentDate": "2026-12-01",
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": {
+        "prepaymentReceived": 2000,
+        "depositDate": "2026-12-01"
+      },
+      "oneDeposit": {
+        "amountThb": 2000,
+        "date": "2026-12-01"
+      },
+      "billingRow": {
+        "depositPaid": true,
+        "depositPaidAmount": 2000,
+        "depositPaidAt": "2026-12-01"
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "discardAsked": false,
+    "afterClose": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": 2000,
+        "prepaymentDate": "2026-12-01",
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": {
+        "prepaymentReceived": 2000,
+        "depositDate": "2026-12-01"
+      },
+      "oneDeposit": {
+        "amountThb": 2000,
+        "date": "2026-12-01"
+      },
+      "billingRow": {
+        "depositPaid": true,
+        "depositPaidAmount": 2000,
+        "depositPaidAt": "2026-12-01"
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "pics": {
+      "billing": "<scratch>/off-older-form-billing-typed.png",
+      "partyDetails": "<scratch>/off-older-form-party-details.png"
+    }
+  },
+  "offEditPics": {
+    "before": "<scratch>/off-edit-event-before.png",
+    "after": "<scratch>/off-edit-event-after.png"
+  },
+  "offEdit": {
+    "at": "2026-12-03T16:25:25.775Z",
+    "before": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": 2000,
+        "prepaymentDate": "2026-12-01",
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": {
+        "prepaymentReceived": 2000,
+        "depositDate": "2026-12-01"
+      },
+      "oneDeposit": {
+        "amountThb": 2000,
+        "date": "2026-12-01"
+      },
+      "billingRow": {
+        "depositPaid": true,
+        "depositPaidAmount": 2000,
+        "depositPaidAt": "2026-12-01"
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "opened": true,
+    "dialogBefore": {
+      "text": "Payment Details Total Value (THB) Prepayment Amount (THB) Prepayment Date December 1st, 2026 Payment Method Select method",
+      "readOnlyBlock": 0,
+      "total": "",
+      "prepayment": "2000",
+      "prepaymentDay": "December 1st, 2026",
+      "method": "Select method",
+      "prepaymentEditable": true
+    },
+    "save": {
+      "status": 200,
+      "sentMoney": {
+        "totalValue": null,
+        "prepaymentAmount": 2500,
+        "prepaymentDate": "2026-12-01",
+        "prepaymentMethod": null,
+        "expectedPrepayment": {
+          "amountThb": 2000,
+          "date": "2026-12-01"
+        }
+      },
+      "depositSave": null,
+      "moneyKept": null
+    },
+    "after": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": 2500,
+        "prepaymentDate": "2026-12-01",
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": {
+        "prepaymentReceived": 2500,
+        "depositDate": "2026-12-01"
+      },
+      "oneDeposit": {
+        "amountThb": 2500,
+        "date": "2026-12-01"
+      },
+      "billingRow": {
+        "depositPaid": true,
+        "depositPaidAmount": 2500,
+        "depositPaidAt": "2026-12-01"
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "reopened": true,
+    "dialogAfter": {
+      "text": "Payment Details Total Value (THB) Prepayment Amount (THB) Prepayment Date December 1st, 2026 Payment Method Select method",
+      "readOnlyBlock": 0,
+      "total": "",
+      "prepayment": "2500",
+      "prepaymentDay": "December 1st, 2026",
+      "method": "Select method",
+      "prepaymentEditable": true
+    }
+  },
+  "tillStation": {
+    "picked": true,
+    "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+    "stationName": "ZZ TEST SCRUM-718 path",
+    "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+  },
+  "offHomes": {
+    "at": "2026-12-03T16:25:49.828Z",
+    "homes": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": 2500,
+        "prepaymentDate": "2026-12-01",
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": {
+        "prepaymentReceived": 2500,
+        "depositDate": "2026-12-01"
+      },
+      "oneDeposit": {
+        "amountThb": 2500,
+        "date": "2026-12-01"
+      },
+      "billingRow": {
+        "depositPaid": true,
+        "depositPaidAmount": 2500,
+        "depositPaidAt": "2026-12-01"
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "billing": {
+      "amount": "2500",
+      "day": "December 1st, 2026"
+    },
+    "partyDetails": {
+      "depositBox": "2,500",
+      "depositDay": "December 1st, 2026",
+      "tile": "Deposit 2,500 December 1st, 2026"
+    },
+    "pos": {
+      "found": false,
+      "days": -2,
+      "card": "",
+      "station": {
+        "picked": true,
+        "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+        "stationName": "ZZ TEST SCRUM-718 path",
+        "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+      },
+      "readKeys": null,
+      "readDeposit": null
+    },
+    "pictures": [
+      "p03-off-chalong-typed-2000-older-form.png",
+      "p04-off-chalong-edit-event-2000-then-2500.png",
+      "p05-off-chalong-every-home-2500.png"
+    ]
+  },
+  "posReads": {
+    "on": {
+      "status": 200,
+      "body": "{\"status\":\"ok\",\"billing\":{\"additionalBills\":[],\"unassignedTab\":{\"charges\":[],\"payments\":[]},\"beoLines\":[],\"eventId\":\"a692960c-294a-4ad0-9485-2a500337f5cf\",\"state\":\"quote\",\"park\":{\"name\":\"OTO\",\"branchName\":\"Oto Play Park, Central Floresta\",\"address\":\"199 Moo 4, Vichitsongkram Road, Wichit, Muang, Phuket 83000, Thailand\"},\"party\":{\"title\":\"ZZ TEST SCRUM-1137 on\",\"date\":\"2026-12-01\",\"startTime\":\"14:00\",\"endTime\":\"17:00\",\"packageName\":\"Birthday package, Central Floresta\",\"kids\":10,\"adults\":4},\"quote\":{\"partyDate\":\"2026-12-01\",\"rateMode\":\"weekday\",\"packageName\":\"Birthday package, Central Floresta\",\"lines\":[{\"role\":\"package\",\"label\":\"Birthday package, Central Floresta\",\"quantity\":1,\"unitSatang\":1690000,\"totalSatang\":1690000},{\"role\":\"included\",\"label\":\"Kids' table reserved for 3 hours\",\"quantity\":1,\"unitSatang\":0,\"totalSatang\":0},{\"role\":\"included\",\"label\":\"Special birthday set menu\",\"quantity"
+    },
+    "off": {
+      "status": 200,
+      "body": "{\"status\":\"ok\",\"billing\":{\"additionalBills\":[],\"unassignedTab\":{\"charges\":[],\"payments\":[]},\"beoLines\":[],\"eventId\":\"85286e64-ca8a-410f-89e0-ddcd8c4fd36b\",\"state\":\"no_quote\",\"park\":{\"name\":\"OTO\",\"branchName\":\"Oto Play Park, Robinson Chalong\",\"address\":\"10/53 Moo 1, Chaofah East Road, Tambon Chalong, Mueang Phuket District, Phuket 83130, Thailand\"},\"party\":{\"title\":\"ZZ TEST SCRUM-1137 off\",\"date\":\"2026-12-01\",\"startTime\":\"14:00\",\"endTime\":\"17:00\",\"packageName\":null,\"kids\":10,\"adults\":4},\"quote\":null,\"sale\":null,\"noQuote\":{\"code\":\"PARTY_NO_PACKAGE\",\"message\":\"This party has no package in the OTO App, so it cannot be settled here\"},\"adultsPreorder\":null},\"readAt\":\"2026-12-03T16:28:54.688Z\"}"
+    },
+    "tillRead": {
+      "status": 400,
+      "keys": [
+        "error"
+      ],
+      "error": {
+        "code": "VALIDATION",
+        "message": "Request does not match the schema",
+        "details": [
+          {
+            "keyword": "invalid_type",
+            "instancePath": "/branchId",
+            "schemaPath": "#/branchId/invalid_type",
+            "params": {
+              "issue": {
+                "code": "invalid_type",
+                "expected": "string",
+                "received": "undefined",
+                "path": [
+                  "branchId"
+                ],
+                "message": "Required"
+              }
+            },
+            "message": "Required"
+          }
+        ]
+      }
+    },
+    "tillBranch": {
+      "picked": true,
+      "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    }
+  },
+  "tillPark": {
+    "stationBranch": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+    "florestaLinkedTo": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+    "chalongLinkedTo": "01a0c9ae-52cf-7aa1-baca-fc55e449148e",
+    "lockedOverlay": true,
+    "tillBranches": {
+      "status": 200,
+      "branch": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "branches": []
+    },
+    "partyRead_chalong": {
+      "status": 423,
+      "error": "SESSION_LOCKED",
+      "deposit": null,
+      "keys": [
+        "error"
+      ]
+    },
+    "partyRead_station": {
+      "status": 423,
+      "error": "SESSION_LOCKED",
+      "deposit": null,
+      "keys": [
+        "error"
+      ]
+    }
+  },
+  "tillUnlock": {
+    "lockedAtStart": true,
+    "enabled": true,
+    "lockedAfter": false,
+    "said": [
+      "4 out of stock\nGlow Band, Locker Rental, Refillable Drink Cup, Regular Socks"
+    ],
+    "partyRead": {
+      "status": 200,
+      "error": null,
+      "message": null,
+      "keys": [
+        "branchId",
+        "date",
+        "event",
+        "plan",
+        "planStatus",
+        "kitchenPlan",
+        "slips"
+      ]
+    }
+  },
+  "tillPartyRead": {
+    "status": 200,
+    "eventKeys": [
+      "id",
+      "branchId",
+      "type",
+      "appEventType",
+      "status",
+      "appStatus",
+      "archived",
+      "title",
+      "startDate",
+      "endDate",
+      "cancelledDays",
+      "startTime",
+      "endTime",
+      "location",
+      "expectedKids",
+      "expectedAdults",
+      "entryPrice",
+      "party",
+      "attendeeCount",
+      "attendees",
+      "roster"
+    ],
+    "money": {
+      "entryPrice": null
+    },
+    "planStatus": "no_package",
+    "title": "ZZ TEST SCRUM-1137 off"
+  },
+  "tillPartyMoney": {
+    "status": 200,
+    "keys": [
+      "childName",
+      "kidTurningAge",
+      "bookingName",
+      "parentName",
+      "parentPhone",
+      "activities",
+      "decoration",
+      "totalValueSatang",
+      "depositSatang",
+      "depositDate",
+      "walkUpCharges",
+      "charges",
+      "payments",
+      "deposits",
+      "lastEdited",
+      "editSync",
+      "bill",
+      "settlement",
+      "additionalBills"
+    ],
+    "money": {
+      "totalValueSatang": null,
+      "depositSatang": 250000,
+      "depositDate": "2026-12-01",
+      "deposits": [],
+      "additionalBills": []
+    }
+  },
+  "everyHome": {
+    "homes": {
+      "event": {
+        "totalValue": null,
+        "prepaymentAmount": 2500,
+        "prepaymentDate": "2026-12-01",
+        "prepaymentMethod": null,
+        "branchId": "f0034cfa-9fe8-45dd-a870-15d3b89c8421"
+      },
+      "partyDetails": {
+        "prepaymentReceived": 2500,
+        "depositDate": "2026-12-01"
+      },
+      "oneDeposit": {
+        "amountThb": 2500,
+        "date": "2026-12-01"
+      },
+      "billingRow": {
+        "depositPaid": true,
+        "depositPaidAmount": 2500,
+        "depositPaidAt": "2026-12-01"
+      },
+      "pos": {
+        "status": 200,
+        "state": "ok",
+        "quote": null,
+        "sale": null,
+        "keys": [
+          "status",
+          "billing",
+          "readAt"
+        ]
+      }
+    },
+    "till": {
+      "status": 200,
+      "depositSatang": 250000,
+      "depositDate": "2026-12-01",
+      "planStatus": "no_package"
+    },
+    "platformQuote": {
+      "state": "no_quote",
+      "noQuote": "This party has no package in the OTO App, so it cannot be settled here"
+    },
+    "picture": "p05-off-chalong-every-home-2500.png"
+  },
+  "onPos": {
+    "found": true,
+    "days": -2,
+    "card": "Party bill\nBirthday package, Central Floresta\n—\nTotal\n—\nDeposit paid\n−฿0\nOutstanding\n—",
+    "picture": "p06-on-floresta-pos-bill-unchanged.png"
+  },
+  "onPos2": {
+    "found": true,
+    "waited": 0,
+    "card": "Party bill\nBirthday package, Central Floresta\n฿16900\nTotal\n฿16900\nDeposit paid\n−฿0\nOutstanding\n฿16900",
+    "planStatus": "ready",
+    "picture": "p06-on-floresta-pos-bill-unchanged.png"
+  },
+  "cleanup": {
+    "at": "2026-12-03T16:31:17.997Z",
+    "deleted": [
+      {
+        "id": "a692960c-294a-4ad0-9485-2a500337f5cf",
+        "delete": 204,
+        "readBack": 404,
+        "said": null
+      },
+      {
+        "id": "85286e64-ca8a-410f-89e0-ddcd8c4fd36b",
+        "delete": 204,
+        "readBack": 404,
+        "said": null
+      }
+    ],
+    "left": [],
+    "switch": {
+      "floresta": true,
+      "chalong": false
+    },
+    "writes": [
+      "app POST /api/auth/handoff 200 (auth)",
+      "app PUT /api/beo/pos-deposits 200 (00-switch)",
+      "app POST /api/admin/events 201 (02-make-parties)",
+      "app POST /api/beo/events/:id/package-snapshot 201 (02-make-parties)",
+      "app POST /api/events/:id/beo/steps/finish 200 (02-make-parties)",
+      "app POST /api/admin/events 201 (02-make-parties)",
+      "app PUT /api/events/:id/beo/billing 200 (04-on-direct)",
+      "app PATCH /api/admin/events/:id 200 (04-on-direct)",
+      "app PUT /api/events/:id/beo/billing 201 (05-off-older-form)",
+      "app PUT /api/events/:id/beo/billing 200 (05-off-older-form)",
+      "app PATCH /api/admin/events/:id 200 (06-off-edit-event)",
+      "till POST /api/auth/sign-in 200 (07-off-homes)",
+      "till PUT /api/me/session/station 200 (07-off-homes)",
+      "till POST /api/me/station/heartbeat 200 (07-off-homes)",
+      "till PUT /api/me/session/station 200 (07-off-homes)",
+      "till POST /api/me/station/heartbeat 200 (07-off-homes)",
+      "till POST /api/parties/:id/settle/preview 200 (07-off-homes)",
+      "till POST /api/parties/:id/settle/preview 200 (07-off-homes)",
+      "till POST /api/me/station/heartbeat 200 (07-off-homes)",
+      "till POST /api/me/station/heartbeat 200 (07-off-homes)",
+      "till POST /api/auth/lock 200 (07-off-homes)",
+      "till POST /api/me/station/heartbeat 200 (07b-pos-reads)",
+      "till POST /api/auth/unlock 200 (07d-till-unlock)",
+      "till PUT /api/me/session/station 200 (07d-till-unlock)",
+      "till POST /api/me/station/heartbeat 200 (07d-till-unlock)",
+      "till POST /api/me/station/heartbeat 200 (07g-every-home-card)",
+      "till PUT /api/me/session/station 200 (08-on-pos)",
+      "till POST /api/me/station/heartbeat 200 (08-on-pos)",
+      "till POST /api/parties/:id/settle/preview 200 (08-on-pos)",
+      "till PUT /api/me/session/station 200 (08b-on-pos-wait)",
+      "till POST /api/me/station/heartbeat 200 (08b-on-pos-wait)",
+      "till POST /api/parties/:id/settle/preview 200 (08b-on-pos-wait)",
+      "app DELETE /api/admin/events/:id 204 (09-cleanup)",
+      "app DELETE /api/admin/events/:id 204 (09-cleanup)"
+    ]
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "pos": {
+      "signOut": 200
+    },
+    "at": "2026-12-03T16:31:23.044Z"
+  },
+  "browserClosedAt": "2026-12-03T16:31:23.182Z"
+}
