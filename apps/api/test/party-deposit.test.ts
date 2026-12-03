@@ -9,6 +9,7 @@ import { deliverAssignmentNotices } from '../src/services/inbox/assignment-notic
 import { conversationEventOf, eventStandingOf } from '../src/services/inbox/book-date';
 import { runInboxSendJob, sendQueuedMessage } from '../src/services/inbox/send';
 import type { DirectoryEventEditAnswer, DirectoryEventEditBody, DirectoryNotificationBody, DirectoryOutcome, OtoAppDirectory } from '../src/services/otoapp-directory';
+import { batchItemOf, partyBillingBatchForOtoApp, partyBillingForOtoApp } from '../src/services/party-billing';
 import { configurePartyDeposit, partyDepositLinkOf, partyDepositReturnUrlOf, runPartyDepositFollowUpJob } from '../src/services/party-deposit';
 import { gatewayFor, pollPendingAttempts } from '../src/services/payments/gateway';
 import {
@@ -678,6 +679,20 @@ describe('the family pays: the signed notification settles it, the one deposit m
     const read = PartyDepositAnswerSchema.parse((await readDeposit(eventId)).json());
     expect(read.current?.id).toBe(next.request.id);
     expect(read.history.map((r) => r.state)).toEqual(['requested', 'paid']);
+  });
+
+  it("SCRUM-1129: the Events page's batch read prices the party paid by link as its single read does", async () => {
+    // A package in the HR app's own BEO tables, so the POS prices the party.
+    await ctx.db.execute(sql`
+      insert into otoapp.beo_package_snapshots (
+        id, event_id, package_name, base_price, kids_included, adults_included, socks_included, hours,
+        price_weekday, price_weekend, slips_time)
+      values (${newId()}, ${eventId}, 'ZZ TEST Floresta Birthday', 1690000, 10, 4, 0, 3, 1690000, 2090000, '11:00'::time)`);
+    const single = await partyBillingForOtoApp(ctx.db, { operatorId, eventId });
+    expect(single.state).toBe('quote');
+    expect(single.quote!.depositSatang).toBeGreaterThanOrEqual(100_000);
+    const batch = await partyBillingBatchForOtoApp(ctx.db, { operatorId, eventIds: [eventId] });
+    expect(batch).toEqual({ parties: [batchItemOf(single)], notFound: [] });
   });
 });
 
