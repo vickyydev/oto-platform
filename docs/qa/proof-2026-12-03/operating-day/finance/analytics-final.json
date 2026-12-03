@@ -1,0 +1,65 @@
+{
+  "at": "2026-12-03T15:27:01.331Z",
+  "range": [
+    "2026-12-02",
+    "2026-12-03"
+  ],
+  "scope": "ZZ TEST park day 60",
+  "nativeHeading": "Revenue by category — ฿463,224.00 total",
+  "categories": [
+    {
+      "category": "tickets",
+      "grossRevenueSatang": 44878000,
+      "taxCollectedSatang": 2935970,
+      "serviceChargeSatang": 0,
+      "count": 280,
+      "pctShare": 96.88185413536432
+    },
+    {
+      "category": "fnb",
+      "grossRevenueSatang": 1396400,
+      "taxCollectedSatang": 91329,
+      "serviceChargeSatang": 0,
+      "count": 147,
+      "pctShare": 3.0145242906239744
+    },
+    {
+      "category": "merch",
+      "grossRevenueSatang": 48000,
+      "taxCollectedSatang": 3140,
+      "serviceChargeSatang": 0,
+      "count": 3,
+      "pctShare": 0.10362157401170924
+    }
+  ],
+  "payments": [
+    {
+      "method": "cash",
+      "amountSatang": 45994400,
+      "count": 427
+    },
+    {
+      "method": "deposit_paid_in_advance",
+      "amountSatang": 290000,
+      "count": 1
+    },
+    {
+      "method": "card",
+      "amountSatang": 15000,
+      "count": 2
+    },
+    {
+      "method": "promptpay",
+      "amountSatang": 13500,
+      "count": 1
+    },
+    {
+      "method": "wallet_credit",
+      "amountSatang": 9500,
+      "count": 1
+    }
+  ],
+  "totalSatang": 46322400,
+  "taxSatang": 3030439,
+  "refundsInCashSatang": 0
+}

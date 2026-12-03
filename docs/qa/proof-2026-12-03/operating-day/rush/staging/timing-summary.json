@@ -1,0 +1,217 @@
+{
+  "asOfUtc": "2026-12-03T15:30:29.163Z",
+  "branch": "ZZ TEST park day 60",
+  "role": "two separate sessions of the staging owner test account",
+  "receiptCount": 425,
+  "distinctReceipts": 425,
+  "distinctSales": 425,
+  "benefitOrBankCharges": "simulators only",
+  "grossSatang": 45172000,
+  "total": {
+    "receipts": 425,
+    "grossSatang": 45172000,
+    "children": 420,
+    "adults": 279
+  },
+  "perCounter": {
+    "A": {
+      "receipts": 179,
+      "grossSatang": 19683500,
+      "children": 175,
+      "adults": 117
+    },
+    "B": {
+      "receipts": 246,
+      "grossSatang": 25488500,
+      "children": 245,
+      "adults": 162
+    }
+  },
+  "perTender": {
+    "band credit": {
+      "receipts": 1,
+      "grossSatang": 9500
+    },
+    "cash": {
+      "receipts": 422,
+      "grossSatang": 45134000
+    },
+    "simulated PromptPay": {
+      "receipts": 1,
+      "grossSatang": 13500
+    },
+    "simulated card": {
+      "receipts": 2,
+      "grossSatang": 15000
+    }
+  },
+  "perKind": {
+    "admission": {
+      "receipts": 279,
+      "grossSatang": 43788000,
+      "children": 420,
+      "adults": 279
+    },
+    "fnb": {
+      "receipts": 144,
+      "grossSatang": 1360000,
+      "children": 0,
+      "adults": 0
+    },
+    "shop": {
+      "receipts": 2,
+      "grossSatang": 24000,
+      "children": 0,
+      "adults": 0
+    }
+  },
+  "independentlyReadPaidSale": 425,
+  "cashierAndGuestConfirmedDirectly": 424,
+  "overlappingTransactions": 257,
+  "timings": {
+    "admission": {
+      "allSales": {
+        "receipts": 279,
+        "grossSatang": 43788000,
+        "children": 420,
+        "adults": 279
+      },
+      "regularCashTransactionsMeasured": 274,
+      "timeToSavedPaymentMs": {
+        "n": 274,
+        "median": 8419,
+        "p95": 9808,
+        "max": 45000
+      },
+      "timeFromConfirmToCashierSuccessMs": {
+        "n": 274,
+        "median": 271,
+        "p95": 478,
+        "max": 1026
+      },
+      "timeFromConfirmToGuestSuccessMs": {
+        "n": 274,
+        "median": 481,
+        "p95": 793,
+        "max": 1579
+      },
+      "timeFromArrivalToStaffReceivingIdentityMs": {
+        "n": 274,
+        "median": 2554,
+        "p95": 2820,
+        "max": 4907
+      }
+    },
+    "fnb": {
+      "allSales": {
+        "receipts": 144,
+        "grossSatang": 1360000,
+        "children": 0,
+        "adults": 0
+      },
+      "regularCashTransactionsMeasured": 139,
+      "timeToSavedPaymentMs": {
+        "n": 139,
+        "median": 2522,
+        "p95": 5173,
+        "max": 54269
+      },
+      "timeFromConfirmToCashierSuccessMs": {
+        "n": 139,
+        "median": 233,
+        "p95": 429,
+        "max": 926
+      },
+      "timeFromConfirmToGuestSuccessMs": {
+        "n": 139,
+        "median": 454,
+        "p95": 760,
+        "max": 1163
+      },
+      "timeFromArrivalToStaffReceivingIdentityMs": {
+        "n": 0
+      }
+    },
+    "shop": {
+      "allSales": {
+        "receipts": 2,
+        "grossSatang": 24000,
+        "children": 0,
+        "adults": 0
+      },
+      "regularCashTransactionsMeasured": 0,
+      "timeToSavedPaymentMs": {
+        "n": 0
+      },
+      "timeFromConfirmToCashierSuccessMs": {
+        "n": 0
+      },
+      "timeFromConfirmToGuestSuccessMs": {
+        "n": 0
+      },
+      "timeFromArrivalToStaffReceivingIdentityMs": {
+        "n": 0
+      }
+    }
+  },
+  "overlapDefinition": "At least part of its local arrival-to-payment or special recovery interval overlapped a transaction worked by the other native cashier. A held admission includes waiting time.",
+  "timingDefinition": "Browser UI automation with scripted inputs, limited human think time and selected observation pauses. Clock markers come from the QA workstation; payment and print record timestamps come from the platform.",
+  "printedJobs": 1270,
+  "printRegisterCounts": {
+    "printed": 1264,
+    "skipped": 6
+  },
+  "printElapsedMs": {
+    "n": 1264,
+    "median": 3213,
+    "p95": 5713,
+    "max": 108404
+  },
+  "liveExternalCards": 0,
+  "scope": "Two named staging tills only. Separate Money/Forms/Shop receipts, refunds, day closure and external hardware are documented in their respective workstreams.",
+  "perTenderCombination": {
+    "band credit": {
+      "receipts": 1,
+      "grossSatang": 9500,
+      "children": 0,
+      "adults": 0
+    },
+    "cash": {
+      "receipts": 421,
+      "grossSatang": 45130000,
+      "children": 420,
+      "adults": 279
+    },
+    "simulated PromptPay": {
+      "receipts": 1,
+      "grossSatang": 13500,
+      "children": 0,
+      "adults": 0
+    },
+    "simulated card": {
+      "receipts": 1,
+      "grossSatang": 9500,
+      "children": 0,
+      "adults": 0
+    },
+    "split cash and simulated card": {
+      "receipts": 1,
+      "grossSatang": 9500,
+      "children": 0,
+      "adults": 0
+    }
+  },
+  "reconciledReceiptDetails": 425,
+  "perSaleDetailOutOfBalance": [],
+  "issuedAdmissionBands": 699,
+  "originalPrintJobCountInReceiptDetails": 1268,
+  "originalPrintStatusInReceiptDetails": {
+    "printed": 1262,
+    "skipped": 6
+  },
+  "moneyMovementCount": 431,
+  "cashCollectedIncludingPartialSatang": 45138000,
+  "cashRefundedSatang": 9500,
+  "netCashSatang": 45128500,
+  "netAllTenderSatang": 45166500
+}

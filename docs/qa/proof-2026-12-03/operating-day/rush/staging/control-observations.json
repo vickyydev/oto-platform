@@ -1,0 +1,1740 @@
+[
+  {
+    "event": "A help requested while Forms help outstanding",
+    "counter": "A",
+    "reportedAt": "2026-12-03T13:39:25.700Z",
+    "visibleOwnMs": 233,
+    "crossedIntoB": 0,
+    "guestStatus": 1
+  },
+  {
+    "event": "two same-branch drop-off help calls",
+    "time": "2026-12-03T13:43:41.749Z",
+    "firstMs": 217,
+    "secondMs": 320,
+    "baseline": [
+      0,
+      0
+    ],
+    "beforeB": [
+      1,
+      0
+    ],
+    "whileBoth": [
+      1,
+      1
+    ],
+    "guestsWaiting": [
+      1,
+      1
+    ],
+    "afterLeavingA": [
+      0,
+      1
+    ],
+    "bDraftSurvived": true,
+    "afterLeavingB": [
+      0,
+      0
+    ],
+    "staffVisibleTypedNameBeforeHelp": [
+      {
+        "own": {
+          "text": false,
+          "field": true
+        },
+        "other": {
+          "text": false,
+          "field": false
+        }
+      },
+      {
+        "own": {
+          "text": false,
+          "field": true
+        },
+        "other": {
+          "text": false,
+          "field": false
+        }
+      }
+    ]
+  },
+  {
+    "event": "slow cashier reply versus normal paired till",
+    "trial": {
+      "label": "staging client with 2.5s delayed successful create response",
+      "hits": 1,
+      "status": 200,
+      "delayMs": 2506
+    },
+    "observations": [
+      {
+        "counter": "B",
+        "receipt": "ZDB-000016",
+        "quote": 253000,
+        "ledger": 253000,
+        "study": {
+          "earlyProbe": true,
+          "saleSavedVersusFirstCashTapMs": 86,
+          "samples": [
+            {
+              "ms": 392,
+              "enabled": true
+            }
+          ],
+          "secondTap": false
+        }
+      },
+      {
+        "counter": "A",
+        "receipt": "ZDA-000015",
+        "quote": 124000,
+        "ledger": 124000,
+        "study": {
+          "earlyProbe": true,
+          "saleSavedVersusFirstCashTapMs": 2608,
+          "samples": [
+            {
+              "ms": 414,
+              "enabled": false
+            },
+            {
+              "ms": 418,
+              "enabled": false
+            },
+            {
+              "ms": 1008,
+              "enabled": false
+            },
+            {
+              "ms": 3008,
+              "enabled": true
+            }
+          ],
+          "secondTap": false
+        }
+      }
+    ]
+  },
+  {
+    "event": "guest refresh during unsubmitted admission identity",
+    "at": "2026-12-03T13:46:24.988Z",
+    "before": [
+      {
+        "ownName": false,
+        "stage": "membership-check"
+      },
+      {
+        "ownName": true,
+        "stage": null
+      },
+      {
+        "ownName": false,
+        "stage": "paid"
+      }
+    ],
+    "after": {
+      "heads": [
+        "Choose your language"
+      ],
+      "station": "ZZ TEST Park Day till A · ZZ TEST Park Day guest A",
+      "name": {
+        "ownName": false,
+        "stage": null
+      },
+      "cashier": {
+        "ownName": false,
+        "stage": "membership-check"
+      },
+      "needsLanguage": true
+    }
+  },
+  {
+    "event": "two native kitchen collections",
+    "time": "2026-12-03T13:49:56.972Z",
+    "receipts": [
+      "ZDA-000029",
+      "ZDB-000030"
+    ],
+    "pre": [
+      {
+        "collectedAt": null,
+        "available": true
+      },
+      {
+        "collectedAt": null,
+        "available": true
+      }
+    ],
+    "afterA": [
+      {
+        "collectedAt": "2026-12-03T13:49:57.170Z",
+        "available": true
+      },
+      {
+        "collectedAt": null,
+        "available": true
+      }
+    ],
+    "afterB": [
+      {
+        "collectedAt": "2026-12-03T13:49:57.170Z",
+        "available": true
+      },
+      {
+        "collectedAt": "2026-12-03T13:49:57.381Z",
+        "available": true
+      }
+    ],
+    "aReadbackMs": 196,
+    "bReadbackMs": 234,
+    "repeatAControl": 0,
+    "bStillActionable": true
+  },
+  {
+    "event": "selective native reprint",
+    "time": "2026-12-03T13:50:27.525Z",
+    "receipt": "ZDA-000029",
+    "selectedOnlyFullReceipt": true,
+    "elapsedMs": 2717,
+    "newJobs": [
+      {
+        "id": "01a23c2b-aefd-78de-9ac1-d93a0f74f229",
+        "kind": "receipt",
+        "status": "printed",
+        "role": "receipt",
+        "copies": 1,
+        "attempts": 1,
+        "linkedOriginal": true,
+        "queuedAt": "2026-12-03T13:50:25.527Z",
+        "finishedAt": "2026-12-03T13:50:27.916Z"
+      }
+    ]
+  },
+  {
+    "event": "localized admission checkout and accidental duplicate tap",
+    "time": "2026-12-03T13:53:16.485Z",
+    "variations": [
+      {
+        "family": "ZZ TEST Day60 A 32",
+        "receipt": "ZDA-000031",
+        "language": "Thai",
+        "correctedUnderpayment": {
+          "underpaymentBaht": 1,
+          "confirmBlocked": true,
+          "afterCorrectionEnabled": true
+        },
+        "realDoubleTapOnConfirm": true,
+        "finalisePosts": 1,
+        "staffConfirmationMs": 374,
+        "guestConfirmationMs": 582
+      },
+      {
+        "family": "ZZ TEST Day60 B 32",
+        "receipt": "ZDB-000032",
+        "language": "Chinese",
+        "realDoubleTapOnConfirm": false,
+        "finalisePosts": 1,
+        "staffConfirmationMs": 362,
+        "guestConfirmationMs": 556
+      }
+    ],
+    "note": "The first pointer trial used an off-screen location and produced zero finalise requests. The UI still showed an unsubmitted tender, verified before the on-screen payment."
+  },
+  {
+    "event": "configured bar printer with native drink sale",
+    "time": "2026-12-03T13:54:23.717Z",
+    "receipt": "ZDA-000032",
+    "feedback": "Order Confirmed; Sent to the bar; Sending to printers lists the bar and receipt",
+    "jobs": [
+      {
+        "id": "01a23c2e-bf8e-7f9d-99d7-a8a3a2953f20",
+        "kind": "bar_ticket",
+        "role": "bar",
+        "status": "printed",
+        "attempts": 1,
+        "queuedAt": "2026-12-03T13:53:46.327Z",
+        "finishedAt": "2026-12-03T13:53:48.384Z"
+      },
+      {
+        "id": "01a23c2e-bf89-75bf-9459-2630ae25b039",
+        "kind": "receipt",
+        "role": "receipt",
+        "status": "printed",
+        "attempts": 1,
+        "queuedAt": "2026-12-03T13:53:46.326Z",
+        "finishedAt": "2026-12-03T13:53:48.113Z"
+      }
+    ]
+  },
+  {
+    "event": "guest reload while simulated card pending",
+    "counter": "B",
+    "at": "2026-12-03T13:54:53.125Z",
+    "guestRestoredMs": 461,
+    "afterReloadWaiting": true,
+    "secondStartAvailable": false,
+    "submittedAttemptsAtTill": 1
+  },
+  {
+    "event": "cashier History for drink whose original bar job was skipped before printer setup",
+    "at": "2026-12-03T13:55:09.469Z",
+    "receipt": "ZDA-000029",
+    "actionablePrintWarningOnReceipt": false,
+    "reprintChoices": "Select all | Full receipt | Pickup ticket #21 | Select what to reprint | Close"
+  },
+  {
+    "event": "native hold before payment and issue",
+    "at": "2026-12-03T13:56:08.365Z",
+    "counter": "A",
+    "family": "ZZ TEST Day60 A 34",
+    "value": 173000,
+    "saleId": "01a23c30-9023-7bcb-9d60-d6b98f640504",
+    "backendStatus": "tendering",
+    "receipt": null,
+    "guestReturnedToLanguage": true
+  },
+  {
+    "event": "food paid with simulated card after waiting",
+    "receipt": "ZDB-000033",
+    "id": "01a23c2f-78a4-77bf-aa2c-f9b2b01326a1",
+    "order": "01a23c2e-bb6e-709e-a7cf-a99ccaf17581",
+    "requestedAt": "2026-12-03T13:54:33.739Z",
+    "paidAt": "2026-12-03T13:57:00.501Z",
+    "firstApprovedPoll": "2026-12-03T13:57:00.988Z",
+    "guestLanguage": "Chinese",
+    "visibleGuestConfirmation": true,
+    "tillFinalisePosts": 1
+  },
+  {
+    "event": "held admission resumed at opposite till",
+    "at": "2026-12-03T13:57:56.942Z",
+    "receipt": "ZDB-000034",
+    "sale": "01a23c30-9023-7bcb-9d60-d6b98f640504",
+    "origin": "A",
+    "resumed": "B",
+    "savedStation": "B",
+    "guestOnResumingTillShowedOriginalFamily": true,
+    "remainingMs": 271,
+    "guestSuccessMs": 466,
+    "immediateNewJobs": [
+      [],
+      [
+        {
+          "kind": "adult_wristband",
+          "role": "adult_band",
+          "status": "queued",
+          "job": "01a23c32-948a-7061-a9df-1172aa67848c",
+          "queuedAt": "2026-12-03T13:57:57.410Z"
+        },
+        {
+          "kind": "kids_wristband",
+          "role": "kids_band",
+          "status": "queued",
+          "job": "01a23c32-9486-7620-8d16-0cdc7b62c510",
+          "queuedAt": "2026-12-03T13:57:57.409Z"
+        },
+        {
+          "kind": "kids_wristband",
+          "role": "kids_band",
+          "status": "queued",
+          "job": "01a23c32-9481-7862-9f45-9602f68a068d",
+          "queuedAt": "2026-12-03T13:57:57.408Z"
+        },
+        {
+          "kind": "receipt",
+          "role": "receipt",
+          "status": "queued",
+          "job": "01a23c32-947c-7779-b615-f3e44c48f194",
+          "queuedAt": "2026-12-03T13:57:57.407Z"
+        }
+      ]
+    ]
+  },
+  {
+    "event": "cashier reload after sale committed while finalise reply delayed",
+    "at": "2026-12-03T13:59:08.994Z",
+    "family": "ZZ TEST Day60 A 46",
+    "receipt": "ZDA-000044",
+    "saleId": "01a23c33-6cb6-7d7e-9017-e86a14294171",
+    "delayMs": 4800,
+    "oneAction": true,
+    "backendVerified": true,
+    "staffAcknowledgedBeforeReload": false,
+    "guestAcknowledgedBeforeReload": false,
+    "staffAcknowledgedAfterReload": false,
+    "guestAcknowledgedAfterReload": false,
+    "headerStillCorrect": false,
+    "newGuestLanguageMenu": false,
+    "initialSuccessMs": 257,
+    "paidHistoryReceiptCount": 1,
+    "historyShowedPaidCash": true,
+    "manualStep": "Reselect rehearsal branch in top navigation, open History and match receipt before taking another payment.",
+    "guestReturnedToNewLanguage": true,
+    "recordedPaymentActions": 1
+  },
+  {
+    "event": "native F&B partly paid instead of full checkout",
+    "at": "2026-12-03T14:01:10.180Z",
+    "family": "ZZ TEST Day60 A 47",
+    "cartSatang": 9500,
+    "receivedCashSatang": 4000,
+    "outstandingSatang": 5500,
+    "saleId": "01a23c34-b5ed-7078-a4fb-a2671902711b",
+    "receipt": null,
+    "savedStatus": "tendering",
+    "oneApprovedPartialTender": "01a23c35-4629-7f90-adf6-af97afb939a4",
+    "printedAfterSaving": 0,
+    "confirmationExplained": "History shows partly paid; manager refund before close; no printing; new order starts.",
+    "nativeHistoryFound": true,
+    "nativeShowsBalance": true,
+    "nativeShowsReceived": true,
+    "nativeActions": [
+      "Reprint",
+      "Refund (฿40 left)"
+    ],
+    "endOfDayListedPaidSatang": 4000,
+    "endOfDayListedBalanceSatang": 5500,
+    "endOfDayNamedTill": "A",
+    "endOfDayInstructedManagerRefundInHistory": true,
+    "closeDayButtonDisabled": true,
+    "refundNumber": "ZDA-R-000001",
+    "refundCashSatang": 4000,
+    "partialNetCashSatang": 0,
+    "afterRefundSaleStatus": "voided",
+    "historyLoggedAmount": true,
+    "historyLoggedReason": true,
+    "historyLoggedHandBackCash": true,
+    "refundedAt": "2026-12-03T14:02:15.379Z",
+    "endOfDayAfterRefund": [
+      "Partly paid: 0",
+      "Nothing is held or partly paid on this day."
+    ]
+  },
+  {
+    "event": "shared simulated kitchen endpoint",
+    "at": "2026-12-03T14:06:29.003Z",
+    "bothBoxTypes": "Simulated",
+    "bothPreviousEndpointsReserved": true,
+    "target": "reserved documentation-only TEST-NET endpoint",
+    "scope": "till A and B kitchen devices only",
+    "restored": true,
+    "bothOriginalAddressesIdentical": true,
+    "bothManagedAs": "Simulated transport distinct device rows",
+    "restoredAt": "2026-12-03T14:06:50.105Z",
+    "nativeEditPermittedTransportChange": false
+  },
+  {
+    "event": "bar simulator paper out during a normal drink checkout",
+    "time": "2026-12-03T14:07:12.364Z",
+    "receipt": "ZDA-000045",
+    "initialCashierText": [
+      "Sent to the bar",
+      "Bar ticket",
+      "Sending to printers",
+      "Bar ticket",
+      "Notification Sending to printersBar ticket→ ZZ TEST Park Day A barReceipt→ ZZ TEST Park Day A receipt"
+    ],
+    "jobs": [
+      {
+        "id": "01a23c3b-0c27-75f7-b294-f48999e8c02a",
+        "kind": "bar_ticket",
+        "status": "queued",
+        "error": null
+      },
+      {
+        "id": "01a23c3b-0c22-7763-b5a6-4e4c272e7a2e",
+        "kind": "receipt",
+        "status": "queued",
+        "error": null
+      }
+    ],
+    "sustainedMs": 54864,
+    "sustainedJobs": [
+      {
+        "id": "01a23c3b-0c27-75f7-b294-f48999e8c02a",
+        "kind": "bar_ticket",
+        "status": "queued",
+        "error": "PRINTER_PAPER_OUT",
+        "attempts": 1,
+        "finishedAt": null
+      },
+      {
+        "id": "01a23c3b-0c22-7763-b5a6-4e4c272e7a2e",
+        "kind": "receipt",
+        "status": "printed",
+        "error": null,
+        "attempts": 1,
+        "finishedAt": "2026-12-03T14:07:14.131Z"
+      }
+    ],
+    "cashierPrintState": [
+      "Sent to the bar",
+      "Bar ticket"
+    ],
+    "accessiblePrinterControl": [
+      "1 job waiting Printers: 1 job waiting"
+    ],
+    "warningAfterMinute": [
+      {
+        "tag": "SPAN",
+        "role": "status",
+        "title": "ZZ TEST Park Day A bar: out of paper · 1 waiting",
+        "text": "ZZ TEST Park Day A bar: out of paper · 1 waiting"
+      }
+    ],
+    "faultClearedAt": "2026-12-03T14:08:34.996Z",
+    "afterClearing": {
+      "status": "printed",
+      "attempts": 3,
+      "errorCode": null,
+      "finishedAt": "2026-12-03T14:08:57.817Z"
+    },
+    "originalBarJobRecovered": true
+  },
+  {
+    "event": "cashier changes duplicate pickup number on a single kitchen",
+    "time": "2026-12-03T14:09:40.229Z",
+    "old": "27",
+    "activeReceipt": "ZDA-000045",
+    "station": "A",
+    "newCode": "60",
+    "newReceipt": "ZDA-000046",
+    "options": [
+      "Choose another number",
+      "Use this number anyway"
+    ],
+    "flaggedBeforePayment": true
+  },
+  {
+    "event": "missing prep route with confirmed customer receipt",
+    "at": "2026-12-03T13:49:03.124Z",
+    "receipt": "ZDA-000029",
+    "actionId": "01a23c2a-6a65-7bd7-99d8-71fd34d50354",
+    "customerReceiptJob": "01a23c2a-6d42-752b-a822-2e081fd900fe",
+    "statusReceipt": "printed",
+    "barJob": "01a23c2a-6d45-7a37-8e3f-543d0d8786af",
+    "statusBar": "skipped",
+    "error": "NO_DEVICE_FOR_ROLE",
+    "historyShowsMissedPrep": false,
+    "historyChoices": [
+      "Full receipt",
+      "Pickup ticket #21"
+    ]
+  },
+  {
+    "event": "simultaneous same-number claim on two tills sharing a simulated network kitchen",
+    "at": "2026-12-03T14:15:01.113Z",
+    "code": "411",
+    "bothRoutes": [
+      {
+        "side": "B",
+        "restored": false,
+        "http": 200,
+        "wasLabel": "ZZ TEST Park Day B kitchen — Kitchen printer",
+        "toLabel": "ZZ TEST park day B shared kitchen — Kitchen printer"
+      },
+      {
+        "side": "A",
+        "restored": false,
+        "http": 200,
+        "wasLabel": "ZZ TEST Park Day A kitchen — Kitchen printer",
+        "toLabel": "ZZ TEST park day A shared kitchen — Kitchen printer"
+      },
+      {
+        "side": "A",
+        "restored": true,
+        "http": 200,
+        "wasLabel": "ZZ TEST park day A shared kitchen — Kitchen printer",
+        "toLabel": "ZZ TEST Park Day A kitchen — Kitchen printer"
+      },
+      {
+        "side": "B",
+        "restored": true,
+        "http": 200,
+        "wasLabel": "ZZ TEST park day B shared kitchen — Kitchen printer",
+        "toLabel": "ZZ TEST Park Day B kitchen — Kitchen printer"
+      }
+    ],
+    "claims": [
+      {
+        "side": "A",
+        "at": "2026-12-03T14:15:00.879Z",
+        "responseMs": 227,
+        "http": 200,
+        "reserved": false,
+        "other": {
+          "station": "ZZ TEST Park Day till B",
+          "receipt": null
+        }
+      },
+      {
+        "side": "B",
+        "at": "2026-12-03T14:15:00.880Z",
+        "responseMs": 142,
+        "http": 200,
+        "reserved": true,
+        "other": null
+      }
+    ],
+    "observed": [
+      {
+        "warning": true,
+        "cash": false
+      },
+      {
+        "warning": false,
+        "cash": false
+      }
+    ],
+    "simultaneousStartsMs": 1,
+    "winner": "B",
+    "warningShownTo": "A",
+    "nativeWarning": "Pickup 411 is already in use at ZZ TEST Park Day till B for this kitchen.",
+    "deliberateOverride": true,
+    "approvedToContinue": true,
+    "receipts": [
+      "ZDA-000066",
+      "ZDB-000094"
+    ],
+    "grossSatang": 27000,
+    "beforeCollection": [
+      {
+        "counter": "A",
+        "receipt": "ZDA-000066",
+        "code": "411",
+        "received": [
+          {
+            "kind": "kitchen_ticket",
+            "status": "queued",
+            "device": "ZZ TEST park day A shared kitchen"
+          },
+          {
+            "kind": "receipt",
+            "status": "printed",
+            "device": "ZZ TEST Park Day A receipt"
+          }
+        ],
+        "collectedAt": null
+      },
+      {
+        "counter": "B",
+        "receipt": "ZDB-000094",
+        "code": "411",
+        "received": [
+          {
+            "kind": "kitchen_ticket",
+            "status": "queued",
+            "device": "ZZ TEST park day B shared kitchen"
+          },
+          {
+            "kind": "receipt",
+            "status": "printed",
+            "device": "ZZ TEST Park Day B receipt"
+          }
+        ],
+        "collectedAt": null
+      }
+    ],
+    "afterCollectingA": [
+      {
+        "counter": "A",
+        "receipt": "ZDA-000066",
+        "code": "411",
+        "received": [
+          {
+            "kind": "kitchen_ticket",
+            "status": "queued",
+            "device": "ZZ TEST park day A shared kitchen"
+          },
+          {
+            "kind": "receipt",
+            "status": "printed",
+            "device": "ZZ TEST Park Day A receipt"
+          }
+        ],
+        "collectedAt": "2026-12-03T14:15:23.880Z"
+      },
+      {
+        "counter": "B",
+        "receipt": "ZDB-000094",
+        "code": "411",
+        "received": [
+          {
+            "kind": "kitchen_ticket",
+            "status": "queued",
+            "device": "ZZ TEST park day B shared kitchen"
+          },
+          {
+            "kind": "receipt",
+            "status": "printed",
+            "device": "ZZ TEST Park Day B receipt"
+          }
+        ],
+        "collectedAt": null
+      }
+    ],
+    "afterBothCollected": [
+      {
+        "counter": "A",
+        "receipt": "ZDA-000066",
+        "code": "411",
+        "received": [
+          {
+            "kind": "kitchen_ticket",
+            "status": "queued",
+            "device": "ZZ TEST park day A shared kitchen"
+          },
+          {
+            "kind": "receipt",
+            "status": "printed",
+            "device": "ZZ TEST Park Day A receipt"
+          }
+        ],
+        "collectedAt": "2026-12-03T14:15:23.880Z"
+      },
+      {
+        "counter": "B",
+        "receipt": "ZDB-000094",
+        "code": "411",
+        "received": [
+          {
+            "kind": "kitchen_ticket",
+            "status": "queued",
+            "device": "ZZ TEST park day B shared kitchen"
+          },
+          {
+            "kind": "receipt",
+            "status": "printed",
+            "device": "ZZ TEST Park Day B receipt"
+          }
+        ],
+        "collectedAt": "2026-12-03T14:15:24.294Z"
+      }
+    ],
+    "nativeRoutesRestored": [
+      {
+        "side": "A",
+        "restored": true,
+        "http": 200,
+        "wasLabel": "ZZ TEST park day A shared kitchen — Kitchen printer",
+        "toLabel": "ZZ TEST Park Day A kitchen — Kitchen printer"
+      },
+      {
+        "side": "B",
+        "restored": true,
+        "http": 200,
+        "wasLabel": "ZZ TEST park day B shared kitchen — Kitchen printer",
+        "toLabel": "ZZ TEST Park Day B kitchen — Kitchen printer"
+      }
+    ],
+    "sharedPrinterJobs": [
+      [
+        {
+          "kind": "kitchen_ticket",
+          "status": "queued",
+          "error": "PRINTER_UNREACHABLE",
+          "attempts": 1,
+          "queuedAt": "2026-12-03T14:15:13.688Z",
+          "finishedAt": null,
+          "id": "01a23c42-644b-7096-81aa-ed01c8b485f9"
+        }
+      ],
+      [
+        {
+          "kind": "kitchen_ticket",
+          "status": "queued",
+          "error": "PRINTER_UNREACHABLE",
+          "attempts": 1,
+          "queuedAt": "2026-12-03T14:15:12.700Z",
+          "finishedAt": null,
+          "id": "01a23c42-6087-79d1-8e24-6ebca73d41f9"
+        }
+      ]
+    ],
+    "temporaryDevicesArchived": {
+      "A": {
+        "label": "ZZ TEST park day A shared kitchen",
+        "remainingInNativeDeviceList": 0,
+        "originalDeviceCountRestored": 7
+      },
+      "B": {
+        "side": "B",
+        "confirmed": false,
+        "mentionsExactOwnedDevice": false,
+        "message": "",
+        "http": 200,
+        "editClosed": true,
+        "remainingInNativeDeviceList": 0,
+        "originalDeviceCountRestored": 7
+      }
+    },
+    "sharedPrinterFinalRead": [
+      [
+        {
+          "id": "01a23c42-644b-7096-81aa-ed01c8b485f9",
+          "kind": "kitchen_ticket",
+          "device": "ZZ TEST Park Day A kitchen",
+          "deviceId": "01a23c1a-e78b-7f41-b9cf-0439ad1beead",
+          "status": "printed",
+          "code": null
+        }
+      ],
+      [
+        {
+          "id": "01a23c42-6087-79d1-8e24-6ebca73d41f9",
+          "kind": "kitchen_ticket",
+          "device": "ZZ TEST Park Day B kitchen",
+          "deviceId": "01a23c1a-f4ca-770d-b99b-a89af549de6b",
+          "status": "printed",
+          "code": null
+        }
+      ]
+    ],
+    "sharedFinalReadAt": "2026-12-03T14:27:46.021Z"
+  },
+  {
+    "event": "simulated PromptPay attempt on B",
+    "at": "2026-12-03T14:17:34.927Z",
+    "attemptId": "01a23c44-8e2a-7fb1-8bd0-2e3901dca53f",
+    "saleId": "01a23c44-4bea-792c-b6f5-6fd0af3472ce",
+    "status": "approved",
+    "provider": "simulator",
+    "method": "qr",
+    "amountSatang": 13500,
+    "nativeSimulatorDeclineControlReturned409": true,
+    "externalQRScanned": false,
+    "receipt": "ZDB-000095",
+    "elapsedToApprovedMs": 2237,
+    "onePaidTender": true,
+    "staffAndGuestConfirmed": true
+  },
+  {
+    "event": "cashier reload with outstanding terminal payment on the food till",
+    "at": "2026-12-03T14:19:08.218Z",
+    "counter": "B",
+    "name": "ZZ TEST Day60 B 95",
+    "tenderAttemptId": "01a23c45-fb34-7eaf-9b26-062074e1b96d",
+    "saleId": "01a23c45-f728-7483-9be6-a5f7ebcfbf45",
+    "cartSatang": 13500,
+    "serverBeforeReload": "sent_to_terminal",
+    "requestVisibleOnCashierBeforeReload": true,
+    "lookupReplyDelayMs": 7000,
+    "postedNativePaymentStarts": 1,
+    "elapsedToReloadMs": 540,
+    "afterReloadCheckedAt": "2026-12-03T14:19:16.309Z",
+    "serverAttemptAfterReload": "approved",
+    "savedSaleAfterReload": "tendering",
+    "receiptAfterReload": null,
+    "numberOfTenders": 1,
+    "uiRestoredOwnCheckout": false,
+    "nativeHeaderRehearsal": false,
+    "guestOrderStillVisible": false,
+    "correctBranchHistoryFound": true,
+    "historyState": "Partly paid, balance due 0 of 135 baht",
+    "historyActions": [
+      "Reprint",
+      "Refund (฿135 left)"
+    ],
+    "historyMentionsManagerRefund": true,
+    "cashierCouldFinishFromHistory": false,
+    "endOfDayBeforeIntervention": [
+      "Held sales",
+      "Held: 0",
+      "Partly paid: 1",
+      "Walk-in · ฿135 paid, balance ฿0 · open on ZZ TEST Park Day till B",
+      "End of Day cannot close: 1 sale is partly paid — Walk-in (open on ZZ TEST Park Day till B), ฿135 paid, balance ฿0. For a restaurant or shop order, have a manager refund what was paid from History, then close the day.",
+      "End of Day cannot close: 1 sale is partly paid — Walk-in (open on ZZ TEST Park Day till B), ฿135 paid, balance ฿0. For a restaurant or shop order, have a manager refund what was paid from History, then close the day."
+    ],
+    "closeButtonDisabled": true,
+    "managerIntegrityObservation": "At 21:19:37 Bangkok, the manager refreshed all six Money integrity checks. Each said None found.",
+    "nativeRefund": {
+      "http": 200,
+      "number": "ZDB-R-000001",
+      "amountSatang": 13500,
+      "pending": true,
+      "refundStatus": "refunded",
+      "refundableSatangAfter": 0,
+      "mode": "whole",
+      "createdAt": "2026-12-03T14:20:32.845Z",
+      "allocations": [
+        {
+          "method": "card",
+          "amountSatang": 13500
+        }
+      ],
+      "dialogInformation": [
+        "Refund",
+        "By Khun Anan (Owner) · up to ฿135 refundable · logged for the refunds report.",
+        "Refund",
+        "This sale was never fully paid — everything taken goes back and the sale is closed.",
+        "Refund amount",
+        "Refund ฿135",
+        "Close"
+      ]
+    },
+    "afterRefund": {
+      "saleStatus": "voided",
+      "receipt": null,
+      "refundPending": false,
+      "attemptStatus": "approved",
+      "tenders": [
+        {
+          "id": "01a23c45-fb34-7eaf-9b26-062074e1b96d",
+          "method": "card",
+          "status": "approved",
+          "amountSatang": 13500
+        }
+      ],
+      "nativeSettlementLines": [
+        "Refunded",
+        "Card · Approved",
+        "Card — Void sent to the terminal",
+        "Card — Void sent to the terminal"
+      ],
+      "at": "2026-12-03T14:20:39.335Z",
+      "nativeSettlementLinesAfterReopen": [
+        "Refunded",
+        "REFUND HISTORY",
+        "“ZZ TEST original terminal payment confirmed, guest requested refund after cashier reload”",
+        "Card — Voided on the terminal"
+      ],
+      "settledAt": "2026-12-03T14:20:33.078Z",
+      "terminalAllocationStatus": "done",
+      "operatorActivityEndedAt": "2026-12-03T14:20:48.268Z",
+      "netSatang": 0
+    },
+    "endOfDayAfterRefund": [
+      "Partly paid: 0",
+      "Nothing is held or partly paid on this day."
+    ]
+  },
+  {
+    "event": "native History lookup of earlier admission by synthetic adult bracelet",
+    "at": "2026-12-03T14:22:19.029Z",
+    "sourceReceipt": "ZDA-000015",
+    "matchedReceipts": 1,
+    "lookupMs": 239,
+    "priorPaidCheckoutsAtLookup": 187
+  },
+  {
+    "event": "load an existing admitted guest in F&B by synthetic adult wristband",
+    "at": "2026-12-03T14:23:53.657Z",
+    "receipt": "ZDA-000087",
+    "guestNameShown": false,
+    "customerDisplayNamedGuest": false,
+    "observedMs": 399,
+    "labels": [
+      "฿350 credit",
+      "Your credit balance"
+    ],
+    "afterAddingItem": {
+      "cashierHadSnack": true,
+      "cashierPreviewHadCredit": true,
+      "guestHadSnack": true,
+      "guestHadOrderNote": true,
+      "guestRedirectedToStaff": false
+    },
+    "cashDueToGuest": 0,
+    "spentCreditSatang": 9500,
+    "guestShowedCreditCoveredOrder": true,
+    "recordedTenders": [
+      {
+        "method": "wallet",
+        "status": "approved",
+        "amountSatang": 9500
+      }
+    ],
+    "guestReceivedPickup": true,
+    "reloadedSameOwnedBand": true,
+    "remainingWalletSatang": 25500,
+    "ledgerBalancesExactly": true,
+    "guestWelcomeShowedRemaining": false,
+    "staffWelcomeShowedRemaining": true,
+    "guestFallbackAtNewWalletWelcome": false
+  },
+  {
+    "event": "lunch collection list and older walk-in order discoverability",
+    "at": "2026-12-03T14:32:22.466Z",
+    "paidFoodAtStart": 83,
+    "awaitingAtStart": 79,
+    "oldestReceipt": "ZDB-000003",
+    "ageMinutes": 50.51,
+    "nativeHistoryCap": 200,
+    "visibleFnbInHistoryFilter": 69,
+    "defaultListIsNewestFirst": true,
+    "dedicatedWaitingFilterInHistory": false,
+    "oldestInInitialList": false,
+    "olderExactReceiptSearchFound": false,
+    "exactSearchElapsedMs": 990,
+    "searchFeedback": [
+      "no gate",
+      "showing the newest 200 sales recorded at ZZ TEST park day 60",
+      "No transactions match “ZDB-000003”."
+    ],
+    "queueOrPaginationButtons": [],
+    "explicitTradingDate": "",
+    "datedExactSearchFound": false,
+    "datedExactSearchFeedback": [],
+    "tradingDateBefore": "2026-12-03",
+    "datedExactSearch": {
+      "date": "2026-12-03",
+      "old": 0,
+      "text": [
+        "showing the newest 200 sales recorded at ZZ TEST park day 60",
+        "No transactions match “ZDB-000003”."
+      ]
+    },
+    "performanceFoodReferences": [],
+    "performanceActionLabels": [],
+    "fnbEntryActions": [
+      "Load Tab",
+      "No wristband — continue as guest"
+    ],
+    "fnbMenuQueueActions": [],
+    "fnbMenuQueueText": [],
+    "oldestReachableFood": "ZDA-000023",
+    "reachableOrderRowsAtStart": 69,
+    "oldestRowPreOpenDisplayedPickup": false,
+    "olderAwaitingNotInFilteredNativeResults": [
+      "ZDB-000003",
+      "ZDA-000002",
+      "ZDA-000005",
+      "ZDB-000006",
+      "ZDA-000008",
+      "ZDB-000009",
+      "ZDA-000011",
+      "ZDB-000012",
+      "ZDB-000015",
+      "ZDA-000014",
+      "ZDB-000018",
+      "ZDA-000017",
+      "ZDB-000021",
+      "ZDA-000020"
+    ],
+    "eligibleTargetPool": [
+      "ZDA-000023",
+      "ZDB-000024",
+      "ZDA-000026",
+      "ZDB-000027",
+      "ZDA-000029",
+      "ZDB-000030",
+      "ZDA-000032",
+      "ZDB-000033",
+      "ZDA-000034",
+      "ZDA-000037",
+      "ZDA-000040",
+      "ZDA-000043",
+      "ZDB-000037",
+      "ZDB-000040",
+      "ZDB-000043",
+      "ZDB-000046",
+      "ZDB-000049",
+      "ZDB-000052",
+      "ZDB-000055",
+      "ZDB-000058",
+      "ZDB-000061",
+      "ZDB-000064",
+      "ZDA-000045",
+      "ZDB-000067"
+    ],
+    "handoffs": [
+      {
+        "receipt": "ZDA-000023",
+        "originalCounter": "A",
+        "pickup": "19",
+        "ageAtLookupMinutes": 47.75,
+        "start": "2026-12-03T14:35:51.096Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:52.159Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 659
+      },
+      {
+        "receipt": "ZDB-000024",
+        "originalCounter": "B",
+        "pickup": "69",
+        "ageAtLookupMinutes": 47.75,
+        "start": "2026-12-03T14:35:51.758Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:52.933Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 711
+      },
+      {
+        "receipt": "ZDA-000026",
+        "originalCounter": "A",
+        "pickup": "20",
+        "ageAtLookupMinutes": 47.3,
+        "start": "2026-12-03T14:35:52.471Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:53.639Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 719
+      },
+      {
+        "receipt": "ZDB-000027",
+        "originalCounter": "B",
+        "pickup": "70",
+        "ageAtLookupMinutes": 47.27,
+        "start": "2026-12-03T14:35:53.192Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:54.261Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 578
+      },
+      {
+        "receipt": "ZDA-000029",
+        "originalCounter": "A",
+        "pickup": "21",
+        "ageAtLookupMinutes": 46.85,
+        "start": "2026-12-03T14:35:53.772Z",
+        "clicks": 2,
+        "scrollGestures": 1,
+        "result": "already collected before this pass",
+        "elapsedMs": 366
+      },
+      {
+        "receipt": "ZDB-000030",
+        "originalCounter": "B",
+        "pickup": "71",
+        "ageAtLookupMinutes": 46.81,
+        "start": "2026-12-03T14:35:54.140Z",
+        "clicks": 2,
+        "scrollGestures": 1,
+        "result": "already collected before this pass",
+        "elapsedMs": 389
+      },
+      {
+        "receipt": "ZDA-000032",
+        "originalCounter": "A",
+        "pickup": "22",
+        "ageAtLookupMinutes": 42.15,
+        "start": "2026-12-03T14:35:54.532Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:55.616Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 600
+      },
+      {
+        "receipt": "ZDB-000033",
+        "originalCounter": "B",
+        "pickup": "72",
+        "ageAtLookupMinutes": 38.91,
+        "start": "2026-12-03T14:35:55.134Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:56.192Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 657
+      },
+      {
+        "receipt": "ZDA-000034",
+        "originalCounter": "A",
+        "pickup": "23",
+        "ageAtLookupMinutes": 39.23,
+        "start": "2026-12-03T14:35:55.793Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:56.864Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 575
+      },
+      {
+        "receipt": "ZDA-000037",
+        "originalCounter": "A",
+        "pickup": "24",
+        "ageAtLookupMinutes": 38.77,
+        "start": "2026-12-03T14:35:56.371Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:57.429Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 570
+      },
+      {
+        "receipt": "ZDA-000040",
+        "originalCounter": "A",
+        "pickup": "25",
+        "ageAtLookupMinutes": 38.27,
+        "start": "2026-12-03T14:35:56.943Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:58.098Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 658
+      },
+      {
+        "receipt": "ZDA-000043",
+        "originalCounter": "A",
+        "pickup": "26",
+        "ageAtLookupMinutes": 37.81,
+        "start": "2026-12-03T14:35:57.603Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:58.671Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 578
+      },
+      {
+        "receipt": "ZDB-000037",
+        "originalCounter": "B",
+        "pickup": "73",
+        "ageAtLookupMinutes": 37.33,
+        "start": "2026-12-03T14:35:58.183Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:59.243Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 581
+      },
+      {
+        "receipt": "ZDB-000040",
+        "originalCounter": "B",
+        "pickup": "74",
+        "ageAtLookupMinutes": 36.85,
+        "start": "2026-12-03T14:35:58.766Z",
+        "clicks": 3,
+        "scrollGestures": 1,
+        "result": "collected",
+        "savedAt": "2026-12-03T14:35:59.812Z",
+        "noSecondCollectionButton": true,
+        "elapsedMs": 545
+      }
+    ],
+    "end": "2026-12-03T14:36:22.822Z",
+    "servedCount": 12,
+    "examined": 14,
+    "remainingAwaiting": 68,
+    "newFoodDuringPass": 1,
+    "remainingOriginalCohort": 67,
+    "batchPaidTotalAtSnap": 244,
+    "alreadyCollectedRowsRequiredOpening": 2,
+    "oldestStillAwaiting": "ZDB-000003",
+    "exactReconciliation": true,
+    "endOfListScrollTried": true,
+    "appearedAfterScrollingToEnd": false,
+    "historyStillCapped": true,
+    "searchStillNotFound": true,
+    "independentFinanceCrossCheck": "Manager found ZDB-000003, F&B, 95 baht in the 222-row branch Tax & VAT receipt CSV. That export has no collection action."
+  },
+  {
+    "event": "staff locks then unlocks an unpaid native admission",
+    "at": "2026-12-03T14:40:35.667Z",
+    "family": "ZZ TEST Day60 A 112",
+    "lockMs": 38,
+    "whileLocked": {
+      "staffPasswordGate": true,
+      "originalFamilyOnGuest": true,
+      "originalTicketOnGuest": true,
+      "guestFallback": false
+    },
+    "unlockMs": 506,
+    "correctBranchAfter": true,
+    "staffHasOriginalFamily": true,
+    "staffHasOriginalTicket": true,
+    "guestHasOriginalFamily": true,
+    "guestHasOriginalTicket": true,
+    "completedReceipt": "ZDA-000109",
+    "amountSatang": 253000,
+    "staffSuccessMs": 247,
+    "guestSuccessMs": 544
+  },
+  {
+    "event": "complete cash and terminal split on same F&B receipt",
+    "at": "2026-12-03T14:48:12.630Z",
+    "saleId": "01a23c60-94a1-74f7-8041-4a39324abd31",
+    "orderTotalSatang": 9500,
+    "firstCashSatang": 4000,
+    "remainingSatang": 5500,
+    "firstCashAttempt": "01a23c60-9967-7a94-9a54-d9a87c4f092a",
+    "initiallyNoReceipt": true,
+    "cashierShowedCashAndRemaining": true,
+    "guestMoneyLines": [
+      "฿95 base",
+      "฿95",
+      "฿6.21",
+      "฿95",
+      "Amount to pay",
+      "To pay",
+      "฿55"
+    ],
+    "observedAt": "2026-12-03T14:48:13.139Z",
+    "receipt": "ZDB-000170",
+    "tenders": [
+      {
+        "id": "01a23c60-9967-7a94-9a54-d9a87c4f092a",
+        "method": "cash",
+        "amountSatang": 4000,
+        "status": "approved",
+        "provider": "manual"
+      },
+      {
+        "id": "01a23c60-e371-7332-a514-41c810375c0d",
+        "method": "card",
+        "amountSatang": 5500,
+        "status": "approved",
+        "provider": "simulator"
+      }
+    ],
+    "oneFinalisedSale": true,
+    "customerConfirmedMs": 5353,
+    "staffConfirmedMs": 5141,
+    "historyTenderLines": [
+      {
+        "label": "Cash · Approved",
+        "amount": "฿40"
+      },
+      {
+        "label": "Card · Approved",
+        "amount": "฿55"
+      }
+    ],
+    "nativeHistoryOneReceipt": true,
+    "printJobs": [
+      {
+        "kind": "kitchen_ticket",
+        "status": "printed",
+        "device": "ZZ TEST Park Day B kitchen"
+      },
+      {
+        "kind": "receipt",
+        "status": "printed",
+        "device": "ZZ TEST Park Day B receipt"
+      }
+    ]
+  },
+  {
+    "event": "two native tills click Resume for one held admission",
+    "time": "2026-12-03T14:52:55.239Z",
+    "role": "two independent sessions of the seeded staging owner",
+    "family": "ZZ TEST Day60 A 140",
+    "originalSaleId": "01a23c64-9dc6-7b7b-8bb0-369bcc0abf4c",
+    "actions": [
+      {
+        "side": "A",
+        "offsetMs": 0,
+        "clickAckMs": 56
+      },
+      {
+        "side": "B",
+        "offsetMs": 0,
+        "clickAckMs": 56
+      }
+    ],
+    "http": [
+      {
+        "side": "A",
+        "http": 200,
+        "path": "/api/sales/{sale}/resume",
+        "errorCode": null,
+        "errorText": ""
+      },
+      {
+        "side": "B",
+        "http": 409,
+        "path": "/api/sales/{sale}/resume",
+        "errorCode": "SALE_HOLD_RESUMED",
+        "errorText": "This sale was already taken back to ZZ TEST Park Day till A by Anan — it is no longer in Held sales."
+      }
+    ],
+    "afterConcurrentResume": [
+      {
+        "side": "A",
+        "showsResumed": true,
+        "showingPayment": true,
+        "stillResumeInList": false,
+        "message": [
+          "Resumed from Held sales: ZZ TEST Day60 A 140 — “ZZ TEST one family, one payment”. Take the payment, hold it again, or Cancel to void it."
+        ]
+      },
+      {
+        "side": "B",
+        "showsResumed": false,
+        "showingPayment": false,
+        "stillResumeInList": false,
+        "message": [
+          "Held sales",
+          "This sale was already taken back to ZZ TEST Park Day till A by Anan — it is no longer in Held sales."
+        ]
+      }
+    ],
+    "winner": "A",
+    "loser": "B",
+    "receipt": "ZDA-000137",
+    "numberOfPaidTenders": 1,
+    "amountSatang": 104000,
+    "noPaymentSubmittedFromLoser": true,
+    "loserStillOnPayment": false,
+    "loserCustomerHasWinnerFamily": false
+  },
+  {
+    "event": "whole single-item family return",
+    "at": "2026-12-03T15:10:16.492Z",
+    "counter": "A",
+    "receipt": "ZDA-000144",
+    "saleId": "01a23c73-1cfc-737e-86b2-af6387e3054c",
+    "refund": "ZDA-R-000002",
+    "amountSatang": 5500,
+    "remainingSatang": 0,
+    "tender": [
+      {
+        "method": "cash",
+        "amountSatang": 5500
+      }
+    ],
+    "nativeRepeatControl": [],
+    "guestThanks": false,
+    "guestRefund": false,
+    "guestPickup": false,
+    "nativeHistory": [
+      "Refunded",
+      "Refunded",
+      "Cash · Approved",
+      "REFUND HISTORY",
+      "Service recovery · ZDA-R-000002",
+      "Refund recorded · ZDA-R-000002 · −฿55"
+    ]
+  },
+  {
+    "event": "concurrent last branchwide shop unit",
+    "at": "2026-12-03T15:12:40.905Z",
+    "branchUnits": 1,
+    "counterShelf": 1,
+    "reserveShelf": 0,
+    "cashierDisplayedUnits": [
+      19,
+      19
+    ],
+    "amountSatang": 12000,
+    "requests": [
+      [
+        {
+          "kind": "finalise",
+          "http": 200,
+          "code": null,
+          "receipt": "ZDA-000145",
+          "saleId": "01a23c75-91ee-7c2f-badb-f30f27e47dd5",
+          "status": "finalised",
+          "amountSatang": 12000,
+          "at": 289
+        }
+      ],
+      [
+        {
+          "kind": "finalise",
+          "http": 200,
+          "code": null,
+          "receipt": "ZDB-000219",
+          "saleId": "01a23c76-ca7d-76e5-a22e-910181197716",
+          "status": "finalised",
+          "amountSatang": 12000,
+          "at": 261
+        }
+      ]
+    ],
+    "results": [
+      {
+        "side": "A",
+        "tap": "2026-12-03T15:12:40.905Z",
+        "receipt": "ZDA-000145",
+        "saleId": "01a23c75-91ee-7c2f-badb-f30f27e47dd5",
+        "staffSuccess": true,
+        "guestSuccess": [
+          "Thank you!"
+        ],
+        "declined": false
+      },
+      {
+        "side": "B",
+        "tap": "2026-12-03T15:12:40.905Z",
+        "receipt": "ZDB-000219",
+        "saleId": "01a23c76-ca7d-76e5-a22e-910181197716",
+        "staffSuccess": true,
+        "guestSuccess": [
+          "Thank you!"
+        ],
+        "declined": false
+      }
+    ]
+  },
+  {
+    "event": "late paid kitchen order left waiting for close",
+    "at": "2026-12-03T15:17:25.126Z",
+    "receipt": "ZDA-000154",
+    "saleId": "01a23c7b-27ab-7ffa-a2e1-54d2ca370297",
+    "pickup": "987",
+    "note": "ZZ TEST Day60 A 156 LATE PICKUP FOR CLOSE",
+    "amountSatang": 5500,
+    "collectedAt": null,
+    "nativeOffersMarkCollected": true
+  },
+  {
+    "event": "counter B stopped before staged controller disconnect",
+    "at": "2026-12-03T15:21:18.681Z",
+    "lastReceipt": "ZDB-000246",
+    "amountSatang": 42000,
+    "receiptJobs": [
+      {
+        "role": "adult_band",
+        "status": "printed"
+      },
+      {
+        "role": "kids_band",
+        "status": "printed"
+      },
+      {
+        "role": "receipt",
+        "status": "printed"
+      }
+    ],
+    "unresolvedJobsB": 0,
+    "controllerOutbox": 0,
+    "controllerOffline": false,
+    "paymentInProgress": false
+  },
+  {
+    "event": "A/B scheduled trading stop",
+    "at": "2026-12-03T15:22:39.403Z",
+    "lastA": "ZDA-000179",
+    "lastB": "ZDB-000246",
+    "receipts": 425,
+    "grossSatang": 45172000,
+    "tendersPending": 0
+  },
+  {
+    "event": "closing kitchen load at-trading-stop",
+    "at": "2026-12-03T15:22:55.291Z",
+    "observedPaidAB": 144,
+    "eligiblePaid": 143,
+    "waiting": 127,
+    "collected": 16,
+    "otherWaitingBesidesLabelled": 126,
+    "fullyRefunded": [
+      {
+        "receipt": "ZDA-000144",
+        "offersCollection": false,
+        "collected": false
+      }
+    ],
+    "unavailable": 1,
+    "oldestWaiting": "ZDB-000003",
+    "late": {
+      "receipt": "ZDA-000154",
+      "counter": "A",
+      "saleId": "01a23c7b-27ab-7ffa-a2e1-54d2ca370297",
+      "pickup": "987",
+      "paidAt": "2026-12-03T15:17:14.226Z",
+      "available": true,
+      "collectedAt": null,
+      "fullyRefunded": false,
+      "late": true
+    },
+    "measure": "Read-only pickup readback for cashier-created F&B receipts. The sold-then-fully-refunded drink is classified separately."
+  },
+  {
+    "event": "cashier food receipt reachability at stop",
+    "at": "2026-12-03T15:23:08.252Z",
+    "branchListWindow": 200,
+    "nativeABFoodRows": 66,
+    "eligibleWaiting": 127,
+    "visibleWaiting": 65,
+    "missingWaiting": 62,
+    "oldestMissing": "ZDB-000003",
+    "lateVisible": true,
+    "maxHistoryReached": true
+  },
+  {
+    "event": "signed day native late payment refused",
+    "at": "2026-12-03T15:25:51.837Z",
+    "refusedSaleId": "01a23c82-b446-7929-be8c-1af823bc1077",
+    "signedAtBangkok": "22:24:51",
+    "counter": "A",
+    "guestAmountSatang": 5500,
+    "receipt": null,
+    "state": "tendering",
+    "tenderAttempts": 0,
+    "jobs": 0,
+    "code": "TRADING_DAY_CLOSED",
+    "http": 409,
+    "staffExplicitlyToldNoPayment": true,
+    "guestResponse": [
+      "ZZ TEST CLOSED DAY REFUSAL",
+      "Amount to pay",
+      "To pay",
+      "Please pay our staff to confirm your order"
+    ],
+    "adminLinkPath": "/admin",
+    "adminLinkQueryKeys": [
+      "panel",
+      "branch",
+      "date"
+    ],
+    "nativeActions": []
+  },
+  {
+    "event": "signed day late handout of previously paid food",
+    "at": "2026-12-03T15:26:32.277Z",
+    "receipt": "ZDA-000154",
+    "pickup": "987",
+    "collectedAt": "2026-12-03T15:26:23.404Z",
+    "canMarkAgain": false,
+    "statusText": [
+      "Collected"
+    ],
+    "before": {
+      "receipt": "ZDA-000154",
+      "status": "finalised",
+      "gross": 5500,
+      "approved": [
+        [
+          "cash",
+          5500
+        ]
+      ],
+      "refundCount": 0,
+      "printJobs": 2
+    },
+    "after": {
+      "receipt": "ZDA-000154",
+      "status": "finalised",
+      "gross": 5500,
+      "approved": [
+        [
+          "cash",
+          5500
+        ]
+      ],
+      "refundCount": 0,
+      "printJobs": 2
+    },
+    "moneyOrPrintChanged": false
+  },
+  {
+    "event": "void of refused signed day test draft through cashier History",
+    "at": "2026-12-03T15:27:19.588Z",
+    "status": "voided",
+    "receipt": null,
+    "attempts": 0,
+    "printJobs": 0,
+    "actionHttp": 200,
+    "nativeExplicitIrreversibleWarning": true
+  },
+  {
+    "event": "closing kitchen load after-signed-handout",
+    "at": "2026-12-03T15:28:36.409Z",
+    "observedPaidAB": 144,
+    "eligiblePaid": 143,
+    "waiting": 126,
+    "collected": 17,
+    "otherWaitingBesidesLabelled": 126,
+    "fullyRefunded": [
+      {
+        "receipt": "ZDA-000144",
+        "offersCollection": false,
+        "collected": false
+      }
+    ],
+    "unavailable": 1,
+    "oldestWaiting": "ZDB-000003",
+    "late": {
+      "receipt": "ZDA-000154",
+      "counter": "A",
+      "saleId": "01a23c7b-27ab-7ffa-a2e1-54d2ca370297",
+      "pickup": "987",
+      "paidAt": "2026-12-03T15:17:14.226Z",
+      "available": true,
+      "collectedAt": "2026-12-03T15:26:23.404Z",
+      "fullyRefunded": false,
+      "late": true
+    },
+    "measure": "Read-only pickup readback for cashier-created F&B receipts. The sold-then-fully-refunded drink is classified separately."
+  },
+  {
+    "event": "A/B staff and display fixture cleanup",
+    "at": "2026-12-03T15:29:36.687Z",
+    "originalRoutesRestored": true,
+    "temporarySharedPrintersArchived": {
+      "A": {
+        "label": "ZZ TEST park day A shared kitchen",
+        "remainingInNativeDeviceList": 0,
+        "originalDeviceCountRestored": 7
+      },
+      "B": {
+        "side": "B",
+        "confirmed": false,
+        "mentionsExactOwnedDevice": false,
+        "message": "",
+        "http": 200,
+        "editClosed": true,
+        "remainingInNativeDeviceList": 0,
+        "originalDeviceCountRestored": 7
+      }
+    },
+    "guestExpire": [
+      409,
+      409
+    ],
+    "credentialRevoke": [
+      200,
+      200
+    ],
+    "verifiedGuestBearer": [
+      409,
+      409
+    ],
+    "staffSignOut": [
+      {
+        "http": 200,
+        "after": 401
+      },
+      {
+        "http": 200,
+        "after": 401
+      }
+    ],
+    "expireMeaning": "Permanent display credentials returned HTTP 409 on the temporary-pairing expiry action. Dedicated credential revocation then returned 200 on both; both local guest credential entries were cleared.",
+    "guestLocalCredentialRemovedA": false,
+    "revocationReadbackA": {
+      "http": 409,
+      "status": null,
+      "revoked": false,
+      "stateFields": []
+    },
+    "guestLocalCredentialRemovedB": false,
+    "revocationReadbackB": {
+      "http": 423,
+      "status": null,
+      "revoked": false,
+      "stateFields": []
+    },
+    "guestStorageFinalA": {
+      "localStorageClear": true,
+      "sessionStorageClear": true,
+      "temporaryWelcomeCleanupHttp": 200
+    },
+    "guestStorageFinalB": {
+      "localStorageClear": true,
+      "sessionStorageClear": true,
+      "temporaryWelcomeCleanupHttp": 200
+    },
+    "staffAndGuestContextsClosed": true
+  }
+]

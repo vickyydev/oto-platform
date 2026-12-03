@@ -1,0 +1,15 @@
+{
+  "requestedAt": "2026-12-03T15:34:47.048Z",
+  "scope": "ZZ TEST park day 60",
+  "result": 200,
+  "message": null,
+  "active": false,
+  "signedRecordBefore": "closed",
+  "signedAfterArchive": {
+    "status": 200,
+    "day": "closed",
+    "receipt": "ZDM-EOD-000001",
+    "retainedGrossExpected": 46294400
+  },
+  "moneySignout": 401
+}

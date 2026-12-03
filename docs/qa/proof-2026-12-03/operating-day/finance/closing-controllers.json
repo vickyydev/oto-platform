@@ -1,0 +1,368 @@
+[
+  {
+    "at": "2026-12-03T15:15:38.988Z",
+    "tag": "nine minutes before planned close",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      },
+      {
+        "suffix": "B",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:19:43.114Z",
+    "tag": "last two tills selling",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      },
+      {
+        "suffix": "B",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:22:18.873Z",
+    "tag": "B WAN off, remote check while other tills online",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      },
+      {
+        "suffix": "B",
+        "connected": false,
+        "heartbeat": false,
+        "queued": null,
+        "stops": []
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:23:56.133Z",
+    "tag": "closing request due, B offline",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      },
+      {
+        "suffix": "B",
+        "connected": false,
+        "heartbeat": false,
+        "queued": null,
+        "stops": []
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:24:27.035Z",
+    "tag": "ordinary cashier initiated real close; B still isolated",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "B",
+        "connected": false,
+        "heartbeat": false,
+        "queued": null,
+        "stops": []
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:24:34.278Z",
+    "tag": "second heartbeat acknowledged stop on A and Money; B offline",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "B",
+        "connected": false,
+        "heartbeat": false,
+        "queued": null,
+        "stops": []
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:24:42.884Z",
+    "tag": "B reconnected for remote stop",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "B",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:24:43.807Z",
+    "tag": "B acknowledged with no pending uploads",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "B",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 1,
+            "blocked": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:28:03.006Z",
+    "tag": "post-exception reblock acknowledged 1",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 3,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "B",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 3,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 3,
+            "blocked": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-03T15:28:03.346Z",
+    "tag": "post-exception reblock acknowledged 2",
+    "boxes": [
+      {
+        "suffix": "A",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 3,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "B",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 3,
+            "blocked": true
+          }
+        ]
+      },
+      {
+        "suffix": "Money",
+        "connected": true,
+        "heartbeat": true,
+        "queued": 0,
+        "stops": [
+          {
+            "businessDate": "2026-12-03",
+            "generation": 3,
+            "blocked": true
+          }
+        ]
+      }
+    ]
+  }
+]

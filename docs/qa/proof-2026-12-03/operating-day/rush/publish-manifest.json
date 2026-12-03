@@ -1,0 +1,552 @@
+{
+  "checkedAtUtc": "2026-12-03T15:31:33.011247+00:00",
+  "scope": "Only this two-till staging rehearsal and its separate disposable fixtures. Two distinct staging sessions shared the seeded owner role. Real Raspberry Pi devices, bank networks and printers were outside this run.",
+  "report": "README.md",
+  "financialAndControlRegisters": [
+    "staging/transactions.json",
+    "staging/money-movements.json",
+    "staging/receipt-detail-ledger.json",
+    "staging/print-jobs.json",
+    "staging/control-observations.json",
+    "staging/timing-summary.json",
+    "staging/cross-display-log.json"
+  ],
+  "screenshotReview": {
+    "pngs": 96,
+    "ocrChecked": 96,
+    "paymentPanPhoneAndBandTextFlags": 0,
+    "qrImagesDecodedOrSeen": 0,
+    "finderPatternsVisuallyReviewedAsInterfaceText": [
+      "guest-A-order.png",
+      "staging-A-history-lookup-by-training-band.png",
+      "staging-FB-band-snack-guest.png",
+      "staging-card-B-requested.png",
+      "staging-cashier-A-guest-cart.png",
+      "staging-shared-kitchen-B-cleared.png"
+    ],
+    "structuredRegisterWarnings": 0,
+    "jiraAttachmentCopiesMatchedCheckedPngs": 18
+  },
+  "jira": {
+    "SCRUM-1140": {
+      "comment": "15628",
+      "images": [
+        "staging-guest-after-lost-success.png",
+        "staging-history-after-lost-cash-reply.png"
+      ],
+      "ids": [
+        "14354",
+        "14382"
+      ]
+    },
+    "SCRUM-1151": {
+      "comment": "15637",
+      "images": [
+        "staging-skipped-bar-record-card.png",
+        "staging-history-drink-with-skipped-bar.png",
+        "staging-older-drink-reprint-menu.png"
+      ],
+      "ids": [
+        "14374",
+        "14375",
+        "14376"
+      ]
+    },
+    "SCRUM-1153": {
+      "comment": "15639",
+      "images": [
+        "staging-B-guest-reset-after-approved-card.png",
+        "staging-B-approved-card-without-receipt.png",
+        "staging-B-close-block-approved-zero-balance.png",
+        "staging-B-card-refunded-in-history.png"
+      ],
+      "ids": [
+        "14378",
+        "14379",
+        "14380",
+        "14381"
+      ]
+    },
+    "SCRUM-1156": {
+      "comment": "15644",
+      "images": [
+        "staging-FB-history-oldest-same-day-search.png",
+        "staging-FB-serving-first-accessible-aged-order.png",
+        "staging-kitchen-aged-queue-record.png"
+      ],
+      "ids": [
+        "14388",
+        "14389",
+        "14390"
+      ]
+    },
+    "SCRUM-1163": {
+      "comment": "15660",
+      "images": [
+        "staging-oversold-A-staff.png",
+        "staging-oversold-A-guest.png",
+        "staging-oversold-B-staff.png",
+        "staging-oversold-B-guest.png"
+      ],
+      "ids": [
+        "14415",
+        "14416",
+        "14417",
+        "14418"
+      ]
+    },
+    "SCRUM-1166": {
+      "comment": "15666",
+      "images": [
+        "staging-signed-day-refused-cashier.png",
+        "staging-signed-day-refused-guest.png"
+      ],
+      "ids": [
+        "14424",
+        "14425"
+      ]
+    }
+  },
+  "files": {
+    "local/cashier-A-order.png": {
+      "sha256": "169ef4fd6f8a2d28003ff888210d20c4e983bd6b232823339ed1869e16e3c2ce",
+      "bytes": 148016
+    },
+    "local/cashier-B-order.png": {
+      "sha256": "44c791aafb3108e58afa6d140e895332148c2b365b97c6f733e459b181a8da6b",
+      "bytes": 120187
+    },
+    "local/guest-A-order.png": {
+      "sha256": "719c3becebbf406ccc368b79e857794e50eb2cc21271555855c37da4ba83363c",
+      "bytes": 47805
+    },
+    "local/guest-B-order.png": {
+      "sha256": "d817a8d564309906659aab9ff481c4b56ce17c4ac7ebb550f8dfb8188ca68231",
+      "bytes": 49711
+    },
+    "local/history.png": {
+      "sha256": "6b5f88f8c80b279df94b13be8a9ff67ac785626761cd92f1532620b0470c6766",
+      "bytes": 161374
+    },
+    "local/ledger.json": {
+      "sha256": "c4ea949015482982bd0958b446a985058996aff874d741d091fff4848c3dcb97",
+      "bytes": 21115
+    },
+    "local/ordinary-cashiers-held-race.json": {
+      "sha256": "7ff14967e902a75d3e4b03f32c3eac91d2f41c9c842cccd4c8b3f5651c461803",
+      "bytes": 745
+    },
+    "local/summary.json": {
+      "sha256": "ea979786d3d61353a5991ef6d8338c38caed09eeb64b877f69f9a3df04198725",
+      "bytes": 1665
+    },
+    "local/transactions.json": {
+      "sha256": "af417b98b5a8bc66680663b9dc6b055b1b4a310072c038dd5e5c4f0316010f4f",
+      "bytes": 37921
+    },
+    "README.md": {
+      "sha256": "8efe4c72fe08179e841d59594f1e9bef55eb178818b956e3397be56b11f33e78",
+      "bytes": 13833
+    },
+    "staging/closing-kitchen-after-signed-handout.json": {
+      "sha256": "a42c77a374f59d6e141dc951dbb52007d68cc5f86520ed29fc81aa688af3f84b",
+      "bytes": 43118
+    },
+    "staging/closing-kitchen-at-trading-stop.json": {
+      "sha256": "c96bf73b0c75ce861b2876d006d214091d306c5b2106143f5ae1782945e7c7a8",
+      "bytes": 43069
+    },
+    "staging/control-observations.json": {
+      "sha256": "ca4cb556e23b342f8d7250271ff5a5d929a7e3b5028f17c538f66fb786bff64c",
+      "bytes": 49881
+    },
+    "staging/cross-display-log.json": {
+      "sha256": "57333258df2b9d508feaa13eaaf3d0d2d45596cf4c9be6aef73439a6e341e27d",
+      "bytes": 56
+    },
+    "staging/money-movements.json": {
+      "sha256": "aceb0a2c22740d225cdb5bb557e0aa51189a23a404f0e5559a4d1858cf061489",
+      "bytes": 102110
+    },
+    "staging/print-jobs.json": {
+      "sha256": "88aa6ff6c55e8363a364e38a3673a5debb1cee4f7b9b7910f39ab20c1113e94d",
+      "bytes": 490075
+    },
+    "staging/receipt-detail-ledger.json": {
+      "sha256": "321c729344e09c2fea333b4d0a9794b410ba29acde103b5c61d43b9a132db3ca",
+      "bytes": 577702
+    },
+    "staging/staging-A-end-of-day-while-partial.png": {
+      "sha256": "5e1a42207a200f5a7255f371b0e3234452eb94e02f52f5ca84bd087cb345f6a1",
+      "bytes": 123914
+    },
+    "staging/staging-a-guest-help.png": {
+      "sha256": "ea78d93f698437acfee9b9607e87e0fa2887ee0c8ef32f4995014546f647fb9a",
+      "bytes": 74437
+    },
+    "staging/staging-a-help.png": {
+      "sha256": "b32799b742270610e6ed40ebbd452ebd99c8977960c9cb2e1874a358905f4706",
+      "bytes": 78109
+    },
+    "staging/staging-A-history-lookup-by-training-band.png": {
+      "sha256": "fbdef4c1f3527674ac92acede450ad865c93a7b1925cf6c67110894be7ed3ba6",
+      "bytes": 72501
+    },
+    "staging/staging-A-hold-disclosure.png": {
+      "sha256": "36838cffce92a121dc70b230a21cb3a07d9e916b61005709d674e58fbc287c19",
+      "bytes": 121767
+    },
+    "staging/staging-A-partial-refund-confirm.png": {
+      "sha256": "4f33129a2b6c93ae35b91659be909a02c81cf289aeb9f5b09ea813c513f1c245",
+      "bytes": 127013
+    },
+    "staging/staging-A-partial-refunded-history.png": {
+      "sha256": "d6201e73d80f26da8c674810cc4210480f44edc5982d41a5a8ff475cc85600fc",
+      "bytes": 117872
+    },
+    "staging/staging-admission-cashier-unsubmitted-name.png": {
+      "sha256": "c410291a511db06e7e6baf794a14d281e7811b40bd0b7ac38ea218f16d26d4a6",
+      "bytes": 114489
+    },
+    "staging/staging-admission-guest-unsubmitted-name.png": {
+      "sha256": "812f38a1c1d0507c9dfa32c98dc4e39d5c1b641db5b3c00c06a42c2f3c8edab1",
+      "bytes": 55306
+    },
+    "staging/staging-B-approved-card-refund-review.png": {
+      "sha256": "f8caee0b29c07027e55e203901a25885df59d86781aeb823d020de7b42c9302b",
+      "bytes": 129892
+    },
+    "staging/staging-B-approved-card-without-receipt.png": {
+      "sha256": "5781ec3da2d87c2220e75a8f8b4bbfda08ad031f151e56058877e519dfdd9cdf",
+      "bytes": 119037
+    },
+    "staging/staging-B-card-refunded-in-history.png": {
+      "sha256": "d7eb806ca617eab7b7966326fd2d58a52faa6f4be95cbdc3abc30e67606e2b72",
+      "bytes": 125400
+    },
+    "staging/staging-B-close-block-approved-zero-balance.png": {
+      "sha256": "ebc783f6e87c126457501526cb7a3b3f7bba9f66f69a705cb3d72d8086776efa",
+      "bytes": 116780
+    },
+    "staging/staging-B-completed-split-history.png": {
+      "sha256": "8fdfa8cef79b525932b8ce0922a3293a267ebd3b90e5e5168638e022c2af394e",
+      "bytes": 120058
+    },
+    "staging/staging-B-guest-reset-after-approved-card.png": {
+      "sha256": "6620b9547ec871fb43cab31d8180d1cafa08334ee9f6e1847807a6c4cbbe69ac",
+      "bytes": 51988
+    },
+    "staging/staging-B-sees-A-held-ticket.png": {
+      "sha256": "621a61e05e16bca924466608b6efecf68ebf723016f8879d77d793265a1b7850",
+      "bytes": 129832
+    },
+    "staging/staging-B-split-both-tenders-paid.png": {
+      "sha256": "ca3737f55a2da8ab7b9ee90ae3012d11dbd7d17de48452d06b8571b5cd1920a2",
+      "bytes": 98905
+    },
+    "staging/staging-B-split-cash-first-guest.png": {
+      "sha256": "77921b8eae0e2e7917a741baa799cf3637b04311b41319127135a49560a618fe",
+      "bytes": 55061
+    },
+    "staging/staging-B-split-cash-first-staff.png": {
+      "sha256": "ca52064d2091fd9611680fc616884c7f94577aef053e14620a8f19d4050a41e9",
+      "bytes": 85504
+    },
+    "staging/staging-B-split-guest-thanks.png": {
+      "sha256": "58764c301cefb4b57364d4a756969ccb33f3a749032c13f79b7151c05f305546",
+      "bytes": 50367
+    },
+    "staging/staging-both-help-cashier-A.png": {
+      "sha256": "3d355129d0a7c810226b7a0dbd90afbba0bac0b9026e488f07cbaac14f38810f",
+      "bytes": 82378
+    },
+    "staging/staging-both-help-cashier-B.png": {
+      "sha256": "516246bb52b4bb4f015b64836c829a61334e8079f91f210d35007738bf7c0e73",
+      "bytes": 82342
+    },
+    "staging/staging-both-help-guest-A.png": {
+      "sha256": "70daaefcc418bccbca626e584c4ae40a85942260756e322b1da214760d6879aa",
+      "bytes": 70775
+    },
+    "staging/staging-both-help-guest-B.png": {
+      "sha256": "ea78d93f698437acfee9b9607e87e0fa2887ee0c8ef32f4995014546f647fb9a",
+      "bytes": 74437
+    },
+    "staging/staging-card-B-confirmed.png": {
+      "sha256": "f868efb002d1d124ddc503326e553b78cb07d1621d8b744af4202e9a9f8fd537",
+      "bytes": 82478
+    },
+    "staging/staging-card-B-guest-waiting.png": {
+      "sha256": "5074392b1c2186c4073e0ba9c3e91cf9d01d1ef0dc4895c2fb1180a59a2dc495",
+      "bytes": 51502
+    },
+    "staging/staging-card-B-requested.png": {
+      "sha256": "ee239e2bbe892de2d07bc54e7c5f564585d703fb76b90284a884f2d4db1c504a",
+      "bytes": 80128
+    },
+    "staging/staging-cashier-A-guest-cart.png": {
+      "sha256": "f5ed91003f7cdcd5f98db8d0626cfa67ab029b68e9dd8efe20b9fb4fcc852f5a",
+      "bytes": 120389
+    },
+    "staging/staging-cashier-B-guest-cart.png": {
+      "sha256": "7e318206b3f3edf58e67bad5de72d601aace83c3b0add6aa264339b6bfb64667",
+      "bytes": 122855
+    },
+    "staging/staging-cashier-drink-with-bar-paper-out.png": {
+      "sha256": "d30db62190efa0dbc6c0444034f283565f0dcb857af7ba9e223e301f392e8a5c",
+      "bytes": 95057
+    },
+    "staging/staging-cashier-printer-health-paper-out.png": {
+      "sha256": "c4ccba3aca23441172b43fc147adcfa3efca01bee9c8f4218b87eabbed1a5f76",
+      "bytes": 85213
+    },
+    "staging/staging-drink-A-confirmed.png": {
+      "sha256": "ceb0c2680db4d64ff56b1f5e36c87820e0c31d59fabff6fb2f358093222c8232",
+      "bytes": 81719
+    },
+    "staging/staging-FB-band-credit-guest.png": {
+      "sha256": "2e966a8e43e4637f473017f6cf6ab0677b53b449c3c0d82b4f46101f1d076260",
+      "bytes": 19408
+    },
+    "staging/staging-FB-band-credit-staff.png": {
+      "sha256": "98a46d7494c10c2c34b1af9b68235fb2c29ea8c28b8810d510313d9b8931c295",
+      "bytes": 122020
+    },
+    "staging/staging-FB-band-snack-guest.png": {
+      "sha256": "ea8a3015480bc743df44b89dbdf6ff3b98f2b4597e0d01966227647fe5efde64",
+      "bytes": 39905
+    },
+    "staging/staging-FB-band-snack-staff.png": {
+      "sha256": "047ed450eb3e4fa884941467e3e705fb34e329b890d89552a4fea0fa1b714d4b",
+      "bytes": 83362
+    },
+    "staging/staging-FB-credit-tender-guest.png": {
+      "sha256": "b48a1f74a8ed65969992bb1f22bd151d2396c15818b6af2174ad703ab645d187",
+      "bytes": 60717
+    },
+    "staging/staging-FB-credit-tender-staff.png": {
+      "sha256": "225f9a6c88175e404b1f74a29886a98a451f5c500d269cbe77d03725c465746d",
+      "bytes": 73647
+    },
+    "staging/staging-FB-history-food-results-capped.png": {
+      "sha256": "7a57b63a649bfd1c21ca737f70aea716d93ae71647fd81017e4082eee6e2e631",
+      "bytes": 118984
+    },
+    "staging/staging-FB-history-oldest-same-day-search.png": {
+      "sha256": "90fc451eab7293f05a1def7d360071cc1030200e91c4020e88b629c6b885b057",
+      "bytes": 72885
+    },
+    "staging/staging-FB-history-oldest-search.png": {
+      "sha256": "16e3117acc2204e1b8c4e997219790aae45d615a62c5722124c2ce9bf8cfcd4a",
+      "bytes": 66825
+    },
+    "staging/staging-FB-serving-first-accessible-aged-order.png": {
+      "sha256": "863f60567139b589a6800d92152bdf458b0a1d72349d52709b2ad014652da85f",
+      "bytes": 111181
+    },
+    "staging/staging-fnb-partial-history.png": {
+      "sha256": "f9ab4dd2eef1a24981a98c71e57122032b2bee9e35eb1f18bcdb9aae5b8cac59",
+      "bytes": 114080
+    },
+    "staging/staging-fnb-save-partial-warning.png": {
+      "sha256": "d44d03d738d33d8991dd9fe65a15d56d6cf9f4c712950e82b9a507ec4500fc91",
+      "bytes": 96523
+    },
+    "staging/staging-guest-A-cart-after-refresh.png": {
+      "sha256": "1ebc7e00595632c7262c6de3c2809ad9e584de9ab1029fcdd764a96e1c3c096d",
+      "bytes": 51039
+    },
+    "staging/staging-guest-A-cart-before-refresh.png": {
+      "sha256": "1ebc7e00595632c7262c6de3c2809ad9e584de9ab1029fcdd764a96e1c3c096d",
+      "bytes": 51039
+    },
+    "staging/staging-guest-after-lost-success.png": {
+      "sha256": "dd2b6258ecdcd48469f71549492ff3986025c379b90a7de45cfda20a701929ba",
+      "bytes": 65492
+    },
+    "staging/staging-guest-B-cart.png": {
+      "sha256": "0c43bc966e4130b6b18a1f608e0d4eda89fc8fccfd2105aee393312182fde0f6",
+      "bytes": 52153
+    },
+    "staging/staging-held-race-A-after-resume.png": {
+      "sha256": "e7eb32c5cf83ea78d397e8825e6bb5464366aa11f210bbc1b8562de3a3f2dcfb",
+      "bytes": 131642
+    },
+    "staging/staging-held-race-B-after-resume.png": {
+      "sha256": "2f7fd7fea51f84e0a420e522f3771e47a37e6cd405219a185e8c5a0b0a5b4b16",
+      "bytes": 127148
+    },
+    "staging/staging-history-after-lost-cash-reply.png": {
+      "sha256": "65f84e995b7fc08f420a2d9ff8fb7442258cf7b4b092350c7a66ce5a74c9a29b",
+      "bytes": 118735
+    },
+    "staging/staging-history-drink-with-skipped-bar.png": {
+      "sha256": "70a7802f965502a59da0a36cd2d53722dae6d365fe19ac7bba5d0b4ae54c7216",
+      "bytes": 93258
+    },
+    "staging/staging-kitchen-A-collected.png": {
+      "sha256": "8a9d2acbff668cf98bcc86f5c28d7ed0f809decdd4ca251b7ede4949604c0f3b",
+      "bytes": 110196
+    },
+    "staging/staging-kitchen-A-waiting.png": {
+      "sha256": "309451ae03973c71cd351a31bff344035c7b005b02a5c71a62262da8d50889e9",
+      "bytes": 111282
+    },
+    "staging/staging-kitchen-aged-queue-record.png": {
+      "sha256": "69ece4b74f1d4b038c0c94a2587452a4b03b2574cea12eaf3602f6696394c69c",
+      "bytes": 81576
+    },
+    "staging/staging-kitchen-B-collected.png": {
+      "sha256": "24bca679974601281195011b9d6e7cd054cde379dc638dab5e47f55a2f295b66",
+      "bytes": 110499
+    },
+    "staging/staging-kitchen-B-waiting.png": {
+      "sha256": "b102cee592ffef255404dcbee1527e0d94ca7251f1cd360ca21c59ab3de667ef",
+      "bytes": 111586
+    },
+    "staging/staging-language-A-Thai-paid.png": {
+      "sha256": "4e3956739648a9e1101ccfac3730a2b2fd92c81690e8a2c1d3f4a8823c6117a6",
+      "bytes": 44200
+    },
+    "staging/staging-language-A-Thai.png": {
+      "sha256": "fa733682441be08cdeb478b4268787cee15677aeb0445c42a3b2650d9902956b",
+      "bytes": 67023
+    },
+    "staging/staging-language-B-Chinese-paid.png": {
+      "sha256": "a50bab1e099024be0eae95634727a59995bed0bdc96692b7a5f87fa6499ab027",
+      "bytes": 46143
+    },
+    "staging/staging-language-B-Chinese.png": {
+      "sha256": "079e5f7a510c8f70476db69edd1894b4521e9ad37a87a45bf17ca580e01c34cf",
+      "bytes": 63443
+    },
+    "staging/staging-late-pickup-cashier.png": {
+      "sha256": "0bb5d2044bc36433857bfd01e5c1d6fe7765271b4e15735bd56677962c6e0b6e",
+      "bytes": 100301
+    },
+    "staging/staging-late-pickup-guest.png": {
+      "sha256": "27babccd4bd70f2f5d92d2e284bb478e147a17d1175741a24452775be472398f",
+      "bytes": 50176
+    },
+    "staging/staging-late-pickup-still-waiting.png": {
+      "sha256": "83ad3c9511e711bbb60a997bd53b1d385576f3b905ce5fbf792d667a067c4ef0",
+      "bytes": 111373
+    },
+    "staging/staging-older-drink-reprint-menu.png": {
+      "sha256": "cc1f9cf79064d34899a0b371b497afd3a369a2969295adc85105227632f596f7",
+      "bytes": 106131
+    },
+    "staging/staging-oversold-A-guest.png": {
+      "sha256": "d5a39f53593807b6c14d1c15ecc674664eaffb3c7eb888e8af13c13c4e2dff87",
+      "bytes": 43398
+    },
+    "staging/staging-oversold-A-staff.png": {
+      "sha256": "2647783532220d806bced238714f3eb3b262ed1777a5790593202985697b0eb4",
+      "bytes": 77172
+    },
+    "staging/staging-oversold-B-guest.png": {
+      "sha256": "d5a39f53593807b6c14d1c15ecc674664eaffb3c7eb888e8af13c13c4e2dff87",
+      "bytes": 43398
+    },
+    "staging/staging-oversold-B-staff.png": {
+      "sha256": "881684f8d1c37187f4e9bf274261fbda90f25836fc0e1cfb2e270ab0b297f0a4",
+      "bytes": 76886
+    },
+    "staging/staging-promptpay-B-confirmed.png": {
+      "sha256": "03b4f5c0203be1c7e7daa55cbdab9364ecc44f27cfffffa6667ed87301f1b636",
+      "bytes": 85347
+    },
+    "staging/staging-refused-unpaid-draft-voided.png": {
+      "sha256": "6724283e700c7d41d4bd0d74b709b38018ee397ffeb7700275096bba2b39c295",
+      "bytes": 109003
+    },
+    "staging/staging-reprint-one-receipt-selected.png": {
+      "sha256": "6d4d6963e007d6af07df5eb080c99ac8bccd66ed8de53a98283bb597f90c6765",
+      "bytes": 99977
+    },
+    "staging/staging-same-kitchen-duplicate-warning.png": {
+      "sha256": "48cf8bf36277f642f4614e6b0c2dbb6292ff7e081bec8344b8c66abd13f85d91",
+      "bytes": 101982
+    },
+    "staging/staging-shared-kitchen-A-conflict.png": {
+      "sha256": "f6bc09aa65b464417a036876d685afc014d3bf7d3489ba55102aaca212c667ac",
+      "bytes": 100089
+    },
+    "staging/staging-shared-kitchen-B-cleared.png": {
+      "sha256": "2502b41c2a0f7019617878fa4ce68e5494e761101dc4066148d2746ace85b0bd",
+      "bytes": 74574
+    },
+    "staging/staging-shared-kitchen-guest-A.png": {
+      "sha256": "8266c7263ce6b290be84745532a098fd839ce0ad17cd192c7a1aa654116d427d",
+      "bytes": 40270
+    },
+    "staging/staging-shared-kitchen-guest-B.png": {
+      "sha256": "088acf995f92d5c36925643a397a298f1a36f9e0afe04caf3b426dbf1c87734d",
+      "bytes": 55562
+    },
+    "staging/staging-shop-race-A-basket.png": {
+      "sha256": "7a823281839e561ff94730594653fe7340cae8eff1ab987ab5c7692ac7cf31d7",
+      "bytes": 118641
+    },
+    "staging/staging-shop-race-B-basket.png": {
+      "sha256": "852a03b5ca621b050d895406c79d75103e2bf14986b5fb0e7c7b307119f56a72",
+      "bytes": 120101
+    },
+    "staging/staging-signed-day-late-handout-before.png": {
+      "sha256": "83ad3c9511e711bbb60a997bd53b1d385576f3b905ce5fbf792d667a067c4ef0",
+      "bytes": 111373
+    },
+    "staging/staging-signed-day-late-handout-complete.png": {
+      "sha256": "4653a2f3155709961a58c3f678c1b27ab03111c9ae4574153428fb04ee84aec4",
+      "bytes": 110314
+    },
+    "staging/staging-signed-day-refused-cashier.png": {
+      "sha256": "275d0fa8747f733e9e5ec82061069dba5e966d597f06f8c9efc65c9b2393c85d",
+      "bytes": 105197
+    },
+    "staging/staging-signed-day-refused-guest.png": {
+      "sha256": "22f50f4527e18ff838aea7aa69d29c0904f5148e309804b5a078bd4872a984bf",
+      "bytes": 54749
+    },
+    "staging/staging-skipped-bar-record-card.png": {
+      "sha256": "16e5bb98146b937502159e84df559d5d41a4330da17c95bb725ff4345f18eff9",
+      "bytes": 58008
+    },
+    "staging/staging-staff-lock-during-unpaid-ticket.png": {
+      "sha256": "9e15b44156031eafd07f4f498f2673ee4529dbb25bc6665e74b618268ba70ed9",
+      "bytes": 39020
+    },
+    "staging/staging-underpayment-disabled.png": {
+      "sha256": "60093a78673a6e87311e520ff9348168fc783fbac82c188ce8e28574ed1c2171",
+      "bytes": 133630
+    },
+    "staging/staging-whole-return-before-guest.png": {
+      "sha256": "80bd90e61ffd5969e5c2b727dedcfe1909bdf077afecf856f4cee2e51043750f",
+      "bytes": 47724
+    },
+    "staging/staging-whole-return-before-staff.png": {
+      "sha256": "714ab577eb0e99600aec94329a23d14f9b41aa10a82040b31007d2cca7e3cb81",
+      "bytes": 94925
+    },
+    "staging/staging-whole-return-guest-after.png": {
+      "sha256": "2e966a8e43e4637f473017f6cf6ab0677b53b449c3c0d82b4f46101f1d076260",
+      "bytes": 19408
+    },
+    "staging/staging-whole-return-refunded-history.png": {
+      "sha256": "79077fd5ea91e93383bb8c8affa1730fd868a294ba4c77067ab89578213aa0f7",
+      "bytes": 120270
+    },
+    "staging/staging-whole-return-review.png": {
+      "sha256": "132f4acf5bdbead1ec65553bb3e85f85935eac4a46fb69b0de2aefbced5541d5",
+      "bytes": 113013
+    },
+    "staging/timing-summary.json": {
+      "sha256": "53a39097401d21b8aadfe6a2abdc4ea5e2ab32c19a1c9d3b2eeb6ac71cd9d7d0",
+      "bytes": 5431
+    },
+    "staging/transactions.json": {
+      "sha256": "00685a356464febedf52928d071703a159a677baad5ffcabc833163894fc7309",
+      "bytes": 383615
+    }
+  }
+}

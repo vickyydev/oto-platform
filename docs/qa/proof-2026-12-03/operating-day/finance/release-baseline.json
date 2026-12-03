@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-12-03T15:17:48.329Z",
+  "services": [
+    {
+      "service": "oto-pos-web-staging",
+      "commit": "7dd9ae89388ec3d253bb7b051939dcd4357e9ed0",
+      "liveSince": "2026-12-03T15:13:48.728739Z"
+    },
+    {
+      "service": "oto-app-staging",
+      "commit": "7dd9ae89388ec3d253bb7b051939dcd4357e9ed0",
+      "liveSince": "2026-12-03T14:36:03.260869Z"
+    },
+    {
+      "service": "oto-console-staging",
+      "commit": "7dd9ae89388ec3d253bb7b051939dcd4357e9ed0",
+      "liveSince": "2026-12-03T15:10:52.975446Z"
+    },
+    {
+      "service": "oto-pos-staging",
+      "commit": "7dd9ae89388ec3d253bb7b051939dcd4357e9ed0",
+      "liveSince": "2026-12-03T15:11:01.595436Z"
+    },
+    {
+      "service": "oto-api-staging",
+      "commit": "7dd9ae89388ec3d253bb7b051939dcd4357e9ed0",
+      "liveSince": "2026-12-03T15:14:51.956711Z"
+    }
+  ]
+}

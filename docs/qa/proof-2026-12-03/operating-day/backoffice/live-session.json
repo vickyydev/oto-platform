@@ -1,0 +1,1119 @@
+{
+  "environment": "staging",
+  "date": "2026-12-03",
+  "branch": "ZZ TEST park day 60",
+  "event": "56466aa8-a8b7-4226-999c-886b5826ea00",
+  "title": "ZZ TEST Shiftdesk Birch 2030",
+  "guestCount": {
+    "children": 6,
+    "adults": 3
+  },
+  "birthdayCreateHttp": 201,
+  "movedToRehearsalBranch": true,
+  "originalPrint": [
+    {
+      "kind": "Staff BEO",
+      "fromNativeClick": "2026-12-03T13:36:27.069Z",
+      "status": 200,
+      "bytes": 51992,
+      "validPdf": true
+    },
+    {
+      "kind": "Kitchen sheet",
+      "fromNativeClick": "2026-12-03T13:36:33.871Z",
+      "status": 200,
+      "bytes": 32146,
+      "validPdf": true
+    }
+  ],
+  "printAfterSafetyNote": [
+    {
+      "name": "Staff BEO",
+      "http": 200,
+      "bytes": 47618,
+      "at": "2026-12-03T13:46:40.118Z"
+    },
+    {
+      "name": "Kitchen sheet",
+      "http": 200,
+      "bytes": 29482,
+      "at": "2026-12-03T13:46:40.383Z"
+    }
+  ],
+  "inbox": {
+    "simulationOnly": true,
+    "threads": [
+      {
+        "topic": "General",
+        "id": "01a23c1c-4f31-7030-bd69-dd0c37a69099",
+        "marker": "Oak-42",
+        "handledAtCleanup": true
+      },
+      {
+        "topic": "Birthdays & Events",
+        "id": "01a23c1c-5490-7990-a3ca-c1212ab0eefb",
+        "handledAtCleanup": true
+      }
+    ]
+  },
+  "catalogue": {
+    "merchId": "01a23c22-1f95-7165-ae12-2ad5c743145d",
+    "sku": "ZZ-PARKDAY-STRAP",
+    "regularPriceSatang": 12000,
+    "branchProduct": {
+      "id": "01a23c22-1f95-7165-ae12-2ad5c743145d",
+      "kind": "merch",
+      "name": "ZZ TEST Park Day wrist strap",
+      "categoryId": "01a1bee7-2994-715e-b915-df5759b4f989",
+      "branchId": "01a23c19-a9d4-7397-9b1a-fee22f69f818",
+      "priceSatang": 12000,
+      "sku": "ZZ-PARKDAY-STRAP",
+      "stockItemId": "01a23c23-70c3-7396-ae4a-1f5cb561dcc9",
+      "active": true,
+      "beoOnly": false
+    }
+  },
+  "inventory": {
+    "zeroBeforeOpening": true,
+    "openingCount": 12,
+    "openingConfirmed": true,
+    "openingTime": "2026-12-03T13:43:50.028Z",
+    "afterSale": {
+      "at": "2026-12-03T13:47:18.683Z",
+      "current": "Variant: Default · Current: 10",
+      "receipt": "ZDM-000001"
+    },
+    "missingLocation": {
+      "status": 409,
+      "code": "STOCK_NO_PLACE",
+      "message": "This branch has no stock place yet — add one under Inventory → Locations"
+    }
+  },
+  "inboxConcurrency": {
+    "simulatorHttp": 200,
+    "fromNativeClickToSimulatorAckMs": 533,
+    "fromNativeClickToOtherFamilyVisibleMs": 1789,
+    "ownDraftKept": true,
+    "otherThreadInCurrentComposer": 0,
+    "printedOwnReplyToOriginalThread": 200,
+    "draftAfterAutoHandleAndReopen": {
+      "retained": false,
+      "other": false,
+      "empty": true
+    },
+    "otherThreadReopened": 1
+  },
+  "draftAfterReload": {
+    "checkedAt": "2026-12-03T13:54:44.513Z",
+    "same": false,
+    "empty": true,
+    "assistantPaused": true,
+    "originalWasNeverSent": true
+  },
+  "finalInbox": [
+    {
+      "id": "01a23c1c-4f31-7030-bd69-dd0c37a69099",
+      "name": "Oak",
+      "http": 200,
+      "state": "handled",
+      "handledAt": "2026-12-03T14:04:16.187Z",
+      "assistantPaused": false,
+      "category": "general"
+    },
+    {
+      "id": "01a23c1c-5490-7990-a3ca-c1212ab0eefb",
+      "name": "Maple",
+      "http": 200,
+      "state": "handled",
+      "handledAt": "2026-12-03T13:54:34.785Z",
+      "assistantPaused": false,
+      "category": "birthdays"
+    }
+  ],
+  "stockAfterTwoSold": {
+    "at": "2026-12-03T13:47:18.683Z",
+    "current": "Variant: Default · Current: 10",
+    "receipt": "ZDM-000001"
+  },
+  "stockAfterAmountRefund": {
+    "at": "2026-12-03T13:49:39.337Z",
+    "view": "Variant: Default · Current: 10",
+    "rows": [
+      {
+        "id": "01a23c28-9153-7383-a94b-66a451491919",
+        "kind": "sale",
+        "qty": -2,
+        "balance": 10,
+        "sale": "01a23c28-3efa-7dfd-a5db-c177c8ac3d77",
+        "refund": null,
+        "at": "2026-12-03T13:47:01.294Z",
+        "actorRecorded": true
+      },
+      {
+        "id": "01a23c25-a43d-73e8-8c63-1b96bf573d32",
+        "kind": "adjust",
+        "qty": 12,
+        "balance": 12,
+        "sale": null,
+        "refund": null,
+        "at": "2026-12-03T13:43:49.561Z",
+        "actorRecorded": true
+      }
+    ]
+  },
+  "manualReturnToStock": {
+    "at": "2026-12-03T13:50:08.679Z",
+    "view": "Variant: Default · Current: 11",
+    "rows": [
+      {
+        "id": "01a23c2b-659b-72a7-a753-e5a5f0f97ce1",
+        "kind": "adjust",
+        "qty": 1,
+        "balance": 11,
+        "sale": null,
+        "refund": null,
+        "reason": "ZZ TEST ZDM-000001: one wrist strap physically returned after the partial cash refund",
+        "at": "2026-12-03T13:50:06.742Z",
+        "actorRecorded": true
+      },
+      {
+        "id": "01a23c28-9153-7383-a94b-66a451491919",
+        "kind": "sale",
+        "qty": -2,
+        "balance": 10,
+        "sale": "01a23c28-3efa-7dfd-a5db-c177c8ac3d77",
+        "refund": null,
+        "reason": "",
+        "at": "2026-12-03T13:47:01.294Z",
+        "actorRecorded": true
+      },
+      {
+        "id": "01a23c25-a43d-73e8-8c63-1b96bf573d32",
+        "kind": "adjust",
+        "qty": 12,
+        "balance": 12,
+        "sale": null,
+        "refund": null,
+        "reason": "ZZ TEST opening stock: 12 counted wrist straps",
+        "at": "2026-12-03T13:43:49.561Z",
+        "actorRecorded": true
+      }
+    ]
+  },
+  "pricedCedar": {
+    "event": "fef742d8-5bdf-4e9f-bbca-89dab24c7eac",
+    "title": "ZZ TEST Shiftdesk Cedar Full Party",
+    "beforeDeposit": {
+      "at": "2026-12-03T13:51:56.839Z",
+      "outstanding": 1090000,
+      "currency": "THB",
+      "partyEvent": "fef742d8-5bdf-4e9f-bbca-89dab24c7eac",
+      "confirmed": true
+    }
+  },
+  "kitchenChecklistReversible": {
+    "back": "Mark Done",
+    "at": "2026-12-03T13:49:17.347Z"
+  },
+  "pricedDeposit": {
+    "at": "2026-12-03T14:00:40.928Z",
+    "before": [
+      "From the till",
+      "Quote",
+      "Refresh from the till",
+      "Expected total",
+      "฿10,900",
+      "Deposit paid",
+      "฿2,900",
+      "Outstanding",
+      "฿8,000",
+      "What the party comes to"
+    ],
+    "after": [
+      "From the till",
+      "Quote",
+      "Refresh from the till",
+      "Expected total",
+      "฿10,900",
+      "Deposit paid",
+      "฿2,900",
+      "Outstanding",
+      "฿8,000",
+      "What the party comes to"
+    ],
+    "refreshRead": [
+      {
+        "p": "/api/events/[id]/beo/till-billing",
+        "s": 200
+      }
+    ]
+  },
+  "pricedSettlement": {
+    "at": "2026-12-03T14:03:03.672Z",
+    "values": [
+      "From the till",
+      "Settled",
+      "Refresh from the till",
+      "Total",
+      "฿10,900",
+      "Deposit paid",
+      "฿2,900",
+      "Outstanding",
+      "฿0",
+      "Receipt ZDM-000002 · ZZ TEST Park Day till Money"
+    ],
+    "passiveWatch": {
+      "began": "2026-12-03T14:00:49.789Z",
+      "states": [
+        {
+          "at": "2026-12-03T14:00:50.813Z",
+          "signature": "Expected total|฿10,900|Deposit paid|฿2,900|Outstanding|฿8,000"
+        },
+        {
+          "at": "2026-12-03T14:02:42.649Z",
+          "signature": "Total|฿10,900|Deposit paid|฿2,900|Outstanding|฿0"
+        }
+      ],
+      "errors": []
+    },
+    "receipt": "ZDM-000002"
+  },
+  "adminDeposit": {
+    "labels": {
+      "AMOUNT SATANG": [
+        "was —",
+        "now 290000",
+        "ATTEMPT ID"
+      ],
+      "EVENT ID": [
+        "was —",
+        "now fef742d8-5bdf-4e9f-bbca-89dab24c7eac",
+        "KIND"
+      ],
+      "METHOD": [
+        "was —",
+        "now cash",
+        "PARTY DATE"
+      ]
+    },
+    "pairs": [
+      {
+        "label": "BRANCH",
+        "value": "ZZ TEST park day 60"
+      },
+      {
+        "label": "ENTITY",
+        "value": "party_payment\n01a23c34-9783-7d20-b8ca-4cb4e088554e"
+      },
+      {
+        "label": "WHEN",
+        "value": "3 Dec 2026, 21:00:10 GMT+7"
+      }
+    ],
+    "at": "2026-12-03T14:01:21.337Z"
+  },
+  "adminSettlement": {
+    "at": "2026-12-03T14:07:51.537Z",
+    "action": "sale.finalise",
+    "branch": "ZZ TEST park day 60",
+    "receipt": "ZDM-000002",
+    "time": "3 Dec 2026, 21:02:04 GMT+7",
+    "grossSatang": 1090000,
+    "method": "cash",
+    "finalTenderSatang": 800000,
+    "changeSatang": 0,
+    "eventJoinedThrough": "The HR settlement panel displayed the same receipt number."
+  },
+  "staffClock": {
+    "employee": "9e813e8e-9067-4d45-808b-cb9c9b90bfed",
+    "account": "fcae4cfe-9e15-4642-9928-e718c714b37b",
+    "branch": "ZZ TEST park day 60",
+    "clock": {
+      "at": "2026-12-03T14:24:08.187Z",
+      "uploadHttp": 200,
+      "clockHttp": 200,
+      "screen": "Clocked IN",
+      "camera": "Chromium built-in synthetic video"
+    },
+    "browserDevice": {
+      "http": 201,
+      "id": "3152e0a7-0909-4ff9-b774-0bc64e334388"
+    }
+  },
+  "staffHandoff": {
+    "id": "8f433ac2-ced5-4af5-92bf-92e28d35f974",
+    "branchId": "01a23c19-a9d9-7f69-ba24-cd69bc24c4db",
+    "at": "2026-12-03T14:25:58.541Z",
+    "http": 201,
+    "recipientCompleted": true,
+    "receivingToday": true,
+    "notificationsAfterRefresh": 0
+  },
+  "cashier": {
+    "role": "reception",
+    "grantHttp": 200,
+    "park": "ZZ TEST park day 60",
+    "station": {
+      "name": "ZZ TEST Park Day till Handoff",
+      "id": "01a23c52-be22-70f3-a3c3-e4525bc1e1a0",
+      "http": 200,
+      "access": "named QA cashier only",
+      "branch": "ZZ TEST park day 60"
+    },
+    "sessionPreparation": {
+      "at": "2026-12-03T14:31:01.656Z",
+      "status": 200,
+      "returnedScope": null,
+      "code": null
+    },
+    "control": {
+      "at": "2026-12-03T14:36:18.192Z",
+      "entry": true,
+      "view": [
+        "Expected",
+        "Channel\tExpected\tActual\tDifference",
+        "Expected cash",
+        "Close Day"
+      ],
+      "controls": [
+        {
+          "t": "Refresh settlement",
+          "dis": false
+        },
+        {
+          "t": "Download CSV",
+          "dis": false
+        },
+        {
+          "t": "Close Day",
+          "dis": false
+        }
+      ],
+      "station": "01a23c52-be22-70f3-a3c3-e4525bc1e1a0"
+    }
+  },
+  "staffBenefit": {
+    "scope": "own test employee",
+    "status": "No benefit configured",
+    "role": "None",
+    "source": "OTO App",
+    "overrideEnabled": true,
+    "qrEnabled": false,
+    "entitlementChanged": false
+  },
+  "roster": {
+    "department": {
+      "id": "ba7d0130-c91b-4655-a989-0ad1cacee58b",
+      "http": 201,
+      "name": "ZZ TEST park day front desk",
+      "oneBranch": true
+    },
+    "role": {
+      "id": "d45fadf5-ec36-41bd-b97f-12380f344878",
+      "http": 201,
+      "name": "ZZ TEST Park Day desk role",
+      "onlyBranch": true
+    },
+    "group": {
+      "http": 201,
+      "id": "efaa3f22-91c6-4663-83d0-2110310eeca0",
+      "own": "ZZ TEST Park Day Handoff crew"
+    },
+    "shift": {
+      "id": "9af84b7f-9b5b-471e-9b7b-b132bfc6c244",
+      "http": 201,
+      "name": "ZZ TEST Handoff closing shift"
+    },
+    "assignment": {
+      "http": 201,
+      "id": "2986ee25-c76e-40a3-8e00-4a61c1cf9e23",
+      "date": "2026-12-03",
+      "employee": "9e813e8e-9067-4d45-808b-cb9c9b90bfed",
+      "shift": "9af84b7f-9b5b-471e-9b7b-b132bfc6c244"
+    }
+  },
+  "jira": [
+    {
+      "key": "SCRUM-1147",
+      "added": 200,
+      "link": 201,
+      "comment": 201,
+      "files": [
+        {
+          "id": "14364",
+          "file": "inbox-after-reload-unsent.png"
+        },
+        {
+          "id": "14365",
+          "file": "inbox-auto-handled-reopened-empty-draft.png"
+        },
+        {
+          "id": "14363",
+          "file": "inbox-before-reload-unsent.png"
+        }
+      ],
+      "related": true,
+      "status": "To Do"
+    },
+    {
+      "key": "SCRUM-1148",
+      "added": 200,
+      "link": 201,
+      "comment": 201,
+      "files": [
+        {
+          "id": "14367",
+          "file": "merch-inventory-empty-after-create.png"
+        },
+        {
+          "id": "14368",
+          "file": "merch-linked-stock-and-price.png"
+        },
+        {
+          "id": "14366",
+          "file": "merch-wrist-strap-setup.png"
+        }
+      ],
+      "related": true,
+      "status": "To Do"
+    },
+    {
+      "key": "SCRUM-1149",
+      "files": [
+        {
+          "id": "14371",
+          "file": "inventory-after-amount-return.png"
+        },
+        {
+          "id": "14372",
+          "file": "inventory-return-verified-11.png"
+        },
+        {
+          "id": "14370",
+          "file": "refund-120-review.png"
+        },
+        {
+          "id": "14369",
+          "file": "refund-whole-line-no-quantity.png"
+        }
+      ],
+      "related": true,
+      "comments": 1,
+      "status": "To Do"
+    },
+    {
+      "key": "SCRUM-1160",
+      "attach": 200,
+      "comment": 201,
+      "linked": 201,
+      "files": [
+        {
+          "name": "hr-lead-1530-own-schedule.png",
+          "id": "14394"
+        },
+        {
+          "name": "hr-missing-lead-1530-false-clear.png",
+          "id": "14395"
+        },
+        {
+          "name": "hr-missing-lead-with-ping.png",
+          "id": "14396"
+        },
+        {
+          "name": "staff-notification-unread-ping.png",
+          "id": "14397"
+        }
+      ],
+      "related": true,
+      "status": "To Do"
+    }
+  ],
+  "safeDrop": {
+    "idExpected": "01a23c60-c731-7f30-ba9f-786c35a45cb6",
+    "entity": [
+      [
+        "BRANCH",
+        "ZZ TEST park day 60"
+      ],
+      [
+        "ENTITY",
+        "cash_movement\n01a23c60-c731-7f30-ba9f-786c35a45cb6"
+      ],
+      [
+        "WHEN",
+        "3 Dec 2026, 21:48:25 GMT+7"
+      ]
+    ],
+    "event": "cash_movement.safe_drop",
+    "noteFound": true,
+    "witnessName": false,
+    "witnessId": false,
+    "safeFields": {
+      "AMOUNT SATANG": [
+        "now 20000",
+        "APPROVER ACCOUNT ID"
+      ]
+    },
+    "at": "2026-12-03T14:49:29.791Z",
+    "witnessPlatformAccountMatchesStaff": true,
+    "accountIdInAudit": "01a23c41-fc42-7fa7-b9d7-27d4ef3d714a",
+    "specificStationDisplayed": false,
+    "operatorDisplayNameShown": false
+  },
+  "managerStatus": {
+    "at": "2026-12-03T15:03:44.313Z",
+    "path": "/settings/closed-day/01a23c19-a9d4-7397-9b1a-fee22f69f818/2026-12-03",
+    "parkMatches": true,
+    "statusText": true,
+    "scope": "branch_manager at rehearsal park",
+    "buttons": [
+      {
+        "t": "Refresh",
+        "enabled": true
+      }
+    ]
+  },
+  "cashierSetting": {
+    "at": "2026-12-03T15:05:00.357Z",
+    "page": "/settings/closed-day/01a23c19-a9d4-7397-9b1a-fee22f69f818/2026-12-03",
+    "heading": [
+      "The console is not on your access"
+    ],
+    "state": [
+      "The console is not on your access",
+      "ZZ TEST Handoff is signed in, but opening the console needs app:console:access. A manager grants it from the Accounts page."
+    ],
+    "button": []
+  },
+  "leadRota": {
+    "at": "2026-12-03T14:59:14.882Z",
+    "v": [
+      "15:30 – 23:30 · ZZ TEST Park Day Handoff crew",
+      "15:30 – 23:30",
+      "Currently on shift",
+      "ZZ TEST Handoff closing shift"
+    ],
+    "bad": {
+      "at": "2026-12-03T14:59:11.876Z",
+      "startLocal": "15:30",
+      "endLocal": "23:30",
+      "scheduleSaveStatus": 200,
+      "liveReadStatus": 200,
+      "live": {
+        "working": 1,
+        "missing": 0
+      },
+      "dutyLeadFound": false,
+      "ping": false
+    },
+    "good": {
+      "at": "2026-12-03T14:59:14.879Z",
+      "startLocal": "13:30",
+      "endLocal": "23:30",
+      "scheduleSaveStatus": 200,
+      "liveReadStatus": 200,
+      "live": {
+        "working": 1,
+        "missing": 1
+      },
+      "dutyLeadFound": true,
+      "ping": true
+    }
+  },
+  "missingShiftControl": [
+    {
+      "at": "2026-12-03T14:55:54.551Z",
+      "startLocal": "15:30",
+      "endLocal": "23:30",
+      "scheduleSaveStatus": 200,
+      "liveReadStatus": 200,
+      "live": {
+        "working": 1,
+        "missing": 0
+      },
+      "dutyLeadFound": false,
+      "ping": false
+    },
+    {
+      "at": "2026-12-03T14:55:55.484Z",
+      "startLocal": "13:30",
+      "endLocal": "23:30",
+      "scheduleSaveStatus": 200,
+      "liveReadStatus": 200,
+      "live": {
+        "working": 1,
+        "missing": 1
+      },
+      "dutyLeadFound": true,
+      "ping": true
+    },
+    {
+      "at": "2026-12-03T14:59:11.876Z",
+      "startLocal": "15:30",
+      "endLocal": "23:30",
+      "scheduleSaveStatus": 200,
+      "liveReadStatus": 200,
+      "live": {
+        "working": 1,
+        "missing": 0
+      },
+      "dutyLeadFound": false,
+      "ping": false
+    },
+    {
+      "at": "2026-12-03T14:59:14.879Z",
+      "startLocal": "13:30",
+      "endLocal": "23:30",
+      "scheduleSaveStatus": 200,
+      "liveReadStatus": 200,
+      "live": {
+        "working": 1,
+        "missing": 1
+      },
+      "dutyLeadFound": true,
+      "ping": true
+    }
+  ],
+  "privatePing": {
+    "id": "54287b8c-5ff6-4a83-879a-f7c0fbedd3ce",
+    "at": "2026-12-03T14:57:53.607Z",
+    "singleNoticeInitially": true,
+    "markReadHttp": 200,
+    "otherStaffHadSameTitle": false,
+    "memo": "Please check your clock-in",
+    "beforeUnreadBadge": 1,
+    "beforeUiNewLabelReported": true,
+    "afterUi": [
+      "Notifications",
+      "Please check your clock-in"
+    ],
+    "afterReadNativeLookup": {
+      "http": 200,
+      "found": true,
+      "isRead": true
+    },
+    "otherAccountFreshRead": {
+      "http": 200,
+      "sameId": false
+    }
+  },
+  "privatePingSender": {
+    "at": "2026-12-03T14:56:58.621Z",
+    "delivered": true,
+    "pendingAt": "2026-12-03T14:56:32.126Z",
+    "withDrawerAlreadyOpen": 0
+  },
+  "leadClockIn": {
+    "at": "2026-12-03T15:04:21.082Z",
+    "success": true,
+    "http": 200,
+    "screen": "Clocked IN",
+    "action": "IN",
+    "employee": "5c3c9bda-4581-4cb1-a158-f957e8f548b4",
+    "remainingMissing": true
+  },
+  "staffEntities": {
+    "cashierEmployee": "9e813e8e-9067-4d45-808b-cb9c9b90bfed",
+    "cashierAppUser": "fcae4cfe-9e15-4642-9928-e718c714b37b",
+    "leadEmployee": "5c3c9bda-4581-4cb1-a158-f957e8f548b4",
+    "leadAppUser": "2412bd35-4a2d-4786-906e-c7f85d59b204",
+    "leadScheduleAssignment": "7d71c540-ea9f-4709-bb4e-5f28cd333e6b",
+    "leadAdminRole": {
+      "at": "2026-12-03T15:01:00.407Z",
+      "ownScope": true,
+      "already": false
+    }
+  },
+  "initialStationSelection": {
+    "locationAssigned": "ZZ TEST park day 60",
+    "centralStationOffered": true,
+    "knownReadOnlyFortuneStationListed": false,
+    "ownA": false,
+    "ownB": false,
+    "ownMoney": false,
+    "homeBranchSelector": 0,
+    "foreignStationSelected": false,
+    "filteredOptions": [
+      "Reception Till 1",
+      "Till 1 (Pi)"
+    ]
+  },
+  "onboardingJira": {
+    "key": "SCRUM-1140",
+    "status": "To Do",
+    "originalStatus": "To Do",
+    "attachmentHttp": 200,
+    "commentHttp": 201,
+    "files": [
+      [
+        "duty-manager-assigned-branch.png",
+        "14409"
+      ],
+      [
+        "new-qa-role-launcher-default.png",
+        "14410"
+      ],
+      [
+        "new-qa-role-station-picker.png",
+        "14411"
+      ]
+    ],
+    "alreadyRelated": false,
+    "related": true
+  },
+  "fixtureStatus": {
+    "environment": "Staging only, 3 December 2026, Bangkok",
+    "coreBranch": {
+      "id": "01a23c19-a9d4-7397-9b1a-fee22f69f818",
+      "state": "Archived and signed close remains readable, verified by trading-day operator."
+    },
+    "merchandise": {
+      "sku": "ZZ-PARKDAY-STRAP",
+      "id": "01a23c22-1f95-7165-ae12-2ad5c743145d",
+      "inventoryItem": "01a23c23-70c3-7396-ae4a-1f5cb561dcc9",
+      "firstSellPoint": "01a23c25-7be4-7ce6-a8f3-d20f5032b240",
+      "nativeRetirement": {
+        "at": "2026-12-03T15:26:24.449Z",
+        "nativeWrite": 200,
+        "retired": true,
+        "text": [
+          "ZZ TEST Park Day wrist strap",
+          "Merchandise",
+          "Retired",
+          "฿120SKU ZZ-PARKDAY-STRAP"
+        ],
+        "actions": [
+          [
+            "Restore ZZ TEST Park Day wrist strap",
+            "Restore to shop"
+          ],
+          [
+            "Edit ZZ TEST Park Day wrist strap",
+            ""
+          ],
+          [
+            "Delete ZZ TEST Park Day wrist strap",
+            ""
+          ]
+        ]
+      },
+      "unitsRemaining": 18,
+      "lastReadAtBangkok": "22:17",
+      "allocation": "18 reserve, zero counter per the trading-day stock register.",
+      "retained": "Product retired from Shop. Inventory item, native selling location, purchase receipts, stock movements, transfers, stocktake and sale/refund receipts retained for reconciliation."
+    },
+    "birthdayArchive": {
+      "birch": {
+        "title": "ZZ TEST Shiftdesk Birch 2030",
+        "id": "56466aa8-a8b7-4226-999c-886b5826ea00",
+        "visibleInArchived": true,
+        "labels": [
+          "ZZ TEST Shiftdesk Birch 2030",
+          "Archived"
+        ],
+        "readHttp": 200,
+        "jsonResult": true,
+        "archived": true,
+        "marked": "2026-12-03T15:31:10.984Z",
+        "presentInActiveView": false
+      },
+      "cedar": {
+        "title": "ZZ TEST Shiftdesk Cedar Full Party",
+        "id": "fef742d8-5bdf-4e9f-bbca-89dab24c7eac",
+        "visibleInArchived": true,
+        "labels": [
+          "ZZ TEST Shiftdesk Cedar Full Party",
+          "Archived"
+        ],
+        "readHttp": 200,
+        "jsonResult": true,
+        "archived": true,
+        "marked": "2026-12-03T15:29:56.431Z",
+        "presentInActiveView": false
+      }
+    },
+    "customers": "Both isolated simulator threads marked Handled; assistant states restored. Previously sent messages kept as history.",
+    "station": {
+      "at": "2026-12-03T15:32:03.734Z",
+      "stationId": "01a23c52-be22-70f3-a3c3-e4525bc1e1a0",
+      "absent": true,
+      "visiblePrerehearsalStations": [
+        "ZZ TEST Park Day till Money"
+      ]
+    },
+    "hrKiosk": {
+      "id": "3152e0a7-0909-4ff9-b774-0bc64e334388",
+      "at": "2026-12-03T15:33:31.402Z",
+      "http": 200,
+      "beforeActive": true,
+      "afterActive": false,
+      "afterFound": true,
+      "afterHttp": 200
+    },
+    "employeeLinkedAccounts": {
+      "removedBranchGrants": [
+        {
+          "http": 200,
+          "role": "branch_manager",
+          "park": "ZZ TEST park day 60",
+          "scopeRemoved": true,
+          "at": "2026-12-03T15:32:29.920Z"
+        },
+        {
+          "http": 200,
+          "role": "reception",
+          "park": "ZZ TEST park day 60",
+          "scopeRemoved": true,
+          "at": "2026-12-03T15:32:33.496Z"
+        }
+      ],
+      "freshSignInResults": [
+        {
+          "who": "cashier",
+          "status": 401,
+          "signInScreenRemained": true,
+          "at": "2026-12-03T15:34:50.253Z"
+        },
+        {
+          "who": "duty-lead",
+          "status": 401,
+          "signInScreenRemained": true,
+          "at": "2026-12-03T15:34:52.304Z"
+        }
+      ],
+      "linkedRecords": [
+        {
+          "id": "9e813e8e-9067-4d45-808b-cb9c9b90bfed",
+          "name": "ZZ TEST Park Day Handoff",
+          "hrRecordPresent": true,
+          "employmentStatus": "active",
+          "loginActive": false,
+          "branch": "01a23c19-a9d9-7f69-ba24-cd69bc24c4db",
+          "storedHistorically": true
+        },
+        {
+          "id": "5c3c9bda-4581-4cb1-a158-f957e8f548b4",
+          "name": "ZZ TEST Park Day Duty Lead",
+          "hrRecordPresent": true,
+          "employmentStatus": "active",
+          "loginActive": false,
+          "branch": "01a23c19-a9d9-7f69-ba24-cd69bc24c4db",
+          "storedHistorically": true
+        }
+      ],
+      "employment": "Native offboarding was reviewed and cancelled. It required recording a termination or resignation; neither occurred. Two historical employment records remain active with suite sign-in disabled and no role grant."
+    },
+    "clockOuts": {
+      "cashier": {
+        "at": "2026-12-03T15:29:28.861Z",
+        "success": true,
+        "http": 200,
+        "screen": "Clocked OUT",
+        "action": "OUT",
+        "employee": "9e813e8e-9067-4d45-808b-cb9c9b90bfed"
+      },
+      "lead": {
+        "at": "2026-12-03T15:29:44.043Z",
+        "success": true,
+        "http": 200,
+        "screen": "Clocked OUT",
+        "action": "OUT",
+        "employee": "5c3c9bda-4581-4cb1-a158-f957e8f548b4"
+      },
+      "adminAt": "2026-12-03T15:29:44.843Z",
+      "zeroOnDuty": true,
+      "nativeWorkingCount": 0
+    },
+    "hrRecordsRetained": {
+      "department": "ba7d0130-c91b-4655-a989-0ad1cacee58b",
+      "schedulingRole": "d45fadf5-ec36-41bd-b97f-12380f344878",
+      "crew": "efaa3f22-91c6-4663-83d0-2110310eeca0",
+      "rosterRow": "9af84b7f-9b5b-471e-9b7b-b132bfc6c244",
+      "singleRecipientCompletedTask": "8f433ac2-ced5-4af5-92bf-92e28d35f974",
+      "records": "Past dated roster assignments, clock punches, completed task and one read private in-app reminder remain attached to the rehearsal branch."
+    },
+    "managerSetting": {
+      "restoredBlocked": true,
+      "latePayments": 0
+    },
+    "accountBenefit": "Trading-day operator restored No benefit and confirmed the previous code was revoked."
+  },
+  "twoOnDuty": {
+    "9e813e8e-9067-4d45-808b-cb9c9b90bfed": {
+      "at": "2026-12-03T14:24:08.187Z",
+      "uploadHttp": 200,
+      "clockHttp": 200,
+      "screen": "Clocked IN",
+      "camera": "Chromium built-in synthetic video"
+    },
+    "5c3c9bda-4581-4cb1-a158-f957e8f548b4": {
+      "at": "2026-12-03T15:04:21.082Z",
+      "success": true,
+      "http": 200,
+      "screen": "Clocked IN",
+      "action": "IN",
+      "employee": "5c3c9bda-4581-4cb1-a158-f957e8f548b4",
+      "remainingMissing": true
+    },
+    "workingObservedTogether": true,
+    "observedAt": "2026-12-03T15:13:33.663Z"
+  },
+  "currentInventory": {
+    "at": "2026-12-03T15:17:03.986Z",
+    "adminAdjustView": [
+      "Variant: Default · Current: 18"
+    ],
+    "expectedPhysical": 18,
+    "branch": "ZZ TEST park day 60",
+    "status": "after the owner’s purchase, stocktake and two last-unit receipts"
+  },
+  "managerHrNav": {
+    "at": "2026-12-03T15:18:18.885Z",
+    "top": [
+      "Today",
+      "Ops",
+      "Events",
+      "HR"
+    ],
+    "dashboard": true,
+    "attendance": true,
+    "scheduling": true,
+    "branches": true,
+    "payroll": false,
+    "employees": false,
+    "access": false,
+    "visibleSidebar": {
+      "configuration": [
+        "Branches"
+      ],
+      "payrollHeading": true,
+      "peopleSection": false,
+      "payrollChildren": [
+        "My Payslips"
+      ]
+    },
+    "effectiveHrRole": "manager",
+    "active": true,
+    "onlyBranch": true
+  },
+  "cashierExport": {
+    "downloaded": true,
+    "at": "2026-12-03T15:17:56.817Z",
+    "columns": 8,
+    "dataLines": 4,
+    "header": [
+      "method",
+      "amount_satang"
+    ],
+    "retained": false
+  },
+  "registeredKiosk": {
+    "http": 200,
+    "foundInAdminRegistry": true,
+    "branchMatch": true,
+    "active": true,
+    "id": "3152e0a7-0909-4ff9-b774-0bc64e334388"
+  },
+  "originalManagerScopeTicket": {
+    "key": "SCRUM-1115",
+    "status": "Deployed",
+    "attachment": 200,
+    "comment": 201,
+    "id": "14419"
+  },
+  "afterClose": {
+    "cashier": {
+      "at": "2026-12-03T15:24:13.061Z",
+      "confirmDialog": false,
+      "role": "reception",
+      "response": {
+        "at": "2026-12-03T15:24:13.235Z",
+        "method": "POST",
+        "path": "/api/branches/01a23c19-a9d4-7397-9b1a-fee22f69f818/end-of-day/close",
+        "status": 409,
+        "code": "COUNTERS_STILL_TRADING",
+        "message": "Waiting for ZZ TEST Park Day box A, ZZ TEST Park Day box B, ZZ TEST Park Day box Money to reconnect, finish syncing sales and confirm the stop. Review",
+        "keys": [
+          "error"
+        ]
+      },
+      "guard": "COUNTERS_STILL_TRADING",
+      "expectedInView": {
+        "at": "2026-12-03T15:23:46.204Z",
+        "expected": "฿459,569",
+        "variance": "+฿2,995"
+      },
+      "link": [
+        {
+          "label": "Open payment settings in Admin",
+          "path": "/admin"
+        }
+      ],
+      "linkDetails": {
+        "host": "oto-pos-web-staging.onrender.com",
+        "path": "/admin",
+        "query": {
+          "panel": "[omitted]",
+          "branch": "[omitted]",
+          "date": "[omitted]"
+        }
+      }
+    },
+    "cashierOpenPreview": {
+      "at": "2026-12-03T15:23:44.094Z",
+      "expectedBaht": 453574,
+      "actualIncomeBaht": 462564,
+      "differenceBaht": 8990,
+      "screen": "already-open End of Day before returning to tab"
+    },
+    "cashierFreshPreview": {
+      "at": "2026-12-03T15:23:46.204Z",
+      "expected": "฿459,569",
+      "variance": "+฿2,995"
+    },
+    "managerAllow": {
+      "http": 200,
+      "at": "2026-12-03T15:26:35.161Z",
+      "state": [
+        "Further counter payments are allowed.",
+        "Last change · ZZ TEST manager verifies the after-close exception while tills are idle.",
+        "Reason for changing access",
+        "Block further payments",
+        "No late counter payments recorded."
+      ],
+      "dialog": 0
+    },
+    "managerRestoredBlock": {
+      "http": 200,
+      "at": "2026-12-03T15:26:48.772Z",
+      "state": [
+        "Further counter payments are blocked.",
+        "Last change · ZZ TEST manager restores the payment block immediately after checking the exception.",
+        "Reason for changing access",
+        "No late counter payments recorded."
+      ],
+      "zeroLate": true
+    },
+    "signedAtBangkok": "22:24:51 (owner, observed by trading-day operator)",
+    "jira": {
+      "key": "SCRUM-1165",
+      "a": 200,
+      "c": 201,
+      "s": "To Do",
+      "files": [
+        [
+          "cashier-close-blocked-waiting.png",
+          "14430"
+        ],
+        [
+          "cashier-protected-setting.png",
+          "14432"
+        ],
+        [
+          "cashier-visible-close-button.png",
+          "14431"
+        ]
+      ]
+    }
+  }
+}

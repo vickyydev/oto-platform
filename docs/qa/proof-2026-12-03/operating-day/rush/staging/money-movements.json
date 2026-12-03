@@ -1,0 +1,3882 @@
+[
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:39:11.674Z",
+    "counter": "B",
+    "receipt": "ZDB-000001",
+    "saleId": "01a23c21-62a5-7763-90c2-96c96a255943",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:40:51.880Z",
+    "counter": "A",
+    "receipt": "ZDA-000001",
+    "saleId": "01a23c22-e9e8-7d96-84eb-0aec0d1d16e8",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:40:52.393Z",
+    "counter": "B",
+    "receipt": "ZDB-000002",
+    "saleId": "01a23c22-ec0c-71de-850d-7df6355522ae",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:41:51.961Z",
+    "counter": "B",
+    "receipt": "ZDB-000003",
+    "saleId": "01a23c23-d51b-7d05-aaa6-8b0c6704853a",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:41:52.053Z",
+    "counter": "A",
+    "receipt": "ZDA-000002",
+    "saleId": "01a23c23-d544-75a5-9be9-0d6cc2001cc1",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:15.850Z",
+    "counter": "B",
+    "receipt": "ZDB-000004",
+    "saleId": "01a23c24-3224-76bf-883e-709d41a32a7e",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:15.869Z",
+    "counter": "A",
+    "receipt": "ZDA-000003",
+    "saleId": "01a23c24-31fd-7750-8f0e-c26ec2ad004c",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:27.345Z",
+    "counter": "B",
+    "receipt": "ZDB-000005",
+    "saleId": "01a23c24-5ed9-7f49-9f3e-44914ffaba30",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:27.361Z",
+    "counter": "A",
+    "receipt": "ZDA-000004",
+    "saleId": "01a23c24-5ee7-79e1-a9b2-e78092b4f798",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:34.243Z",
+    "counter": "A",
+    "receipt": "ZDA-000005",
+    "saleId": "01a23c24-7a44-7337-886a-4f2a0b902652",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:34.701Z",
+    "counter": "B",
+    "receipt": "ZDB-000006",
+    "saleId": "01a23c24-7b38-7515-ba94-fba6d568d02a",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:44.711Z",
+    "counter": "A",
+    "receipt": "ZDA-000006",
+    "saleId": "01a23c24-a2e5-7247-b050-7bb822833a82",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:45.266Z",
+    "counter": "B",
+    "receipt": "ZDB-000007",
+    "saleId": "01a23c24-a4c8-7c6b-868f-968fb2c84604",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:54.977Z",
+    "counter": "A",
+    "receipt": "ZDA-000007",
+    "saleId": "01a23c24-ca46-7c05-b8f5-0ecd9229ed08",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:42:56.765Z",
+    "counter": "B",
+    "receipt": "ZDB-000008",
+    "saleId": "01a23c24-cece-7471-a0bf-1b0398ec71c2",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:43:01.994Z",
+    "counter": "A",
+    "receipt": "ZDA-000008",
+    "saleId": "01a23c24-e6a6-7210-8bdc-651a1417f3ad",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:43:03.727Z",
+    "counter": "B",
+    "receipt": "ZDB-000009",
+    "saleId": "01a23c24-ed66-7299-9e57-98ddc3f36bc2",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:14.265Z",
+    "counter": "A",
+    "receipt": "ZDA-000009",
+    "saleId": "01a23c26-0228-7252-87a6-12f31a21c312",
+    "method": "cash",
+    "amountSatang": 52000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:14.380Z",
+    "counter": "B",
+    "receipt": "ZDB-000010",
+    "saleId": "01a23c26-027b-783d-8ecd-8e5d64710862",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:25.300Z",
+    "counter": "A",
+    "receipt": "ZDA-000010",
+    "saleId": "01a23c26-2c15-7ea7-88db-5d2dfe0ba511",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:25.423Z",
+    "counter": "B",
+    "receipt": "ZDB-000011",
+    "saleId": "01a23c26-2cbb-74f4-87da-33cd7c8e46c5",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:32.598Z",
+    "counter": "A",
+    "receipt": "ZDA-000011",
+    "saleId": "01a23c26-48a5-7346-8ed4-0edfdf6142e3",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:32.613Z",
+    "counter": "B",
+    "receipt": "ZDB-000012",
+    "saleId": "01a23c26-48ba-7aa0-a5ce-3b4a47a510f3",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:43.341Z",
+    "counter": "B",
+    "receipt": "ZDB-000013",
+    "saleId": "01a23c26-738f-71d9-971e-8540ed2b522c",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:43.550Z",
+    "counter": "A",
+    "receipt": "ZDA-000012",
+    "saleId": "01a23c26-743f-71a3-bf02-969a664ae359",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:54.144Z",
+    "counter": "B",
+    "receipt": "ZDB-000014",
+    "saleId": "01a23c26-9d90-7c7d-aa1d-400a19c1f37c",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:44:54.279Z",
+    "counter": "A",
+    "receipt": "ZDA-000013",
+    "saleId": "01a23c26-9e37-7996-993b-f136201349bc",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:45:01.091Z",
+    "counter": "B",
+    "receipt": "ZDB-000015",
+    "saleId": "01a23c26-b7cc-791d-b2b3-f97620a16344",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:45:01.094Z",
+    "counter": "A",
+    "receipt": "ZDA-000014",
+    "saleId": "01a23c26-b7d3-7bdd-af71-159e2b6bae14",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:45:49.127Z",
+    "counter": "B",
+    "receipt": "ZDB-000016",
+    "saleId": "01a23c27-74c5-76fa-97c6-46e252beff90",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:45:51.599Z",
+    "counter": "A",
+    "receipt": "ZDA-000015",
+    "saleId": "01a23c27-743d-755d-9957-f8c76d624950",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:46:52.816Z",
+    "counter": "A",
+    "receipt": "ZDA-000016",
+    "saleId": "01a23c28-6d58-713b-8b39-11f1d53bc9d3",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:46:53.829Z",
+    "counter": "B",
+    "receipt": "ZDB-000017",
+    "saleId": "01a23c28-7155-755c-9e72-b77ea05957cb",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:09.002Z",
+    "counter": "B",
+    "receipt": "ZDB-000018",
+    "saleId": "01a23c28-ab8e-7ae2-8a06-7fb12b0035fa",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:09.604Z",
+    "counter": "A",
+    "receipt": "ZDA-000017",
+    "saleId": "01a23c28-adb3-7e43-9517-9f49ebbfd110",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:19.637Z",
+    "counter": "B",
+    "receipt": "ZDB-000019",
+    "saleId": "01a23c28-d673-7a52-824e-29cfb2a67a85",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:20.280Z",
+    "counter": "A",
+    "receipt": "ZDA-000018",
+    "saleId": "01a23c28-d8f4-7c13-9739-6eaef56cc31d",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:31.358Z",
+    "counter": "B",
+    "receipt": "ZDB-000020",
+    "saleId": "01a23c29-044a-7ff7-b3d4-481136873f4c",
+    "method": "cash",
+    "amountSatang": 84000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:32.283Z",
+    "counter": "A",
+    "receipt": "ZDA-000019",
+    "saleId": "01a23c29-07f0-7e02-aeb2-01341cc69b53",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:37.854Z",
+    "counter": "B",
+    "receipt": "ZDB-000021",
+    "saleId": "01a23c29-1e33-751d-ac9a-2fcd7b20ce28",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:38.480Z",
+    "counter": "A",
+    "receipt": "ZDA-000020",
+    "saleId": "01a23c29-2096-7155-a228-780761f11f5e",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:48.755Z",
+    "counter": "B",
+    "receipt": "ZDB-000022",
+    "saleId": "01a23c29-4725-7b41-b578-5c38996340f6",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:48.957Z",
+    "counter": "A",
+    "receipt": "ZDA-000021",
+    "saleId": "01a23c29-48d6-716a-a892-69e0878c4dab",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:59.610Z",
+    "counter": "A",
+    "receipt": "ZDA-000022",
+    "saleId": "01a23c29-7272-7d0e-8f47-4d033e8b6645",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:47:59.819Z",
+    "counter": "B",
+    "receipt": "ZDB-000023",
+    "saleId": "01a23c29-730a-7dcd-9bd2-4eb2ed9179de",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:06.362Z",
+    "counter": "A",
+    "receipt": "ZDA-000023",
+    "saleId": "01a23c29-8b77-7555-bb6c-36249494a921",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:06.936Z",
+    "counter": "B",
+    "receipt": "ZDB-000024",
+    "saleId": "01a23c29-8de7-7864-974e-96fc53daf230",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:17.604Z",
+    "counter": "A",
+    "receipt": "ZDA-000024",
+    "saleId": "01a23c29-b8f2-75a7-acd1-2f416152f29e",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:18.888Z",
+    "counter": "B",
+    "receipt": "ZDB-000025",
+    "saleId": "01a23c29-bdea-7908-9f84-d2db6c65d0e3",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:28.468Z",
+    "counter": "A",
+    "receipt": "ZDA-000025",
+    "saleId": "01a23c29-e312-7b1e-9372-05e7a5af685a",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:30.008Z",
+    "counter": "B",
+    "receipt": "ZDB-000026",
+    "saleId": "01a23c29-e943-7d37-a868-80a075d904be",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:34.724Z",
+    "counter": "A",
+    "receipt": "ZDA-000026",
+    "saleId": "01a23c29-fc4f-7420-af64-d672e9249669",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:37.064Z",
+    "counter": "B",
+    "receipt": "ZDB-000027",
+    "saleId": "01a23c2a-0373-70ad-b5f1-fdcf90cd6bec",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:45.496Z",
+    "counter": "A",
+    "receipt": "ZDA-000027",
+    "saleId": "01a23c2a-25d9-7d50-bc1f-043dc09f5986",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:47.789Z",
+    "counter": "B",
+    "receipt": "ZDB-000028",
+    "saleId": "01a23c2a-2ed0-7d7a-bd26-5f6c15d040d3",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:56.276Z",
+    "counter": "A",
+    "receipt": "ZDA-000028",
+    "saleId": "01a23c2a-4faa-78ab-8bcf-a64e1bea684e",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:48:58.649Z",
+    "counter": "B",
+    "receipt": "ZDB-000029",
+    "saleId": "01a23c2a-5928-7f39-8e8f-ca303be78d78",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:49:02.595Z",
+    "counter": "A",
+    "receipt": "ZDA-000029",
+    "saleId": "01a23c2a-6934-71a3-a5db-d53c0aff2a8a",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:49:05.585Z",
+    "counter": "B",
+    "receipt": "ZDB-000030",
+    "saleId": "01a23c2a-730c-7650-8ed3-022a8d14079d",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:49:13.269Z",
+    "counter": "A",
+    "receipt": "ZDA-000030",
+    "saleId": "01a23c2a-921d-7483-8c06-1eb192b18bb9",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:49:16.162Z",
+    "counter": "B",
+    "receipt": "ZDB-000031",
+    "saleId": "01a23c2a-9d2f-7f64-a1cd-6b3a9fd283b9",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:52:23.620Z",
+    "counter": "B",
+    "receipt": "ZDB-000032",
+    "saleId": "01a23c2d-7948-70cb-aa0d-02f7af8683e0",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:53:16.485Z",
+    "counter": "A",
+    "receipt": "ZDA-000031",
+    "saleId": "01a23c2d-7938-7d6d-9303-5a960e10e18a",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:53:45.805Z",
+    "counter": "A",
+    "receipt": "ZDA-000032",
+    "saleId": "01a23c2e-bb62-7586-93f5-80895b042a81",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:56:24.624Z",
+    "counter": "A",
+    "receipt": "ZDA-000033",
+    "saleId": "01a23c31-26f5-7db0-a137-affbe4cf4c2e",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:56:41.957Z",
+    "counter": "A",
+    "receipt": "ZDA-000034",
+    "saleId": "01a23c31-6b5e-7892-bc84-e2f7f8b82eab",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:56:52.707Z",
+    "counter": "A",
+    "receipt": "ZDA-000035",
+    "saleId": "01a23c31-94ec-7626-833b-537bf7cd4a4c",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:00.501Z",
+    "counter": "B",
+    "receipt": "ZDB-000033",
+    "saleId": "01a23c2e-bb6e-709e-a7cf-a99ccaf17581",
+    "method": "simulated card",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:03.679Z",
+    "counter": "A",
+    "receipt": "ZDA-000036",
+    "saleId": "01a23c31-bfcf-7c11-b463-c0a6c64ed885",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:10.278Z",
+    "counter": "A",
+    "receipt": "ZDA-000037",
+    "saleId": "01a23c31-da30-7b1a-b17d-037451fe5a3a",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:22.636Z",
+    "counter": "A",
+    "receipt": "ZDA-000038",
+    "saleId": "01a23c32-06a7-7556-a3d4-c3853119ab70",
+    "method": "cash",
+    "amountSatang": 52000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:34.160Z",
+    "counter": "A",
+    "receipt": "ZDA-000039",
+    "saleId": "01a23c32-3673-7842-87ea-d2e3068f934c",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:40.770Z",
+    "counter": "A",
+    "receipt": "ZDA-000040",
+    "saleId": "01a23c32-512c-79fb-a5b4-37ab5197dc17",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:51.643Z",
+    "counter": "A",
+    "receipt": "ZDA-000041",
+    "saleId": "01a23c32-7b0b-706f-953e-eadab4ead1d6",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:57:56.942Z",
+    "counter": "B",
+    "receipt": "ZDB-000034",
+    "saleId": "01a23c30-9023-7bcb-9d60-d6b98f640504",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:58:02.761Z",
+    "counter": "A",
+    "receipt": "ZDA-000042",
+    "saleId": "01a23c32-a677-7dcd-b4d6-2f1b4e0fa7f1",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:58:09.255Z",
+    "counter": "A",
+    "receipt": "ZDA-000043",
+    "saleId": "01a23c32-c062-7e2e-9327-1d799000eb22",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:58:18.470Z",
+    "counter": "B",
+    "receipt": "ZDB-000035",
+    "saleId": "01a23c32-e3fb-73e2-95ca-408b413dfdd1",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:58:31.456Z",
+    "counter": "B",
+    "receipt": "ZDB-000036",
+    "saleId": "01a23c33-1693-7cf2-bb88-64a912bc747d",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:58:38.167Z",
+    "counter": "B",
+    "receipt": "ZDB-000037",
+    "saleId": "01a23c33-2f9e-72d9-8308-752da5ff00d2",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:58:49.684Z",
+    "counter": "B",
+    "receipt": "ZDB-000038",
+    "saleId": "01a23c33-5dd8-73db-b112-50741734be80",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:59:01.270Z",
+    "counter": "B",
+    "receipt": "ZDB-000039",
+    "saleId": "01a23c33-8af8-7e10-a9b1-c7d2389ab198",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:59:07.669Z",
+    "counter": "B",
+    "receipt": "ZDB-000040",
+    "saleId": "01a23c33-a417-73de-bdc7-b8ccfba14451",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:59:07.746Z",
+    "counter": "A",
+    "receipt": "ZDA-000044",
+    "saleId": "01a23c33-6cb6-7d7e-9017-e86a14294171",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:59:20.423Z",
+    "counter": "B",
+    "receipt": "ZDB-000041",
+    "saleId": "01a23c33-d5e8-7791-847b-ad5873c84a0b",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:59:32.493Z",
+    "counter": "B",
+    "receipt": "ZDB-000042",
+    "saleId": "01a23c34-0509-7955-9b01-172f1fc13c13",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:59:39.260Z",
+    "counter": "B",
+    "receipt": "ZDB-000043",
+    "saleId": "01a23c34-1fbe-7cac-966c-65e1483c710f",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T13:59:50.758Z",
+    "counter": "B",
+    "receipt": "ZDB-000044",
+    "saleId": "01a23c34-4bba-7050-8a9a-26547df2b375",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:00:02.463Z",
+    "counter": "B",
+    "receipt": "ZDB-000045",
+    "saleId": "01a23c34-79e3-7439-b417-f2105f470da5",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:00:08.674Z",
+    "counter": "B",
+    "receipt": "ZDB-000046",
+    "saleId": "01a23c34-9302-7248-a41a-4f75980bcd7e",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:00:20.472Z",
+    "counter": "B",
+    "receipt": "ZDB-000047",
+    "saleId": "01a23c34-c095-775e-a7e2-5468b9a0a542",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:00:32.218Z",
+    "counter": "B",
+    "receipt": "ZDB-000048",
+    "saleId": "01a23c34-edf9-7d50-ba5a-df9b21bc8854",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:00:38.999Z",
+    "counter": "B",
+    "receipt": "ZDB-000049",
+    "saleId": "01a23c35-092b-7d88-9a44-83cc8294dc70",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:00:50.267Z",
+    "counter": "B",
+    "receipt": "ZDB-000050",
+    "saleId": "01a23c35-34cb-7ceb-8fe7-77e78468c9b9",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "partial tender",
+    "at": "2026-12-03T14:01:10.180Z",
+    "counter": "A",
+    "saleId": "01a23c34-b5ed-7078-a4fb-a2671902711b",
+    "method": "cash",
+    "amountSatang": 4000,
+    "attemptId": "01a23c35-4629-7f90-adf6-af97afb939a4"
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:01:33.777Z",
+    "counter": "B",
+    "receipt": "ZDB-000051",
+    "saleId": "01a23c35-dea8-7655-8008-a6a953c4a76f",
+    "method": "cash",
+    "amountSatang": 84000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:01:40.973Z",
+    "counter": "B",
+    "receipt": "ZDB-000052",
+    "saleId": "01a23c35-f980-7855-bb23-470f4140d310",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:01:54.409Z",
+    "counter": "B",
+    "receipt": "ZDB-000053",
+    "saleId": "01a23c36-2f4e-7275-85c3-0a2cce536683",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:02:07.730Z",
+    "counter": "B",
+    "receipt": "ZDB-000054",
+    "saleId": "01a23c36-638a-71b9-8ef2-f79caee1abe7",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:02:14.230Z",
+    "counter": "B",
+    "receipt": "ZDB-000055",
+    "saleId": "01a23c36-7d70-7606-a2ee-8b76571510d1",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "refund on partial tender",
+    "at": "2026-12-03T14:02:15.379Z",
+    "counter": "A",
+    "saleId": "01a23c34-b5ed-7078-a4fb-a2671902711b",
+    "method": "cash",
+    "amountSatang": -4000,
+    "refund": "ZDA-R-000001"
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:02:28.383Z",
+    "counter": "B",
+    "receipt": "ZDB-000056",
+    "saleId": "01a23c36-b41d-7124-9752-6c8809ad79f2",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:02:41.684Z",
+    "counter": "B",
+    "receipt": "ZDB-000057",
+    "saleId": "01a23c36-e803-7682-85e5-cbb0416751a9",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:02:48.786Z",
+    "counter": "B",
+    "receipt": "ZDB-000058",
+    "saleId": "01a23c37-045b-7d44-ae92-fe8509ae1ae5",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:03:02.339Z",
+    "counter": "B",
+    "receipt": "ZDB-000059",
+    "saleId": "01a23c37-38d0-775b-9919-e27085ad60ba",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:03:15.438Z",
+    "counter": "B",
+    "receipt": "ZDB-000060",
+    "saleId": "01a23c37-6c09-7f4f-beb2-e162a67a04a2",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:03:22.964Z",
+    "counter": "B",
+    "receipt": "ZDB-000061",
+    "saleId": "01a23c37-880e-7ace-bb0d-40abcb999e74",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:03:36.221Z",
+    "counter": "B",
+    "receipt": "ZDB-000062",
+    "saleId": "01a23c37-bd16-7ba1-9560-78cc3f7c2b3b",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:03:49.689Z",
+    "counter": "B",
+    "receipt": "ZDB-000063",
+    "saleId": "01a23c37-f19f-74e4-8755-4f06a41c6e7b",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:03:56.348Z",
+    "counter": "B",
+    "receipt": "ZDB-000064",
+    "saleId": "01a23c38-0bfa-754b-8fbe-85996d715289",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:04:09.545Z",
+    "counter": "B",
+    "receipt": "ZDB-000065",
+    "saleId": "01a23c38-3f6f-79f1-b56d-dccaaf42d1c1",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:07:11.835Z",
+    "counter": "A",
+    "receipt": "ZDA-000045",
+    "saleId": "01a23c3b-0617-7201-a6ff-54a9aa4c84cf",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:07:28.273Z",
+    "counter": "B",
+    "receipt": "ZDB-000066",
+    "saleId": "01a23c3b-4719-7a9a-9fb9-80df48185369",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:07:36.165Z",
+    "counter": "B",
+    "receipt": "ZDB-000067",
+    "saleId": "01a23c3b-66a2-771f-9d66-17683857874d",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:07:50.249Z",
+    "counter": "B",
+    "receipt": "ZDB-000068",
+    "saleId": "01a23c3b-9cfd-77c6-b510-8b60837c08f8",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:08:04.510Z",
+    "counter": "B",
+    "receipt": "ZDB-000069",
+    "saleId": "01a23c3b-d4d6-7549-9324-2456fa4b3b49",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:08:12.305Z",
+    "counter": "B",
+    "receipt": "ZDB-000070",
+    "saleId": "01a23c3b-f422-738e-a6f6-58d63d8ae900",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:08:26.978Z",
+    "counter": "B",
+    "receipt": "ZDB-000071",
+    "saleId": "01a23c3c-2c64-705c-92bd-6c6aa1622375",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:08:41.222Z",
+    "counter": "B",
+    "receipt": "ZDB-000072",
+    "saleId": "01a23c3c-6472-7df8-8f2b-6ab8a144c498",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:08:49.496Z",
+    "counter": "B",
+    "receipt": "ZDB-000073",
+    "saleId": "01a23c3c-83a1-7f7f-8062-b1075bd1727e",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:09:03.504Z",
+    "counter": "B",
+    "receipt": "ZDB-000074",
+    "saleId": "01a23c3c-bb8d-7537-aa69-1b94a5964399",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:09:17.531Z",
+    "counter": "B",
+    "receipt": "ZDB-000075",
+    "saleId": "01a23c3c-f283-7c2a-b1e4-c18f704c6cc3",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:09:24.830Z",
+    "counter": "B",
+    "receipt": "ZDB-000076",
+    "saleId": "01a23c3d-0f78-7d6f-b447-ecae2b13b74b",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:09:38.941Z",
+    "counter": "B",
+    "receipt": "ZDB-000077",
+    "saleId": "01a23c3d-45b8-7317-9c2a-de83d986bb8b",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:09:39.792Z",
+    "counter": "A",
+    "receipt": "ZDA-000046",
+    "saleId": "01a23c3d-481a-79a3-a621-7d82609b5b1c",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:09:53.035Z",
+    "counter": "B",
+    "receipt": "ZDB-000078",
+    "saleId": "01a23c3d-7c91-7f64-b27f-f054680517c3",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:10:56.527Z",
+    "counter": "B",
+    "receipt": "ZDB-000079",
+    "saleId": "01a23c3e-7579-7eca-8bcc-880a07c8a2a3",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:03.859Z",
+    "counter": "A",
+    "receipt": "ZDA-000047",
+    "saleId": "01a23c3e-91cc-7c5c-9cc7-24474a6c1ddf",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:10.307Z",
+    "counter": "B",
+    "receipt": "ZDB-000080",
+    "saleId": "01a23c3e-aaac-714c-8192-a9f5f136f3b6",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:12.425Z",
+    "counter": "A",
+    "receipt": "ZDA-000048",
+    "saleId": "01a23c3e-b1f7-72bf-9139-46b1fc4c3dc0",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:25.367Z",
+    "counter": "B",
+    "receipt": "ZDB-000081",
+    "saleId": "01a23c3e-e4f9-7f8c-8098-20a88e167c7d",
+    "method": "cash",
+    "amountSatang": 84000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:26.528Z",
+    "counter": "A",
+    "receipt": "ZDA-000049",
+    "saleId": "01a23c3e-e96c-72b2-9ff5-b9888a78a2da",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:32.733Z",
+    "counter": "B",
+    "receipt": "ZDB-000082",
+    "saleId": "01a23c3f-031c-738f-ae16-bfc29569ec66",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:40.953Z",
+    "counter": "A",
+    "receipt": "ZDA-000050",
+    "saleId": "01a23c3f-2273-74b9-b9b3-37ce8b09670e",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:46.610Z",
+    "counter": "B",
+    "receipt": "ZDB-000083",
+    "saleId": "01a23c3f-38b3-7524-b444-26219cfb078a",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:11:49.984Z",
+    "counter": "A",
+    "receipt": "ZDA-000051",
+    "saleId": "01a23c3f-443c-7c56-abbe-8c33d18fcd99",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:00.590Z",
+    "counter": "B",
+    "receipt": "ZDB-000084",
+    "saleId": "01a23c3f-6f31-79af-a9ab-7e6fb9bb2e05",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:04.756Z",
+    "counter": "A",
+    "receipt": "ZDA-000052",
+    "saleId": "01a23c3f-7f9a-733c-a088-286e3a315bf2",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:08.256Z",
+    "counter": "B",
+    "receipt": "ZDB-000085",
+    "saleId": "01a23c3f-8de2-76bb-a638-812239f9fd25",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:18.777Z",
+    "counter": "A",
+    "receipt": "ZDA-000053",
+    "saleId": "01a23c3f-b65b-76a8-a87d-4d5eb9987642",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:27.063Z",
+    "counter": "A",
+    "receipt": "ZDA-000054",
+    "saleId": "01a23c3f-d74d-7fda-ad92-44c000cebb2d",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:31.026Z",
+    "counter": "B",
+    "receipt": "ZDB-000086",
+    "saleId": "01a23c3f-c5b7-7e8c-939a-2175b7f0567c",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:41.473Z",
+    "counter": "A",
+    "receipt": "ZDA-000055",
+    "saleId": "01a23c40-0ed3-77eb-ac10-479f413ce06f",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:45.012Z",
+    "counter": "B",
+    "receipt": "ZDB-000087",
+    "saleId": "01a23c40-1cbe-7931-9b78-2884ce79feec",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:52.736Z",
+    "counter": "B",
+    "receipt": "ZDB-000088",
+    "saleId": "01a23c40-3bb3-7340-a378-30c15268d19a",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:12:55.854Z",
+    "counter": "A",
+    "receipt": "ZDA-000056",
+    "saleId": "01a23c40-4723-7589-8dfa-1d6ceed2d599",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:04.145Z",
+    "counter": "A",
+    "receipt": "ZDA-000057",
+    "saleId": "01a23c40-681e-76e1-8803-09d71dfb945f",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:06.710Z",
+    "counter": "B",
+    "receipt": "ZDB-000089",
+    "saleId": "01a23c40-7182-78d0-90f1-a001cb998396",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:18.265Z",
+    "counter": "A",
+    "receipt": "ZDA-000058",
+    "saleId": "01a23c40-9ed5-7eba-9e93-39ff81487320",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:20.356Z",
+    "counter": "B",
+    "receipt": "ZDB-000090",
+    "saleId": "01a23c40-a6f6-76cf-b1b9-b6cf30d7b326",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:28.585Z",
+    "counter": "B",
+    "receipt": "ZDB-000091",
+    "saleId": "01a23c40-c604-72f1-83cf-2809d6e1c4d7",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:32.527Z",
+    "counter": "A",
+    "receipt": "ZDA-000059",
+    "saleId": "01a23c40-d62a-7afc-97cc-4cf03079557d",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:40.869Z",
+    "counter": "A",
+    "receipt": "ZDA-000060",
+    "saleId": "01a23c40-f7a2-71f6-9956-b127efb96df7",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:42.515Z",
+    "counter": "B",
+    "receipt": "ZDB-000092",
+    "saleId": "01a23c40-fd4c-7e7e-9e82-e14eef512d95",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:55.023Z",
+    "counter": "A",
+    "receipt": "ZDA-000061",
+    "saleId": "01a23c41-2e62-7dab-97be-73259e2d0339",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:13:56.654Z",
+    "counter": "B",
+    "receipt": "ZDB-000093",
+    "saleId": "01a23c41-34af-7927-b1fe-71abcfedcd66",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:14:10.126Z",
+    "counter": "A",
+    "receipt": "ZDA-000062",
+    "saleId": "01a23c41-691b-747e-9594-c3dc7fe3fd2c",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:14:18.559Z",
+    "counter": "A",
+    "receipt": "ZDA-000063",
+    "saleId": "01a23c41-88cf-7ade-a746-6e874eac9c11",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:14:32.668Z",
+    "counter": "A",
+    "receipt": "ZDA-000064",
+    "saleId": "01a23c41-c165-79d0-8f1c-53fada2cab8c",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:14:46.988Z",
+    "counter": "A",
+    "receipt": "ZDA-000065",
+    "saleId": "01a23c41-f92c-791e-b81c-8b53e530ea33",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:15:12.186Z",
+    "counter": "B",
+    "receipt": "ZDB-000094",
+    "saleId": "01a23c42-329d-7d53-97f8-c7fb9dd29d48",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:15:13.141Z",
+    "counter": "A",
+    "receipt": "ZDA-000066",
+    "saleId": "01a23c42-600c-72a8-a972-8ba68a6177d3",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:16:59.810Z",
+    "counter": "A",
+    "receipt": "ZDA-000067",
+    "saleId": "01a23c44-0044-706c-9826-ab23171f6d7a",
+    "method": "cash",
+    "amountSatang": 52000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:17:15.134Z",
+    "counter": "A",
+    "receipt": "ZDA-000068",
+    "saleId": "01a23c44-3c0a-738b-89cd-cdf7ee220b04",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:17:25.495Z",
+    "counter": "A",
+    "receipt": "ZDA-000069",
+    "saleId": "01a23c44-62ff-7776-8336-24ae5b827377",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:17:37.746Z",
+    "counter": "B",
+    "receipt": "ZDB-000095",
+    "saleId": "01a23c44-4bea-792c-b6f5-6fd0af3472ce",
+    "method": "simulated PromptPay",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:17:41.078Z",
+    "counter": "A",
+    "receipt": "ZDA-000070",
+    "saleId": "01a23c44-a159-7b80-a285-5ef7a6a5fcc6",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:17:56.232Z",
+    "counter": "A",
+    "receipt": "ZDA-000071",
+    "saleId": "01a23c44-dc93-7cca-a5de-6a25f2bfa948",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:18:05.770Z",
+    "counter": "A",
+    "receipt": "ZDA-000072",
+    "saleId": "01a23c45-0230-7181-aa6a-2f7a92a40996",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:18:21.206Z",
+    "counter": "A",
+    "receipt": "ZDA-000073",
+    "saleId": "01a23c45-3d36-755a-abc4-8e4ec8f08706",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:18:36.392Z",
+    "counter": "A",
+    "receipt": "ZDA-000074",
+    "saleId": "01a23c45-794e-7260-b596-42d1e0c3b2f1",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:18:45.906Z",
+    "counter": "A",
+    "receipt": "ZDA-000075",
+    "saleId": "01a23c45-9f16-7bc8-9fc3-48bb30dadaab",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:19:01.133Z",
+    "counter": "A",
+    "receipt": "ZDA-000076",
+    "saleId": "01a23c45-d9b7-7625-bb8a-da0b5385df8e",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "approved but unreceipted terminal payment",
+    "at": "2026-12-03T14:19:08.218Z",
+    "counter": "B",
+    "saleId": "01a23c45-f728-7483-9be6-a5f7ebcfbf45",
+    "method": "simulated card",
+    "amountSatang": 13500,
+    "attemptId": "01a23c45-fb34-7eaf-9b26-062074e1b96d"
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:19:17.660Z",
+    "counter": "A",
+    "receipt": "ZDA-000077",
+    "saleId": "01a23c46-1a7c-7bed-a43b-17d4b3c1afea",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:19:27.675Z",
+    "counter": "A",
+    "receipt": "ZDA-000078",
+    "saleId": "01a23c46-3fc9-7cf0-9fdd-b1e62e4222a3",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:19:42.973Z",
+    "counter": "A",
+    "receipt": "ZDA-000079",
+    "saleId": "01a23c46-7d7f-75c8-af23-11a78ae682e0",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:19:58.607Z",
+    "counter": "A",
+    "receipt": "ZDA-000080",
+    "saleId": "01a23c46-ba6f-70c2-a276-997f4f502269",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:20:08.467Z",
+    "counter": "A",
+    "receipt": "ZDA-000081",
+    "saleId": "01a23c46-e0de-7205-b708-2df9e2310452",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:20:24.774Z",
+    "counter": "A",
+    "receipt": "ZDA-000082",
+    "saleId": "01a23c47-1ff1-75f3-abff-45be47a3dbfb",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "confirmed terminal void on unreceipted payment",
+    "at": "2026-12-03T14:20:33.078Z",
+    "counter": "B",
+    "saleId": "01a23c45-f728-7483-9be6-a5f7ebcfbf45",
+    "method": "simulated card",
+    "amountSatang": -13500,
+    "refund": "ZDB-R-000001"
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:20:40.360Z",
+    "counter": "A",
+    "receipt": "ZDA-000083",
+    "saleId": "01a23c47-5d68-7a21-9174-5484467dbd1f",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:20:49.991Z",
+    "counter": "A",
+    "receipt": "ZDA-000084",
+    "saleId": "01a23c47-83c9-7ad1-8752-6050a68c268d",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:21:03.870Z",
+    "counter": "B",
+    "receipt": "ZDB-000096",
+    "saleId": "01a23c47-ba38-7562-82df-16df2ba61895",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:21:04.994Z",
+    "counter": "A",
+    "receipt": "ZDA-000085",
+    "saleId": "01a23c47-bdfe-7b5a-8ad4-2faa5f74fd46",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:21:18.985Z",
+    "counter": "B",
+    "receipt": "ZDB-000097",
+    "saleId": "01a23c47-f4a0-7cbb-9233-42fb69c9c1e4",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:21:20.549Z",
+    "counter": "A",
+    "receipt": "ZDA-000086",
+    "saleId": "01a23c47-faab-7a7c-9a5a-1033443758f9",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:21:34.833Z",
+    "counter": "B",
+    "receipt": "ZDB-000098",
+    "saleId": "01a23c48-3245-74ae-b25d-6e94480e6ed0",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:21:44.216Z",
+    "counter": "B",
+    "receipt": "ZDB-000099",
+    "saleId": "01a23c48-55d1-74ef-bf9b-246dd6165d97",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:22:00.398Z",
+    "counter": "B",
+    "receipt": "ZDB-000100",
+    "saleId": "01a23c48-9656-7e79-bec7-008b7de9c748",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:22:15.822Z",
+    "counter": "B",
+    "receipt": "ZDB-000101",
+    "saleId": "01a23c48-d2ad-70a4-abb4-7ee77aa957be",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:22:25.572Z",
+    "counter": "B",
+    "receipt": "ZDB-000102",
+    "saleId": "01a23c48-f83e-7f8f-9e66-b88ebe4e1281",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:22:40.929Z",
+    "counter": "B",
+    "receipt": "ZDB-000103",
+    "saleId": "01a23c49-3487-7a08-98b0-b0ba0cc910c0",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:22:56.561Z",
+    "counter": "B",
+    "receipt": "ZDB-000104",
+    "saleId": "01a23c49-7187-79f2-a1e6-4d0e52aece09",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:23:06.195Z",
+    "counter": "B",
+    "receipt": "ZDB-000105",
+    "saleId": "01a23c49-9613-76f7-8314-2e8e7b8c0107",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:23:21.628Z",
+    "counter": "B",
+    "receipt": "ZDB-000106",
+    "saleId": "01a23c49-d381-7db5-89ac-832218eae5df",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:23:37.251Z",
+    "counter": "B",
+    "receipt": "ZDB-000107",
+    "saleId": "01a23c4a-1030-7d7c-95d5-27b917701f07",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:23:46.879Z",
+    "counter": "B",
+    "receipt": "ZDB-000108",
+    "saleId": "01a23c4a-34e2-76ce-9b8f-266ef2714a6d",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:24:02.659Z",
+    "counter": "B",
+    "receipt": "ZDB-000109",
+    "saleId": "01a23c4a-7337-7a57-8bc4-a551c46d9b8a",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:24:18.980Z",
+    "counter": "B",
+    "receipt": "ZDB-000110",
+    "saleId": "01a23c4a-b335-784e-a162-bf2682c0c893",
+    "method": "cash",
+    "amountSatang": 84000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:24:28.729Z",
+    "counter": "B",
+    "receipt": "ZDB-000111",
+    "saleId": "01a23c4a-d873-762c-8df8-42f133b0daf6",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:24:44.056Z",
+    "counter": "B",
+    "receipt": "ZDB-000112",
+    "saleId": "01a23c4b-156f-7b55-805d-6f06904f82e5",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:24:59.701Z",
+    "counter": "B",
+    "receipt": "ZDB-000113",
+    "saleId": "01a23c4b-52c4-70bd-9c84-c33fc45c8e8c",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:25:04.404Z",
+    "counter": "A",
+    "receipt": "ZDA-000087",
+    "saleId": "01a23c4b-17c3-7dc6-8a79-be231b72a5a2",
+    "method": "band credit",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:25:38.695Z",
+    "counter": "B",
+    "receipt": "ZDB-000114",
+    "saleId": "01a23c4b-eb5d-7ca6-a9e2-1b14e1ad1e3c",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:25:44.636Z",
+    "counter": "A",
+    "receipt": "ZDA-000088",
+    "saleId": "01a23c4c-0224-7d0a-a9b0-3a00ad4a6d12",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:25:57.292Z",
+    "counter": "B",
+    "receipt": "ZDB-000115",
+    "saleId": "01a23c4c-3301-799b-ab78-c3dfddc2bc43",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:01.404Z",
+    "counter": "A",
+    "receipt": "ZDA-000089",
+    "saleId": "01a23c4c-43d1-7497-a291-f0c0d6bf7a6c",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:12.539Z",
+    "counter": "A",
+    "receipt": "ZDA-000090",
+    "saleId": "01a23c4c-6fe0-72cf-87b2-b6f9e3a43d36",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:15.213Z",
+    "counter": "B",
+    "receipt": "ZDB-000116",
+    "saleId": "01a23c4c-799a-7c2d-b569-dd5591aaa8f0",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:27.579Z",
+    "counter": "B",
+    "receipt": "ZDB-000117",
+    "saleId": "01a23c4c-a81e-707a-925e-fbdab9caf29b",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:29.714Z",
+    "counter": "A",
+    "receipt": "ZDA-000091",
+    "saleId": "01a23c4c-b187-7948-a53f-9cf495262c0e",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:45.505Z",
+    "counter": "B",
+    "receipt": "ZDB-000118",
+    "saleId": "01a23c4c-efe1-776c-9731-455b0f5e8a75",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:47.628Z",
+    "counter": "A",
+    "receipt": "ZDA-000092",
+    "saleId": "01a23c4c-f81d-706b-b2a3-8825e0251bfa",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:26:58.885Z",
+    "counter": "A",
+    "receipt": "ZDA-000093",
+    "saleId": "01a23c4d-24e2-703c-9e6e-1a5bbccb549e",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:27:03.485Z",
+    "counter": "B",
+    "receipt": "ZDB-000119",
+    "saleId": "01a23c4d-3625-7240-8d60-554e09ed3854",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:27:15.096Z",
+    "counter": "B",
+    "receipt": "ZDB-000120",
+    "saleId": "01a23c4d-642b-7092-a57f-4b373b1b747e",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:27:16.037Z",
+    "counter": "A",
+    "receipt": "ZDA-000094",
+    "saleId": "01a23c4d-6710-73ae-97fb-24fb32244d8d",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:27:33.210Z",
+    "counter": "B",
+    "receipt": "ZDB-000121",
+    "saleId": "01a23c4d-a9c6-765a-9e6d-47682c3dbcc8",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:27:33.951Z",
+    "counter": "A",
+    "receipt": "ZDA-000095",
+    "saleId": "01a23c4d-ac62-72f7-bee6-a4fe7f3a50ec",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:27:45.268Z",
+    "counter": "A",
+    "receipt": "ZDA-000096",
+    "saleId": "01a23c4d-d838-7e21-9113-fafdc61ca2df",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:27:51.294Z",
+    "counter": "B",
+    "receipt": "ZDB-000122",
+    "saleId": "01a23c4d-f0e8-7b6b-85a1-393a594355e7",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:03.229Z",
+    "counter": "A",
+    "receipt": "ZDA-000097",
+    "saleId": "01a23c4e-1f63-777f-aff0-86c6554bcfe6",
+    "method": "cash",
+    "amountSatang": 52000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:03.567Z",
+    "counter": "B",
+    "receipt": "ZDB-000123",
+    "saleId": "01a23c4e-1fb4-7589-b657-ca0a6844b0de",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:20.019Z",
+    "counter": "A",
+    "receipt": "ZDA-000098",
+    "saleId": "01a23c4e-6134-7651-99ab-10f63f0e9c16",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:21.243Z",
+    "counter": "B",
+    "receipt": "ZDB-000124",
+    "saleId": "01a23c4e-6609-7696-b195-9fe3713a4f9b",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:31.208Z",
+    "counter": "A",
+    "receipt": "ZDA-000099",
+    "saleId": "01a23c4e-8b93-7c21-b726-61840174bf44",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:39.930Z",
+    "counter": "B",
+    "receipt": "ZDB-000125",
+    "saleId": "01a23c4e-aed0-7ad8-a8b0-f6f720a78049",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:48.167Z",
+    "counter": "A",
+    "receipt": "ZDA-000100",
+    "saleId": "01a23c4e-ceb7-77ee-9460-061aac084ab1",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:28:51.591Z",
+    "counter": "B",
+    "receipt": "ZDB-000126",
+    "saleId": "01a23c4e-db4d-7f51-b043-dbf56e5240a5",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:05.425Z",
+    "counter": "A",
+    "receipt": "ZDA-000101",
+    "saleId": "01a23c4f-129d-7223-a7fb-e7082d6479e2",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:09.397Z",
+    "counter": "B",
+    "receipt": "ZDB-000127",
+    "saleId": "01a23c4f-21da-7356-9c78-e6e077545f21",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:17.125Z",
+    "counter": "A",
+    "receipt": "ZDA-000102",
+    "saleId": "01a23c4f-3ef9-79f3-b7c6-7f838b0a609f",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:27.765Z",
+    "counter": "B",
+    "receipt": "ZDB-000128",
+    "saleId": "01a23c4f-68c1-7ea0-bd98-655c458ece8b",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:34.112Z",
+    "counter": "A",
+    "receipt": "ZDA-000103",
+    "saleId": "01a23c4f-82b8-7212-a5a7-aa8ec6d814e9",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:40.138Z",
+    "counter": "B",
+    "receipt": "ZDB-000129",
+    "saleId": "01a23c4f-9918-7207-9f22-f2043c52daa4",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:51.223Z",
+    "counter": "A",
+    "receipt": "ZDA-000104",
+    "saleId": "01a23c4f-c554-7347-8df8-28dfd1b126d8",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:29:59.194Z",
+    "counter": "B",
+    "receipt": "ZDB-000130",
+    "saleId": "01a23c4f-e484-7b52-a3e6-209d4580faee",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:30:03.099Z",
+    "counter": "A",
+    "receipt": "ZDA-000105",
+    "saleId": "01a23c4f-f1fe-794a-aa49-574f91e1c730",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:30:16.959Z",
+    "counter": "B",
+    "receipt": "ZDB-000131",
+    "saleId": "01a23c50-2a18-7367-bbc5-5a8747d5ddfb",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:30:20.085Z",
+    "counter": "A",
+    "receipt": "ZDA-000106",
+    "saleId": "01a23c50-3649-789e-a2e7-0d519f1313ae",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:30:29.198Z",
+    "counter": "B",
+    "receipt": "ZDB-000132",
+    "saleId": "01a23c50-58fa-7ee3-92c8-7d7959426310",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:30:37.826Z",
+    "counter": "A",
+    "receipt": "ZDA-000107",
+    "saleId": "01a23c50-7b79-710a-a517-2254aa7c8542",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:30:48.543Z",
+    "counter": "A",
+    "receipt": "ZDA-000108",
+    "saleId": "01a23c50-a61f-79dc-b75c-67243281e7cd",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:35:27.871Z",
+    "counter": "B",
+    "receipt": "ZDB-000133",
+    "saleId": "01a23c54-e7a5-7e2b-9788-f8076be3bafc",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:35:45.921Z",
+    "counter": "B",
+    "receipt": "ZDB-000134",
+    "saleId": "01a23c55-2e77-7671-a663-ed23ce905ca8",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:35:57.228Z",
+    "counter": "B",
+    "receipt": "ZDB-000135",
+    "saleId": "01a23c55-5bfd-7f63-8eeb-4008b74af7e4",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:36:15.267Z",
+    "counter": "B",
+    "receipt": "ZDB-000136",
+    "saleId": "01a23c55-a1a4-784a-a25b-d08d6f822069",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:36:33.330Z",
+    "counter": "B",
+    "receipt": "ZDB-000137",
+    "saleId": "01a23c55-e865-7009-8da9-bb6905b4485f",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:36:45.259Z",
+    "counter": "B",
+    "receipt": "ZDB-000138",
+    "saleId": "01a23c56-1774-7ac8-9d02-ee1419b3dfa4",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:37:03.316Z",
+    "counter": "B",
+    "receipt": "ZDB-000139",
+    "saleId": "01a23c56-5d73-7596-ab5c-e2a04901c04f",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:37:31.101Z",
+    "counter": "B",
+    "receipt": "ZDB-000140",
+    "saleId": "01a23c56-a8c6-7ebf-8daf-66569c633a14",
+    "method": "cash",
+    "amountSatang": 84000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:37:42.577Z",
+    "counter": "B",
+    "receipt": "ZDB-000141",
+    "saleId": "01a23c56-f768-7d1b-be9e-07b816af4c9a",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:38:00.505Z",
+    "counter": "B",
+    "receipt": "ZDB-000142",
+    "saleId": "01a23c57-3c9e-7710-9639-8da68e898a20",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:38:18.507Z",
+    "counter": "B",
+    "receipt": "ZDB-000143",
+    "saleId": "01a23c57-830e-7677-a1df-45939094d97e",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:38:30.497Z",
+    "counter": "B",
+    "receipt": "ZDB-000144",
+    "saleId": "01a23c57-b216-7a85-a9e4-6d8f60ea13d9",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:38:49.656Z",
+    "counter": "B",
+    "receipt": "ZDB-000145",
+    "saleId": "01a23c57-fcaa-715f-9feb-6c9c10b8b362",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:39:07.675Z",
+    "counter": "B",
+    "receipt": "ZDB-000146",
+    "saleId": "01a23c58-430f-7b8b-9f27-33e210ff8897",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:39:19.094Z",
+    "counter": "B",
+    "receipt": "ZDB-000147",
+    "saleId": "01a23c58-7028-7b50-a42a-ae511c02f3ee",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:40:26.068Z",
+    "counter": "B",
+    "receipt": "ZDB-000148",
+    "saleId": "01a23c59-743d-77ef-8c5e-1000f2a70a20",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:40:46.367Z",
+    "counter": "B",
+    "receipt": "ZDB-000149",
+    "saleId": "01a23c59-c4a5-7f71-aaae-6af08d3650a1",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:40:49.227Z",
+    "counter": "A",
+    "receipt": "ZDA-000109",
+    "saleId": "01a23c59-cfe8-7693-a6a6-83fb1293ab09",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:40:58.056Z",
+    "counter": "A",
+    "receipt": "ZDA-000110",
+    "saleId": "01a23c59-f259-7365-bfd4-d8ccd259fbfe",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:41:00.502Z",
+    "counter": "B",
+    "receipt": "ZDB-000150",
+    "saleId": "01a23c59-faa2-7926-b53b-aa44ff98ae69",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:41:14.417Z",
+    "counter": "A",
+    "receipt": "ZDA-000111",
+    "saleId": "01a23c5a-3117-770d-a14d-53698dafc5b6",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:41:20.611Z",
+    "counter": "B",
+    "receipt": "ZDB-000151",
+    "saleId": "01a23c5a-4a95-76c9-8757-64cf82362e6f",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:41:36.712Z",
+    "counter": "A",
+    "receipt": "ZDA-000112",
+    "saleId": "01a23c5a-88ed-7f1c-b6fb-f81f03f0fb55",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:41:41.002Z",
+    "counter": "B",
+    "receipt": "ZDB-000152",
+    "saleId": "01a23c5a-99e3-7d5b-896d-d316c0168594",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:41:55.012Z",
+    "counter": "B",
+    "receipt": "ZDB-000153",
+    "saleId": "01a23c5a-d199-7f25-bc7d-331a3f220889",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:41:58.289Z",
+    "counter": "A",
+    "receipt": "ZDA-000113",
+    "saleId": "01a23c5a-ddaf-7b74-b8d4-858a16491948",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:42:14.134Z",
+    "counter": "A",
+    "receipt": "ZDA-000114",
+    "saleId": "01a23c5b-1c09-73b9-9fe1-5b5e2723040a",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:42:15.348Z",
+    "counter": "B",
+    "receipt": "ZDB-000154",
+    "saleId": "01a23c5b-2029-7a9b-8576-b75b233487bd",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:42:36.078Z",
+    "counter": "A",
+    "receipt": "ZDA-000115",
+    "saleId": "01a23c5b-7144-7ed4-9257-250ccd17342a",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:42:36.976Z",
+    "counter": "B",
+    "receipt": "ZDB-000155",
+    "saleId": "01a23c5b-74cb-7104-9830-a1f92def27c0",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:42:51.526Z",
+    "counter": "B",
+    "receipt": "ZDB-000156",
+    "saleId": "01a23c5b-ac92-7eb9-94fc-1a107202c71c",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:42:57.685Z",
+    "counter": "A",
+    "receipt": "ZDA-000116",
+    "saleId": "01a23c5b-c5a8-76c3-be43-336ad0676e31",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:43:11.577Z",
+    "counter": "B",
+    "receipt": "ZDB-000157",
+    "saleId": "01a23c5b-fbe0-7f05-90b2-914b3e0ff800",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:43:13.107Z",
+    "counter": "A",
+    "receipt": "ZDA-000117",
+    "saleId": "01a23c5c-028a-706b-a613-62ea19ded6cc",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:43:31.706Z",
+    "counter": "B",
+    "receipt": "ZDB-000158",
+    "saleId": "01a23c5c-4ab7-7d62-b999-06f39450f0a2",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:43:34.607Z",
+    "counter": "A",
+    "receipt": "ZDA-000118",
+    "saleId": "01a23c5c-55c7-72aa-9e50-78bcb2f0e805",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:43:45.882Z",
+    "counter": "B",
+    "receipt": "ZDB-000159",
+    "saleId": "01a23c5c-829c-7ded-928e-07308424a0db",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:43:56.099Z",
+    "counter": "A",
+    "receipt": "ZDA-000119",
+    "saleId": "01a23c5c-a9d2-700d-8f22-51725888f28c",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:44:07.687Z",
+    "counter": "B",
+    "receipt": "ZDB-000160",
+    "saleId": "01a23c5c-d70f-7137-a4bc-a14e07410c39",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:44:12.307Z",
+    "counter": "A",
+    "receipt": "ZDA-000120",
+    "saleId": "01a23c5c-e802-747c-842b-96b846826771",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:44:28.168Z",
+    "counter": "B",
+    "receipt": "ZDB-000161",
+    "saleId": "01a23c5d-26c0-77a9-a4c2-50f6e75f834b",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:44:34.093Z",
+    "counter": "A",
+    "receipt": "ZDA-000121",
+    "saleId": "01a23c5d-3e50-7e64-a2bd-ffd9126cc49d",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:44:42.275Z",
+    "counter": "B",
+    "receipt": "ZDB-000162",
+    "saleId": "01a23c5d-5e84-765a-bfcf-fad5d77b008b",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:44:56.294Z",
+    "counter": "A",
+    "receipt": "ZDA-000122",
+    "saleId": "01a23c5d-950f-7c81-8e30-658e6fb89d26",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:45:02.815Z",
+    "counter": "B",
+    "receipt": "ZDB-000163",
+    "saleId": "01a23c5d-ad20-7c6c-84b9-9e3abc2ebfa7",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:45:12.200Z",
+    "counter": "A",
+    "receipt": "ZDA-000123",
+    "saleId": "01a23c5d-d1d9-7e9a-87f3-62d64b54e822",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:45:23.088Z",
+    "counter": "B",
+    "receipt": "ZDB-000164",
+    "saleId": "01a23c5d-fd97-7a94-a41c-057cb365f9ff",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:45:34.049Z",
+    "counter": "A",
+    "receipt": "ZDA-000124",
+    "saleId": "01a23c5e-283c-71e5-9a01-1e8927d0e40b",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:45:37.872Z",
+    "counter": "B",
+    "receipt": "ZDB-000165",
+    "saleId": "01a23c5e-3620-71ea-a592-34383992fe4a",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:45:55.677Z",
+    "counter": "A",
+    "receipt": "ZDA-000125",
+    "saleId": "01a23c5e-7cbe-736a-980b-85332d637738",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:45:58.174Z",
+    "counter": "B",
+    "receipt": "ZDB-000166",
+    "saleId": "01a23c5e-8664-70d4-bd40-79a2414be7b1",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:46:11.685Z",
+    "counter": "A",
+    "receipt": "ZDA-000126",
+    "saleId": "01a23c5e-bc09-7f17-bb8c-c4f8692a1faa",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:46:18.406Z",
+    "counter": "B",
+    "receipt": "ZDB-000167",
+    "saleId": "01a23c5e-d59a-7bf0-bd1e-e98f4519f97f",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:46:32.028Z",
+    "counter": "B",
+    "receipt": "ZDB-000168",
+    "saleId": "01a23c5f-0b9d-7df7-b9a1-69b837ab5bd7",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:46:34.448Z",
+    "counter": "A",
+    "receipt": "ZDA-000127",
+    "saleId": "01a23c5f-145f-7c83-be3d-26275a59f50b",
+    "method": "cash",
+    "amountSatang": 52000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:46:52.472Z",
+    "counter": "B",
+    "receipt": "ZDB-000169",
+    "saleId": "01a23c5f-5afc-790e-a2a5-944f47650f22",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:46:56.263Z",
+    "counter": "A",
+    "receipt": "ZDA-000128",
+    "saleId": "01a23c5f-6973-703a-9c76-c87e36f444b6",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:47:12.184Z",
+    "counter": "A",
+    "receipt": "ZDA-000129",
+    "saleId": "01a23c5f-a840-7db7-9274-6da492653f55",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:47:33.814Z",
+    "counter": "A",
+    "receipt": "ZDA-000130",
+    "saleId": "01a23c5f-fc52-727c-b960-fc9aa99abc04",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:47:55.538Z",
+    "counter": "A",
+    "receipt": "ZDA-000131",
+    "saleId": "01a23c60-5123-74d4-a2a0-972e75bb623e",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:48:11.011Z",
+    "counter": "A",
+    "receipt": "ZDA-000132",
+    "saleId": "01a23c60-8da4-7fab-b77d-d5ad6b313b52",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:48:32.740Z",
+    "counter": "A",
+    "receipt": "ZDA-000133",
+    "saleId": "01a23c60-e277-75fc-9717-c16b5f1115af",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:48:36.701Z",
+    "counter": "B",
+    "receipt": "ZDB-000170",
+    "saleId": "01a23c60-94a1-74f7-8041-4a39324abd31",
+    "method": "cash",
+    "amountSatang": 4000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:48:36.701Z",
+    "counter": "B",
+    "receipt": "ZDB-000170",
+    "saleId": "01a23c60-94a1-74f7-8041-4a39324abd31",
+    "method": "simulated card",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:48:54.467Z",
+    "counter": "A",
+    "receipt": "ZDA-000134",
+    "saleId": "01a23c61-3757-7fe7-ac54-9387f6f9dd67",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:49:10.512Z",
+    "counter": "A",
+    "receipt": "ZDA-000135",
+    "saleId": "01a23c61-74c2-780a-a6aa-85e54d020bae",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:49:32.567Z",
+    "counter": "A",
+    "receipt": "ZDA-000136",
+    "saleId": "01a23c61-cbfb-760f-8f4b-1819193365e2",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T14:53:17.710Z",
+    "counter": "A",
+    "receipt": "ZDA-000137",
+    "saleId": "01a23c64-9dc6-7b7b-8bb0-369bcc0abf4c",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:02.217Z",
+    "counter": "B",
+    "receipt": "ZDB-000171",
+    "saleId": "01a23c6b-6683-7d3c-89c3-7d9b3b038607",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:02.721Z",
+    "counter": "A",
+    "receipt": "ZDA-000138",
+    "saleId": "01a23c6b-6831-7848-b54d-e4956191eb3b",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:19.326Z",
+    "counter": "A",
+    "receipt": "ZDA-000139",
+    "saleId": "01a23c6b-a9e9-70b7-83cf-ba25368dc911",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:19.488Z",
+    "counter": "B",
+    "receipt": "ZDB-000172",
+    "saleId": "01a23c6b-aae9-7f93-8cbc-94fbc2caebce",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:35.468Z",
+    "counter": "A",
+    "receipt": "ZDA-000140",
+    "saleId": "01a23c6b-e973-7f19-9af8-f3b72ddff944",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:36.027Z",
+    "counter": "B",
+    "receipt": "ZDB-000173",
+    "saleId": "01a23c6b-eb79-7d89-b5c3-89fa421c290f",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:46.941Z",
+    "counter": "A",
+    "receipt": "ZDA-000141",
+    "saleId": "01a23c6c-147a-7592-8893-679d34848ef7",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:00:47.163Z",
+    "counter": "B",
+    "receipt": "ZDB-000174",
+    "saleId": "01a23c6c-1553-79c2-aa84-ee79425c7692",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:01:03.663Z",
+    "counter": "A",
+    "receipt": "ZDA-000142",
+    "saleId": "01a23c6c-57d0-7b52-bb87-e4420c02c26f",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:01:04.805Z",
+    "counter": "B",
+    "receipt": "ZDB-000175",
+    "saleId": "01a23c6c-5b10-7570-b564-b984a8206708",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:01:19.804Z",
+    "counter": "A",
+    "receipt": "ZDA-000143",
+    "saleId": "01a23c6c-96b3-7f44-b216-512b4468d58b",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:01:21.554Z",
+    "counter": "B",
+    "receipt": "ZDB-000176",
+    "saleId": "01a23c6c-9d57-74cf-83d6-a45a8a0e0817",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:01:32.233Z",
+    "counter": "B",
+    "receipt": "ZDB-000177",
+    "saleId": "01a23c6c-c7d6-74bf-ad50-2a6a1778567f",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:01:48.866Z",
+    "counter": "B",
+    "receipt": "ZDB-000178",
+    "saleId": "01a23c6d-07d5-7f7a-be0c-0a63afdcb144",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:02:05.591Z",
+    "counter": "B",
+    "receipt": "ZDB-000179",
+    "saleId": "01a23c6d-48ed-75a1-baa2-e55f1d452372",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:02:15.500Z",
+    "counter": "B",
+    "receipt": "ZDB-000180",
+    "saleId": "01a23c6d-70ff-7cd4-9532-9b236cf394db",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:02:31.965Z",
+    "counter": "B",
+    "receipt": "ZDB-000181",
+    "saleId": "01a23c6d-b081-70a1-b9c7-5605ac15eb6e",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:02:48.672Z",
+    "counter": "B",
+    "receipt": "ZDB-000182",
+    "saleId": "01a23c6d-f1c1-72d4-8864-a7061dff0ad4",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:02:59.083Z",
+    "counter": "B",
+    "receipt": "ZDB-000183",
+    "saleId": "01a23c6e-1b33-7f01-ab2d-3684e347b1b0",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:03:15.478Z",
+    "counter": "B",
+    "receipt": "ZDB-000184",
+    "saleId": "01a23c6e-5a5f-79cd-b587-58745caf50e3",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:03:33.534Z",
+    "counter": "B",
+    "receipt": "ZDB-000185",
+    "saleId": "01a23c6e-a0ff-7653-85df-6b484e404b2e",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:03:44.426Z",
+    "counter": "B",
+    "receipt": "ZDB-000186",
+    "saleId": "01a23c6e-ca69-7fcd-bcef-8b59c0a0fb82",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:04:00.750Z",
+    "counter": "B",
+    "receipt": "ZDB-000187",
+    "saleId": "01a23c6f-0b5f-73af-a9ef-f4eb82212fe8",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:04:17.460Z",
+    "counter": "B",
+    "receipt": "ZDB-000188",
+    "saleId": "01a23c6f-4c7f-78f7-8523-a7c2afff9ac1",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:04:27.650Z",
+    "counter": "B",
+    "receipt": "ZDB-000189",
+    "saleId": "01a23c6f-745f-7abb-bf16-e948c3f659ca",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:04:44.606Z",
+    "counter": "B",
+    "receipt": "ZDB-000190",
+    "saleId": "01a23c6f-b6f9-75c1-8502-0fd8345bf64e",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:05:00.614Z",
+    "counter": "B",
+    "receipt": "ZDB-000191",
+    "saleId": "01a23c6f-f557-7794-8445-ea6f194cade2",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:05:11.247Z",
+    "counter": "B",
+    "receipt": "ZDB-000192",
+    "saleId": "01a23c70-1d9d-7391-a296-9783421803be",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:05:27.640Z",
+    "counter": "B",
+    "receipt": "ZDB-000193",
+    "saleId": "01a23c70-5e59-706a-9034-3f09123ecbb3",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:05:43.901Z",
+    "counter": "B",
+    "receipt": "ZDB-000194",
+    "saleId": "01a23c70-9e67-7fbf-814a-9414317bf052",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:05:54.068Z",
+    "counter": "B",
+    "receipt": "ZDB-000195",
+    "saleId": "01a23c70-c4ff-7a08-953c-619f3312c45f",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:06:10.360Z",
+    "counter": "B",
+    "receipt": "ZDB-000196",
+    "saleId": "01a23c71-0599-76ed-bf63-129579544442",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:06:26.871Z",
+    "counter": "B",
+    "receipt": "ZDB-000197",
+    "saleId": "01a23c71-4611-7ab8-9d9b-c41a07cb8fc0",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:06:37.072Z",
+    "counter": "B",
+    "receipt": "ZDB-000198",
+    "saleId": "01a23c71-6d0b-7924-a2ba-46ecce882af4",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:06:53.436Z",
+    "counter": "B",
+    "receipt": "ZDB-000199",
+    "saleId": "01a23c71-ae12-7c21-9235-0403f54ad358",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:07:10.971Z",
+    "counter": "B",
+    "receipt": "ZDB-000200",
+    "saleId": "01a23c71-f290-77b9-a226-68b51fa9d390",
+    "method": "cash",
+    "amountSatang": 84000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:07:23.028Z",
+    "counter": "B",
+    "receipt": "ZDB-000201",
+    "saleId": "01a23c72-1ded-7af1-98f9-c4a4e0b27efb",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:07:40.243Z",
+    "counter": "B",
+    "receipt": "ZDB-000202",
+    "saleId": "01a23c72-6376-73e3-a7ca-6c5b63dc9819",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:07:56.448Z",
+    "counter": "B",
+    "receipt": "ZDB-000203",
+    "saleId": "01a23c72-a42c-70b4-88d4-35ebcbb58221",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:08:06.741Z",
+    "counter": "B",
+    "receipt": "ZDB-000204",
+    "saleId": "01a23c72-cd13-7ae9-9914-205cc182b677",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:08:24.311Z",
+    "counter": "B",
+    "receipt": "ZDB-000205",
+    "saleId": "01a23c73-10e1-793d-8812-98c4ed1eae1b",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:08:34.186Z",
+    "counter": "A",
+    "receipt": "ZDA-000144",
+    "saleId": "01a23c73-1cfc-737e-86b2-af6387e3054c",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:08:40.598Z",
+    "counter": "B",
+    "receipt": "ZDB-000206",
+    "saleId": "01a23c73-509e-703b-bafa-05ad99d4a2c2",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:08:50.271Z",
+    "counter": "B",
+    "receipt": "ZDB-000207",
+    "saleId": "01a23c73-7717-7094-9150-8d3191d1db7c",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:09:06.656Z",
+    "counter": "B",
+    "receipt": "ZDB-000208",
+    "saleId": "01a23c73-b64e-758a-867f-38c9ed3c3a8a",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:09:23.035Z",
+    "counter": "B",
+    "receipt": "ZDB-000209",
+    "saleId": "01a23c73-f62e-79c3-ab71-18284888797b",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:09:32.972Z",
+    "counter": "B",
+    "receipt": "ZDB-000210",
+    "saleId": "01a23c74-1d0a-7fda-9700-0564c1a105ba",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:09:59.554Z",
+    "counter": "B",
+    "receipt": "ZDB-000211",
+    "saleId": "01a23c74-8521-732d-9271-1182a5c6eb35",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:10:15.249Z",
+    "counter": "B",
+    "receipt": "ZDB-000212",
+    "saleId": "01a23c74-c1d1-7f07-9cc3-98cb0d9b3506",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "whole receipted sale refund",
+    "at": "2026-12-03T15:10:16.492Z",
+    "counter": "A",
+    "saleId": "01a23c73-1cfc-737e-86b2-af6387e3054c",
+    "receipt": "ZDA-000144",
+    "method": "cash",
+    "amountSatang": -5500,
+    "refund": "ZDA-R-000002"
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:10:25.168Z",
+    "counter": "B",
+    "receipt": "ZDB-000213",
+    "saleId": "01a23c74-e767-745d-99f0-f14814d5230c",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:10:40.521Z",
+    "counter": "B",
+    "receipt": "ZDB-000214",
+    "saleId": "01a23c75-2535-7ba1-88c8-1e5cb5497208",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:10:57.031Z",
+    "counter": "B",
+    "receipt": "ZDB-000215",
+    "saleId": "01a23c75-65db-7540-b9f2-954556aede02",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:11:06.856Z",
+    "counter": "B",
+    "receipt": "ZDB-000216",
+    "saleId": "01a23c75-8ac2-721f-8409-e157065d3364",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:11:22.636Z",
+    "counter": "B",
+    "receipt": "ZDB-000217",
+    "saleId": "01a23c75-c79d-7c0b-a997-177d78ed59e4",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:11:38.548Z",
+    "counter": "B",
+    "receipt": "ZDB-000218",
+    "saleId": "01a23c76-07b5-7f9b-93cb-cc0bdb420d7d",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:12:41.166Z",
+    "counter": "B",
+    "receipt": "ZDB-000219",
+    "saleId": "01a23c76-ca7d-76e5-a22e-910181197716",
+    "method": "cash",
+    "amountSatang": 12000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:12:41.194Z",
+    "counter": "A",
+    "receipt": "ZDA-000145",
+    "saleId": "01a23c75-91ee-7c2f-badb-f30f27e47dd5",
+    "method": "cash",
+    "amountSatang": 12000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:13:16.201Z",
+    "counter": "B",
+    "receipt": "ZDB-000220",
+    "saleId": "01a23c77-85e7-7112-9ad9-d2a59d26f22b",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:13:23.034Z",
+    "counter": "A",
+    "receipt": "ZDA-000146",
+    "saleId": "01a23c77-9efc-7a79-84ce-814e703e3a4d",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:13:31.751Z",
+    "counter": "B",
+    "receipt": "ZDB-000221",
+    "saleId": "01a23c77-c1e6-74cc-972f-7f4f074cb2f8",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:13:38.196Z",
+    "counter": "A",
+    "receipt": "ZDA-000147",
+    "saleId": "01a23c77-dac2-797c-9be1-b9e4a55288fb",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:13:46.467Z",
+    "counter": "B",
+    "receipt": "ZDB-000222",
+    "saleId": "01a23c77-fb71-7b88-ac7d-e63a4e358eb8",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:13:47.147Z",
+    "counter": "A",
+    "receipt": "ZDA-000148",
+    "saleId": "01a23c77-fe75-78eb-b8bf-eaee2406c721",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:13:54.808Z",
+    "counter": "B",
+    "receipt": "ZDB-000223",
+    "saleId": "01a23c78-1ba5-75b4-9edb-3ffb7830358b",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:02.454Z",
+    "counter": "A",
+    "receipt": "ZDA-000149",
+    "saleId": "01a23c78-3928-763e-818f-280dbe1d7174",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:09.460Z",
+    "counter": "B",
+    "receipt": "ZDB-000224",
+    "saleId": "01a23c78-5549-70e1-a0ff-18b20374e489",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:17.789Z",
+    "counter": "A",
+    "receipt": "ZDA-000150",
+    "saleId": "01a23c78-7510-71f8-a53a-0e4fbe272dde",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:24.369Z",
+    "counter": "B",
+    "receipt": "ZDB-000225",
+    "saleId": "01a23c78-8f08-7f83-b1c4-a012c35710c6",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:27.338Z",
+    "counter": "A",
+    "receipt": "ZDA-000151",
+    "saleId": "01a23c78-9b80-7ec8-8d03-afcbffcf90b3",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:33.167Z",
+    "counter": "B",
+    "receipt": "ZDB-000226",
+    "saleId": "01a23c78-b0fc-74b6-919a-e7e56b7ec1f1",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:42.449Z",
+    "counter": "A",
+    "receipt": "ZDA-000152",
+    "saleId": "01a23c78-d5b5-7ce8-9058-6be6b94aa877",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:14:47.391Z",
+    "counter": "B",
+    "receipt": "ZDB-000227",
+    "saleId": "01a23c78-e966-7a24-ad2b-62ae6eca6448",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:02.285Z",
+    "counter": "B",
+    "receipt": "ZDB-000228",
+    "saleId": "01a23c7a-f843-75fc-a231-52ef39b3da51",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:03.754Z",
+    "counter": "A",
+    "receipt": "ZDA-000153",
+    "saleId": "01a23c7a-fdb3-78a6-8589-c2e05e5de08f",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:11.398Z",
+    "counter": "B",
+    "receipt": "ZDB-000229",
+    "saleId": "01a23c7b-1a95-74d1-9218-359ea7230837",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:14.226Z",
+    "counter": "A",
+    "receipt": "ZDA-000154",
+    "saleId": "01a23c7b-27ab-7ffa-a2e1-54d2ca370297",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:25.709Z",
+    "counter": "B",
+    "receipt": "ZDB-000230",
+    "saleId": "01a23c7b-53b5-763d-961d-2af6a264073a",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:33.536Z",
+    "counter": "A",
+    "receipt": "ZDA-000155",
+    "saleId": "01a23c7b-724f-7cb8-b5ac-b63ae458e860",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:41.196Z",
+    "counter": "B",
+    "receipt": "ZDB-000231",
+    "saleId": "01a23c7b-9011-732b-95d2-1e28d9c699e9",
+    "method": "cash",
+    "amountSatang": 84000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:47.948Z",
+    "counter": "A",
+    "receipt": "ZDA-000156",
+    "saleId": "01a23c7b-a9ec-75f1-9a26-6b9e85241836",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:49.745Z",
+    "counter": "B",
+    "receipt": "ZDB-000232",
+    "saleId": "01a23c7b-b1f1-7563-b05e-f0856b95a0c7",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:17:56.347Z",
+    "counter": "A",
+    "receipt": "ZDA-000157",
+    "saleId": "01a23c7b-ca18-7ace-b128-d51ccf6bd25d",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:04.442Z",
+    "counter": "B",
+    "receipt": "ZDB-000233",
+    "saleId": "01a23c7b-ea7f-71e3-9610-1fc149cb79b0",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:11.562Z",
+    "counter": "A",
+    "receipt": "ZDA-000158",
+    "saleId": "01a23c7c-06f2-7128-9175-bb236d0ac846",
+    "method": "cash",
+    "amountSatang": 52000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:18.980Z",
+    "counter": "B",
+    "receipt": "ZDB-000234",
+    "saleId": "01a23c7c-23df-7778-87dd-9e03fe98a2bd",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:25.905Z",
+    "counter": "A",
+    "receipt": "ZDA-000159",
+    "saleId": "01a23c7c-3d8d-7d58-a32e-cc7d2be16a6d",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:27.391Z",
+    "counter": "B",
+    "receipt": "ZDB-000235",
+    "saleId": "01a23c7c-4541-7fb8-a06d-d2728aac6e5e",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:34.094Z",
+    "counter": "A",
+    "receipt": "ZDA-000160",
+    "saleId": "01a23c7c-5f4a-7039-bada-83d0da9f2d71",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:42.505Z",
+    "counter": "B",
+    "receipt": "ZDB-000236",
+    "saleId": "01a23c7c-7fc2-7856-8744-aaf9d2620cb5",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:48.299Z",
+    "counter": "A",
+    "receipt": "ZDA-000161",
+    "saleId": "01a23c7c-9606-7ec1-a8a8-c72f6fcaf365",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:18:57.261Z",
+    "counter": "B",
+    "receipt": "ZDB-000237",
+    "saleId": "01a23c7c-b970-7282-9b2e-668aced56fd4",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:02.866Z",
+    "counter": "A",
+    "receipt": "ZDA-000162",
+    "saleId": "01a23c7c-cf0f-72c2-a711-91a06c095b01",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:05.698Z",
+    "counter": "B",
+    "receipt": "ZDB-000238",
+    "saleId": "01a23c7c-d912-7e64-b114-4ef731fe3f03",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:10.493Z",
+    "counter": "A",
+    "receipt": "ZDA-000163",
+    "saleId": "01a23c7c-edcb-7219-88e8-023f5d965b4d",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:19.882Z",
+    "counter": "B",
+    "receipt": "ZDB-000239",
+    "saleId": "01a23c7d-11de-7927-a7f3-e197283da7dc",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:24.063Z",
+    "counter": "A",
+    "receipt": "ZDA-000164",
+    "saleId": "01a23c7d-223f-72d1-a061-b3d6b2622592",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:34.375Z",
+    "counter": "B",
+    "receipt": "ZDB-000240",
+    "saleId": "01a23c7d-49f6-7433-9bc2-0f45a1d980bf",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:37.684Z",
+    "counter": "A",
+    "receipt": "ZDA-000165",
+    "saleId": "01a23c7d-5732-7bd0-9a17-3737f1c632bf",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:46.040Z",
+    "counter": "A",
+    "receipt": "ZDA-000166",
+    "saleId": "01a23c7d-7710-7352-9132-2807a70d947a",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:19:51.616Z",
+    "counter": "B",
+    "receipt": "ZDB-000241",
+    "saleId": "01a23c7d-8d1a-7b8d-a8b5-0539d0e67f0c",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:00.986Z",
+    "counter": "A",
+    "receipt": "ZDA-000167",
+    "saleId": "01a23c7d-b27b-75b3-b7db-80a8dbd8ecd5",
+    "method": "cash",
+    "amountSatang": 213000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:05.751Z",
+    "counter": "B",
+    "receipt": "ZDB-000242",
+    "saleId": "01a23c7d-c511-7fb2-b6e3-161c5906efd2",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:16.537Z",
+    "counter": "A",
+    "receipt": "ZDA-000168",
+    "saleId": "01a23c7d-edf2-7260-9464-1ad91c237b67",
+    "method": "cash",
+    "amountSatang": 62000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:20.366Z",
+    "counter": "B",
+    "receipt": "ZDB-000243",
+    "saleId": "01a23c7d-fdf7-77c2-9bcf-5c5917ac8bd3",
+    "method": "cash",
+    "amountSatang": 173000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:25.200Z",
+    "counter": "A",
+    "receipt": "ZDA-000169",
+    "saleId": "01a23c7e-1008-732c-ba7d-fa62f9ccc795",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:28.823Z",
+    "counter": "B",
+    "receipt": "ZDB-000244",
+    "saleId": "01a23c7e-1fb6-7755-9857-a7c954e1e723",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:39.148Z",
+    "counter": "A",
+    "receipt": "ZDA-000170",
+    "saleId": "01a23c7e-4736-7e25-ad9b-35630f70e80d",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:43.452Z",
+    "counter": "B",
+    "receipt": "ZDB-000245",
+    "saleId": "01a23c7e-57ef-760b-9a24-3d13dd86a6a0",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:53.675Z",
+    "counter": "A",
+    "receipt": "ZDA-000171",
+    "saleId": "01a23c7e-7f39-7ef2-b48a-4f05ed87b3b3",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:20:59.253Z",
+    "counter": "B",
+    "receipt": "ZDB-000246",
+    "saleId": "01a23c7e-962c-7fac-a083-3886d6f322a7",
+    "method": "cash",
+    "amountSatang": 42000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:21:01.356Z",
+    "counter": "A",
+    "receipt": "ZDA-000172",
+    "saleId": "01a23c7e-9ec6-7b7a-86cb-f141148cdfd6",
+    "method": "cash",
+    "amountSatang": 5500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:21:15.992Z",
+    "counter": "A",
+    "receipt": "ZDA-000173",
+    "saleId": "01a23c7e-d737-7bf1-b147-086243ef4012",
+    "method": "cash",
+    "amountSatang": 104000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:21:29.987Z",
+    "counter": "A",
+    "receipt": "ZDA-000174",
+    "saleId": "01a23c7f-0e05-7af6-b9b3-5bf6ea4c0659",
+    "method": "cash",
+    "amountSatang": 144000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:21:37.694Z",
+    "counter": "A",
+    "receipt": "ZDA-000175",
+    "saleId": "01a23c7f-2cb8-714b-bdc7-9c6a79b59c0b",
+    "method": "cash",
+    "amountSatang": 13500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:21:51.734Z",
+    "counter": "A",
+    "receipt": "ZDA-000176",
+    "saleId": "01a23c7f-62da-76d3-be75-bad387cbbde0",
+    "method": "cash",
+    "amountSatang": 124000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:22:05.499Z",
+    "counter": "A",
+    "receipt": "ZDA-000177",
+    "saleId": "01a23c7f-988f-7e73-9adc-82cb7b583a05",
+    "method": "cash",
+    "amountSatang": 253000
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:22:13.239Z",
+    "counter": "A",
+    "receipt": "ZDA-000178",
+    "saleId": "01a23c7f-b78f-74e7-9beb-6312324ae266",
+    "method": "cash",
+    "amountSatang": 9500
+  },
+  {
+    "event": "paid receipt",
+    "at": "2026-12-03T15:22:27.148Z",
+    "counter": "A",
+    "receipt": "ZDA-000179",
+    "saleId": "01a23c7f-ed65-718c-b2cb-34e51300f277",
+    "method": "cash",
+    "amountSatang": 213000
+  }
+]

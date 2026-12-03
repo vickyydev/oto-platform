@@ -1,0 +1,51 @@
+{
+  "park": "ZZ TEST park day 60",
+  "currency": "THB",
+  "count": 430,
+  "first": "2026-12-03T13:39:10.629Z",
+  "last": "2026-12-03T15:22:26.533Z",
+  "peakFiveMinuteReceipts": 44,
+  "peakFiveMinuteWindowEnding": "2026-12-03T13:49:12.605Z",
+  "byBangkokQuarterHour": {
+    "20:30": 27,
+    "20:45": 62,
+    "21:00": 72,
+    "21:15": 77,
+    "21:30": 50,
+    "21:45": 24,
+    "22:00": 72,
+    "22:15": 46
+  },
+  "printSimulatorLatencyFromQueuedToFinished": {
+    "adult_wristband": {
+      "finished": 283,
+      "p50Ms": 3843,
+      "p95Ms": 6233,
+      "maximumMs": 30844
+    },
+    "kids_wristband": {
+      "finished": 430,
+      "p50Ms": 3375,
+      "p95Ms": 5816,
+      "maximumMs": 30537
+    },
+    "receipt": {
+      "finished": 432,
+      "p50Ms": 2824,
+      "p95Ms": 5135,
+      "maximumMs": 80265
+    },
+    "kitchen_ticket": {
+      "finished": 99,
+      "p50Ms": 3128,
+      "p95Ms": 5544,
+      "maximumMs": 108404
+    },
+    "bar_ticket": {
+      "finished": 43,
+      "p50Ms": 2900,
+      "p95Ms": 4929,
+      "maximumMs": 105453
+    }
+  }
+}

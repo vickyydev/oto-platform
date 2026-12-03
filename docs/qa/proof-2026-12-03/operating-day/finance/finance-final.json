@@ -1,0 +1,225 @@
+{
+  "checkedAt": "2026-12-03T15:34:39.660Z",
+  "label": "final",
+  "money": {
+    "asOf": "2026-12-03T15:34:39.659Z",
+    "station": {
+      "ZDB": {
+        "receiptCount": 246,
+        "grossSatang": 25488500,
+        "first": 1,
+        "last": 246
+      },
+      "ZDA": {
+        "receiptCount": 179,
+        "grossSatang": 19683500,
+        "first": 1,
+        "last": 179
+      },
+      "ZDM": {
+        "receiptCount": 5,
+        "grossSatang": 1150400,
+        "first": 1,
+        "last": 5
+      }
+    },
+    "gaps": {
+      "ZDB": [],
+      "ZDA": [],
+      "ZDM": []
+    },
+    "orderStatuses": {
+      "finalised": 429,
+      "voided": 3,
+      "refunded": 1
+    },
+    "grossReceiptsSatang": 46322400,
+    "receiptCount": 430,
+    "netLedgerSatang": 43291961,
+    "originalApprovalsSatang": {
+      "cash": 45998400,
+      "card": 28500,
+      "other": 290000,
+      "qr": 13500,
+      "wallet": 9500
+    },
+    "refundedAllocationsSatang": {
+      "cash": 21500,
+      "card": 13500
+    },
+    "refundTotalIncludingAbandonedOrdersSatang": 35000,
+    "netApprovedByTenderSatang": {
+      "cash": 45976900,
+      "card": 15000,
+      "other": 290000,
+      "qr": 13500,
+      "wallet": 9500
+    },
+    "cashPartyDepositSatang": 290000,
+    "cashUnpricedPartyExtraSatang": 9500,
+    "partyCashOutsideOrdinaryPaymentsSatang": 299500,
+    "safeDropSatang": 20000,
+    "openingFloatSatang": 600000,
+    "physicalCashIncomeSatang": 46256400,
+    "physicalDrawerSatang": 46856400,
+    "lines": {
+      "fnb_item": 147,
+      "kids": 430,
+      "adults_paid": 225,
+      "adults_free": 58,
+      "merch_item": 4,
+      "addon": 7
+    },
+    "prints": {
+      "kitchen_ticket/printed": 99,
+      "receipt/printed": 431,
+      "adult_wristband/printed": 283,
+      "kids_wristband/printed": 430,
+      "bar_ticket/skipped": 6,
+      "bar_ticket/printed": 42
+    }
+  },
+  "printQueueByLastObservedState": {
+    "adult_wristband/printed": 283,
+    "kids_wristband/printed": 430,
+    "receipt/printed": 432,
+    "kitchen_ticket/printed": 99,
+    "bar_ticket/skipped": 6,
+    "bar_ticket/printed": 43
+  },
+  "day": {
+    "status": "closed",
+    "businessDate": "2026-12-03",
+    "lines": [
+      {
+        "channel": "cash",
+        "expectedSatang": 45956900,
+        "actualSatang": 46256400,
+        "differenceSatang": 299500
+      },
+      {
+        "channel": "promptpay",
+        "expectedSatang": 13500,
+        "actualSatang": 13500,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "card:NO-TERMINAL",
+        "expectedSatang": 15000,
+        "actualSatang": 15000,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "ewallet",
+        "expectedSatang": 0,
+        "actualSatang": 0,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "bank_transfer",
+        "expectedSatang": 0,
+        "actualSatang": 0,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "party_prepay",
+        "expectedSatang": 299500,
+        "actualSatang": 299500,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "credit",
+        "expectedSatang": 9500,
+        "actualSatang": 9500,
+        "differenceSatang": 0
+      }
+    ],
+    "cashCount": {
+      "countedSatang": 46856400,
+      "floatSatang": 600000,
+      "cashIncomeSatang": 46256400
+    },
+    "floatFromDate": null,
+    "floatLeftSatang": 600000,
+    "vouchers": {
+      "handedOut": 1,
+      "redeemed": 1
+    },
+    "totalExpectedSatang": 46294400,
+    "totalActualSatang": 46593900,
+    "totalDifferenceSatang": 299500,
+    "closedAt": "2026-12-03T15:24:51.532Z",
+    "notes": "ZZ TEST rehearsal. Drawer counted from collected tenders including the 2,995 baht birthday cash shown separately under party prepayments. Witnessed 200 baht safe drop and 6,000 baht opening float included.",
+    "stranded": [],
+    "openSales": {
+      "held": 0,
+      "partPaid": 0
+    }
+  },
+  "next": {
+    "status": "open",
+    "businessDate": "2026-12-04",
+    "lines": [
+      {
+        "channel": "cash",
+        "expectedSatang": 0,
+        "actualSatang": null,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "promptpay",
+        "expectedSatang": 0,
+        "actualSatang": null,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "ewallet",
+        "expectedSatang": 0,
+        "actualSatang": null,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "bank_transfer",
+        "expectedSatang": 0,
+        "actualSatang": null,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "party_prepay",
+        "expectedSatang": 0,
+        "actualSatang": null,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "credit",
+        "expectedSatang": 0,
+        "actualSatang": null,
+        "differenceSatang": 0
+      }
+    ],
+    "cashCount": {
+      "countedSatang": null,
+      "floatSatang": 600000,
+      "cashIncomeSatang": null
+    },
+    "floatFromDate": "2026-12-03",
+    "floatLeftSatang": 600000,
+    "vouchers": {
+      "handedOut": null,
+      "redeemed": null
+    },
+    "totalExpectedSatang": 0,
+    "totalActualSatang": 0,
+    "totalDifferenceSatang": 0,
+    "closedAt": null,
+    "notes": null,
+    "stranded": [],
+    "openSales": {
+      "held": 0,
+      "partPaid": 0
+    }
+  },
+  "sampleCount": 149,
+  "samplerErrors": 0,
+  "detailLookupErrors": 0
+}

@@ -1,0 +1,65 @@
+{
+  "Forms": {
+    "station": 200,
+    "devices": 6,
+    "deviceResponses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "box": 200,
+    "activeStation": false,
+    "activeBox": false
+  },
+  "A": {
+    "station": 200,
+    "devices": 7,
+    "deviceResponses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "box": 200,
+    "activeStation": false,
+    "activeBox": false
+  },
+  "B": {
+    "station": 200,
+    "devices": 7,
+    "deviceResponses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "box": 200,
+    "activeStation": false,
+    "activeBox": false
+  },
+  "Money": {
+    "station": 200,
+    "devices": 7,
+    "deviceResponses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "box": 200,
+    "activeStation": false,
+    "activeBox": false
+  }
+}

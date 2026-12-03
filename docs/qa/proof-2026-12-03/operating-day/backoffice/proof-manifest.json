@@ -1,0 +1,403 @@
+{
+  "scope": "Synthetic staging operating-day workflows, 3 December 2026",
+  "allowed_images": [
+    {
+      "file": "admin-priced-deposit-audit.png",
+      "sha256": "27d85ff0835c61458659aae0a8b0e3605d6661312cdad4e68d195a7b7def7a14",
+      "width": 527,
+      "height": 879
+    },
+    {
+      "file": "admin-priced-settlement-audit.png",
+      "sha256": "670b77ebdb2431c2aff994d69e6d4cc86a3f24a0544f6294082ba93599d1193f",
+      "width": 527,
+      "height": 421
+    },
+    {
+      "file": "admin-witnessed-safe-drop.png",
+      "sha256": "cab8b2669a0803c343d2a7ff9957c77d093b750fd7fbb10f305a486daf779e49",
+      "width": 527,
+      "height": 389
+    },
+    {
+      "file": "cashier-close-blocked-waiting.png",
+      "sha256": "f94e06190a75e4b7f3ab07fc27e42821054681d34306d4adfcf181087f3915ae",
+      "width": 976,
+      "height": 97
+    },
+    {
+      "file": "cashier-counted-after-reload.png",
+      "sha256": "7d2bd767a9177788312bac86e7432589cc0709b447a213a0b496cda70a3ad0c4",
+      "width": 976,
+      "height": 2323
+    },
+    {
+      "file": "cashier-counted-before-submit.png",
+      "sha256": "66a7584ea4a40c76f1bc6b603ead83c1c8950929ae7fc03eea6473308f090718",
+      "width": 976,
+      "height": 2323
+    },
+    {
+      "file": "cashier-end-of-day.png",
+      "sha256": "15c0f3b136773daebebfbd77461e945c1de42e61eb5f77513d844b48d95ad2ee",
+      "width": 976,
+      "height": 2011
+    },
+    {
+      "file": "cashier-native-link-access-refusal.png",
+      "sha256": "30a71f422eb46822b14460faaa3687813302e65dd0c96c69d19f93c5fdffbedb",
+      "width": 512,
+      "height": 240
+    },
+    {
+      "file": "cashier-protected-setting.png",
+      "sha256": "ab9899b502471970cf8ca588201fe2dd0e7520ec4696953e0fb4cfa0d391aedb",
+      "width": 448,
+      "height": 270
+    },
+    {
+      "file": "cashier-visible-close-button.png",
+      "sha256": "f1ca5e076517d8ef4ccdb73661a594c48b6e05a503c36e66e753f408f7a5ec5e",
+      "width": 976,
+      "height": 57
+    },
+    {
+      "file": "duty-manager-after-signed-close.png",
+      "sha256": "5c9487459532fd2b6d08606cfc77e33890dafe93fabea2ac9ec791a8f4664e38",
+      "width": 1102,
+      "height": 900
+    },
+    {
+      "file": "duty-manager-assigned-branch.png",
+      "sha256": "b8f6268ee97522f271c27de32f190165b31c71e22133943fdff62d1f51d14cd2",
+      "width": 462,
+      "height": 109
+    },
+    {
+      "file": "duty-manager-before-day-close.png",
+      "sha256": "8492939d5c3db870c443b547a026a651df809719673b93c61fc29c9671ce5e6f",
+      "width": 1102,
+      "height": 900
+    },
+    {
+      "file": "duty-manager-exception-enabled.png",
+      "sha256": "73ff7fe80c2e7b37997ccb62d4ad661853d07ea585d69a457fd305b42301c1ce",
+      "width": 1102,
+      "height": 900
+    },
+    {
+      "file": "duty-manager-exception-reblocked.png",
+      "sha256": "de444a70633152cf4954b4d53f8d122b6e6016ba2dfaa91f652965fd83c58cdb",
+      "width": 1102,
+      "height": 900
+    },
+    {
+      "file": "duty-manager-hr-navigation.png",
+      "sha256": "376ccd20d72a00cad3a8beff3862ab430fca1618de22e57b43dc07b8e34fdb44",
+      "width": 255,
+      "height": 900
+    },
+    {
+      "file": "hr-archived-birch.png",
+      "sha256": "3888e55ff29001a7658e905e2f059eba0f36cd0c7cc29a8fb6107516c04d1077",
+      "width": 256,
+      "height": 126
+    },
+    {
+      "file": "hr-archived-cedar.png",
+      "sha256": "69474d527d6a2c8a7446313b5cc858fbe6d5afd004585bd00114d469410d627c",
+      "width": 256,
+      "height": 190
+    },
+    {
+      "file": "hr-beo-no-quote-money.png",
+      "sha256": "ac6bb6381f6d7560c7123e1ebb6bb7ce8e92d0c7695767d919ba216da3bc8715",
+      "width": 1334,
+      "height": 868
+    },
+    {
+      "file": "hr-both-test-employees-clocked-out.png",
+      "sha256": "56febc883afac23661bb6d898977f2bdda9bc8770134cf8dc5543ba7b74b520f",
+      "width": 1110,
+      "height": 835
+    },
+    {
+      "file": "hr-day-of-before-expanding-warnings.png",
+      "sha256": "425c88bc1247d519df97d685c6311f807c95bd0fee4aa4a7736dc205ed549196",
+      "width": 448,
+      "height": 900
+    },
+    {
+      "file": "hr-day-of-expanded-kitchen.png",
+      "sha256": "532fe36491324ccb4bd8591c8a2ec3c3940c35858e2a37e202b183e413267d0f",
+      "width": 448,
+      "height": 900
+    },
+    {
+      "file": "hr-kitchen-print-after-safety-note.png",
+      "sha256": "78aeb3966e749e2b00d3a8571aa70b675c68edbb6e5086b8dabdd4dfbb58cf8d",
+      "width": 626,
+      "height": 885
+    },
+    {
+      "file": "hr-lead-1530-own-schedule.png",
+      "sha256": "e1f25e4d4c191f1115bbb574b63624dee4d3fee7a97f2d9992286fe09fe750f3",
+      "width": 1324,
+      "height": 221
+    },
+    {
+      "file": "hr-missing-lead-1530-false-clear.png",
+      "sha256": "55d7babad99b39c5b28eb3eacb3a1643e1e3f263edaa765397f81dbd5b0862af",
+      "width": 1110,
+      "height": 835
+    },
+    {
+      "file": "hr-missing-lead-with-ping.png",
+      "sha256": "1726b503fe8618ff37e5e5d063fa6a6554bb24d665c043c17e1848fd98d43a0d",
+      "width": 1110,
+      "height": 76
+    },
+    {
+      "file": "hr-money-after-cash.png",
+      "sha256": "c17314fb1a2d00f79e35d484537196f37fa71b397b9c60fa13b361ed791ae3a5",
+      "width": 1334,
+      "height": 868
+    },
+    {
+      "file": "hr-party-extra-before-settle.png",
+      "sha256": "5d42005ef4f6730f0fd6477146e2393b2e2975b60c2484be34420a0e06ef6f8e",
+      "width": 1334,
+      "height": 868
+    },
+    {
+      "file": "hr-priced-deposit-first-refresh.png",
+      "sha256": "c9ea2516cbad96c1bb48c327877a8659a53fa83fbd4461d0431437e5e617158e",
+      "width": 602,
+      "height": 1627
+    },
+    {
+      "file": "hr-priced-party-before-deposit.png",
+      "sha256": "7aad07a416849f0f56395026945e3705434eaefdeb86b83c48253ad480d8c4fd",
+      "width": 602,
+      "height": 1591
+    },
+    {
+      "file": "hr-priced-party-settled.png",
+      "sha256": "5008be3dcf0740d3dbac6b2177322704cc9c8ea301c046db317e75ce18a4584e",
+      "width": 602,
+      "height": 1832
+    },
+    {
+      "file": "hr-saved-allergy-and-handoff.png",
+      "sha256": "da4d4e1aa3fe1f927635e904bdc509e209382ef6be6a3434158e6b2c6a663bc0",
+      "width": 1334,
+      "height": 868
+    },
+    {
+      "file": "hr-staff-ping-delivered.png",
+      "sha256": "9a3ca4550f3d15407f256e92005e938dd6bb4e747c67297362335337138c1c22",
+      "width": 1110,
+      "height": 96
+    },
+    {
+      "file": "hr-staff-print-after-safety-note.png",
+      "sha256": "36da4ab27d975146918c6a971982110700f0e15c3ee32cd249ab3ec9cf6497c6",
+      "width": 626,
+      "height": 885
+    },
+    {
+      "file": "hr-two-test-staff-working.png",
+      "sha256": "4e43d62a5d6b2ccbcb5c6099917de7769870ca9a3003a01150f5253598169226",
+      "width": 1110,
+      "height": 835
+    },
+    {
+      "file": "inbox-after-reload-unsent.png",
+      "sha256": "ba1d273d6b9e4c456cef6605590a577d95f602fecb34735d1471ca402e56ca6e",
+      "width": 458,
+      "height": 839
+    },
+    {
+      "file": "inbox-auto-handled-reopened-empty-draft.png",
+      "sha256": "bfefdf32c3a24b7d109bc77fa9eeb77c541bf1d6a637dea5aed5528861b88d43",
+      "width": 458,
+      "height": 840
+    },
+    {
+      "file": "inbox-before-reload-unsent.png",
+      "sha256": "42e78fdc6bb08fc1b1e48f252d4178fc1127673380a56f9d50e17f5c7ef5b854",
+      "width": 458,
+      "height": 839
+    },
+    {
+      "file": "inbox-birthday-new.png",
+      "sha256": "beb08eb85909fff31702c36c0f8b625188dfd6d43356b7234c34c21a690e60af",
+      "width": 458,
+      "height": 840
+    },
+    {
+      "file": "inbox-draft-held-during-other-family.png",
+      "sha256": "c6a5b48da5c52df6e02ba2de1042f4b7bee2964b0d8aadad35e90d59d3df7d40",
+      "width": 458,
+      "height": 840
+    },
+    {
+      "file": "inbox-handled-confirmation.png",
+      "sha256": "417048ee325aa37a319a4496472f8c3af4c1e7dc8eafd2f28be05154ca69e116",
+      "width": 448,
+      "height": 232
+    },
+    {
+      "file": "inbox-reopened-history.png",
+      "sha256": "17b70e68c72b8fe0189c79cc18ce09b6a4d58e8ab2869e084b6ed4863abbc801",
+      "width": 458,
+      "height": 840
+    },
+    {
+      "file": "inventory-after-amount-return.png",
+      "sha256": "1e2aa026391ae76012f073247eda362ed97d1e6194c1dbe33522b23e093c2a54",
+      "width": 384,
+      "height": 524
+    },
+    {
+      "file": "inventory-after-restoration-18.png",
+      "sha256": "4d061e19a60351a8e75206673af584f8f3c15bbcaef5895ecb29c50752dbe8f0",
+      "width": 384,
+      "height": 524
+    },
+    {
+      "file": "inventory-after-two-sold.png",
+      "sha256": "1e2aa026391ae76012f073247eda362ed97d1e6194c1dbe33522b23e093c2a54",
+      "width": 384,
+      "height": 524
+    },
+    {
+      "file": "inventory-before-shop-sale-12.png",
+      "sha256": "580e5a2224b2b9ace7fbb17c26270b3cda0d1d08dd66d8d1efdb3c8a5532e0d3",
+      "width": 384,
+      "height": 524
+    },
+    {
+      "file": "inventory-opening-confirm.png",
+      "sha256": "0ebe18e69ed208a2835e5b4c2947366d236e05caa18f961554771a929988d1c2",
+      "width": 384,
+      "height": 546
+    },
+    {
+      "file": "inventory-physical-return-confirm.png",
+      "sha256": "0f5aa8ac5c84f93c0135550f6f9162ebfb037ec2924022838081c8108aa2fb9f",
+      "width": 384,
+      "height": 546
+    },
+    {
+      "file": "inventory-return-verified-11.png",
+      "sha256": "d9fbaa7d87379683081898df6c5d7f2c407df7862a34ebd9178c54e100fbfb79",
+      "width": 384,
+      "height": 524
+    },
+    {
+      "file": "manager-inventory-park-scope.png",
+      "sha256": "e39c1b1b2423b0bb3d86a51f0da4170246d1e40ca05aaa2e19a83de6805d2620",
+      "width": 235,
+      "height": 36
+    },
+    {
+      "file": "merch-category-validation.png",
+      "sha256": "d39efae9a5cb06b42849722bb0d9ead055e177a3da7c91585855a5d67b9db2d5",
+      "width": 512,
+      "height": 810
+    },
+    {
+      "file": "merch-inventory-empty-after-create.png",
+      "sha256": "9f83909944f806fff9065328f3899b935eb4683d6567234964acafd8f4b146d2",
+      "width": 1102,
+      "height": 900
+    },
+    {
+      "file": "merch-linked-stock-and-price.png",
+      "sha256": "63d9a45aab96cf1e7b70261b96a63da1198bbec14571bacefc0273c6bbbbcc01",
+      "width": 1006,
+      "height": 78
+    },
+    {
+      "file": "merch-retired-after-close.png",
+      "sha256": "933239ec4ac2f28a93f5783cbb857b6bc47c1a414a5db5cea2e2dc6159002710",
+      "width": 1006,
+      "height": 78
+    },
+    {
+      "file": "merch-wrist-strap-setup.png",
+      "sha256": "eeb35586324db708c555842e4724ed4fe6293772662ad89033108a4d0ba7cd2a",
+      "width": 512,
+      "height": 810
+    },
+    {
+      "file": "new-qa-role-launcher-default.png",
+      "sha256": "b9ce8cd976ff14a8bed0936d714bcd12713683c0eb4f5192a8beb839af3ac8f1",
+      "width": 1104,
+      "height": 24
+    },
+    {
+      "file": "new-qa-role-station-picker.png",
+      "sha256": "4d1271ff105b9b8f57a1b6a270329f5f15c25612fd64c40334db6bd78f906dfe",
+      "width": 768,
+      "height": 662
+    },
+    {
+      "file": "refund-120-review.png",
+      "sha256": "664507b085265eac6684b1cd7111c0139b2928e161e3fa5fad26bff37530f847",
+      "width": 511,
+      "height": 812
+    },
+    {
+      "file": "refund-whole-line-no-quantity.png",
+      "sha256": "a1aeea1c05ae63ebc449c496098fb5129cdcb8105504c4e998005dff78d87cb7",
+      "width": 511,
+      "height": 748
+    },
+    {
+      "file": "staff-before-benefit-issued.png",
+      "sha256": "276355aed377ea33f9c3a966a7699d4d706a77a507e5a5ac21648f54ba4f1391",
+      "width": 1006,
+      "height": 78
+    },
+    {
+      "file": "staff-notification-after-item-read.png",
+      "sha256": "55fbce35c768ae2adb360782aca18104199e56e33541303bdcb170fc488f218e",
+      "width": 448,
+      "height": 900
+    },
+    {
+      "file": "staff-notification-unread-ping.png",
+      "sha256": "e89add2570a057745dd77bff85378cafb462bba2e9e09a55faa8cfdd3a376afc",
+      "width": 448,
+      "height": 900
+    },
+    {
+      "file": "staff-specific-task-preview.png",
+      "sha256": "a7246e13292ce8d05405b08bf5d5a384945596334d7020662c00306f47c2c1c6",
+      "width": 480,
+      "height": 900
+    },
+    {
+      "file": "staff-today-assigned-task.png",
+      "sha256": "3df5adff58d8c5a800466e01be340dac1c03fabc8088833007bb38bff7f2e389",
+      "width": 478,
+      "height": 60
+    },
+    {
+      "file": "staff-today-completed-task.png",
+      "sha256": "6e39a3925e3e88b85d531da2dd4448635dff9b74a206f8f19d56b3e8a9096f84",
+      "width": 500,
+      "height": 1000
+    }
+  ],
+  "allowed_records": [
+    "cleanup.json",
+    "live-session.json",
+    "printed-content.json",
+    "report.md"
+  ],
+  "review": "All listed PNGs were visually inspected. A QR decoder found no readable QR in the images at this checkpoint. Only named QA users, seeded demo actors, branch labels, non-secret record IDs and simulated business figures were retained.",
+  "exclusions": "No raw PDF, recorded contact details, login material or test attendance photo is included."
+}

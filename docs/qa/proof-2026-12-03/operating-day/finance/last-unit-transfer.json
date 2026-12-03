@@ -1,0 +1,72 @@
+{
+  "at": "2026-12-03T15:10:06.535Z",
+  "item": "ZZ TEST Park Day wrist strap",
+  "from": "ZZ TEST Shiftdesk counter stock",
+  "to": "ZZ TEST Park Day reserve shelf",
+  "counterBefore": 16,
+  "transferUnits": 15,
+  "counterExpected": 1,
+  "reserveExpected": 18,
+  "nativeConfirmation": true,
+  "initialReadback": [
+    "ZZ TEST Park Day reserve shelf: 18",
+    "ZZ TEST Shiftdesk counter stock: 1"
+  ],
+  "quarantine": {
+    "units": 18,
+    "reason": "Remove eighteen synthetic units from the available reserve for a two-till last-unit test",
+    "at": "2026-12-03T15:11:46.508Z",
+    "readback": [
+      "ZZ TEST Park Day reserve shelf: 0",
+      "ZZ TEST Shiftdesk counter stock: 1"
+    ]
+  },
+  "afterSales": [
+    "ZZ TEST Park Day wrist strap",
+    "ZZ TEST Park Day reserve shelf: 0",
+    "ZZ TEST Shiftdesk counter stock: 0"
+  ],
+  "purchases": [
+    {
+      "receipt": "ZDA-000145",
+      "amountSatang": 12000,
+      "kind": "merch_item",
+      "quantity": 1,
+      "tenders": [
+        [
+          "cash",
+          "approved",
+          12000
+        ]
+      ],
+      "status": "finalised"
+    },
+    {
+      "receipt": "ZDB-000219",
+      "amountSatang": 12000,
+      "kind": "merch_item",
+      "quantity": 1,
+      "tenders": [
+        [
+          "cash",
+          "approved",
+          12000
+        ]
+      ],
+      "status": "finalised"
+    }
+  ],
+  "usage": [
+    {
+      "name": "ZZ TEST Park Day wrist strap",
+      "sold": 4,
+      "refunded": 0,
+      "net": 4
+    }
+  ],
+  "adminAfter": "Out",
+  "restored": [
+    "ZZ TEST Park Day reserve shelf: 18",
+    "ZZ TEST Shiftdesk counter stock: 0"
+  ]
+}

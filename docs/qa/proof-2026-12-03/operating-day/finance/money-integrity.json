@@ -1,0 +1,65 @@
+{
+  "at": "2026-12-03T15:27:53.973Z",
+  "checks": [
+    {
+      "check": "Receipt-number gaps per station and series",
+      "detail": [
+        "Whole series history",
+        "None found"
+      ],
+      "state": [
+        "None found"
+      ]
+    },
+    {
+      "check": "Sales with no settled payment",
+      "detail": [
+        "Selected dates",
+        "None found"
+      ],
+      "state": [
+        "None found"
+      ]
+    },
+    {
+      "check": "Payments with no sale",
+      "detail": [
+        "Selected dates",
+        "None found"
+      ],
+      "state": [
+        "None found"
+      ]
+    },
+    {
+      "check": "Payment attempts stuck waiting for an answer",
+      "detail": [
+        "As of now",
+        "None found"
+      ],
+      "state": [
+        "None found"
+      ]
+    },
+    {
+      "check": "Refunds exceeding their sale",
+      "detail": [
+        "Selected dates",
+        "None found"
+      ],
+      "state": [
+        "None found"
+      ]
+    },
+    {
+      "check": "Wallet balances that disagree with their ledger",
+      "detail": [
+        "As of now",
+        "None found"
+      ],
+      "state": [
+        "None found"
+      ]
+    }
+  ]
+}

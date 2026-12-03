@@ -1,0 +1,177 @@
+{
+  "environment": "Staging only, 3 December 2026, Bangkok",
+  "coreBranch": {
+    "id": "01a23c19-a9d4-7397-9b1a-fee22f69f818",
+    "state": "Archived and signed close remains readable, verified by trading-day operator."
+  },
+  "merchandise": {
+    "sku": "ZZ-PARKDAY-STRAP",
+    "id": "01a23c22-1f95-7165-ae12-2ad5c743145d",
+    "inventoryItem": "01a23c23-70c3-7396-ae4a-1f5cb561dcc9",
+    "firstSellPoint": "01a23c25-7be4-7ce6-a8f3-d20f5032b240",
+    "nativeRetirement": {
+      "at": "2026-12-03T15:26:24.449Z",
+      "nativeWrite": 200,
+      "retired": true,
+      "text": [
+        "ZZ TEST Park Day wrist strap",
+        "Merchandise",
+        "Retired",
+        "฿120SKU ZZ-PARKDAY-STRAP"
+      ],
+      "actions": [
+        [
+          "Restore ZZ TEST Park Day wrist strap",
+          "Restore to shop"
+        ],
+        [
+          "Edit ZZ TEST Park Day wrist strap",
+          ""
+        ],
+        [
+          "Delete ZZ TEST Park Day wrist strap",
+          ""
+        ]
+      ]
+    },
+    "unitsRemaining": 18,
+    "lastReadAtBangkok": "22:17",
+    "allocation": "18 reserve, zero counter per the trading-day stock register.",
+    "retained": "Product retired from Shop. Inventory item, native selling location, purchase receipts, stock movements, transfers, stocktake and sale/refund receipts retained for reconciliation."
+  },
+  "birthdayArchive": {
+    "birch": {
+      "title": "ZZ TEST Shiftdesk Birch 2030",
+      "id": "56466aa8-a8b7-4226-999c-886b5826ea00",
+      "visibleInArchived": true,
+      "labels": [
+        "ZZ TEST Shiftdesk Birch 2030",
+        "Archived"
+      ],
+      "readHttp": 200,
+      "jsonResult": true,
+      "archived": true,
+      "marked": "2026-12-03T15:31:10.984Z",
+      "presentInActiveView": false
+    },
+    "cedar": {
+      "title": "ZZ TEST Shiftdesk Cedar Full Party",
+      "id": "fef742d8-5bdf-4e9f-bbca-89dab24c7eac",
+      "visibleInArchived": true,
+      "labels": [
+        "ZZ TEST Shiftdesk Cedar Full Party",
+        "Archived"
+      ],
+      "readHttp": 200,
+      "jsonResult": true,
+      "archived": true,
+      "marked": "2026-12-03T15:29:56.431Z",
+      "presentInActiveView": false
+    }
+  },
+  "customers": "Both isolated simulator threads marked Handled; assistant states restored. Previously sent messages kept as history.",
+  "station": {
+    "at": "2026-12-03T15:32:03.734Z",
+    "stationId": "01a23c52-be22-70f3-a3c3-e4525bc1e1a0",
+    "absent": true,
+    "visiblePrerehearsalStations": [
+      "ZZ TEST Park Day till Money"
+    ]
+  },
+  "hrKiosk": {
+    "id": "3152e0a7-0909-4ff9-b774-0bc64e334388",
+    "at": "2026-12-03T15:33:31.402Z",
+    "http": 200,
+    "beforeActive": true,
+    "afterActive": false,
+    "afterFound": true,
+    "afterHttp": 200
+  },
+  "employeeLinkedAccounts": {
+    "removedBranchGrants": [
+      {
+        "http": 200,
+        "role": "branch_manager",
+        "park": "ZZ TEST park day 60",
+        "scopeRemoved": true,
+        "at": "2026-12-03T15:32:29.920Z"
+      },
+      {
+        "http": 200,
+        "role": "reception",
+        "park": "ZZ TEST park day 60",
+        "scopeRemoved": true,
+        "at": "2026-12-03T15:32:33.496Z"
+      }
+    ],
+    "freshSignInResults": [
+      {
+        "who": "cashier",
+        "status": 401,
+        "signInScreenRemained": true,
+        "at": "2026-12-03T15:34:50.253Z"
+      },
+      {
+        "who": "duty-lead",
+        "status": 401,
+        "signInScreenRemained": true,
+        "at": "2026-12-03T15:34:52.304Z"
+      }
+    ],
+    "linkedRecords": [
+      {
+        "id": "9e813e8e-9067-4d45-808b-cb9c9b90bfed",
+        "name": "ZZ TEST Park Day Handoff",
+        "hrRecordPresent": true,
+        "employmentStatus": "active",
+        "loginActive": false,
+        "branch": "01a23c19-a9d9-7f69-ba24-cd69bc24c4db",
+        "storedHistorically": true
+      },
+      {
+        "id": "5c3c9bda-4581-4cb1-a158-f957e8f548b4",
+        "name": "ZZ TEST Park Day Duty Lead",
+        "hrRecordPresent": true,
+        "employmentStatus": "active",
+        "loginActive": false,
+        "branch": "01a23c19-a9d9-7f69-ba24-cd69bc24c4db",
+        "storedHistorically": true
+      }
+    ],
+    "employment": "Native offboarding was reviewed and cancelled. It required recording a termination or resignation; neither occurred. Two historical employment records remain active with suite sign-in disabled and no role grant."
+  },
+  "clockOuts": {
+    "cashier": {
+      "at": "2026-12-03T15:29:28.861Z",
+      "success": true,
+      "http": 200,
+      "screen": "Clocked OUT",
+      "action": "OUT",
+      "employee": "9e813e8e-9067-4d45-808b-cb9c9b90bfed"
+    },
+    "lead": {
+      "at": "2026-12-03T15:29:44.043Z",
+      "success": true,
+      "http": 200,
+      "screen": "Clocked OUT",
+      "action": "OUT",
+      "employee": "5c3c9bda-4581-4cb1-a158-f957e8f548b4"
+    },
+    "adminAt": "2026-12-03T15:29:44.843Z",
+    "zeroOnDuty": true,
+    "nativeWorkingCount": 0
+  },
+  "hrRecordsRetained": {
+    "department": "ba7d0130-c91b-4655-a989-0ad1cacee58b",
+    "schedulingRole": "d45fadf5-ec36-41bd-b97f-12380f344878",
+    "crew": "efaa3f22-91c6-4663-83d0-2110310eeca0",
+    "rosterRow": "9af84b7f-9b5b-471e-9b7b-b132bfc6c244",
+    "singleRecipientCompletedTask": "8f433ac2-ced5-4af5-92bf-92e28d35f974",
+    "records": "Past dated roster assignments, clock punches, completed task and one read private in-app reminder remain attached to the rehearsal branch."
+  },
+  "managerSetting": {
+    "restoredBlocked": true,
+    "latePayments": 0
+  },
+  "accountBenefit": "Trading-day operator restored No benefit and confirmed the previous code was revoked."
+}

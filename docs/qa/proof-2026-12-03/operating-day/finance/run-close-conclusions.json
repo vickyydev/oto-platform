@@ -1,0 +1,43 @@
+{
+  "signedText": "ZDM-EOD-000001 was signed at 22:24:51. The signed report shows ฿462,944 expected across all channels and ฿465,939 actual, with the explained +฿2,995 cash variance. The actual drawer held ฿468,564. The signed record remained unchanged after the late food handout and the manager exception check.",
+  "followingText": "The 4 December branch report opened at ฿6,000 and explicitly named 3 December as its source. The prior day retained its time, counts, tender amounts and signed receipt.",
+  "headlineCash": "฿468,564 counted. The signed record showed a false +฿2,995 party-cash overage.",
+  "periodText": "The final ordinary sale was served before 22:23. The audit then followed the signed close, post-close controls and reporting through 22:34 Bangkok.",
+  "closedAt": "2026-12-03T15:24:51.532Z",
+  "signedReceipt": "ZDM-EOD-000001",
+  "signedExpected": 46294400,
+  "signedActual": 46593900,
+  "variance": 299500,
+  "nextDayOpening": 600000,
+  "nextFloatFrom": "2026-12-03",
+  "branchManagerException": {
+    "openedAtBangkok": "22:26:35",
+    "blockedAgainAtBangkok": "22:26:48",
+    "noLatePayments": true
+  },
+  "blockedLateSale": {
+    "reason": "TRADING_DAY_CLOSED",
+    "response": 409,
+    "approvedTenders": 0,
+    "receipt": null,
+    "printJobs": 0
+  },
+  "lateFood": {
+    "receipt": "ZDA-000154",
+    "pickupNumber": 987,
+    "oldTotal": 5500,
+    "newTotal": 5500,
+    "originalCashTenders": 1,
+    "refunds": 0,
+    "originalPrints": 2
+  },
+  "windowStart": "2026-12-03T13:34:29.000Z",
+  "windowEnd": "2026-12-03T15:34:36.292Z",
+  "elapsedSeconds": 7207,
+  "cashierSignout": 401,
+  "postCloseDayStable": true,
+  "controllerBlockGenerationsConfirmed": [
+    1,
+    3
+  ]
+}

@@ -33,5 +33,12 @@
       "amountSatang": 5500,
       "status": "approved"
     }
-  ]
+  ],
+  "unmatchedOriginal": {
+    "method": "Card",
+    "amountSatang": 13500,
+    "displayedStatus": "Approved",
+    "orderRecovery": "manager reversed simulator charge after cashier refresh stranded the original sale",
+    "netSatang": 0
+  }
 }

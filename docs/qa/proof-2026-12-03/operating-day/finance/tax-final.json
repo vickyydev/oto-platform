@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-03T15:27:16.966Z",
+  "nativeHeadings": [
+    "Tax & VAT",
+    "VAT summary — ฿30,304.39 tax on ฿463,224.00 gross",
+    "Bulk tax-receipt export (430 transactions)"
+  ],
+  "scoped": true,
+  "receiptColumn": "Transaction",
+  "exportedReceipts": 430,
+  "duplicateCount": 0,
+  "sharedReceipts": 430,
+  "scopedRowsOutsidePark": 0,
+  "mismatchedTaxArithmetic": 430,
+  "byKind": {
+    "ticket": {
+      "rows": 280,
+      "grossSatang": 44878000,
+      "taxSatang": 2935970,
+      "netSatang": 44878000,
+      "serviceSatang": 0
+    },
+    "fnb": {
+      "rows": 147,
+      "grossSatang": 1396400,
+      "taxSatang": 91329,
+      "netSatang": 1400500,
+      "serviceSatang": 0
+    },
+    "merch": {
+      "rows": 3,
+      "grossSatang": 48000,
+      "taxSatang": 3140,
+      "netSatang": 48000,
+      "serviceSatang": 0
+    }
+  },
+  "example": {
+    "kind": "ticket",
+    "gross": 213000,
+    "net": 213000,
+    "service": 0,
+    "tax": 13935
+  },
+  "missingFromExport": []
+}

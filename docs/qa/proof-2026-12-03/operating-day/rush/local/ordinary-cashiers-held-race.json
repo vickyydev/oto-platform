@@ -1,0 +1,32 @@
+{
+  "source": "29bf0a100376fc5002d00ac7f8a0b9a837824ee9",
+  "environment": "disposable compiled POS and local database",
+  "roleSetup": "two different seeded accounts with identical non-manager branch permissions",
+  "roleNames": [
+    "reception"
+  ],
+  "actorsDistinct": true,
+  "responses": [
+    {
+      "side": "A",
+      "offsetMs": 1,
+      "http": 409,
+      "errorCode": "SALE_HOLD_RESUMED"
+    },
+    {
+      "side": "B",
+      "offsetMs": 3,
+      "http": 200,
+      "errorCode": null
+    }
+  ],
+  "winner": "B",
+  "loser": "A",
+  "messageNamesWinningStation": true,
+  "loserAskedToPay": false,
+  "approvedTenders": 1,
+  "method": "cash",
+  "receipt": "QB-000001",
+  "grossSatang": 104000,
+  "verifiedAt": "2026-12-03T15:01:47.486Z"
+}

@@ -1,0 +1,71 @@
+{
+  "records": 60,
+  "uniqueReceipts": 60,
+  "grossSatang": 8904000,
+  "distinctMemberSentinels": 60,
+  "foreignScreenEvents": 0,
+  "lastFourHistoryRows": true,
+  "activeMs": 273643,
+  "startedUtc": "2026-12-03T13:38:51.583Z",
+  "endedUtc": "2026-12-03T13:43:23.468Z",
+  "source": "29bf0a100376fc5002d00ac7f8a0b9a837824ee9",
+  "environment": "disposable compiled POS on localhost",
+  "kids": 90,
+  "adults": 60,
+  "overlappingCheckouts": 60,
+  "cashExtraTap": 6,
+  "cashTotalSatang": 8904000,
+  "issuedBands": 150,
+  "bandPrintJobs": 150,
+  "receiptPrintJobs": 60,
+  "printSnapshot": [
+    {
+      "kind": "adult_wristband",
+      "status": "printed",
+      "count": 58
+    },
+    {
+      "kind": "adult_wristband",
+      "status": "queued",
+      "count": 2
+    },
+    {
+      "kind": "kids_wristband",
+      "status": "printed",
+      "count": 87
+    },
+    {
+      "kind": "kids_wristband",
+      "status": "queued",
+      "count": 3
+    },
+    {
+      "kind": "receipt",
+      "status": "printed",
+      "count": 58
+    },
+    {
+      "kind": "receipt",
+      "status": "queued",
+      "count": 2
+    }
+  ],
+  "customerTotalMs": {
+    "median": 8226,
+    "p95": 10109,
+    "max": 12763
+  },
+  "cashierTotalMs": {
+    "median": 8028,
+    "p95": 9987,
+    "max": 11919
+  },
+  "guestIdentificationAckMs": {
+    "median": 1458,
+    "p95": 2201,
+    "max": 5379
+  },
+  "receiptHistoryReadbackCount": 60,
+  "intervalBasis": "automatic UI clicks, no human think time; integer milliseconds",
+  "overlapBasis": "cashier service start to independent guest completion overlapping the opposite till"
+}

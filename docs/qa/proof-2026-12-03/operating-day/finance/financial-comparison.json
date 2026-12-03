@@ -1,0 +1,58 @@
+{
+  "at": "2026-12-03T15:27:03.662Z",
+  "receiptCount": 430,
+  "currentReceiptGross": 46322400,
+  "analyticsGross": 46322400,
+  "analyticsGrossDifference": 0,
+  "receiptTaxSatang": 3030439,
+  "analyticsTaxSatang": 3030439,
+  "analyticsTaxDifference": 0,
+  "comp": {
+    "cash": {
+      "expectedFromReceipts": 45956900,
+      "closeExpected": 45956900,
+      "differenceSatang": 0
+    },
+    "promptpay": {
+      "expectedFromReceipts": 13500,
+      "closeExpected": 13500,
+      "differenceSatang": 0
+    },
+    "card:NO-TERMINAL": {
+      "expectedFromReceipts": 15000,
+      "closeExpected": 15000,
+      "differenceSatang": 0
+    },
+    "ewallet": {
+      "expectedFromReceipts": 0,
+      "closeExpected": 0,
+      "differenceSatang": 0
+    },
+    "bank_transfer": {
+      "expectedFromReceipts": 0,
+      "closeExpected": 0,
+      "differenceSatang": 0
+    },
+    "party_prepay": {
+      "expectedFromReceipts": 299500,
+      "closeExpected": 299500,
+      "differenceSatang": 0
+    },
+    "credit": {
+      "expectedFromReceipts": 9500,
+      "closeExpected": 9500,
+      "differenceSatang": 0
+    }
+  },
+  "openSales": {
+    "held": 0,
+    "partPaid": 0
+  },
+  "deposits": 299500,
+  "drop": 20000,
+  "cashDrawer": 46856400,
+  "voidOrAdjustment": {
+    "cash": 21500,
+    "card": 13500
+  }
+}
