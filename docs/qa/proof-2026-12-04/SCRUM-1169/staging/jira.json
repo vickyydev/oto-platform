@@ -1,0 +1,37 @@
+{
+  "key": "SCRUM-1169",
+  "release": "7e00cdbe99aa163eea26ad0b38b17e8b0bd985db",
+  "after": "Deployed",
+  "comment": "15785",
+  "attachments": [
+    {
+      "id": "14565",
+      "name": "staging-dec4-1169-exact-drawer.png"
+    },
+    {
+      "id": "14566",
+      "name": "staging-dec4-1169-exact-summary.png"
+    },
+    {
+      "id": "14567",
+      "name": "staging-dec4-1169-quarter-cash-preview.png"
+    },
+    {
+      "id": "14569",
+      "name": "staging-dec4-1169-signed-channels.png"
+    },
+    {
+      "id": "14570",
+      "name": "staging-dec4-1169-signed-mobile.png"
+    },
+    {
+      "id": "14568",
+      "name": "staging-dec4-1169-signed-receipt.png"
+    },
+    {
+      "id": "14564",
+      "name": "staging-dec4-1169-tender-receipt.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T22:51:05.706Z"
+}

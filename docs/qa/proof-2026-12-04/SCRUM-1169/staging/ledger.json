@@ -1,0 +1,182 @@
+{
+  "stage": "Staging",
+  "release": "7e00cdbe99aa163eea26ad0b38b17e8b0bd985db",
+  "deployments": [
+    {
+      "service": "oto-pos-web-staging",
+      "status": "live",
+      "source": "7e00cdbe99aa163eea26ad0b38b17e8b0bd985db",
+      "deploy": "dep-dc8uutuq1p3s73dnrh10",
+      "finished": "2026-12-03T22:42:55.692298Z"
+    },
+    {
+      "service": "oto-pos-staging",
+      "status": "live",
+      "source": "7e00cdbe99aa163eea26ad0b38b17e8b0bd985db",
+      "deploy": "dep-dc8uuu6q1p3s73dnrhog",
+      "finished": "2026-12-03T22:39:52.969339Z"
+    },
+    {
+      "service": "oto-api-staging",
+      "status": "live",
+      "source": "7e00cdbe99aa163eea26ad0b38b17e8b0bd985db",
+      "deploy": "dep-dc8uuteq1p3s73dnrev0",
+      "finished": "2026-12-03T22:44:01.401015Z"
+    }
+  ],
+  "stationSafety": {
+    "at": "2026-12-03T22:44:11.715Z",
+    "branch": "01a23e08-0b3a-7575-a7c8-576335d95d3b",
+    "controllers": [
+      {
+        "station": "01a23e08-0eee-76e7-9bec-2ec8ba98c337",
+        "box": "01a23e08-0c17-7262-979b-89401c42742c",
+        "role": "virtual",
+        "roles": [
+          {
+            "role": "adult_band",
+            "transport": "simulated"
+          },
+          {
+            "role": "bar",
+            "transport": "simulated"
+          },
+          {
+            "role": "card_terminal",
+            "transport": "simulated"
+          },
+          {
+            "role": "dropoff_band",
+            "transport": "simulated"
+          },
+          {
+            "role": "kids_band",
+            "transport": "simulated"
+          },
+          {
+            "role": "kitchen",
+            "transport": "simulated"
+          },
+          {
+            "role": "receipt",
+            "transport": "simulated"
+          }
+        ],
+        "cacheScopes": 14,
+        "heartbeat": true
+      }
+    ]
+  },
+  "exactPreview": {
+    "cashCountedSatang": 605525,
+    "cashIncomeSatang": 5525,
+    "cardTerminalCountSatang": 9550,
+    "expectedSatang": 15075,
+    "actualSatang": 15075,
+    "differenceSatang": 0,
+    "tomorrowFloatSatang": 600025,
+    "voucherCountAfterAttemptingFraction": 0
+  },
+  "quarterCashPreview": {
+    "cashCountedSatang": 605500,
+    "cashDifferenceSatang": -25,
+    "label": "Within ฿1 tolerance",
+    "correctedBeforeSignature": true
+  },
+  "signed": {
+    "branchId": "01a23e08-0b3a-7575-a7c8-576335d95d3b",
+    "date": "2026-12-04",
+    "status": "closed",
+    "closedAt": "2026-12-03T22:49:21.699Z",
+    "receipt": "XSC-EOD-000001",
+    "saleReceipt": "XSC-000001",
+    "cashCount": {
+      "countedSatang": 605525,
+      "floatSatang": 600000,
+      "cashIncomeSatang": 5525
+    },
+    "floatLeftSatang": 600025,
+    "lines": [
+      {
+        "channel": "cash",
+        "expectedSatang": 5525,
+        "actualSatang": 5525,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "promptpay",
+        "expectedSatang": 0,
+        "actualSatang": 0,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "card:XSC04001",
+        "expectedSatang": 9550,
+        "actualSatang": 9525,
+        "differenceSatang": -25
+      },
+      {
+        "channel": "ewallet",
+        "expectedSatang": 0,
+        "actualSatang": 0,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "bank_transfer",
+        "expectedSatang": 0,
+        "actualSatang": 0,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "party_prepay",
+        "expectedSatang": 0,
+        "actualSatang": 0,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "credit",
+        "expectedSatang": 0,
+        "actualSatang": 0,
+        "differenceSatang": 0
+      }
+    ],
+    "vouchers": {
+      "handedOut": 0,
+      "redeemed": 0
+    },
+    "totalExpectedSatang": 15075,
+    "totalActualSatang": 15050,
+    "totalDifferenceSatang": -25,
+    "notes": "ZZ TEST reconciliation: manual card slip counted 25 satang short; physical cash matches.",
+    "printJobs": [
+      {
+        "id": "01a23e19-183e-7ee0-b926-6825eb2d8622",
+        "status": "printed",
+        "deviceLabel": "ZZ TEST Satang Close Dec04 Satang receipt"
+      }
+    ],
+    "mobile": {
+      "viewport": "390x844",
+      "counted": "6055.25",
+      "card": "95.25",
+      "readOnly": true,
+      "summary": "Within ฿1 per channel\nExpected\n฿150.75\nActual\n฿150.50\nOver / short\n-฿0.25"
+    }
+  },
+  "retirement": {
+    "park": {
+      "park": "ZZ TEST Satang Close Dec04",
+      "branch": "01a23e08-0b3a-7575-a7c8-576335d95d3b",
+      "archived": true,
+      "activeStation": false,
+      "activeBox": false,
+      "signedReadable": true
+    },
+    "product": {
+      "product": "01a23e15-a4da-733a-8b76-119392984b4c",
+      "name": "ZZ TEST Satang snack 04",
+      "branch": "01a23e08-0b3a-7575-a7c8-576335d95d3b",
+      "retired": true
+    }
+  }
+}
