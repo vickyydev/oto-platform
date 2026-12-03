@@ -330,6 +330,11 @@ const Count = z.number().int().min(0).nullable();
  */
 export const EndOfDayCloseBodySchema = z.object({
   date: DATE,
+  /** After waiting for offline tills, sign only the expected figures the cashier just reviewed. */
+  reviewedAfterStop: z.object({
+    floatSatang: z.number().int().nullable(),
+    lines: z.array(z.object({ channel: z.string().min(1).max(80), expectedSatang: z.number().int() })).max(200),
+  }).optional(),
   actuals: z
     .array(z.object({ channel: z.string().min(1).max(80), actualSatang: z.number().int().min(0).nullable() }))
     .max(200)

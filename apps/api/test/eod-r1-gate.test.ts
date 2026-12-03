@@ -520,7 +520,12 @@ describe('gate (3): the close', () => {
       expect((await close()).json().error.details.counters).toContain(second.name);
       await ctx.db.update(schema.syncQuarantine).set({ status: 'replayed', resolvedAt: new Date() })
         .where(eq(schema.syncQuarantine.id, incidentId));
-      const signed = await close();
+      const changed = await closeDay(managerCookie, { date, countedSatang: null, floatLeftSatang: null,
+        reviewedAfterStop: { floatSatang: DEFAULT_FLOAT, lines: [{ channel: 'cash', expectedSatang: 0 }] } });
+      expect(changed.json().error.code).toBe('COUNTER_TOTALS_CHANGED');
+      const reviewed = (await getDay(managerCookie, date)).json() as EndOfDayRecord;
+      const signed = await closeDay(managerCookie, { date, countedSatang: null, floatLeftSatang: null,
+        reviewedAfterStop: { floatSatang: reviewed.cashCount.floatSatang, lines: reviewed.lines } });
       expect(signed.statusCode, signed.body).toBe(200);
       expect(signed.json().lines.find((row: { channel: string }) => row.channel === 'cash').expectedSatang).toBe(9500);
       expect((await close()).json().error.code).toBe('DAY_CLOSED');

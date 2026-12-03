@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { newId, type EodStrandedRow, type StrandedResolutionReason } from '@oto/shared';
+import { applyEndOfDayEntries, newId, type EodStrandedRow, type StrandedResolutionReason } from '@oto/shared';
 import { ApiError, idemKey } from '@/api/client';
 import {
   closeBodyOf,
@@ -167,7 +167,13 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
     try {
       const locked = await closeEndOfDay(
         apiId,
-        closeBodyOf(record, { stationId: laneStation(), overrideReason }),
+        {
+          ...closeBodyOf(record, { stationId: laneStation(), overrideReason }),
+          reviewedAfterStop: {
+            floatSatang: record.cashCount.floatSatang,
+            lines: record.lines.map(({ channel, expectedSatang }) => ({ channel, expectedSatang })),
+          },
+        },
         closeKey.current,
       );
       if (current.current === key) setRecordState(locked);
@@ -180,6 +186,16 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
         if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
           // An answer, not a lost one: the next press is a new attempt.
           closeKey.current = null;
+          if (err.code === 'COUNTER_TOTALS_CHANGED') {
+            const fresh = await getEndOfDay(apiId, record.date).catch(() => null);
+            if (fresh && current.current === key) {
+              setRecordState(prev => {
+                if (!prev || fresh.status === 'closed') return fresh;
+                const entries = closeBodyOf(prev);
+                return { ...applyEndOfDayEntries(fresh, entries), notes: prev.notes };
+              });
+            }
+          }
           if (err.code === 'DAY_PROVISIONAL' || err.code === 'STRANDED_OCCUPANCY') await recheck();
         }
       }

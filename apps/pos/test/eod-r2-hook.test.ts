@@ -237,6 +237,28 @@ describe('eod-r2 useEndOfDay', () => {
     expect(keys[0]).not.toBe(keys[1]);
   });
 
+  it('keeps the count and displays new takings before a cashier can sign after an offline till returns', async () => {
+    const fresh = day('open', { lines: [{ channel: 'cash', expectedSatang: 19500, actualSatang: null, differenceSatang: 0 }] });
+    vi.spyOn(api, 'get').mockResolvedValueOnce(day('open')).mockResolvedValueOnce(fresh);
+    const post = vi.spyOn(api, 'post').mockRejectedValueOnce(new ApiError(409, 'COUNTERS_STILL_TRADING', 'Waiting for B'))
+      .mockRejectedValueOnce(new ApiError(409, 'COUNTER_TOTALS_CHANGED', 'Review the updated figures'))
+      .mockResolvedValueOnce(day('closed'));
+    const { result } = renderHook(() => useEndOfDay('2026-10-02', 'hkt-central'));
+    await flush();
+    result.current.setRecord(prev => withCounted(prev, 6100));
+    await flush();
+    await result.current.close();
+    await flush();
+    await result.current.close();
+    await flush();
+    expect(result.current.closeError).toContain('Review');
+    expect(result.current.record?.cashCount.countedSatang).toBe(610000);
+    expect(result.current.record?.lines[0]?.expectedSatang).toBe(19500);
+    await result.current.close();
+    expect(post.mock.calls[0]?.[1]).toHaveProperty('reviewedAfterStop');
+    expect(post.mock.calls[2]?.[1]).toMatchObject({ reviewedAfterStop: { lines: [{ channel: 'cash', expectedSatang: 19500 }] } });
+  });
+
   it('a manager’s reason rides on Close Day', async () => {
     vi.spyOn(api, 'get').mockResolvedValue(day('open', { stranded: [row] }));
     const post = vi.spyOn(api, 'post').mockResolvedValue(day('closed'));

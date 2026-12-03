@@ -85849,6 +85849,42 @@
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                   },
+                  "reviewedAfterStop": {
+                    "type": "object",
+                    "properties": {
+                      "floatSatang": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "channel": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "expectedSatang": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "channel",
+                            "expectedSatang"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 200
+                      }
+                    },
+                    "required": [
+                      "floatSatang",
+                      "lines"
+                    ],
+                    "additionalProperties": false
+                  },
                   "actuals": {
                     "type": "array",
                     "items": {

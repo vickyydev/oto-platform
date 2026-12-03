@@ -1,3 +1,7 @@
+## 3 December 2026, drawer review after delayed sales (SCRUM-513)
+
+If a last upload changes the expected drawer before signing, the server asks for review. The till reloads the totals and keeps the manager's counted cash and notes. PostgreSQL and cashier-screen regression tests exercised the second sign attempt. The separate staging rehearsal uses two registered counters on a dedicated test branch.
+
 ## 3 December 2026, disconnected tills and Close Day (SCRUM-513)
 
 Local verification on 3 December used two registered tills on one branch. A disconnected till took cash. Receiving the stop blocked a new sale, and replay returned the original receipt. The box acknowledged after the upload, survived restart and resumed on a newer manager release. The cashier could not sign while either box had an old acknowledgement, an upload backlog or an unresolved sale in Admin. A rebuilt drawer included the offline cash. The manager can cancel a pending close or grant a dated exception after signing. Both actions require a reason. Staging is the next gate.

@@ -32157,6 +32157,13 @@ export interface paths {
                 content: {
                     "application/json": {
                         date: string;
+                        reviewedAfterStop?: {
+                            floatSatang: number | null;
+                            lines: {
+                                channel: string;
+                                expectedSatang: number;
+                            }[];
+                        };
                         /** @default [] */
                         actuals?: {
                             channel: string;

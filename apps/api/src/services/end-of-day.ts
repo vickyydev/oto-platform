@@ -1013,6 +1013,13 @@ export async function closeEndOfDay(
     : null;
 
   const open = await openRecordOf(tx, clock, input.date);
+  if (input.reviewedAfterStop) {
+    const seen = new Map(input.reviewedAfterStop.lines.map(line => [line.channel, line.expectedSatang]));
+    const totalsChanged = open.lines.some(line => seen.get(line.channel) !== line.expectedSatang);
+    if (input.reviewedAfterStop.floatSatang !== open.cashCount.floatSatang || seen.size !== open.lines.length || totalsChanged) {
+      throw errors.conflict('COUNTER_TOTALS_CHANGED', 'Sales arrived while the tills were stopping. Review the updated figures before signing.');
+    }
+  }
   const filled = applyEndOfDayEntries(open, {
     actuals: input.actuals,
     countedSatang: input.countedSatang,
