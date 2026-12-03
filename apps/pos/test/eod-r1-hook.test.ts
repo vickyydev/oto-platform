@@ -46,9 +46,46 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('useEndOfDay', () => {
+  it('restores only this cashier’s typed entries on fresh totals and clears them on signature', async () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal('window', { sessionStorage: {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k),
+    } });
+    const get = vi.spyOn(api, 'get').mockResolvedValue(day('open'));
+    let account = 'cashier-one';
+    const render = () => renderHook(() => useEndOfDay('2026-10-02', 'hkt-central', account));
+    const first = render();
+    await flush();
+    first.result.current.setRecord(rec => ({ ...rec, notes: 'ZZ TEST counted', cashCount: { ...rec.cashCount, countedSatang: 13500 } }));
+    await flush();
+    first.unmount();
+    const updated = day('open');
+    updated.lines[0]!.expectedSatang = 79000;
+    get.mockResolvedValue(updated);
+    const reopened = render();
+    await flush();
+    expect(reopened.result.current.record).toMatchObject({ notes: 'ZZ TEST counted', cashCount: { countedSatang: 13500 }, lines: [{ expectedSatang: 79000 }] });
+    updated.lines[0] = { ...updated.lines[0]!, expectedSatang: 86000 };
+    await reopened.result.current.recheck();
+    expect(reopened.result.current.record).toMatchObject({ notes: 'ZZ TEST counted', totalExpectedSatang: 86000 });
+    account = 'cashier-two';
+    reopened.rerender();
+    await flush();
+    expect(reopened.result.current.record?.notes).toBeNull();
+    account = 'cashier-one';
+    get.mockResolvedValue(day('closed'));
+    reopened.rerender();
+    await flush();
+    expect(reopened.result.current.record?.status).toBe('closed');
+    expect(data.size).toBe(0);
+    reopened.unmount();
+  });
+
   it('reads the day, closes it, and shows what the platform locked', async () => {
     const get = vi.spyOn(api, 'get').mockResolvedValue(day('open'));
     const post = vi.spyOn(api, 'post').mockResolvedValue(day('closed'));

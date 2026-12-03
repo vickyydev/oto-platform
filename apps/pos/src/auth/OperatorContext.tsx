@@ -20,6 +20,7 @@ import { bridgeApi, holdBoxSession, setBridgeStaffName, prepareConfiguredBridgeU
 import { forgetStaffToken, readStaffToken, staffTokenLive } from '@/auth/staffToken';
 import { currentLane, isBoxLaneTrigger, laneStation, noteLaneFailure, platformNeedsUnlock, platformUnlocked, refreshLane } from '@/lib/lane';
 import { loadCatalogFromApi, restorePreparedCatalog } from '@/api/catalogBridge';
+import { hydrateFromApi } from '@/store/catalogStore';
 import { takeTicketDisplayLeaseForSignOut } from '@/lib/displaySession';
 import { displayFarewellsBeforeLock } from '@/lib/displayLockFarewell';
 import { signedInAccount } from '@/lib/displayAccount';
@@ -584,6 +585,10 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     // till renders, so pricing/packages come from the database.
     let catalogReady = true;
     let catalogNotYet = false;
+    if (me.branch) {
+      const { id, code, name, timezone } = me.branch;
+      hydrateFromApi({ branches: [{ id: code, apiId: id, name, timezone, active: true }], activeBranchId: code, perBranch: {} });
+    }
     await loadCatalogFromApi(me.branch?.code).catch((err: unknown) => {
       catalogReady = false;
       // Catalog load failing must not block the lock screen → surfaced by panels.

@@ -207,6 +207,9 @@ export function StationProvider({ children }: { children: ReactNode }) {
 
   const adopt = useCallback(
     (station: ApiStation, scannerMode?: ScannerMode, online = true) => {
+      if (branch.apiId && station.branchId !== branch.apiId) {
+        throw new ApiError(403, 'STATION_BRANCH_MISMATCH', 'This counter belongs to another park. Select a counter for the current park.');
+      }
       const mode = scannerMode ?? readRemembered(branch.id)?.scannerMode;
       rememberStation(station);
       setBridgeOrigin(station.bridgeOrigin ?? null);
@@ -218,7 +221,7 @@ export function StationProvider({ children }: { children: ReactNode }) {
       if (online) prepareOfflineStation(station, branch.id, mode);
       setNotice(null);
     },
-    [branch.id],
+    [branch.id, branch.apiId],
   );
 
   const pick = useCallback(
@@ -226,8 +229,8 @@ export function StationProvider({ children }: { children: ReactNode }) {
       if (!mounted.current || switching || scope.current.generation !== generation) throw new Error('Wait for the park selection to finish, then pick a station.');
       const picked = await stationsApi.pick(stationId);
       if (!mounted.current || scope.current.generation !== generation) return;
-      keepStaffToken(picked);
       adopt(picked.station, scannerMode);
+      keepStaffToken(picked);
     },
     [adopt, generation, switching],
   );
@@ -353,8 +356,8 @@ export function StationProvider({ children }: { children: ReactNode }) {
         try {
           const picked = await stationsApi.pick(remembered.id);
           if (!cancelled) {
-            keepStaffToken(picked);
             adopt(picked.station, remembered.scannerMode);
+            keepStaffToken(picked);
           }
         } catch (err) {
           if (cancelled) return;
@@ -432,8 +435,8 @@ export function StationProvider({ children }: { children: ReactNode }) {
       try {
         const again = await stationsApi.pick(held.stationId);
         if (cancelled) return;
-        keepStaffToken(again);
         adopt(again.station, held.scannerMode);
+        keepStaffToken(again);
       } catch (err) {
         if (cancelled) return;
         if (err instanceof NetworkError || (err instanceof ApiError

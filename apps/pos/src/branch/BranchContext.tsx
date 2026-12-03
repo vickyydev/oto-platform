@@ -30,17 +30,14 @@ const BranchContext = createContext<BranchContextValue | null>(null);
 /**
  * Provides the active branch and switcher to the entire app.
  *
- * The active branch defaults to the first seed branch (HKT Central) on every
- * page load — no persistence by design (same rule as OperatorContext).
+ * Authentication and explicit park switches publish the active branch to the store.
  *
  * BranchContext is the React layer; the module-level setActiveBranch in
  * catalogStore is the sync seam for non-React code that also needs to read the
  * active branch (getLiveOccupancy, deriveContacts).
  */
 export function BranchProvider({ children }: { children: ReactNode }) {
-  const [activeBranchId, setLocalId] = useState<string>(
-    () => getActiveBranch().id,
-  );
+  const branch = useSyncExternalStore(subscribeCatalog, getActiveBranch);
 
   // Track the store's branch list reactively — API hydration replaces it
   // after sign-in (Sprint 1 rebuild), and Admin edits update it.
@@ -60,7 +57,6 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       if (version !== switchVersion.current) return;
       if (target.apiId) await authApi.switchBranch(target.apiId);
       storeSetActiveBranch(id);
-      setLocalId(id);
       if (target.apiId) {
         await loadCatalogFromApi(id).catch(() => {
           toast({ title: 'Park selected', description: 'The catalogue could not be refreshed. Try selecting the park again.', variant: 'destructive' });
@@ -74,8 +70,6 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const branches = allBranches.filter((b) => b.active);
-  const branch =
-    branches.find((b) => b.id === activeBranchId) ?? branches[0];
 
   return (
     <BranchContext.Provider value={{ branch, branches, switching, setActiveBranchId }}>

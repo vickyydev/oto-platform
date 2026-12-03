@@ -84,11 +84,16 @@ export async function loadCatalogFromApi(activeSlug?: string): Promise<void> {
   const { branches } = await branchesApi.list();
   _apiBranches = branches;
   const mapped = branches.map(apiBranchToBranch);
+  if (activeSlug && !mapped.some((branch) => branch.id === activeSlug && branch.active)) {
+    throw new Error('The signed-in park is unavailable. Sign in again to select a park.');
+  }
+  const slug = activeSlug ?? mapped.find((branch) => branch.active)?.id;
+  // Bind the UI to the authenticated park even if a later catalogue read fails.
+  hydrateFromApi({ branches: mapped, activeBranchId: slug, perBranch: {} });
   // The tenders are operator-wide, so they are fetched once here and not inside
   // the per-branch block below (SCRUM-206).
   const paymentMethods = await fetchPaymentMethods();
 
-  const slug = activeSlug ?? mapped[0]?.id;
   const perBranch: Record<
     string,
     Partial<{ tiers: TierDef[]; ticketTypes: TicketType[]; taxConfig: TaxConfig }>
@@ -130,7 +135,6 @@ export async function loadCatalogFromApi(activeSlug?: string): Promise<void> {
   }
 
   hydrateFromApi({
-    branches: mapped,
     perBranch,
     pricingOverrides,
     ...(paymentMethods ? { paymentMethods } : {}),

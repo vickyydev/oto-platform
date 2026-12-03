@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { ConfirmCloseDay } from '@/components/eod/ConfirmCloseDay';
 import { Textarea } from '@/components/ui/textarea';
 import { ReconTable } from '@/components/eod/ReconTable';
 import { CashCountCard } from '@/components/eod/CashCountCard';
@@ -66,7 +66,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
     reprinting,
     reprintError,
     reprint,
-  } = useEndOfDay(date, branch);
+  } = useEndOfDay(date, branch, operator?.id);
 
   if (!apiRecord) {
     return (
@@ -88,11 +88,6 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
 
   const setVouchers = (patch: Partial<{ handedOut: number | null; redeemed: number | null }>) =>
     setRecord((prev) => withVouchers(prev, patch));
-
-  const onClose = () => {
-    if (!operator) return;
-    void close();
-  };
 
   const expectedCash = expectedDrawerCash(apiRecord.lines) / 100;
   const closedAt = record.closedAt ? new Date(record.closedAt) : null;
@@ -273,10 +268,8 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
               {closeBlockedReason}
             </p>
           )}
-          <Button size="lg" className="h-12 px-8 gap-2" onClick={onClose} disabled={!operator || closing || closeBlocked}>
-            <Lock className="w-4 h-4" />
-            Close Day
-          </Button>
+          <ConfirmCloseDay key={`${branch}:${date}:${operator?.id}`} branch={branch} date={date} expected={record.totalExpectedTHB}
+            disabled={!operator || closing || closeBlocked} className="h-12 px-8 gap-2" recheck={recheck} close={close} />
         </div>
       )}
     </div>
