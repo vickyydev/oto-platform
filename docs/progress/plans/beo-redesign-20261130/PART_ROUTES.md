@@ -3031,3 +3031,61 @@ operator's party and an unknown id named back), each party's money plan equal to
     `DEPOSIT_REQUEST_NOT_OPEN` as before), a page the gateway would not open "… Ask for the deposit
     again in a moment." Each screen's own hint keeps its own button (SCRUM-1127). The approval's
     `depositNotApprovedWords` had no reader (the approval writes no received deposit) and went.
+
+---
+
+## 25. The same dish for the kids and the adults: two lines, each its own quantity (SCRUM-1132)
+
+3 December 2026. The owner's ruling of the same day ("print according to right quantity in right
+sections"): with the adults' own menu, a dish on both lists is two lines, the kids' line with the
+kids' quantity in the kids' section and the adults' line with the adults' quantity in the adults'
+section, everywhere the food is shown or printed, and the bill charges both. Inside one list a
+repeated line reads as it did. Same as kids and No adults' food do not change. Paths are relative
+to `apps/oto-app/` unless they start with `apps/`, `packages/` or `docs/`.
+
+### 25.1 Where the fold was, and why it was there
+
+| Where (on `723038ce7`) | What merged with what | Since, and why |
+|---|---|---|
+| `migrations/0065_otoapp_v_event_packages_adults_mode.sql` lines 547 to 560 (`kitchen_plan.lines`, the adults' list, part 2) | with "Different for adults" saved on, an adults' line with the same name (case and spacing aside), count and till code as any kids' line was not emitted at all | 0048 (`305914840`, `f4174a80d`, SCRUM-829), carried by 0050, 0057, 0060 and 0065. SCRUM-829's mirror copied the whole kids' list into the adults' when the switch went on, and one list was charged once: without the fold every copied coded dish reached the till twice. `f4174a80d` widened it to a copy whose note alone changed (it was charged twice while the slip and the PDF printed it once) |
+| the same file, lines 313 and 646 to 665 (`an0`), 332 and 666 to 680 (`an1`) | the folded adults' line's note rode on the kids' line as `adults_note` | `f4174a80d` (SCRUM-829): the slip and the PDF printed "adults: <note>" beside the one dish |
+| the same file, lines 310 and 681 to 700 (`adult_service`) | the folded adults' line's own serving time rode on the kids' line as `adult_serving` (the slip then printed two lines, the bill one charge) | 0060 (`62d796edb`): "a second serving never adds a charge" |
+| the same file, lines 314 to 327 and 333 to 338 | a kids' line was marked `audience: kids` only when the adults' list held no line of its name; one the adults also held was unmarked, "for everyone" | 0048: the kids' line was then the one line both ate from |
+| `packages/shared/src/party-slips.ts` lines 349 to 363 (`composePartySlips`) | an adults' line of a dish name the station's slip already listed at the same time printed no line of its own: "kids N · adults M" beside the first line when the counts differed, "adults: <note>" when only the note did, nothing at all otherwise | `0de088d73` (SCRUM-829): ONE food list on the slip, the adults' changes marked |
+| `shared/beoExtras.ts` lines 129 to 141 (`beoKitchenChargesOf`) | an adults' line that is the same dish as a kids' line is `with_kids`: "charged once, with the kids' line" in the side-sheet editor, and no part of its extras total | `08065ffeb` (SCRUM-958), mirroring the till |
+| `shared/beoBillingSource.ts` line 28 (`approvedBeoBillingSources`) | a `with_kids` adults' line is never sent to the party's additional bill | `fdcce3eb7` (SCRUM-990), mirroring the till |
+| `server/lib/tillKitchenEdit.ts` lines 164, 192, 208 and 229 to 231 (`foldedCopiesOf`) | a till's change of a kids' line (count, note, removal) also changed the adults' lines the view folded into it | `123f00b7f` (SCRUM-907): one till line was those BEO lines |
+| `server/lib/beoAiApprove.ts` lines 921 to 933 and 963 | an approval whose adults' lines only repeat the kids' menu, the adults' food Own, writes each named kids' dish into the adults' list as the kids' line's twin, **in the kids' count** (an extra with its code and price; a set dish with its code taken off by `adultsSetCopiesUncoded`), "so the till's plan view and the PDF read the one dish, once" | `d93984500` (SCRUM-978) and SCRUM-1097's D6 (a repeat of a kids' set dish) |
+| `shared/kitchenAdults.ts` lines 214 and 262 (`adultsSetCopiesUncoded`, `adultsSetLinesTillCoded`), called from `server/beo-routes.ts` lines 134, 182 and 199 to 203 | an adults' set-menu line that is the kids' set line's dish (same group, name and count) is stored with no till code, so the view folds it | `fda60115e` (SCRUM-970) and SCRUM-978's review |
+| `shared/kitchenAdults.ts` line 163 (`kitchenAdultsMarks`), `shared/beoExtras.ts` line 234 (`beoPrintFoldable`) | "kids N · adults M" and "adults: <note>" on one printed list | SCRUM-829 and SCRUM-978; **no reader since story F** (the Staff BEO and the Kitchen sheet print the adults' own menu as its own list, `server/lib/beoKitchenLines.ts`), only checks |
+
+What the money followed: the platform charges what the view emits (`apps/api/src/services/party-settlement.ts`
+`partyExtraChargesOf`, `partyMenuChargesOf`), so a folded adults' line was never charged, and the adults'
+preorder figure (`packages/shared/src/party-billing.ts` `partyAdultsPreorderOf`, the lines marked
+`audience: adults`) left it out while the record counted its portions (22.6.5).
+
+Not a fold, read and left as they are: the Staff BEO and the Kitchen sheet (two lists since story F), the
+record's Food & Drinks part and window, the Day-of view's two tabs and the read-only Party Details page (each
+list as stored); the family's set-menu page (the kids' menu only); the AI fill's reading of a chat whose
+adults' lines only name the kids' dishes again as "Same as kids" (`sameKitchenDishNames`,
+`adultsLinesRepeatKids`: what the chat means, not two stored lists merged); the receipt, where one charge may
+cover a kids' line and an adults' line of one dish at one price (both quantities, `beoLines` naming each).
+
+### 25.2 Whether removing it brings back the fault it was added for
+
+- **The mirror's copies (SCRUM-829).** Nothing copies the kids' list into the adults' any more (story E,
+  E1). A plan stored by the mirror before 2 December still holds such copies; by the ruling they now read,
+  print and charge as two lines. That is the ruling's effect, counted on staging (25.5).
+- **A copy charged twice while printed once (`f4174a80d`).** The fault was the disagreement. Every reader now
+  takes the same two lines from the one view, so the slip, the page, the papers and the bill agree.
+- **The AI approval's twins (SCRUM-978, SCRUM-1097).** This writer still stores a kids' dish in the adults'
+  list meaning "the one dish", in the kids' count. Without the fold that twin would be cooked and charged a
+  second time **in the kids' count**: the right section, the wrong quantity. The protection kept, narrower:
+  the twin is written in the count the review gave the adults' line (what the person approved for the
+  adults), everything else of the kids' line kept (name, till code, price, set or extra). It is the adults'
+  own order, printed and charged as such.
+- **An adults' set dish with its code taken off (SCRUM-970, SCRUM-978).** Without the fold such a line would
+  reach the till with no code: "not on the till menu" beside a dish the set menu names (SCRUM-978's fault).
+  The protection kept, narrower: the view gives an adults' set-menu line with no code of its own, whose group
+  is an item of the party's set menu and whose dish the kids' list also holds, the code the set menu gives
+  that option (the code the kids' line reads). The writers that take the code off are left as they are.
