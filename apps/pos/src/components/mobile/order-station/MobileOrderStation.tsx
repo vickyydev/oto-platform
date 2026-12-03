@@ -1,4 +1,6 @@
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
+import { useFoodCardCheckpoint, useRecalledFoodPayment } from '@/lib/recalledFoodPayment';
+import { RecoveredFoodOrder } from '@/components/fnb/RecoveredFoodOrder';
 import { paymentOrderIdentity } from '@/lib/paymentScope';
 import { takeCorrectedOrder } from '@/lib/correctedOrder';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -147,6 +149,7 @@ export function MobileOrderStation() {
       bandHolder: bandHolderOf(wristband, foodOverride),
     };
   }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
+  const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
   const orderQuote = useItemCartQuote({ kind: 'fnb', lines, manualDiscounts, identity: orderIdentity, enabled: !locked && stage !== 'confirmation' });
   const { total, manualAmounts } = orderQuote.totals;
   const displayLines = useMemo(() => lines.map((line) => orderQuote.quote.lineTotals?.[line.id] === undefined
@@ -349,6 +352,7 @@ export function MobileOrderStation() {
 
   const resetOrder = () => {
     orderEpochRef.current += 1;
+    foodRecovery.clear();
     saleWriter.reset();
     completedSaleRef.current = null;
     paymentSnapshotRef.current = null;
@@ -524,7 +528,9 @@ export function MobileOrderStation() {
   const balance = wristband?.creditBalanceTHB ?? 0;
 
   // Kept under the lock, it draws nothing: no member, order or payment shows through.
+  useFoodCardCheckpoint(foodRecovery, stage, paymentStage.state, saleWriter.committed?.id);
   if (locked) return null;
+  if (foodRecovery.active) return <RecoveredFoodOrder recovery={foodRecovery} mayReprint={can('pos:print:reprint')} onHistory={() => navigate('/history')} onNewOrder={resetOrder} />;
 
   // ── Render ─────────────────────────────────────────────────────────────────
 

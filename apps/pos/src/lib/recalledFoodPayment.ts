@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DisplayFnbCartSchema, DisplayTotalsSchema, PAYMENT_ATTEMPT_TAKEN_STATUSES,
   PAYMENT_ATTEMPT_TERMINAL_STATUSES, isStoredValueTender, type DisplayFnbCart, type DisplayTotals,
 } from '@oto/shared';
 import { getSale, type ApiSaleDetail } from '@/api/history';
 import { ApiError } from '@/api/client';
+import type { PaymentStageController } from '@/lib/usePaymentStage';
 
 type GuestOrder = { cart: DisplayFnbCart; totals: DisplayTotals };
 type SavedPayment = { saleId: string; guest: GuestOrder | null };
@@ -82,4 +83,25 @@ export function useRecalledFoodPayment(branchId?: string, stationId?: string, ac
   const pending = !detail || (detail.sale.status === 'tendering' && (!detail.attempts?.length
     || detail.attempts.some(a => !PAYMENT_ATTEMPT_TERMINAL_STATUSES.includes(a.status))));
   return { active, detail, error, guest, pending, remember, clear, previousGuest: detail ? saved?.guest : null };
+}
+
+export function useFoodCardCheckpoint(
+  recovery: ReturnType<typeof useRecalledFoodPayment>, stage: string,
+  payment: PaymentStageController['state'], saleId: string | undefined, guest: GuestOrder | null = null,
+) {
+  const savedSale = useRef<string | null>(null);
+  const { active, remember, clear } = recovery;
+  const terminalSale = !active && stage === 'payment' && payment.kind === 'card'
+    && (payment.phase === 'busy' || payment.phase === 'pending' || payment.attempt) ? saleId : null;
+  useEffect(() => {
+    if (!terminalSale || savedSale.current === terminalSale) return;
+    remember(terminalSale, guest);
+    savedSale.current = terminalSale;
+  }, [terminalSale, guest, remember]);
+  useEffect(() => {
+    if (stage === 'confirmation' && savedSale.current) {
+      clear();
+      savedSale.current = null;
+    }
+  }, [stage, clear]);
 }

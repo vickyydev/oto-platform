@@ -28,7 +28,7 @@ import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteInput, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
 import { useFnbDisplay } from '@/lib/fnbDisplaySession';
-import { useRecalledFoodPayment } from '@/lib/recalledFoodPayment';
+import { useFoodCardCheckpoint, useRecalledFoodPayment } from '@/lib/recalledFoodPayment';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { readBenefitScan, readVoucherScan, useStationScans, type StationScanEvent } from '@/lib/scanChannel';
 import { useCounterTabScan } from '@/lib/tabScan';
@@ -89,7 +89,7 @@ import { BAND_FOOD_REFUSALS } from '@oto/shared';
 import { effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
-import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
+import { RecoveredFoodOrder } from '@/components/fnb/RecoveredFoodOrder';
 import { PickupCodeModal } from '@/components/fnb/PickupCodeModal';
 import { ModifierSheet } from '@/components/fnb/ModifierSheet';
 import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
@@ -319,8 +319,6 @@ export default function OrderStation() {
     };
   }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
   const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
-  const { remember: rememberFoodPayment, clear: clearFoodPayment } = foodRecovery;
-  const savedTerminalSale = useRef<string | null>(null);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS ORDER. Every figure the order panel,
@@ -1027,7 +1025,6 @@ export default function OrderStation() {
   const resetOrder = () => {
     if (staffLocked.current) return;
     foodRecovery.clear();
-    savedTerminalSale.current = null;
     // A new order takes new sale ids, and any answer still in flight for the
     // previous one is ignored rather than drawn onto this guest.
     orderEpochRef.current += 1;
@@ -1431,20 +1428,7 @@ export default function OrderStation() {
       qrPayload: null, qrImageUrl: null, expiresAt: null,
     },
   } : undefined);
-  const terminalSale = !foodRecovery.active && stage === 'payment' && paymentStage.state.kind === 'card'
-    && (paymentStage.state.phase === 'busy' || paymentStage.state.phase === 'pending' || paymentStage.state.attempt)
-    ? saleWriter.committed?.id : null;
-  useEffect(() => {
-    if (!terminalSale || savedTerminalSale.current === terminalSale) return;
-    rememberFoodPayment(terminalSale, separateDisplay.presentation ?? null);
-    savedTerminalSale.current = terminalSale;
-  }, [terminalSale, rememberFoodPayment, separateDisplay.presentation]);
-  useEffect(() => {
-    if (stage === 'confirmation' && savedTerminalSale.current) {
-      clearFoodPayment();
-      savedTerminalSale.current = null;
-    }
-  }, [stage, clearFoodPayment]);
+  useFoodCardCheckpoint(foodRecovery, stage, paymentStage.state, saleWriter.committed?.id, separateDisplay.presentation ?? null);
   const inlineDisplay = showCustomerDisplay && (!separateDisplay.connected.length || !separateDisplay.supported || !!separateDisplay.error);
 
   // Keep the order and payment hooks mounted, without staff controls or portals.
@@ -1455,17 +1439,7 @@ export default function OrderStation() {
       {/* Body */}
       <div className="flex-1 min-h-0">
         {foodRecovery.active && (
-          <div className="max-w-lg mx-auto my-12 space-y-4 p-4" role="status">
-            <h2 className="text-2xl font-bold">{foodRecovery.detail?.sale.receiptNumber ? 'Order confirmed' : 'Checking the previous card payment'}</h2>
-            {foodRecovery.detail?.sale.receiptNumber
-              ? <p>Receipt {foodRecovery.detail.sale.receiptNumber} · Pick-up #{foodRecovery.detail.pickupCode}</p>
-              : <p>{foodRecovery.error ?? (foodRecovery.pending ? 'Waiting for the platform. Do not take another payment.' : 'Review the recorded order in History before continuing.')}</p>}
-            <Button variant="outline" onClick={() => navigate('/history')}>View History</Button>
-            {foodRecovery.detail?.sale.receiptNumber && <MissedPrepNotice
-              key={foodRecovery.detail.sale.id} saleId={foodRecovery.detail.sale.id} jobs={foodRecovery.detail.printJobs ?? []} mayReprint={can('pos:print:reprint')}
-            />}
-            {!foodRecovery.pending && <Button onClick={resetOrder}>New order</Button>}
-          </div>
+          <RecoveredFoodOrder recovery={foodRecovery} mayReprint={can('pos:print:reprint')} onHistory={() => navigate('/history')} onNewOrder={resetOrder} />
         )}
         {stage === 'scan' && !foodRecovery.active && (
           /*
