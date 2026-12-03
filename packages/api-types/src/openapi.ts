@@ -10908,7 +10908,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Receive against an order line into the place chosen, clamped to what is outstanding; the order closes when every line is in */
+        /** @description Receive against an order line into the place chosen, up to the outstanding quantity; an excess is refused before stock moves; the order closes when every line is in */
         post: {
             parameters: {
                 query?: never;

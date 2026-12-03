@@ -2580,8 +2580,7 @@ export async function markPurchaseOrderOrdered(
 
 /**
  * RECEIVE AGAINST AN ORDER LINE, into the place the member of staff chose,
- * clamped to what is still outstanding on the line (an over-delivery is not
- * received against the order). The order closes, `received`, when every line is
+ * after checking it fits the outstanding quantity under the order lock. The order closes, `received`, when every line is
  * in.
  */
 export async function receivePurchaseOrderLine(
@@ -2616,7 +2615,12 @@ export async function receivePurchaseOrderLine(
       { lineId },
     );
   }
-  const received = Math.min(body.quantity, outstanding);
+  if (body.quantity > outstanding) {
+    throw errors.conflict('PURCHASE_ORDER_OVER_RECEIPT',
+      `Only ${outstanding} units of ${label} remain on this order. Review the quantity. No stock was received.`,
+      { lineId, requested: body.quantity, outstanding });
+  }
+  const received = body.quantity;
   // FOR SHARE: waits out a size removal in flight (`saveStockItem` holds the
   // item FOR NO KEY UPDATE) and then reads what it left. A size taken off its
   // item is on no screen and no count, so a delivery booked to it would be lost.

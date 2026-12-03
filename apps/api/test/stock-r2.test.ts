@@ -311,7 +311,7 @@ describe('purchase orders: to order → ordered → received', () => {
     );
   });
 
-  it('receives against a line, clamped to what is outstanding, and closes when every line is in', async () => {
+  it('refuses an over-delivery without moving stock, then receives the confirmed quantity', async () => {
     const cap = await itemIdOf('MR-CAP');
     const tshirt = await itemIdOf('MR-TSHIRT');
     const capBefore = (await heldBy(cap)).BOH ?? 0;
@@ -320,7 +320,7 @@ describe('purchase orders: to order → ordered → received', () => {
     };
     const order = orders.orders.find((o) => o.id === capOrderId)!;
     const tshirtLine = order.lines.find((l) => l.stockItemId === tshirt)!;
-    // Reception receives (OD-S4): 20 of 30 caps into BOH, then 50 more — clamped to the 10 outstanding.
+    // Reception books 20 of 30. An explicit correction is required for any over-delivery.
     const part = await call('POST', `${base()}/purchase-orders/${capOrderId}/lines/${capLineId}/receive`, reception, {
       quantity: 20,
       locationId: places.get('BOH'),
@@ -331,7 +331,13 @@ describe('purchase orders: to order → ordered → received', () => {
       quantity: 50,
       locationId: places.get('BOH'),
     });
-    expect(rest.json()).toMatchObject({ requested: 50, received: 10, order: { state: 'ordered' } });
+    expect(rest.statusCode).toBe(409);
+    expect(rest.json().error.code).toBe('PURCHASE_ORDER_OVER_RECEIPT');
+    expect((await heldBy(cap)).BOH).toBe(capBefore + 20);
+    const corrected = await call('POST', `${base()}/purchase-orders/${capOrderId}/lines/${capLineId}/receive`, reception, {
+      quantity: 10, locationId: places.get('BOH'),
+    });
+    expect(corrected.json()).toMatchObject({ requested: 10, received: 10, order: { state: 'ordered' } });
     expect((await heldBy(cap)).BOH).toBe(capBefore + 30);
     const done = await call('POST', `${base()}/purchase-orders/${capOrderId}/lines/${capLineId}/receive`, reception, {
       quantity: 1,
