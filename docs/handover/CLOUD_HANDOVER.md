@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, SCRUM-1061 on staging.** On the sign-in page and the till's lock screen, a set-up or reset request that sends no code says why on the same step: no account, switched off, already set up, not set up, phone not confirmed, number on two accounts, or the text not sent. The code box opens only after a code really went out. The request limits are unchanged. Main `99c9f7ab0` to `a021fc669`, proof `16b19872e`; Jira Deployed. See the STATUS block of the same date.
+
 **3 December 2026, live counter close.** The closed day balanced at THB 190 after the missing THB 95 arrived. See [the manager and till screenshots](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15579). The same cashier's retry of the voided kitchen order still needs its staging check.
 
 **3 December 2026, last sale before signing.** If a last upload changes the expected drawer before signing, the server asks for review. The till reloads the totals and keeps the manager's counted cash and notes. PostgreSQL and cashier-screen regression tests exercised the second sign attempt. The separate staging rehearsal uses two registered counters on a dedicated test branch.

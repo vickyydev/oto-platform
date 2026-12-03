@@ -1,3 +1,53 @@
+## 3 December 2026, a code request that sends nothing says why, on staging (SCRUM-1061)
+
+The owner's report of 21 November is fixed on main and staging. The half-built work saved on `wip/saved-20261203/auth-code-request-refusals-1061` was finished, reviewed and landed on main (`99c9f7ab0` to `a021fc669`, 4 commits; no migration). The 29 November provider-acceptance test from `review/signin-accepted-20261129` came along; its separate CI workflow did not, because the file already runs in the api suite.
+
+**Server.** `/auth/setup/start` and `/auth/password-reset/request` answer `{ ok: true }` only after the code is handed to the SMS adapter (`issueCode`). Otherwise they refuse with `codeRequestRefusal` (`apps/api/src/services/auth.ts`):
+
+- 404 `AUTH_NO_ACCOUNT`.
+- 403 `AUTH_ACCOUNT_OFF`.
+- 409 `AUTH_ALREADY_SET_UP` (set-up only).
+- 409 `AUTH_NOT_SET_UP` (reset only).
+- 409 `AUTH_PHONE_NOT_CONFIRMED`: an unconfirmed phone that neither SCRUM-1067's registered-phone recovery nor the administrator recovery of `57ea81a91` accepts. Who is eligible is unchanged.
+- 409 `AUTH_RESET_UNAVAILABLE` (one number on two accounts).
+- 502 `SMS_DELIVERY_FAILED` in the page's words, never the provider's text.
+
+Every request is still counted per phone before it is answered (5 in 15 minutes), and the per-address bucket is unchanged.
+
+**Clients.**
+
+- The till's lock screen opens its code step and says "Code sent by SMS…" only on a real `{ ok: true }`; a refusal stays on the phone step on the existing error line.
+- The launcher keeps the 28 November behaviour and shows the api's words in place of its general "No code?" list. A refused resend keeps "I received my code", so a code already sent stays usable (the review's fix, `a021fc669`).
+- No other client calls the two routes.
+
+**Gates on the rebased tree, unpiped:**
+
+- Typechecks of api, launcher, pos and api-types: clean.
+- eslint `--max-warnings=0` on the 13 changed files: clean.
+- `api-types:check` and the seam walker: 10 of 10.
+- api auth, sign-in, security, enumeration, staff-account and route-reading files: 21 files, 301 tests.
+- Every api `*review*` file: 204 files, 2,232 passed and 391 skipped. A first run lost its worker ("Channel closed") after 48 files; the other 156 were rerun.
+- Launcher: 15 files, 141 tests.
+- Till: 327 files, 4,473 passed and 14 skipped.
+- The till's end-to-end smoke: 11 of 11.
+- After the last rebase onto main (8 commits, none in these files), the lane's 6 api files (82 tests), 2 launcher files (29) and 1 till file (20) were rerun, along with the typechecks.
+
+**Staging.** Every service the browser used served a commit containing `a021fc669`:
+
+- oto-api-staging went live at `a021fc66`, then another lane replaced it with `1f277506`, which contains it.
+- oto-launcher-staging at `a021fc66`.
+- oto-pos-staging and oto-pos-web-staging at `a021fc66`, then `1f277506`.
+
+**Proved** without texting anyone, on invented ZZ TEST accounts on reserved fictional +1 202 555 0170–0174 numbers, made and removed by one-off jobs: 16 of 16 cases passed, eight on the launcher and eight on the till's lock screen. No code was minted, and zero rows or counters were left. The accepted case is proved by the checks only, because staging sends real texts. Six masked pictures are in [the proof](../qa/proof-2026-12-03/SCRUM-1061/staging/README.md) (`16b19872e`). Jira SCRUM-1061 is Deployed, comment 15583.
+
+**Open:**
+
+- The launcher's "No code?" list (shown only after a sent code) still names cases the api now names itself: an owner question.
+- Already true before this work: set-up picks an arbitrary account for a number shared by two parks; a reset can go to an active account of an archived park; editing the number after "Code sent" on the till does not return to the phone step.
+- Nobody has checked whether Render's edge passes a 502 body through.
+- A sweep of many numbers is slowed only by the per-address bucket (120 a minute), as before.
+- Production is untouched.
+
 ## 3 December 2026, retrying the unpaid food order after a manager exception (SCRUM-1134)
 
 Live staging recorded a failure after a manager allowed further payments. The cashier returned to the original order after the closed-day refusal. That action correctly voided the unpaid sale, but the pickup reservation still referenced it. The API now permits the same cashier on the same till to recheck its number after the earlier sale was voided. A live or paid order keeps its reservation. The signed cash close and the original void remain in History.
