@@ -4624,6 +4624,8 @@ export interface TenderInput {
 
 export interface FinaliseSaleInput {
   tender?: TenderInput;
+  /** Issue a receipt only for money already recorded. Never default a balance to cash. */
+  recordedPaymentsOnly?: boolean;
   /** `x-oto-action-id` — one press of Confirm, however many HTTP attempts it took. */
   actionId?: string | null;
   /**
@@ -4907,6 +4909,9 @@ export async function finaliseSale(
    * the child, rather than serving it short.
    */
   const owedBefore = await outstandingOf(tx, row);
+  if (input.recordedPaymentsOnly && owedBefore !== 0) {
+    throw errors.conflict('SALE_BALANCE_REMAINS', 'This order still has a balance. No additional payment was taken.');
+  }
   const moneyTaken = owedBefore < row.grossSatang;
   /**
    * SCRUM-498 — the food was handed over offline only when a box completed

@@ -64,9 +64,9 @@ import { recordPaidAtTillRefusal } from '../services/checkin-paid-at-till';
  * own answers 404 rather than 403 so an id cannot be confirmed by probing.
  *
  * WHAT CLOSES THE SALE, stated here because it is the one thing a reader will
- * look for and not find: nothing in this file does. An approved tender settles
- * its attempt and leaves the sale exactly as `finaliseSale` left it — the sale
- * closes, and its receipt number is spent, on the till's own
+ * look for: a terminal approval can close a paid food order, retail sale or
+ * held event pass from its saved lines. Other till sales
+ * close, and their receipt numbers are spent, on the till's own
  * `POST /sales/:id/finalise`, which sees the balance already at zero and takes
  * no second tender. That is deliberate. The box is the actor on the result
  * route and it cannot answer for the things finalising asks about — the

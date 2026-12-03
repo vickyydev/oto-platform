@@ -235,7 +235,7 @@ export default function History() {
       setReread((n) => n + 1);
       patchEverywhere(saleId, (t) =>
         toTxn(
-          { ...t.ledger, status: refunded.status, totals: refunded.totals },
+          { ...t.ledger, ...refunded },
           { id: branch.id, name: branch.name },
         ),
       );

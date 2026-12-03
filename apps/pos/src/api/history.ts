@@ -112,6 +112,7 @@ export interface ApiSaleTierApproval {
 }
 
 export interface ApiSale {
+  salesChannel?: string;
   id: string;
   branchId: string;
   stationId: string;

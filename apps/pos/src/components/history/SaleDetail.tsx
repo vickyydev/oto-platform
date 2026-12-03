@@ -49,7 +49,7 @@ import { approvedByHandLine } from '@/lib/tierApproval';
 import { membersApi } from '@/api/platform';
 import { apiMemberToMember } from '@/api/mappers';
 import { scanBand } from '@/api/wallet';
-import { salesApi } from '@/api/sales';
+import { NO_TENDER, salesApi } from '@/api/sales';
 import { ApiError, NetworkError, isMissingRoute } from '@/api/client';
 import { useOperator } from '@/auth/OperatorContext';
 import { getDiscountReasons, getTicketTypes, getAddOns, getMenuItems } from '@/store/catalogStore';
@@ -768,6 +768,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   const [, setLocation] = useLocation();
   const activeSaleRef = useRef<string | null>(txn.id);
   const [correcting, setCorrecting] = useState(false);
+  const [issuingReceipt, setIssuingReceipt] = useState(false);
   const [detail, setDetail] = useState<ApiSaleDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** The void this screen just made: the reason it was given, and the vouchers it let go. */
@@ -989,12 +990,35 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
    * in cash goes the same way, its deposit untouched.
    */
   const partPaidOpen = detail !== null && status === 'tendering' && attempts.some(tookMoney) && noneInFlight;
+  const paidWithoutReceipt = partPaidOpen && amountShownSatang === 0 && !detail.sale.receiptNumber
+    && (detail.sale.salesChannel === 'fnb' || detail.sale.salesChannel === 'shop');
   const refundable = (closed || partPaidOpen) && status !== 'refunded' && !detail?.partyDepositReviewRequired && !detail?.additionalBillReceipt;
   const takenSatang = attempts.filter(tookMoney).reduce((sum, a) => sum + a.amountSatang, 0);
   const remainingSatang = partPaidOpen
     ? Math.max(0, takenSatang - totals.refundedSatang)
     : refundRemainingSatang(detail, totals);
   const mayRefund = can('pos:refund:create');
+  const issuePaidReceipt = async () => {
+    if (!paidWithoutReceipt || issuingReceipt || !can('pos:sale:update')) return;
+    setIssuingReceipt(true);
+    try {
+      const result = await salesApi.finalise(sale.id, {
+        ...NO_TENDER, tender: NO_TENDER, actionId: `receipt:${sale.id}`,
+      });
+      if (activeSaleRef.current !== sale.id) return;
+      const latest = await getSale(sale.id);
+      if (activeSaleRef.current !== sale.id) return;
+      setDetail(latest);
+      onRefunded?.(sale.id, latest.sale);
+      setFlash({ tone: 'ok', text: `Receipt ${result.sale.receiptNumber} issued for the existing payment.` });
+    } catch (err) {
+      if (activeSaleRef.current === sale.id) {
+        setFlash({ tone: 'bad', text: err instanceof Error ? err.message : 'The receipt could not be issued. Check History before trying again.' });
+      }
+    } finally {
+      setIssuingReceipt(false);
+    }
+  };
   const mayReprint = can('pos:print:reprint');
   /**
    * OFFLINE, AS FAR AS THIS SCREEN CAN TELL: the browser has no network, the
@@ -1239,6 +1263,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     refundable,
     mayRefund,
     mayReprint,
+    paidWithoutReceipt, issuePaidReceipt, issuingReceipt, mayIssueReceipt: can('pos:sale:update'),
     offline,
     refundOptions,
     reprintItems,
@@ -1302,6 +1327,7 @@ export function SaleDetail(props: SaleDetailProps) {
     refundable,
     mayRefund,
     mayReprint,
+    paidWithoutReceipt, issuePaidReceipt, issuingReceipt, mayIssueReceipt,
     offline,
     refundOptions,
     reprintItems,
@@ -1669,6 +1695,11 @@ export function SaleDetail(props: SaleDetailProps) {
                 </Button>
                 {extensions.button}
               </div>
+              {paidWithoutReceipt && (
+                <Button disabled={offline || issuingReceipt || !mayIssueReceipt} onClick={issuePaidReceipt}>
+                  {issuingReceipt ? 'Issuing receipt…' : 'Issue receipt for approved payment'}
+                </Button>
+              )}
               {tookNoMoney ? (
                 <>
                   <Button
@@ -1712,7 +1743,7 @@ export function SaleDetail(props: SaleDetailProps) {
                         ? `Refund — online only (฿${satangText(remainingSatang)} left)`
                         : `Refund (฿${satangText(remainingSatang)} left)`}
                   </Button>
-                  {partPaidOpen && (
+                  {partPaidOpen && !paidWithoutReceipt && (
                     <p className="text-sm text-muted-foreground" data-testid="refund-part-paid-note">
                       Partly paid — the refund gives back everything taken and closes the sale.
                     </p>
