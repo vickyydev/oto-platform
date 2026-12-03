@@ -70,3 +70,31 @@ test('a family chooses a nonalcoholic prepaid item for a supervised child and re
   expect(food.items[0].unitSatang).toBe(food.paidSatang);
   await expect(page).toHaveURL(/hosted|2c2p\.com/i);
 });
+
+test('refresh restores only ticket choices in the same booking tab', async ({ page, context, baseURL }) => {
+  if (!baseURL || !['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname)) {
+    throw new Error('Run this refresh check with a disposable local browser.');
+  }
+  await page.goto('/book?park=hkt-central');
+  await page.getByRole('button', { name: 'Continue as guest' }).click();
+  await page.getByRole('heading', { name: '1 Hour Play' }).click();
+  await page.getByRole('button', { name: 'Remove one Adults' }).click();
+  await page.getByRole('button', { name: /add to booking/i }).click();
+  await page.getByPlaceholder("Child's name").fill('ZZ TEST Private Draft');
+  await expect(page.getByText(/refreshing clears them/i)).toBeVisible();
+  const dialog = page.waitForEvent('dialog');
+  const reload = page.reload({ waitUntil: 'domcontentloaded' });
+  expect((await dialog).type()).toBe('beforeunload');
+  await (await dialog).accept();
+  await reload;
+  await expect(page.getByText(/ticket choices from this tab/i)).toBeVisible();
+  const fresh = await context.newPage();
+  await fresh.goto('/book?park=hkt-central');
+  await expect(fresh.getByRole('button', { name: 'Continue as guest' })).toBeVisible();
+  await expect(fresh.getByRole('button', { name: 'Restore ticket choices' })).toHaveCount(0);
+  await fresh.close();
+  await page.getByRole('button', { name: 'Restore ticket choices' }).click();
+  await page.getByRole('button', { name: 'Continue as guest' }).click();
+  await expect(page.getByPlaceholder("Child's name")).toHaveValue('');
+  await expect(page.getByText('1 Hour Play', { exact: true })).toBeVisible();
+});
