@@ -1,4 +1,5 @@
 import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
+import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import { useState } from 'react';
 import {
@@ -310,6 +311,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
             }}
           />
           <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} />
+          <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} onChange={state.refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}
             bands={detail?.bands ?? []}

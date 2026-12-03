@@ -27,6 +27,7 @@ import {
 import { fnbLineTotal } from '@/lib/cartWire';
 import { dropDiscountsForRemovedLines } from '@/lib/manualDiscount';
 import { announceSalePrinting, dispatchPrintJobs, fnbPrintJobs, promptSetupStation } from '@/lib/printRouting';
+import type { ApiSalePrintJob } from '@/api/history';
 import { useBranch } from '@/branch/BranchContext';
 import { useCatalogStore } from '@/store/CatalogStoreContext';
 import { getDefaultTier } from '@/store/catalogStore';
@@ -114,6 +115,7 @@ export function MobileOrderStation() {
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<FnbOrder | null>(null);
   const [receiptNumber, setReceiptNumber] = useState<string | null>(null);
+  const [platformPrintJobs, setPlatformPrintJobs] = useState<ApiSalePrintJob[] | null>(null);
   const [newBalance, setNewBalance] = useState<number | null>(null);
   const [pickupCode, setPickupCode] = useState('');
   const [pickupClaimId, setPickupClaimId] = useState<string | null>(null);
@@ -358,6 +360,7 @@ export function MobileOrderStation() {
     setManualDiscounts([]);
     setCompletedOrder(null);
     setReceiptNumber(null);
+    setPlatformPrintJobs(null);
     setNewBalance(null);
     setPickupCode('');
     setPickupClaimId(null);
@@ -450,7 +453,9 @@ export function MobileOrderStation() {
     setStage('confirmation');
     // S2-11 — the platform printed the receipt and the prep tickets when it
     // closed the order; the toast says what it queued and where.
-    void announceSalePrinting(written.id, () => dispatchPrintJobs(fnbPrintJobs(station, order)));
+    void announceSalePrinting(written.id, () => dispatchPrintJobs(fnbPrintJobs(station, order))).then(jobs => {
+      if (completedSaleRef.current === written.id) setPlatformPrintJobs(jobs);
+    });
   };
 
   if (stage === 'payment') {
@@ -696,6 +701,8 @@ export function MobileOrderStation() {
             order={completedOrder}
             newBalance={newBalance}
             receiptNumber={receiptNumber}
+            platformSaleId={completedSaleRef.current}
+            platformPrintJobs={platformPrintJobs}
             onNewOrder={resetOrder}
             flowLayout
           />

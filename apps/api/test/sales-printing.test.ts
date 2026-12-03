@@ -15,6 +15,7 @@ import {
   refund,
   sale,
   station,
+  stationDevice,
   ticketPackage,
   visit,
 } from '@oto/db';
@@ -447,6 +448,23 @@ describe('an F&B order prints one prep ticket per station', () => {
     // The receipt carries only the whole-order note.
     const receipt = (await documentOf(jobs[0]!.id)).json();
     expect(receipt.job.data.orderNote).toBe('Birthday table');
+
+    const [kitchenRoute] = await ctx.db.select().from(stationDevice)
+      .where(and(eq(stationDevice.stationId, stationId), eq(stationDevice.role, 'kitchen')));
+    const restored = newId();
+    await ctx.db.insert(stationDevice).values({ id: restored, stationId, role: 'bar', deviceId: kitchenRoute!.deviceId });
+    try {
+      const recover = () => ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/reprints`,
+        headers: { cookie: reception }, payload: { kind: 'missed_prep', actionId: newId() } });
+      const recovered = await Promise.all([recover(), recover()]);
+      expect(recovered.map(result => result.statusCode).sort()).toEqual([200, 409]);
+      const queued = recovered.find(result => result.statusCode === 200)!.json().jobs;
+      expect(queued).toHaveLength(1);
+      expect(queued[0]).toMatchObject({ kind: 'bar_ticket', status: 'queued', reprintOf: jobs[2]!.id });
+      expect((await detail(saleId)).printJobs).toHaveLength(4);
+    } finally {
+      await ctx.db.delete(stationDevice).where(eq(stationDevice.id, restored));
+    }
   });
 });
 

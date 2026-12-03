@@ -318,6 +318,7 @@ export default function OrderStation() {
     };
   }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
   const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
+  const { remember: rememberFoodPayment, clear: clearFoodPayment } = foodRecovery;
   const savedTerminalSale = useRef<string | null>(null);
 
   /**
@@ -1434,15 +1435,15 @@ export default function OrderStation() {
     ? saleWriter.committed?.id : null;
   useEffect(() => {
     if (!terminalSale || savedTerminalSale.current === terminalSale) return;
-    foodRecovery.remember(terminalSale, separateDisplay.presentation ?? null);
+    rememberFoodPayment(terminalSale, separateDisplay.presentation ?? null);
     savedTerminalSale.current = terminalSale;
-  }, [terminalSale, foodRecovery.remember, separateDisplay.presentation]);
+  }, [terminalSale, rememberFoodPayment, separateDisplay.presentation]);
   useEffect(() => {
     if (stage === 'confirmation' && savedTerminalSale.current) {
-      foodRecovery.clear();
+      clearFoodPayment();
       savedTerminalSale.current = null;
     }
-  }, [stage, foodRecovery.clear]);
+  }, [stage, clearFoodPayment]);
   const inlineDisplay = showCustomerDisplay && (!separateDisplay.connected.length || !separateDisplay.supported || !!separateDisplay.error);
 
   // Keep the order and payment hooks mounted, without staff controls or portals.
@@ -1726,6 +1727,7 @@ export default function OrderStation() {
               onNewOrder={resetOrder}
               receiptNumber={platformSale?.receiptNumber ?? null}
               platformPrintJobs={platformPrintJobs}
+              platformSaleId={platformSale?.id}
               flowLayout
               note={voucherUsed ? <VoucherUsedNote held={voucherUsed} /> : undefined}
             />

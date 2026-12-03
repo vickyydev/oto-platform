@@ -1,4 +1,5 @@
 import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
+import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import type { BandScanSlot } from '@/lib/tabScan';
 import type { StationDisplayHandoff } from '@/lib/displaySession';
@@ -689,7 +690,7 @@ export function ReprintHistory({
               </div>
               <div className="text-xs text-muted-foreground">
                 {original
-                  ? `Copy of the ${PRINT_KIND_LABEL[original.kind].toLowerCase()} printed ${fmt(original.queuedAt)}`
+                  ? `Copy of the ${PRINT_KIND_LABEL[original.kind].toLowerCase()} requested ${fmt(original.queuedAt)}`
                   : 'Copy of an earlier print'}
                 {job.reprintReason ? ` · ${job.reprintReason}` : ''}
                 {who ? ` · by ${who}` : ''}
@@ -1218,6 +1219,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
 
   return {
     correcting,
+    refresh,
     startCorrectedOrder,
     operator,
     detail,
@@ -1284,6 +1286,7 @@ export function SaleDetail(props: SaleDetailProps) {
   const stacked = layout === 'stacked';
   const {
     correcting,
+    refresh,
     startCorrectedOrder,
     operator,
     detail,
@@ -1617,6 +1620,7 @@ export function SaleDetail(props: SaleDetailProps) {
             }}
           />
           <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} />
+          <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} onChange={refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}
             bands={detail?.bands ?? []}
