@@ -9,6 +9,7 @@ import {
   checkin,
   deviceCredential,
   employee,
+  foodPickup,
   member,
   modifierGroup,
   modifierOption,
@@ -5739,6 +5740,8 @@ async function attemptOfAction(
 export interface SaleListFilters {
   branchId?: string;
   shopPaymentRecovery?: boolean;
+  waitingFoodPickup?: boolean;
+  pickupSearch?: string;
   /**
    * The branches the caller's grants reach (SCRUM-297), for a list asked with
    * no branch named. Narrows the answer the way `branchId` does, and for the
@@ -5781,6 +5784,7 @@ export interface SaleListFilters {
  * inventing a single label on this side.
  */
 export interface SaleListItem extends SaleReadView {
+  waitingPickupCode?: string;
   soldBy: { accountId: string; name: string | null } | null;
   stationName: string | null;
   member: { id: string; name: string | null; nickname: string; phone: string } | null;
@@ -5828,6 +5832,11 @@ export async function listSales(
   const where = [eq(sale.operatorId, operatorId)];
   if (filters.branchId) where.push(eq(sale.branchId, filters.branchId));
   if (filters.branchIds) where.push(inArray(sale.branchId, filters.branchIds));
+  if (filters.waitingFoodPickup) {
+    where.push(eq(sale.status, 'finalised'), sql`${foodPickup.saleId} is not null`, isNull(foodPickup.collectedAt));
+    const search = filters.pickupSearch?.trim();
+    if (search) where.push(or(eq(foodPickup.code, search.replace(/^#/, '')), eq(sale.receiptNumber, search.toUpperCase()))!);
+  }
   if (filters.shopPaymentRecovery) {
     where.push(inArray(sale.status, ['tendering', 'paid']),
       sql`exists (select 1 from ${saleLine} where ${saleLine.saleId} = ${sale.id} and ${saleLine.kind} = 'merch_item')`,
@@ -5865,15 +5874,19 @@ export async function listSales(
       memberName: member.name,
       memberNickname: member.nickname,
       memberPhone: member.phone,
+      ...(filters.waitingFoodPickup ? { waitingPickupCode: foodPickup.code } : {}),
     })
     .from(sale)
+    .leftJoin(foodPickup, eq(foodPickup.saleId, sale.id))
     .leftJoin(account, eq(account.id, sale.createdByAccountId))
     .leftJoin(employee, eq(employee.id, account.employeeId))
     .leftJoin(station, eq(station.id, sale.stationId))
     .leftJoin(member, eq(member.id, sale.memberId))
     .where(and(...where))
     // The day's sales, newest first — the order Today and History read them in.
-    .orderBy(desc(sale.businessDate), desc(sale.occurredAt))
+    .orderBy(...(filters.waitingFoodPickup
+      ? [asc(sale.finalisedAt), asc(sale.id)]
+      : [desc(sale.businessDate), desc(sale.occurredAt), desc(sale.id)]))
     .limit(filters.limit)
     .offset(filters.offset);
 
@@ -5978,6 +5991,7 @@ export async function listSales(
   return {
     sales: rows.map((row) => ({
       ...viewOf(row.sale, voiderNameOf(row.sale.voidedByAccountId)),
+      ...(row.waitingPickupCode ? { waitingPickupCode: row.waitingPickupCode } : {}),
       tierClaim: claims.get(row.sale.id) ?? null,
       soldBy: row.sale.createdByAccountId
         ? {

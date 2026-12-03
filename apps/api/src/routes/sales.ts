@@ -1065,6 +1065,8 @@ export async function saleRoutes(app: App): Promise<void> {
           branchId: z.string().uuid().optional(),
           stationId: z.string().uuid().optional(),
           shopPaymentRecovery: z.literal('true').optional(),
+          waitingFoodPickup: z.literal('true').optional(),
+          pickupSearch: z.string().trim().max(80).optional(),
           memberId: z.string().uuid().optional(),
           status: z.enum(['tendering', 'paid', 'finalised', 'voided', 'refunded']).optional(),
           /** One trading day — the till's own list. Same thing as from = to. */
@@ -1103,6 +1105,7 @@ export async function saleRoutes(app: App): Promise<void> {
       return listSales(app.db, auth.operatorId, {
         ...req.query,
         shopPaymentRecovery: req.query.shopPaymentRecovery === 'true',
+        waitingFoodPickup: req.query.waitingFoodPickup === 'true',
         branchId,
         branchIds,
         from: req.query.businessDate ?? req.query.from,

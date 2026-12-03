@@ -161,6 +161,7 @@ export interface ApiSale {
 
 /** A sale as the LIST answers it — the row plus the names a card shows. */
 export interface ApiSaleListItem extends ApiSale {
+  waitingPickupCode?: string;
   soldBy: { accountId: string; name: string | null } | null;
   stationName: string | null;
   member: { id: string; name: string | null; nickname: string; phone: string } | null;
@@ -648,7 +649,7 @@ export function historyDateRange(today: string, filter: HistoryDateFilter): { fr
 
 export async function listSales(
   branchId: string | null,
-  opts: { date?: string; from?: string; to?: string; memberId?: string; limit?: number } = {},
+  opts: { date?: string; from?: string; to?: string; memberId?: string; limit?: number; offset?: number; waitingFoodPickup?: boolean; pickupSearch?: string } = {},
 ): Promise<HistoryTxn[]> {
   const params = new URLSearchParams();
   if (branchId) params.set('branchId', branchId);
@@ -656,6 +657,9 @@ export async function listSales(
   if (opts.from) params.set('from', opts.from);
   if (opts.to) params.set('to', opts.to);
   if (opts.memberId) params.set('memberId', opts.memberId);
+  if (opts.waitingFoodPickup) params.set('waitingFoodPickup', 'true');
+  if (opts.pickupSearch) params.set('pickupSearch', opts.pickupSearch);
+  if (opts.offset) params.set('offset', String(opts.offset));
   params.set('limit', String(opts.limit ?? SALES_PAGE_LIMIT));
   const { sales } = await api.get<{ sales: ApiSaleListItem[] }>(`/sales?${params.toString()}`);
   return sales.map((sale) => toTxn(sale, {}));

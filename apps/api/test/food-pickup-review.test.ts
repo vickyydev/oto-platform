@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { account, box, device, foodPickup, sale, station, stationDevice } from '@oto/db';
 import { newId } from '@oto/shared';
 import { bindFoodNumber, claimFoodNumber } from '../src/services/food-pickup';
-import { CENTRAL_BRANCH_CODE, CHALONG_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, teardownAll, type TestContext } from './helpers';
+import { CENTRAL_BRANCH_CODE, CHALONG_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 
 let ctx: TestContext;
 let counters: (typeof station.$inferSelect)[];
@@ -26,6 +26,35 @@ afterAll(async () => { await ctx?.close(); await teardownAll(); });
 function reserve(counter: typeof station.$inferSelect, id: string, code: string, override = false) {
   return ctx.db.transaction(tx => claimFoodNumber(tx, { ...counter, boxId: null }, staff, { id, code }, override));
 }
+
+it('finds and collects the oldest paid food beyond 200 newer receipts, keeping duplicate numbers on their own receipts', async () => {
+  const counter = counters[0]!;
+  const start = new Date('2026-12-02T02:00:00Z').getTime();
+  const samples = Array.from({ length: 205 }, (_, index) => ({
+    id: newId(), operatorId: counter.operatorId, branchId: counter.branchId, stationId: counter.id, createdByAccountId: staff,
+    businessDate: '2026-12-02', businessDayStart: '00:00', timezone: 'Asia/Bangkok', occurredAt: new Date(start + index * 10000),
+    finalisedAt: new Date(start + index * 10000), status: 'finalised' as const, pricingMode: 'weekday' as const,
+    pricingModeReason: 'Weekday pricing', customerTier: 'tourist', engineVersion: 'pickup-review', taxConfig: {}, taxBreakdown: {},
+    receiptSeries: 'ZKQ', receiptSeq: index + 1, receiptNumber: 'ZKQ-' + String(index + 1).padStart(6, '0'),
+  }));
+  await ctx.db.insert(sale).values(samples);
+  for (const sample of [samples[0]!, samples[204]!]) {
+    await ctx.db.transaction(tx => bindFoodNumber(tx, { ...counter, boxId: null }, staff, sample.id, '638'));
+  }
+  const cookie = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
+  const read = async (filters: string) => {
+    const result = await ctx.app.inject({ method: 'GET', url: '/sales?branchId=' + counter.branchId + '&' + filters, headers: { cookie } });
+    expect(result.statusCode).toBe(200);
+    return result.json().sales as Array<{id: string; waitingPickupCode?: string}>;
+  };
+  expect((await read('limit=200&businessDate=2026-12-02')).some(row => row.id === samples[0]!.id)).toBe(false);
+  expect((await read('waitingFoodPickup=true&pickupSearch=638')).map(row => row.id)).toEqual([samples[0]!.id, samples[204]!.id]);
+  expect((await read('waitingFoodPickup=true&pickupSearch=zkq-000001'))[0]).toMatchObject({ id: samples[0]!.id, waitingPickupCode: '638' });
+  expect((await read('waitingFoodPickup=true&pickupSearch=638&limit=1&offset=1'))[0]?.id).toBe(samples[204]!.id);
+  const collected = await ctx.app.inject({ method: 'POST', url: '/sales/' + samples[0]!.id + '/food-pickup/collect', headers: { cookie }, payload: {} });
+  expect(collected.statusCode).toBe(200);
+  expect((await read('waitingFoodPickup=true&pickupSearch=638')).map(row => row.id)).toEqual([samples[204]!.id]);
+});
 
 it('two simultaneous counters get one reservation and one warning, and staff can choose another number or continue', async () => {
   const ids = [newId(), newId()];

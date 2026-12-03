@@ -26,6 +26,7 @@ import { MemberActivity } from '@/components/history/MemberActivity';
 import { ClientActivity } from '@/components/history/ClientActivity';
 import { Input } from '@/components/ui/input';
 import { MobileTransactionDetail } from './MobileTransactionDetail';
+import { WaitingFoodPickups } from '@/components/fnb/WaitingFoodPickups';
 import { LEDGER_ONLY_NOTICE } from '@/components/history/ledgerNotice';
 import { Button } from '@/components/ui/button';
 import { PhoneInput } from '@/components/shared/PhoneInput';
@@ -595,6 +596,7 @@ export function MobileHistory() {
             </button>
           ))}
         </div>
+        {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
 
         {/* Lookup actions row */}
         <div className="flex gap-2">
