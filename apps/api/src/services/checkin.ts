@@ -15,7 +15,6 @@ import {
   member,
   nanny,
   nannyShift,
-  product,
   registration,
   sale,
   saleLine,
@@ -52,6 +51,7 @@ import {
   type SupervisionRequirement,
 } from '@oto/shared';
 import { AppError, errors } from '../lib/errors';
+import { childFoodMenu } from './child-food-menu';
 import { audit } from './audit';
 import { paidOnlineRefusal, paidOnlineStaysOf, type PaidOnlineBooking } from './booking-supervision';
 import { openTillSalesOfStays, paidAtTillStaysOf, refundedLineIdsOf, type PaidAtTill } from './checkin-paid-at-till';
@@ -545,24 +545,8 @@ async function assertPrepaidItems(
       day,
       holidays.map((h) => ({ name: h.name, startsOn: h.startsOn, endsOn: h.endsOn })),
     ).mode;
-    const ids = [...new Set(items.map((it) => it.menuItemId))].filter((id) => UUID_RE.test(id));
-    const rows = ids.length
-      ? await tx
-          .select()
-          .from(product)
-          .where(
-            and(
-              inArray(product.id, ids),
-              eq(product.operatorId, operatorId),
-              eq(product.kind, 'menu'),
-              eq(product.active, true),
-              isNull(product.archivedAt),
-            ),
-          )
-      : [];
-    const onMenu = new Map(
-      rows.filter((r) => !r.branchId || r.branchId === branchId).map((r) => [r.id, r]),
-    );
+    const { products } = await childFoodMenu(tx, operatorId, branchId, items.map(it => it.menuItemId));
+    const onMenu = new Map(products.map(row => [row.id, row]));
     for (const it of items) {
       const row = onMenu.get(it.menuItemId);
       if (!row) {
@@ -588,8 +572,6 @@ async function assertPrepaidItems(
     });
   }
 }
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The server's own resolution of a child's service from the age, refusing a

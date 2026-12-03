@@ -1,7 +1,8 @@
+import { newId } from '@oto/shared';
 import { randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, band, booking, branch, checkin, registration, station, syncChange, ticketPackage } from '@oto/db';
+import { auditLog, band, booking, branch, checkin, product, productCategory, registration, station, syncChange, ticketPackage } from '@oto/db';
 import {
   CENTRAL_BRANCH_CODE,
   RECEPTION,
@@ -12,7 +13,7 @@ import {
 } from './helpers';
 
 /**
- * SCRUM-496 entry 21 — A FAMILY BOOKS A SUPERVISED CHILD ONLINE.
+ * SCRUM-496 entry 21 â€” A FAMILY BOOKS A SUPERVISED CHILD ONLINE.
  *
  * The approved design's createBooking (mockApi.ts:1045-1140) registers each
  * drop-off or nanny child with the booking's consent and confirmations, and
@@ -119,6 +120,33 @@ async function payFor(bookingId: string) {
 }
 
 describe('a supervised child booked online', () => {
+  it('prices child food from this park and rejects alcohol and obsolete menu ids before recording a booking', async () => {
+    const [park] = await ctx.db.select().from(branch).where(eq(branch.id, branchId));
+    const operatorId = park!.operatorId;
+    const parent = newId(), group = newId(), water = newId(), alcohol = newId();
+    await ctx.db.insert(productCategory).values({ id: parent, operatorId, name: 'ZZ TEST Bar', taxableCategory: 'bar' });
+    await ctx.db.insert(productCategory).values({ id: group, operatorId, parentId: parent, name: 'ZZ TEST Drinks' });
+    await ctx.db.insert(product).values([
+      { id: water, operatorId, branchId, categoryId: group, kind: 'menu', name: 'ZZ TEST Water',
+        taxCategoryOverride: 'fnb', prepStationOverride: 'bar', priceSatang: 2_500, priceWeekendSatang: 3_000 },
+      { id: alcohol, operatorId, branchId, categoryId: group, kind: 'menu', name: 'ZZ TEST Bar beverage', priceSatang: 2_500 },
+    ]);
+    const order = (menuItemId: string) => book({ lines: [{ packageId: oneHourId, kids: 1, adults: 0, supervision: {
+      ...CHILD, foodProvision: { mode: 'prepaid_items', paidSatang: 1,
+        items: [{ menuItemId, menuItemName: 'Displayed item', unitSatang: 1, qty: 1 }] },
+    } }] });
+    for (const id of [alcohol, 'm-water']) {
+      const refused = await order(id);
+      expect(refused.statusCode, refused.body).toBe(400);
+      expect(refused.json().error.message).toContain('choose another');
+    }
+    const allowed = await order(water);
+    expect(allowed.statusCode, allowed.body).toBe(200);
+    expect(allowed.json().lines[0].supervision.foodProvision).toMatchObject({
+      paidSatang: 2_500, items: [{ menuItemId: water, menuItemName: 'ZZ TEST Water', unitSatang: 2_500 }],
+    });
+  });
+
   it('is refused without the guardian consent and the park confirmations', async () => {
     const noConsent = await book({ consentAck: false });
     expect(noConsent.statusCode).toBe(400);
@@ -131,7 +159,7 @@ describe('a supervised child booked online', () => {
   it('is priced with the park drop-off fee and registered only once paid', async () => {
     const made = await book();
     expect(made.statusCode, made.body).toBe(200);
-    // Thai 1 Hour Play kid on a weekday ฿420, plus the drop-off one-time fee.
+    // Thai 1 Hour Play kid on a weekday à¸¿420, plus the drop-off one-time fee.
     expect(made.json().totalSatang).toBe(42_000 + dropOffFeeWeekday);
     const id = made.json().id as string;
 

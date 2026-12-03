@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChildFoodProvision, ChildFoodProvisionMode, PrepaidItem } from '@/types';
 import { getMenuItems, getMenuCategories } from '@/mockApi';
+import { effectiveTaxCategory } from '@/lib/menu';
 import { resolveRateToday } from '@/lib/pricingMode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -87,8 +88,8 @@ export function ChildFoodProvisionPicker({
       : '',
   );
 
-  const allItems = useMemo(() => getMenuItems(), []);
   const allCategories = useMemo(() => getMenuCategories(), []);
+  const allItems = useMemo(() => getMenuItems().filter(item => effectiveTaxCategory(item, allCategories) !== 'bar'), [allCategories]);
 
   // Current item quantities (keyed by menuItemId).
   const qtyMap = useMemo(() => {

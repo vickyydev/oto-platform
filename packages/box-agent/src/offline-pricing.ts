@@ -327,7 +327,7 @@ export function readOfflineCatalogue(
 // --- The walks the platform does in SQL ------------------------------------------
 
 /** The item's override, else its category's area, else the parent's (`itemTaxCategory` in the api's menu). */
-function resolvedTaxArea(
+export function resolvedTaxArea(
   item: Pick<ProductRow, 'categoryId' | 'taxCategoryOverride'>,
   categories: readonly CategoryRow[],
 ): TaxableCategory | undefined {

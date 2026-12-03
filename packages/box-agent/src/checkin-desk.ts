@@ -30,6 +30,7 @@ import {
   confirmationsSatisfied,
   normalizePhone,
   prepaidPaidMismatchRefusal,
+  prepaidItemNotOnMenuRefusal,
   prepaidReconciliationOf,
   requirementLabel,
   resolveRequirement,
@@ -60,6 +61,7 @@ import {
   type ReleaseView,
   type SupervisionPolicy,
 } from '@oto/shared';
+import { readOfflineCatalogue, resolvedTaxArea } from './offline-pricing';
 import { BlobStoreRefused, bytesOfDataUrl, type BlobStore } from './blob-store';
 import { CheckinBandRefused, type CheckinBandPlan, type OfflineBandPlan, type SaleQueue } from './sale-queue';
 import type { BoxOverlayKind, BoxStore, CounterKey, EnvelopeSealer, OverlayRecord, OverlayWrite, QueuedFact } from './store';
@@ -1233,6 +1235,10 @@ export class CheckinDesk {
           : paid;
       return { ...c, foodProvision };
     });
+    const hasPrepaidItems = registered.some(c => c.foodProvision?.mode === 'prepaid_items');
+    const menu = hasPrepaidItems
+      ? readOfflineCatalogue((await this.host.store.readBundle(this.host.boxId, 'catalogue'))?.payload)
+      : null;
     for (const c of registered) {
       const fp = c.foodProvision;
       if (!fp || fp.mode !== 'prepaid_items') continue;
@@ -1242,6 +1248,13 @@ export class CheckinDesk {
           itemsSatang: sum,
           paidSatang: fp.paidSatang,
         });
+      }
+      for (const item of fp.items ?? []) {
+        const product = menu?.products.get(item.menuItemId);
+        if (!menu || !product?.active || product.archivedAt || product.kind !== 'menu' ||
+          resolvedTaxArea(product, menu.categories) === 'bar') {
+          throw new DeskRefusal(400, 'PREPAID_ITEM_NOT_ON_MENU', prepaidItemNotOnMenuRefusal(item.menuItemName, c.name));
+        }
       }
     }
     if (body.photoId) {
