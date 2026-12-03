@@ -2940,7 +2940,7 @@ preview, about a second (most of it the view's whole kitchen plan); reads of up 
 pages at once pass the app's 30 s wait, every card "POS not reachable". Reads of 8, one at a time:
 12 parties in about 13 s, two pages at once in about 23 and 28 s. Reading several parties at once
 on the platform was tried and reverted (no faster; under two batches its view reads were
-cancelled). A busy month is still slow: the per-party cost is the platform's, left for later. The
+cancelled). The per-party second was then measured and removed (SCRUM-1129, below). The
 older form's Billing section reads the party's one deposit in the server's order
 (`summaryBillingOf`, `client/src/lib/beo-deposit-buffer.ts`), so a billing record made after a
 deposit (the settlement's additional bill) no longer reads ฿0 beside the POS's ฿3,000; and the
@@ -2952,6 +2952,37 @@ app's database pool logs a connection the database closed and carries on (`serve
 | The month totals | Total Revenue and Deposits Collected: the POS's sums, the app's own figure for a party the POS did not answer, marked "app estimate"; "POS not reachable" (or "Reading the POS…") when a party has no figure at all and nothing else is counted, never "฿0" for it (a free camp beside such parties included); a known ฿0 is ฿0; Confirmed Events counts the deposits paid |
 | The calendar preview | Deposit and **Still to pay** from the POS ("Paid" once settled with nothing left); without an answer the app's deposit marked "app estimate" and Still to pay in words |
 | A camp, a workshop | the app's own figure, unmarked, as before: its money is the app's |
+
+**The money read (SCRUM-1129, 3 December).** Measured on staging before the change
+(`docs/qa/proof-2026-12-03/SCRUM-1129/measure-before.md`): the party's second was not the price
+but Postgres's JIT compiler, about 1.1 s of each 1.1 s read of `otoapp_v.event_packages`. The
+planner prices each JSON list of the kitchen plan at a hundred rows, so a read with the kitchen
+plan in it is estimated above `jit_above_cost` and compiled first (about 1,200 functions); the
+whole row (`to_jsonb(ep)`) worked every column out twice. The rows themselves take a millisecond
+or two. So the platform's batch (`partyBillingBatchForOtoApp`) now finds its parties, reads the
+plans of each park's parties in **one money read** (`listEventPackagesForMoney` in
+`otoapp-events.ts`, through `readPartyPlansForMoney` in `party-plan.ts`), and prices each party as
+its single read does (`billingOfParty`, the plan handed in). The money read:
+
+| Asks for | |
+|---|---|
+| The columns, named one by one (`EVENT_PACKAGE_MONEY_COLUMNS`) | `event_id`, `core_branch_id`, `party_date`, `start_time`, `end_time`, `package`, `counts`, `add_ons`, `entertainment`, `set_menu`, `bar_items`, `kitchen`, `settlement`, `kitchen_plan`: every column `partyPlanOfRow` works a price out from. The kitchen plan stays because its EXTRA lines and the items made for the party alone are charged (SCRUM-906, SCRUM-828); `kitchen_plan` only where the view has it (read off the view's row type), else null as the single read reads it |
+| Not | `programme` (only the party page reads it) and never the whole row |
+| Which rows | the park's parties of the batch: `core_branch_id = <park>` and `lower(event_id) in (…)`, one read per park |
+| How | in its own transaction with `set local jit = off`: the same plan and rows without the compile; nothing kept between reads (no cache can show a figure from before a payment) |
+| Unchanged | the single read (`GET /otoapp/parties/:eventId/billing`), the party page, the Settle preview, the kitchen's and the slips' reads (`getEventPackage`, `listEventPackagesOn`) and the view itself |
+
+The same statements on staging, read-only, before the release: a read of 8 parties' plans 24 to
+37 ms (the same 8 today, one at a time: 9.2 s), the 49 parties of the December window in one read
+84 to 102 ms; its EXPLAIN has no JIT, no `beo_entertainment_items` and plans in 16 ms. The figures
+are the single read's: `apps/api/test/s1129-events-money-read.test.ts` prices parties in every state
+through the HR app's own view and both reads (no plan, a kitchen plan without a package, a package
+with an add-on, a show, the kitchen plan's EXTRA lines and a bar extra, a weekend, a deposit typed
+in the BEO, counts the till refuses, a deposit at the POS whose write-back waits, settled, paid with
+an additional bill open, voided, part-paid then refunded, the other park; a camp, another
+operator's party and an unknown id named back), each party's money plan equal to `readPartyPlan`'s;
+`party-deposit.test.ts` the party paid by link. The HR app is unchanged: it still asks in reads of
+8, one at a time (`TILL_BATCH_READ_PARTIES`).
 
 ### 24.4 Decisions taken while building (where the plan left room)
 
@@ -2983,3 +3014,19 @@ app's database pool logs a connection the database closed and carries on (`serve
    (`POS_TAKE_A_DEPOSIT`, `shared/beoDepositManager.ts`). That is also where a manager records a
    deposit a family paid in cash or by transfer before today: no screen of this app types one.
    `tests/events-pos-money.check.ts` reads the POS's party page and pins the button's name.
+9. **The money read keeps the kitchen plan** (SCRUM-1129). The ticket asked for a read without it;
+   a price is worked out from it (the EXTRA lines and the party-only items are charged), so leaving
+   it out would move figures. The time was the JIT compiler, not the kitchen plan's work: with the
+   compiler off for the money read's own transaction the kitchen plan costs a millisecond or two.
+   The pin is on the column list (no programme, no whole row) and on `set local jit = off`.
+10. **No second view in the HR app, no cache, no parallel reads** (SCRUM-1129). A slim money view
+    would have had to copy the kitchen plan's line rules to keep the figures, and would still be
+    compiled; one read per park with the compiler off was enough (staging: a read of 8 in about
+    30 ms). The single read and the kitchen's reads keep paying the compile: they are not the
+    Events page's, and changing them is for its own ticket.
+11. **The platform's deposit refusals name no button** (SCRUM-1129). The platform cannot know which
+    screen asked: a link that ran out says "The payment link has run out. Ask for the deposit again
+    to send a fresh one." (Resend and its preview, `PARTY_DEPOSIT_REFUSALS.LINK_RAN_OUT`, code
+    `DEPOSIT_REQUEST_NOT_OPEN` as before), a page the gateway would not open "… Ask for the deposit
+    again in a moment." Each screen's own hint keeps its own button (SCRUM-1127). The approval's
+    `depositNotApprovedWords` had no reader (the approval writes no received deposit) and went.
