@@ -831,10 +831,22 @@ export async function seatBranch(
 
   // SCRUM-592: the seat counts department grants (`seatReach`); what the
   // session may then do is still `grantCovers`, untouched.
-  const reach = await seatReach(db, await resolveEffectivePermissions(db, acc.id), acc.operatorId);
+  const grants = await resolveEffectivePermissions(db, acc.id);
+  // HR provisions the app tile across the operator. A till employee should
+  // still start the shift where their POS role is assigned (SCRUM-1140).
+  const hasScopedPos = grants.some((g) => g.scopeType !== 'operator' && g.permission.startsWith('pos:'));
+  const workGrants = hasScopedPos
+    ? grants.filter((g) => !(g.permission === 'app:oto_app:access' && g.scopeType === 'operator' &&
+        (g.scopeId === null || g.scopeId === acc.operatorId)))
+    : grants;
+  const reach = await seatReach(db, workGrants, acc.operatorId);
   if (reach.kind === 'operator') return { kind: 'seat', branchId: live[0]?.id ?? null };
 
   const mine = live.filter((b) => reachCovers(reach, b.id));
+  // If the only remaining workplace has closed, the HR tile still opens.
+  if (mine.length === 0 && workGrants.length < grants.length) {
+    return { kind: 'seat', branchId: live[0]?.id ?? null };
+  }
   if (mine.length === 0) return { kind: 'no_reach' };
 
   const [emp] = acc.employeeId

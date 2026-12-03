@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -14,6 +14,7 @@ import {
   station,
 } from '@oto/db';
 import { newId, normalizePhone } from '@oto/shared';
+import { ensureAppAccessRole, grantAppAccess } from '../src/services/app-identity';
 import {
   ADMIN,
   BRANCH_MANAGER,
@@ -155,6 +156,27 @@ afterAll(async () => {
 // ---------------------------------------------------------------------------
 
 describe('SCRUM-263 — sign-in seats a person where they hold something', () => {
+  it.each([
+    ['reception', 1],
+    ['branch_manager', 2],
+    ['tile_only', 3],
+  ] as const)('SCRUM-1140 seats %s correctly after HR enables suite sign-in', async (roleName, index) => {
+    const [park] = await ctx.db.select().from(branch).where(eq(branch.id, chalongId));
+    const operatorId = park!.operatorId;
+    const phone = '+1202555011' + index;
+    const password = randomUUID();
+    const id = await makeAccount({
+      phone, password, operatorId,
+      grants: roleName === 'tile_only' ? [] : [{ roleName, branchId: chalongId }],
+    });
+    const tile = await ensureAppAccessRole(ctx.db, operatorId, 'oto_app');
+    await grantAppAccess(ctx.db, id, tile, operatorId);
+    const cookie = await signInAs(ctx.app, phone, password);
+    const me = await call('GET', '/me', { cookie });
+    expect(me.statusCode).toBe(200);
+    expect(branchCodeOf(me.body)).toBe(roleName === 'tile_only' ? CENTRAL_BRANCH_CODE : CHALONG_BRANCH_CODE);
+  });
+
   it("seats Robinson Chalong's manager at Robinson Chalong, not at the first branch", async () => {
     const cookie = await signInAs(ctx.app, CHALONG_MANAGER.phone, CHALONG_MANAGER.password);
     const me = await call('GET', '/me', { cookie });
