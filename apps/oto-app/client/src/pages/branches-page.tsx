@@ -102,29 +102,16 @@ function BranchLogo({ logoUrl, name, className = "h-10 w-10", iconClassName = "h
   );
 }
 
-function ManagerBranches() {
-  const { data, isLoading, isError } = useQuery<Pick<Branch, "id" | "name" | "address">[]>({
-    queryKey: ["/api/branches"],
-  });
-  return <main className="p-6 space-y-4">
-    <h1 className="text-2xl font-semibold">Branches</h1>
-    {isLoading ? <Skeleton className="h-16 w-full" /> :
-      isError ? <p role="alert">Could not load branches.</p> :
-      data?.length ? <Table aria-label="Assigned branches">
-        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Address</TableHead></TableRow></TableHeader>
-        <TableBody>{data.map(branch => <TableRow key={branch.id}>
-          <TableCell>{branch.name}</TableCell><TableCell>{branch.address}</TableCell>
-        </TableRow>)}</TableBody>
-      </Table> : <p>No assigned branches.</p>}
-  </main>;
-}
-
 export default function BranchesPage() {
   const { user } = useAuth();
-  return hasManagerHrRestrictions(user) ? <ManagerBranches /> : <AdminBranches />;
+  return <BranchesTable manager={hasManagerHrRestrictions(user)} />;
 }
 
-function AdminBranches() {
+// SCRUM-1133: a manager has the page's kiosk link and check-in tools for the
+// branches the server lists to them (their assigned branches). What the server
+// keeps for administrators is not shown to a manager: adding, editing and
+// deleting a branch, its logo, and registering a time clock tablet.
+function BranchesTable({ manager }: { manager: boolean }) {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
@@ -228,7 +215,7 @@ function AdminBranches() {
     }
   };
 
-  const { data: branches, isLoading } = useQuery<Branch[]>({
+  const { data: branches, isLoading, isError } = useQuery<Branch[]>({
     queryKey: ["/api/branches"],
   });
 
@@ -432,7 +419,7 @@ function AdminBranches() {
             Manage company branches and their settings
           </p>
         </div>
-        <div className="flex gap-2">
+        {!manager && <div className="flex gap-2">
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={openCreateDialog} data-testid="button-add-branch">
@@ -541,7 +528,7 @@ function AdminBranches() {
             </Form>
           </DialogContent>
         </Dialog>
-        </div>
+        </div>}
       </div>
 
       {branches && branches.length > 0 ? (
@@ -561,8 +548,8 @@ function AdminBranches() {
                   <TableHead>Address</TableHead>
                   <TableHead>Kiosk URL</TableHead>
                   <TableHead>Check-in Tools</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead className="w-[100px]">Actions</TableHead>
+                  {!manager && <TableHead>Created</TableHead>}
+                  {!manager && <TableHead className="w-[100px]">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -602,9 +589,9 @@ function AdminBranches() {
                             <p className="font-mono text-xs">/kiosk/{branch.id}</p>
                           </TooltipContent>
                         </Tooltip>
-                        <Button variant="outline" size="sm" onClick={() => setTimeClockBranch(branch)}>
+                        {!manager && <Button variant="outline" size="sm" onClick={() => setTimeClockBranch(branch)}>
                           Set up time clock
-                        </Button>
+                        </Button>}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -637,10 +624,10 @@ function AdminBranches() {
                         </Tooltip>
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    {!manager && <TableCell className="text-muted-foreground">
                       {formatDate(branch.createdAt)}
-                    </TableCell>
-                    <TableCell>
+                    </TableCell>}
+                    {!manager && <TableCell>
                       <div className="flex gap-1">
                         <Button
                           variant="ghost"
@@ -670,11 +657,17 @@ function AdminBranches() {
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </TableCell>
+                    </TableCell>}
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </CardContent>
+        </Card>
+      ) : manager ? (
+        <Card>
+          <CardContent className="py-16 text-center">
+            {isError ? <p role="alert">Could not load branches.</p> : <p>No assigned branches.</p>}
           </CardContent>
         </Card>
       ) : (
