@@ -1196,6 +1196,22 @@ test('separate display drop-off form is mirrored live on the till and survives a
     await privateForm.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(fixture.display.locator('#public-consent-guardian')).toHaveValue('Live guardian Staff', { timeout: 5_000 });
     await expect(staffName).toHaveValue('Live guardian Staff');
+
+    // Reception reloads during a live Thai form. Both screens resume on the
+    // same family and step, with the original request for help intact.
+    await consent.getByRole('button', { name: 'เปลี่ยนภาษา', exact: true }).first().click();
+    await fixture.display.getByRole('button', { name: 'English', exact: true }).click();
+    await consent.getByRole('button', { name: 'Ask the team', exact: true }).click();
+    await expect(page.getByText(/The family asked for help/)).toBeVisible();
+    let warned = false;
+    page.once('dialog', async dialog => { warned = dialog.type() === 'beforeunload'; await dialog.accept(); });
+    await page.reload();
+    await expect(page.getByTestId('consent-mirror')).toBeVisible({ timeout: 20_000 });
+    await expect(staffName).toHaveValue('Live guardian Staff');
+    await expect(page.getByText(/The family asked for help/)).toBeVisible();
+    await expect(familyName).toHaveValue('Live guardian Staff');
+    await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible();
+    expect(warned).toBe(true);
   } catch (error) {
     await captureLocalCheck(page, 's857-mirror-failure-staff-local.png').catch(() => undefined);
     await captureLocalCheck(fixture.display, 's857-mirror-failure-display-local.png').catch(() => undefined);

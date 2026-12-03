@@ -1,3 +1,4 @@
+import { clearTicketGateDraft } from '@/lib/ticketGateDraft';
 import {
   createContext,
   useCallback,
@@ -366,6 +367,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   const can = useCallback((permission: Permission) => held.has(permission), [held]);
 
   const logout = useCallback(() => {
+    clearTicketGateDraft();
     // Suspend before clearing React state; the server releases this
     // browser's own lease while its session still exists, even when locked.
     const displayLease = takeTicketDisplayLeaseForSignOut();

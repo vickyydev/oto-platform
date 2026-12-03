@@ -1,3 +1,4 @@
+import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -220,6 +221,10 @@ export default function Till() {
   staffLocked.current = locked;
   const { station } = useStation();
   const { branch } = useBranch();
+  const draftScope = operator && station?.stationId ? JSON.stringify([operator.id, station.stationId, branch.id]) : null;
+  const [recovered] = useState(() => readTicketGateDraft(draftScope));
+  useEffect(() => { clearTicketGateDraft(); }, []);
+
   /**
    * S2-09a: the sale ledger writer, and the platform's price for this cart.
    * Declared here so `resetSale` can clear the writer and every screen below
@@ -267,14 +272,14 @@ export default function Till() {
     [voucher.held],
   );
   const [, navigate] = useLocation();
-  const [step, setStep] = useState<number>(1);
-  const [tier, setTier] = useState<CustomerTier | null>(null);
-  const [lines, setLines] = useState<CartLine[]>([]);
-  const [discounts, setDiscounts] = useState<Discount[]>([]);
-  const [manualDiscounts, setManualDiscounts] = useState<ManualDiscount[]>([]);
-  const [customerPhone, setCustomerPhone] = useState<string>('');
-  const [customerNickname, setCustomerNickname] = useState<string>('');
-  const [customerContactChannel, setCustomerContactChannel] = useState<ContactChannel>('whatsapp');
+  const [step, setStep] = useState<number>(recovered ? 7 : 1);
+  const [tier, setTier] = useState<CustomerTier | null>(recovered?.tier ?? null);
+  const [lines, setLines] = useState<CartLine[]>(recovered?.lines ?? []);
+  const [discounts, setDiscounts] = useState<Discount[]>(recovered?.discounts ?? []);
+  const [manualDiscounts, setManualDiscounts] = useState<ManualDiscount[]>(recovered?.manualDiscounts ?? []);
+  const [customerPhone, setCustomerPhone] = useState<string>(recovered?.phone ?? '');
+  const [customerNickname, setCustomerNickname] = useState<string>(recovered?.nickname ?? '');
+  const [customerContactChannel, setCustomerContactChannel] = useState<ContactChannel>(recovered?.channel ?? 'whatsapp');
 
   // Changing channel mid-flow both updates the live draft AND, if the person is
   // already an identified member, persists the new preference for next visit
@@ -286,7 +291,7 @@ export default function Till() {
   };
   const [activeLineId, setActiveLineId] = useState<string | null>(null);
 
-  const [member, setMember] = useState<Member | null>(null);
+  const [member, setMember] = useState<Member | null>(recovered?.member ?? null);
   /**
    * SCRUM-208 — the visit the membership check opened for this cart. Confirming
    * children in `VisitChildrenModal` creates a draft visit; its id rides with
@@ -294,7 +299,7 @@ export default function Till() {
    * walk-in or before the check, in which case the sale carries no visit. Reset
    * with the sale and cleared whenever the till looks up a different visitor.
    */
-  const [confirmedVisitId, setConfirmedVisitId] = useState<string | null>(null);
+  const [confirmedVisitId, setConfirmedVisitId] = useState<string | null>(recovered?.visitId ?? null);
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [verifyTier, setVerifyTier] = useState<CustomerTier | null>(null);
   // A verification taken before the customer gave their details; saved to a
@@ -308,7 +313,7 @@ export default function Till() {
    * without this every Expat and Thai walk-in was quoted at the tourist rate
    * and refused at Pay as `SALE_LINE_PRICE_MISMATCH`.
    */
-  const [tierClaimActionId, setTierClaimActionId] = useState<string | null>(null);
+  const [tierClaimActionId, setTierClaimActionId] = useState<string | null>(recovered?.tierClaim ?? null);
 
   /**
    * SCRUM-311 — why the discounted rate that was on this screen has gone.
@@ -607,10 +612,10 @@ export default function Till() {
   // (no adults + anonymous kids) staff must name + age each child so the policy
   // can resolve who needs a nanny / drop-off, and the parent gives consent on
   // the customer screen. The whole draft is LIFTED here so both screens read it.
-  const [superSlots, setSuperSlots] = useState<SupervisedSlot[]>([]);
-  const [superParentName, setSuperParentName] = useState<string>('');
-  const [superParentPhone, setSuperParentPhone] = useState<string>('');
-  const [superParentContactMethod, setSuperParentContactMethod] = useState<ContactChannel>('whatsapp');
+  const [superSlots, setSuperSlots] = useState<SupervisedSlot[]>(recovered?.slots ?? []);
+  const [superParentName, setSuperParentName] = useState<string>(recovered?.parentName ?? '');
+  const [superParentPhone, setSuperParentPhone] = useState<string>(recovered?.parentPhone ?? '');
+  const [superParentContactMethod, setSuperParentContactMethod] = useState<ContactChannel>(recovered?.parentChannel ?? 'whatsapp');
   /**
    * SCRUM-1018 — THE NUMBER IS SHOWN, NOT ASKED (the owner's answer of 19
    * November, replacing the family's tick of SCRUM-857 / SCRUM-863). The forms
@@ -622,14 +627,14 @@ export default function Till() {
    * membership check found them (`profileGuardianName`): shown to the family,
    * not asked; staff can still correct it on the till.
    */
-  const [superGuardianFromProfile, setSuperGuardianFromProfile] = useState(false);
+  const [superGuardianFromProfile, setSuperGuardianFromProfile] = useState(recovered?.guardianFromProfile ?? false);
   /**
    * SCRUM-1018 — the saved children staff ticked as visiting at the membership
    * check, for this visitor: they become the form's children and the ticket's
    * kids count (`prefillGate`, `ticketKidsDefault`). Null when the check was
    * skipped; cleared by a new lookup and by `resetSale`.
    */
-  const [visitingChildIds, setVisitingChildIds] = useState<string[] | null>(null);
+  const [visitingChildIds, setVisitingChildIds] = useState<string[] | null>(recovered?.visiting ?? null);
   /**
    * SCRUM-1018 — each saved child's photo from the last visit at this park,
    * read when the gate opens, for staff's "Still matches" or "Take a new one".
@@ -641,23 +646,23 @@ export default function Till() {
    * Null when the display (or the station between) does not say: the copy
    * then shows every step, one under the other.
    */
-  const [consentFamilyView, setConsentFamilyView] = useState<ConsentPrompt['familyView']>(null);
-  const [consentFamilyStep, setConsentFamilyStep] = useState<ConsentFormStep | null>('children');
+  const [consentFamilyView, setConsentFamilyView] = useState<ConsentPrompt['familyView']>(recovered?.familyView ?? null);
+  const [consentFamilyStep, setConsentFamilyStep] = useState<ConsentFormStep | null>(recovered?.familyStep ?? 'children');
   /**
    * SCRUM-943 — the paired display said it cannot take the photo it is asked
    * for: it has no camera, or the camera was refused (its last `fill`). Staff
    * are told, and take the photo on the till.
    */
   const [consentDisplayCamera, setConsentDisplayCamera] = useState<'none' | 'refused' | null>(null);
-  const [superConsentAck, setSuperConsentAck] = useState<boolean>(false);
+  const [superConsentAck, setSuperConsentAck] = useState<boolean>(recovered?.consentAck ?? false);
   // Confirmations checklist ticked on the customer screen (admin-configurable,
   // policy.confirmations) — required for ANY unaccompanied registration, not
   // just supervised ones (e.g. an all-9+ group still sees + ticks this).
-  const [superAcknowledgedConfirmationIds, setSuperAcknowledgedConfirmationIds] = useState<string[]>([]);
+  const [superAcknowledgedConfirmationIds, setSuperAcknowledgedConfirmationIds] = useState<string[]>(recovered?.confirmations ?? []);
   // Slot ids the parent re-confirmed on the saved-children review step (step 8).
-  const [confirmedSavedIds, setConfirmedSavedIds] = useState<string[]>([]);
-  const [reviewVisitorId, setReviewVisitorId] = useState(() => crypto.randomUUID());
-  const [reviewReferenceDate, setReviewReferenceDate] = useState(reviewDate);
+  const [confirmedSavedIds, setConfirmedSavedIds] = useState<string[]>(recovered?.confirmed ?? []);
+  const [reviewVisitorId, setReviewVisitorId] = useState(() => recovered?.visitorId ?? crypto.randomUUID());
+  const [reviewReferenceDate, setReviewReferenceDate] = useState(() => recovered?.referenceDate ?? reviewDate());
   const [reviewRevision, setReviewRevision] = useState(0);
   /**
    * SCRUM-764 — bumped on every answer the till takes from the customer screen
@@ -673,8 +678,8 @@ export default function Till() {
    * so the record the gate writes for it says it came from the display.
    */
   const [reviewDisplayChange, setReviewDisplayChange] = useState<string | null>(null);
-  const reviewDisplaySlotsRef = useRef(new Set<string>());
-  const [consentStaffOnly, setConsentStaffOnly] = useState(false);
+  const reviewDisplaySlotsRef = useRef(new Set<string>(recovered?.displaySlots));
+  const [consentStaffOnly, setConsentStaffOnly] = useState(recovered?.help ?? false);
   const [staffChecksOpen, setStaffChecksOpen] = useState(false);
   const [consentPrivateOpen, setConsentPrivateOpen] = useState(false);
   /** SCRUM-1020 — reception's "Edit details" on the drop-off form: add a child, correct details, ticks kept. */
@@ -728,16 +733,16 @@ export default function Till() {
    * after a failure re-sends the same ids, and the platform answers with what
    * already exists rather than registering the family, or a child, twice.
    */
-  const gateRegistrationIdRef = useRef<string | null>(null);
-  const gateStayIdsRef = useRef(new Map<string, string>());
-  const gateWaiverIdsRef = useRef(new Map<string, string>());
-  const gateChildIdsRef = useRef(new Map<string, string>());
+  const gateRegistrationIdRef = useRef<string | null>(recovered?.registration ?? null);
+  const gateStayIdsRef = useRef(new Map<string, string>(recovered?.stayIds));
+  const gateWaiverIdsRef = useRef(new Map<string, string>(recovered?.waiverIds));
+  const gateChildIdsRef = useRef(new Map<string, string>(recovered?.childIds));
   // SCRUM-872 — the slots matched to a saved child by name, for the life of the gate.
-  const gateMatchedChildrenRef = useRef(new Map<string, string>());
+  const gateMatchedChildrenRef = useRef(new Map<string, string>(recovered?.matched));
   // SCRUM-1053 — the key each change to a child goes under, for the life of the gate (`gateWriteKey`).
-  const gateWriteKeysRef = useRef(new Map<string, HeldWriteKey>());
+  const gateWriteKeysRef = useRef(new Map<string, HeldWriteKey>(recovered?.writeKeys));
   /** SCRUM-1059 — each gate place drawn from a ticket's children: the ticket and the child's place on it. */
-  const gateKidPlacesRef = useRef(new Map<string, { lineId: string; ordinal: number }>());
+  const gateKidPlacesRef = useRef(new Map<string, { lineId: string; ordinal: number }>(recovered?.places));
   // SCRUM-887 — a gate that has written on the platform finishes there (lib/gateOnline).
   const [gateOnline] = useState(() => gateOnlineHold((words) => toast(words)));
   // Carried to the family's sale; released once it is written, and with the till.
@@ -896,7 +901,7 @@ export default function Till() {
    * first screen still reads as the next guest there, and Back to the first
    * screen inside a sale does not. Never the epoch: it starts at 0 on a reload.
    */
-  const [firstSaleKey] = useState(() => crypto.randomUUID());
+  const [firstSaleKey] = useState(() => recovered?.saleKey ?? crypto.randomUUID());
   const saleKeyRef = useRef(firstSaleKey);
   /**
    * SCRUM-1077 — the language the guest chose in this sale, on this till's own
@@ -904,7 +909,7 @@ export default function Till() {
    * the sale for the gate's messages; never the till's own customer language,
    * which carries the staff account's and the last guest's (`lib/guestLanguage.ts`).
    */
-  const [guestLanguage, setGuestLanguage] = useState<GuestLanguageChoice | null>(null);
+  const [guestLanguage, setGuestLanguage] = useState<GuestLanguageChoice | null>(recovered?.guestLanguage ?? null);
 
   /**
    * WHO THIS CART BELONGS TO, in the platform's own ids — S2-09a (SCRUM-203).
@@ -2672,6 +2677,45 @@ export default function Till() {
 
   /** True while the gate's children are being written to the member's record. */
   const [gateSaving, setGateSaving] = useState(false);
+  useEffect(() => {
+    if (!recovered) return;
+    readLastPhotos(recovered.slots.flatMap(slot => slot.savedChildId ? [slot.savedChildId] : []), {});
+    toast({ title: 'Drop-off form restored', description: recovered.needsPhoto
+      ? 'The family can continue. Take the child photo again before finishing.'
+      : 'The family can continue on the same screen.' });
+    // This is the one-time recovery of the authenticated, mounted till.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recovered]);
+
+  // A child photo and its private image link never enter browser storage.
+  // The registration, child and waiver retry identities stay with the visit.
+  const keepGateBeforeReload = useRef<() => void>(() => {});
+  keepGateBeforeReload.current = () => {
+    if (step !== 7 || !draftScope || !tier || sessionEnded || voucher.held) { clearTicketGateDraft(); return; }
+    writeTicketGateDraft({ scope: draftScope, saleKey: saleKeyRef.current, visitorId: reviewVisitorId, referenceDate: reviewReferenceDate,
+      tier, lines: lines.map(line => line.dropOff ? { ...line, dropOff: { ...line.dropOff, childPhotoUrl: undefined } } : line),
+      discounts, manualDiscounts, phone: customerPhone, nickname: customerNickname, channel: customerContactChannel,
+      member, visitId: confirmedVisitId, tierClaim: tierClaimActionId, guestLanguage,
+      slots: superSlots.map(slot => ({ ...slot, childPhotoUrl: undefined, lastPhotoChoice: undefined })),
+      parentName: superParentName, parentPhone: superParentPhone, parentChannel: superParentContactMethod,
+      guardianFromProfile: superGuardianFromProfile, visiting: visitingChildIds, confirmed: confirmedSavedIds,
+      familyView: consentFamilyView, familyStep: consentFamilyStep, consentAck: superConsentAck,
+      confirmations: superAcknowledgedConfirmationIds, help: consentStaffOnly,
+      registration: gateRegistrationIdRef.current, stayIds: [...gateStayIdsRef.current], waiverIds: [...gateWaiverIdsRef.current],
+      childIds: [...gateChildIdsRef.current], matched: [...gateMatchedChildrenRef.current], writeKeys: [...gateWriteKeysRef.current],
+      places: [...gateKidPlacesRef.current], displaySlots: [...reviewDisplaySlotsRef.current],
+      needsPhoto: superSlots.some(slot => !!slot.childPhotoUrl),
+    });
+  };
+  useEffect(() => {
+    if (step !== 7) return;
+    const save = () => keepGateBeforeReload.current();
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    window.addEventListener('pagehide', save);
+    return () => { window.removeEventListener('beforeunload', warn); window.removeEventListener('pagehide', save); };
+  }, [step]);
+
 
   /**
    * SCRUM-857 — what became of one run of the gate: it is run by the staff's
