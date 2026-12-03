@@ -1,0 +1,31 @@
+{
+  "source": "f9cf9e51215ffdfd6af1dfef4671390898bc4034",
+  "startedUtc": "2026-12-03T18:36:24.894Z",
+  "finishedUtc": "2026-12-03T18:36:26.033Z",
+  "branchUnitsBefore": 1,
+  "branchUnitsAfter": 0,
+  "isolatedLocal": true,
+  "pairedCustomerBrowsers": 2,
+  "results": [
+    {
+      "till": "A",
+      "role": "ordinary reception",
+      "tenderStatus": 200,
+      "receipt": "T1-000001",
+      "approvedCash": 1,
+      "amountChargedSatang": 18000,
+      "printJobs": 1,
+      "refusal": null
+    },
+    {
+      "till": "B",
+      "role": "admin acting as cashier",
+      "tenderStatus": 409,
+      "receipt": null,
+      "approvedCash": 0,
+      "amountChargedSatang": 0,
+      "printJobs": 0,
+      "refusal": "STOCK_SHORT"
+    }
+  ]
+}
