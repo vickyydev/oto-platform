@@ -1,0 +1,33 @@
+{
+  "key": "SCRUM-1163",
+  "before": "In Progress",
+  "after": "Deployed",
+  "commentId": "15773",
+  "attachments": [
+    {
+      "id": "14553",
+      "name": "retail-reception-east-cashier-refused-3836.png"
+    },
+    {
+      "id": "14554",
+      "name": "retail-reception-east-guest-refusal-3836.png"
+    },
+    {
+      "id": "14556",
+      "name": "retail-reception-manager-one-transaction-3836.png"
+    },
+    {
+      "id": "14557",
+      "name": "retail-reception-manager-usage-one-3836.png"
+    },
+    {
+      "id": "14555",
+      "name": "retail-reception-west-guest-approved-3836.png"
+    },
+    {
+      "id": "14552",
+      "name": "retail-reception-west-reopened-after-transfer-3836.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T22:38:54.021Z"
+}

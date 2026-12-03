@@ -1,0 +1,20 @@
+{
+  "samples": [
+    {
+      "at": "2026-12-03T22:35:57.099Z",
+      "text": "ZZ TEST December Retail R05 Retail strap\nOut of stock\n฿120",
+      "disabled": true
+    },
+    {
+      "at": "2026-12-03T22:35:58.204Z",
+      "text": "ZZ TEST December Retail R05 Retail strap\nOut of stock\n฿120",
+      "disabled": true
+    },
+    {
+      "at": "2026-12-03T22:36:00.123Z",
+      "text": "ZZ TEST December Retail R05 Retail strap\nOut of stock\n฿120",
+      "disabled": true
+    }
+  ],
+  "stock": 0
+}

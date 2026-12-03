@@ -1,8 +1,8 @@
 {
   "key": "SCRUM-1159",
   "before": "In Progress",
-  "after": "In Progress",
-  "commentId": "15752",
+  "after": "Deployed",
+  "commentId": "15779",
   "attachments": [
     {
       "id": "14515",
@@ -15,7 +15,11 @@
     {
       "id": "14516",
       "name": "1159-guest-fractional-3836.png"
+    },
+    {
+      "id": "14558",
+      "name": "local-payment-serial-five-e7c244f8.png"
     }
   ],
-  "verifiedAt": "2026-12-03T21:39:55.845Z"
+  "verifiedAt": "2026-12-03T22:40:01.089Z"
 }

@@ -1,0 +1,6 @@
+{
+  "westAfterTransfer": "ZZ TEST December Retail R05 Retail strap\n1 in stock\n฿120",
+  "eastAfterRefusalBeforeClearing": "1\nZZ TEST December Retail R05 Retail strap\n18 in stock\n฿120",
+  "eastAfterLeavingAndReopening": "ZZ TEST December Retail R05 Retail strap\n19 in stock\n฿120",
+  "eastReopenedDisabled": true
+}

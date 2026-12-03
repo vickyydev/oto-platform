@@ -1,0 +1,22 @@
+{
+  "pretest": 19,
+  "sold": 1,
+  "restored": 18,
+  "reserve": 18,
+  "sellPoint": 0,
+  "closedOrVoided": [
+    {
+      "status": "finalised",
+      "receipt": "XTW-000001"
+    },
+    {
+      "status": "voided",
+      "receipt": null
+    },
+    {
+      "status": "voided",
+      "receipt": null
+    }
+  ],
+  "extraUnpaidQuoteVoidedByManager": true
+}

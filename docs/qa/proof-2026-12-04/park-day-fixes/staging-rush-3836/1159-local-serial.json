@@ -1,0 +1,30 @@
+{
+  "source": "e7c244f88f409e87444d92ea1d4c277f15c91da6",
+  "integrated": "7e00cdbe99aa163eea26ad0b38b17e8b0bd985db",
+  "durationSeconds": 49.3,
+  "passed": 5,
+  "tests": [
+    {
+      "title": "ticket sale: the customer half lists the order beside \"Please pay\", then beside the QR",
+      "duration": "10.4s"
+    },
+    {
+      "title": "a phone cashier recovers the same food receipt after sending a card payment",
+      "duration": "6.6s"
+    },
+    {
+      "title": "F&B order: the customer half lists the order beside \"Amount to pay\", then beside the QR",
+      "duration": "5.5s"
+    },
+    {
+      "title": "a fractional food price remains visible on both counters and the cash receipt",
+      "duration": "3.4s"
+    },
+    {
+      "title": "phone-width till: the QR handed over keeps the order, the Total and the amount above the hand-back bar",
+      "duration": "6.9s"
+    }
+  ],
+  "testedAt": "2026-12-04 04:31 Asia/Bangkok",
+  "scope": "disposable local park, real cashier and guest Chromium pages, simulated gateway QR only"
+}

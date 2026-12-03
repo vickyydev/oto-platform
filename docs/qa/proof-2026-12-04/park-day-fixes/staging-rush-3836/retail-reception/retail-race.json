@@ -1,0 +1,48 @@
+{
+  "start": "2026-12-03T22:35:15.336Z",
+  "results": [
+    {
+      "side": "East",
+      "elapsedMs": 309,
+      "http": 409,
+      "code": "STOCK_SHORT",
+      "id": "01a23e0b-3905-74c4-a505-bd7bb3c77f27",
+      "number": null,
+      "status": "tendering",
+      "amountSatang": 12000,
+      "pickup": null,
+      "attempts": [],
+      "jobs": [],
+      "station": "ZZ TEST December Retail R05 East cashier"
+    },
+    {
+      "side": "West",
+      "elapsedMs": 309,
+      "http": 200,
+      "code": null,
+      "id": "01a23e0b-ead9-7031-8f2e-b7323bc36f25",
+      "number": "XTW-000001",
+      "status": "finalised",
+      "amountSatang": 12000,
+      "pickup": null,
+      "attempts": [
+        {
+          "id": "01a23e0c-32af-79ee-a22b-dd36122b4c85",
+          "method": "cash",
+          "status": "approved",
+          "amountSatang": 12000
+        }
+      ],
+      "jobs": [
+        {
+          "id": "01a23e0c-32e8-72df-acc2-5eb568ce1431",
+          "kind": "receipt",
+          "status": "queued",
+          "device": "ZZ TEST December Retail R05 West receipt",
+          "copyOf": null
+        }
+      ],
+      "station": "ZZ TEST December Retail R05 West cashier"
+    }
+  ]
+}

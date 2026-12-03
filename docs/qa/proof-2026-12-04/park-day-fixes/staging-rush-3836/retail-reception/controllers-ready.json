@@ -1,0 +1,80 @@
+{
+  "at": "2026-12-03T22:30:29.548Z",
+  "branch": "01a23e05-f358-787b-bda0-88fa72f8f5f6",
+  "controllers": [
+    {
+      "station": "01a23e05-f750-77d6-b24e-b25962b16cbb",
+      "box": "01a23e05-f433-749b-9e7e-35dcc7b80af0",
+      "role": "virtual",
+      "roles": [
+        {
+          "role": "adult_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "bar",
+          "transport": "simulated"
+        },
+        {
+          "role": "card_terminal",
+          "transport": "simulated"
+        },
+        {
+          "role": "dropoff_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kids_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kitchen",
+          "transport": "simulated"
+        },
+        {
+          "role": "receipt",
+          "transport": "simulated"
+        }
+      ],
+      "cacheScopes": 14,
+      "heartbeat": true
+    },
+    {
+      "station": "01a23e05-fb92-7bb2-bdd2-65800201f9a9",
+      "box": "01a23e05-f8c5-7717-915d-989c50aeac9f",
+      "role": "virtual",
+      "roles": [
+        {
+          "role": "adult_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "bar",
+          "transport": "simulated"
+        },
+        {
+          "role": "card_terminal",
+          "transport": "simulated"
+        },
+        {
+          "role": "dropoff_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kids_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kitchen",
+          "transport": "simulated"
+        },
+        {
+          "role": "receipt",
+          "transport": "simulated"
+        }
+      ],
+      "cacheScopes": 14,
+      "heartbeat": true
+    }
+  ]
+}

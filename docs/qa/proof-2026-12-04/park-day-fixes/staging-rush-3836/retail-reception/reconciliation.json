@@ -1,0 +1,51 @@
+{
+  "stage": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "role": "two independent browser sessions for one seeded branch-scoped reception employee",
+  "confirmedReceipt": {
+    "id": "01a23e0b-ead9-7031-8f2e-b7323bc36f25",
+    "number": "XTW-000001",
+    "status": "finalised",
+    "amountSatang": 12000,
+    "pickup": null,
+    "attempts": [
+      {
+        "id": "01a23e0c-32af-79ee-a22b-dd36122b4c85",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 12000
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a23e0c-32e8-72df-acc2-5eb568ce1431",
+        "kind": "receipt",
+        "status": "printed",
+        "device": "ZZ TEST December Retail R05 West receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST December Retail R05 West cashier"
+  },
+  "ledger": {
+    "cashExpectedSatang": 12000,
+    "paidSales": 1,
+    "stockBeforeRestore": 0,
+    "sellPoint": 0,
+    "reserve": 0,
+    "usage": [
+      {
+        "stockItemId": "01a23e05-ffbc-7698-a238-4039cec1db32",
+        "name": "ZZ TEST December Retail R05 Retail strap",
+        "variantLabel": null,
+        "groupId": "01a23e05-ffba-7d90-b35b-c7bc8bba93d6",
+        "productKind": "merch",
+        "sold": 1,
+        "refunded": 0,
+        "net": 1,
+        "soldOffline": 0,
+        "costSatang": 2000
+      }
+    ]
+  },
+  "nativeUsageReadback": "Sold 1; 1 ea"
+}

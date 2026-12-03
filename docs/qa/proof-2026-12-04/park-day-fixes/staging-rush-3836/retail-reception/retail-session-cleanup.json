@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-03T22:38:07.626Z",
+  "cashiers": [
+    {
+      "side": "East",
+      "activeDisplays": 0,
+      "signedOut": true
+    },
+    {
+      "side": "West",
+      "activeDisplays": 0,
+      "signedOut": true
+    }
+  ],
+  "stockOperatorSignedOut": true
+}
