@@ -19,6 +19,11 @@
  * another figure keeps the stored one and says why (`pos`, depositSaveGuard.ts).
  * The Edit Event dialog shows a party's Total Value and deposit read-only (the
  * POS's base price and its deposit), and its Save keeps them as stored.
+ *
+ * SCRUM-1137: only at a park where the POS takes deposits (the per-park setting,
+ * shared/beoPosDeposits.ts, `partyMoneyClosed` below). At a park where it does
+ * not yet (every park's default) a manager types the deposit as above
+ * (SCRUM-1034), as before SCRUM-1100 part 2.
  */
 export const BEO_DEPOSIT_ROLES = ["global_admin", "operator_admin", "admin", "manager"] as const;
 
@@ -41,6 +46,17 @@ export const POS_MONEY_EVENT_TYPES = ["birthday", "private_event"] as const;
 /** Whether an event's deposit and base price are the POS's (H5): never typed in this app. */
 export function partyMoneyIsThePos(eventType: string | null | undefined): boolean {
   return typeof eventType === "string" && (POS_MONEY_EVENT_TYPES as readonly string[]).includes(eventType);
+}
+
+/**
+ * SCRUM-1137: whether nothing of this app types this event's money NOW: a birthday or a private
+ * event (`partyMoneyIsThePos`) at a park whose "The POS takes deposits here" is on
+ * (shared/beoPosDeposits.ts). Off (every park's default), its deposit, Total Value and payment
+ * method are typed by a manager as before SCRUM-1100 part 2. Every screen and door asks this with
+ * the setting of the party's own park; another event is never closed.
+ */
+export function partyMoneyClosed(eventType: string | null | undefined, posTakesDeposits: boolean): boolean {
+  return posTakesDeposits === true && partyMoneyIsThePos(eventType);
 }
 
 /**

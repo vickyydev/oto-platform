@@ -172,7 +172,7 @@ import { registerBeoPartRoutes } from "./beo-part-routes";
 import { registerBeoProgrammeRoutes } from "./beo-programme-routes";
 import { registerBeoStepsRoutes } from "./beo-steps-routes";
 import { registerBeoRecordViewRoutes } from "./beo-record-view-routes";
-import { registerBeoPosDepositsRoutes } from "./beo-pos-deposits-routes";
+import { posTakesDepositsAt, registerBeoPosDepositsRoutes } from "./beo-pos-deposits-routes";
 import { registerTillMenuRoutes } from "./till-menu-routes";
 import { registerPartyBillingRoutes } from "./party-billing-routes";
 import { registerPartyDepositRoutes, registerPartyMenuSubmissionHook } from "./party-deposit-routes";
@@ -239,7 +239,7 @@ import { resolveSelfEmployeeId } from "./core/selfEmployee";
 import { currentDeposit, dayOf, sameDeposit, wholeBahtOf, writePartyDeposit } from "./lib/partyDeposit";
 import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./lib/depositSaveGuard";
 import { eventMoneyKeptOf, newEventMoneyOf } from "./lib/eventMoneyLock";
-import { partyMoneyIsThePos } from "@shared/beoDepositManager";
+import { partyMoneyClosed } from "@shared/beoDepositManager";
 import { isLeavingLetterType, leavingLetterFacts, leavingLetterRefusalLogLine, leavingLetterRefusalMessage, leavingLetterRefusals, letterPdfBranchHeader, rebuiltFooterLine, signingPageLetterHtml } from "./lib/signedDocumentRebuild";
 import { contractLetterheadWanted, contractPdfBranchHeader } from "./lib/signedContractRebuild";
 import { gatewayDepositFloor } from "./party-deposit-routes";
@@ -18575,7 +18575,9 @@ OTO Company Limited`,
       // SCRUM-1100 (H5): a birthday or a private event is made with no Total Value and no deposit
       // typed here (server/lib/eventMoneyLock.ts): the POS prices it from its package, and its
       // deposit is paid by link or taken at the POS. A value the form carried is said, not saved.
-      const money = newEventMoneyOf({ eventType: req.body.eventType, fields: req.body ?? {} });
+      // SCRUM-1137: only where the POS takes deposits at the park it is made at; elsewhere as before.
+      const posTakesDeposits = await posTakesDepositsAt({ tenantId: user.tenantId, branchId });
+      const money = newEventMoneyOf({ eventType: req.body.eventType, fields: req.body ?? {}, posTakesDeposits });
       for (const field of money.drop) delete (eventData as Record<string, unknown>)[field];
       
       const event = await storage.createStudioEvent(eventData);
@@ -18631,8 +18633,11 @@ OTO Company Limited`,
       // SCRUM-1100 (H5, D31, D32 A): a birthday's or a private event's Total Value and payment method
       // are the POS's, never written from here; one the Save names that is not the stored value is
       // kept and said (`moneyKept`), the rest of the Save written (server/lib/eventMoneyLock.ts).
-      const closed = partyMoneyIsThePos(existingEvent.eventType) || partyMoneyIsThePos(effectiveEventType);
-      const money = eventMoneyKeptOf({ eventType: existingEvent.eventType, savedType: effectiveEventType, fields, stored: existingEvent as unknown as Record<string, unknown> });
+      // SCRUM-1137: only where the POS takes deposits at the party's park after this Save (a party
+      // moved to another park follows its new park); elsewhere the four are written as before.
+      const posTakesDeposits = await posTakesDepositsAt({ tenantId: existingEvent.tenantId, branchId });
+      const closed = partyMoneyClosed(existingEvent.eventType, posTakesDeposits) || partyMoneyClosed(effectiveEventType, posTakesDeposits);
+      const money = eventMoneyKeptOf({ eventType: existingEvent.eventType, savedType: effectiveEventType, fields, stored: existingEvent as unknown as Record<string, unknown>, posTakesDeposits });
       for (const field of money.drop) delete eventData[field];
 
       // SCRUM-813: the event's Prepayment is the party's one deposit: a change of it

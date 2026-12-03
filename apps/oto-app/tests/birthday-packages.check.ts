@@ -25,10 +25,14 @@
 //      from the view; ONE DEPOSIT (SCRUM-813, migration 0045): every home of
 //      a party's deposit (the view in satang, the event's Prepayment, the
 //      billing's deposit paid, Party Details, the BEO's read) holds one
-//      figure. Since SCRUM-1100 (H5) no screen of this app types it: the BEO
-//      billing, the BEO's Save and the Events page keep it as stored and say
-//      so; the deposit taken at the POS, a manager's till edit and a paid
-//      link move every home together. A prepayment-only event and rows saved
+//      figure, in both states of the park's "The POS takes deposits here"
+//      (SCRUM-1137). On (SCRUM-1100, H5) no screen of this app types it: the
+//      BEO billing, the BEO's Save and the Events page keep it as stored and
+//      say so. Off (every park's default) each of them writes a manager's
+//      figure to every home, as before SCRUM-1100 part 2 (the expectations
+//      of commit f289bbe73's parent). In both, the deposit taken at the POS,
+//      a manager's till edit and a paid link move every home together. A
+//      prepayment-only event and rows saved
 //      before the rule still read, the till's party page (otoapp_v.events),
 //      its settle quote, the BEO and the Events page all showing one figure
 //      for them (Party Details first); a manager's till edit of the
@@ -118,6 +122,14 @@ async function parkGroup(label: string): Promise<ParkGroup> {
 }
 const A = await parkGroup("a");
 const B = await parkGroup("b");
+/** SCRUM-1137: whether the POS takes deposits at park group A's park, as the settings row keeps it (shared/beoPosDeposits.ts). */
+const posTakesDepositsAtA = async (on: boolean) => {
+  await q(
+    `insert into settings (key, value, tenant_id) values ('beo_pos_deposits', $2, $1)
+     on conflict (tenant_id, key) do update set value = excluded.value, updated_at = now()`,
+    [A.tenant, JSON.stringify({ parks: on ? [A.branch] : [] })],
+  );
+};
 
 async function birthday(group: ParkGroup, over: Record<string, unknown> = {}) {
   const id = randomUUID();
@@ -842,44 +854,114 @@ try {
 
   // ── 3b. one deposit (SCRUM-813) ───────────────────────────────────────────
 
-  await check("one deposit in every home (SCRUM-813): typed in the BEO's billing, its Save or the Events page it is kept and said (SCRUM-1100); the POS's deposit, a manager's till edit and a paid link move every home together", async () => {
-    const depositOf = async (eventId: string) =>
-      (await q<{ settlement: { deposit_satang: number | null } }>("select settlement from otoapp_v.event_packages where event_id = $1", [eventId]))[0]
-        .settlement.deposit_satang;
-    const homes = async (eventId: string) => {
-      const [ev] = await q<{ prepayment_amount: number | null; prepayment_date: string | null }>(
-        "select prepayment_amount, prepayment_date from core_events where id = $1", [eventId]);
-      const [bl] = await q<{ deposit_paid: boolean; deposit_paid_amount: number | null; paid_on: string | null; pd: Record<string, unknown> | null }>(
-        "select deposit_paid, deposit_paid_amount, deposit_paid_at::date::text as paid_on, add_ons -> 'partyDetails' as pd from beo_event_billing where event_id = $1",
-        [eventId]);
-      const beo = await call("GET", `/api/events/${eventId}/beo`, { cookie });
-      assert.equal(beo.status, 200, show(beo));
-      return {
-        view: await depositOf(eventId),
-        event: [ev!.prepayment_amount, ev!.prepayment_date],
-        billing: bl ? [bl.deposit_paid, bl.deposit_paid_amount, bl.paid_on] : null,
-        partyDetails: bl?.pd ? [bl.pd.prepaymentReceived, bl.pd.depositDate ?? null] : null,
-        beoShows: beo.body.partyDetails ? [beo.body.partyDetails.prepaymentReceived, beo.body.partyDetails.depositDate ?? null] : null,
-        eventsView: (await q<{ d: number | null }>("select deposit_satang::integer as d from otoapp_v.events where id = $1", [eventId]))[0]?.d ?? null,
-      };
+  const depositOf = async (eventId: string) =>
+    (await q<{ settlement: { deposit_satang: number | null } }>("select settlement from otoapp_v.event_packages where event_id = $1", [eventId]))[0]
+      .settlement.deposit_satang;
+  const homes = async (eventId: string) => {
+    const [ev] = await q<{ prepayment_amount: number | null; prepayment_date: string | null }>(
+      "select prepayment_amount, prepayment_date from core_events where id = $1", [eventId]);
+    const [bl] = await q<{ deposit_paid: boolean; deposit_paid_amount: number | null; paid_on: string | null; pd: Record<string, unknown> | null }>(
+      "select deposit_paid, deposit_paid_amount, deposit_paid_at::date::text as paid_on, add_ons -> 'partyDetails' as pd from beo_event_billing where event_id = $1",
+      [eventId]);
+    const beo = await call("GET", `/api/events/${eventId}/beo`, { cookie });
+    assert.equal(beo.status, 200, show(beo));
+    return {
+      view: await depositOf(eventId),
+      event: [ev!.prepayment_amount, ev!.prepayment_date],
+      billing: bl ? [bl.deposit_paid, bl.deposit_paid_amount, bl.paid_on] : null,
+      partyDetails: bl?.pd ? [bl.pd.prepaymentReceived, bl.pd.depositDate ?? null] : null,
+      beoShows: beo.body.partyDetails ? [beo.body.partyDetails.prepaymentReceived, beo.body.partyDetails.depositDate ?? null] : null,
+      eventsView: (await q<{ d: number | null }>("select deposit_satang::integer as d from otoapp_v.events where id = $1", [eventId]))[0]?.d ?? null,
     };
-    // The party's one deposit, `amount` THB paid on `day`, as every home holds it: the till's settle quote and party
-    // page in satang, the event's Prepayment, the billing's deposit paid, Party Details and the BEO's read.
-    const everyHome = (amount: number, day: string) => ({
-      view: amount * 100, event: [amount, day], billing: [true, amount, day], partyDetails: [amount, day],
-      beoShows: [amount, day], eventsView: amount * 100,
+  };
+  // The party's one deposit, `amount` THB paid on `day`, as every home holds it: the till's settle quote and party
+  // page in satang, the event's Prepayment, the billing's deposit paid, Party Details and the BEO's read.
+  const everyHome = (amount: number, day: string) => ({
+    view: amount * 100, event: [amount, day], billing: [true, amount, day], partyDetails: [amount, day],
+    beoShows: [amount, day], eventsView: amount * 100,
+  });
+  // SCRUM-1100 (H5, D32 A): a birthday's deposit is paid by payment link or taken at the POS; a figure typed on a
+  // screen of this app is kept as stored and said in these words (server/lib/depositSaveGuard.ts, reason `pos`).
+  const keptWords = (stays: string, screen: "BEO" | "page") =>
+    `The deposit was not changed (it stays ${stays}): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this ${screen} only shows it. Your other changes were saved.`;
+  const factEdit = (eventId: string, fields: Record<string, unknown>, fact: "pos_deposit" | "gateway_deposit") =>
+    call("POST", `/api/directory/events/${eventId}/edits`, {
+      headers: { authorization: `Bearer ${key}` },
+      body: { id: randomUUID(), editedAt: new Date().toISOString(), fields, fact },
     });
-    // SCRUM-1100 (H5, D32 A): a birthday's deposit is paid by payment link or taken at the POS; a figure typed on a
-    // screen of this app is kept as stored and said in these words (server/lib/depositSaveGuard.ts, reason `pos`).
-    const keptWords = (stays: string, screen: "BEO" | "page") =>
-      `The deposit was not changed (it stays ${stays}): a deposit is paid by payment link or taken at the POS with “Take a deposit”, and this ${screen} only shows it. Your other changes were saved.`;
-    const factEdit = (eventId: string, fields: Record<string, unknown>, fact: "pos_deposit" | "gateway_deposit") =>
-      call("POST", `/api/directory/events/${eventId}/edits`, {
-        headers: { authorization: `Bearer ${key}` },
-        body: { id: randomUUID(), editedAt: new Date().toISOString(), fields, fact },
-      });
-    const storedPartyDetails = async (eventId: string) =>
-      (await q<{ pd: Record<string, unknown> }>("select add_ons -> 'partyDetails' as pd from beo_event_billing where event_id = $1", [eventId]))[0]!.pd;
+  const storedPartyDetails = async (eventId: string) =>
+    (await q<{ pd: Record<string, unknown> }>("select add_ons -> 'partyDetails' as pd from beo_event_billing where event_id = $1", [eventId]))[0]!.pd;
+
+  // SCRUM-1137, OFF (every park's default): the expectations of before SCRUM-1100 part 2 (commit f289bbe73's parent),
+  // and part 1's facts beside them.
+  await check("OFF: a deposit entered in the BEO billing reaches the till's view, the event's Prepayment and Party Details; every writer keeps one figure (SCRUM-813); the POS's deposit and a paid link move every home together", async () => {
+    await posTakesDepositsAtA(false);
+    const party813 = await birthday(A, { prepayment_amount: null });
+    const applied = await call("POST", `/api/beo/events/${party813}/package-snapshot`, { cookie, body: { templateId: packageId } });
+    assert.equal(applied.status, 201, show(applied));
+    assert.equal(await depositOf(party813), null, "no deposit anywhere yet");
+
+    // 1. The BEO billing's deposit paid, 3,000 THB on 1 March: the till's view reads it in satang, and it is the event's and Party Details' too.
+    const billed = await call("PUT", `/api/events/${party813}/beo/billing`, {
+      cookie, body: { depositRequired: true, depositAmount: 3000, depositPaid: true, depositPaidAmount: 3000, depositPaidAt: "2099-03-01T00:00:00.000Z" },
+    });
+    assert.ok(billed.status === 200 || billed.status === 201, show(billed));
+    assert.equal(billed.body.depositSave, undefined);
+    assert.deepEqual(await homes(party813), everyHome(3000, "2099-03-01"));
+
+    // 2. The BEO's own Save with Party Details' prepayment changed to 4,000 THB: one figure again.
+    const beo = (await call("GET", `/api/events/${party813}/beo`, { cookie })).body;
+    const saved = await call("PUT", `/api/events/${party813}/beo`, {
+      cookie, body: { billing: {}, partyDetails: { ...beo.partyDetails, packageName: "ZZ TEST", prepaymentReceived: 4000, depositDate: "2099-03-05" } },
+    });
+    assert.equal(saved.status, 200, show(saved));
+    assert.equal(saved.body.depositSave, undefined);
+    assert.deepEqual(await homes(party813), everyHome(4000, "2099-03-05"));
+
+    // 3. The Events page's Prepayment changed to 4,500 THB: the BEO's deposit takes it.
+    const patched = await call("PATCH", `/api/admin/events/${party813}`, { cookie, body: { prepaymentAmount: 4500, prepaymentDate: "2099-03-06" } });
+    assert.equal(patched.status, 200, show(patched));
+    assert.equal(patched.body.depositSave, undefined);
+    assert.deepEqual(await homes(party813), everyHome(4500, "2099-03-06"));
+    // An Events page Save that leaves the Prepayment as it was writes nothing to the BEO.
+    const unchanged = await call("PATCH", `/api/admin/events/${party813}`, { cookie, body: { prepaymentAmount: 4500, prepaymentDate: "2099-03-06", decoration: "ZZ TEST" } });
+    assert.equal(unchanged.status, 200, show(unchanged));
+    assert.equal(await depositOf(party813), 450_000);
+
+    // 4. A till's party edit of the deposit, 5,000 THB: the BEO's billing and Party Details take it.
+    const tillEdit = await edit(party813, { prepaymentAmountThb: 5000, prepaymentDate: "2099-03-07" }, new Date(Date.now() + 5_000).toISOString());
+    assert.equal(tillEdit.status, 200, show(tillEdit));
+    assert.deepEqual(await homes(party813), everyHome(5000, "2099-03-07"));
+
+    // 5. A BEO Save that leaves the deposit as the BEO showed it writes nothing more, and keeps Party Details' other keys.
+    const again = (await call("GET", `/api/events/${party813}/beo`, { cookie })).body;
+    const keep = await call("PUT", `/api/events/${party813}/beo`, { cookie, body: { billing: {}, partyDetails: { ...again.partyDetails, notes: "ZZ TEST note" } } });
+    assert.equal(keep.status, 200, show(keep));
+    assert.deepEqual(await homes(party813), everyHome(5000, "2099-03-07"));
+    const pd = await storedPartyDetails(party813);
+    assert.equal(pd.notes, "ZZ TEST note");
+
+    // 6. Cleared in the BEO: no deposit anywhere, the till reads none.
+    //    (SCRUM-840: a Save lowers the deposit only from a form that says which deposit it was opened with.)
+    const cleared = await call("PUT", `/api/events/${party813}/beo`, {
+      cookie, body: { billing: {}, partyDetails: { ...again.partyDetails, prepaymentReceived: 0, depositDate: "" }, expectedDeposit: again.oneDeposit },
+    });
+    assert.equal(cleared.status, 200, show(cleared));
+    assert.equal(cleared.body.depositSave, undefined);
+    const none = await homes(party813);
+    assert.deepEqual([none.view, none.event, none.billing, none.eventsView], [null, [null, null], [false, null, null], null]);
+
+    // 7. Part 1's facts, beside the typing: a deposit taken at the POS and one paid by link move every home together.
+    const taken = await factEdit(party813, { prepaymentAmountThb: 3000, prepaymentDate: "2099-03-09" }, "pos_deposit");
+    assert.equal(taken.status, 200, show(taken));
+    assert.deepEqual(await homes(party813), everyHome(3000, "2099-03-09"));
+    const linkPaid = await factEdit(party813, { prepaymentAmountThb: 5500, prepaymentDate: "2099-03-10" }, "gateway_deposit");
+    assert.equal(linkPaid.status, 200, show(linkPaid));
+    assert.deepEqual(await homes(party813), everyHome(5500, "2099-03-10"));
+  });
+
+  await check("ON: one deposit in every home (SCRUM-813): typed in the BEO's billing, its Save or the Events page it is kept and said (SCRUM-1100); the POS's deposit, a manager's till edit and a paid link move every home together", async () => {
+    await posTakesDepositsAtA(true);
     const party813 = await birthday(A, { prepayment_amount: null });
     const applied = await call("POST", `/api/beo/events/${party813}/package-snapshot`, { cookie, body: { templateId: packageId } });
     assert.equal(applied.status, 201, show(applied));
@@ -1054,6 +1136,33 @@ try {
     assert.equal(formTyped.status, 200, show(formTyped));
     assert.deepEqual([formTyped.body.depositSave?.reason, formTyped.body.depositSave?.amountThb, formTyped.body.depositSave?.date], ["pos", 4000, "2099-02-20"]);
     assert.deepEqual(await readers(split), { partyPage: 400_000, settle: 400_000, beo: 4000, day: "2099-02-20", beoDay: "2099-02-20" });
+
+    // SCRUM-1137, OFF: the same row at a park where the POS does not take deposits (as before SCRUM-1100 part 2): an
+    // Events page Save of that form makes the event's own Prepayment the one figure, and the BEO keeps it; another
+    // figure typed there is written to every reader.
+    await posTakesDepositsAtA(false);
+    const splitOff = await birthday(A, { prepayment_amount: 1000 });
+    await q("update core_events set prepayment_date = '2099-02-01' where id = $1", [splitOff]);
+    await call("POST", `/api/beo/events/${splitOff}/package-snapshot`, { cookie, body: { templateId: packageId } });
+    await q(
+      `insert into beo_event_billing (event_id, deposit_paid, deposit_paid_amount, deposit_paid_at, add_ons)
+       values ($1, true, 3000, '2099-02-10', '{"partyDetails": {"prepaymentReceived": 4000, "depositDate": "2099-02-20", "notes": "ZZ TEST"}}'::jsonb)`,
+      [splitOff],
+    );
+    assert.deepEqual(await readers(splitOff), { partyPage: 400_000, settle: 400_000, beo: 4000, day: "2099-02-20", beoDay: "2099-02-20" });
+    const offSave = await call("PATCH", `/api/admin/events/${splitOff}`, { cookie, body: { prepaymentAmount: 4000, prepaymentDate: "2099-02-20" } });
+    assert.equal(offSave.status, 200, show(offSave));
+    assert.equal(offSave.body.depositSave, undefined);
+    assert.deepEqual(
+      (await q("select prepayment_amount, prepayment_date from core_events where id = $1", [splitOff]))[0],
+      { prepayment_amount: 4000, prepayment_date: "2099-02-20" },
+    );
+    assert.deepEqual(await readers(splitOff), { partyPage: 400_000, settle: 400_000, beo: 4000, day: "2099-02-20", beoDay: "2099-02-20" });
+    const offTyped = await call("PATCH", `/api/admin/events/${splitOff}`, { cookie, body: { prepaymentAmount: 4200, prepaymentDate: "2099-02-20" } });
+    assert.equal(offTyped.status, 200, show(offTyped));
+    assert.equal(offTyped.body.depositSave, undefined);
+    assert.deepEqual(await readers(splitOff), { partyPage: 420_000, settle: 420_000, beo: 4200, day: "2099-02-20", beoDay: "2099-02-20" });
+    await posTakesDepositsAtA(true);
 
     // A manager's till edit (the platform's mark) of the deposit's day alone keeps the amount the till showed, on a row whose
     // event Prepayment still holds another figure; and of its amount alone, the day it showed.

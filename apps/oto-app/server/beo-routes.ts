@@ -60,7 +60,8 @@ import { activityPeopleOf, beoTimelineSourceOf, madeStepRowsOf, moveHiddenStepKe
 import { writeActivityPeople } from "./lib/beoActivityPeopleWrite";
 import { activityPeopleOfBody } from "@shared/beoActivityPeople";
 import { servingRefusal } from "@shared/beoServingTimes";
-import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit, partyMoneyIsThePos } from "@shared/beoDepositManager";
+import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit, partyMoneyClosed } from "@shared/beoDepositManager";
+import { posTakesDepositsAt } from "./beo-pos-deposits-routes";
 import { guestsSocksRefusal } from "@shared/beoGuestsSocks";
 import { uploadToObjectStorage } from "./file-storage";
 import { s3PresignedGet } from "./storage/s3Storage";
@@ -1664,6 +1665,27 @@ export function registerBeoRoutes(app: Express) {
       const DEPOSIT_KEYS = ["depositPaid", "depositPaidAmount", "depositPaidAt"];
       let namesDeposit = DEPOSIT_KEYS.some((k) => k in body);
       const expected = expectedDepositOf(expectedRaw);
+      /** The deposit this write says over a billing row: a write that names no day keeps the day the deposit has. */
+      const saidOver = (was: ReturnType<typeof currentDeposit>, row: Record<string, unknown> | undefined) => {
+        const paid = depositOfBillingColumns({ ...(row ?? {}), ...body });
+        return "depositPaidAt" in body ? paid : { ...paid, date: paid.date ?? was.date };
+      };
+
+      // SCRUM-1137: where the POS takes deposits at the party's park, a party's deposit is not
+      // written here (SCRUM-1100, H5, `closed`). Elsewhere a manager's figure is written as before
+      // SCRUM-1100 part 2, under SCRUM-840's rule as the BEO's Save takes it, and never below what
+      // was paid by payment link or at the POS: that floor is asked of the platform only for a
+      // deliberate lowering, and before the event's row is held.
+      const [party] = await db
+        .select({ id: coreEvents.id, tenantId: coreEvents.tenantId, branchId: coreEvents.branchId, eventType: coreEvents.eventType, prepaymentAmount: coreEvents.prepaymentAmount, prepaymentDate: coreEvents.prepaymentDate })
+        .from(coreEvents).where(eq(coreEvents.id, eventId));
+      const closed = !!party && partyMoneyClosed(party.eventType, await posTakesDepositsAt(party));
+      let floor: GatewayFloor | undefined;
+      if (namesDeposit && !closed && party) {
+        const [billingRead] = await db.select().from(beoEventBilling).where(eq(beoEventBilling.eventId, eventId));
+        const depositRead = currentDeposit(billingRead, party);
+        if (lowersDeliberately(depositRead, saidOver(depositRead, billingRead), expected)) floor = await gatewayDepositFloor(party, req.requestId);
+      }
 
       // SCRUM-813: a deposit paid written here is the party's one deposit: the
       // event's Prepayment and Party Details take the same figure, in the same
@@ -1671,7 +1693,7 @@ export function registerBeoRoutes(app: Express) {
       const written = await db.transaction(async (tx) => {
         // SCRUM-840: the event's row is held while the deposit is read and written, as the
         // platform's gateway fact holds it (server/directory/eventWrites.ts): one after the other.
-        const [ev] = await tx.select({ prepaymentAmount: coreEvents.prepaymentAmount, prepaymentDate: coreEvents.prepaymentDate, eventType: coreEvents.eventType })
+        const [ev] = await tx.select({ prepaymentAmount: coreEvents.prepaymentAmount, prepaymentDate: coreEvents.prepaymentDate })
           .from(coreEvents).where(eq(coreEvents.id, eventId)).for("update");
         const [existing] = await tx.select().from(beoEventBilling)
           .where(eq(beoEventBilling.eventId, eventId));
@@ -1680,19 +1702,17 @@ export function registerBeoRoutes(app: Express) {
         // the chat meanwhile) is not written: the stored deposit stays and the answer says so. The
         // rest of the write is kept. A deliberate figure typed here is written as before.
         let depositSave: DepositSaveNote | null = null;
-        if (namesDeposit && partyMoneyIsThePos(ev?.eventType)) {
-          // SCRUM-1100 (H5, D32 A): a party's deposit is paid by link or taken at the POS. The
-          // Billing section's Deposit Paid no longer writes it: a figure that is not the stored one
-          // is kept and said (`moved` when it moved under the section, else `pos`); the deposit
-          // columns are never written from here. The write's other fields are.
-          const paid = depositOfBillingColumns({ ...(existing ?? {}), ...body });
-          const said = "depositPaidAt" in body ? paid : { ...paid, date: paid.date ?? was.date };
-          depositSave = decideDepositSave({ was, said, expected, closed: true }).note;
-          for (const k of DEPOSIT_KEYS) delete body[k];
-          namesDeposit = false;
-        } else if (namesDeposit && expected) {
-          depositSave = decideDepositSave({ was, said: null, expected }).note;
-          if (depositSave) {
+        if (namesDeposit) {
+          // SCRUM-1100 (H5, D32 A): where `closed`, a party's deposit is paid by link or taken at the
+          // POS: the Billing section's Deposit Paid does not write it; a figure that is not the stored
+          // one is kept and said (`moved` when it moved under the section, else `pos`). SCRUM-1137:
+          // elsewhere the rule of the BEO's Save (moved, unconfirmed, the floor). Either way a figure
+          // not written leaves the deposit columns alone; the write's other fields are written.
+          const decision = closed
+            ? decideDepositSave({ was, said: saidOver(was, existing), expected, closed: true })
+            : decideDepositSave({ was, said: saidOver(was, existing), expected, floor });
+          depositSave = decision.note;
+          if (closed || depositSave) {
             for (const k of DEPOSIT_KEYS) delete body[k];
             namesDeposit = false;
           }
@@ -2236,7 +2256,9 @@ export function registerBeoRoutes(app: Express) {
         const depositRead = currentDeposit(billingRead, eventRead);
         // SCRUM-1100 (H5, D32 A): a birthday's or a private event's deposit is paid by link or taken
         // at the POS; this Save never changes it (depositSaveGuard.ts, `closed`), so nothing is asked.
-        const closed = partyMoneyIsThePos(existingEvent.eventType);
+        // SCRUM-1137: only where the POS takes deposits at the party's park; elsewhere a manager's
+        // deposit is written under the rule of before (SCRUM-840), the floor asked for a lowering.
+        const closed = partyMoneyClosed(existingEvent.eventType, await posTakesDepositsAt(existingEvent));
         const floor: GatewayFloor | undefined = !closed && lowersDeliberately(depositRead, saidOver(depositRead, billingRead), expected)
           ? await gatewayDepositFloor(existingEvent, req.requestId)
           : undefined;

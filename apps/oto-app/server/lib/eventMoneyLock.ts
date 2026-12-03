@@ -1,4 +1,4 @@
-import { POS_TAKE_A_DEPOSIT, partyMoneyIsThePos } from "@shared/beoDepositManager";
+import { POS_TAKE_A_DEPOSIT, partyMoneyClosed } from "@shared/beoDepositManager";
 
 /**
  * THE EVENTS PAGE'S MONEY FIELDS ON A PARTY ARE THE POS'S (SCRUM-1100, story H, H5; BUILD_PLAN.md
@@ -18,6 +18,10 @@ import { POS_TAKE_A_DEPOSIT, partyMoneyIsThePos } from "@shared/beoDepositManage
  * New Event (`POST /api/admin/events`) makes a party with none of the four: the POS prices it from
  * its package, and its deposit is paid by link or at the POS. Other events (a camp, a workshop, a
  * school group) keep all four on the Events page as before.
+ *
+ * SCRUM-1137: all of this only where the POS takes deposits at the party's park (the per-park
+ * setting, shared/beoPosDeposits.ts; `partyMoneyClosed`). Elsewhere (every park's default) the four
+ * are typed and written as before SCRUM-1100 part 2, and nothing is dropped.
  */
 
 /** The dialog's money fields that are not the deposit itself (its amount and day are the deposit rule's). */
@@ -69,8 +73,10 @@ export function eventMoneyKeptOf(input: {
   savedType?: string | null;
   fields: Record<string, unknown>;
   stored: Record<string, unknown>;
+  /** SCRUM-1137: whether the POS takes deposits at the party's park after this Save (its new park when it moves). */
+  posTakesDeposits: boolean;
 }): { drop: string[]; kept: EventMoneyKept | null } {
-  if (!partyMoneyIsThePos(input.eventType) && !partyMoneyIsThePos(input.savedType)) return { drop: [], kept: null };
+  if (!partyMoneyClosed(input.eventType, input.posTakesDeposits) && !partyMoneyClosed(input.savedType, input.posTakesDeposits)) return { drop: [], kept: null };
   const drop = EVENT_MONEY_FIELDS.filter((f) => f in input.fields);
   const changed = drop.filter((f) => !sameValue(input.fields[f], input.stored[f]));
   return { drop: [...drop], kept: changed.length ? { fields: changed, message: eventMoneyKeptWords(changed) } : null };
@@ -80,8 +86,13 @@ export function eventMoneyKeptOf(input: {
  * New Event: the money fields a party is not made with (`drop`), and the note when the form carried
  * a value for one (the AI assistant may have read one from a chat): the party is made, without them.
  */
-export function newEventMoneyOf(input: { eventType: string | null | undefined; fields: Record<string, unknown> }): { drop: string[]; kept: EventMoneyKept | null } {
-  if (!partyMoneyIsThePos(input.eventType)) return { drop: [], kept: null };
+export function newEventMoneyOf(input: {
+  eventType: string | null | undefined;
+  fields: Record<string, unknown>;
+  /** SCRUM-1137: whether the POS takes deposits at the park the party is made at. */
+  posTakesDeposits: boolean;
+}): { drop: string[]; kept: EventMoneyKept | null } {
+  if (!partyMoneyClosed(input.eventType, input.posTakesDeposits)) return { drop: [], kept: null };
   const drop = EVENT_ALL_MONEY_FIELDS.filter((f) => f in input.fields);
   const carried = drop.filter((f) => none(input.fields[f]) !== null);
   if (carried.length === 0) return { drop: [...drop], kept: null };

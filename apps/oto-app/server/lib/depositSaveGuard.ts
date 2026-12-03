@@ -33,9 +33,10 @@ import { dayOf, depositOfBillingColumns, sameDeposit, wholeBahtOf, type PartyDep
  *      and when the platform cannot be asked it is not written either
  *      (`unchecked`): money is never lowered on a guess.
  *
- * Not ruled here: the Billing section's own Deposit Paid field (rule 1 only,
- * server/beo-routes.ts) and a till's party edit and the platform's facts
+ * Not ruled here: a till's party edit and the platform's facts
  * (server/directory/eventWrites.ts): each is a deliberate write of the deposit.
+ * (The Billing section's own Deposit Paid field took rule 1 only until
+ * SCRUM-1137; it is ruled here now, below.)
  *
  * SCRUM-843: the AI fill's reviewed approval (server/lib/beoAiApprove.ts) is
  * ruled here too, rules 1 to 3: its review carries the deposit it was read
@@ -51,6 +52,14 @@ import { dayOf, depositOfBillingColumns, sameDeposit, wholeBahtOf, type PartyDep
  * stored deposit (a typed one of before among them) is never lowered, cleared
  * or replaced from here; only the platform's facts and a manager's Edit party
  * at the POS (server/directory/eventWrites.ts) still write it.
+ *
+ * SCRUM-1137: `closed` only where the POS takes deposits at the party's park
+ * (the per-park setting, shared/beoPosDeposits.ts; `partyMoneyClosed`). At a
+ * park where it does not yet (every park's default) the rules 0 to 3 above
+ * decide a manager's typed deposit as before SCRUM-1100 part 2, and the
+ * Billing section's Deposit Paid is decided by them too (it took rule 1 only
+ * before), so no screen sets a deposit below what was paid by payment link or
+ * at the POS (`gatewayPaidThbOf`: both together).
  */
 
 /** What the family paid through the chat for a party, as far as it could be read. */

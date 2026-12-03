@@ -30,6 +30,18 @@
 //      record type no deposit, the Events page sends none for a party (the
 //      screens' halves: deposit-save-ui, billing-deposit-ui, beo-record-panes-ui).
 //
+// SCRUM-1137 — all of 4 to 6 only where the party's park has "The POS takes
+// deposits here" on (shared/beoPosDeposits.ts, `partyMoneyClosed`). Where it is
+// off (every park's default) the doors and screens are as before SCRUM-1100
+// part 2:
+//
+//   7. `partyMoneyClosed` is a party AND a park whose POS takes deposits;
+//      `eventMoneyKeptOf` and `newEventMoneyOf` drop nothing where it is off;
+//   8. every door reads the setting of the party's own park on the server (its
+//      new park when the Save moves it); the screens read it for the party's
+//      park and type the deposit only where it is off (the DB halves:
+//      deposit-save, beo-pos-deposits-db, birthday-packages).
+//
 // Run from apps/oto-app:
 //   npx tsx tests/beo-deposit-manager.check.ts
 import assert from "node:assert/strict";
@@ -44,8 +56,10 @@ const {
   BEO_DEPOSIT_ROLES,
   POS_MONEY_EVENT_TYPES,
   mayChangeBeoDeposit,
+  partyMoneyClosed,
   partyMoneyIsThePos,
 } = await import("../shared/beoDepositManager");
+const { BEO_POS_DEPOSITS_KEY, posDepositsParksOf, posDepositsValueWith, posTakesDepositsIn } = await import("../shared/beoPosDeposits");
 const { decideDepositSave, depositChangeRefused } = await import("../server/lib/depositSaveGuard");
 const { eventMoneyKeptOf, newEventMoneyOf } = await import("../server/lib/eventMoneyLock");
 
@@ -147,9 +161,31 @@ await check("H5: a party's deposit is the POS's — raised, lowered, cleared or 
   assert.equal(BEO_DEPOSIT_AT_THE_POS_SHORT, "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.");
 });
 
-await check("H5: the Events page never writes a party's Total Value or payment method, and says so in words; New Event makes a party without them", () => {
+await check("SCRUM-1137: closed is a party AND a park whose POS takes deposits; off (the default, no row or an unreadable one) nothing is closed; the setting is read park by park", () => {
+  for (const type of POS_MONEY_EVENT_TYPES) {
+    assert.equal(partyMoneyClosed(type, true), true, `${type} where the POS takes deposits`);
+    assert.equal(partyMoneyClosed(type, false), false, `${type} where it does not`);
+  }
+  for (const type of ["school_group", "camp", "workshop", "studio_event", "", null, undefined]) {
+    for (const on of [true, false]) assert.equal(partyMoneyClosed(type, on), false, `${String(type)}: never closed`);
+  }
+  assert.equal(BEO_POS_DEPOSITS_KEY, "beo_pos_deposits");
+  for (const stored of [null, undefined, "", "not json", "[]", '{"parks":"x"}', '{"parks":[]}']) assert.deepEqual(posDepositsParksOf(stored), [], String(stored));
+  const value = posDepositsValueWith(posDepositsValueWith(null, "park-a", true), "park-b", true);
+  assert.deepEqual(posDepositsParksOf(value), ["park-a", "park-b"]);
+  assert.equal(posTakesDepositsIn(posDepositsParksOf(value), "park-a"), true);
+  assert.equal(posTakesDepositsIn(posDepositsParksOf(posDepositsValueWith(value, "park-a", false)), "park-a"), false, "one park turned off");
+  assert.equal(posTakesDepositsIn(posDepositsParksOf(value), "park-c"), false);
+  assert.equal(posTakesDepositsIn(posDepositsParksOf(value), null), false, "a party with no park: off");
+  // Off: a manager's deliberate figure goes through the rules of before (written, the floor for a lowering).
+  assert.deepEqual(decideDepositSave({ was: PAID, said: { amountThb: 4000, date: "2099-05-01" }, expected: PAID, closed: partyMoneyClosed("birthday", false) }).write, { amountThb: 4000, date: "2099-05-01" });
+  assert.equal(decideDepositSave({ was: PAID, said: NONE, expected: PAID, floor: { known: true, amountThb: 2000 }, closed: partyMoneyClosed("birthday", false) }).note?.reason, "gateway");
+});
+
+await check("H5: where the POS takes deposits the Events page never writes a party's Total Value or payment method, and says so in words; New Event makes a party without them. SCRUM-1137: where it does not, nothing is dropped", () => {
   const stored = { totalValue: 16900, prepaymentMethod: "cash" };
-  const changed = eventMoneyKeptOf({ eventType: "birthday", fields: { title: "x", totalValue: 9000, prepaymentMethod: "bank_transfer" }, stored });
+  const on = { posTakesDeposits: true };
+  const changed = eventMoneyKeptOf({ eventType: "birthday", fields: { title: "x", totalValue: 9000, prepaymentMethod: "bank_transfer" }, stored, ...on });
   assert.deepEqual(changed.drop, ["totalValue", "prepaymentMethod"]);
   assert.deepEqual(changed.kept?.fields, ["totalValue", "prepaymentMethod"]);
   assert.equal(
@@ -157,38 +193,61 @@ await check("H5: the Events page never writes a party's Total Value or payment m
     "The Total Value and the payment method were not changed: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with “Take a deposit”). Your other changes were saved.",
   );
   // The stored values sent back (or blank as 0): dropped, nothing said.
-  assert.deepEqual(eventMoneyKeptOf({ eventType: "private_event", fields: { totalValue: "16900", prepaymentMethod: "cash" }, stored }), { drop: ["totalValue", "prepaymentMethod"], kept: null });
-  assert.deepEqual(eventMoneyKeptOf({ eventType: "birthday", fields: { totalValue: null }, stored: { totalValue: 0 } }), { drop: ["totalValue"], kept: null });
-  assert.equal(eventMoneyKeptOf({ eventType: "birthday", fields: { totalValue: null }, stored }).kept?.message.startsWith("The Total Value was not changed"), true);
+  assert.deepEqual(eventMoneyKeptOf({ eventType: "private_event", fields: { totalValue: "16900", prepaymentMethod: "cash" }, stored, ...on }), { drop: ["totalValue", "prepaymentMethod"], kept: null });
+  assert.deepEqual(eventMoneyKeptOf({ eventType: "birthday", fields: { totalValue: null }, stored: { totalValue: 0 }, ...on }), { drop: ["totalValue"], kept: null });
+  assert.equal(eventMoneyKeptOf({ eventType: "birthday", fields: { totalValue: null }, stored, ...on }).kept?.message.startsWith("The Total Value was not changed"), true);
   // Changed into a party in the same Save: the POS's too.
-  assert.deepEqual(eventMoneyKeptOf({ eventType: "camp", savedType: "birthday", fields: { totalValue: 1 }, stored }).drop, ["totalValue"]);
+  assert.deepEqual(eventMoneyKeptOf({ eventType: "camp", savedType: "birthday", fields: { totalValue: 1 }, stored, ...on }).drop, ["totalValue"]);
   // Another event: nothing dropped, as before.
-  assert.deepEqual(eventMoneyKeptOf({ eventType: "school_group", fields: { totalValue: 9000 }, stored }), { drop: [], kept: null });
-  const made = newEventMoneyOf({ eventType: "birthday", fields: { title: "x", totalValue: 16900, prepaymentAmount: 3000, prepaymentDate: "2099-05-01", prepaymentMethod: null } });
+  assert.deepEqual(eventMoneyKeptOf({ eventType: "school_group", fields: { totalValue: 9000 }, stored, ...on }), { drop: [], kept: null });
+  const made = newEventMoneyOf({ eventType: "birthday", fields: { title: "x", totalValue: 16900, prepaymentAmount: 3000, prepaymentDate: "2099-05-01", prepaymentMethod: null }, ...on });
   assert.deepEqual(made.drop, ["totalValue", "prepaymentAmount", "prepaymentDate", "prepaymentMethod"]);
   assert.equal(made.kept?.message, "The Total Value, the prepayment and the prepayment's day were not saved: a party's price and deposit are the POS's (a deposit is paid by payment link or taken at the POS with “Take a deposit”). The party was made.");
-  assert.deepEqual(newEventMoneyOf({ eventType: "birthday", fields: { totalValue: null, prepaymentAmount: null } }), { drop: ["totalValue", "prepaymentAmount"], kept: null });
-  assert.deepEqual(newEventMoneyOf({ eventType: "workshop", fields: { totalValue: 500 } }), { drop: [], kept: null });
+  assert.deepEqual(newEventMoneyOf({ eventType: "birthday", fields: { totalValue: null, prepaymentAmount: null }, ...on }), { drop: ["totalValue", "prepaymentAmount"], kept: null });
+  assert.deepEqual(newEventMoneyOf({ eventType: "workshop", fields: { totalValue: 500 }, ...on }), { drop: [], kept: null });
+  // SCRUM-1137, off: a party's four are written as before, nothing said.
+  const off = { posTakesDeposits: false };
+  assert.deepEqual(eventMoneyKeptOf({ eventType: "birthday", fields: { totalValue: 9000, prepaymentMethod: "bank_transfer" }, stored, ...off }), { drop: [], kept: null });
+  assert.deepEqual(eventMoneyKeptOf({ eventType: "camp", savedType: "private_event", fields: { totalValue: 1 }, stored, ...off }), { drop: [], kept: null });
+  assert.deepEqual(newEventMoneyOf({ eventType: "birthday", fields: { totalValue: 16900, prepaymentAmount: 3000, prepaymentDate: "2099-05-01", prepaymentMethod: "cash" }, ...off }), { drop: [], kept: null });
 });
 
-await check("H5: every door is closed in the code — the three routes pass `closed`, the editor and the record type no deposit, the Events page sends none for a party", () => {
+await check("H5 and SCRUM-1137: every door reads the setting of the party's own park on the server and passes `closed` only where the POS takes deposits", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  // The setting is read on the server from the party's own park group's row and its own park.
+  const setting = read("../server/beo-pos-deposits-routes.ts");
+  const at = setting.slice(setting.indexOf("export async function posTakesDepositsAt("), setting.indexOf("export function registerBeoPosDepositsRoutes("));
+  assert.match(at, /if \(!party\.tenantId \|\| !party\.branchId\) return false;/);
+  assert.match(at, /return posTakesDepositsIn\(posDepositsParksOf\(await storedValueOf\(party\.tenantId\)\), party\.branchId\);/);
+  assert.match(setting, /const storedValueOf = \(tenantId: string\): Promise<string \| null> => storage\.getOwnSettingValue\(BEO_POS_DEPOSITS_KEY, tenantId\);/);
   const routes = read("../server/beo-routes.ts");
   const save = routes.slice(routes.indexOf('app.put("/api/events/:eventId/beo", requireAuth, requireManager,'));
-  assert.match(save, /const closed = partyMoneyIsThePos\(existingEvent\.eventType\);/);
+  assert.match(save, /const closed = partyMoneyClosed\(existingEvent\.eventType, await posTakesDepositsAt\(existingEvent\)\);/);
+  assert.match(save, /const floor: GatewayFloor \| undefined = !closed && lowersDeliberately\(/);
   assert.match(save, /decideDepositSave\(\{ was, said: saidOver\(was, existingBilling\), expected, floor, closed \}\)/);
   const billing = routes.slice(routes.indexOf('app.put("/api/events/:eventId/beo/billing"'), routes.indexOf("// BEO TIMELINE ITEMS"));
-  assert.match(billing, /if \(namesDeposit && partyMoneyIsThePos\(ev\?\.eventType\)\) \{/);
-  assert.match(billing, /decideDepositSave\(\{ was, said, expected, closed: true \}\)/);
-  assert.match(billing, /for \(const k of DEPOSIT_KEYS\) delete body\[k\];\s*namesDeposit = false;\s*\} else if \(namesDeposit && expected\)/);
+  assert.match(billing, /const closed = !!party && partyMoneyClosed\(party\.eventType, await posTakesDepositsAt\(party\)\);/);
+  assert.match(billing, /if \(lowersDeliberately\(depositRead, saidOver\(depositRead, billingRead\), expected\)\) floor = await gatewayDepositFloor\(party, req\.requestId\);/);
+  assert.match(billing, /\? decideDepositSave\(\{ was, said: saidOver\(was, existing\), expected, closed: true \}\)\s*: decideDepositSave\(\{ was, said: saidOver\(was, existing\), expected, floor \}\);/);
+  assert.match(billing, /if \(closed \|\| depositSave\) \{\s*for \(const k of DEPOSIT_KEYS\) delete body\[k\];\s*namesDeposit = false;/);
+  // The platform is asked before the event's row is held.
+  assert.ok(billing.indexOf("await gatewayDepositFloor(party") < billing.indexOf('.for("update")'));
   const events = read("../server/routes.ts");
   const edit = events.slice(events.indexOf('app.patch("/api/admin/events/:id"'), events.indexOf('app.post("/api/admin/events/:id/archive"'));
-  assert.match(edit, /const closed = partyMoneyIsThePos\(existingEvent\.eventType\) \|\| partyMoneyIsThePos\(effectiveEventType\);/);
+  // The party's park after the Save: a party moved to another park follows its new park.
+  assert.match(edit, /const branchId = req\.body\.branchId \?\? existingEvent\.branchId;/);
+  assert.match(edit, /const posTakesDeposits = await posTakesDepositsAt\(\{ tenantId: existingEvent\.tenantId, branchId \}\);/);
+  assert.match(edit, /const closed = partyMoneyClosed\(existingEvent\.eventType, posTakesDeposits\) \|\| partyMoneyClosed\(effectiveEventType, posTakesDeposits\);/);
+  assert.match(edit, /eventMoneyKeptOf\(\{ eventType: existingEvent\.eventType, savedType: effectiveEventType, fields, stored: existingEvent as unknown as Record<string, unknown>, posTakesDeposits \}\)/);
   assert.match(edit, /screen: "event", closed \}\);\s*if \(decision\.note \|\| !prepaymentNamed \|\| closed\) return decision\.note;/);
   assert.match(edit, /for \(const field of money\.drop\) delete eventData\[field\];/);
   const create = events.slice(events.indexOf('app.post("/api/admin/events"'), events.indexOf('app.patch("/api/admin/events/:id"'));
-  assert.match(create, /const money = newEventMoneyOf\(/);
+  assert.match(create, /const posTakesDeposits = await posTakesDepositsAt\(\{ tenantId: user\.tenantId, branchId \}\);/);
+  assert.match(create, /const money = newEventMoneyOf\(\{ eventType: req\.body\.eventType, fields: req\.body \?\? \{\}, posTakesDeposits \}\);/);
+});
 
+await check("H5: the screens — the editor and the record type no deposit, the Events page sends none for a party", () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   const editor = read("../client/src/components/beo/beo-event-editor.tsx");
   for (const gone of ['data-testid="input-prepayment"', 'data-testid="datepicker-deposit-date"', "canChangeDeposit", "mayChangeBeoDeposit", "setPrepaymentReceived(Number(v)"]) {
     assert.equal(editor.includes(gone), false, `the older BEO form has no ${gone}`);
@@ -214,4 +273,4 @@ await check("H5: every door is closed in the code — the three routes pass `clo
 });
 
 console.log(`beo-deposit-manager.check: ${checks} checks passed`);
-process.exit(checks === 9 ? 0 : 1);
+process.exit(checks === 11 ? 0 : 1);
