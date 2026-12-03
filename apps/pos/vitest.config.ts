@@ -13,8 +13,10 @@ import { defineConfig } from 'vitest/config';
  * What they touch that Node lacks — `document`'s visibility, `EventSource`,
  * `fetch`, `window`'s timers — each test stubs for itself, and the React hooks
  * they are written as run on `test/support/hooks.ts` rather than a renderer. A
- * library that genuinely needs a DOM would bring jsdom with it; none of these
- * does.
+ * test that genuinely needs a DOM brings jsdom with it, per file
+ * (`// @vitest-environment jsdom`): the lock screen's code step
+ * (`test/lock-screen-code-step.test.ts`, SCRUM-1061) is the one that does,
+ * which is why jsdom is among the till's dev dependencies.
  */
 export default defineConfig({
   resolve: {

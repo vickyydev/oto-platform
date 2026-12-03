@@ -126,9 +126,14 @@ export function LockScreen({ adminMode = false }: { adminMode?: boolean }) {
     if (busy || !phone.trim()) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      if (mode === 'setup') await authApi.setupStart(phone);
-      else await authApi.resetRequest(phone);
+      // SCRUM-1061 — the api answers `{ ok: true }` only when the code went to
+      // the SMS provider; every other case is a refusal in the screen's own
+      // words, shown on the error line below while the phone step stays. An
+      // answer that is not a real `{ ok: true }` is not a sent code either.
+      const answer = mode === 'setup' ? await authApi.setupStart(phone) : await authApi.resetRequest(phone);
+      if (answer?.ok !== true) throw new Error('Could not send the code');
       setCodeSent(true);
       setNotice('Code sent by SMS. It lasts 10 minutes and works once.');
     } catch (err) {
