@@ -1,0 +1,900 @@
+{
+  "unit": "SCRUM-1133",
+  "startedAt": "2026-12-03T09:11:13.678Z",
+  "mustContain": "4198f73abbcfd927d6ea54a58fa1d1ccb6edb5b2",
+  "phase": "10-read-back",
+  "images": [
+    {
+      "name": "p01-manager-branches-tools.png",
+      "at": "2026-12-03T09:11:36.545Z",
+      "what": "The ZZ TEST manager's Branches page: their one assigned branch (the proof's own ZZ TEST branch) with Logo, Name, Address, Kiosk URL just copied and the Check-in Tools; no Add Branch, Created, Actions or 'Set up time clock'"
+    },
+    {
+      "name": "p02-manager-checkin-qr.png",
+      "at": "2026-12-03T09:11:41.411Z",
+      "what": "The manager opens the branch's Guest Check-in QR: the dialog with its QR, link, Download and Copy URL (QR and link masked)"
+    },
+    {
+      "name": "p03-manager-kiosk-setup.png",
+      "at": "2026-12-03T09:11:47.768Z",
+      "what": "The manager's Staff Kiosk Setup on their branch (the ZZ TEST branch): the countdown, the setup QR (masked) and Copy URL; the code was never used"
+    },
+    {
+      "name": "p04-manager-requests-card.png",
+      "at": "2026-12-03T09:11:54.373Z",
+      "what": "A labelled card of the HR app's answers to the ZZ TEST manager: their own branch's QR answered; another branch of the park refused; the administrator's branch and tablet routes refused; contracts, payroll history and settings still refused"
+    },
+    {
+      "name": "p05-manager-contracts-refused.png",
+      "at": "2026-12-03T09:12:00.448Z",
+      "what": "The ZZ TEST manager opens Contracts by its address: Access Denied, as SCRUM-1115 left it"
+    },
+    {
+      "name": "p06-admin-branches-unchanged.png",
+      "at": "2026-12-03T09:12:06.916Z",
+      "what": "The administrator's Branches page, unchanged: Add Branch, the Kiosk URL, Check-in Tools with Set up time clock, Created and the edit, logo and delete actions (every real branch's logo, name and address masked)"
+    }
+  ],
+  "requests": [
+    {
+      "at": "2026-12-03T09:11:17.251Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:17.499Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:17.635Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:17.635Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:17.639Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:17.640Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:17.646Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:17.646Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.313Z",
+      "method": "GET",
+      "path": "/api/announcements/active",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.313Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.313Z",
+      "method": "GET",
+      "path": "/api/checklists/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.314Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.314Z",
+      "method": "GET",
+      "path": "/api/tasks/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.314Z",
+      "method": "GET",
+      "path": "/api/studio-tasks/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.314Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:18.314Z",
+      "method": "GET",
+      "path": "/api/fix-reports/my-queue-info",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:32.903Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.115Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.241Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.245Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.245Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.258Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.258Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.258Z",
+      "method": "POST",
+      "path": "/api/avatar-status/batch",
+      "step": "02-manager-sign-in"
+    },
+    {
+      "at": "2026-12-03T09:11:33.622Z",
+      "method": "GET",
+      "path": "/api/announcements/active",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.623Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.624Z",
+      "method": "GET",
+      "path": "/api/checklists/today",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.624Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.624Z",
+      "method": "GET",
+      "path": "/api/tasks/today",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.624Z",
+      "method": "GET",
+      "path": "/api/studio-tasks/today",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.626Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:33.626Z",
+      "method": "GET",
+      "path": "/api/fix-reports/my-queue-info",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.078Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.172Z",
+      "method": "GET",
+      "path": "/api/me/sidebar-sections",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.172Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.172Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.173Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.173Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.173Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:36.376Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "03-manager-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:41.130Z",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "step": "04-manager-qr",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:46.020Z",
+      "method": "POST",
+      "path": "/api/branches/:id/kiosk-code",
+      "step": "05-manager-kiosk-setup",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:48.272Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "05-manager-kiosk-setup",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:51.463Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "05-manager-kiosk-setup",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:59.162Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "07-manager-closed-page",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:59.313Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "07-manager-closed-page",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:59.314Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "07-manager-closed-page",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:11:59.314Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "07-manager-closed-page",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:05.904Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.073Z",
+      "method": "GET",
+      "path": "/api/me/sidebar-sections",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.073Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.073Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.074Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.074Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.074Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.074Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:06.342Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "08-admin-branches",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:21.443Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "09-cleanup",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:36.323Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "09-cleanup",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:36.583Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "09-cleanup",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T09:12:51.676Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "09-cleanup",
+      "status": 200
+    }
+  ],
+  "blockedWrites": [
+    {
+      "at": "2026-12-03T09:11:33.258Z",
+      "method": "POST",
+      "path": "/api/avatar-status/batch",
+      "step": "02-manager-sign-in"
+    }
+  ],
+  "allowedWrites": [
+    {
+      "at": "2026-12-03T09:11:46.020Z",
+      "method": "POST",
+      "path": "/api/branches/:id/kiosk-code",
+      "step": "05-manager-kiosk-setup"
+    }
+  ],
+  "harnessWrites": [
+    {
+      "at": "2026-12-03T09:11:25.325Z",
+      "origin": "app",
+      "method": "POST",
+      "path": "/api/branches",
+      "status": 201,
+      "step": "01-make-manager"
+    },
+    {
+      "at": "2026-12-03T09:11:25.425Z",
+      "origin": "app",
+      "method": "POST",
+      "path": "/api/employees",
+      "status": 201,
+      "step": "01-make-manager"
+    },
+    {
+      "at": "2026-12-03T09:11:25.709Z",
+      "origin": "app",
+      "method": "POST",
+      "path": "/api/employees/:id/enable-login",
+      "status": 200,
+      "step": "01-make-manager"
+    },
+    {
+      "at": "2026-12-03T09:11:30.226Z",
+      "origin": "launcher",
+      "method": "POST",
+      "path": "/api/auth/change-password",
+      "status": 200,
+      "step": "02-manager-sign-in"
+    },
+    {
+      "at": "2026-12-03T09:12:16.553Z",
+      "origin": "launcher",
+      "method": "PATCH",
+      "path": "/api/accounts/:id",
+      "status": 200,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-03T09:12:16.706Z",
+      "origin": "app",
+      "method": "DELETE",
+      "path": "/api/employees/:id",
+      "status": 409,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-03T09:12:16.794Z",
+      "origin": "app",
+      "method": "DELETE",
+      "path": "/api/branches/:id",
+      "status": 409,
+      "step": "09-cleanup"
+    }
+  ],
+  "probes": [
+    {
+      "label": "Guest check-in QR, the manager's own branch (ZZ TEST)",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 200,
+      "message": null,
+      "at": "2026-12-03T09:11:53.341Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Guest check-in QR, another branch of the same park (not assigned)",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.414Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Guest check-in QR, a second branch of the same park (not assigned)",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.491Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Guest check-in QR, an id that is no branch of this park",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.573Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Tablet list of the manager's own branch (administrator's)",
+      "method": "GET",
+      "path": "/api/branches/:id/kiosk-devices",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.644Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "All time clock tablets (administrator's)",
+      "method": "GET",
+      "path": "/api/kiosk-devices",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.722Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Register a time clock tablet (administrator's)",
+      "method": "POST",
+      "path": "/api/kiosk-devices",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.800Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Edit the branch (administrator's)",
+      "method": "PATCH",
+      "path": "/api/branches/:id",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.875Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Delete the branch (administrator's)",
+      "method": "DELETE",
+      "path": "/api/branches/:id",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.945Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Contracts (closed to managers by SCRUM-1115)",
+      "method": "GET",
+      "path": "/api/contracts",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:54.016Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Payroll history (closed to managers by SCRUM-1115)",
+      "method": "GET",
+      "path": "/api/payroll/history",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:54.084Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Settings (closed to managers by SCRUM-1115)",
+      "method": "GET",
+      "path": "/api/settings",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:54.148Z",
+      "step": "06-manager-refusals"
+    }
+  ],
+  "failures": [],
+  "odd": [],
+  "adminRole": "global_admin",
+  "runtimeAtAuth": "4198f73abbcfd927d6ea54a58fa1d1ccb6edb5b2",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.107",
+  "made": {
+    "branch": "ZZ TEST SCRUM-1133",
+    "employee": "ZZ TEST SCRUM-1133 Manager",
+    "login": "MANAGER, selected branch: the ZZ TEST branch only",
+    "platformManaged": false,
+    "replayed": false,
+    "at": "2026-12-03T09:11:25.710Z"
+  },
+  "manager": {
+    "firstSignIn": 200,
+    "mustChange": true,
+    "changePassword": 200,
+    "role": "manager",
+    "appHandoff": 200,
+    "branchList": {
+      "status": 200,
+      "count": 1,
+      "onlyOwn": true
+    }
+  },
+  "managerPage": {
+    "headers": [
+      "Logo",
+      "Name",
+      "Address",
+      "Kiosk URL",
+      "Check-in Tools"
+    ],
+    "rows": 1,
+    "addBranch": 0,
+    "setUpTimeClock": 0,
+    "editLogoDelete": 0,
+    "copyKiosk": 1,
+    "qr": 1,
+    "kioskSetup": 1,
+    "copiedIsKioskUrl": true,
+    "picture": "C:/oto-lanes/manager-branches-1133-20261203/docs/qa/proof-2026-12-03/SCRUM-1133/staging/attempt-01/p01-manager-branches-tools.png"
+  },
+  "managerQr": {
+    "qrStatus": 200,
+    "title": "ZZ TEST SCRUM-1133 Check-in QR",
+    "download": 1,
+    "copy": 1,
+    "picture": "C:/oto-lanes/manager-branches-1133-20261203/docs/qa/proof-2026-12-03/SCRUM-1133/staging/attempt-01/p02-manager-checkin-qr.png",
+    "closed": true
+  },
+  "managerKioskSetup": {
+    "codeStatus": 200,
+    "title": "Reception Kiosk Setup",
+    "countdown": "9:59",
+    "copySetupUrl": 1,
+    "at": "2026-12-03T09:11:47.726Z",
+    "picture": "C:/oto-lanes/manager-branches-1133-20261203/docs/qa/proof-2026-12-03/SCRUM-1133/staging/attempt-01/p03-manager-kiosk-setup.png",
+    "closed": true
+  },
+  "refusals": [
+    {
+      "label": "Guest check-in QR, the manager's own branch (ZZ TEST)",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 200,
+      "message": null,
+      "at": "2026-12-03T09:11:53.341Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Guest check-in QR, another branch of the same park (not assigned)",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.414Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Guest check-in QR, a second branch of the same park (not assigned)",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.491Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Guest check-in QR, an id that is no branch of this park",
+      "method": "GET",
+      "path": "/api/admin/branches/:id/qr",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.573Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Tablet list of the manager's own branch (administrator's)",
+      "method": "GET",
+      "path": "/api/branches/:id/kiosk-devices",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.644Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "All time clock tablets (administrator's)",
+      "method": "GET",
+      "path": "/api/kiosk-devices",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.722Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Register a time clock tablet (administrator's)",
+      "method": "POST",
+      "path": "/api/kiosk-devices",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.800Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Edit the branch (administrator's)",
+      "method": "PATCH",
+      "path": "/api/branches/:id",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.875Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Delete the branch (administrator's)",
+      "method": "DELETE",
+      "path": "/api/branches/:id",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:53.945Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Contracts (closed to managers by SCRUM-1115)",
+      "method": "GET",
+      "path": "/api/contracts",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:54.016Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Payroll history (closed to managers by SCRUM-1115)",
+      "method": "GET",
+      "path": "/api/payroll/history",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:54.084Z",
+      "step": "06-manager-refusals"
+    },
+    {
+      "label": "Settings (closed to managers by SCRUM-1115)",
+      "method": "GET",
+      "path": "/api/settings",
+      "status": 403,
+      "message": "Manager access is limited to Daily Operations and assigned branches in HR.",
+      "at": "2026-12-03T09:11:54.148Z",
+      "step": "06-manager-refusals"
+    }
+  ],
+  "managerClosedPage": {
+    "accessDenied": 1,
+    "picture": "C:/oto-lanes/manager-branches-1133-20261203/docs/qa/proof-2026-12-03/SCRUM-1133/staging/attempt-01/p05-manager-contracts-refused.png"
+  },
+  "adminPage": {
+    "headers": [
+      "Logo",
+      "Name",
+      "Address",
+      "Kiosk URL",
+      "Check-in Tools",
+      "Created",
+      "Actions"
+    ],
+    "rows": 5,
+    "realRowsMasked": 3,
+    "addBranch": 1,
+    "setUpTimeClock": 5,
+    "edit": 5,
+    "logo": 5,
+    "del": 5,
+    "picture": "C:/oto-lanes/manager-branches-1133-20261203/docs/qa/proof-2026-12-03/SCRUM-1133/staging/attempt-01/p06-admin-branches-unchanged.png"
+  },
+  "cleanup": {
+    "managerLogout": 200,
+    "managerLauncherSignOut": 200,
+    "deactivateAccount": 200,
+    "deleteEmployee": {
+      "status": 409,
+      "message": "Deactivate this account to preserve its HR record"
+    },
+    "deleteBranch": {
+      "status": 409,
+      "message": "ZZ TEST SCRUM-1133 cannot be deleted: it still has 1 employee. Move or remove those first."
+    },
+    "readBack": {
+      "branchListed": true,
+      "employee": 200,
+      "account": {
+        "status": 200,
+        "found": true,
+        "accountStatus": "inactive"
+      },
+      "managerSignInAfter": {
+        "refused": true,
+        "stage": "launcher sign-in",
+        "status": 401,
+        "code": "INVALID_CREDENTIALS"
+      }
+    }
+  },
+  "readBack": {
+    "hrUser": {
+      "listStatus": 200,
+      "found": true,
+      "isActive": false,
+      "role": "manager"
+    },
+    "employee": {
+      "status": 200,
+      "employeeStatus": "pending",
+      "employmentState": "ACTIVE",
+      "branchIsOwn": true
+    },
+    "platformAccount": {
+      "status": 200,
+      "found": true,
+      "accountStatus": "inactive"
+    },
+    "at": "2026-12-03T09:12:53.934Z"
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-03T09:12:57.850Z"
+  },
+  "browserClosedAt": "2026-12-03T09:12:58.273Z"
+}
