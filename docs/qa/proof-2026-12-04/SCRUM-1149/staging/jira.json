@@ -1,0 +1,29 @@
+{
+  "key": "SCRUM-1149",
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "after": "Deployed",
+  "comment": "15747",
+  "attachments": [
+    {
+      "id": "14504",
+      "name": "staging-dec4-1149-inventory-six.png"
+    },
+    {
+      "id": "14502",
+      "name": "staging-dec4-1149-one-unit-before-cancel.png"
+    },
+    {
+      "id": "14501",
+      "name": "staging-dec4-1149-original-receipt.png"
+    },
+    {
+      "id": "14505",
+      "name": "staging-dec4-1149-refund-confirmed.png"
+    },
+    {
+      "id": "14503",
+      "name": "staging-dec4-1149-refund-history-stock-credit.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T21:39:42.925Z"
+}

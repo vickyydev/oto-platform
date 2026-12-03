@@ -1,0 +1,21 @@
+{
+  "key": "SCRUM-1155",
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "after": "Deployed",
+  "comment": "15742",
+  "attachments": [
+    {
+      "id": "14492",
+      "name": "staging-dec4-1155-customer-vat.png"
+    },
+    {
+      "id": "14494",
+      "name": "staging-dec4-1155-matching-receipt.png"
+    },
+    {
+      "id": "14493",
+      "name": "staging-dec4-1155-net-category.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T21:37:20.913Z"
+}
