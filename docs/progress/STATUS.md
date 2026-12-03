@@ -1,3 +1,8 @@
+## 4 December 2026, staging repairs from the two-hour park rehearsal
+The 28 findings are tracked under SCRUM-1117. The first staging release covers child menu eligibility, bottled-water booking and the VAT base (SCRUM-1152, 1154, 1155). Local browser checks exercised a seven-year-old's menu and one water booking, and reconciled a ฿240 receipt to ฿224.30 net plus ฿15.70 VAT in Finance and both downloads. Staging repair evidence is pending. Cashiers, managers and owners may start Close Day after explicit confirmation.
+
+[Repair order and individual checks](plans/park-day-repairs/PLAN.md) · [Printer audit](../qa/proof-2026-12-04/park-day-fleet/README.md) · [Original rehearsal](../qa/proof-2026-12-03/operating-day/README.md)
+
 ## 4 December 2026, 00:40 Bangkok, the BEO papers' three fixes on staging (SCRUM-1138)
 
 The BEO verification of 3 December confirmed three faults in the papers (F1, F2, F5 in [its record](../qa/proof-2026-12-03/BEO-verification/README.md)); F1 held the live release. All three are fixed on main and on staging. Contract: PART_ROUTES 15 and 16 (15.2, 15.6, 16.7, 16.15 closed).
