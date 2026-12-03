@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+The 28 original rehearsal findings and both subsequent repairs have inspected staging proofs. [Acceptance and receipts](../qa/proof-2026-12-04/park-day-repairs.md).
+
+
 All original park-day issues have staging proof. The [28-ticket index](../qa/proof-2026-12-04/park-day-repairs.md) records observed outcomes. Track SCRUM-1168 and SCRUM-1169 separately.
 
 The 4 December rehearsal fixes have 26 staging-proven tickets. The [latest status](../progress/STATUS.md) and [signed closing receipts](../qa/proof-2026-12-04/park-day-closing/staging.md) identify remaining checks.

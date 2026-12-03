@@ -36,3 +36,12 @@ All 28 original tickets read Deployed in Jira with screenshot attachments. The r
 The original billing repair used its own staging release. The main rehearsal used 3836b159. Simulated printers and card terminals handled the sales. Payment-display QR geometry was exercised on the disposable simulated gateway. External bank acceptance and physical device throughput require onsite testing.
 
 [Rush register and screenshots](park-day-fixes/staging-rush-3836/README.md) ? [Family form screenshots and receipts](forms/staging/3836b159/README.md) ? [Closing evidence](park-day-closing/staging.md)
+
+## Additional findings verified on the follow-up release
+
+The repaired API and POS served 7e00cdbe99aa163eea26ad0b38b17e8b0bd985db. Both additional tickets read Deployed with individual staging evidence.
+
+- A fresh walk-in at a newly configured park completed the three agreements. A seven-year-old required supervision, the guest saw the 225 baht fee, and a single 915 baht cash sale issued one child band. The named guardian completed pickup. [SCRUM-1168 staging proof](https://oto-suite-dev.atlassian.net/browse/SCRUM-1168?focusedCommentId=15783)
+- The exact 55.25 cash and 95.50 terminal amounts balanced. A deliberate 0.25 baht terminal shortfall persisted in signed receipt XSC-EOD-000001 and in the read-only phone view. The existing one-baht tolerance was retained. [SCRUM-1169 staging proof](https://oto-suite-dev.atlassian.net/browse/SCRUM-1169?focusedCommentId=15785)
+
+After a losing stock checkout, the already-open basket could show its previously loaded stock badge until the cashier re-entered Shop. Checkout refused the stale quantity and the reopened Shop showed out of stock.

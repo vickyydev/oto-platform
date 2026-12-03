@@ -1,3 +1,5 @@
+**4 December, park-day staging evidence complete.** All 28 original repairs and both follow-ups are Deployed in Jira. Read the [proof index](../qa/proof-2026-12-04/park-day-repairs.md) and [source CI](https://github.com/vickyydev/oto-platform/actions/runs/47219513551). Staging used virtual tills and payment simulators. Owner acceptance is outstanding.
+
 **4 December, the original 28 park-day repairs passed staging.** Each ticket is Deployed with inspected screenshots. [Per-ticket acceptance and receipts](../qa/proof-2026-12-04/park-day-repairs.md). The two separately discovered defects are SCRUM-1168 (walk-in supervision at a new park) and SCRUM-1169 (satang in closure). Their combined product release is 7e00cdbe99aa163eea26ad0b38b17e8b0bd985db. Read the newest [status](../progress/STATUS.md) for their staging outcomes.
 
 **4 December, park-day staging.** See the [latest status](../progress/STATUS.md) and [closing receipts](../qa/proof-2026-12-04/park-day-closing/staging.md). The combined replay closed 26 findings. Track SCRUM-1159 and SCRUM-1163 plus the separately reported SCRUM-1168 and SCRUM-1169.

@@ -1,3 +1,7 @@
+## 4 December, staging proofs complete for 28 original findings and two follow-ups
+
+All 28 original tickets and SCRUM-1168 and SCRUM-1169 read Deployed with evidence. The current product revision is 7e00cdbe9. The new-park child was picked up and both signed cash closes survived cleanup. [Full proof index](../qa/proof-2026-12-04/park-day-repairs.md) ? [Full source CI](https://github.com/vickyydev/oto-platform/actions/runs/47219513551)
+
 ## 4 December, all 28 original rehearsal tickets deployed
 
 Jira readback found 28 original tickets, all Deployed with screenshots. Both stock and payment-display verification finished. Two high-priority findings from the replay, SCRUM-1168 and SCRUM-1169, have a separate follow-up release on main at 7e00cdbe9. [Ticket-by-ticket results](../qa/proof-2026-12-04/park-day-repairs.md) ? [CI for the follow-up](https://github.com/vickyydev/oto-platform/actions/runs/47219513551)
