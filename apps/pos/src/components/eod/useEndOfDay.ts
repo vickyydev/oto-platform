@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyEndOfDayEntries, newId, type EodStrandedRow, type StrandedResolutionReason } from '@oto/shared';
+import { applyEndOfDayEntries, expectedDrawerCash, newId, type EodStrandedRow, type StrandedResolutionReason } from '@oto/shared';
 import { ApiError, idemKey } from '@/api/client';
 import {
   closeBodyOf,
@@ -170,6 +170,7 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
         {
           ...closeBodyOf(record, { stationId: laneStation(), overrideReason }),
           reviewedAfterStop: {
+            expectedDrawerCashSatang: expectedDrawerCash(record.lines),
             floatSatang: record.cashCount.floatSatang,
             lines: record.lines.map(({ channel, expectedSatang }) => ({ channel, expectedSatang })),
           },

@@ -16,6 +16,8 @@ import {
 import {
   PARTY_DEPOSIT_TENDER,
   addDaysToIsoDate,
+  applyEndOfDayEntries,
+  expectedDrawerCash,
   businessDate,
   newId,
   parseDayStart,
@@ -424,6 +426,16 @@ describe('SCRUM-1100 H1 — a cash deposit at the POS is the one deposit, counte
     const after = await endOfDay(T);
     expect(line(after, 'party_prepay')).toBe(line(eodBefore, 'party_prepay') + 300_000);
     expect(line(after, 'cash')).toBe(line(eodBefore, 'cash'));
+    expect(expectedDrawerCash(after.lines)).toBe(expectedDrawerCash(eodBefore.lines) + 300_000);
+    const balanced = applyEndOfDayEntries(after, {
+      actuals: after.lines.map(l => ({ channel: l.channel, actualSatang: l.expectedSatang })),
+      countedSatang: after.cashCount.floatSatang! + expectedDrawerCash(after.lines),
+      floatLeftSatang: after.floatLeftSatang,
+      vouchers: after.vouchers,
+    });
+    expect(balanced.cashCount.cashIncomeSatang).toBe(expectedDrawerCash(after.lines));
+    expect(balanced.totalDifferenceSatang).toBe(0);
+    expect(balanced.totalActualSatang).toBe(balanced.totalExpectedSatang);
     // The party is held ten days on: nothing lands on its day.
     expect(line(await endOfDay(addDaysToIsoDate(T, 10)), 'party_prepay')).toBe(0);
   });
@@ -584,6 +596,10 @@ describe('SCRUM-1100 H1 — bank transfer, and a write-back that waits', () => {
     const after = await endOfDay(T);
     expect(line(after, 'party_prepay')).toBe(line(eod, 'party_prepay') + 150_000);
     expect(line(after, 'cash')).toBe(line(eod, 'cash'));
+    expect(expectedDrawerCash(after.lines)).toBe(expectedDrawerCash(eod.lines));
+    expect(after.lines.find(l => l.channel === 'party_prepay')?.partyTenders).toContainEqual({
+      channel: 'method:zz_bank_transfer', amountSatang: 150_000,
+    });
     expect(await appDeposit(id)).toMatchObject({ satang: 150_000 });
   });
 

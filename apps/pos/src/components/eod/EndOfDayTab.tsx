@@ -22,7 +22,8 @@ import {
   withNotes,
   withVouchers,
 } from '@/api/endOfDay';
-import { partPaidCloseRefusal } from '@oto/shared';
+import { expectedDrawerCash, partPaidCloseRefusal } from '@oto/shared';
+import { PartyTenderBreakdown } from '@/components/eod/PartyTenderBreakdown';
 import { useOperator } from '@/auth/OperatorContext';
 import { Lock, Vault } from 'lucide-react';
 import { groupedBahtText } from '@/lib/bahtText';
@@ -93,7 +94,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
     void close();
   };
 
-  const expectedCash = record.lines.find((l) => l.channel === 'cash')?.expectedTHB ?? 0;
+  const expectedCash = expectedDrawerCash(apiRecord.lines) / 100;
   const closedAt = record.closedAt ? new Date(record.closedAt) : null;
 
   const floatSourceLabel = floatSourceLabelOf(apiRecord);
@@ -173,6 +174,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
         readOnly={readOnly}
         onCounted={setCounted}
       >
+        <PartyTenderBreakdown lines={apiRecord.lines} terminals={terminals} />
         <CashMovementList movements={apiRecord.cashMovements} />
       </CashCountCard>
 

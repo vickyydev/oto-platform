@@ -579,14 +579,14 @@ describe('H11 — two tills paying the whole balance at once', () => {
 // =============================================================================
 
 describe("Q3's default — a payment counts on the day it is taken, for that day's party", () => {
-  it("money taken today for tomorrow's party is on no line today, nor tomorrow (plan §6)", async () => {
+  it("cash taken today for tomorrow's party stays in today's drawer and is not counted again tomorrow", async () => {
     const today = await endOfDay(T);
     const res = await pay(ev.tomorrow, paymentBody({ amount: 100_000 }));
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.payment).toMatchObject({ businessDate: T });
     const after = await endOfDay(T);
     expect(line(after, 'party_prepay')).toBe(line(today, 'party_prepay'));
-    expect(line(after, 'cash')).toBe(line(today, 'cash'));
+    expect(line(after, 'cash')).toBe(line(today, 'cash') + 100_000);
     expect(line(await endOfDay(addDaysToIsoDate(T, 1)), 'party_prepay')).toBe(0);
   });
 

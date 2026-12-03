@@ -32028,6 +32028,10 @@ export interface paths {
                                 expectedSatang: number;
                                 actualSatang: number | null;
                                 differenceSatang: number;
+                                partyTenders?: {
+                                    channel: string;
+                                    amountSatang: number;
+                                }[];
                             }[];
                             cashCount: {
                                 countedSatang: number | null;
@@ -32219,6 +32223,7 @@ export interface paths {
                     "application/json": {
                         date: string;
                         reviewedAfterStop?: {
+                            expectedDrawerCashSatang?: number;
                             floatSatang: number | null;
                             lines: {
                                 channel: string;
@@ -32270,6 +32275,10 @@ export interface paths {
                                 expectedSatang: number;
                                 actualSatang: number | null;
                                 differenceSatang: number;
+                                partyTenders?: {
+                                    channel: string;
+                                    amountSatang: number;
+                                }[];
                             }[];
                             cashCount: {
                                 countedSatang: number | null;
@@ -32563,6 +32572,10 @@ export interface paths {
                                 expectedSatang: number;
                                 actualSatang: number | null;
                                 differenceSatang: number;
+                                partyTenders?: {
+                                    channel: string;
+                                    amountSatang: number;
+                                }[];
                             }[];
                             cashCount: {
                                 countedSatang: number | null;

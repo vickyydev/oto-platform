@@ -67,10 +67,21 @@ export const EodLineSchema = z.object({
   expectedSatang: z.number().int(),
   actualSatang: z.number().int().nullable(),
   differenceSatang: z.number().int(),
+  // New closes retain how the party payments were tendered. Older signed lines have no breakdown.
+  partyTenders: z.array(z.object({ channel: z.string(), amountSatang: z.number().int() })).optional(),
 });
 export type EodLine = z.infer<typeof EodLineSchema>;
 
-/** Cash income = counted − float; the cash line's actual is that figure. */
+/** Count party notes in the physical drawer and reconcile them once, on Party prepayments. */
+export function partyCashInDrawer(lines: readonly EodLine[]): number {
+  return lines.find(line => line.channel === 'party_prepay')?.partyTenders?.find(tender => tender.channel === 'cash')?.amountSatang ?? 0;
+}
+
+export function expectedDrawerCash(lines: readonly EodLine[]): number {
+  return (lines.find(line => line.channel === 'cash')?.expectedSatang ?? 0) + partyCashInDrawer(lines);
+}
+
+/** Physical cash income is the full drawer count less the opening float. */
 export const EodCashCountSchema = z.object({
   countedSatang: z.number().int().nullable(),
   floatSatang: z.number().int().nullable(),
@@ -269,7 +280,7 @@ export interface EodComputable {
  * Recompute the derived numbers from the raw inputs, so the record is always
  * internally consistent — live on the screen AND when the day is locked:
  *   - cash income = counted − float (null until both are known);
- *   - the cash line's actual IS that income (never typed);
+ *   - the cash line receives that income less the notes reconciled under Party prepayments;
  *   - each line's difference = actual − expected (0 while not entered);
  *   - the three totals.
  * Pure: returns a new record and never mutates its input.
@@ -277,8 +288,9 @@ export interface EodComputable {
 export function recomputeEndOfDay<T extends EodComputable>(eod: T): T {
   const { countedSatang, floatSatang } = eod.cashCount;
   const cashIncomeSatang = countedSatang !== null && floatSatang !== null ? countedSatang - floatSatang : null;
+  const ordinaryCash = cashIncomeSatang === null ? null : cashIncomeSatang - partyCashInDrawer(eod.lines);
   const lines = eod.lines.map((l) => {
-    const actualSatang = l.channel === 'cash' ? cashIncomeSatang : l.actualSatang;
+    const actualSatang = l.channel === 'cash' ? ordinaryCash : l.actualSatang;
     return { ...l, actualSatang, differenceSatang: actualSatang === null ? 0 : actualSatang - l.expectedSatang };
   });
   return {
@@ -332,6 +344,7 @@ export const EndOfDayCloseBodySchema = z.object({
   date: DATE,
   /** After waiting for offline tills, sign only the expected figures the cashier just reviewed. */
   reviewedAfterStop: z.object({
+    expectedDrawerCashSatang: z.number().int().optional(),
     floatSatang: z.number().int().nullable(),
     lines: z.array(z.object({ channel: z.string().min(1).max(80), expectedSatang: z.number().int() })).max(200),
   }).optional(),
@@ -444,6 +457,13 @@ export function endOfDayReceiptDocument(input: EodReceiptInput): EodReceiptDocum
   rows.push({ label: 'Total expected', amount: baht(input.totalExpectedSatang) });
   rows.push({ label: 'Difference', amount: signed(input.totalDifferenceSatang) });
   const money = (v: number | null) => (v === null ? '—' : baht(v));
+  const partyTenders = input.lines.find(line => line.channel === 'party_prepay')?.partyTenders;
+  if (partyTenders?.length) {
+    for (const tender of partyTenders) {
+      rows.push({ label: `Party prepayments · ${input.labelOf(tender.channel)}`, amount: baht(tender.amountSatang) });
+    }
+    rows.push({ label: 'Expected drawer cash (including party cash)', amount: baht(expectedDrawerCash(input.lines)) });
+  }
   rows.push({ label: 'Counted cash', amount: money(input.countedSatang) });
   rows.push({ label: 'Float (start)', amount: money(input.floatSatang) });
   rows.push({ label: 'Float left in drawer', amount: money(input.floatLeftSatang) });

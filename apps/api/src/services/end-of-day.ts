@@ -23,6 +23,7 @@ import {
   applyEndOfDayEntries,
   businessDate,
   countsAsTillTakings,
+  expectedDrawerCash,
   newId,
   parseDayStart,
   partPaidCloseRefusal,
@@ -151,6 +152,7 @@ export interface ExpectedInputs {
    * their party is held.
    */
   partyPrepaySatang?: number;
+  partyTenders?: EodLine['partyTenders'];
 }
 
 /**
@@ -219,7 +221,7 @@ export function expectedLinesOf(input: ExpectedInputs): EodLine[] {
     line('bank_transfer', 0),
     // S2-20 E4 — the prototype's own channel for party money, never folded
     // into cash, card or PromptPay.
-    line('party_prepay', input.partyPrepaySatang ?? 0),
+    { ...line('party_prepay', input.partyPrepaySatang ?? 0), ...(input.partyTenders?.length ? { partyTenders: input.partyTenders } : {}) },
     line('credit', input.creditSatang),
   ];
 }
@@ -412,16 +414,22 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
    * settlement keeps it with the party.
    */
   const isDeposit = (a: (typeof taken)[number]) => a.partyPaymentKind === 'deposit';
-  const depositsTakenSatang = taken
-    .filter((a) => a.partyEventId && !ownTender(a) && isDeposit(a))
-    .reduce((sum, a) => sum + a.amountSatang, 0);
-  const paidParties = taken.flatMap((a) =>
-    a.partyEventId && !ownTender(a) && !isDeposit(a) ? [{ eventId: a.partyEventId, amountSatang: a.amountSatang }] : [],
-  );
-  const partyDay = await partyDaysOf(db, branchId, paidParties.map((p) => p.eventId));
-  const partyPrepaySatang =
-    paidParties.filter((p) => partyDay.get(p.eventId) === date).reduce((sum, p) => sum + p.amountSatang, 0) +
-    depositsTakenSatang;
+  const partyPayments = taken.filter(a => a.partyEventId !== null && !ownTender(a));
+  const datedEvents = partyPayments.flatMap(a => !isDeposit(a) && a.partyEventId ? [a.partyEventId] : []);
+  const partyDay = await partyDaysOf(db, branchId, datedEvents);
+  const tenderTotals = new Map<string, number>();
+  for (const payment of partyPayments) {
+    if (isDeposit(payment) || partyDay.get(payment.partyEventId!) === date) {
+      const channel = payment.method === 'cash' && !countsAsTillTakings(payment) ? 'external_cash' : channelOfAttempt(payment);
+      tenderTotals.set(channel, (tenderTotals.get(channel) ?? 0) + payment.amountSatang);
+    } else if (payment.method === 'cash' && countsAsTillTakings(payment)) {
+      // A rescheduled party has no prepayment line for this day, but its notes are still in this drawer.
+      attempts.push(payment);
+    }
+  }
+  const partyTenders = [...tenderTotals].sort(([a], [b]) => a.localeCompare(b))
+    .map(([channel, amountSatang]) => ({ channel, amountSatang }));
+  const partyPrepaySatang = partyTenders.reduce((sum, tender) => sum + tender.amountSatang, 0);
 
   const refunds = await db
     .select({ allocation: refund.tenderAllocation })
@@ -456,6 +464,7 @@ async function expectedInputsOf(db: Exec, operatorId: string, branchId: string, 
     creditSatang: credit.netSatang,
     movementsSatang: movements.reduce((sum, m) => sum + m.amountSatang, 0),
     partyPrepaySatang,
+    partyTenders,
   };
 }
 
@@ -1028,7 +1037,9 @@ export async function closeEndOfDay(
   if (input.reviewedAfterStop) {
     const seen = new Map(input.reviewedAfterStop.lines.map(line => [line.channel, line.expectedSatang]));
     const totalsChanged = open.lines.some(line => seen.get(line.channel) !== line.expectedSatang);
-    if (input.reviewedAfterStop.floatSatang !== open.cashCount.floatSatang || seen.size !== open.lines.length || totalsChanged) {
+    const reviewedCash = input.reviewedAfterStop.expectedDrawerCashSatang;
+    if ((reviewedCash !== undefined && reviewedCash !== expectedDrawerCash(open.lines)) ||
+        input.reviewedAfterStop.floatSatang !== open.cashCount.floatSatang || seen.size !== open.lines.length || totalsChanged) {
       throw errors.conflict('COUNTER_TOTALS_CHANGED', 'Sales arrived while the tills were stopping. Review the updated figures before signing.');
     }
   }

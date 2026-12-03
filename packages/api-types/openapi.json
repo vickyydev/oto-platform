@@ -85373,6 +85373,25 @@
                           },
                           "differenceSatang": {
                             "type": "integer"
+                          },
+                          "partyTenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string"
+                                },
+                                "amountSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "channel",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -86082,6 +86101,9 @@
                   "reviewedAfterStop": {
                     "type": "object",
                     "properties": {
+                      "expectedDrawerCashSatang": {
+                        "type": "integer"
+                      },
                       "floatSatang": {
                         "type": "integer",
                         "nullable": true
@@ -86266,6 +86288,25 @@
                           },
                           "differenceSatang": {
                             "type": "integer"
+                          },
+                          "partyTenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string"
+                                },
+                                "amountSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "channel",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -87249,6 +87290,25 @@
                           },
                           "differenceSatang": {
                             "type": "integer"
+                          },
+                          "partyTenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string"
+                                },
+                                "amountSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "channel",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [

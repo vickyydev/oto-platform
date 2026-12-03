@@ -8,7 +8,8 @@ import { EodReceiptCard } from '@/components/eod/EodReceiptCard';
 import { ProvisionalBanner } from '@/components/eod/ProvisionalBanner';
 import { StrandedList } from '@/components/eod/StrandedList';
 import { OpenSalesCard } from '@/components/eod/OpenSalesCard';
-import { partPaidCloseRefusal } from '@oto/shared';
+import { expectedDrawerCash, partPaidCloseRefusal } from '@oto/shared';
+import { PartyTenderBreakdown } from '@/components/eod/PartyTenderBreakdown';
 import { SettlementPanel } from '@/components/eod/SettlementPanel';
 import { useEndOfDay } from '@/components/eod/useEndOfDay';
 import {
@@ -89,7 +90,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
     void close();
   };
 
-  const expectedCash = record.lines.find((l) => l.channel === 'cash')?.expectedTHB ?? 0;
+  const expectedCash = expectedDrawerCash(apiRecord.lines) / 100;
   const closedAt = record.closedAt ? new Date(record.closedAt) : null;
 
   const floatSourceLabel = floatSourceLabelOf(apiRecord);
@@ -291,6 +292,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
               );
             })()}
           </div>
+          <PartyTenderBreakdown lines={apiRecord.lines} terminals={terminals} />
           <CashMovementList movements={apiRecord.cashMovements} />
         </div>
       </Card>
