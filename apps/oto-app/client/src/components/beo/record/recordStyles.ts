@@ -391,6 +391,30 @@ ${FONTS}
 .beo-rec .br-pw-step{width:40px;height:40px}
 .beo-rec .br-pw-outside{font-size:16px;line-height:24px;color:var(--br-ink);min-height:44px}
 .beo-rec .br-pw-outside input{width:20px;height:20px}
+/* SCRUM-1136: the time field of the windows and the steps (windows/TimeField.tsx). The box keeps its 88 by 44, a
+   small clock button inside it at its right, the digits centred in the room left of it. The picker is a small panel
+   anchored to the box, drawn inside the window above its body, banners and footer: Hour and Minute, each a column
+   of 40 high rows (24-hour; minutes in 5-minute steps), the value marked as a segment's chosen button, "Clear" under
+   them where the time may stay empty; never taller than the room it has. */
+.beo-rec .br-tf{position:relative;display:inline-flex;flex:none;width:88px;height:44px}
+.beo-rec .br-tf>.br-in.br-tm{width:100%;padding:0 30px 0 4px}
+.beo-rec .br-tf>.br-in.br-tm.br-wrong{padding:0 29px 0 3px}
+.beo-rec .br-tf-btn{position:absolute;top:1px;right:1px;bottom:1px;width:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0 7px 7px 0;background:transparent;color:var(--br-ink-2)}
+.beo-rec .br-tf-btn:hover,.beo-rec .br-tf.br-open .br-tf-btn{background:var(--br-subtle);color:var(--br-ink)}
+.beo-rec .br-tf>.br-in.br-wrong+.br-tf-btn{top:2px;right:2px;bottom:2px;border-radius:0 6px 6px 0}
+.beo-rec .br-tf-btn:focus-visible{outline-offset:-2px}
+.beo-rec.br-tp{z-index:5;display:flex;flex-direction:column;width:168px;max-height:min(316px,var(--radix-popover-content-available-height,316px));padding:8px;border:1px solid var(--br-line);border-radius:12px;background:var(--br-surface);box-shadow:var(--br-shadow-pop)}
+.beo-rec .br-tp-in{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.beo-rec .br-tp-cols{flex:1 1 auto;min-height:0;display:flex;gap:4px}
+.beo-rec .br-tp-col{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
+.beo-rec .br-tp-h{display:block;padding:0 0 4px;text-align:center}
+.beo-rec .br-tp-list{position:relative;flex:1 1 auto;min-height:88px;max-height:212px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;padding:2px;scrollbar-width:thin}
+.beo-rec .br-tp-opt{flex:none;height:40px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;font:400 16px/24px var(--br-font);font-variant-numeric:tabular-nums;color:var(--br-ink-2)}
+.beo-rec .br-tp-opt:hover{background:var(--br-subtle);color:var(--br-ink)}
+.beo-rec .br-tp-opt[aria-selected="true"]{border-color:var(--br-control);background:var(--br-subtle);font-weight:600;color:var(--br-ink)}
+.beo-rec .br-tp-opt:focus-visible{outline-offset:-2px}
+.beo-rec .br-tp-foot{flex:none;margin-top:8px;padding-top:4px;border-top:1px solid var(--br-line)}
+.beo-rec .br-tp-clear{height:40px;margin-left:-4px}
 @media (max-width: 1279px){
   .beo-rec .br-pw{grid-template-columns:minmax(0,1fr) minmax(0,400px);column-gap:48px}
 }
