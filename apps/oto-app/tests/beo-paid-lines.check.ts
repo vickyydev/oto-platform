@@ -93,8 +93,11 @@ await check("the rule: the till's paid counts; held only the lines the additiona
   assert.deepEqual([...paid], [["k1", 2], ["k4", 1], ["s1", 10], ["a1", 1], ["b1", 2]]);
   const menus = { kids: [k1, k2, k3, k4, s1], adults: [a1], adultsDiffer: true };
   assert.deepEqual([...paidLinesOf(menus, [b1, b2], paid)], [["k1", 2], ["a1", 1], ["b1", 2]]);
-  // The adults' copy of a kids' line is billed with it, so is never held on its own.
-  assert.deepEqual([...paidLinesOf({ kids: [k1], adults: [{ ...k1, id: "a_copy" }], adultsDiffer: true }, [], new Map([["a_copy", 2], ["k1", 2]]))], [["k1", 2]]);
+  // SCRUM-1132 (the owner's ruling of 3 December 2026: "print according to right quantity in right
+  // sections"): the adults' line of the kids' dish is a line of its own, billed for its own count, so
+  // once paid it is held on its own, beside the kids' line. (Until then it was billed with the kids'
+  // line and never held.)
+  assert.deepEqual([...paidLinesOf({ kids: [k1], adults: [{ ...k1, id: "a_copy" }], adultsDiffer: true }, [], new Map([["a_copy", 2], ["k1", 2]]))], [["k1", 2], ["a_copy", 2]]);
   assert.equal(paidLinesOf(menus, [b1], new Map()).size, 0, "nothing paid: nothing held");
 });
 
