@@ -1,3 +1,32 @@
+## 4 December 2026, 02:25 Bangkok, the POS party page's bill on staging (SCRUM-1139)
+
+The BEO verification of 3 December confirmed two faults on the POS party page (F3 = B32 and F4 = B26 in [its record](../qa/proof-2026-12-03/BEO-verification/README.md)). Both are fixed on main and on staging. Only what the page shows changed: no amount the POS charges, settles, refunds or reports.
+
+- **A party the POS has no price for** (no package, or a guest or show the package names no price for): Total "No price yet", Outstanding a grey dash, the platform's own reason (the BEO record's words). The main button reads "Cannot be settled yet" (disabled), with the reason under the action row. "Take a deposit" stays off and says "Take a deposit opens once the party has a price." Any other 409 from the settle preview reads as before. Counter page, phone page and both parties lists.
+- **A settled party** shows its sale: the receipt, the total, the deposit paid in advance and each tender in History's words (`GET /sales/:id` through History's `getSale`), or one "Payments taken" row when that read fails or does not add up. **A refunded one** names "Settlement refunded · Receipt …", each refund ("not all given back yet" while a card refund is pending), and the deposit that stays with the party.
+- **Landed.** On main `c07f8321e` to `ceafa46b6` (7 commits: the build's 2, the review's 5), proof `25ce331da`. apps/pos only; no migration, no route change.
+- **Gates on the rebased tree, unpiped (main had not moved from `f6a1b048c`):**
+  - apps/pos typecheck (3 configs): exit 0.
+  - eslint `--max-warnings=0` on the 6 changed files: exit 0.
+  - apps/pos unit, TZ=UTC: 329 files, 4,497 passed, 14 skipped.
+  - packages/api-types seam walker: 10 of 10.
+  - apps/api `--pool=forks`, embedded Postgres: 47 files, 695 passed, 118 skipped, 0 failed. These were the 22 party, settlement, refund, deposit and End of Day files, the 6 that read the changed files, and the 19 `*review*` files that read apps/pos. `party-settlement.test.ts` passes whole: run alone it was 50 of 50 with none skipped, so its 7 Close Day failures of 3 December no longer happen on main.
+  - The till's end-to-end run: `party-settlement-left-open` 1 of 1 passed. The first `smoke.spec.ts` run started with 0.59 GB free and failed 11 of 11 at the display pairing ("Display publication"). The rerun with 5.7 GB free passed 11 of 11.
+- **Staging.** oto-pos-staging `dep-dc8rr8uk1f9s73bd58l0` and oto-pos-web-staging `dep-dc8rr96i0phs7397uqcg` live at `ceafa46b6` (19:07 and 19:10 UTC). oto-api-staging not deployed (no api or package change), at `45966743`.
+- **Proved** (`docs/qa/proof-2026-12-04/SCRUM-1139/staging/`, 6 pictures): reception at "ZZ TEST SCRUM-718 path" only, in a fresh browser, beside each BEO record.
+  - An invented party with no package: "No price yet" and the record's reason, at 1440 and 1024 and on the phone. It was made and then deleted.
+  - "ZZ TEST SCRUM-1100 deposit": Z718-000009, ฿17,600, −฿3,000, cash −฿14,600, equal to the record's breakdown.
+  - "ZZ TEST SCRUM-1100 refund": the refund Z718-R-000001 and the ฿500 deposit kept, ฿17,100 to pay, equal to the record.
+  - "ZZ TEST SCRUM-1100 typed": as before.
+  - No money taken, nothing sent or printed, Close Day not pressed.
+- **Jira.** SCRUM-1139 Deployed with the 6 pictures; SCRUM-1086 told.
+- **Open (follow-ups, not built):**
+  - The receipt's own name for a configured tender (PromptPay, a bank transfer's name) needs `GET /sales/:id` to return each tender's `methodCode`. The party page names those by kind (QR, Other).
+  - The tab payment screens (`PartyBalanceModal`, `MobilePartyPayment`) can still show "fully paid" or a green ฿0 once a no-package party's own tab charges are paid. The party page itself reads "Cannot be settled yet".
+  - The reason given for the `seam_missing` and `seam_not_granted` plan states is the till's own sentence: the platform gives none.
+  - At 1024 wide the action row wraps and the reason sits right-aligned under it, away from the wrapped button. The bill card carries the same reason.
+  - The archived "ZZ TEST VERIFY C party 1" is not on the till's day list, so its page could not be opened.
+
 ## 4 December 2026, 00:40 Bangkok, the BEO papers' three fixes on staging (SCRUM-1138)
 
 The BEO verification of 3 December confirmed three faults in the papers (F1, F2, F5 in [its record](../qa/proof-2026-12-03/BEO-verification/README.md)); F1 held the live release. All three are fixed on main and on staging. Contract: PART_ROUTES 15 and 16 (15.2, 15.6, 16.7, 16.15 closed).
@@ -289,6 +318,7 @@ All 326 POS unit suites passed (4,452 tests passed and 14 skipped). The workspac
 | A time picker on every time box of the windows and steps | SCRUM-1136 | Deployed |
 | A park where the POS does not take deposits yet keeps the typed deposit (switch `beo_pos_deposits`, on at Central Floresta) | SCRUM-1137 | Deployed |
 | The papers: a set's always-included dishes, a changed set menu's old choices, reminders under their own label | SCRUM-1138 | Deployed |
+| The POS party page: a party with no price never reads "Fully paid"; a settled party shows what was paid | SCRUM-1139 | Deployed |
 
 Parked, not built: SCRUM-1102 (story J: AI values ticked in their fields, needs its own demo approval), SCRUM-1104 (story L: waits on the operations lead's answers), SCRUM-1105 (story M: the Inbox reads Russian, waits on a Russian chat); K3 and K4 of story K.
 

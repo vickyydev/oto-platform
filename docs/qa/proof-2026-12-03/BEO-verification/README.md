@@ -62,6 +62,16 @@ Fixed since:
 - **F5, 4 December 2026:** fixed by SCRUM-1138 (`d11222ac5`, `8370fa0e8`), on oto-app-staging at
   `45966743f`. Reminders print under "Reminders (not billed)", never "Extras on the bill"; the POS's
   plan and bill are unchanged. Proof: `docs/qa/proof-2026-12-04/SCRUM-1138/staging/` (p10).
+- **F3 (B32), 4 December 2026:** fixed by SCRUM-1139 (on main `c07f8321e` to `ceafa46b6`), on
+  oto-pos-staging and oto-pos-web-staging at `ceafa46b6`. A party with no package reads "No price
+  yet", a grey dash and the record's own reason, and its button "Cannot be settled yet"; never
+  "Fully paid", ฿0 owed or green, on the counter and the phone. Proof:
+  `docs/qa/proof-2026-12-04/SCRUM-1139/staging/` (p01, p02, p06).
+- **F4 (B26), 4 December 2026:** fixed by SCRUM-1139 (on main `c07f8321e` to `ceafa46b6`), on
+  oto-pos-staging and oto-pos-web-staging at `ceafa46b6`. A settled party's page shows its receipt,
+  total, deposit paid in advance and each tender from the sale, equal to the record's POS breakdown
+  (Z718-000009: ฿17,600, −฿3,000, cash −฿14,600); a refunded one names the refund and the deposit
+  kept. Proof: `docs/qa/proof-2026-12-04/SCRUM-1139/staging/` (p03, p04, p06).
 
 ### Not a fault, or not repeated
 
