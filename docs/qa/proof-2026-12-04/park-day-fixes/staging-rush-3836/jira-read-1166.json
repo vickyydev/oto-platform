@@ -1,7 +1,7 @@
 {
   "key": "SCRUM-1166",
   "before": "In Progress",
-  "after": "In Progress",
+  "after": "Deployed",
   "commentId": "15751",
   "attachments": [
     {
@@ -17,5 +17,5 @@
       "name": "1166-guest-after-refusal-3836.png"
     }
   ],
-  "verifiedAt": "2026-12-03T21:39:50.139Z"
+  "verifiedAt": "2026-12-03T22:24:09.909Z"
 }

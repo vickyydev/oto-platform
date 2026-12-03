@@ -1,7 +1,7 @@
 {
   "key": "SCRUM-1156",
   "before": "In Progress",
-  "after": "In Progress",
+  "after": "Deployed",
   "commentId": "15744",
   "attachments": [
     {
@@ -17,5 +17,5 @@
       "name": "1156-two-waiting-3836.png"
     }
   ],
-  "verifiedAt": "2026-12-03T21:37:56.404Z"
+  "verifiedAt": "2026-12-03T22:23:55.288Z"
 }
