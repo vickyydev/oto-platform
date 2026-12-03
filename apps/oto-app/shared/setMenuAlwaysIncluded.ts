@@ -19,7 +19,9 @@
  * A stored line answers an item when it is a set-menu line of the set's list carrying the item's
  * id as its group, or the item's name (case and spacing aside): a line written before a group id
  * was kept, or under an id the set menu no longer has, still counts, so a dish is never listed
- * twice.
+ * twice. A line of another item of the set (its group id, or a choice's slot note "(Sides)") is
+ * that item's, whatever its name: a choice "French fries" of a Sides group never stands for the
+ * French fries the set always includes, as the POS's view reads it.
  */
 
 /** A set menu's item as Settings stores it (`beo_set_menu_templates.items`): only the keys read here. */
@@ -35,6 +37,7 @@ export interface SetLineLike {
   itemName?: unknown;
   source?: unknown;
   groupId?: unknown;
+  notes?: unknown;
 }
 
 /** An item always included as the family's link writes it (`resolveSetMenuLines`). */
@@ -72,26 +75,58 @@ export function alwaysIncludedLineOf(item: SetMenuItemLike & { id: string; label
   return { id: `set_${item.id}`, itemName: item.label, quantity: setItemPortionsOf(item), notes: "", included: true, price: 0, source: "set_menu", groupId: item.id };
 }
 
-/** Whether a stored line answers an item always included: a set-menu line of its group id, or of its name. */
-export function answersAlwaysIncluded(line: SetLineLike, item: { id: string; label: string }): boolean {
-  if (line.source !== "set_menu") return false;
-  return text(line.groupId) === item.id || (fold(line.itemName) !== "" && fold(line.itemName) === fold(item.label));
+/** A set menu's marks: its items' ids, its choice groups' slot notes "(Pizza)", the names of the dishes it always includes. */
+function marksOf(templateItems: unknown): { ids: Set<string>; slots: Set<string>; always: Set<string> } {
+  const items = linesOf<SetMenuItemLike>(templateItems);
+  return {
+    ids: new Set(items.map((item) => text(item.id)).filter(Boolean)),
+    slots: new Set(items.filter((item) => item.type === "choice_group" && text(item.label) !== "").map((item) => `(${text(item.label)})`)),
+    always: new Set(alwaysIncludedItemsOf(templateItems).map((item) => fold(item.label))),
+  };
+}
+
+/** The reading of `answersAlwaysIncluded` for one set menu, its marks read once. */
+function answererOf(templateItems: unknown): (line: SetLineLike, item: { id: string; label: string }) => boolean {
+  const marks = marksOf(templateItems);
+  return (line, item) => {
+    if (!isRecord(line) || line.source !== "set_menu") return false;
+    const groupId = text(line.groupId);
+    if (groupId === item.id) return true;
+    // A line of another item of the set: that item's, whatever its name.
+    if ((groupId && marks.ids.has(groupId)) || marks.slots.has(text(line.notes))) return false;
+    return fold(line.itemName) !== "" && fold(line.itemName) === fold(item.label);
+  };
 }
 
 /**
- * The list the set menu's lines are kept in, as the family's link and the POS's view read it: the
- * kids', unless only the adults' holds set-menu lines (a plan of before that kept them there).
+ * Whether a stored line answers an item always included of the set menu `templateItems`: a set-menu
+ * line of its group id; else, when it is no other item's line of the set (by group id or slot note),
+ * a set-menu line of its name.
  */
-export function setMenuListOf(kids: unknown, adults: unknown): "kids" | "adults" {
-  const holdsSet = (list: unknown) => linesOf<SetLineLike>(list).some((line) => line.source === "set_menu");
-  return !holdsSet(kids) && holdsSet(adults) ? "adults" : "kids";
+export function answersAlwaysIncluded(line: SetLineLike, item: { id: string; label: string }, templateItems: unknown): boolean {
+  return answererOf(templateItems)(line, item);
+}
+
+/**
+ * The list the set menu's lines are kept in: the kids', unless the kids' holds no set-menu line and
+ * the adults' holds a line of this set menu (one of its items' group ids, a choice's slot note, or the
+ * name of a dish it always includes: a plan of before that kept the set there). A dish the team put
+ * "in the set" by hand in the adults' own menu is theirs: the set's dishes stay the kids'.
+ */
+export function setMenuListOf(kids: unknown, adults: unknown, templateItems: unknown): "kids" | "adults" {
+  if (linesOf<SetLineLike>(kids).some((line) => line.source === "set_menu")) return "kids";
+  const marks = marksOf(templateItems);
+  const ofTheSet = (line: SetLineLike) =>
+    line.source === "set_menu" && (marks.ids.has(text(line.groupId)) || marks.slots.has(text(line.notes)) || marks.always.has(fold(line.itemName)));
+  return linesOf<SetLineLike>(adults).some(ofTheSet) ? "adults" : "kids";
 }
 
 /** The items always included that no line of `lines` answers, as the family's link would write them. */
 export function missingAlwaysIncludedOf(templateItems: unknown, lines: unknown): AlwaysIncludedLine[] {
   const held = linesOf<SetLineLike>(lines);
+  const answers = answererOf(templateItems);
   return alwaysIncludedItemsOf(templateItems)
-    .filter((item) => !held.some((line) => answersAlwaysIncluded(line, item)))
+    .filter((item) => !held.some((line) => answers(line, item)))
     .map(alwaysIncludedLineOf);
 }
 
@@ -100,7 +135,8 @@ export function missingAlwaysIncludedOf(templateItems: unknown, lines: unknown):
  * else the line the family's link would write (the Day-of view's "Included").
  */
 export function alwaysIncludedListedOf<T extends SetLineLike>(templateItems: unknown, lines: readonly T[]): Array<T | AlwaysIncludedLine> {
-  return alwaysIncludedItemsOf(templateItems).map((item) => lines.find((line) => isRecord(line) && answersAlwaysIncluded(line, item)) ?? alwaysIncludedLineOf(item));
+  const answers = answererOf(templateItems);
+  return alwaysIncludedItemsOf(templateItems).map((item) => lines.find((line) => answers(line, item)) ?? alwaysIncludedLineOf(item));
 }
 
 /**
@@ -128,7 +164,7 @@ export function menusWithAlwaysIncluded<K, A>(
   setMenuEnabled: boolean,
 ): { kids: Array<K | AlwaysIncludedLine>; adults: Array<A | AlwaysIncludedLine> } {
   if (!setMenuEnabled || alwaysIncludedItemsOf(templateItems).length === 0) return { kids: [...lists.kids], adults: [...lists.adults] };
-  return setMenuListOf(lists.kids, lists.adults) === "adults"
+  return setMenuListOf(lists.kids, lists.adults, templateItems) === "adults"
     ? { kids: [...lists.kids], adults: withAlwaysIncludedLines(lists.adults, templateItems) }
     : { kids: withAlwaysIncludedLines(lists.kids, templateItems), adults: [...lists.adults] };
 }

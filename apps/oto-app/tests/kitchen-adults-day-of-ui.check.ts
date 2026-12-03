@@ -22,7 +22,10 @@
 //   5. SCRUM-1097 (D6): "No adults' food" says so, with no mirror and a
 //      count of none; a party made since the release with nothing chosen
 //      says "Adults' food not chosen yet" and offers Same as kids and No
-//      adults' food, each written as the adults' food at once.
+//      adults' food, each written as the adults' food at once;
+//   6. SCRUM-1138 (fault 1): the dishes the kids' set menu always includes
+//      are listed on the kids' tab whoever made the choices, and never on the
+//      adults' own tab as if they were the adults'.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/kitchen-adults-day-of-ui.check.ts
@@ -93,7 +96,7 @@ const { React, act, createRoot, QueryClientProvider, queryClient, AuthContext, B
 
 // ─── The server, as the view sees it ─────────────────────────────────────────
 
-type Line = { id: string; itemName: string; quantity: number; notes: string; included: boolean; price: number; source?: string; productCode?: string };
+type Line = { id: string; itemName: string; quantity: number; notes: string; included: boolean; price: number; source?: string; productCode?: string; groupId?: string };
 const line = (id: string, itemName: string, quantity = 1, over: Partial<Line> = {}): Line => ({ id, itemName, quantity, notes: "", included: true, price: 0, ...over });
 const KIDS: Line[] = [line("k1", "Chicken nuggets", 8), line("k2", "French fries", 2, { notes: "no salt" }), line("k3", "ZZ unicorn cake", 1, { productCode: "PARTY-ZZ829A" })];
 
@@ -103,6 +106,19 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const MENUS = new Map<string, Record<string, unknown>>();
 /** Parties made since the release, their steps not finished. */
 const FRESH = new Set<string>();
+/** SCRUM-1138: a party's set menu as its kitchen plan holds it, and the park's set menus. */
+const SETS = new Map<string, { enabled: boolean; templateId: string | null }>();
+const TEMPLATES = [
+  {
+    id: "zz-set-a",
+    name: "ZZ TEST Birthday set",
+    isActive: true,
+    items: [
+      { id: "zz_a_pizza", type: "choice_group", label: "Pizza", options: ["Margherita", "Hawaiian"], allowMultiple: false },
+      { id: "zz_a_fries", type: "always_included", label: "French fries" },
+    ],
+  },
+];
 const beoOf = (eventId: string) => ({
   id: eventId,
   title: "ZZ TEST 829",
@@ -117,7 +133,15 @@ const beoOf = (eventId: string) => ({
   locationText: "Party room 1",
   // A party that existed at the release: its steps stamped done (app migration 0064); one made since: none.
   beoStepsDoneAt: FRESH.has(eventId) ? null : "2026-12-01T00:00:00.000Z",
-  kitchenPlan: { foodRequired: true, cakeMode: "NONE", setMenuEnabled: false, setMenuTemplateId: null, menus: MENUS.get(eventId) ?? { kids: KIDS, adults: [] }, serviceSchedule: [] },
+  kitchenPlan: {
+    foodRequired: true,
+    cakeMode: "NONE",
+    setMenuEnabled: SETS.get(eventId)?.enabled ?? false,
+    setMenuTemplateId: SETS.get(eventId)?.templateId ?? null,
+    ...(SETS.get(eventId)?.enabled ? { setMenuTemplate: TEMPLATES.find((t) => t.id === SETS.get(eventId)?.templateId) ?? null } : {}),
+    menus: MENUS.get(eventId) ?? { kids: KIDS, adults: [] },
+    serviceSchedule: [],
+  },
   setupPlan: null,
   barPlan: null,
   partyDetails: null,
@@ -141,6 +165,7 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   }
   if (/\/beo\/till-billing$/.test(url.pathname)) return json({ status: "not_reachable", message: "The till did not answer." });
   if (url.pathname === "/api/beo/party-hosts") return json({ source: "employee", items: [] });
+  if (url.pathname === "/api/beo/set-menu-templates") return json(TEMPLATES);
   if (url.pathname === "/api/user") return json(USER);
   if (/\/beo\/billing$/.test(url.pathname)) return json(null);
   if (/\/api\/beo\/set-menu-selections\//.test(url.pathname)) return json(null, 404);
@@ -305,6 +330,18 @@ await check("No adults' food says so, no mirror; a party made since the release 
   assert.equal(text("text-adults-no-food"), "No food for the adults.");
 });
 
+await check("SCRUM-1138: the kids' set menu's always-included dish is listed on the kids' tab though only a choice is stored, and never on the adults' own tab", async () => {
+  const E8 = "88888888-8888-4888-8888-888888888829";
+  const pizza = line("zz-pizza-a8", "Margherita", 1, { source: "set_menu", notes: "(Pizza)", groupId: "zz_a_pizza" });
+  SETS.set(E8, { enabled: true, templateId: "zz-set-a" });
+  MENUS.set(E8, { kids: [pizza], adults: [line("zz-adults-pasta", "ZZ TEST Pasta", 4, { source: "additional", included: false, price: 220 })], adultsDiffer: true, adultsMode: "own", kidsFoodTime: "", adultsFoodTime: "" });
+  await open(E8);
+  assert.equal(switchOn(), true);
+  assert.equal(byTestId("day-of-set-menu-fixed-items")?.textContent ?? null, null, "the adults' own tab lists no dish of the kids' set");
+  await click("button-menu-tab-kids");
+  assert.equal(text("day-of-set-menu-fixed-items"), "IncludedFrench fries");
+});
+
 await act(async () => { root.unmount(); });
 console.log(`kitchen-adults-day-of-ui.check: ${checks} checks passed`);
-process.exit(checks === 5 ? 0 : 1);
+process.exit(checks === 6 ? 0 : 1);

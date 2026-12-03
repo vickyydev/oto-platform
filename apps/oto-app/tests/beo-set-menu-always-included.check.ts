@@ -307,8 +307,42 @@ await check("a plan of before that keeps the set menu in the adults' list: the d
   const lists = A.menusWithAlwaysIncluded({ kids: [], adults: adultsSet }, SET, true);
   assert.deepEqual(lists.kids, []);
   assert.equal(lists.adults.filter((l) => (l as Line).itemName === "French fries").length, 1);
-  assert.equal(A.setMenuListOf([extra("Pad Thai", 1)], adultsSet), "adults");
-  assert.equal(A.setMenuListOf([], []), "kids");
+  assert.equal(A.setMenuListOf([extra("Pad Thai", 1)], adultsSet, SET), "adults");
+  assert.equal(A.setMenuListOf([], [], SET), "kids");
+});
+
+// ── 6. The review's neighbours ─────────────────────────────────────────────────
+
+/** A dish the team put "In the set" by hand (the window's toggle): a set-menu line no group of the set names. */
+const byHand = (itemName: string, quantity: number): Line => ({ id: `zz_h_${itemName.replace(/\s+/g, "_")}`, itemName, quantity, notes: "", source: "set_menu", included: true, price: 0 });
+
+await check("a choice of another group that bears the name of a dish the set always includes is that group's choice, never the dish: both are listed, as the POS lists them", () => {
+  const sides = choice("zz_g_sides", "Sides", ["French fries", "Rice"]);
+  const withSides = [...SET, sides];
+  const kids = [...byWindow(), model.choiceLineOf(sides, "French fries") as Line];
+  assert.deepEqual(A.missingAlwaysIncludedOf(withSides, kids).map((l) => l.groupId), ["zz_a_fries", "zz_a_sticks", "zz_a_skewers"]);
+  const listed = A.menusWithAlwaysIncluded({ kids, adults: [] }, withSides, true).kids;
+  assert.deepEqual(listed.filter((l) => (l as Line).itemName === "French fries").map((l) => (l as Line).groupId), ["zz_g_sides", "zz_a_fries"]);
+  assert.equal(A.alwaysIncludedListedOf(withSides, kids)[0]!.groupId, "zz_a_fries");
+  // A line of before with no group id, its note the slot of a choice ("(Sides)"), is that choice too.
+  const before = [...byWindow(), { id: "old_side", itemName: "French fries", quantity: 1, notes: "(Sides)", source: "set_menu", included: true, price: 0 }];
+  assert.deepEqual(A.missingAlwaysIncludedOf(withSides, before).map((l) => l.groupId), ["zz_a_fries", "zz_a_sticks", "zz_a_skewers"]);
+});
+
+await check("a dish put 'In the set' by hand in the adults' own menu before any kids' choice: the set's dishes are the kids', never listed among the adults'", () => {
+  const adults = [byHand("Pasta", 4)];
+  assert.equal(A.setMenuListOf([], adults, SET), "kids");
+  const block = K.beoKitchenBlockOf(party([], { mode: "own", adults }));
+  assert.deepEqual(read(block.kids).filter((l) => !l.startsWith("!")), ALWAYS.map((d) => `${d} × 1`));
+  assert.deepEqual(block.adults?.mode === "own" ? read(block.adults.menu) : [], ["Pasta × 4"]);
+  // The record's part and the window list them with the kids' too.
+  const pane = paneOf(paneRead([], { mode: "own", adults }));
+  assert.deepEqual(pane.kids.included.map((r) => r.name), ALWAYS);
+  assert.deepEqual(model.alwaysIncludedOf([], SET as never, adults as never).map((l) => model.nameOf(l)), ALWAYS);
+  // A plan of before that keeps the set in the adults' list: the window lists each dish once, never a second time under the kids'.
+  const adultsSet = byLink();
+  assert.deepEqual(model.alwaysIncludedOf([], SET as never, adultsSet as never), []);
+  assert.deepEqual(model.alwaysIncludedOf([], SET as never, adultsSet.filter((l) => l.groupId !== "zz_a_fries") as never).map((l) => model.nameOf(l)), ["French fries"]);
 });
 
 if (failed.length > 0) {

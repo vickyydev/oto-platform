@@ -468,7 +468,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
 
   const kidsRows = visible.kids.filter((l) => !isAlwaysIncluded(l, items));
   // SCRUM-1138: every dish the set always includes, stored or not (listed only, never sent).
-  const included = alwaysIncludedOf(visible.kids, items);
+  const included = alwaysIncludedOf(visible.kids, items, visible.adults);
   const open = draft.food ? openChoicesOf(items, visible.kids) : [];
   const unpricedOf = (lines: readonly FoodLine[]) => unpricedWords(lines.filter(isUnpriced).length);
   const rowsProps = { items, charge, held, paidSaid, changeLine, serveAt, setInvalid };

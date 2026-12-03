@@ -33,7 +33,7 @@ import { beoExtraChargeOf, type BeoExtraContext } from "@shared/beoExtras";
 import { ADDITIONAL_BILL_LINKED, NOTHING_NEW_TO_BILL, mayBillAtSave } from "@shared/beoBillingSource";
 import { BEO_PAID_LINE_REFUSAL, paidLinesKeptWords, paidLinesOf, paidQuantitiesOf, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { lineWithTillItem, type TillMenuItem } from "@shared/tillMenu";
-import { missingAlwaysIncludedOf } from "@shared/setMenuAlwaysIncluded";
+import { missingAlwaysIncludedOf, setMenuListOf } from "@shared/setMenuAlwaysIncluded";
 import { isLineOfSetMenu, setMenuChangeWords, setMenuChanges } from "@shared/setMenuChange";
 import type { TillBillingReading } from "@shared/tillBilling";
 import type { BeoAllergy } from "@shared/beoAllergy";
@@ -357,10 +357,13 @@ export function isAlwaysIncluded(line: FoodLine, items: readonly SetMenuItemRead
  * SCRUM-1138 (fault 1): "Always included" as the window lists it: the stored lines of those dishes,
  * then each one no stored line answers, as the family's link would write it (a line of before that
  * names the dish stays among the dishes, as it was, and answers it). Listed only: the window's Save
- * never sends a dish it did not store (every reader lists them the same way).
+ * never sends a dish it did not store (every reader lists them the same way). Answered in the list
+ * that keeps the set (`setMenuListOf`): a plan of before that keeps it in the adults' list shows each
+ * dish once, among the adults' lines when stored there.
  */
-export function alwaysIncludedOf(kids: readonly FoodLine[], items: readonly SetMenuItemRead[]): FoodLine[] {
-  return [...kids.filter((line) => isAlwaysIncluded(line, items)), ...(missingAlwaysIncludedOf(items, kids) as FoodLine[])];
+export function alwaysIncludedOf(kids: readonly FoodLine[], items: readonly SetMenuItemRead[], adults: readonly FoodLine[] = []): FoodLine[] {
+  const setList = setMenuListOf(kids, adults, items) === "adults" ? adults : kids;
+  return [...kids.filter((line) => isAlwaysIncluded(line, items)), ...(missingAlwaysIncludedOf(items, setList) as FoodLine[])];
 }
 
 // ─── A set menu changed or switched off (SCRUM-1138, fault 2) ───────────────

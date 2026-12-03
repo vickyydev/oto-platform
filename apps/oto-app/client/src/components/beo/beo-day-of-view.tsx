@@ -60,7 +60,7 @@ import { beoClockOf } from "@shared/beoTimeline";
 import type { BeoProgrammeRow } from "@shared/beoProgramme";
 import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, type AdultsMode } from "@shared/kitchenAdults";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
-import { alwaysIncludedListedOf } from "@shared/setMenuAlwaysIncluded";
+import { alwaysIncludedListedOf, setMenuListOf } from "@shared/setMenuAlwaysIncluded";
 import { isLineOfSetMenu, setMenuChangeWords } from "@shared/setMenuChange";
 import { DayOfPosSection, type DayOfPartyDetails } from "./beo-day-of-pos";
 import { useTillBilling } from "./beo-till-billing";
@@ -150,14 +150,18 @@ type SetMenuTemplateItem =
   | { id: string; type: "always_included"; label: string }
   | { id: string; type: "choice_group"; label: string; options: string[]; allowMultiple: boolean };
 
-function DayOfSetMenuChoices({ template, menuItems }: {
+function DayOfSetMenuChoices({ template, menuItems, listsTheSet }: {
   template: { name: string; items: SetMenuTemplateItem[] };
   menuItems: KitchenMenuLine[];
+  /** Whether this list keeps the set menu (`setMenuListOf`): the kids', unless a plan of before keeps it in the adults'. */
+  listsTheSet: boolean;
 }) {
   const setItems = menuItems.filter((item) => item.source === "set_menu");
   // SCRUM-1138: each dish the set always includes, once: its stored line, else the set's own, so the
-  // Day-of view lists them whoever made the choices and before any is made, as the papers do.
-  const fixedItems = alwaysIncludedListedOf(template.items, setItems);
+  // Day-of view lists them whoever made the choices and before any is made, as the papers do. The
+  // adults' own list lists only what it stores: the set's dishes are the kids'.
+  const listed = alwaysIncludedListedOf(template.items, setItems);
+  const fixedItems = listsTheSet ? listed : listed.filter((item) => setItems.includes(item as KitchenMenuLine));
   if (setItems.length === 0 && fixedItems.length === 0) return null;
   const choiceGroups = template.items.filter((item): item is Extract<SetMenuTemplateItem, { type: "choice_group" }> => item.type === "choice_group");
 
@@ -1644,7 +1648,10 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                               const activeMenu = menuTab === "kids" || !localAdultsDiffer ? localKidsMenu : localAdultsMenu;
                               // SCRUM-1097 (D6): with No adults' food, or not chosen yet, the kids' set menu is not the adults'.
                               if (menuTab === "adults" && !localAdultsDiffer && localAdultsMode !== "same") return null;
-                              return setMenuEnabled && template ? <DayOfSetMenuChoices template={template} menuItems={activeMenu} /> : null;
+                              // SCRUM-1138: the set's dishes are listed with the list that keeps the set menu.
+                              const setList = template ? setMenuListOf(localKidsMenu, localAdultsDiffer ? localAdultsMenu : [], template.items) : "kids";
+                              const listsTheSet = activeMenu === localKidsMenu ? setList === "kids" : setList === "adults";
+                              return setMenuEnabled && template ? <DayOfSetMenuChoices template={template} menuItems={activeMenu} listsTheSet={listsTheSet} /> : null;
                             })()}
 
                             {menuTab === "adults" && !localAdultsDiffer && localAdultsMode !== "same" ? (
