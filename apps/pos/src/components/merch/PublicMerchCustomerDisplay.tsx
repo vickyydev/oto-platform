@@ -6,6 +6,7 @@ import { PaymentExpiry, PaymentQr } from '@/components/till/PaymentQr';
 import { PaymentStageLayout } from '@/components/shared/PaymentStageLayout';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { GuestPaymentPause } from '@/components/shared/GuestPaymentPause';
 import { creditCoversOrder, guestLeftToPaySatang } from '@/lib/guestPayment';
 import { bahtText } from '@/lib/bahtText';
 import { Sparkles, Wallet, ShoppingBag, PartyPopper, Banknote, CreditCard,
@@ -161,6 +162,9 @@ export function PublicMerchCustomerDisplay({ stage, cart, totals, payment }: {
           {body}
         </PaymentStageLayout>
       </Shell>;
+    if (payment.status === 'failed' || payment.status === 'blocked') {
+      return withOrder(null, null, <GuestPaymentPause status={payment.status} />);
+    }
     if (payment.online && payment.status === 'pending' && (payment.qrPayload || payment.qrImageUrl)) {
       return withOrder(<>
         <div className="inline-flex items-center gap-2 text-(--cd-violet) mb-4"><QrCodeIcon className="w-6 h-6" />
@@ -189,7 +193,7 @@ export function PublicMerchCustomerDisplay({ stage, cart, totals, payment }: {
           <span className="text-4xl font-black tabular-nums">฿{bahtText(leftToPay)}</span></div></div>
       <p className="text-xl text-foreground/60 mt-8">{!payment.online ? t('till.payment.reconnect') : payment.offline ? t('till.payment.offlineRecorded')
         : payment.status === 'pending' ? t('merch.payment.waiting') : payment.status === 'paid' ? t('till.payment.received')
-          : payment.status === 'blocked' ? t('till.payment.checking') : coveredByCredit ? t('merch.payment.coveredByCredit') : t('merch.payment.confirmWithStaff')}</p>
+          : coveredByCredit ? t('merch.payment.coveredByCredit') : t('merch.payment.confirmWithStaff')}</p>
     </>);
   }
   const completion = cart.completion;

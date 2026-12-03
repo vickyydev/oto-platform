@@ -73,6 +73,7 @@ export const DICTIONARY: Record<string, Record<SupportedLang, string>> = {
   'till.payment.received': { en: 'Payment received', zh: '已收到付款', th: 'ได้รับการชำระเงินแล้ว', ru: 'Оплата получена', fr: 'Paiement reçu' },
   'till.payment.timeLeft': { en: 'QR time remaining', zh: '二维码剩余时间', th: 'เวลาที่เหลือของคิวอาร์', ru: 'Срок действия QR', fr: 'Temps restant du QR' },
   'till.payment.checking': { en: 'We are checking the payment. Please wait.', zh: '正在核实付款，请稍候。', th: 'กำลังตรวจสอบการชำระเงิน กรุณารอสักครู่', ru: 'Проверяем оплату. Пожалуйста, подождите.', fr: 'Nous vérifions le paiement. Veuillez patienter.' },
+  'till.payment.waitForCashier': { en: 'Please wait for the cashier before paying.', zh: '请等候收银员指示后再付款。', th: 'กรุณารอคำแนะนำจากพนักงานก่อนชำระเงิน', ru: 'Перед оплатой дождитесь указаний кассира.', fr: 'Veuillez attendre les instructions du personnel avant de payer.' },
   'till.payment.reconnect': { en: 'Connection interrupted. Please wait for confirmation.', zh: '连接中断，请等待付款确认。', th: 'การเชื่อมต่อขัดข้อง กรุณารอการยืนยันการชำระเงิน', ru: 'Связь прервана. Дождитесь подтверждения.', fr: 'Connexion interrompue. Veuillez attendre la confirmation.' },
   'till.payment.offlineRecorded': { en: 'Payment recorded offline', zh: '付款已离线记录', th: 'บันทึกการชำระเงินแบบออฟไลน์แล้ว', ru: 'Оплата записана без связи', fr: 'Paiement enregistré hors ligne' },
   // --- Common / shared chrome -----------------------------------------
