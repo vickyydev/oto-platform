@@ -111,7 +111,9 @@ describe('SCRUM-1011 (2): the page saves at the confirm and removes at "Remove f
   const page = readFileSync(resolve(__dirname, '../src/pages/Book.tsx'), 'utf8');
 
   it('"Continue to payment" on the consent step is the confirm: it saves, then goes on', () => {
-    expect(page).toMatch(/disabled=\{!consentOk \|\| savingFamily\}[\s\S]{0,400}onClick=\{\(\) => saveFamilyThen\(\(\) => setStage\('pay'\)\)\}/);
+    const confirm = page.slice(page.indexOf('disabled={!consentOk || savingFamily}'), page.indexOf("{t('book.supervise.continueToPayment')}"));
+    expect(confirm).toContain('disabled={!consentOk || savingFamily}');
+    expect(confirm).toMatch(/onClick=\{\(\) => saveFamilyThen\(\(\) => \{\s*setPaymentError\(null\);\s*setStage\('pay'\);\s*\}\)\}/);
     expect(page).toContain("publicApi\n      .savedChildrenSave({ phone, branch: park, pass, children, contactChannel })");
   });
 
