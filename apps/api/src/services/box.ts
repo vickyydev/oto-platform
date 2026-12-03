@@ -1,3 +1,4 @@
+import { counterDayInstructions } from './trading-day-stop';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { verify as verifyArgon2 } from '@node-rs/argon2';
 import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
@@ -15,7 +16,7 @@ import {
   syncCursor,
   type Db,
 } from '@oto/db';
-import { newId } from '@oto/shared';
+import { businessDate, newId, parseDayStart } from '@oto/shared';
 import {
   BOX_CLOCK_SKEW_ERROR,
   BOX_HEARTBEAT_STALE_ERROR,
@@ -924,6 +925,7 @@ export async function recordHeartbeat(
       : receivedAt.toISOString();
 
   const lastStatus = scrubDetail({
+    ...(input.stoppedDays && outboxDepth === 0 && ourView.depth === 0 ? { stoppedDays: input.stoppedDays } : {}),
     reportedAt: reportedAt.toISOString(),
     receivedAt: receivedAt.toISOString(),
     clockOffsetMs: recordedOffsetMs,
@@ -1070,6 +1072,7 @@ export async function recordHeartbeat(
     epoch: auth.currentEpoch,
     devicesMatched: matched.length,
     devicesUnknown: discovered.length,
+    dayStops: await counterDayInstructions(db, auth.operatorId, auth.branchId),
   };
 }
 
@@ -1231,7 +1234,15 @@ export async function configBundle(db: Db, auth: BoxAuth, env?: Pick<Env, 'STAFF
     ? await gateMessagesForBox(db, branchRow.id)
     : null;
 
+  // A newly commissioned till learns any active stop before its first offline sale.
+  // Serialize that first configuration with the same business day's signature.
+  const dayStops = stationRows.some(s => s.kind === 'till') ? await db.transaction(async tx => {
+    const date = businessDate(new Date(), branchRow.timezone, parseDayStart(branchRow.businessDayStart));
+    await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtext(${'end_of_day:' + auth.branchId + ':' + date}))`);
+    return counterDayInstructions(tx, auth.operatorId, auth.branchId);
+  }) : undefined;
   const body = {
+    ...(dayStops ? { dayStops } : {}),
     box: {
       id: auth.boxId,
       name: auth.name,

@@ -433,6 +433,7 @@ describe('route guards (S2-01b)', () => {
       'POST /sales/:id/resume',
       'POST /sales/:id/void',
       'POST /sales/:id/vouchers',
+      'POST /sales/food-pickups/claim',
       'POST /sales/quote',
       // SCRUM-772: the Thai rate approved by hand is the document check's
       // twin — a platform record before it prices anything, online only.

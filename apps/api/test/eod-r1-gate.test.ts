@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { sha256Hex } from '../src/services/box';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq, isNull } from 'drizzle-orm';
 import { hash } from '@node-rs/argon2';
@@ -467,6 +469,67 @@ describe('gate (3): the close', () => {
     expect((await getDay(managerCookie, G)).json()).toEqual(gClosed);
     const audits = await ctx.db.select().from(schema.auditLog).where(and(eq(schema.auditLog.entityId, gClosed.id), eq(schema.auditLog.action, 'end_of_day.payment_access')));
     expect(audits).toHaveLength(2);
+  });
+
+  it('waits for both registered tills, including queued offline money, before signing the day', async () => {
+    const date = addDaysToIsoDate(P, -2);
+    const register = async (label: string) => {
+      const id = newId();
+      const secret = randomBytes(32).toString('hex');
+      const name = 'ZZ TEST ' + label;
+      await ctx.db.insert(schema.box).values({ id, operatorId, branchId: central, role: 'virtual',
+        slot: 'zz-' + id, name, registeredAt: new Date(), status: 'offline', secretHash: sha256Hex(secret) });
+      const stationId = newId();
+      await ctx.db.insert(schema.station).values({ id: stationId, name, operatorId, branchId: central, boxId: id, kind: 'till' });
+      const headers = { authorization: 'Bearer ' + id + '.' + secret };
+      const heartbeat = async (generation?: number, depth = 0) => {
+        const result = await ctx.app.inject({ method: 'POST', url: '/box/v1/heartbeat', headers,
+          payload: { reportedAt: new Date().toISOString(), agentVersion: '1.0', uptimeS: 2, outboxDepth: depth,
+            stoppedDays: generation ? [{ date, generation, blocked: true }] : [] } });
+        expect(result.statusCode).toBe(200);
+        return result.json().dayStops as { date: string; generation: number; blocked: boolean }[];
+      };
+      return { id, name, stationId, headers, heartbeat };
+    };
+    const first = await register('opening till');
+    const second = await register('disconnected till');
+    const close = () => closeDay(managerCookie, { date, countedSatang: null, floatLeftSatang: null });
+    try {
+      const start = await close();
+      expect(start.statusCode, start.body).toBe(409);
+      expect(start.json().error.details.counters).toEqual(expect.arrayContaining([first.name, second.name]));
+      const directive = (await first.heartbeat()).find(s => s.date === date)!;
+      expect(directive).toMatchObject({ date, blocked: true });
+      await first.heartbeat(directive.generation);
+      expect((await close()).json().error.details.counters).toEqual([second.name]);
+      const config = await ctx.app.inject({ method: 'GET', url: '/box/v1/config', headers: second.headers });
+      expect(config.statusCode).toBe(200);
+      expect(config.json().dayStops).toContainEqual(directive);
+      // Its signed-in local operator can finish a sale during WAN loss. Once uploaded it enters this date.
+      await ringUp({ branchId: central, stationId: second.stationId, at: local(date, '12:00'),
+        attempts: [{ method: 'cash', methodCode: 'cash', amountSatang: 9500 }] });
+      await second.heartbeat(directive.generation, 1);
+      expect((await close()).json().error.code).toBe('COUNTERS_STILL_TRADING');
+      await second.heartbeat(directive.generation + 1);
+      expect((await close()).json().error.code).toBe('COUNTERS_STILL_TRADING');
+      await second.heartbeat(directive.generation);
+      const incidentId = newId();
+      await ctx.db.insert(schema.syncQuarantine).values({ id: incidentId, boxId: second.id, eventId: newId(),
+        journalEpoch: 1, boxSeq: 10, type: 'sale.finalised', reason: 'apply_failed', status: 'open',
+        payload: {}, occurredAt: local(date, '12:00') });
+      expect((await close()).json().error.details.counters).toContain(second.name);
+      await ctx.db.update(schema.syncQuarantine).set({ status: 'replayed', resolvedAt: new Date() })
+        .where(eq(schema.syncQuarantine.id, incidentId));
+      const signed = await close();
+      expect(signed.statusCode, signed.body).toBe(200);
+      expect(signed.json().lines.find((row: { channel: string }) => row.channel === 'cash').expectedSatang).toBe(9500);
+      expect((await close()).json().error.code).toBe('DAY_CLOSED');
+    } finally {
+      for (const counter of [first, second]) {
+        await ctx.db.update(schema.station).set({ archivedAt: new Date() }).where(eq(schema.station.id, counter.stationId));
+        await ctx.db.update(schema.box).set({ archivedAt: new Date() }).where(eq(schema.box.id, counter.id));
+      }
+    }
   });
 
   it('a paid food pickup stays reserved after draft expiry, disappears on collection and accepts a repeated collection', async () => {

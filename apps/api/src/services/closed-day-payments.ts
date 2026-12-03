@@ -2,6 +2,7 @@ import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { branch, closedDaySalesAccess, endOfDay, paymentAttempt, sale } from '@oto/db';
 import { businessDate, parseDayStart, PAYMENT_ATTEMPT_TAKEN_STATUSES } from '@oto/shared';
 import { errors } from '../lib/errors';
+import { changeCounterStop, stopOf } from './trading-day-stop';
 import { audit } from './audit';
 import type { Exec, Tx } from './tx';
 
@@ -27,9 +28,10 @@ export async function assertDayTakesPayments(tx: Tx, operatorId: string, branchI
   for (const day of [...new Set([date, today])].sort()) {
     await tx.execute(sql`select pg_advisory_xact_lock_shared(hashtext(${`end_of_day:${branchId}:${day}`}))`);
     const setting = await closedDayPaymentSetting(tx, operatorId, branchId, day);
-    if (setting && !setting.allowed) {
+    const closing = !setting && (await stopOf(tx, branchId, day))?.blocked;
+    if (closing || (setting && !setting.allowed)) {
       throw errors.conflict('TRADING_DAY_CLOSED',
-        'This trading day is closed. Ask a manager or owner to allow further payments in Admin.',
+        closing ? 'Day Close is in progress. Ask a manager or owner to review payment settings.' : 'This trading day is closed. Ask a manager or owner to allow further payments in Admin.',
         { branchId, date: day });
     }
   }
@@ -53,6 +55,7 @@ export async function setClosedDayPaymentAccess(tx: Tx, actor: { operatorId: str
   const current = await closedDayPaymentSetting(tx, actor.operatorId, branchId, date);
   if (!current) throw errors.conflict('DAY_NOT_CLOSED', 'This trading day is open.');
   if (Boolean(current.allowed) === allowed) return current;
+  await changeCounterStop(tx, actor.operatorId, branchId, date, actor.accountId, !allowed);
   const change = { allowed, reason, changedBy: actor.accountId, changedAt: new Date() };
   await tx.insert(closedDaySalesAccess).values({ endOfDayId: current.id, ...change })
     .onConflictDoUpdate({ target: closedDaySalesAccess.endOfDayId, set: change });

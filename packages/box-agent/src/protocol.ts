@@ -264,7 +264,12 @@ export const BoothHeartbeatSchema = z.object({
 });
 export type BoothHeartbeat = z.infer<typeof BoothHeartbeatSchema>;
 
+const DayStopSchema = z.object({ date: z.string().date(), generation: z.number().int().positive(), blocked: z.boolean() });
+export type CounterDayStop = z.infer<typeof DayStopSchema>;
+
 export const BoxHeartbeatRequestSchema = z.object({
+  /** Durable stops verified by this box after its last pending sale was sent. */
+  stoppedDays: z.array(DayStopSchema).max(40).optional(),
   /**
    * The box's clock as the box corrects it (SCRUM-402): once it has measured
    * itself against the platform in this boot, this is the platform's time as
@@ -408,6 +413,7 @@ export const BoxHeartbeatRequestSchema = z.object({
 export type BoxHeartbeatRequest = z.infer<typeof BoxHeartbeatRequestSchema>;
 
 export interface BoxHeartbeatAck {
+  dayStops?: CounterDayStop[];
   receivedAt: string;
   /**
    * The cloud's clock as it took the heartbeat. The box measures its own
@@ -555,6 +561,7 @@ export interface PrintTemplateWire {
 }
 
 export interface BoxConfigBundle {
+  dayStops?: CounterDayStop[];
   /**
    * One short hash over everything below. The agent compares this and nothing
    * else, so "the till has the wrong printer" is answerable by one string

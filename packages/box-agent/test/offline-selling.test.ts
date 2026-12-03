@@ -1,3 +1,4 @@
+import { confirmedCounterStops } from '../src/day-stop';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -560,6 +561,36 @@ test('cash on the box lane: numbered from the mark, banded with the park key, pr
   } finally {
     box.close();
   }
+});
+
+test('a disconnected cashier can sell; reconnect stops new money and waits to confirm until the upload is accepted', async () => {
+  const box = await openSellingBox();
+  try {
+    const paid = await ticketSale(box);
+    const first = await send(box, 'sale.finalise', paid.body);
+    const store = box.harness.store;
+    const batch = await store.takeBatch(BOX_ID);
+    assert.equal(batch.events.length, 1);
+    const event = batch.events[0]!;
+    const stop = { date: first.sale.businessDate, generation: 1, blocked: true };
+    box.cloud.bundle.configVersion = 'stop-1';
+    box.cloud.bundle.dayStops = [stop];
+    await box.agent.syncConfig();
+    const next = await ticketSale(box);
+    await assert.rejects(() => send(box, 'sale.finalise', next.body), { code: 'TRADING_DAY_CLOSED' });
+    assert.equal((await send(box, 'sale.finalise', paid.body)).sale.receiptNumber, first.sale.receiptNumber);
+    assert.deepEqual(await confirmedCounterStops(store, BOX_ID, false), []);
+    const now = new Date().toISOString();
+    await store.settle(BOX_ID, [], { sent: [event.eventId], cursorSeq: event.boxSeq, now, retryAt: () => now });
+    assert.deepEqual(await confirmedCounterStops(store, BOX_ID, false), [stop]);
+    await box.restart();
+    await assert.rejects(() => send(box, 'sale.finalise', next.body), { code: 'TRADING_DAY_CLOSED' });
+    box.cloud.bundle.configVersion = 'resume-2';
+    box.cloud.bundle.dayStops = [{ ...stop, generation: 2, blocked: false }];
+    await box.agent.syncConfig();
+    const resumed = await send(box, 'sale.finalise', next.body);
+    assert.notEqual(resumed.sale.receiptNumber, first.sale.receiptNumber);
+  } finally { box.close(); }
 });
 
 test('the same sale sent again is answered from the box log: one sale, one number, one fact', async () => {

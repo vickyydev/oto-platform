@@ -1457,6 +1457,18 @@ export class SqlBoxStore implements BoxStore {
     return value === undefined || value === null ? null : String(value);
   }
 
+  async unfiledPaymentHolds(boxId: string): Promise<{ status?: string; closed?: boolean; reversalPending?: boolean }[]> {
+    this.requireFeature('boothRuntime');
+    const table = this.table('box_runtime');
+    const rows = await this.driver.query(
+      `select h.value from ${table} h where h.box_id = ?
+       and (substr(h.runtime_key,1,16) = 'terminal_tender:' or substr(h.runtime_key,1,12) = 'wallet_hold:')
+       and not exists (select 1 from ${table} r where r.box_id = h.box_id
+         and r.runtime_key = 'sale_log:' || substr(h.runtime_key,
+           case when substr(h.runtime_key,1,16) = 'terminal_tender:' then 17 else 13 end))`, [boxId]);
+    return rows.map(r => JSON.parse(String(r.value)));
+  }
+
   async readRuntimeValue(boxId: string, key: string): Promise<string | null> {
     this.requireFeature('boothRuntime');
     const rows = await this.driver.query(

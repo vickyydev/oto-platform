@@ -1,3 +1,4 @@
+import { awaitingCounterStop, changeCounterStop, stopOf, waitingCounters } from './trading-day-stop';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import {
   account,
@@ -931,12 +932,35 @@ export interface CashActor {
  * day are serialised, so a movement can never land beside a close that did not
  * count it.
  */
-async function lockDay(tx: Tx, branchId: string, date: string): Promise<void> {
+export async function lockDay(tx: Tx, branchId: string, date: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`end_of_day:${branchId}:${date}`}))`);
 }
 
 export const dayClosed = () =>
   errors.conflict('DAY_CLOSED', 'This day is already closed.');
+
+export async function checkCloseApprovals(tx: Tx, actor: CashActor, branchId: string, input: EndOfDayCloseBody, now: Date) {
+  const openSales = await openSalesOfDay(tx, actor.operatorId, branchId, input.date);
+  const partPaidRefusal = partPaidCloseRefusal(openSales.rows);
+  if (partPaidRefusal) {
+    throw new AppError(409, 'PART_PAID_SALES', partPaidRefusal, {
+      saleIds: openSales.rows.filter((r) => r.kind === 'part_paid').map((r) => r.saleId),
+    });
+  }
+  const { rows: stranded } = await strandedOf(tx, { operatorId: actor.operatorId, branchId, date: input.date, now });
+  const overrideReason = stranded.length > 0 ? (input.override?.reason?.trim() ?? '') : '';
+  if (stranded.length > 0) {
+    if (!overrideReason) throw strandedRefusal(stranded);
+    if (!actor.canApprove) {
+      throw new AppError(
+        403,
+        'OVERRIDE_NOT_ALLOWED',
+        'Only a manager can close the day with people still counted inside — resolve each one, or ask a manager.',
+      );
+    }
+  }
+  return { stranded, overrideReason };
+}
 
 /**
  * Close Day (`closeEndOfDay`): rebuild the expected side here, put staff's
@@ -962,6 +986,13 @@ export async function closeEndOfDay(
   await lockDay(tx, branchId, input.date);
   if (await closedRow(tx, branchId, input.date)) throw dayClosed();
 
+  const counterStop = await stopOf(tx, branchId, input.date);
+  if (counterStop && !counterStop.blocked) throw errors.conflict('CLOSE_CANCELLED', 'A manager cancelled this close. Review the drawer again.');
+  if (counterStop) {
+    const roster = await changeCounterStop(tx, actor.operatorId, branchId, input.date, actor.accountId, true);
+    const waiting = await waitingCounters(tx, roster);
+    if (waiting.length) throw awaitingCounterStop(waiting, branchId, input.date);
+  }
   const provisional = await provisionalBoxesOf(tx, clock, now);
   if (provisional.length > 0) throw dayProvisional(provisional);
   /**
@@ -971,25 +1002,7 @@ export async function closeEndOfDay(
    * paid, from Held sales. A held sale with no money does not stand in the
    * way; the midnight job voids it as not collected.
    */
-  const openSales = await openSalesOfDay(tx, actor.operatorId, branchId, input.date);
-  const partPaidRefusal = partPaidCloseRefusal(openSales.rows);
-  if (partPaidRefusal) {
-    throw new AppError(409, 'PART_PAID_SALES', partPaidRefusal, {
-      saleIds: openSales.rows.filter((r) => r.kind === 'part_paid').map((r) => r.saleId),
-    });
-  }
-  const { rows: stranded } = await strandedOf(tx, { operatorId: actor.operatorId, branchId, date: input.date, now });
-  const overrideReason = stranded.length > 0 ? (input.override?.reason?.trim() ?? '') : '';
-  if (stranded.length > 0) {
-    if (!overrideReason) throw strandedRefusal(stranded);
-    if (!actor.canApprove) {
-      throw new AppError(
-        403,
-        'OVERRIDE_NOT_ALLOWED',
-        'Only a manager can close the day with people still counted inside — resolve each one, or ask a manager.',
-      );
-    }
-  }
+  const { stranded, overrideReason } = await checkCloseApprovals(tx, actor, branchId, input, now);
   const counter = await closingCounter(tx, actor, branchId, input.stationId ?? null);
   const receipt = counter
     ? await allocateReceipt(

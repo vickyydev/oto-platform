@@ -100,6 +100,18 @@ export const endOfDay = pos.table(
   ],
 );
 
+// One generation identifies the stop that each counter must persist and acknowledge.
+export const tradingDayStop = pos.table('trading_day_stop', {
+  id: idPk(),
+  operatorId: uuid('operator_id').notNull().references(() => operator.id),
+  branchId: uuid('branch_id').notNull().references(() => branch.id),
+  businessDate: date('business_date', { mode: 'string' }).notNull(),
+  generation: integer('generation').notNull(),
+  blocked: boolean('blocked').notNull(),
+  counterBoxIds: uuid('counter_box_ids').array().notNull(),
+  changedBy: uuid('changed_by').notNull().references(() => account.id),
+}, t => [uniqueIndex('trading_day_stop_branch_date').on(t.branchId, t.businessDate)]);
+
 /** A manager's exception belongs to one signed close. The signed cash record stays immutable. */
 export const closedDaySalesAccess = pos.table('closed_day_sales_access', {
   endOfDayId: uuid('end_of_day_id').primaryKey().references(() => endOfDay.id, { onDelete: 'cascade' }),

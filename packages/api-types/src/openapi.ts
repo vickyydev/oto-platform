@@ -45106,6 +45106,12 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        stoppedDays?: {
+                            /** Format: date */
+                            date: string;
+                            generation: number;
+                            blocked: boolean;
+                        }[];
                         /** Format: date-time */
                         reportedAt: string;
                         agentVersion: string;

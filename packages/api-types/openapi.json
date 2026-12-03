@@ -120148,6 +120148,33 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "stoppedDays": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "date": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "generation": {
+                          "type": "integer",
+                          "exclusiveMinimum": true,
+                          "minimum": 0
+                        },
+                        "blocked": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "date",
+                        "generation",
+                        "blocked"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 40
+                  },
                   "reportedAt": {
                     "type": "string",
                     "format": "date-time"

@@ -1,3 +1,4 @@
+import { stoppedForDay } from './day-stop';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   BAND_FOOD_REFUSALS,
@@ -582,6 +583,7 @@ const MID_EXCHANGE: ReadonlySet<PaymentAttemptStatus> = new Set(['sent_to_termin
  * held tender at `sent_to_terminal` is known to have lost its exchange.
  */
 const salesInHand = new Set<string>();
+export const hasCounterPaymentInFlight = (boxId: string) => [...salesInHand].some(key => key.startsWith(boxId + ':'));
 
 /** The platform's words (`payments/attempt.ts`) for money that may yet move. */
 const paymentInFlight = (): BridgeError =>
@@ -2372,6 +2374,14 @@ export class StationBridge {
     return s(tiers.find((t) => t && !t.archivedAt && t.isDefault === true)?.code) ?? 'tourist';
   }
 
+  private async checkCounterDay(): Promise<void> {
+    const date = this.tradingDay();
+    if (await stoppedForDay(this.host.store, this.host.boxId, date)) {
+      throw new BridgeError(409, 'TRADING_DAY_CLOSED', 'This counter has stopped taking payments for the day. Ask a manager to review the day in Admin.',
+        { branchId: this.host.branch()?.id, date });
+    }
+  }
+
   private tradingDay(): string {
     const branch = this.host.branch();
     const now = this.host.now();
@@ -3251,6 +3261,7 @@ export class StationBridge {
     const hold = await this.readWalletHold(body.saleId);
     const sale = await this.prepareSale(station, caller, body, hold && !hold.closed ? { stockGuard: 'skip' } : {});
     if (hold && !hold.closed) return this.closeWithCredit(station, caller, body, sale, hold, tender, false);
+    if (sale.gross > 0) await this.checkCounterDay();
     const now = this.host.now().toISOString();
     if (sale.gross === 0) {
       if (tender && tender.amountSatang > 0) {
@@ -3793,6 +3804,7 @@ export class StationBridge {
         });
         if ('refusal' in decision) this.walletRefusal(decision.refusal, at, body.wallet.amountSatang);
         const now = this.host.now().toISOString();
+        await this.checkCounterDay();
         const hold: WalletHold = {
           saleId: body.saleId,
           stationId: station.id,
@@ -4183,6 +4195,7 @@ export class StationBridge {
         const inFlight = !!earlier && UNRESOLVED.has(earlier.status);
         const sale = await this.prepareSale(station, caller, body, inFlight ? { stockGuard: 'skip' } : {});
         if (earlier && UNRESOLVED.has(earlier.status)) return this.openAnswer(station, earlier, sale);
+        await this.checkCounterDay();
         // S2-14a round 4: credit taken offline for this sale is closed with cash
         // on this lane — one payment beside the credit, as the box closes a sale.
         const credit = await this.readWalletHold(body.saleId);

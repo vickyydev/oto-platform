@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { errors } from '../lib/errors';
+import { awaitingCounterStop, changeCounterStop, prepareCounterClose, stopOf, waitingCounters } from '../services/trading-day-stop';
 import {
   CashMovementAnswerSchema,
   CashMovementBodySchema,
@@ -15,6 +17,9 @@ import type { FastifyRequest } from 'fastify';
 import type { App } from '../app';
 import {
   branchClockFor,
+  currentBusinessDate,
+  checkCloseApprovals,
+  lockDay,
   closeEndOfDay,
   getEndOfDay,
   listCashMovements,
@@ -24,6 +29,7 @@ import {
   type CashActor,
 } from '../services/end-of-day';
 import { hasPermission } from '../services/permissions';
+import { audit } from '../services/audit';
 import { closedDayPaymentSetting, lateCounterPayments, setClosedDayPaymentAccess } from '../services/closed-day-payments';
 import { opCtx, withTx } from '../services/tx';
 
@@ -54,8 +60,7 @@ async function closerOf(req: FastifyRequest, branchId: string): Promise<CashActo
 
 export async function endOfDayRoutes(app: App): Promise<void> {
   const paymentParams = BranchParams.extend({ date: z.string().date() });
-  const paymentAccess = '/branches/:branchId/end-of-day/:date/payment-access';
-  app.get(paymentAccess, {
+  app.get('/branches/:branchId/end-of-day/:date/payment-access', {
     config: { permission: 'pos:cash:read', target: { branchId: 'params.branchId' } },
     schema: { params: paymentParams, description: 'Read whether further counter payments are allowed after this close.' },
   }, async (req) => {
@@ -64,9 +69,11 @@ export async function endOfDayRoutes(app: App): Promise<void> {
     const park = await branchClockFor(app.db, operatorId, branchId);
     const setting = await closedDayPaymentSetting(app.db, operatorId, branchId, date);
     const payments = setting ? await lateCounterPayments(app.db, operatorId, branchId, date, setting.closedAt) : [];
-    return { branchName: park.name, setting, payments };
+    const stop = await stopOf(app.db, branchId, date);
+    const waiting = stop ? await waitingCounters(app.db, stop) : [];
+    return { branchName: park.name, setting, payments, waiting, closing: Boolean(!setting && stop?.blocked) };
   });
-  app.put(paymentAccess, {
+  app.put('/branches/:branchId/end-of-day/:date/payment-access', {
     config: { permission: 'pos:cash:approve', target: { branchId: 'params.branchId' } },
     schema: { params: paymentParams, body: z.object({ allowed: z.boolean(), reason: z.string().trim().min(1).max(500) }),
       description: 'Allow or block further counter payments for one closed branch day and record the reason.' },
@@ -75,6 +82,15 @@ export async function endOfDayRoutes(app: App): Promise<void> {
     const actor = actorOf(req);
     return withTx(app.db, opCtx(req), 'end_of_day.payment_access', async (tx) => {
       await branchClockFor(tx, actor.operatorId, branchId);
+      await lockDay(tx, branchId, date);
+      const previous = await stopOf(tx, branchId, date);
+      if (previous?.blocked && req.body.allowed && !(await closedDayPaymentSetting(tx, actor.operatorId, branchId, date))) {
+        await changeCounterStop(tx, actor.operatorId, branchId, date, actor.accountId, false);
+        await audit.record(tx, { operatorId: actor.operatorId, branchId, actorAccountId: actor.accountId,
+          entityType: 'trading_day_stop', entityId: previous.id, action: 'end_of_day.cancel_stop',
+          after: { date, reason: req.body.reason } });
+        return { setting: null };
+      }
       const setting = await setClosedDayPaymentAccess(tx, actor, branchId, date, req.body.allowed, req.body.reason);
       return { setting };
     });
@@ -129,6 +145,16 @@ export async function endOfDayRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const actor = await closerOf(req, req.params.branchId);
+      const { branchId } = req.params;
+      const clock = await branchClockFor(app.db, actor.operatorId, branchId);
+      if (req.body.date > currentBusinessDate(clock)) throw errors.badRequest('That day has not started yet.');
+      const waiting = await app.db.transaction(async tx => {
+        const signed = await closedDayPaymentSetting(tx, actor.operatorId, branchId, req.body.date);
+        if (signed) return [];
+        await checkCloseApprovals(tx, actor, branchId, req.body, new Date());
+        return prepareCounterClose(tx, actor, branchId, req.body.date);
+      });
+      if (waiting.length) throw awaitingCounterStop(waiting, branchId, req.body.date);
       return withTx(app.db, opCtx(req), 'end_of_day.close', (tx) =>
         closeEndOfDay(tx, actor, req.params.branchId, req.body, new Date()),
       );

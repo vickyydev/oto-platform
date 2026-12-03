@@ -11,7 +11,7 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = 'ApiError';
-    if (code === 'TRADING_DAY_CLOSED' && typeof window !== 'undefined') {
+    if ((code === 'TRADING_DAY_CLOSED' || code === 'COUNTERS_STILL_TRADING') && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('oto:trading-day-closed', { detail: details }));
     }
   }

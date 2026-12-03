@@ -1,3 +1,5 @@
+import { applyCounterStops, confirmedCounterStops } from './day-stop';
+import { hasCounterPaymentInFlight } from './station-bridge';
 import { readFileSync } from 'node:fs';
 import {
   BoothRefusal,
@@ -2613,6 +2615,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
       note('error', 'config could not be read', { status });
       return null;
     }
+    if (state.boxId && store && body.dayStops) await applyCounterStops(store, state.boxId, body.dayStops);
     const changed = body.configVersion !== state.configVersion;
     bundle = options.configTransform ? options.configTransform(body) : body;
     adoptTemplates(bundle);
@@ -3472,6 +3475,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     lastReportedAt = reportedMs;
     const declared = heldMeasurement();
     const payload: BoxHeartbeatRequest = {
+      ...(state.boxId && store ? { stoppedDays: await confirmedCounterStops(store, state.boxId, hasCounterPaymentInFlight(state.boxId)) } : {}),
       reportedAt: new Date(reportedMs).toISOString(),
       /**
        * What this box knows of its own clock (SCRUM-402): the measurement made
@@ -3635,6 +3639,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
       note('warn', 'heartbeat refused', { status });
       return null;
     }
+    if (state.boxId && store && ack.dayStops) await applyCounterStops(store, state.boxId, ack.dayStops);
     state.lastHeartbeatAt = payload.reportedAt;
     state.lastAckAt = ack.receivedAt;
     // Into the STORE when it is newer, before anything below can seal a fact

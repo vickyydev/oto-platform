@@ -722,6 +722,8 @@ export interface BoxStore extends PrintJobStore {
    * `last_good_time` is `markTimeSeen`'s, whose forward-only rule a plain
    * write would break, so it is refused here.
    */
+  /** Terminal or credit holds with no matching durable receipt. The cashier must resolve these before acknowledging a close. */
+  unfiledPaymentHolds(boxId: string): Promise<{ status?: string; closed?: boolean; reversalPending?: boolean }[]>;
   readRuntimeValue(boxId: string, key: string): Promise<string | null>;
   writeRuntimeValue(boxId: string, key: string, value: string, now?: string): Promise<void>;
 
