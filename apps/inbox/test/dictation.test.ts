@@ -208,6 +208,7 @@ describe('the composer’s microphone', () => {
   const sent = vi.fn();
 
   beforeEach(() => {
+    sessionStorage.removeItem(`oto.inbox.reply:${me.accountId}:${conv.id}`);
     FakeRecorder.instances = [];
     fetched.length = 0;
     stoppedTracks.length = 0;

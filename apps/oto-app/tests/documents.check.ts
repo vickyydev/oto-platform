@@ -75,6 +75,7 @@ import {
   TEMPLATE_NOT_FOUND,
 } from "../server/lib/documentParkGroups";
 import * as XLSX from "xlsx";
+import { getLocalDateString, getLocalTimeString } from "../server/timezone-utils";
 import {
   CHANGE_NOT_FOUND,
   DEPARTMENT_NOT_FOUND,
@@ -1588,16 +1589,24 @@ try {
     assert.equal(ownPatch.status, 200, show(ownPatch));
     assert.equal((await q<{ employee_id: string | null }>("select employee_id from shifts where id = $1", [shift]))[0]!.employee_id, eA);
     // The reassignment: another's assignment is "Assignment not found", another's employee "New employee not found".
+    // The same assignments exercise the live reminder. Put the shift across the
+    // current time in the fixture park, including when it starts before midnight.
+    const now = Date.now();
+    const shiftStart = new Date(now - 30 * 60_000);
+    const shiftEnd = new Date(now + 90 * 60_000);
+    const shiftDate = getLocalDateString(shiftStart, "Asia/Bangkok");
+    const startTime = getLocalTimeString(shiftStart, "Asia/Bangkok").slice(0, 5);
+    const endTime = getLocalTimeString(shiftEnd, "Asia/Bangkok").slice(0, 5);
     const rota = async (g: ParkGroup, employeeId: string) => {
       const plan = randomUUID();
-      await q("insert into schedule_week_plans (id, tenant_id, branch_id, week_start_date) values ($1, $2, $3, $4)", [plan, g.tenant, g.x, day(1)]);
+      await q("insert into schedule_week_plans (id, tenant_id, branch_id, week_start_date) values ($1, $2, $3, date_trunc('week', $4::date)::date)", [plan, g.tenant, g.x, shiftDate]);
       const group = randomUUID();
       await q("insert into shift_groups (id, tenant_id, branch_id, name) values ($1, $2, $3, $4)", [group, g.tenant, g.x, `ZZ TEST r6 ${run}`]);
       const row = randomUUID();
       await q(
         `insert into schedule_shift_rows (id, tenant_id, branch_id, shift_group_id, week_plan_id, start_time, end_time, label)
-         values ($1, $2, $3, $4, $5, '09:00', '17:00', 'ZZ TEST')`,
-        [row, g.tenant, g.x, group, plan],
+         values ($1, $2, $3, $4, $5, $6, $7, 'ZZ TEST')`,
+        [row, g.tenant, g.x, group, plan, startTime, endTime],
       );
       const assignment = randomUUID();
       await q("insert into schedule_assignments (id, tenant_id, week_plan_id, shift_row_id, shift_date, employee_id) values ($1, $2, $3, $4, $5, $6)", [
@@ -1605,7 +1614,7 @@ try {
         g.tenant,
         plan,
         row,
-        day(3),
+        shiftDate,
         employeeId,
       ]);
       return assignment;

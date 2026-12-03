@@ -34,7 +34,7 @@ Object.assign(globalThis, { React });
 const STATION = '018f0000-0000-7000-8000-000000000878';
 const park = { id: 'park-a', apiId: 'api-a', active: true } as Branch;
 const key = `oto.pos.station.${park.id}`;
-const record = { id: STATION, branchId: park.id, name: 'ZZ TEST SCRUM-878 till', kind: 'till', boxId: 'box' };
+const record = { id: STATION, branchId: park.apiId, name: 'ZZ TEST SCRUM-878 till', kind: 'till', boxId: 'box' };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 type Operator = ReturnType<typeof operatorContext.useOperator>;

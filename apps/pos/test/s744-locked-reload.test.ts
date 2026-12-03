@@ -32,7 +32,7 @@ Object.assign(globalThis, { React });
 const STATION = '018f0000-0000-7000-8000-000000000744';
 const park = { id: 'park-a', apiId: 'api-a', active: true } as Branch;
 const key = `oto.pos.station.${park.id}`;
-const record = { id: STATION, branchId: park.id, name: 'ZZ TEST SCRUM-744 till', kind: 'till', boxId: 'box' };
+const record = { id: STATION, branchId: park.apiId, name: 'ZZ TEST SCRUM-744 till', kind: 'till', boxId: 'box' };
 const lockedRefusal = () => new ApiError(423, 'SESSION_LOCKED', 'This session is locked — unlock to continue');
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -70,6 +70,18 @@ afterEach(() => {
 });
 
 describe('SCRUM-744: the station question asked at a locked reload', () => {
+  it('drops the remembered station if the unlocked platform returns a station from another branch', async () => {
+    vi.spyOn(stationsApi, 'mine').mockResolvedValue(list);
+    vi.spyOn(stationsApi, 'pick').mockResolvedValue({ ...picked, station: { ...picked.station, branchId: 'api-b' } });
+    const { hook, value, memory } = setUp(false, true);
+    try {
+      await vi.waitFor(() => expect(value().resolved).toBe(true));
+      expect(value().station).toBeNull();
+      expect(value().notice).toContain('Pick another station');
+      expect(memory.has(key)).toBe(false);
+    } finally { hook.unmount(); }
+  });
+
   it('HIGH: waits behind the lock, then takes the remembered station back at the unlock', async () => {
     const mine = vi.spyOn(stationsApi, 'mine').mockRejectedValueOnce(lockedRefusal()).mockResolvedValue(list);
     const pick = vi.spyOn(stationsApi, 'pick').mockResolvedValue(picked);
