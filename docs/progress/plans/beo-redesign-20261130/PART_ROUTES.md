@@ -2970,6 +2970,7 @@ its single read does (`billingOfParty`, the plan handed in). The money read:
 | Not | `programme` (only the party page reads it) and never the whole row |
 | Which rows | the park's parties of the batch: `core_branch_id = <park>` and `lower(event_id) in (…)`, one read per park |
 | How | in its own transaction with `set local jit = off`: the same plan and rows without the compile; nothing kept between reads (no cache can show a figure from before a payment) |
+| When it fails | that park's parties read their own plans as their single reads do: a settled party reads none and is answered from its sale, a party still quoted fails as its single read fails |
 | Unchanged | the single read (`GET /otoapp/parties/:eventId/billing`), the party page, the Settle preview, the kitchen's and the slips' reads (`getEventPackage`, `listEventPackagesOn`) and the view itself |
 
 The same statements on staging, read-only, before the release: a read of 8 parties' plans 24 to
