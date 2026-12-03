@@ -10169,6 +10169,26 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
+            "name": "waitingFoodPickup",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "in": "query",
+            "name": "pickupSearch",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid"
             },
             "in": "query",
@@ -12068,7 +12088,8 @@
                       "kids_bands",
                       "adult_bands",
                       "prep",
-                      "merch_receipt"
+                      "merch_receipt",
+                      "missed_prep"
                     ]
                   },
                   "stationId": {

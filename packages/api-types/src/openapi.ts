@@ -4581,6 +4581,8 @@ export interface paths {
                     branchId?: string;
                     stationId?: string;
                     shopPaymentRecovery?: "true";
+                    waitingFoodPickup?: "true";
+                    pickupSearch?: string;
                     memberId?: string;
                     status?: "tendering" | "paid" | "finalised" | "voided" | "refunded";
                     businessDate?: string;
@@ -5766,7 +5768,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind: "receipt" | "kids_bands" | "adult_bands" | "prep" | "merch_receipt";
+                        kind: "receipt" | "kids_bands" | "adult_bands" | "prep" | "merch_receipt" | "missed_prep";
                         /** Format: uuid */
                         stationId?: string;
                         reason?: string;
