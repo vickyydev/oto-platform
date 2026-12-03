@@ -61,7 +61,7 @@ import type { BeoProgrammeRow } from "@shared/beoProgramme";
 import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, type AdultsMode } from "@shared/kitchenAdults";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
 import { alwaysIncludedListedOf, setMenuListOf } from "@shared/setMenuAlwaysIncluded";
-import { isLineOfSetMenu, setMenuChangeWords } from "@shared/setMenuChange";
+import { isLineOfSetMenu, setMenuChangeWords, setMenuChanges, withoutSetMenuLines } from "@shared/setMenuChange";
 import { DayOfPosSection, type DayOfPartyDetails } from "./beo-day-of-pos";
 import { useTillBilling } from "./beo-till-billing";
 import { programmeAfterMomentOf, programmeMomentOf, programmeRowDone, programmeUntimedLines, tickPathsOf, useProgrammeList } from "./beo-programme-list";
@@ -320,6 +320,22 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
   const { data: setMenuTemplates = [] } = useQuery<SetMenuTemplate[]>({
     queryKey: ["/api/beo/set-menu-templates"],
   });
+  // SCRUM-1138 (fault 2): the switch and the picker write at once, and the server takes the old set
+  // menu's lines out of the plan; the view's own lists drop them too, so its next write (a count, a
+  // dish, a food time) never puts them back.
+  const itemsOfSetMenu = (id: string): unknown[] => {
+    const held = (beoData as unknown as { kitchenPlan?: { setMenuTemplate?: { id?: string; items?: unknown[] } | null } | null } | undefined)?.kitchenPlan?.setMenuTemplate;
+    if (held && held.id === id && Array.isArray(held.items)) return held.items;
+    return setMenuTemplates.find((t) => t.id === id)?.items ?? [];
+  };
+  const leaveSetMenu = (next: { enabled: boolean; templateId: string }) => {
+    if (!setMenuChanges({ enabled: setMenuEnabled, templateId: setMenuTemplateId }, next)) return;
+    const kept = next.enabled && next.templateId ? itemsOfSetMenu(next.templateId) : [];
+    const left = withoutSetMenuLines({ kids: localKidsMenu, adults: localAdultsMenu }, [itemsOfSetMenu(setMenuTemplateId)], kept);
+    if (left.removed.length === 0) return;
+    setLocalKidsMenu(left.kids);
+    setLocalAdultsMenu(left.adults);
+  };
 
   const { data: setMenuSelection, refetch: refetchSetMenuSelection } = useQuery<SetMenuSelectionRecord | null>({
     queryKey: ["/api/beo/set-menu-selections", eventId],
@@ -1475,6 +1491,7 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                                 checked={setMenuEnabled}
                                 disabled={!canEdit}
                                 onCheckedChange={(v) => {
+                                  leaveSetMenu({ enabled: v, templateId: v ? setMenuTemplateId : "" });
                                   if (!v) {
                                     setSetMenuTemplateId("");
                                   }
@@ -1503,6 +1520,7 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                                   <Select
                                     value={setMenuTemplateId}
                                     onValueChange={(v) => {
+                                      leaveSetMenu({ enabled: true, templateId: v });
                                       setSetMenuTemplateId(v);
                                       kitchenPlanMutation.mutate({ setMenuEnabled: true, setMenuTemplateId: v });
                                     }}

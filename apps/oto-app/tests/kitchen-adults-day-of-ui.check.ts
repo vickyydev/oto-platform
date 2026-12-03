@@ -25,7 +25,11 @@
 //      adults' food, each written as the adults' food at once;
 //   6. SCRUM-1138 (fault 1): the dishes the kids' set menu always includes
 //      are listed on the kids' tab whoever made the choices, and never on the
-//      adults' own tab as if they were the adults'.
+//      adults' own tab as if they were the adults';
+//   7. SCRUM-1138 (fault 2): the set menu switched off here, which the server
+//      writes at once and takes the set's choices out of: the view says so
+//      first, and its next write (a food time) never puts the old set's
+//      choice back beside the rest; the extra the team added stays.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/kitchen-adults-day-of-ui.check.ts
@@ -108,6 +112,7 @@ const MENUS = new Map<string, Record<string, unknown>>();
 const FRESH = new Set<string>();
 /** SCRUM-1138: a party's set menu as its kitchen plan holds it, and the park's set menus. */
 const SETS = new Map<string, { enabled: boolean; templateId: string | null }>();
+const { withoutSetMenuLines } = await import("../shared/setMenuChange");
 const TEMPLATES = [
   {
     id: "zz-set-a",
@@ -161,6 +166,15 @@ g.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (plan && method === "PUT") {
     // The kitchen plan's own route spreads what the plan holds; the view's next read sees it.
     if (body.menus) MENUS.set(plan[1]!, body.menus as Record<string, unknown>);
+    // SCRUM-1138: a write that switches the set menu off takes the old set menu's lines out, as the route does.
+    const was = SETS.get(plan[1]!);
+    if (was?.enabled && body.setMenuEnabled === false) {
+      const menus = MENUS.get(plan[1]!) ?? { kids: KIDS, adults: [] };
+      const items = TEMPLATES.find((t) => t.id === was.templateId)?.items ?? [];
+      const left = withoutSetMenuLines({ kids: (menus.kids ?? []) as Line[], adults: (menus.adults ?? []) as Line[] }, [items], []);
+      MENUS.set(plan[1]!, { ...menus, kids: left.kids, adults: left.adults });
+      SETS.set(plan[1]!, { enabled: false, templateId: null });
+    }
     return json({ ok: true });
   }
   if (/\/beo\/till-billing$/.test(url.pathname)) return json({ status: "not_reachable", message: "The till did not answer." });
@@ -342,6 +356,24 @@ await check("SCRUM-1138: the kids' set menu's always-included dish is listed on 
   assert.equal(text("day-of-set-menu-fixed-items"), "IncludedFrench fries");
 });
 
+await check("SCRUM-1138: the set menu switched off on the day-of view says first that its choices go; the view's next write (a food time) never puts the old set's choice back; the extra stays", async () => {
+  const E7 = "77777777-7777-4777-8777-777777777829";
+  const pizza = line("zz-pizza-a", "Margherita", 1, { source: "set_menu", notes: "(Pizza)", groupId: "zz_a_pizza" });
+  const padThai = line("zz-extra-pad-thai", "ZZ TEST Pad Thai", 3, { source: "additional", included: false, price: 280 });
+  SETS.set(E7, { enabled: true, templateId: "zz-set-a" });
+  MENUS.set(E7, { kids: [padThai, pizza], adults: [], adultsDiffer: false, adultsMode: "none", kidsFoodTime: "", adultsFoodTime: "" });
+  await open(E7);
+  await click("button-menu-tab-kids");
+  assert.equal(text("text-set-menu-change"), "Changing the set menu removes the choices made for ZZ TEST Birthday set");
+  await click("switch-set-menu-enabled");
+  const off = [...asked].reverse().find((a) => a.method === "PUT" && a.path === `/api/events/${E7}/beo/kitchen-plan`);
+  assert.deepEqual([off?.body.setMenuEnabled, off?.body.setMenuTemplateId], [false, null]);
+  await typeInto("input-food-service-time-kids", "15:00");
+  const written = lastWrite(E7);
+  assert.equal(written.kidsFoodTime, "15:00");
+  assert.deepEqual((written.kids as Line[]).map((l) => l.itemName), ["ZZ TEST Pad Thai"], "the old set's Margherita is not written back; the extra stays");
+});
+
 await act(async () => { root.unmount(); });
 console.log(`kitchen-adults-day-of-ui.check: ${checks} checks passed`);
-process.exit(checks === 6 ? 0 : 1);
+process.exit(checks === 7 ? 0 : 1);

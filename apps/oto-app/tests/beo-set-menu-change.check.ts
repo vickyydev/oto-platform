@@ -215,6 +215,22 @@ await check("the shared rule: a set menu changes only from one held; which lines
   assert.deepEqual(shared.kids.map((l) => l.id), [pizzaA.id]);
 });
 
+await check("a dish put 'In the set' by hand in this window, named as another set menu's always-included dish, stays: only a choice of a set menu left (its group id) goes", () => {
+  const C_ID = "zz-set-c";
+  const withC = [...TEMPLATES, { id: C_ID, name: "ZZ TEST Set Lagoon", items: [{ id: "zz_c_fries", type: "always_included", label: "French fries" }] as Items }];
+  const aroundC = { seed: itemsOf(B_ID), current: itemsOf(B_ID), others: withC.filter((t) => t.id !== B_ID).map((t) => t.items as Items) };
+  const seed = model.foodDraftOf({
+    kitchenPlan: { setMenuEnabled: true, setMenuTemplateId: B_ID, setMenuTemplate: { id: B_ID, name: "ZZ TEST Set Central", items: B }, menus: { kids: [extra], adults: [], adultsMode: "none" } },
+    partVersions: { food: "v1" },
+  } as never);
+  const fries: FoodLine = { id: "zz-by-hand-fries", itemName: "French fries", quantity: 2, notes: "", source: "set_menu", included: true, price: 0 };
+  const draft = { ...seed, kids: [extra, fries] };
+  assert.equal(model.linesOfOtherSetMenus(draft, seed, aroundC, new Map()).size, 0, "the dish the team put in the set by hand stays");
+  // A choice made in the window for a set menu the party does not hold (its group id) still goes.
+  const pizzaOfA = model.choiceLineOf(A[0]!, "Hawaiian");
+  assert.deepEqual([...model.linesOfOtherSetMenus({ ...draft, kids: [...draft.kids, pizzaOfA] }, seed, aroundC, new Map())], [pizzaOfA.id]);
+});
+
 await check("a family's link made for a set menu the party no longer has (changed, or switched off) is stale; a plan of before that names none takes the link's", () => {
   assert.equal(C.setMenuLinkIsStale({ enabled: true, templateId: B_ID }, A_ID), true);
   assert.equal(C.setMenuLinkIsStale({ enabled: false, templateId: null }, A_ID), true);

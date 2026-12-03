@@ -396,8 +396,9 @@ export function linesOfOtherSetMenus(draft: FoodDraft, seed: FoodDraft, sets: Se
   for (const line of [...draft.kids, ...draft.adults]) {
     if (held.has(line.id) || isLineOfSetMenu(line, sets.current)) continue;
     const ofSeed = setMenuChangedIn(draft, seed) && isLineOfSetMenu(line, sets.seed);
-    // A line the part was opened with goes only as a line of the set menu left; one made in this window, as any other set menu's.
-    if (ofSeed || (!seedIds.has(line.id) && gone.some((items) => isLineOfSetMenu(line, items)))) out.add(line.id);
+    // A line the part was opened with goes only as a line of the set menu left; one made in this window,
+    // as a choice of any other set menu (its group id: a dish put "in the set" by hand has none and stays).
+    if (ofSeed || (!seedIds.has(line.id) && trimmed(line.groupId) !== "" && gone.some((items) => isLineOfSetMenu(line, items)))) out.add(line.id);
   }
   return out;
 }
