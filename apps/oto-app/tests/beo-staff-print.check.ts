@@ -141,7 +141,10 @@ await check("Party: the package and what it includes in the editor's words; the 
   const { beoPackageIncludedOf } = await import("../shared/beoPackageLine");
   assert.ok(party.includes(`Package: ZZ TEST Weekend Birthday · Included: ${beoPackageIncludedOf(normalParty.packageSnapshot)}, ZZ TEST Kids' table`), party);
   assert.ok(party.includes("Package: ZZ TEST Weekend Birthday · Included: 10 kids + 4 adults, play, basic program, cake (ice cream), ZZ TEST Kids' table"));
-  assert.ok(party.includes("Extras on the bill: ZZ TEST Photo zone (PRO) · deposit and bill on the POS, no money on this sheet"), party);
+  // SCRUM-1138: a Party Details line is never billed by the POS (SCRUM-822): the party's "Photo zone" is a
+  // reminder, printed in Notes under "Reminders (not billed)", never among the extras on the bill.
+  assert.equal(party.includes("Extras on the bill"), false, party);
+  assert.ok(textOf(part(html, "notes")).includes("Reminders (not billed) ZZ TEST Photo zone · PRO"), textOf(part(html, "notes")));
   // The board's party: its package from the snapshot alone, and the show AI approval put on the POS bill.
   const milaParty = textOf(part(mila, "party"));
   assert.ok(milaParty.includes("Package: ZZ TEST Gold Birthday · Included: 12 kids + 4 adults, play, programme, cake"), milaParty);

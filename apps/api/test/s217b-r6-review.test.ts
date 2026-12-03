@@ -560,7 +560,10 @@ describe('A. fences and seams', () => {
       // SCRUM-1098 (the story's review): the Kitchen sheet's times strip gives the cake its count and
       // lists a cake with no time of its own ("No time set"), and a plan with a cake is never "nothing for
       // the kitchen"; the Staff BEO's Cake block takes the same words. PDF generation is unchanged.
-      'pdf.ts': '060bdac2ed0f87dc2b87f3df4ff238df07a31b181810b99aee3a61aaa2db0dae',
+      // SCRUM-1138 (fault 3): the Staff BEO prints the reminders (Party Details' lines but one kept as
+      // included) under "Reminders (not billed)" in Notes, and "Extras on the bill" holds only the shows
+      // the POS bills. PDF generation and where the BEO's documents live are unchanged.
+      'pdf.ts': '1459844c4d50ccab99d7e86abe045c394fbe9dc69630357a7043161fa29a8402',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the

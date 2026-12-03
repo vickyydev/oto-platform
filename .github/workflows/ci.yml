@@ -1258,6 +1258,13 @@ jobs:
       - name: The app's Staff BEO print check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-staff-print.check.ts
+      # SCRUM-1138 (fault 3): the reminders typed in the Notes window print
+      # under "Reminders (not billed)" in the Staff BEO's Notes, never under
+      # "Extras on the bill", which holds only the shows the POS bills; a
+      # reminder stored before prints right as stored. No database.
+      - name: The app's Staff BEO reminders check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-reminders-print.check.ts
       # SCRUM-1029: the BEO editor in four sections under jsdom — the same
       # party opened and saved untouched, and edited in ten fields, sends
       # the Save body the editor before the regrouping sent (recorded on it);

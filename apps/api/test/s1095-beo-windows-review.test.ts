@@ -359,8 +359,13 @@ describe('SCRUM-1095 review: what still stands after this lane', () => {
     expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('programme: ProgrammeWindow,');
   });
 
-  it.fails('FINDING (LOW, story F or L, the papers): a reminder (not billed) typed in the Notes window is stored as the older POS line items\' "extra" kind (PART_ROUTES 6, 8.2), and the Staff BEO prints those under "Extras on the bill", which contradicts "Nothing here goes on the POS bill"; prescribed fix: the Staff BEO prints the reminders under their own label ("Reminders"), never among the extras on the bill', () => {
-    expect(between(code(source('server/pdf.ts')), 'const extraNames = [', '].filter(Boolean);')).not.toContain('pd?.items');
+  // SCRUM-1138 (fault 3): fixed; held word for word by tests/beo-reminders-print.check.ts.
+  it('pin (was FINDING LOW, story F or L, the papers): a reminder (not billed) typed in the Notes window is still stored as the older POS line items\' "extra" kind (PART_ROUTES 6, 8.2), and the Staff BEO prints the reminders under their own label ("Reminders (not billed)") in Notes, never among the extras on the bill, which hold only what the POS bills', () => {
+    const pdf = code(source('server/pdf.ts'));
+    expect(between(pdf, 'const extraNames = [', '].filter(Boolean);')).not.toContain('pd?.items');
+    expect(pdf).toContain('export const BEO_REMINDERS_TITLE = "Reminders (not billed)";');
+    expect(pdf).toContain("reminders.length ? { title: BEO_REMINDERS_TITLE, content: reminders.join('\\n') } : null,");
+    expect(between(pdf, 'export function beoPdfRemindersOf(', '\n}\n')).toContain('.filter((item) => item.type !== "included")');
   });
 
   it.fails('FINDING (LOW, owner, B27/R-10): an amount typed into the notes for the team prints on the Staff BEO as typed (the 19 November ruling) although D16 says the Staff BEO prints no money; the window says it waits for the owner; prescribed fix: the owner rules; if no, the Staff BEO leaves amounts out of the notes (story F or L)', () => {

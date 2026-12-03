@@ -837,6 +837,23 @@ function beoPdfActsOf(programme: Pick<BeoProgramme, "rows" | "hidden" | "untimed
   }));
 }
 
+/** SCRUM-1138: the Notes block's label of the team's reminders, the Notes window's own words. */
+export const BEO_REMINDERS_TITLE = "Reminders (not billed)";
+
+/**
+ * SCRUM-1138 (fault 3; PART_ROUTES 6, 15.6): the reminders (not billed) as the Staff BEO prints them:
+ * every Party Details line but one kept as "included" (which the package's "Included" lists), read as
+ * stored, each in the record's words ("Photo frame · bring tape", `reminderLineOf`). The Notes window
+ * keeps a reminder as an old POS line item of kind "extra"; the POS never reads or charges those
+ * lines (SCRUM-822), so none of them is an extra on the bill.
+ */
+export function beoPdfRemindersOf(items: readonly { label?: string; type?: string; notes?: string }[] | undefined): string[] {
+  return (items ?? [])
+    .filter((item) => item.type !== "included")
+    .map((item) => [item.label?.trim(), item.notes?.trim()].filter(Boolean).join(" · "))
+    .filter(Boolean);
+}
+
 /**
  * The Staff BEO as HTML, before Chromium prints it: what the page says, for a check to read.
  *
@@ -903,9 +920,10 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
   const includedLines = (pd?.items ?? []).filter((i) => i.type === 'included').map((i) => [i.label, i.notes ? `(${i.notes})` : ''].filter(Boolean).join(' '));
   const included = [beoPackageIncludedOf(pkg), ...includedLines].filter(Boolean).join(', ');
   const packageWords = [packageName, included ? `Included: ${included}` : ''].filter(Boolean).join(' · ');
-  // The extras the POS bills, by name only (D16): Party Details' extra lines and the shows on the POS bill.
+  // The extras the POS bills, by name only (D16): the shows on the POS bill. SCRUM-1138: Party Details'
+  // lines are never billed by the POS (SCRUM-822); its extra lines are the team's reminders, printed
+  // under their own label in Notes (`beoPdfRemindersOf`), never here (PART_ROUTES 15.6).
   const extraNames = [
-    ...(pd?.items ?? []).filter((i) => i.type === 'extra').map((i) => [i.label, i.notes ? `(${i.notes})` : ''].filter(Boolean).join(' ')),
     ...beoPdfActsOf(data.programme).filter((a) => a.marks.includes('On the POS bill')).map((a) => a.name),
   ].filter(Boolean);
   const extrasHtml = extraNames.length
@@ -1095,8 +1113,11 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
   // The notes as written (a note may carry an amount the family agreed: the owner's answer of 19
   // November; it is the family's words, not the paper's money). The allergy is not repeated here: it
   // is the band under the party's facts and the top of the Kitchen (D8, E11).
+  // SCRUM-1138: the reminders (not billed) under their own label, one a line, in the record's words.
+  const reminders = beoPdfRemindersOf(pd?.items);
   const notesSection = [
     data.specialRequests ? { title: 'Special Requests', content: data.specialRequests } : null,
+    reminders.length ? { title: BEO_REMINDERS_TITLE, content: reminders.join('\n') } : null,
     pd?.notes ? { title: 'POS notes', content: pd.notes } : null,
   ].filter(Boolean) as { title: string; content: string }[];
   const notesHtml = notesSection.length ? `
