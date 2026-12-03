@@ -220,7 +220,10 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
     for (const [file, part] of [['EventPane', 'event'], ['FoodPane', 'food'], ['ProgrammePane', 'programme'], ['NotesPane', 'notes'], ['FamilyPane', 'family']] as const) {
       expect(code(record(`panes/${file}.tsx`)), file).toContain(`<PartHeading part="${part}" />`);
     }
-    expect(code(moneyPane)).toContain('<PartHeading part="money" aside="from the POS · read-only" />');
+    // SCRUM-1167 (W1): the Money part's quiet words are the park's: today's where the POS takes deposits.
+    expect(code(moneyPane)).toContain('<PartHeading part="money" aside={words.aside} />');
+    expect(moneyPane).toContain('const words = posDeposits.typed(park) ? MONEY_WORDS_DEPOSIT_TYPED : MONEY_WORDS_AT_THE_POS;');
+    expect(moneyPane).toContain('aside: "from the POS · read-only",');
   });
 
   it('pin: the Money rows are the summary bar\'s cells: the POS\'s figures, the sale\'s outstanding plus open additional bills, "Paid" only when settled with nothing left, never a figure of the app\'s own', () => {

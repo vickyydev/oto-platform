@@ -587,6 +587,8 @@ export interface BeoPdfData {
   };
   /** SCRUM-970: the park's time zone, for every date and time the papers print; the park group's default when absent. */
   parkTimeZone?: string;
+  /** SCRUM-1167: false where the party's park types its deposits (not at the POS): the extras line leaves the POS out. */
+  posTakesDeposits?: boolean;
   /**
    * The package's lines and notes as Party Details stores them (SCRUM-1098, D16: their names
    * only, never an amount; the money is the POS's and lives in the Money part and the Quote PDF).
@@ -927,7 +929,7 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
     ...beoPdfActsOf(data.programme).filter((a) => a.marks.includes('On the POS bill')).map((a) => a.name),
   ].filter(Boolean);
   const extrasHtml = extraNames.length
-    ? `<div class="info-item wide" data-fact="extras"><span class="info-label">Extras on the bill:</span><span class="info-value">${s(extraNames.join(' · '))}</span> <span class="quiet">· deposit and bill on the POS, no money on this sheet</span></div>`
+    ? `<div class="info-item wide" data-fact="extras"><span class="info-label">Extras on the bill:</span><span class="info-value">${s(extraNames.join(' · '))}</span> <span class="quiet">· ${data.posTakesDeposits === false ? 'no money on this sheet' : 'deposit and bill on the POS, no money on this sheet'}</span></div>`
     : '';
   // SCRUM-1031: what reception adds on arrival and how the socks are paid, in the brief's words, one
   // line across the box. Information only: nothing is charged from either. Neither stored: nothing.

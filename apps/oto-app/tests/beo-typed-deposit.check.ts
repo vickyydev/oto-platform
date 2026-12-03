@@ -23,11 +23,14 @@
 //      together when that is more (a write-back still on its way, as the platform reads it);
 //   6. (W12) the Events page's month totals with every party quoted, none, some, and the platform
 //      not reached: "POS not reachable" only for a platform not reached, "No quote from the POS"
-//      when it answered so, the app's own figures marked "app estimate", never ฿0.
+//      when it answered so, the app's own figures marked "app estimate", never ฿0;
+//   7. (W11) the Staff BEO's extras line: "no money on this sheet" alone where the park types its
+//      deposits, today's words where the POS takes them; its route reads the party's park's setting.
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-typed-deposit.check.ts
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { beoAllergyOf } from "../shared/beoAllergy";
 import type { PosMoneyReading, TillBillingReading } from "../shared/tillBilling";
 import { monthMoneyOf, type EventMoneyRow } from "../client/src/lib/events-pos-money";
@@ -303,5 +306,66 @@ check("fault 2: the platform not reached: 'POS not reachable' (no answer, no ent
   assert.deepEqual(unlinked.deposits, { words: "Park not linked to the POS", estimate: false });
 });
 
+// ─── SCRUM-1167 fault 3 (W11): the Staff BEO's extras line ──────────────────────
+//
+// "· deposit and bill on the POS, no money on this sheet" is untrue where a manager types the deposit
+// (the setting off, every park of the live app): there it says only that no money is on the sheet.
+// Where the POS takes deposits it prints exactly what it prints today.
+
+process.env.APP_ENV ??= "dev";
+process.env.STORAGE_ENV_PREFIX ??= "zz-test-1167";
+process.env.OBJECT_STORAGE ??= "local";
+process.env.DEPLOY_ENV ??= "local";
+process.env.SESSION_SECRET ??= "zz-test-1167-session-secret-zz-test-1167-session-secret";
+// The PDF module reads the app's config, which wants a database address; nothing here connects to one.
+process.env.DATABASE_URL ??= "postgres://zz-test-1167@127.0.0.1:1/none";
+const { beoPdfHtml } = await import("../server/pdf");
+const { milaParty, normalParty } = await import("./fixtures/beo-staff-print");
+
+const textOf = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
+/** One block of the Staff BEO, by its `data-part`. */
+const partOf = (html: string, name: string) => {
+  const at = html.indexOf(`data-part="${name}"`);
+  if (at < 0) return "";
+  const end = html.indexOf("</section>", at);
+  return html.slice(at, end < 0 ? undefined : end);
+};
+const TODAY_WORDS = "Extras on the bill: ZZ TEST Bubble Show · deposit and bill on the POS, no money on this sheet";
+
+const papers: [string, () => Promise<void>][] = [
+  ["fault 3 (W11): the setting off: the extras line says only that there is no money on this sheet", async () => {
+    const party = textOf(partOf(await beoPdfHtml({ ...milaParty, posTakesDeposits: false }), "party"));
+    assert.ok(party.includes("Extras on the bill: ZZ TEST Bubble Show · no money on this sheet"), party);
+    assert.doesNotMatch(party, /deposit and bill on the POS|deposit/i);
+  }],
+  ["fault 3 (W11): the setting on, or a paper made without it: exactly today's words", async () => {
+    for (const on of [true, undefined]) {
+      const party = textOf(partOf(await beoPdfHtml({ ...milaParty, posTakesDeposits: on }), "party"));
+      assert.ok(party.includes(TODAY_WORDS), `${on}: ${party}`);
+    }
+    // The whole paper is the same with the setting on as with no word of it, byte for byte.
+    assert.equal(await beoPdfHtml({ ...milaParty, posTakesDeposits: true, printedAt: "2026-12-04T08:00:00.000Z" }), await beoPdfHtml({ ...milaParty, printedAt: "2026-12-04T08:00:00.000Z" }));
+    // A party with no show on the POS bill prints no extras line in either state.
+    for (const on of [true, false]) assert.equal(textOf(partOf(await beoPdfHtml({ ...normalParty, posTakesDeposits: on }), "party")).includes("Extras on the bill"), false);
+  }],
+  ["fault 3 (W11): the Staff BEO's route reads the party's own park's setting on the server, as the deposit's doors do", async () => {
+    const routes = readFileSync(new URL("../server/beo-routes.ts", import.meta.url), "utf8");
+    const at = routes.indexOf('app.get("/api/events/:eventId/beo/pdf"');
+    assert.ok(at > 0, "the Staff BEO's route");
+    const route = routes.slice(at, routes.indexOf("app.get(", at + 10));
+    assert.match(route, /const pdfData = \{ \.\.\.\(await beoPrintDataOf\(event\)\), posTakesDeposits: await posTakesDepositsAt\(event\) \};/);
+    assert.match(route, /const pdfBuffer = await generateBeoPdf\(pdfData\);/);
+    // The Kitchen sheet carries no extras line: its route is unchanged.
+    const kitchenAt = routes.indexOf('app.get("/api/events/:eventId/beo/kitchen-pdf"');
+    assert.ok(kitchenAt > 0, "the Kitchen sheet's route");
+    assert.doesNotMatch(routes.slice(kitchenAt, routes.indexOf("app.", kitchenAt + 10)), /posTakesDeposits/);
+  }],
+];
+for (const [title, run] of papers) {
+  await run();
+  checks += 1;
+  console.log(`  ok  ${title}`);
+}
+
 console.log(`beo-typed-deposit.check: ${checks} checks passed`);
-process.exit(checks === 13 ? 0 : 1);
+process.exit(checks === 16 ? 0 : 1);

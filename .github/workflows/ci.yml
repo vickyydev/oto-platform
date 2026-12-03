@@ -1529,12 +1529,15 @@ jobs:
       # shares); Still to pay keeps "No quote from the POS"; no deposit and no
       # quote unchanged. The Events page's month totals say "POS not
       # reachable" only for a platform not reached, "No quote from the POS"
-      # when it answered so, never ฿0. No database.
+      # when it answered so, never ฿0. The Staff BEO's extras line leaves the
+      # POS out where the park types its deposits. No database.
       - name: The app's BEO deposit with no quote check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-typed-deposit.check.ts
       # SCRUM-1167: the same on screen under jsdom at 1440, 1180, 820 and 390,
-      # on the read-only Party Details, in both states of the deposits setting.
+      # on the read-only Party Details, in both states of the deposits setting;
+      # the Money part's words where the deposit is typed and, as before, where
+      # the POS takes it.
       - name: The app's BEO deposit with no quote screen check
         if: steps.changes.outputs.app == 'true'
         env:

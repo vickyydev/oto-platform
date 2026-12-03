@@ -16,7 +16,11 @@
 //   3. a phone (390): the overview's Deposit fact as wide, Still to pay short; the Money page's rows;
 //   4. the read-only Party Details: the Money rows show the deposit;
 //   5. the setting on, a deposit taken at the POS on a party with no quote: shown ("at the POS");
-//   6. no deposit and no quote: both facts and both rows as before.
+//   6. no deposit and no quote: both facts and both rows as before;
+//   7. (fault 3, W1) the Money part's words: where a manager types the deposit "price from the POS"
+//      and "The price is the POS's quote of the party's package and extras. The deposit is recorded
+//      in the BEO, by a manager." ("Price from the POS" on a phone), on the record and the read-only
+//      Party Details; where the POS takes deposits exactly today's words, wide and on a phone.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-typed-deposit-ui.check.ts
@@ -208,6 +212,11 @@ async function mount(at: number) {
   await settle(4);
 }
 const cellLines = (id: string) => [...byTestId(`beo-record-cell-${id}`)!.querySelectorAll(".br-cell-value, .br-cell-sub")].map((el) => textOf(el));
+/** The Money part's quiet words beside its title. */
+const moneyAside = () => byTestId("beo-record-pane-money")!.querySelector(".br-part-head .br-mu");
+/** Fault 3 (W1): the Money part's words, each state. */
+const TYPED_INTRO = "The price is the POS's quote of the party's package and extras. The deposit is recorded in the BEO, by a manager.";
+const POS_INTRO = "The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.";
 const openMoney = async () => {
   await click(byTestId("beo-record-part-money"));
   await waitFor("the Money part", () => !!byTestId("beo-record-pane-money"));
@@ -234,6 +243,10 @@ await check("wide (1440), the setting off: the Deposit fact shows the typed depo
   assert.equal(textOf(byTestId("beo-record-money-problem")), REASON);
   assert.equal(textOf(byTestId("beo-record-money-typed-open")), "Change the deposit paid");
   assert.equal(byTestId("beo-record-money-breakdown-toggle"), null, "no POS breakdown without a quote");
+  // Fault 3 (W1): above "Change the deposit paid", words that are true where a manager types the deposit.
+  assert.equal(textOf(moneyAside()), "price from the POS");
+  assert.equal(textOf(byTestId("beo-record-money-intro")), TYPED_INTRO);
+  assert.doesNotMatch(textOf(byTestId("beo-record-pane-money"))!, /read-only|The POS holds the bill|nothing here is typed in/);
   assert.equal(asked.filter((a) => a.method !== "GET").length, 0, "nothing is written");
 });
 
@@ -261,7 +274,10 @@ await check("a phone (390): the overview's Deposit fact shows the deposit as wid
   await waitFor("the phone's Money page", () => !!byTestId("beo-record-pane-money"));
   assert.equal(textOf(byTestId("beo-record-money-deposit")), "Deposit Paid 2 Dec, recorded in the BEO ฿2,500");
   assert.equal(textOf(byTestId("beo-record-money-still")), "Still to pay No quote from the POS");
+  await waitFor("the park's setting read", () => !!byTestId("beo-record-money-on-a-tablet"));
   assert.equal(textOf(byTestId("beo-record-money-on-a-tablet")), "A deposit paid in cash or by bank transfer is recorded on a tablet or computer.");
+  // Fault 3 (W1): the phone's line under the title.
+  assert.equal(textOf(byTestId("beo-record-money-intro")), "Price from the POS");
 });
 
 // ─── 4. The read-only Party Details ──────────────────────────────────────────
@@ -273,6 +289,9 @@ await check("the read-only Party Details: the Money rows show the deposit and St
   assert.equal(textOf(byTestId("beo-record-money-deposit")), "Deposit Paid 2 Dec, recorded in the BEO ฿2,500");
   assert.equal(textOf(byTestId("beo-record-money-still")), "Still to pay No quote from the POS");
   for (const id of ["beo-record-money-ask", "beo-record-money-typed-open", "beo-record-money-typed-deposit", "beo-record-money-at-the-pos"]) assert.equal(byTestId(id), null, id);
+  // Fault 3 (W1): the part's words are the park's, on the read-only page too.
+  await waitFor("the park's setting read", () => textOf(byTestId("beo-record-money-intro")) === TYPED_INTRO);
+  assert.equal(textOf(moneyAside()), "price from the POS");
 });
 
 // ─── 5. The setting on ───────────────────────────────────────────────────────
@@ -289,6 +308,14 @@ await check("the setting on: a deposit taken at the POS on a party with no quote
   await waitFor("the board's words", () => !!byTestId("beo-record-money-at-the-pos"));
   assert.equal(textOf(byTestId("beo-record-money-deposit")), "Deposit Paid 2 Dec at the POS ฿1,000");
   assert.equal(byTestId("beo-record-money-typed-deposit"), null, "nothing typed where the POS takes deposits");
+  // Fault 3: where the POS takes deposits the part's words are exactly today's, wide and on a phone.
+  assert.equal(textOf(moneyAside()), "from the POS · read-only");
+  assert.equal(textOf(byTestId("beo-record-money-intro")), POS_INTRO);
+  await mount(390);
+  await click(byTestId("beo-record-part-money"));
+  await waitFor("the phone's Money page", () => !!byTestId("beo-record-pane-money"));
+  await waitFor("the board's short words", () => !!byTestId("beo-record-money-at-the-pos-words"));
+  assert.equal(textOf(byTestId("beo-record-money-intro")), "From the POS, read-only");
 });
 
 // ─── 6. No deposit, no quote ─────────────────────────────────────────────────

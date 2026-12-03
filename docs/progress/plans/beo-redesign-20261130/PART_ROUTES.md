@@ -3062,6 +3062,17 @@ A school group, a camp or a workshop keeps its rules in both states: the Events 
 money, and its Billing section's Deposit Paid keeps the rule it always had there (a figure over a
 deposit that moved is kept and said; any other is written, and the platform is not asked).
 
+**The words that were untrue where the deposit is typed (SCRUM-1167, W1 and W11).** Off: the
+record's Money part reads "price from the POS" beside its title and "The price is the POS's quote of
+the party's package and extras. The deposit is recorded in the BEO, by a manager." under it ("Price
+from the POS" on a phone), on the record and the read-only Party Details; the Staff BEO's extras line
+ends "· no money on this sheet" (the route hands the paper the party's park's setting,
+`posTakesDeposits`). On, or while the setting is read: "from the POS · read-only", "The POS holds the
+bill. These are its figures: nothing here is typed in or added up in the BEO.", "From the POS,
+read-only" and "· deposit and bill on the POS, no money on this sheet", as before. The other
+sentences naming the POS (the pre-release check's list W2 to W10) name where the price comes from and
+stay.
+
 While a screen has not read the setting yet it shows the deposit with neither a field nor the
 words. A read that fails reads as off everywhere (the default); the server reads the setting itself
 on every door, so a page cannot type a deposit by sending the request itself where the park is on,
@@ -3070,7 +3081,8 @@ is a fact every home shows; no typed figure goes below what was paid by link and
 together (the `gateway` refusal, in words); SCRUM-1034's refusal of a non-manager's change stands;
 the record's Deposit cell names where the deposit came from ("recorded in the BEO", "at the POS").
 Not changed in either state: the Events page's cards and totals (24.3), the POS's own "Take a
-deposit" and Edit party, the payment link, the prints. Checks: `tests/beo-pos-deposits-db.check.ts`
+deposit" and Edit party, the payment link, the prints (but for the Staff BEO's extras line, SCRUM-1167
+below). Checks: `tests/beo-pos-deposits-db.check.ts`
 (the setting's routes), `deposit-save.check.ts` (every door in both states, the floor, a non-manager,
 a party moved between the two kinds of park), `birthday-packages.check.ts` (SCRUM-813's one deposit
 in both states: before part 2's expectations where it is off), `beo-deposit-manager.check.ts`, and

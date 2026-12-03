@@ -3152,7 +3152,8 @@ export function registerBeoRoutes(app: Express) {
         return res.status(404).json({ error: "Event not found" });
       }
 
-      const pdfData = await beoPrintDataOf(event);
+      // SCRUM-1167: where the party's park types its deposits, the extras line does not send anyone to the POS.
+      const pdfData = { ...(await beoPrintDataOf(event)), posTakesDeposits: await posTakesDepositsAt(event) };
       const pdfBuffer = await generateBeoPdf(pdfData);
 
       const filename = `BEO_${event.title.replace(/[^a-zA-Z0-9]/g, '_')}_${event.eventDate}.pdf`;

@@ -49,7 +49,22 @@ import { OnATablet, Rule } from "./parts";
  * SCRUM-1116: each row's figure is a chip in the row's tone (paid green, owed amber; with no
  * figure a short state, "Asked ฿3,000", "Link expired"; with no figure at all the words, grey), the
  * POS's reason for no figure whole in a note box, the payment link's state a chip in its tone.
+ *
+ * SCRUM-1167 (W1 of the check at Robinson Chalong): "nothing here is typed in" sat above "Record a
+ * deposit paid" where a manager types the deposit. There the part's words say what is true: the price
+ * is the POS's quote, the deposit is recorded in the BEO. Where the POS takes deposits, as before.
  */
+const MONEY_WORDS_AT_THE_POS = {
+  aside: "from the POS · read-only",
+  intro: "The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.",
+  phone: "From the POS, read-only",
+} as const;
+const MONEY_WORDS_DEPOSIT_TYPED = {
+  aside: "price from the POS",
+  intro: "The price is the POS's quote of the party's package and extras. The deposit is recorded in the BEO, by a manager.",
+  phone: "Price from the POS",
+} as const;
+
 export function MoneyPane() {
   const { eventId, beo, reads, canEdit, refresh, toast, layout, mode } = useRecord();
   const phone = mode === "record" && layout === "phone";
@@ -76,13 +91,17 @@ export function MoneyPane() {
     }
   };
 
+  // SCRUM-1167 (W1): where the park types its deposits, the part says where the price comes from and
+  // that the deposit is recorded in the BEO; where the POS takes them (or the setting is being read), as before.
+  const words = posDeposits.typed(park) ? MONEY_WORDS_DEPOSIT_TYPED : MONEY_WORDS_AT_THE_POS;
+
   return (
     <>
-      <PartHeading part="money" aside="from the POS · read-only" />
+      <PartHeading part="money" aside={words.aside} />
       {phone ? (
-        <p className="br-pane-sub" style={{ marginBottom: 8 }}>From the POS, read-only</p>
+        <p className="br-pane-sub" style={{ marginBottom: 8 }} data-testid="beo-record-money-intro">{words.phone}</p>
       ) : (
-        <p className="br-intro">The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.</p>
+        <p className="br-intro" data-testid="beo-record-money-intro">{words.intro}</p>
       )}
       <div className="br-block" data-testid="beo-record-money-rows">
         {pane.rows.map((r) => (

@@ -563,7 +563,10 @@ describe('A. fences and seams', () => {
       // SCRUM-1138 (fault 3): the Staff BEO prints the reminders (Party Details' lines but one kept as
       // included) under "Reminders (not billed)" in Notes, and "Extras on the bill" holds only the shows
       // the POS bills. PDF generation and where the BEO's documents live are unchanged.
-      'pdf.ts': '1459844c4d50ccab99d7e86abe045c394fbe9dc69630357a7043161fa29a8402',
+      // SCRUM-1167: where the party's park types its deposits, the extras line says only "no money on this
+      // sheet" (posTakesDeposits false); elsewhere as before. PDF generation and where the BEO's documents
+      // live are unchanged.
+      'pdf.ts': '87b1318733ac8951cff45d4611a515bd022e5fe48741289353a8d668ed6b82ab',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the
@@ -695,7 +698,10 @@ describe('A. fences and seams', () => {
       // link made for a set menu the party no longer has is refused at submit and writes nothing; the
       // BEO's read and the papers name the kitchen plan's set menu first. No PDF, file, bucket or
       // public-folder door is added; where the BEO's documents live is unchanged.
-      'beo-routes.ts': '0fd730eeddffb12acd42d425b9622910e9ecbf63f6c891d39d077ecdd08ef9c1',
+      // SCRUM-1167: the Staff BEO's route reads the party's park's "The POS takes deposits here" and hands
+      // it to the paper, whose extras line leaves the POS out where it is off. No PDF, file, bucket or
+      // public-folder door is added; where the BEO's documents live is unchanged.
+      'beo-routes.ts': '1dca65cf78ba1e15720278b6018ad7812cc20cdd88229237406d07b5a9c7a532',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);
