@@ -50,6 +50,7 @@ export function PickupCodeModal({
     return () => { pending.current = null; };
   }, [open, initialCode, initialClaimId, stationId]);
 
+  const needsDecision = conflict || unreachable;
   const canConfirm = code.trim().length > 0;
 
   const handleConfirm = async () => {
@@ -98,25 +99,31 @@ export function PickupCodeModal({
         </div>
 
         {message && <p role="alert" className="rounded border p-3 text-sm">{message}</p>}
-        <fieldset disabled={checking}><NumberKeypad value={code} onChange={value => {
-          pending.current = null; setChecking(false); setMessage(''); setConflict(false); setUnreachable(false); setCode(value);
-        }} maxLength={6} /></fieldset>
+        {!needsDecision && (
+          <fieldset disabled={checking}>
+            <NumberKeypad value={code} onChange={value => {
+              pending.current = null;
+              setMessage('');
+              setCode(value);
+            }} maxLength={6} />
+          </fieldset>
+        )}
 
-        <div className="flex gap-3 mt-2 min-w-0">
+        <div className={needsDecision ? 'grid grid-cols-2 gap-3' : 'flex gap-3 mt-2 min-w-0'}>
           <Button
             variant="outline"
             size="lg"
-            className="h-14 px-6 shrink-0"
+            className="min-h-14 px-3 py-2 whitespace-normal leading-tight"
             onClick={() => {
-              if (conflict || unreachable) { setCode(''); setConflict(false); setUnreachable(false); setMessage(''); }
+              if (needsDecision) { setCode(''); setConflict(false); setUnreachable(false); setMessage(''); }
               else onOpenChange(false);
             }}
           >
-            {conflict || unreachable ? 'Choose another number' : 'Cancel'}
+            {needsDecision ? 'Choose another number' : 'Cancel'}
           </Button>
           <Button
             size="lg"
-            className="flex-1 min-w-0 h-14 text-lg font-bold whitespace-normal leading-tight"
+            className="flex-1 min-w-0 min-h-14 px-3 py-2 text-lg font-bold whitespace-normal leading-tight"
             disabled={!canConfirm || checking}
             onClick={handleConfirm}
           >

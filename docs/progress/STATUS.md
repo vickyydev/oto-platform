@@ -1,3 +1,7 @@
+## 3 December 2026, three-till staging close and kitchen results
+
+The detached counter uploaded one cash sale, then the manager signed ZV1-EOD-000001 at THB 190 with zero variance. A manager authorised an exception, the owner blocked it again and the signed drawer stayed intact after four late receipts. Both pickup choices and collection worked across two tills. The short-screen warning initially pushed its actions below the keypad. It now shows the two choices together while the cashier makes that decision. [Day close and access](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15585). [Pickup receipts](https://oto-suite-dev.atlassian.net/browse/SCRUM-1134?focusedCommentId=15586).
+
 ## 3 December 2026, a code request that sends nothing says why, on staging (SCRUM-1061)
 
 The owner's report of 21 November is fixed on main and staging. The half-built work saved on `wip/saved-20261203/auth-code-request-refusals-1061` was finished, reviewed and landed on main (`99c9f7ab0` to `a021fc669`, 4 commits; no migration). The 29 November provider-acceptance test from `review/signin-accepted-20261129` came along; its separate CI workflow did not, because the file already runs in the api suite.
