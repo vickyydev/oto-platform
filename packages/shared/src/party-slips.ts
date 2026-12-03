@@ -34,19 +34,18 @@ import { PREP_TICKET_TITLE, PRINT_JOB_STATUSES, type PrintingPrepStation } from 
  *     its ready offset (§5). When the kitchen plan has no kids' food time the
  *     slip prints no READY BY time, only that the OTO App has none: which time
  *     the kitchen works to then is a question for the owner, not a rule here.
- *   - ONE food list, the adults' changes marked (SCRUM-829). The BEO's adults'
- *     menu mirrors the kids' unless its "Different for adults" switch is on;
- *     then the plan marks the lines (`audience` and `adultsNote`, app
- *     migration 0048): a line the adults do not get prints "kids only"; a
- *     line the adults get as the same dish with another note prints once, with
- *     "adults: <note>" beside it ("adults: no note" when theirs was cleared) —
- *     the dish the till charges once; an adults' line of a name the slip
- *     already lists prints no second line but "kids N · adults M" beside the
- *     first (the counts are each side's own; their sum is what the till
- *     charges); an adults' line of a new name prints marked "adults only". The
- *     slip prints no separate totals: how the adults' portions are counted is
- *     the owner's open point, and these two counts are the simplest honest
- *     reading of it.
+ *   - The kids' lines and the adults' own lines, each marked (SCRUM-829,
+ *     SCRUM-1132). With the BEO's "Different for adults" switch on, the plan
+ *     marks the lines (`audience`): a kids' line prints "kids only", an
+ *     adults' line "adults only", each with its own count and note. A dish on
+ *     both lists is two lines, the kids' count and the adults' count (the
+ *     owner's ruling of 3 December 2026: "print according to right quantity
+ *     in right sections"), as the till charges both; nothing folds an adults'
+ *     line into a kids' line. A plan from the OTO App's view before app
+ *     migration 0067 may still carry 0048's `adultsNote` (the adults' note on
+ *     the one line the view kept: "adults: <note>", "adults: no note") or
+ *     0060's `adultServing` (two lines, "kids only" and "adults only"), and
+ *     prints them as it did.
  *   - THE WHOLE KITCHEN PLAN (SCRUM-906; the owner's decisions of 12
  *     November): every line of the BEO's kitchen plan arrives, typed or
  *     coded. A line no live till product carries — typed by hand, or a code
@@ -118,8 +117,15 @@ export const PARTY_NOT_ON_TILL_MENU = 'not on the till menu';
  * such a party is taken as the plan now composes it, and no UPDATED slip goes
  * to the kitchen for the release alone (the api carries the mode the plan
  * names now into a snapshot recorded before the plan named one).
+ *
+ * 7 (SCRUM-1132): an adults' line of a dish the slip already lists prints as
+ * a line of its own, "adults only" with its own count, never folded into the
+ * kids' line ("kids N · adults M", "adults: <note>"), so a slip printed before
+ * this release is taken as the plan now composes it and no VOID or UPDATED
+ * slip goes out for the release alone. The kids' and adults' lines the OTO
+ * App's view gives apart since app migration 0067 are a change of the plan.
  */
-export const PARTY_SLIP_COMPOSER = 6;
+export const PARTY_SLIP_COMPOSER = 7;
 
 /** "Fried rice: Veggie": a chosen dish under its group's name. */
 export const partyChoiceName = (group: string, choice: string): string => `${group.trim()}: ${choice.trim()}`;
@@ -140,11 +146,8 @@ export const PARTY_KIDS_ONLY = 'kids only';
 export const PARTY_ADULTS_ONLY = 'adults only';
 /** Beside a kids' line with a note whose adults' copy has none. */
 export const PARTY_ADULTS_NO_NOTE = 'adults: no note';
-/** "adults: <note>", or the no-note mark when the adults' copy's note was cleared. */
+/** "adults: <note>", or the no-note mark when the adults' copy's note was cleared (a plan from a view before app migration 0067). */
 export const partyAdultsNoteMark = (note: string): string => (note.trim() ? `adults: ${note.trim()}` : PARTY_ADULTS_NO_NOTE);
-/** "kids N · adults M": a dish both eat, in different counts. */
-export const partyCountsMark = (kidsQty: number | null, adultsQty: number): string =>
-  kidsQty === null ? `adults ${adultsQty}` : `kids ${kidsQty} · adults ${adultsQty}`;
 
 /**
  * SCRUM-1097 (D6, BUILD_PLAN.md 3.1): what the POS says of the adults' food
@@ -266,10 +269,6 @@ export interface PartySlipInput {
 interface SlipLineDraft {
   qty: number | null;
   name: string;
-  /** The dish the line is, as an adults' line of the same dish finds it (the chosen option, else the name). */
-  dish: string;
-  /** Where the line came from (SCRUM-906), so an adults' copy folds into the line it copies. */
-  origin?: string | undefined;
   notes: string[];
   /** SCRUM-1051: the line's own serving time and group, when the BEO names them. */
   serving: Pick<PartySlipLine, 'time' | 'group'>;
@@ -320,9 +319,9 @@ function inServingOrder(lines: PartySlipLine[]): PartySlipLine[] {
 /**
  * The party's two slips; null for a station the plan has nothing for. Lines
  * keep the plan's order: the set menu and the food lists, then the bar plan,
- * then the cake. An adults' line (SCRUM-829) of a dish the station's slip
- * already lists folds into that line, as the file's header says; one of a new
- * dish is its own line.
+ * then the cake. An adults' line (SCRUM-829) is always a line of its own,
+ * "adults only" with its own count (SCRUM-1132), a dish the kids' lines name
+ * too among them.
  */
 export function composePartySlips(input: PartySlipInput): Record<PartySlipStation, PartySlipDocument | null> {
   const drafts: Record<PartySlipStation, SlipLineDraft[]> = { kitchen: [], bar: [] };
@@ -339,33 +338,20 @@ export function composePartySlips(input: PartySlipInput): Record<PartySlipStatio
     const open = !!item.choiceGroup && !item.chosenOption;
     // SCRUM-906: no till product makes it (an open choice is no dish yet).
     const offMenu = place === null && !open ? PARTY_NOT_ON_TILL_MENU : null;
+    // A plan from the OTO App's view before app migration 0067: the adults' line of the same dish with
+    // its own serving time rode on the kids' line, and printed as two lines.
     if (item.adultServing) {
-      drafts[station].push({ qty: item.qty, name, dish, origin: item.origin,
+      drafts[station].push({ qty: item.qty, name,
         notes: [PARTY_KIDS_ONLY, note, offMenu].filter((n): n is string => !!n), serving: servingOf(item) });
-      drafts[station].push({ qty: item.qty, name, dish, origin: item.origin,
+      drafts[station].push({ qty: item.qty, name,
         notes: [PARTY_ADULTS_ONLY, item.adultServing.note, offMenu].filter((n): n is string => !!n), serving: servingOf(item.adultServing) });
       continue;
     }
+    // SCRUM-1132: the adults' line is the adults', with their own count, whatever the kids' lines name.
     if (item.audience === 'adults') {
-      // The line of that dish it copies: one from the same list first (a set-menu copy into the set
-      // menu's line, an extra's into the extra), else the first of that dish.
-      const foldable = drafts[station].filter((d) => foldName(d.dish) === foldName(dish) && d.serving.time === servingOf(item).time && !d.notes.includes(PARTY_ADULTS_ONLY));
-      const held = foldable.find((d) => d.origin === item.origin) ?? foldable[0];
-      if (held) {
-        const adultsQty = item.qty ?? 1;
-        if (held.qty !== adultsQty) {
-          held.notes.push(partyCountsMark(held.qty, adultsQty));
-          held.qty = null;
-        } else if (note) {
-          held.notes.push(partyAdultsNoteMark(note));
-        }
-        continue;
-      }
       drafts[station].push({
         qty: item.qty,
         name,
-        dish,
-        origin: item.origin,
         notes: [PARTY_ADULTS_ONLY, ...(note ? [note] : []), ...(offMenu ? [offMenu] : [])],
         serving: servingOf(item),
       });
@@ -375,11 +361,11 @@ export function composePartySlips(input: PartySlipInput): Record<PartySlipStatio
       open ? PARTY_CHOICE_NOT_MADE : null,
       note,
       item.audience === 'kids' ? PARTY_KIDS_ONLY : null,
-      // The same dish for the adults with another note: one line, their note beside it.
+      // A plan from a view before app migration 0067: the adults' note on the one line it kept of the dish.
       item.adultsNote === undefined ? null : partyAdultsNoteMark(item.adultsNote),
       offMenu,
     ].filter((n): n is string => !!n);
-    drafts[station].push({ qty: item.qty, name, dish, origin: item.origin, notes, serving: servingOf(item) });
+    drafts[station].push({ qty: item.qty, name, notes, serving: servingOf(item) });
   }
   const lines: Record<PartySlipStation, PartySlipLine[]> = {
     kitchen: drafts.kitchen.map(draftToLine),

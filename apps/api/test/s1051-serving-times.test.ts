@@ -257,14 +257,18 @@ const compose = (plan: ReturnType<typeof planOf>) =>
   });
 
 describe('the slips, composed with serving times', () => {
-  it('keeps separate serving times for one billed dish shared by children and adults', async () => {
+  it('keeps separate serving times for a dish on both lists: the kids’ line and the adults’ line, each its own (SCRUM-1132)', async () => {
     const id = await appParty({ id: newId(), differ: true,
       kids: [{ id: 'k', itemName: 'Pizza', quantity: 2, serviceTime: '12:30' }],
       adults: [{ id: 'a', itemName: 'Pizza', quantity: 2, serviceTime: '13:30' }] });
     const plan = await readPartyPlan(ctx.db, { branchId: central, eventId: id });
-    expect(plan.plan!.setMenu).toHaveLength(1);
+    // Two lines of the plan, each billed for its own count (app migration 0067), nothing of the adults' on the kids'.
+    expect(plan.plan!.setMenu.map((m) => [m.lineId, m.audience, m.serviceTime, 'adultServing' in m])).toEqual([
+      ['k', 'kids', '12:30', false],
+      ['a', 'adults', '13:30', false],
+    ]);
     const slips = compose(planOf(plan.plan!.setMenu));
-    expect(slips.kitchen!.lines.map(l => l.time)).toEqual(['12:30', '13:30']);
+    expect(slips.kitchen!.lines.map(l => [l.time, l.note])).toEqual([['12:30', 'kids only · not on the till menu'], ['13:30', 'adults only · not on the till menu']]);
   });
 
   it('a plan with no times composes exactly as before: no time or group on any line', () => {

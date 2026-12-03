@@ -146,10 +146,13 @@ export type BeoBilledLine = z.infer<typeof BeoBilledLineSchema>;
  * One charge may cover the kids' and the adults' lines of one dish at one
  * price (one line on the receipt): the adults' share is its total by count,
  * rounded to the satang once per charge. A set-menu dish is in the package and
- * never a charge; a dish the BEO folds into the kids' line (the same name,
- * count and till code, SCRUM-829) is charged once, as the kids' line, and is
- * not the adults' here. Null when no line of the bill is for the adults' own
- * menu, and from a line priced before the sources (it names none).
+ * never a charge. SCRUM-1132: a dish on both lists is the kids' line and the
+ * adults' line (the OTO App's view since app migration 0067), each charged for
+ * its own count, so the adults' line of it is in the preorder; a view before
+ * that folded it into the kids' line (the same name, count and till code,
+ * SCRUM-829), charged once and not the adults'. Null when no line of the bill
+ * is for the adults' own menu, and from a line priced before the sources (it
+ * names none).
  */
 export const PartyAdultsPreorderSchema = z.object({
   /** The adults' BEO lines the bill charges. */

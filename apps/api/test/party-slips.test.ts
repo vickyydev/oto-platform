@@ -37,7 +37,6 @@ import {
   partyAdultsNoteMark,
   partyCakeSlipLine,
   partyChoiceName,
-  partyCountsMark,
   partyBarReadyBy,
   partyReadyBy,
   partySlipsTime,
@@ -401,17 +400,18 @@ describe('the slip, composed from the plan', () => {
 
   // SCRUM-829: the BEO's adults' menu mirrors the kids' unless "Different for
   // adults" is on; then the view marks the lines, and the slip stays ONE list.
-  it('one food list with the adults’ changes marked: kids only, the two counts beside a shared dish, an adults’ note, adults only', () => {
+  it('the kids’ lines and the adults’ own, each marked with its own count: a dish on both lists is two lines (SCRUM-1132)', () => {
     const slips = compose(
       plan({
         setMenu: [
-          // The set menu's pizza: the adults' list dropped it.
+          // The kids' lines, as the view marks them with the adults' own menu (app migration 0067).
           { productCode: 'CF-24', name: 'Pizza', qty: 3, choiceGroup: 'Pizza', chosenOption: 'Margherita', note: null, audience: 'kids' },
-          // The fries: an unchanged copy for the adults, so the view sends no adults' line and nothing is marked.
-          { productCode: 'CF-11', name: 'French fries', qty: 2, choiceGroup: null, chosenOption: null, note: null },
-          { productCode: null, name: 'Fruit skewers', qty: 2, choiceGroup: null, chosenOption: null, note: null },
-          { productCode: 'CF-66-1', name: 'Kids juice', qty: 10, choiceGroup: null, chosenOption: null, note: null },
-          // The adults' own: the skewers in another count, a note on the juice, pasta of their own (no code).
+          { productCode: 'CF-11', name: 'French fries', qty: 2, choiceGroup: null, chosenOption: null, note: null, audience: 'kids' },
+          { productCode: null, name: 'Fruit skewers', qty: 2, choiceGroup: null, chosenOption: null, note: null, audience: 'kids' },
+          { productCode: 'CF-66-1', name: 'Kids juice', qty: 10, choiceGroup: null, chosenOption: null, note: null, audience: 'kids' },
+          // The adults' own: the fries as the kids have them, the skewers in another count, the juice with a
+          // note, pasta of their own (no code).
+          { productCode: 'CF-11', name: 'French fries', qty: 2, choiceGroup: null, chosenOption: null, note: null, audience: 'adults' },
           { productCode: null, name: 'fruit skewers', qty: 4, choiceGroup: null, chosenOption: null, note: null, audience: 'adults' },
           { productCode: 'CF-66-1', name: 'Kids juice', qty: 10, choiceGroup: null, chosenOption: null, note: 'no ice', audience: 'adults' },
           { productCode: null, name: 'Pasta', qty: 4, choiceGroup: null, chosenOption: null, note: 'al dente', audience: 'adults' },
@@ -421,24 +421,29 @@ describe('the slip, composed from the plan', () => {
     );
     expect(slips.kitchen?.lines).toEqual([
       { qty: 3, name: 'Pizza: Margherita', note: PARTY_KIDS_ONLY },
-      { qty: 2, name: 'French fries' },
-      { name: 'Fruit skewers', note: `${PARTY_NOT_ON_TILL_MENU} · ${partyCountsMark(2, 4)}` },
+      { qty: 2, name: 'French fries', note: PARTY_KIDS_ONLY },
+      { qty: 2, name: 'Fruit skewers', note: `${PARTY_KIDS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
+      { qty: 2, name: 'French fries', note: PARTY_ADULTS_ONLY },
+      { qty: 4, name: 'fruit skewers', note: `${PARTY_ADULTS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
       { qty: 4, name: 'Pasta', note: `${PARTY_ADULTS_ONLY} · al dente · ${PARTY_NOT_ON_TILL_MENU}` },
     ]);
-    expect(partyCountsMark(2, 4)).toBe('kids 2 · adults 4');
-    expect(slips.bar?.lines).toEqual([{ qty: 10, name: 'Kids juice', note: 'adults: no ice' }]);
+    expect(slips.bar?.lines).toEqual([
+      { qty: 10, name: 'Kids juice', note: PARTY_KIDS_ONLY },
+      { qty: 10, name: 'Kids juice', note: `${PARTY_ADULTS_ONLY} · no ice` },
+    ]);
+    expect(JSON.stringify(slips)).not.toMatch(/kids \d+ · adults \d+|adults: /);
     expect(PARTY_KIDS_ONLY).toBe('kids only');
     expect(PARTY_ADULTS_ONLY).toBe('adults only');
   });
 
-  it('the same dish for the adults with another note is one line with their note beside it; a cleared note is said; an uncoded kids’ line takes the two counts', () => {
+  it('a plan from a view before app migration 0067: the adults’ note on the one line it kept is beside it, a cleared note said; an adults’ line of a dish on the slip is its own line', () => {
     const slips = compose(
       plan({
         setMenu: [
-          // The view carries the adults' note on the kids' line (one dish, charged once).
+          // A view before 0067 carried the adults' note on the kids' line (one dish, charged once).
           { productCode: 'CF-66-1', name: 'Kids juice', qty: 10, choiceGroup: null, chosenOption: null, note: null, adultsNote: 'no ice' },
           { productCode: 'CF-24', name: 'Pizza', qty: 3, choiceGroup: 'Pizza', chosenOption: 'Margherita', note: 'no cheese', adultsNote: '' },
-          // An uncoded kids' line the adults get in another count: the view emits both, uncharged.
+          // An uncoded kids' line the adults get in another count: the view emitted both.
           { productCode: null, name: 'Fruit skewers', qty: 2, choiceGroup: null, chosenOption: null, note: null },
           { productCode: null, name: 'Fruit skewers', qty: 4, choiceGroup: null, chosenOption: null, note: null, audience: 'adults' },
         ],
@@ -447,7 +452,9 @@ describe('the slip, composed from the plan', () => {
     );
     expect(slips.kitchen?.lines).toEqual([
       { qty: 3, name: 'Pizza: Margherita', note: `no cheese · ${PARTY_ADULTS_NO_NOTE}` },
-      { name: 'Fruit skewers', note: `${PARTY_NOT_ON_TILL_MENU} · ${partyCountsMark(2, 4)}` },
+      // SCRUM-1132: two lines, each its own count, never "kids 2 · adults 4".
+      { qty: 2, name: 'Fruit skewers', note: PARTY_NOT_ON_TILL_MENU },
+      { qty: 4, name: 'Fruit skewers', note: `${PARTY_ADULTS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
     ]);
     expect(slips.bar?.lines).toEqual([{ qty: 10, name: 'Kids juice', note: 'adults: no ice' }]);
     expect(partyAdultsNoteMark(' no ice ')).toBe('adults: no ice');
@@ -455,7 +462,7 @@ describe('the slip, composed from the plan', () => {
     expect(PARTY_ADULTS_NO_NOTE).toBe('adults: no note');
   });
 
-  it('an adults’ line folds only into a line on its own station; a split choice with no count takes the adults’ count alone', () => {
+  it('an adults’ line is its own line on its own station, never folded into a kids’ line, a split choice with no count among them', () => {
     const slips = compose(
       plan({
         setMenu: [
@@ -468,7 +475,11 @@ describe('the slip, composed from the plan', () => {
         barItems: [],
       }),
     );
-    expect(slips.kitchen?.lines).toEqual([{ name: 'Pizza: Margherita', note: partyCountsMark(null, 2) }, { name: 'Pizza: Hawaiian' }]);
+    expect(slips.kitchen?.lines).toEqual([
+      { name: 'Pizza: Margherita' },
+      { name: 'Pizza: Hawaiian' },
+      { qty: 2, name: 'Margherita', note: `${PARTY_ADULTS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
+    ]);
     expect(slips.bar?.lines).toEqual([{ qty: 2, name: 'Kids juice', note: PARTY_ADULTS_ONLY }]);
     // A plan from before the switch carries no audience and prints as it always did (SCRUM-906's names and marks aside).
     expect(compose(plan()).kitchen?.lines).toEqual([
@@ -586,7 +597,7 @@ describe('job:parties.slips — at the slip time, once', () => {
     expect(audited?.after).toMatchObject({ run: 1, trigger: 'schedule', partyDate: T, stationId: t1.id });
   });
 
-  it('SCRUM-829: a party whose adults’ menu differs prints one kitchen slip with the adults’ changes marked, read through the app’s view (0048)', async () => {
+  it('SCRUM-829, SCRUM-1132: a party whose adults’ menu differs prints the kids’ lines and the adults’ own, each its own count, read through the app’s view (0067)', async () => {
     const id = await appParty({ id: newId(), title: "Fah's 7th", date: T });
     // The BEO as the editor saves it with "Different for adults" on: the kids' list holds the
     // set menu's resolved lines, the team's own skewers and a coded juice; the adults' list is
@@ -610,24 +621,28 @@ describe('job:parties.slips — at the slip time, once', () => {
     await runPartySlipsJob(ctx.db, atBangkok(T, '11:01'));
     const rows = await slipsOf(id);
     expect((rows[0]!.document as PartySlipDocument).lines).toEqual([
-      // The set menu's own lines: the pizza the adults do not get, marked; the fries an unchanged copy.
+      // The set menu's own lines, the kids': the pizza and the fries.
       { qty: 3, name: 'Pizza: Margherita', note: PARTY_KIDS_ONLY },
-      { qty: 2, name: 'French fries' },
+      { qty: 2, name: 'French fries', note: PARTY_KIDS_ONLY },
       // SCRUM-906: the template's skewers, which no BEO line answers here, and the team's own
-      // skewers, typed into the kids' list, are two lines, as the BEO shows them; the adults'
-      // skewers in another count fold into the team's line they copy.
+      // skewers, typed into the kids' list, are two lines, as the BEO shows them.
       { qty: 2, name: 'Fruit skewers', note: PARTY_NOT_ON_TILL_MENU },
-      { name: 'Fruit skewers', note: `${PARTY_NOT_ON_TILL_MENU} · ${partyCountsMark(2, 4)}` },
+      { qty: 2, name: 'Fruit skewers', note: `${PARTY_KIDS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
+      // SCRUM-1132: the adults' own lines, each its own count: the fries (their set line, the set
+      // menu's code), the skewers in another count, the pasta.
+      { qty: 2, name: 'French fries', note: PARTY_ADULTS_ONLY },
+      { qty: 4, name: 'Fruit skewers', note: `${PARTY_ADULTS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
       { qty: 4, name: 'Pasta', note: `${PARTY_ADULTS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
     ]);
-    // The coded juice copied unchanged for the adults reaches the bar once (and the till charges it once).
+    // The coded juice on both lists reaches the bar twice, the kids' 10 and the adults' 10 (as the till charges both).
     expect((rows[1]!.document as PartySlipDocument).lines).toEqual([
-      { qty: 10, name: 'Kids juice' },
+      { qty: 10, name: 'Kids juice', note: PARTY_KIDS_ONLY },
+      { qty: 10, name: 'Kids juice', note: PARTY_ADULTS_ONLY },
       { qty: 2, name: 'Juice pitcher', note: PARTY_NOT_ON_TILL_MENU },
     ]);
   });
 
-  it('SCRUM-829: a coded dish copied for the adults with another note is one slip line and one charge; an uncoded dish in another count folds, through the view (0048)', async () => {
+  it('SCRUM-1132: a coded dish on both lists is two slip lines and two charges, each its own note; an uncoded dish in another count is two lines, through the view (0067)', async () => {
     const id = await appParty({ id: newId(), title: "Ploy's 5th", date: T, setMenu: false, bar: [] });
     // No set menu: the kids' list holds a coded juice and the team's own skewers; the adults'
     // own list copies the juice with a note and takes the skewers in another count.
@@ -642,23 +657,28 @@ describe('job:parties.slips — at the slip time, once', () => {
     await ctx.db.execute(sql`
       insert into otoapp.beo_kitchen_plans (id, event_id, set_menu_enabled, menus, kitchen_ready_offset_minutes)
       values (${newId()}, ${id}, false, ${JSON.stringify({ kidsFoodTime: '14:00', kids, adults, adultsDiffer: true })}::jsonb, 20)`);
-    // What the till charges is the plan's coded lines: the juice once, 10, not 20.
+    // What the till charges is the plan's coded lines: the kids' juice and the adults', 10 each.
     const shown = await detail(id);
     expect(shown.status).toBe(200);
     const codes = new Map<string, number>();
     for (const m of shown.body.plan?.setMenu ?? []) if (m.productCode) codes.set(m.productCode, (codes.get(m.productCode) ?? 0) + (m.qty ?? 1));
-    expect([...codes]).toEqual([['CF-66-1', 10]]);
-    expect(shown.body.plan?.setMenu.map((m) => [m.name, m.qty, m.audience ?? null, m.adultsNote ?? null])).toEqual([
-      ['Kids juice', 10, null, 'no ice'],
-      ['Fruit skewers', 2, null, null],
-      ['Fruit skewers', 4, 'adults', null],
+    expect([...codes]).toEqual([['CF-66-1', 20]]);
+    expect(shown.body.plan?.setMenu.map((m) => [m.name, m.qty, m.audience ?? null, m.note, m.adultsNote ?? null])).toEqual([
+      ['Kids juice', 10, 'kids', null, null],
+      ['Fruit skewers', 2, 'kids', 'no melon', null],
+      ['Kids juice', 10, 'adults', 'no ice', null],
+      ['Fruit skewers', 4, 'adults', 'no melon', null],
     ]);
     await runPartySlipsJob(ctx.db, atBangkok(T, '11:01'));
     const rows = await slipsOf(id);
     expect((rows[0]!.document as PartySlipDocument).lines).toEqual([
-      { name: 'Fruit skewers', note: `no melon · ${PARTY_NOT_ON_TILL_MENU} · ${partyCountsMark(2, 4)}` },
+      { qty: 2, name: 'Fruit skewers', note: `no melon · ${PARTY_KIDS_ONLY} · ${PARTY_NOT_ON_TILL_MENU}` },
+      { qty: 4, name: 'Fruit skewers', note: `${PARTY_ADULTS_ONLY} · no melon · ${PARTY_NOT_ON_TILL_MENU}` },
     ]);
-    expect((rows[1]!.document as PartySlipDocument).lines).toEqual([{ qty: 10, name: 'Kids juice', note: 'adults: no ice' }]);
+    expect((rows[1]!.document as PartySlipDocument).lines).toEqual([
+      { qty: 10, name: 'Kids juice', note: PARTY_KIDS_ONLY },
+      { qty: 10, name: 'Kids juice', note: `${PARTY_ADULTS_ONLY} · no ice` },
+    ]);
   });
 
   it('prints once and not twice: a second tick, and two ticks at once, make no second run', async () => {
