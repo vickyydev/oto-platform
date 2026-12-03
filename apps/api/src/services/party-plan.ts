@@ -17,7 +17,7 @@ import {
   type PartyPlanStatus,
   type PartyProgrammeRow,
 } from '@oto/shared';
-import { getEventPackage, type SeamEventPackage } from './otoapp-events';
+import { getEventPackage, listEventPackagesForMoney, type SeamEventPackage } from './otoapp-events';
 import type { Exec } from './tx';
 
 /**
@@ -386,6 +386,35 @@ export async function readPartyPlan(db: Exec, q: { branchId: string; eventId: st
     rowPresent: row !== null,
     ...(programme === undefined ? {} : { programme }),
   };
+}
+
+/** SCRUM-1129: what a price is worked out from — the plan with its package, and why there is none. */
+export type PartyMoneyPlanRead = Pick<PartyPlanRead, 'plan' | 'status'>;
+
+/**
+ * SCRUM-1129 — the plans of many of one park's parties for their money, in
+ * one read of the view (`listEventPackagesForMoney`), each the plan and the
+ * status `readPartyPlan` reads for the party: the same columns, read into the
+ * same plan by `partyPlanOfRow`. Every party asked for has an answer; one the
+ * view has no row for has no package, as there.
+ */
+export async function readPartyPlansForMoney(
+  db: Exec,
+  q: { branchId: string; eventIds: readonly string[] },
+): Promise<Map<string, PartyMoneyPlanRead>> {
+  const { seam, rows } = await listEventPackagesForMoney(db, q);
+  const reads = new Map<string, PartyMoneyPlanRead>();
+  for (const eventId of q.eventIds) {
+    const key = eventId.toLowerCase();
+    if (seam === 'missing') reads.set(key, { plan: null, status: 'seam_missing' });
+    else if (seam === 'not_granted') reads.set(key, { plan: null, status: 'seam_not_granted' });
+    else {
+      const row = rows.get(key);
+      const plan = row ? partyPlanOfRow(row) : null;
+      reads.set(key, { plan, status: plan ? 'ready' : 'no_package' });
+    }
+  }
+  return reads;
 }
 
 /**

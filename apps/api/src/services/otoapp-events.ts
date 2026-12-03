@@ -750,3 +750,116 @@ export async function listEventPackagesOn(
     programme: r.programme,
   }));
 }
+
+// --- The money read (SCRUM-1129) ----------------------------------------------------
+
+/**
+ * SCRUM-1129 — every column of `otoapp_v.event_packages` a party's price is
+ * worked out from (`partyPlanOfRow` in `party-plan.ts`), named one by one, in
+ * the order the money read asks for them: the party, the package and the
+ * counts, the add-ons and the shows, the set menu and the bar (a view without
+ * the whole kitchen plan), the food times, the deposit, and the whole kitchen
+ * plan, whose EXTRA lines and party-only items are charged. Not `programme`:
+ * only the party page reads it, and no price does.
+ */
+export const EVENT_PACKAGE_MONEY_COLUMNS = [
+  'event_id',
+  'core_branch_id',
+  'party_date',
+  'start_time',
+  'end_time',
+  'package',
+  'counts',
+  'add_ons',
+  'entertainment',
+  'set_menu',
+  'bar_items',
+  'kitchen',
+  'settlement',
+  'kitchen_plan',
+] as const;
+
+/**
+ * SCRUM-1129 — THE MONEY READ: the plan rows of many of one park's parties, in
+ * one read, for the Events page's figures (`partyBillingBatchForOtoApp`).
+ *
+ * Measured on staging (3 December 2026; docs/qa/proof-2026-12-03/SCRUM-1129):
+ * a row of the view takes a millisecond or two to work out, but Postgres's JIT
+ * compiler first spends 0.3 to 2.8 s compiling the query, because the planner
+ * prices each JSON list of the kitchen plan at a hundred rows and the read's
+ * estimated cost passes `jit_above_cost`; `getEventPackage`'s whole row
+ * (`to_jsonb(ep)`) works every column out twice and adds the programme. So the
+ * money read
+ *   - names its columns one by one (`EVENT_PACKAGE_MONEY_COLUMNS`), never the
+ *     whole row; `kitchen_plan` only where the view has it (null on a view of
+ *     before, as `getEventPackage` reads it);
+ *   - asks once for all the parties of the park it is given;
+ *   - runs with the JIT compiler off for its own transaction (`set local`):
+ *     the same plan and the same rows, without the compile.
+ * Nothing is kept between reads. Each row is the one `getEventPackage` answers
+ * for the party, without `programme`; `seam` is the view's standing, as there.
+ * The kitchen's reads (`getEventPackage`, `listEventPackagesOn`) are unchanged.
+ */
+export async function listEventPackagesForMoney(
+  exec: Exec,
+  q: { branchId: string; eventIds: readonly string[] },
+): Promise<{ seam: EventPackagesSeam; rows: Map<string, SeamEventPackage> }> {
+  const rows = new Map<string, SeamEventPackage>();
+  const ids = [...new Set(q.eventIds.filter((id) => UUID.test(id)).map((id) => id.toLowerCase()))];
+  if (!UUID.test(q.branchId) || ids.length === 0) return { seam: 'ready', rows };
+  const seam = await otoAppEventPackagesSeam(exec);
+  if (seam !== 'ready') return { seam, rows };
+  const res = await exec.transaction(async (tx) => {
+    await tx.execute(sql`set local jit = off`);
+    // Whether the view publishes the whole kitchen plan (app migration 0050), read off its row type.
+    const shape = await tx.execute<{ kitchen_plan: boolean }>(
+      sql`select to_jsonb(jsonb_populate_record(null::otoapp_v.event_packages, '{}'::jsonb)) ? 'kitchen_plan' as kitchen_plan`,
+    );
+    const kitchenPlan = shape.rows[0]?.kitchen_plan === true ? sql`kitchen_plan` : sql`null::jsonb`;
+    return tx.execute<{
+      event_id: string;
+      branch_id: string;
+      party_date: string | null;
+      start_time: string | null;
+      end_time: string | null;
+      package: unknown;
+      counts: unknown;
+      add_ons: unknown;
+      entertainment: unknown;
+      set_menu: unknown;
+      bar_items: unknown;
+      kitchen: unknown;
+      settlement: unknown;
+      kitchen_plan: unknown;
+    }>(sql`
+      select event_id::text as event_id, core_branch_id::text as branch_id, party_date::text as party_date,
+             start_time::text as start_time, end_time::text as end_time, package, counts, add_ons,
+             entertainment, set_menu, bar_items, kitchen, settlement, ${kitchenPlan} as kitchen_plan
+        from otoapp_v.event_packages
+       where core_branch_id = ${q.branchId}::uuid and lower(event_id::text) in (${sql.join(
+         ids.map((id) => sql`${id}`),
+         sql`, `,
+       )})`);
+  });
+  for (const r of res.rows) {
+    const key = r.event_id.toLowerCase();
+    if (rows.has(key)) continue;
+    rows.set(key, {
+      eventId: r.event_id,
+      branchId: r.branch_id,
+      partyDate: r.party_date,
+      startTime: r.start_time,
+      endTime: r.end_time,
+      package: r.package,
+      counts: r.counts,
+      addOns: r.add_ons,
+      entertainment: r.entertainment,
+      setMenu: r.set_menu,
+      barItems: r.bar_items,
+      kitchen: r.kitchen,
+      settlement: r.settlement,
+      kitchenPlan: r.kitchen_plan,
+    });
+  }
+  return { seam, rows };
+}

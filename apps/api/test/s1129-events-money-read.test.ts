@@ -1,4 +1,5 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { box, branch, product, productCategory, station } from '@oto/db';
@@ -22,7 +23,10 @@ import type {
   DirectoryOutcome,
   OtoAppDirectory,
 } from '../src/services/otoapp-directory';
+import { EVENT_PACKAGE_MONEY_COLUMNS, getEventPackage, listEventPackagesForMoney } from '../src/services/otoapp-events';
 import { batchItemOf, partyBillingBatchForOtoApp, partyBillingForOtoApp } from '../src/services/party-billing';
+import { readPartyPlan, readPartyPlansForMoney } from '../src/services/party-plan';
+import type { Exec } from '../src/services/tx';
 import {
   ADMIN,
   CENTRAL_BRANCH_CODE,
@@ -439,5 +443,182 @@ describe('the Events page’s batch read says what each party’s single read sa
     const answer = PartyBillingBatchAnswerSchema.parse(res.json());
     const direct = await partyBillingBatchForOtoApp(ctx.db, { operatorId, eventIds: ids });
     expect(answer).toEqual(PartyBillingBatchAnswerSchema.parse(JSON.parse(JSON.stringify(direct))));
+  });
+});
+
+// =============================================================================
+// The money read itself (SCRUM-1129): what it asks the view, and how
+// =============================================================================
+
+interface Sent {
+  text: string;
+  params: unknown[];
+  /** Inside the money read's own transaction. */
+  inTx: boolean;
+}
+
+/** The database handle, recording every statement sent through it and whether it went inside a transaction. */
+function recording(db: Exec, sent: Sent[], inTx = false): Exec {
+  const dialect = new PgDialect();
+  return new Proxy(db, {
+    get(target, prop) {
+      if (prop === 'execute') {
+        return (q: SQL) => {
+          const { sql: text, params } = dialect.sqlToQuery(q);
+          sent.push({ text, params, inTx });
+          return (target as unknown as { execute: (q: SQL) => Promise<unknown> }).execute(q);
+        };
+      }
+      if (prop === 'transaction') {
+        return (fn: (tx: Exec) => Promise<unknown>) =>
+          (target as unknown as { transaction: (fn: (tx: Exec) => Promise<unknown>) => Promise<unknown> }).transaction((tx) =>
+            fn(recording(tx, sent, true)),
+          );
+      }
+      const value = (target as unknown as Record<string | symbol, unknown>)[prop];
+      return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+    },
+  }) as Exec;
+}
+
+interface PlanNode {
+  'Relation Name'?: string;
+  Plans?: PlanNode[];
+}
+
+/** The relations a plan reads, from EXPLAIN's JSON. */
+const relationsOf = (node: PlanNode): string[] => [
+  ...(node['Relation Name'] ? [node['Relation Name']] : []),
+  ...(node.Plans ?? []).flatMap(relationsOf),
+];
+
+async function explain(statement: Sent): Promise<{ relations: string[] }> {
+  const client = (ctx.db as unknown as { $client: pg.Pool }).$client;
+  const res = await client.query(`explain (format json) ${statement.text}`, statement.params);
+  const plan = (res.rows[0] as { 'QUERY PLAN': [{ Plan: PlanNode }] })['QUERY PLAN'][0].Plan;
+  return { relations: relationsOf(plan) };
+}
+
+const READS_THE_VIEW = /\bfrom\s+otoapp_v\.event_packages\b/i;
+const branchOf = (key: string) => (key === 'chalong' ? chalong : central);
+
+describe('the money read: the columns a price needs, in one read, without the JIT compiler', () => {
+  it('reads each party into the plan and the status readPartyPlan reads, in every state of the view', async () => {
+    for (const [key, id] of Object.entries(parties)) {
+      const branchId = branchOf(key);
+      const today = await readPartyPlan(ctx.db, { branchId, eventId: id });
+      const money = (await readPartyPlansForMoney(ctx.db, { branchId, eventIds: [id] })).get(id.toLowerCase());
+      expect(money, key).toEqual({ plan: today.plan, status: today.status });
+    }
+    // The whole park in one read: each party's plan as it reads alone.
+    const centralIds = Object.entries(parties)
+      .filter(([key]) => key !== 'chalong')
+      .map(([, id]) => id);
+    const together = await readPartyPlansForMoney(ctx.db, { branchId: central, eventIds: centralIds });
+    expect([...together.keys()].sort()).toEqual(centralIds.map((id) => id.toLowerCase()).sort());
+    for (const id of centralIds) {
+      const today = await readPartyPlan(ctx.db, { branchId: central, eventId: id });
+      expect(together.get(id.toLowerCase()), id).toEqual({ plan: today.plan, status: today.status });
+    }
+    // A party is read at its own park only, as readPartyPlan reads it.
+    expect((await readPartyPlansForMoney(ctx.db, { branchId: central, eventIds: [parties.chalong!] })).get(parties.chalong!)).toEqual({
+      plan: null,
+      status: 'no_package',
+    });
+  });
+
+  it('names the columns a price is worked out from, one by one: never the whole row, never the programme', () => {
+    expect([...EVENT_PACKAGE_MONEY_COLUMNS]).toEqual([
+      'event_id',
+      'core_branch_id',
+      'party_date',
+      'start_time',
+      'end_time',
+      'package',
+      'counts',
+      'add_ons',
+      'entertainment',
+      'set_menu',
+      'bar_items',
+      'kitchen',
+      'settlement',
+      // Read because a price is worked out from it: its EXTRA lines and party-only items are charged.
+      'kitchen_plan',
+    ]);
+    expect(EVENT_PACKAGE_MONEY_COLUMNS).not.toContain('programme');
+  });
+
+  it('sends one read for the park, inside its own transaction, after turning the JIT compiler off there', async () => {
+    const sent: Sent[] = [];
+    const ids = [parties.full!, parties.typed!, parties.noPlan!, parties.settled!];
+    const { rows } = await listEventPackagesForMoney(recording(ctx.db, sent), { branchId: central, eventIds: ids });
+    expect(rows.size).toBe(3);
+    const reads = sent.filter((s) => READS_THE_VIEW.test(s.text));
+    expect(reads, 'one read of the view for the four parties').toHaveLength(1);
+    const read = reads[0]!;
+    expect(read.inTx).toBe(true);
+    const jitOff = sent.findIndex((s) => s.inTx && /^\s*set local jit = off\s*$/i.test(s.text));
+    expect(jitOff, 'the JIT compiler is turned off in the read’s own transaction').toBeGreaterThanOrEqual(0);
+    expect(jitOff).toBeLessThan(sent.indexOf(read));
+    expect(read.text).not.toMatch(/to_jsonb\s*\(\s*ep\s*\)|\bprogramme\b/i);
+    // The columns it names, as the view names them (the branch is answered as branch_id).
+    const named = read.text
+      .slice(read.text.search(/\bselect\b/i) + 'select'.length, read.text.search(READS_THE_VIEW))
+      .split(',')
+      .map((col) => col.trim().split(/\s+/)[0]!.replace(/::\w+$/, ''));
+    expect(named).toEqual([...EVENT_PACKAGE_MONEY_COLUMNS]);
+  });
+
+  it('EXPLAIN: the programme is no longer worked out, nor the whole row a second time', async () => {
+    const moneySent: Sent[] = [];
+    await listEventPackagesForMoney(recording(ctx.db, moneySent), { branchId: central, eventIds: [parties.full!] });
+    const todaySent: Sent[] = [];
+    await getEventPackage(recording(ctx.db, todaySent), { branchId: central, eventId: parties.full! });
+    const money = await explain(moneySent.find((s) => READS_THE_VIEW.test(s.text))!);
+    const today = await explain(todaySent.find((s) => READS_THE_VIEW.test(s.text))!);
+    // The programme is the view's only read of beo_entertainment_items.
+    expect(today.relations).toContain('beo_entertainment_items');
+    expect(money.relations).not.toContain('beo_entertainment_items');
+    // The kitchen plan stays (a price reads it); the whole row's copies of every column do not: the
+    // package's two lists (its included lines and its add-ons) are read once each, not again per copy.
+    expect(money.relations).toContain('beo_kitchen_plans');
+    const items = (relations: string[]) => relations.filter((r) => r === 'beo_package_snapshot_items').length;
+    expect(items(money.relations)).toBe(2);
+    expect(items(today.relations)).toBeGreaterThanOrEqual(2 * items(money.relations));
+    // (An estimated cost is no measure here: a test database is never analysed, and the money read has no LIMIT.)
+  });
+
+  it('a view without the whole kitchen plan (one of before) is read as getEventPackage reads it: null', async () => {
+    await ctx.db.execute(sql`alter view otoapp_v.event_packages rename to event_packages_1129_away`);
+    try {
+      await ctx.db.execute(
+        sql.raw(`
+        create view otoapp_v.event_packages as
+          select event_id, core_branch_id, party_date, start_time, end_time, package, counts, add_ons,
+                 entertainment, set_menu, bar_items, kitchen, settlement
+            from otoapp_v.event_packages_1129_away`),
+      );
+      const id = parties.full!;
+      const today = await readPartyPlan(ctx.db, { branchId: central, eventId: id });
+      const money = (await readPartyPlansForMoney(ctx.db, { branchId: central, eventIds: [id] })).get(id);
+      expect(today.plan).not.toBeNull();
+      expect(money).toEqual({ plan: today.plan, status: today.status });
+      expect((await listEventPackagesForMoney(ctx.db, { branchId: central, eventIds: [id] })).rows.get(id)!.kitchenPlan).toBeNull();
+      await expectBatchIsSingle(Object.values(parties));
+    } finally {
+      await ctx.db.execute(sql`drop view if exists otoapp_v.event_packages`);
+      await ctx.db.execute(sql`alter view otoapp_v.event_packages_1129_away rename to event_packages`);
+    }
+  });
+
+  it('a deployment without the view is answered as readPartyPlan answers it', async () => {
+    const id = parties.full!;
+    await ctx.db.execute(sql`alter view otoapp_v.event_packages rename to event_packages_1129_away`);
+    try {
+      expect((await readPartyPlansForMoney(ctx.db, { branchId: central, eventIds: [id] })).get(id)).toEqual({ plan: null, status: 'seam_missing' });
+      expect((await readPartyPlan(ctx.db, { branchId: central, eventId: id })).status).toBe('seam_missing');
+    } finally {
+      await ctx.db.execute(sql`alter view otoapp_v.event_packages_1129_away rename to event_packages`);
+    }
   });
 });

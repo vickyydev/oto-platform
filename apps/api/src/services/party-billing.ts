@@ -25,7 +25,7 @@ import { AppError, errors } from '../lib/errors';
 import { beoBilledLinesOf } from './beo-additional-charges';
 import { eventPackagesNotGranted, getEventAtBranches } from './otoapp-events';
 import { seamRead } from './parties';
-import { readPartyPlan } from './party-plan';
+import { readPartyPlan, readPartyPlansForMoney, type PartyMoneyPlanRead } from './party-plan';
 import { partyLineSourceOf, quotePartySettlement } from './party-settlement';
 import { overlayPartyEdits, partyLedgersOf } from './party-tab';
 import type { Exec } from './tx';
@@ -235,9 +235,16 @@ export async function partyBillingBatchForOtoApp(
       });
     }
   }
+  // SCRUM-1129: the plans of each park's parties in one read (the money read), then each party
+  // priced as its single read prices it, one after another.
+  const plans = new Map<string, PartyMoneyPlanRead>();
+  for (const branchId of new Set(found.map((p) => p.branchId))) {
+    const eventIds = found.filter((p) => p.branchId === branchId).map((p) => p.id);
+    for (const [eventId, read] of await readPartyPlansForMoney(db, { branchId, eventIds })) plans.set(eventId, read);
+  }
   const parties: PartyBillingBatchItem[] = [];
   for (const party of found) {
-    parties.push(batchItemOf(await billingOfParty(db, scope, party, now)));
+    parties.push(batchItemOf(await billingOfParty(db, scope, party, now, plans.get(party.id.toLowerCase()))));
   }
   return { parties, notFound };
 }
@@ -274,8 +281,18 @@ export function batchItemOf(answer: PartyBillingAnswer): PartyBillingBatchItem {
   return { ...base, depositSatang: null, stillToPaySatang: null, totalSatang: null, noQuote: answer.noQuote };
 }
 
-/** One party's billing answer: the quote before settlement, the sale after it. */
-async function billingOfParty(db: Exec, scope: BillingScope, found: FoundParty, now: Date): Promise<PartyBillingAnswer> {
+/**
+ * One party's billing answer: the quote before settlement, the sale after it.
+ * `moneyPlan` is the party's plan from the batch's money read (SCRUM-1129);
+ * without it the plan is read here, as the single read always has.
+ */
+async function billingOfParty(
+  db: Exec,
+  scope: BillingScope,
+  found: FoundParty,
+  now: Date,
+  moneyPlan?: PartyMoneyPlanRead,
+): Promise<PartyBillingAnswer> {
   const q = { operatorId: scope.operatorId };
   const op = { name: scope.operatorName };
   const park = scope.parks.find((p) => p.id === found.branchId)!;
@@ -321,7 +338,7 @@ async function billingOfParty(db: Exec, scope: BillingScope, found: FoundParty, 
     };
   }
 
-  const { plan, status } = await readPartyPlan(db, { branchId, eventId: event.id });
+  const { plan, status } = moneyPlan ?? (await readPartyPlan(db, { branchId, eventId: event.id }));
   if (status === 'seam_not_granted') {
     const err = eventPackagesNotGranted();
     throw new AppError(503, 'EVENTS_SEAM_NOT_GRANTED', err.message, { missing: err.missing });
