@@ -1,0 +1,62 @@
+{
+  "lines": "1 Hour Play฿1730Kids2 × ฿690฿1380Adults1 × ฿350฿350",
+  "summary": "VAT included฿113.18Total฿1730",
+  "amount": "Please pay฿1730to our staffPaying by Cash",
+  "countdown": null,
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "list": {
+    "top": 402,
+    "bottom": 775,
+    "left": 720,
+    "right": 1120,
+    "width": 400,
+    "height": 373,
+    "clientHeight": 373,
+    "scrollHeight": 373
+  },
+  "firstCard": {
+    "top": 434,
+    "bottom": 620,
+    "left": 752,
+    "right": 1088,
+    "width": 336,
+    "height": 186
+  },
+  "summaryRect": {
+    "top": 775,
+    "bottom": 900,
+    "left": 720,
+    "right": 1120,
+    "width": 400,
+    "height": 125
+  },
+  "totalRow": {
+    "top": 832,
+    "bottom": 880,
+    "left": 752,
+    "right": 1088,
+    "width": 336,
+    "height": 48
+  },
+  "amountRect": {
+    "top": 402,
+    "bottom": 900,
+    "left": 1120,
+    "right": 1440,
+    "width": 320,
+    "height": 498
+  },
+  "figure": {
+    "top": 645.578125,
+    "bottom": 693.578125,
+    "left": 1210.96875,
+    "right": 1350.03125,
+    "width": 139.0625,
+    "height": 48
+  },
+  "qr": null,
+  "handBack": null
+}
