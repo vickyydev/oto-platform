@@ -315,10 +315,13 @@ describe.skipIf(!HAS_APP_RUNTIME)('F. the real app: the attendance check over HT
       });
       const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
       expect(result.status, output).toBe(0);
-      // Includes the manager-only HR access check (SCRUM-1115).
-      expect(output).toMatch(/attendance\.check: 36 checks passed/);
+      // Includes the manager-only HR access check (SCRUM-1115) and the
+      // Branches page's check-in tools for a manager's own branches (SCRUM-1133).
+      expect(output).toMatch(/attendance\.check: 38 checks passed/);
       for (const hazard of ['(Q1, H14)', '(Q2, H15)', '(H13)']) expect(output, hazard).toContain(hazard);
-      for (const finding of ['FINDING Q39', 'a manager cannot activate a reception tablet on another branch', 'a manager cannot list or revoke another branch', 'FINDING Q46']) expect(output, finding).toContain(finding);
+      for (const finding of ['FINDING Q39', 'a manager cannot activate a reception tablet on another branch', 'a manager cannot list or revoke another branch', 'FINDING Q46',
+        'a manager makes a code for their branch', "a manager's check-in QR and kiosk set-up code: allowed on an assigned branch",
+        "the administrator's branch and tablet routes stay refused to a manager"]) expect(output, finding).toContain(finding);
       expect(output).toContain("leave: sick-leave balances, the leave-policy and per-employee balance reads answer branch X and refuse Y (SCRUM-544: they read the user's real branch list; SCRUM-595: sick-leave balances match the original app's rule)");
       const back = spawnSync(process.execPath, [READBACK], { env: { ...process.env, DATABASE_URL: url }, encoding: 'utf8' });
       expect(back.status, `${back.stdout}\n${back.stderr}`).toBe(0);

@@ -202,6 +202,8 @@ const HARNESS_ENV = {
   OTOAPP_JOBS: "platform",
   // Face clock-in off, as on staging and as production's boot guard insists.
   USE_AWS_REKOGNITION: "false",
+  // The guest check-in QR signs its link with it (SCRUM-1133's checks read the QR).
+  SESSION_SECRET: randomBytes(24).toString("hex"),
 };
 
 /** The harness, and everything it has printed so far (the matcher would print if it were called). */
@@ -779,9 +781,9 @@ try {
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
   let tablet: { token: string; deviceSecret: string; device: { id: string; branchId: string } } | undefined;
 
-  await check("an administrator makes a code for the branch; the tablet exchanges it once for its session and device secret", async () => {
-    assert.equal((await call("POST", `/api/branches/${A.x}/kiosk-code`, { cookie: cookie.aLimited })).status, 403);
-    const code = await call("POST", `/api/branches/${A.x}/kiosk-code`, { cookie: cookie.a });
+  // SCRUM-1133: a manager makes the code for a branch they are assigned to, again (Staff Kiosk Setup on Branches).
+  await check("a manager makes a code for their branch; the tablet exchanges it once for its session and device secret", async () => {
+    const code = await call("POST", `/api/branches/${A.x}/kiosk-code`, { cookie: cookie.aLimited });
     assert.equal(code.status, 200, show(code));
     assert.ok(typeof code.body.code === "string" && code.body.setupUrl.includes("/kiosk/reception?code="));
     const exchanged = await call("POST", "/api/kiosk/exchange", { body: { code: code.body.code } });
@@ -872,6 +874,68 @@ try {
     const revoked = await call("DELETE", `/api/kiosk-devices/${yDevice}/revoke`, { cookie: cookie.aLimited });
     assert.equal(revoked.status, 403, show(revoked));
     assert.deepEqual(await q("select is_active from kiosk_devices where id = $1", [yDevice]), [{ is_active: true }]);
+  });
+  // SCRUM-1133: the Branches page's check-in tools are a manager's again, for
+  // their assigned branches; the administrator's branch and tablet routes stay
+  // the administrator's.
+  await check("a manager's check-in QR and kiosk set-up code: allowed on an assigned branch, refused on another branch of the park group and on another park group's", async () => {
+    const FENCE = "Manager access is limited to Daily Operations and assigned branches in HR.";
+    const codes = (branch: string) => count("select count(*) as n from kiosk_codes where branch_id = $1", [branch]);
+    const qr = await call("GET", `/api/admin/branches/${A.x}/qr`, { cookie: cookie.aLimited });
+    assert.equal(qr.status, 200, show(qr));
+    assert.ok(qr.body.formUrl.includes(`/checkin/${A.x}/`) && qr.body.qrDataUrl.startsWith("data:image/png;base64,"), show(qr));
+    const before = { x: await codes(A.x), y: await codes(A.y), b: await codes(B.x) };
+    const code = await call("POST", `/api/branches/${A.x}/kiosk-code`, { cookie: cookie.aLimited });
+    assert.equal(code.status, 200, show(code));
+    assert.ok(code.body.setupUrl.includes("/kiosk/reception?code=") && code.body.qrDataUrl.startsWith("data:image/png;base64,"), show(code));
+    for (const branch of [A.y, B.x]) {
+      for (const [method, path] of [["GET", `/api/admin/branches/${branch}/qr`], ["POST", `/api/branches/${branch}/kiosk-code`]] as const) {
+        const refused = await call(method, path, { cookie: cookie.aLimited });
+        assert.deepEqual([refused.status, refused.body.message], [403, FENCE], `${method} ${path}: ${show(refused)}`);
+      }
+    }
+    assert.deepEqual({ x: await codes(A.x), y: await codes(A.y), b: await codes(B.x) }, { ...before, x: before.x + 1 });
+    // A manager of every branch of A's park group: every A branch, never B's.
+    const allEmail = `zz-r5-a-allmgr-${run}@example.com`;
+    await user(A.tenant, "manager", allEmail, null);
+    const aAll = await signIn(allEmail);
+    assert.equal((await call("GET", `/api/admin/branches/${A.y}/qr`, { cookie: aAll })).status, 200);
+    assert.equal((await call("POST", `/api/branches/${A.y}/kiosk-code`, { cookie: aAll })).status, 200);
+    const otherQr = await call("GET", `/api/admin/branches/${B.x}/qr`, { cookie: aAll });
+    assert.deepEqual([otherQr.status, otherQr.body.message], [403, "Access denied to this branch"], show(otherQr));
+    const otherCode = await call("POST", `/api/branches/${B.x}/kiosk-code`, { cookie: aAll });
+    assert.deepEqual([otherCode.status, otherCode.body.message], [404, "Branch not found"], show(otherCode));
+    assert.deepEqual({ y: await codes(A.y), b: await codes(B.x) }, { y: before.y + 1, b: before.b });
+  });
+  await check("the administrator's branch and tablet routes stay refused to a manager, on their own branch too, and write nothing", async () => {
+    const FENCE = "Manager access is limited to Daily Operations and assigned branches in HR.";
+    const branchRow = () => q("select name, address, logo_url from branches where id = $1", [A.x]);
+    const deviceRow = () => q("select name, is_active, branch_id from kiosk_devices where id = $1", [faceDevice]);
+    const [branchBefore, deviceBefore] = [await branchRow(), await deviceRow()];
+    const devices = () => count("select count(*) as n from kiosk_devices where tenant_id = $1", [A.tenant]);
+    const branchCount = () => count("select count(*) as n from branches where tenant_id = $1", [A.tenant]);
+    const [devicesBefore, branchesBefore] = [await devices(), await branchCount()];
+    for (const [method, path, body] of [
+      ["POST", "/api/branches", { name: "ZZ TEST manager branch", address: "ZZ TEST" }],
+      ["PATCH", `/api/branches/${A.x}`, { name: "ZZ TEST renamed" }],
+      ["DELETE", `/api/branches/${A.x}`, undefined],
+      ["POST", `/api/branches/${A.x}/logo`, {}],
+      ["DELETE", `/api/branches/${A.x}/logo`, undefined],
+      ["GET", "/api/kiosk-devices", undefined],
+      ["GET", `/api/kiosk-devices/${faceDevice}`, undefined],
+      ["POST", "/api/kiosk-devices", { branchId: A.x, name: "ZZ TEST manager tablet" }],
+      ["PATCH", `/api/kiosk-devices/${faceDevice}`, { name: "ZZ TEST renamed", isActive: false }],
+      ["DELETE", `/api/kiosk-devices/${faceDevice}`, undefined],
+      ["GET", `/api/branches/${A.x}/kiosk-devices`, undefined],
+      ["DELETE", `/api/kiosk-devices/${faceDevice}/revoke`, undefined],
+      ["PATCH", `/api/kiosk-devices/${faceDevice}/name`, { name: "ZZ TEST renamed" }],
+    ] as const) {
+      const refused = await call(method, path, { cookie: cookie.aLimited, body });
+      assert.deepEqual([refused.status, refused.body.message], [403, FENCE], `${method} ${path}: ${show(refused)}`);
+    }
+    assert.deepEqual([await branchRow(), await deviceRow(), await devices(), await branchCount()], [branchBefore, deviceBefore, devicesBefore, branchesBefore]);
+    // The administrator keeps them: the same tablet list read answers.
+    assert.equal((await call("GET", `/api/branches/${A.x}/kiosk-devices`, { cookie: cookie.a })).status, 200);
   });
 
   // ── 6. Restricted-branch proof ──────────────────────────────────────────────

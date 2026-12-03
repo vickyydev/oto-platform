@@ -50,9 +50,27 @@ export function managerHrApiAllowed(method: string, path: string, body: unknown,
   }
 }
 
+// SCRUM-1133: the Branches page's check-in tools a manager uses, the guest
+// check-in QR and the reception kiosk set-up code. Each names its branch and
+// is let through for a branch the manager is assigned to; each route still
+// refuses another park group's branch on its own.
+export function managerBranchToolBranch(method: string, path: string): string | undefined {
+  const parts = path.replace(/\/+$/, "").split("/");
+  const [, api, family, id, action, tool] = parts.map(part => part.toLowerCase());
+  if (api !== "api") return undefined;
+  if ((method === "GET" || method === "HEAD") && parts.length === 6 && family === "admin" && id === "branches" && tool === "qr") return parts[4];
+  if (method === "POST" && parts.length === 5 && family === "branches" && action === "kiosk-code") return parts[3];
+  return undefined;
+}
+
+const assignedTo = (user: { hasAllBranchesAccess: boolean; allowedBranchIds: string[] }, branchId: string) =>
+  user.hasAllBranchesAccess || user.allowedBranchIds.includes(branchId);
+
 export function managerHrFence(req: Request, res: Response, next: NextFunction) {
-  if (hasManagerHrRestrictions(req.userWithAccess) &&
-      !managerHrApiAllowed(req.method, req.path, req.body, req.query.personType === "ADVISOR")) {
+  const toolBranch = managerBranchToolBranch(req.method, req.path);
+  if (hasManagerHrRestrictions(req.userWithAccess) && !(toolBranch === undefined
+    ? managerHrApiAllowed(req.method, req.path, req.body, req.query.personType === "ADVISOR")
+    : assignedTo(req.userWithAccess!, toolBranch))) {
     return res.status(403).json({ message: "Manager access is limited to Daily Operations and assigned branches in HR." });
   }
   next();
