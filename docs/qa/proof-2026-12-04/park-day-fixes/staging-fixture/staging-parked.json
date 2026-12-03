@@ -1,0 +1,16 @@
+{
+  "verifiedAt": "2026-12-03T19:32:53.366Z",
+  "stations": [
+    {
+      "station": "ZZ TEST December Rush R04 East cashier",
+      "guestRevoked": true,
+      "staffSessionClosed": true
+    },
+    {
+      "station": "ZZ TEST December Rush R04 West cashier",
+      "guestRevoked": true,
+      "staffSessionClosed": true
+    }
+  ],
+  "activeDisplayCredentials": 0
+}
