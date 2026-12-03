@@ -36,6 +36,7 @@ export interface TicketGateDraft {
   confirmations: string[];
   help: boolean;
   registration: string | null;
+  startedOnline: boolean;
   stayIds: [string, string][];
   waiverIds: [string, string][];
   childIds: [string, string][];

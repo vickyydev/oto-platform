@@ -744,7 +744,7 @@ export default function Till() {
   /** SCRUM-1059 — each gate place drawn from a ticket's children: the ticket and the child's place on it. */
   const gateKidPlacesRef = useRef(new Map<string, { lineId: string; ordinal: number }>(recovered?.places));
   // SCRUM-887 — a gate that has written on the platform finishes there (lib/gateOnline).
-  const [gateOnline] = useState(() => gateOnlineHold((words) => toast(words)));
+  const [gateOnline] = useState(() => gateOnlineHold((words) => toast(words), recovered?.startedOnline === true));
   // Carried to the family's sale; released once it is written, and with the till.
   useEffect(() => {
     if (saleWriter.state.kind === 'written' || saleWriter.state.kind === 'unwritten') gateOnline.endSale();
@@ -2701,7 +2701,7 @@ export default function Till() {
       guardianFromProfile: superGuardianFromProfile, visiting: visitingChildIds, confirmed: confirmedSavedIds,
       familyView: consentFamilyView, familyStep: consentFamilyStep, consentAck: superConsentAck,
       confirmations: superAcknowledgedConfirmationIds, help: consentStaffOnly,
-      registration: gateRegistrationIdRef.current, stayIds: [...gateStayIdsRef.current], waiverIds: [...gateWaiverIdsRef.current],
+      startedOnline: gateOnline.startedOnline, registration: gateRegistrationIdRef.current, stayIds: [...gateStayIdsRef.current], waiverIds: [...gateWaiverIdsRef.current],
       childIds: [...gateChildIdsRef.current], matched: [...gateMatchedChildrenRef.current], writeKeys: [...gateWriteKeysRef.current],
       places: [...gateKidPlacesRef.current], displaySlots: [...reviewDisplaySlotsRef.current],
       needsPhoto: superSlots.some(slot => !!slot.childPhotoUrl),
@@ -4612,6 +4612,7 @@ export default function Till() {
           )}
           {step === 7 && tier && (
             <div className="flex h-full min-h-0 flex-col">
+              {voucher.held && <p role="status" className="mb-2 text-sm text-amber-700">A voucher is held on this sale. Keep this tab open until payment.</p>}
               {linkedDisplay.connected.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground" data-testid="consent-staff-status">{consentFinishing
                   ? 'The family pressed Done: the children are being registered, then the sale moves on by itself.'

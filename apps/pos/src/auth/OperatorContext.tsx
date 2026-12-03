@@ -457,6 +457,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
    * keep: those go back to the sign-in form as before.
    */
   const endSession = useCallback(() => {
+    clearTicketGateDraft();
     const op = operatorRef.current;
     // Said once: the minute's heartbeat keeps being refused while nobody is signed in.
     if (!op || keptTill.current) return;
@@ -620,6 +621,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       // Signing in by hand answers the hand-off notice, whatever it said.
       setHandoffError(null);
       await authApi.signIn(phone, password);
+      clearTicketGateDraft();
       signedInAt.current = Date.now();
       // The screen a session left under the lock, if any: `hydrate` gives a
       // fresh one only when there is none.
