@@ -17,7 +17,9 @@
 //      fence's 403;
 //   3. every payroll route the server registers (read from the server's own
 //      source, so a route added later is walked too) answers a manager the
-//      fence's 403 in its words, but those two reads.
+//      fence's 403 in its words, but those two reads;
+//   4. a manager who has left (pay only, SCRUM-769) still lists and opens
+//      their own payslip, and nothing else of payroll.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/manager-own-payslips.check.ts
@@ -165,6 +167,24 @@ try {
     }
     assert.equal(refused.length, routes.length - 2);
     console.log(`      refused to a manager: ${refused.length} routes`);
+  });
+
+  // ── 4. A manager who has left: pay only (SCRUM-769) keeps My pay, and the HR fence lets their own two reads through ──
+  await ok("a manager who has left (pay only) lists and opens their own payslip; another person's is 404 and every other payroll door stays shut", async () => {
+    await q("update employees set last_working_day = '2026-09-30' where id = $1", [M]);
+    await q("update users set access_mode = 'pay_only' where id = $1", [A.accounts.manager.id]);
+    const mine = await must(A, "manager", "GET", OWN_LIST);
+    assert.equal(mine.employee.id, M);
+    assert.deepEqual(mine.payslips.map((p: { fileId: string }) => p.fileId), [mFile]);
+    const own = await openAs(A, `${OWN_LIST}/${mFile}`);
+    assert.equal(own.status, 200); assert.match(own.text, /ZZ TEST Mira/);
+    assert.equal((await openAs(A, `${OWN_LIST}/${yFile}`)).status, 404, "cross-person");
+    // Pay only answers first, in its own words: the login is in pay only, and the HR fence is behind it.
+    for (const [method, path] of [["GET", "/api/payroll/history"], ["GET", `/api/payroll/history/files/${yFile}`], ["GET", "/api/payroll/profiles"],
+      ["GET", "/api/payroll/month-status"], ["POST", OWN_LIST]] as const) {
+      const r = await call(A, "manager", method, path, { reason });
+      assert.deepEqual([r.status, r.body.reasonCode], [403, "EMPLOYMENT_ENDED"], `${method} ${path}`);
+    }
   });
 
   console.log(`manager-own-payslips.check: ${passed} checks passed`);
