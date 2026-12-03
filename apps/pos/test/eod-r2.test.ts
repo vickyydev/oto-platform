@@ -95,6 +95,7 @@ describe('eod-r2 the provisional banner', () => {
   it('names each box and what it is waiting on; nothing at all when no box holds the day', () => {
     const html = markup(
       React.createElement(ProvisionalBanner, {
+        canRequestStop: true,
         boxes: [
           { boxId: STATION, name: 'Counter Pi', reason: 'outbox', waiting: 3, since: null, message: 'Counter Pi has 3 records it has not sent yet.' },
         ],
@@ -102,6 +103,7 @@ describe('eod-r2 the provisional banner', () => {
       }),
     );
     expect(html).toContain('Day is provisional.');
+    expect(html).toContain('Press Close Day to stop connected tills.');
     expect(html).toContain('Counter Pi has 3 records it has not sent yet.');
     expect(html).toContain('Check again');
     expect(markup(React.createElement(ProvisionalBanner, { boxes: [], onRecheck: () => {} }))).toBe('');

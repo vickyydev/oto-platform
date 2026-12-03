@@ -1,3 +1,7 @@
+## 3 December 2026, start Close Day with a known upload queue (SCRUM-513)
+
+A reported queue used to disable Close Day before the manager could send the stop to connected tills. Both POS layouts can now start the stop while an upload is pending. A clock warning, a part-paid sale and the existing people-still-inside checks retain their close rules. The server check starts with a counter already reporting a queued record and still requires its upload and acknowledgement. All 17 day-close API checks and the 39 affected POS checks passed locally.
+
 ## 3 December 2026, two controllers sharing a kitchen printer (SCRUM-1134)
 
 Two boxes can each have a device entry for the same network printer. The first local check allowed pickup 62 twice in that setup. The correction groups the same branch, printer host and port together. The regression covers the default port, a differently capitalized hostname, and a separate printer port that may use the same number. Both staging tills now have separate device entries for the same test endpoint, ready for the cashier checks.

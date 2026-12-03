@@ -12,10 +12,12 @@ import { Hourglass } from 'lucide-react';
 export function ProvisionalBanner({
   boxes,
   onRecheck,
+  canRequestStop = false,
   compact = false,
 }: {
   boxes: readonly EodProvisionalBox[];
   onRecheck: () => void;
+  canRequestStop?: boolean;
   compact?: boolean;
 }) {
   if (boxes.length === 0) return null;
@@ -27,6 +29,9 @@ export function ProvisionalBanner({
           <span className="font-semibold">Day is provisional.</span>{' '}
           <span className="text-muted-foreground">Close Day waits until every box has caught up.</span>
         </div>
+        {canRequestStop && <p>
+          Press Close Day to stop connected tills. You can sign once all tills have uploaded their sales and confirmed the stop.
+        </p>}
         <ul className="text-muted-foreground space-y-0.5">
           {boxes.map((b) => (
             <li key={`${b.boxId}:${b.reason}`}>{b.message}</li>

@@ -103,11 +103,12 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
   const canOverride = can('pos:cash:approve');
   // SCRUM-774 — a part-paid sale of the day refuses the close until it is resolved.
   const partPaidRefusal = readOnly ? null : partPaidCloseRefusal(apiRecord.openSales?.rows ?? []);
+  const clockNeedsReview = provisional.some(box => box.reason === 'clock');
   const closeBlocked =
-    provisional.length > 0 || partPaidRefusal !== null || (stranded.length > 0 && !(canOverride && overrideReason.trim()));
+    clockNeedsReview || partPaidRefusal !== null || (stranded.length > 0 && !(canOverride && overrideReason.trim()));
   /** Why Close Day is shut, in words beside it (the owner's rule: never a dead button). */
-  const closeBlockedReason = provisional.length > 0
-    ? 'Close Day waits until every box has caught up — see the provisional notice above.'
+  const closeBlockedReason = clockNeedsReview
+    ? 'Check the clock warning above before closing the day.'
     : partPaidRefusal
       ? partPaidRefusal
       : stranded.length > 0 && !(canOverride && overrideReason.trim())
@@ -142,7 +143,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
           onReprint={() => void reprint()}
         />
       )}
-      <ProvisionalBanner compact boxes={provisional} onRecheck={() => void recheck()} />
+      <ProvisionalBanner compact boxes={provisional} canRequestStop={!closeBlocked} onRecheck={() => void recheck()} />
       {/* SCRUM-774 — the day's held and part-paid sales */}
       {!readOnly && <OpenSalesCard openSales={apiRecord.openSales} />}
 

@@ -495,6 +495,7 @@ describe('gate (3): the close', () => {
     const second = await register('disconnected till');
     const close = () => closeDay(managerCookie, { date, countedSatang: null, floatLeftSatang: null });
     try {
+      await second.heartbeat(undefined, 1);
       const start = await close();
       expect(start.statusCode, start.body).toBe(409);
       expect(start.json().error.details.counters).toEqual(expect.arrayContaining([first.name, second.name]));
