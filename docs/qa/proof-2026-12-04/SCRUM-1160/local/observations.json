@@ -1,0 +1,29 @@
+{
+  "source": "b54df23b401da33eb1c94f19a14ace41561e3033",
+  "scope": "Developer-machine rehearsal. Two independently signed-in local HR users, branch-limited manager and own employee, Edge, actual HR server, disposable PostgreSQL. Only synthetic data. No external delivery.",
+  "clock": "The HR harness clock was set to 2026-12-06 00:11 Asia/Bangkok at startup. Database transaction times were physical machine time; relative-age labels are outside this test.",
+  "branch": "ZZ TEST Lantern Park",
+  "missingRows": [
+    {
+      "name": "ZZ TEST Dawn",
+      "date": "2026-12-06"
+    },
+    {
+      "name": "ZZ TEST Cedar",
+      "date": "2026-12-05"
+    }
+  ],
+  "otherBranchShiftVisible": false,
+  "futureSamePark0400Visible": false,
+  "managerPing": {
+    "http": 200,
+    "state": "Delivered",
+    "shiftDate": "2026-12-05"
+  },
+  "staffBellMessage": "Your manager has asked you to check your clock-in for 2026-12-05. Please contact your manager if you need help.",
+  "markRead": 200,
+  "notificationLedger": {
+    "total": 1,
+    "opened": 1
+  }
+}
