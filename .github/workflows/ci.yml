@@ -1590,6 +1590,22 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/beo-food-window-ui.check.ts
+      # SCRUM-1136: the record's time field, pure: always 24-hour, minutes
+      # in 5-minute steps, what is marked for a value (14:47 marks no
+      # minute), where an empty box opens, a column's scroll. No database.
+      - name: The app's BEO time field check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-time-field.check.ts
+      # SCRUM-1136: the time picker in the Food & Drinks, Event and
+      # Programme windows and a new party's step, under jsdom: a choice is
+      # typing that time and leaving the box (the same draft and Save, the
+      # start's question once, a row moved once); Clear, Escape, a press
+      # outside, the keyboard, touch and mouse.
+      - name: The app's BEO time field screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-time-field-ui.check.ts
       # SCRUM-1095 (C3): the Notes window's model: only the boxes that
       # changed, a reminder left as it was keeps its own, an amount in a
       # note waiting for the owner, Rename's rule. No database.

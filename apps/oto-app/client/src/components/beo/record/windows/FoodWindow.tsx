@@ -18,6 +18,7 @@ import { toneClass } from "../recordTones";
 import { PartWindow } from "./PartWindow";
 import { usePartWindow, type PartWindowController, type SaveQuestion } from "./usePartWindow";
 import { typedClockOf } from "./eventWindowModel";
+import { TimeField } from "./TimeField";
 import {
   BILL_AT_SAVE_QUESTION,
   FOOD_FIELD_WORDS,
@@ -116,22 +117,23 @@ function Picker({ id, value, onChange, label, children, testId }: { id?: string;
   );
 }
 
-/** A time typed as the window reads it ("1445", "14.45" → 14:00 style on leaving the box). */
-function TimeBox({ id, value, onChange, label, testId }: { id?: string; value: string; onChange: (value: string) => void; label: string; testId: string }) {
+/**
+ * A time typed as the window reads it ("1445", "14.45" → 14:45 on leaving the box), or picked (SCRUM-1136:
+ * the record's one time field, TimeField.tsx; a choice is typing that time and leaving the box). "Clear"
+ * only where the time may stay empty: the slips time may not (`foodRefusalOf`).
+ */
+function TimeBox({ id, value, onChange, label, testId, clearable = true }: { id?: string; value: string; onChange: (value: string) => void; label: string; testId: string; clearable?: boolean }) {
   return (
-    <input
+    <TimeField
       id={id}
-      className={`br-in br-tm${value.trim() && !typedClockOf(value) ? " br-wrong" : ""}`}
-      inputMode="numeric"
-      aria-label={label}
       value={value}
+      onChange={onChange}
+      label={label}
+      name={label}
       placeholder="–"
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={(e) => {
-        const clock = typedClockOf(e.target.value);
-        if (clock && clock !== e.target.value) onChange(clock);
-      }}
-      data-testid={testId}
+      wrong={!!value.trim() && !typedClockOf(value)}
+      clearable={clearable}
+      testId={testId}
     />
   );
 }
@@ -508,7 +510,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
               {hasPackage ? (
                 <div className="br-fw-opt">
                   <label htmlFor="fw-slips">Kitchen slips print at</label>
-                  <TimeBox id="fw-slips" value={draft.slipsTime} onChange={(value) => update({ slipsTime: value })} label="Kitchen slips print at" testId="fw-slips" />
+                  <TimeBox id="fw-slips" value={draft.slipsTime} onChange={(value) => update({ slipsTime: value })} label="Kitchen slips print at" testId="fw-slips" clearable={false} />
                 </div>
               ) : null}
             </div>
@@ -916,18 +918,21 @@ function DishRow({ list, line, open, onToggle, menuTime, items, charge, held, pa
           ) : null}
           <div className="br-fld-row">
             <Field label="Serve at" fit>
-              <input
-                className={`br-in br-tm${at.trim() && !typedClockOf(at) ? " br-wrong" : ""}`}
-                inputMode="numeric"
-                aria-label={`Serve ${name} at`}
-                placeholder={typedClockOf(menuTime) ?? "–"}
+              {/* SCRUM-1136: typed as before, or picked (a choice is typing it and leaving the box); empty, it opens at its menu's time. */}
+              <TimeField
                 value={at}
-                onChange={(e) => {
-                  setAt(e.target.value);
-                  setInvalid(atKey, e.target.value.trim() && !typedClockOf(e.target.value) ? `${name}: its serving time is a time such as 16:15, or empty.` : null);
+                onChange={(typed) => {
+                  setAt(typed);
+                  setInvalid(atKey, typed.trim() && !typedClockOf(typed) ? `${name}: its serving time is a time such as 16:15, or empty.` : null);
                 }}
-                onBlur={(e) => commitAt(e.target.value)}
-                data-testid="fw-dish-at"
+                onLeave={commitAt}
+                label={`Serve ${name} at`}
+                name={`Serve ${name} at`}
+                placeholder={typedClockOf(menuTime) ?? "–"}
+                wrong={!!at.trim() && !typedClockOf(at)}
+                clearable
+                opensAt={typedClockOf(menuTime)}
+                testId="fw-dish-at"
               />
             </Field>
             <Field label={list === "bar" ? "Note for the bar" : "Note for the kitchen"}>

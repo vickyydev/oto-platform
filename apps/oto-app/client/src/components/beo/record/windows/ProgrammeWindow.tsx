@@ -14,6 +14,7 @@ import { useStepHost } from "../steps/StepHost";
 import { StepHeadingView } from "../steps/StepWindowFrame";
 import { usePartWindow } from "./usePartWindow";
 import { typedClockOf } from "./eventWindowModel";
+import { TimeField } from "./TimeField";
 import {
   addMoment,
   addWordsToMoment,
@@ -187,46 +188,51 @@ const personName = (p: { fullName?: string | null; nickname?: string | null }) =
 /** A person as an activity names them once stored (server/lib/beoTimelineRead.ts): the nickname, else the full name. */
 const shortName = (p: { fullName?: string | null; nickname?: string | null }) => p.nickname?.trim() || p.fullName?.trim() || "Unnamed";
 
-/** A time typed in a row: kept as typed while the box has the focus, given to the draft when it is left (so the row moves once). */
+/**
+ * A time typed in a row: kept as typed while the box has the focus, given to the draft when it is left (so the row
+ * moves once). SCRUM-1136: or picked (the record's one time field, TimeField.tsx): a choice is typing that time and
+ * leaving the box, so the row moves once too. "Clear" only where emptying is allowed (an activity's time).
+ */
 function TimeBox({ value, onCommit, label, testId, empty = "keep" }: { value: string; onCommit: (time: string) => void; label: string; testId: string; empty?: "keep" | "allow" }) {
   const [typed, setTyped] = useState(value);
   const focused = useRef(false);
   useEffect(() => {
     if (!focused.current) setTyped(value);
   }, [value]);
-  const commit = () => {
-    const clock = typedClockOf(typed);
-    if (!typed.trim() && empty === "keep") {
+  const commit = (text: string) => {
+    const clock = typedClockOf(text);
+    if (!text.trim() && empty === "keep") {
       // A row the BEO makes leaves the timeline through "Hide or remove…" (it asks first), never by emptying its box.
       setTyped(value);
       return;
     }
-    const next = clock ?? typed.trim();
-    if (clock && clock !== typed) setTyped(clock);
+    const next = clock ?? text.trim();
+    if (clock && clock !== text) setTyped(clock);
     if (next !== value) onCommit(next);
   };
   const wrong = !!typed.trim() && !typedClockOf(typed);
   return (
-    <input
-      className={`br-in br-tm${wrong ? " br-wrong" : ""}`}
-      inputMode="numeric"
-      aria-label={label}
-      aria-invalid={wrong || undefined}
+    <TimeField
       value={typed}
-      placeholder="15:00"
-      onFocus={() => { focused.current = true; }}
-      onChange={(e) => setTyped(e.target.value)}
-      onBlur={() => {
+      onChange={setTyped}
+      onLeave={(text) => {
         focused.current = false;
-        commit();
+        commit(text);
       }}
+      onFocus={() => { focused.current = true; }}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          commit();
+          commit(e.currentTarget.value);
         }
       }}
-      data-testid={testId}
+      label={label}
+      name={label}
+      placeholder="15:00"
+      wrong={wrong}
+      invalid={wrong}
+      clearable={empty === "allow"}
+      testId={testId}
     />
   );
 }
@@ -472,22 +478,22 @@ function ProgrammeWindowBody({ answer, onClose }: { answer: ProgrammeAnswer; onC
           </div>
           <h3 className="br-h3 br-pw-addh">Add to the programme</h3>
           <div className="br-pw-add">
-            <input
-              className="br-in br-tm"
-              inputMode="numeric"
-              aria-label="Time of the new moment"
-              placeholder="15:00"
+            {/* SCRUM-1136: typed as before, or picked (a choice is typing it and leaving the box). A new moment needs its time: no Clear. */}
+            <TimeField
               value={addTime}
-              onChange={(e) => {
+              onChange={(typed) => {
                 rowId();
-                setAddTime(e.target.value);
+                setAddTime(typed);
                 setAddMsg(null);
               }}
-              onBlur={(e) => {
-                const clock = typedClockOf(e.target.value);
-                if (clock && clock !== e.target.value) setAddTime(clock);
+              onLeave={(typed) => {
+                const clock = typedClockOf(typed);
+                if (clock && clock !== typed) setAddTime(clock);
               }}
-              data-testid="pw-add-time"
+              label="Time of the new moment"
+              name="Time of the new moment"
+              placeholder="15:00"
+              testId="pw-add-time"
             />
             <input
               className="br-in br-pw-add-name"

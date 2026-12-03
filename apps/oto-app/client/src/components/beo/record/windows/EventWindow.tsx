@@ -6,6 +6,7 @@ import { bahtOfSatang, tillFiguresOf } from "@shared/tillBilling";
 import { useRecord } from "../RecordContext";
 import { AttentionDot } from "../panes/parts";
 import { PartWindow } from "./PartWindow";
+import { TimeField } from "./TimeField";
 import { usePartWindow } from "./usePartWindow";
 import {
   addOnChangeOf,
@@ -277,35 +278,38 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
               <Field label="Date" attention={ea.date} htmlFor="ew-date">
                 <input id="ew-date" type="date" className="br-in" value={draft.date} onChange={(e) => update({ date: e.target.value })} data-testid="ew-date" />
               </Field>
+              {/* SCRUM-1136: typed as before, or picked (TimeField.tsx): a choice is typing that time and leaving the
+                  box, so a start picked asks D25's question once, as a start typed does. The start is required: no Clear. */}
               <Field label="Start" attention={ea.start} fit htmlFor="ew-start">
-                <input
+                <TimeField
                   id="ew-start"
-                  className="br-in br-tm"
-                  inputMode="numeric"
                   value={draft.start}
-                  onChange={(e) => {
-                    update({ start: e.target.value });
+                  onChange={(typed) => {
+                    update({ start: typed });
                     setMoveSaid(null);
                   }}
-                  onBlur={(e) => {
-                    const clock = typedClockOf(e.target.value);
-                    if (clock && clock !== e.target.value) update({ start: clock });
+                  onLeave={(typed) => {
+                    const clock = typedClockOf(typed);
+                    if (clock && clock !== typed) update({ start: clock });
                   }}
-                  data-testid="ew-start"
+                  name="Start"
+                  opensAt={seed.start}
+                  testId="ew-start"
                 />
               </Field>
               <Field label="End" fit htmlFor="ew-end">
-                <input
+                <TimeField
                   id="ew-end"
-                  className="br-in br-tm"
-                  inputMode="numeric"
                   value={draft.end}
-                  onChange={(e) => update({ end: e.target.value })}
-                  onBlur={(e) => {
-                    const clock = typedClockOf(e.target.value);
-                    if (clock && clock !== e.target.value) update({ end: clock });
+                  onChange={(typed) => update({ end: typed })}
+                  onLeave={(typed) => {
+                    const clock = typedClockOf(typed);
+                    if (clock && clock !== typed) update({ end: clock });
                   }}
-                  data-testid="ew-end"
+                  name="End"
+                  clearable
+                  opensAt={draft.start}
+                  testId="ew-end"
                 />
               </Field>
             </div>
