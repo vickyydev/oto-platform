@@ -230,7 +230,12 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
     expect(moneyPane).toContain('{phone ? BEO_DEPOSIT_AT_THE_POS_SHORT : BEO_DEPOSIT_AT_THE_POS}');
     const typed = between(moneyPane, 'function TypedDeposit(', '\n}\n');
     // SCRUM-1100 (H1): never below what was paid by link and at the POS together.
-    expect(typed).toContain('const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });');
+    // The link's floor as the server reads it: 0 where the POS is not linked or not set up, unknown only when it did not answer.
+    expect(typed).toContain('const paidByLinkSatang = linkFloorSatangOf(reads.deposit, pane.paidByLinkSatang);');
+    expect(typed).toContain('const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });');
+    const floor = between(paneModel, 'export function linkFloorSatangOf(', '\n}\n');
+    expect(floor).toContain('if (paidByLinkSatang !== null) return paidByLinkSatang;');
+    expect(floor).toContain('return deposit && (deposit.status === "not_linked" || deposit.status === "unconfigured" || deposit.status === "not_a_party") ? 0 : null;');
     expect(typed).toContain('await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/billing`, {');
     expect(typed).toContain('expectedDeposit: { amountThb: storedBaht, date: stored?.date ?? null },');
     expect(typed).toContain('{canEdit ? (');

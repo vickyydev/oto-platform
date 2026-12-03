@@ -872,6 +872,18 @@ export function typedDepositProblem(input: {
   return null;
 }
 
+/**
+ * SCRUM-1137: what was paid by payment link, as the typed deposit's floor, read as the server's own
+ * floor reads it (server/party-deposit-routes.ts `gatewayDepositFloor`): a park not linked to the
+ * POS, a deployment without it, or an event the POS never settles has taken no link payment (0), so
+ * a manager there lowers or clears a typed deposit as the server lets them. Only a POS that did not
+ * answer, or a read not back yet, leaves it unknown (null): then the deposit is not lowered.
+ */
+export function linkFloorSatangOf(deposit: PartyDepositReading | null | undefined, paidByLinkSatang: number | null): number | null {
+  if (paidByLinkSatang !== null) return paidByLinkSatang;
+  return deposit && (deposit.status === "not_linked" || deposit.status === "unconfigured" || deposit.status === "not_a_party") ? 0 : null;
+}
+
 // ─── B4: Family links (today's Parent Experience) ───────────────────────────
 
 export interface RsvpSummaryRead {

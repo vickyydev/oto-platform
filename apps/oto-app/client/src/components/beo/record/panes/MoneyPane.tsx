@@ -11,7 +11,7 @@ import { depositRequestKey, refusalWords, tillBillingKey, usePressId } from "../
 import { PartHeading } from "../PartHeading";
 import { useRecord } from "../RecordContext";
 import { SendToFamilyWindow, type SendAsk, type SendOutcome } from "../SendToFamilyWindow";
-import { moneyPaneOf, typedDepositProblem, type MoneyPane as MoneyPaneWords, type PaneRead } from "../paneModel";
+import { linkFloorSatangOf, moneyPaneOf, typedDepositProblem, type MoneyPane as MoneyPaneWords, type PaneRead } from "../paneModel";
 import { Chip, Note } from "../Tone";
 import { OnATablet, Rule } from "./parts";
 
@@ -351,8 +351,10 @@ function TypedDeposit({ pane, canEdit, eventId, stored, onSaved, toast }: {
   onSaved: () => Promise<void>;
   toast: (words: string) => void;
 }) {
-  const { beo } = useRecord();
+  const { beo, reads } = useRecord();
   const timeZone = (beo as PaneRead).branch?.timezone?.trim() || "Asia/Bangkok";
+  // A park the POS is not linked to has taken no link payment: the server's floor there is 0 (SCRUM-1137).
+  const paidByLinkSatang = linkFloorSatangOf(reads.deposit, pane.paidByLinkSatang);
   const storedBaht = Math.max(0, Math.round(Number(stored?.amountThb) || 0));
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -368,7 +370,7 @@ function TypedDeposit({ pane, canEdit, eventId, stored, onSaved, toast }: {
   };
   const save = async () => {
     const baht = depositAmountOf(amount);
-    const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });
+    const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });
     if (problem || baht === null) {
       setRefused(problem ?? "Type the deposit paid, in baht.");
       return;

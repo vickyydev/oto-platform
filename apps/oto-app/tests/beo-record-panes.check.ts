@@ -47,6 +47,7 @@ import {
   RECORD_ASK_DEPOSIT_BUTTON,
   notesPaneOf,
   rsvpWordsOf,
+  linkFloorSatangOf,
   typedDepositProblem,
   type PaneRead,
   type ReadRow,
@@ -677,6 +678,18 @@ check("SCRUM-1137, OFF: the managers' typed deposit (R4) where the POS takes non
   assert.equal(typedDepositProblem({ ...base, storedBaht: 4000, paidByLinkSatang: 0, paidAtPosSatang: 200_000, amountBaht: 1500 }), "฿2,000 was paid at the POS, so the deposit cannot be lower than that.");
   assert.equal(typedDepositProblem({ ...base, storedBaht: 4000, paidAtPosSatang: 50_000, amountBaht: 3200 }), "฿3,500 was paid by payment link and at the POS, so the deposit cannot be lower than that.");
   assert.equal(typedDepositProblem({ ...base, storedBaht: 4000, paidAtPosSatang: 50_000, amountBaht: 3500 }), null, "down to both together");
+  // The link's floor as the server reads it: a park the POS is not linked to, a deployment without it or an event the
+  // POS never settles has taken no link payment, so a typed deposit there is lowered or cleared; only a POS that did not
+  // answer (or a read not back yet) leaves it unknown.
+  for (const status of ["not_linked", "unconfigured", "not_a_party"] as const) {
+    const floor = linkFloorSatangOf({ status, message: "ZZ TEST" }, null);
+    assert.equal(floor, 0, status);
+    assert.equal(typedDepositProblem({ ...base, paidByLinkSatang: floor, amountBaht: 0 }), null, `${status}: cleared`);
+  }
+  assert.equal(linkFloorSatangOf({ status: "not_reachable", message: "ZZ TEST" }, null), null);
+  assert.equal(linkFloorSatangOf(null, null), null);
+  assert.equal(linkFloorSatangOf(undefined, null), null);
+  assert.equal(linkFloorSatangOf(null, 300_000), 300_000, "what the POS answered was paid by link stands");
 });
 
 // ─── Family links ────────────────────────────────────────────────────────────
