@@ -480,7 +480,7 @@ function OrderLineCards({
                 // prices on a drop-off child with no length chosen — it
                 // is where "1 × ฿690" was printed — so it dashes for that
                 // too. The line's adults are 0 while it is unconfigured.
-                const rowUnpriced = captured ? 'unpriced' in item && item.unpriced === true :
+                const rowUnpriced = captured ? 'unpriced' in item && item.unpriced === true : line.recordedBreakdown ? false :
                   item.kind === 'kids'
                     ? lineAwaitingLength || !isTierPriced(line.ticketType, line.tier)
                     : item.key === 'adults'

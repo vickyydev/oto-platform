@@ -15,6 +15,7 @@ import { rebuildResumedSale, resumedCart } from '@/lib/resumeSale';
 import { forgetSaleOnScreen, rememberSaleOnScreen, saleOnScreen } from '@/lib/saleOnScreen';
 import { useSaleWriter } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentStageOptions } from '@/lib/usePaymentStage';
+import { computeLineBreakdown } from '@/lib/pricing';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
 
 /**
@@ -339,6 +340,9 @@ describe('the cart, rebuilt from the platform’s read of the sale', () => {
     });
     const rebuilt = rebuildResumedSale(supervised, catalogue)!;
     expect(rebuilt.supervised).toBe(true);
+    const heldRows = computeLineBreakdown(rebuilt.lines[1]!);
+    expect(heldRows.map(part => [part.key, part.subtotal])).toEqual([['kids', 300], ['dropoff-service', 100]]);
+    expect(heldRows.reduce((sum, item) => sum + item.subtotal, 0)).toBe(rebuilt.lines[1]!.lineTotal);
     expect(rebuilt.lines.map((l) => [l.id, l.lineTotal])).toEqual([['cl-1', 1000], ['stay-1', 400]]);
 
     const food = detail({ lines: [row({ kind: 'fnb_item', cartLineId: 'f-1', quantity: 1, unitSatang: 12_000, grossSatang: 12_000 })] });

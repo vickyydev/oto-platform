@@ -612,6 +612,8 @@ export interface CartLine {
    * `ticketType` is a harmless stub (adults/kids=0 — never priced).
    */
   promoItem?: { itemId: string; itemKind: 'menu' | 'merch'; name: string; priceTHB: number };
+  /** Immutable priced components when the till recalls an already rung-up sale. */
+  recordedBreakdown?: import('@/lib/pricing').LineBreakdownItem[];
   // Present only on drop-off lines (a single child checked in within this sale).
   dropOff?: DropOffLine;
   /**

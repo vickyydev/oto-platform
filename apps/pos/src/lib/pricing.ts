@@ -139,7 +139,7 @@ export function unpricedCartLines(lines: CartLine[]): UnpricedLine[] {
   const out: UnpricedLine[] = [];
   for (const line of lines) {
     // A promo line carries its own given price and never resolves a tier rate.
-    if (line.promoItem) continue;
+    if (line.promoItem || line.recordedBreakdown) continue;
     const needsKidPrice = line.kids > 0 || line.dropOff !== undefined;
     if (needsKidPrice && !isTierPriced(line.ticketType, line.tier)) {
       out.push({ ticketName: line.ticketType.name, tier: line.tier, what: 'kid' });
@@ -436,6 +436,7 @@ export function computeLineBreakdown(
   // promoItem lines have no ticket components — their price is wholly offset by
   // the matching discount and must not appear in the component breakdown.
   if (line.promoItem) return [];
+  if (line.recordedBreakdown) return line.recordedBreakdown;
   const ticketPrice = priceForTier(line.ticketType, line.tier, mode);
   const items: LineBreakdownItem[] = [];
   const adultLine = resolveAdultLine(line.ticketType, line.tier, line.adults, mode);

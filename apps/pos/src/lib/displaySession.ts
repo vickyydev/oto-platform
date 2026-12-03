@@ -139,7 +139,7 @@ export function ticketDisplayPresentation(state: TicketDisplayState, requestId: 
             priced: unpricedCartLines([line]).length === 0, lengthChosen,
             rows: computeLineBreakdown(line, state.rateMode).map(row => ({ ...row,
               unitPrice: roundMoney(row.unitPrice), subtotal: roundMoney(row.subtotal),
-              unpriced: row.kind === 'kids' ? !lengthChosen || !isTierPriced(line.ticketType, line.tier)
+              unpriced: line.recordedBreakdown ? false : row.kind === 'kids' ? !lengthChosen || !isTierPriced(line.ticketType, line.tier)
                 : row.key === 'adults' ? !isAdultRulePriced(line.ticketType, line.tier, line.adults) : false,
             })),
           },

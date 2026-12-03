@@ -12,6 +12,7 @@ import type {
 import {
   PARTY_INCLUDED_COMPONENT,
   PARTY_PACKAGE_COMPONENT,
+  SERVICE_FEE_ROW_KEY,
   eventPassService,
   type TaxBreakdown as EngineTaxBreakdown,
 } from '@oto/shared';
@@ -237,6 +238,15 @@ function cartLineOf(
       socks,
       addOns,
       lineTotal: toBaht(gross),
+      recordedBreakdown: rows.map(row => {
+        const kind = row.kind === 'kids' || row.kind === 'socks' ? row.kind
+          : row.kind === 'adults_free' || row.kind === 'adults_paid' ? 'adults' : 'addon';
+        // Older sale details do not always carry the component key.
+        const key = row.componentKey ?? (row.kind === 'service_fee' ? SERVICE_FEE_ROW_KEY
+          : row.kind === 'adults_free' ? 'adults-free' : kind === 'addon' ? row.id : kind);
+        return { key, kind, label: row.label, quantity: row.quantity,
+          unitPrice: toBaht(row.unitSatang), subtotal: toBaht(row.baseSatang) };
+      }),
       ...(promoItem ? { promoItem } : {}),
       ...(creditFor
         ? { extraCredit: { forLineId: creditFor.cartLineId, kidOrdinal: creditFor.kidOrdinal, amountTHB: toBaht(gross) } }
