@@ -1,0 +1,1443 @@
+{
+  "unit": "SCRUM-1136",
+  "startedAt": "2026-12-03T14:58:40.572Z",
+  "mustContain": "7dd9ae89388ec3d253bb7b051939dcd4357e9ed0",
+  "phase": "10-cleanup",
+  "images": [
+    {
+      "name": "p01-step-event-end-picker.png",
+      "at": "2026-12-03T14:59:04.328Z",
+      "what": "a new party's Event step at 1440: the End box's picker open inside the record, 24-hour, the end's 17:00 marked, Clear",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-food-kids-served-picker.png",
+      "at": "2026-12-03T15:00:13.098Z",
+      "what": "Edit Food & Drinks at 1440: the kids' Served box's picker open (hour 14 chosen, the panel still open for the minute), 24-hour, Clear",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-food-picked-cleared-typed.png",
+      "at": "2026-12-03T15:00:15.634Z",
+      "what": "Edit Food & Drinks before Save: kids' Served 14:45 and Ready by 13:30 picked, the cake's 16:00 typed as 1600 then Tab (the focus on the cake's clock button), 'Unsaved changes' in the header; the bar's cleared time is above, out of this view (the Save sent bar.serviceTime null)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-record-and-pos-read-back.png",
+      "at": "2026-12-03T15:00:51.634Z",
+      "what": "read only: the record's Food & Drinks part and the POS's Kitchen plan card after the Food & Drinks Save: kids' food 14:45, setup ready by 13:30, cake 16:00",
+      "parts": [
+        "HR app: the record's Food & Drinks part",
+        "POS: the party's Kitchen plan card on 17 Dec"
+      ]
+    },
+    {
+      "name": "p04-programme-row-picker.png",
+      "at": "2026-12-03T15:01:15.211Z",
+      "what": "Edit Programme at 1440: the \"ZZ TEST Bubble show\" row's picker open over the rows below (16:20 marked, hour 16 chosen), Clear",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-event-start-picked-move-question.png",
+      "at": "2026-12-03T15:01:31.172Z",
+      "what": "Edit Event at 1440: the start picked 14:00 -> 15:00 asks \"Move the whole plan by +60 min?\" once",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-820-touch-kids-served-picker.png",
+      "at": "2026-12-03T15:01:51.850Z",
+      "what": "an upright touch tablet (820 x 1180): a tap on the kids' Served box opened the picker inside the window, the focus on its hour (no keypad)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-390-phone-record.png",
+      "at": "2026-12-03T15:05:09.681Z",
+      "what": "a phone (390 x 844): the record's phone layout, the Event part as the phone shows it (15:00 to 18:30 after the move), \"Event is changed on a tablet or computer.\"; no time box or clock button on any part of the phone (counted: 0)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-03T14:58:43.900Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-03T14:58:54.580Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "02-make-party"
+    },
+    {
+      "at": "2026-12-03T14:58:54.680Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "status": 201,
+      "step": "02-make-party"
+    },
+    {
+      "at": "2026-12-03T14:58:56.239Z",
+      "by": "route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "02-make-party"
+    },
+    {
+      "at": "2026-12-03T14:59:05.294Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/event",
+      "status": 200,
+      "step": "03-step-event"
+    },
+    {
+      "at": "2026-12-03T14:59:08.060Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "03-step-event"
+    },
+    {
+      "at": "2026-12-03T15:00:16.986Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "04-food-window"
+    },
+    {
+      "at": "2026-12-03T15:00:36.250Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "05-pos-read-after-food"
+    },
+    {
+      "at": "2026-12-03T15:00:37.322Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-pos-read-after-food"
+    },
+    {
+      "at": "2026-12-03T15:00:37.550Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-pos-read-after-food"
+    },
+    {
+      "at": "2026-12-03T15:00:38.591Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-pos-read-after-food"
+    },
+    {
+      "at": "2026-12-03T15:00:38.701Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-pos-read-after-food"
+    },
+    {
+      "at": "2026-12-03T15:00:50.339Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-pos-read-after-food"
+    },
+    {
+      "at": "2026-12-03T15:01:06.160Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "step": "06-programme"
+    },
+    {
+      "at": "2026-12-03T15:01:16.057Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/programme",
+      "status": 200,
+      "step": "06-programme"
+    },
+    {
+      "at": "2026-12-03T15:01:33.160Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/event",
+      "status": 200,
+      "step": "07-event-window"
+    },
+    {
+      "at": "2026-12-03T15:01:38.711Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "07-event-window"
+    },
+    {
+      "at": "2026-12-03T15:01:45.353Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "08-touch-820"
+    },
+    {
+      "at": "2026-12-03T15:01:46.018Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "08-touch-820"
+    },
+    {
+      "at": "2026-12-03T15:01:53.911Z",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "08-touch-820"
+    },
+    {
+      "at": "2026-12-03T15:02:38.697Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09-phone-390"
+    },
+    {
+      "at": "2026-12-03T15:02:42.456Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "09-phone-390"
+    },
+    {
+      "at": "2026-12-03T15:03:38.727Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09-phone-390"
+    },
+    {
+      "at": "2026-12-03T15:04:38.697Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "09-phone-390"
+    },
+    {
+      "at": "2026-12-03T15:05:25.830Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "05-pos-read-final"
+    },
+    {
+      "at": "2026-12-03T15:05:26.724Z",
+      "on": "till",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05-pos-read-final"
+    },
+    {
+      "at": "2026-12-03T15:05:26.829Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "05-pos-read-final"
+    },
+    {
+      "at": "2026-12-03T15:05:38.846Z",
+      "on": "till",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-pos-read-final"
+    },
+    {
+      "at": "2026-12-03T15:05:42.960Z",
+      "by": "route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "10-cleanup"
+    },
+    {
+      "at": "2026-12-03T15:05:43.393Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "10-cleanup"
+    },
+    {
+      "at": "2026-12-03T15:05:44.054Z",
+      "by": "route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "10-cleanup"
+    }
+  ],
+  "reads": {},
+  "failures": [
+    {
+      "name": "TimeoutError",
+      "message": "locator.inputValue: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('fw-slips')\u001b[22m\n",
+      "phase": "04-food-window",
+      "at": "2026-12-03T14:59:48.704Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "7dd9ae89388ec3d253bb7b051939dcd4357e9ed0",
+  "runtimeContainsSha": true,
+  "browser": "153.0.8010.12",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "recordViewBefore": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "packageUsed": {
+    "id": "391b269d-159a-4039-89a2-51ac132da747",
+    "name": "Birthday package, Central Floresta"
+  },
+  "foundOurs": [],
+  "created": [
+    {
+      "id": "2e6aba16-ddaf-4a17-a368-e660d1538273",
+      "title": "ZZ TEST SCRUM-1136 times",
+      "at": "2026-12-03T14:58:54.580Z"
+    }
+  ],
+  "party": {
+    "id": "2e6aba16-ddaf-4a17-a368-e660d1538273",
+    "title": "ZZ TEST SCRUM-1136 times",
+    "eventDate": "2026-12-17",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "location": "ZZ TEST Party Room T"
+  },
+  "made": {
+    "at": "2026-12-03T14:58:56.239Z",
+    "packageSnapshot": 201,
+    "food": 200,
+    "times": {
+      "start": "14:00",
+      "end": "17:00",
+      "kidsServed": "",
+      "adultsServed": "",
+      "bar": "14:30",
+      "readyBy": null,
+      "cake": null,
+      "cakeMode": "EXTERNAL",
+      "slips": "11:00:00",
+      "stepsDoneAt": null,
+      "partVersions": {
+        "event": "ab465593b7c54dcd1fdae7f5417b5cd2f41cbd425a8af492740226c207418943",
+        "food": "10f9695fb80d02208fbe26adc0913e866d9a8a9200ebfbb8ca971ba4448d9d7d",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      }
+    },
+    "programme": [
+      "14:00 Guests arrive",
+      "14:30 Drinks",
+      "17:00 Party ends"
+    ]
+  },
+  "stepEvent": {
+    "at": "2026-12-03T14:59:03.488Z",
+    "kicker": "Step 1 of 4",
+    "title": "Event",
+    "endBefore": "17:00",
+    "startBefore": "14:00",
+    "panel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "17"
+      ],
+      "markedMinute": [
+        "00"
+      ],
+      "clear": true,
+      "ampm": false,
+      "focus": "tp-hour:17",
+      "box": {
+        "x": 948,
+        "y": 440,
+        "w": 168,
+        "h": 305
+      },
+      "inWindow": {
+        "layer": "beo-record",
+        "inside": true
+      }
+    },
+    "endAfterPick": "17:30",
+    "focusAfter": "ew-end",
+    "saveStatus": 200,
+    "sentTimes": {
+      "start": null,
+      "end": null,
+      "keys": [
+        "version",
+        "event"
+      ]
+    },
+    "kickerAfter": "Step 2 of 4 · Food & Drinks, part 1 of 5",
+    "titleAfter": "Allergy and kitchen notes",
+    "stored": {
+      "start": "14:00",
+      "end": "17:30",
+      "kidsServed": "",
+      "adultsServed": "",
+      "bar": "14:30",
+      "readyBy": null,
+      "cake": null,
+      "cakeMode": "EXTERNAL",
+      "slips": "11:00:00",
+      "stepsDoneAt": null,
+      "partVersions": {
+        "event": "c7a8ab8715db0b4f36c596215560a9106e7a2208c8a9917ec0ddb8065ef61632",
+        "food": "10f9695fb80d02208fbe26adc0913e866d9a8a9200ebfbb8ca971ba4448d9d7d",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      }
+    },
+    "finished": "2026-12-03T14:59:08.688Z"
+  },
+  "foodWindow": {
+    "at": "2026-12-03T15:00:12.252Z",
+    "before": {
+      "fw-kids-time": "",
+      "fw-ready-by": "",
+      "fw-bar-time": "14:30",
+      "fw-cake-time": "",
+      "fw-slips": "11:00"
+    },
+    "kidsPanel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "14"
+      ],
+      "markedMinute": [],
+      "clear": true,
+      "ampm": false,
+      "focus": "tp-hour:14",
+      "box": {
+        "x": 608,
+        "y": 580,
+        "w": 168,
+        "h": 305
+      },
+      "inWindow": {
+        "layer": "beo-window-food",
+        "inside": true
+      }
+    },
+    "kidsPanelAfterHour": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "14"
+      ],
+      "markedMinute": [],
+      "clear": true,
+      "ampm": false,
+      "focus": "tp-minute:00",
+      "box": {
+        "x": 608,
+        "y": 580,
+        "w": 168,
+        "h": 305
+      },
+      "inWindow": {
+        "layer": "beo-window-food",
+        "inside": true
+      }
+    },
+    "kidsAfter": "14:45",
+    "readyPanel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "14"
+      ],
+      "markedMinute": [],
+      "clear": true,
+      "ampm": false,
+      "focus": "tp-hour:14",
+      "box": {
+        "x": 744,
+        "y": 636,
+        "w": 168,
+        "h": 305
+      },
+      "inWindow": {
+        "layer": "beo-window-food",
+        "inside": true
+      }
+    },
+    "readyAfter": "13:30",
+    "barPanel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "14"
+      ],
+      "markedMinute": [
+        "30"
+      ],
+      "clear": true,
+      "ampm": false,
+      "focus": "tp-hour:14",
+      "box": {
+        "x": 1088,
+        "y": 426,
+        "w": 168,
+        "h": 305
+      },
+      "inWindow": {
+        "layer": "beo-window-food",
+        "inside": true
+      }
+    },
+    "barAfter": "",
+    "slipsPanel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "11"
+      ],
+      "markedMinute": [
+        "00"
+      ],
+      "clear": false,
+      "ampm": false,
+      "focus": "tp-hour:11",
+      "box": {
+        "x": 1051,
+        "y": 393,
+        "w": 168,
+        "h": 252
+      },
+      "inWindow": {
+        "layer": "beo-window-food",
+        "inside": true
+      }
+    },
+    "slipsAfterEscape": "11:00",
+    "windowOpenAfterEscape": true,
+    "optionsOpenAfterEscape": true,
+    "cakePanelWhileTyping": 0,
+    "cakeAfter": "16:00",
+    "focusAfterTab": "fw-cake-time-pick",
+    "cakePanelAfterTab": 0,
+    "billQuestion": false,
+    "saveStatus": 200,
+    "sent": {
+      "kids": {
+        "foodTime": "14:45"
+      },
+      "bar": {
+        "serviceTime": null
+      },
+      "setup": {
+        "readyBy": "13:30"
+      },
+      "cake": {
+        "time": "16:00"
+      },
+      "slipsTime": null,
+      "keys": [
+        "version",
+        "kids",
+        "bar",
+        "setup",
+        "cake"
+      ]
+    },
+    "stored": {
+      "start": "14:00",
+      "end": "17:30",
+      "kidsServed": "14:45",
+      "adultsServed": "",
+      "bar": null,
+      "readyBy": "13:30",
+      "cake": "16:00",
+      "cakeMode": "EXTERNAL",
+      "slips": "11:00:00",
+      "stepsDoneAt": "2026-12-03T14:59:08.688Z",
+      "partVersions": {
+        "event": "c7a8ab8715db0b4f36c596215560a9106e7a2208c8a9917ec0ddb8065ef61632",
+        "food": "3025207d4f0048c81a945a19a774cc853ea97d08d29c4661c2b9fa6205720dc3",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      }
+    },
+    "recordFoodText": "Food & Drinks Edit Kitchen slips print at 11:00 No allergy recorded. Ask the family. Kids' set menu , served 14:45 Set menu: Birthday set menu, Central Floresta · waiting for the family's choices Pizza: not chosen yet Hot dish: not chosen yet Waffles or pancakes: not chosen yet Fried rice: not chosen yet Drinks pitcher: not chosen yet Kitchen notes None Adults' food Adults' food not chosen yet: own menu, same as kids, or none. Bar No drinks yet. Setup & table , ready by 13:30 Who sets up Not set Decoration None Tasks None Cake , 16:00 Own cake · ZZ TEST own cake"
+  },
+  "tillStation": {
+    "picked": true,
+    "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+    "stationName": "ZZ TEST SCRUM-718 path",
+    "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+  },
+  "posReads": {
+    "after-food": {
+      "at": "2026-12-03T15:00:51.217Z",
+      "recordText": "Food & Drinks Edit Kitchen slips print at 11:00 No allergy recorded. Ask the family. Kids' set menu , served 14:45 Set menu: Birthday set menu, Central Floresta · waiting for the family's choices Pizza: not chosen yet Hot dish: not chosen yet Waffles or pancakes: not chosen yet Fried rice: not chosen yet Drinks pitcher: not chosen yet Kitchen notes None Adults' food Adults' food not chosen yet: own menu, same as kids, or none. Bar No drinks yet. Setup & table , ready by 13:30 Who sets up Not set Decoration None Tasks None Cake , 16:00 Own cake · ZZ TEST own cake",
+      "posCard": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food not chosen yet: ask the birthday manager\nReady\n20 min before\nSlips print\n11:00\nPizza\nHot dish\nFrench fries\nWaffles or pancakes\nFried rice\nVeggie sticks\nFruit skewers · not on the till menu\nDrinks pitcher\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "posRead": {
+        "startTime": "14:00",
+        "endTime": "17:30"
+      },
+      "posReadKeys": [
+        "eventId",
+        "partyDate",
+        "startTime",
+        "endTime",
+        "counts",
+        "setMenu",
+        "barItems",
+        "kitchen",
+        "cake",
+        "adultsMode"
+      ],
+      "days": 14,
+      "stored": {
+        "start": "14:00",
+        "end": "17:30",
+        "kidsServed": "14:45",
+        "adultsServed": "",
+        "bar": null,
+        "readyBy": "13:30",
+        "cake": "16:00",
+        "cakeMode": "EXTERNAL",
+        "slips": "11:00:00",
+        "stepsDoneAt": "2026-12-03T14:59:08.688Z",
+        "partVersions": {
+          "event": "c7a8ab8715db0b4f36c596215560a9106e7a2208c8a9917ec0ddb8065ef61632",
+          "food": "3025207d4f0048c81a945a19a774cc853ea97d08d29c4661c2b9fa6205720dc3",
+          "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+          "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+        }
+      },
+      "picture": "p08-record-and-pos-read-back.png"
+    },
+    "final": {
+      "at": "2026-12-03T15:05:39.762Z",
+      "recordText": "Food & Drinks Edit Kitchen slips print at 11:00 No allergy recorded. Ask the family. Kids' set menu , served 15:50 Set menu: Birthday set menu, Central Floresta · waiting for the family's choices Pizza: not chosen yet Hot dish: not chosen yet Waffles or pancakes: not chosen yet Fried rice: not chosen yet Drinks pitcher: not chosen yet Kitchen notes None Adults' food Adults' food not chosen yet: own menu, same as kids, or none. Bar No drinks yet. Setup & table , ready by 14:30 Who sets up Not set Decoration None Tasks None Cake , 17:00 Own cake · ZZ TEST own cake",
+      "posCard": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n15:50\nAdults' food not chosen yet: ask the birthday manager\nReady\n20 min before\nSlips print\n11:00\nPizza\nHot dish\nFrench fries\nWaffles or pancakes\nFried rice\nVeggie sticks\nFruit skewers · not on the till menu\nDrinks pitcher\nCustomer brings their own · 17:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "posRead": {
+        "startTime": "15:00",
+        "endTime": "18:30"
+      },
+      "posReadKeys": [
+        "eventId",
+        "partyDate",
+        "startTime",
+        "endTime",
+        "counts",
+        "setMenu",
+        "barItems",
+        "kitchen",
+        "cake",
+        "adultsMode"
+      ],
+      "days": 14,
+      "stored": {
+        "start": "15:00",
+        "end": "18:30",
+        "kidsServed": "15:50",
+        "adultsServed": "",
+        "bar": null,
+        "readyBy": "14:30",
+        "cake": "17:00",
+        "cakeMode": "EXTERNAL",
+        "slips": "11:00:00",
+        "stepsDoneAt": "2026-12-03T14:59:08.688Z",
+        "partVersions": {
+          "event": "03bbb8aabf65d04c106fb5ea25502b568e53a71eda5faf8e2c3156f680e82834",
+          "food": "09d0e9f831cd10b88a5ef756bb38c3e1a7424b44bd76248426278c09d2725f2f",
+          "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+          "programme": "31ca63089edb932558e09b3b5e795337dfbb47552691fa5e1c45008b77a190a2"
+        }
+      }
+    }
+  },
+  "programme": {
+    "at": "2026-12-03T15:00:58.934Z",
+    "before": [
+      "13:30 Setup ready",
+      "14:00 Guests arrive",
+      "14:45 Kids' menu served",
+      "16:00 Cake moment",
+      "17:30 Party ends"
+    ],
+    "rowsInWindow": [
+      "Setup ready Ready-by time, in Food & Drinks",
+      "14:00 Guests arrive The party's start, in Event",
+      "Kids' menu served Kids' menu time, in Food & Drinks",
+      "Cake moment Own cake: ZZ TEST own cake · Cake time, in Food & Drinks",
+      "17:30 Party ends The party's end, in Event"
+    ],
+    "addPanel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "14"
+      ],
+      "markedMinute": [],
+      "clear": false,
+      "ampm": false,
+      "focus": "tp-hour:14",
+      "box": {
+        "x": 208,
+        "y": 572,
+        "w": 168,
+        "h": 252
+      },
+      "inWindow": {
+        "layer": "beo-window-programme",
+        "inside": true
+      }
+    },
+    "addTime": "16:20",
+    "sameOffer": false,
+    "rowsBeforeSave1": [
+      "Setup ready Ready-by time, in Food & Drinks",
+      "14:00 Guests arrive The party's start, in Event",
+      "Kids' menu served Kids' menu time, in Food & Drinks",
+      "Cake moment Own cake: ZZ TEST own cake · Cake time, in Food & Drinks",
+      "ZZ TEST Bubble show Added by hand · not charged",
+      "17:30 Party ends The party's end, in Event"
+    ],
+    "sent1": [
+      "PUT /api/events/:id/beo/programme 200"
+    ],
+    "after1": [
+      "13:30 Setup ready",
+      "14:00 Guests arrive",
+      "14:45 Kids' menu served",
+      "16:00 Cake moment",
+      "16:20 ZZ TEST Bubble show",
+      "17:30 Party ends"
+    ],
+    "rowBefore": "16:20",
+    "rowPanel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "16"
+      ],
+      "markedMinute": [
+        "20"
+      ],
+      "clear": true,
+      "ampm": false,
+      "focus": "tp-hour:16",
+      "box": {
+        "x": 208,
+        "y": 477,
+        "w": 168,
+        "h": 305
+      },
+      "inWindow": {
+        "layer": "beo-window-programme",
+        "inside": true
+      }
+    },
+    "rowAfter": "16:35",
+    "rowsBeforeSave2": [
+      "Setup ready Ready-by time, in Food & Drinks",
+      "14:00 Guests arrive The party's start, in Event",
+      "Kids' menu served Kids' menu time, in Food & Drinks",
+      "Cake moment Own cake: ZZ TEST own cake · Cake time, in Food & Drinks",
+      "ZZ TEST Bubble show Added by hand · not charged",
+      "17:30 Party ends The party's end, in Event"
+    ],
+    "sent2": [
+      "PUT /api/events/:id/beo/programme 200"
+    ],
+    "after2": [
+      "13:30 Setup ready",
+      "14:00 Guests arrive",
+      "14:45 Kids' menu served",
+      "16:00 Cake moment",
+      "16:35 ZZ TEST Bubble show",
+      "17:30 Party ends"
+    ]
+  },
+  "eventWindow": {
+    "at": "2026-12-03T15:01:24.938Z",
+    "timesBefore": {
+      "start": "14:00",
+      "end": "17:30",
+      "kidsServed": "14:45",
+      "adultsServed": "",
+      "bar": null,
+      "readyBy": "13:30",
+      "cake": "16:00",
+      "cakeMode": "EXTERNAL",
+      "slips": "11:00:00",
+      "stepsDoneAt": "2026-12-03T14:59:08.688Z",
+      "partVersions": {
+        "event": "c7a8ab8715db0b4f36c596215560a9106e7a2208c8a9917ec0ddb8065ef61632",
+        "food": "3025207d4f0048c81a945a19a774cc853ea97d08d29c4661c2b9fa6205720dc3",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "798fcb97afbb3aa5da27e9e016821dd12eba7b754ce385efb7da7d47a6e46c29"
+      }
+    },
+    "programmeBefore": [
+      "13:30 Setup ready",
+      "14:00 Guests arrive",
+      "14:45 Kids' menu served",
+      "16:00 Cake moment",
+      "16:35 ZZ TEST Bubble show",
+      "17:30 Party ends"
+    ],
+    "startBefore": "14:00",
+    "endBefore": "17:30",
+    "startPanel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "14"
+      ],
+      "markedMinute": [
+        "00"
+      ],
+      "clear": false,
+      "ampm": false,
+      "focus": "tp-hour:14",
+      "box": {
+        "x": 504,
+        "y": 370,
+        "w": 168,
+        "h": 252
+      },
+      "inWindow": {
+        "layer": "beo-window-event",
+        "inside": true
+      }
+    },
+    "startAfterPick": "15:00",
+    "questionWords": "The start moved from 14:00 to 15:00. Move the whole plan by +60 min? Setup, both menus, the bar, the cake, the shows and the end move with it. Move all Only the start",
+    "focusAfterPick": "ew-start",
+    "askedAfterPick": 1,
+    "said": "The whole plan moved by +60 min. Save to keep it.",
+    "endAfterMove": "18:30",
+    "focusAfterLeave": "beo-window-event",
+    "askedInAll": 1,
+    "questionShownAfterLeave": false,
+    "saveStatus": 200,
+    "sent": {
+      "startTime": null,
+      "endTime": null,
+      "moveBy": null,
+      "keys": [
+        "version",
+        "event",
+        "movePlan"
+      ]
+    },
+    "when": "Thu 17 Dec 2026, 15:00–18:30",
+    "timesAfter": {
+      "start": "15:00",
+      "end": "18:30",
+      "kidsServed": "15:45",
+      "adultsServed": "",
+      "bar": null,
+      "readyBy": "14:30",
+      "cake": "17:00",
+      "cakeMode": "EXTERNAL",
+      "slips": "11:00:00",
+      "stepsDoneAt": "2026-12-03T14:59:08.688Z",
+      "partVersions": {
+        "event": "03bbb8aabf65d04c106fb5ea25502b568e53a71eda5faf8e2c3156f680e82834",
+        "food": "c9f622cd97272da1cc41361cdf4d4fa43b2120e40a24b3b6c6b9f6b30801d77e",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "31ca63089edb932558e09b3b5e795337dfbb47552691fa5e1c45008b77a190a2"
+      }
+    },
+    "programmeAfter": [
+      "14:30 Setup ready",
+      "15:00 Guests arrive",
+      "15:45 Kids' menu served",
+      "17:00 Cake moment",
+      "17:35 ZZ TEST Bubble show",
+      "18:30 Party ends"
+    ]
+  },
+  "touch820": {
+    "at": "2026-12-03T15:01:45.545Z",
+    "before": {
+      "start": "15:00",
+      "end": "18:30",
+      "kidsServed": "15:45",
+      "adultsServed": "",
+      "bar": null,
+      "readyBy": "14:30",
+      "cake": "17:00",
+      "cakeMode": "EXTERNAL",
+      "slips": "11:00:00",
+      "stepsDoneAt": "2026-12-03T14:59:08.688Z",
+      "partVersions": {
+        "event": "03bbb8aabf65d04c106fb5ea25502b568e53a71eda5faf8e2c3156f680e82834",
+        "food": "c9f622cd97272da1cc41361cdf4d4fa43b2120e40a24b3b6c6b9f6b30801d77e",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "31ca63089edb932558e09b3b5e795337dfbb47552691fa5e1c45008b77a190a2"
+      }
+    },
+    "layout": null,
+    "kidsBefore": "15:45",
+    "panel": {
+      "hours": [
+        "00",
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23"
+      ],
+      "minutes": [
+        "00",
+        "05",
+        "10",
+        "15",
+        "20",
+        "25",
+        "30",
+        "35",
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "markedHour": [
+        "15"
+      ],
+      "markedMinute": [
+        "45"
+      ],
+      "clear": true,
+      "ampm": false,
+      "focus": "tp-hour:15",
+      "box": {
+        "x": 628,
+        "y": 464,
+        "w": 168,
+        "h": 305
+      },
+      "inWindow": {
+        "layer": "beo-window-food",
+        "inside": true
+      }
+    },
+    "focusOnOpen": "tp-hour:15",
+    "kidsAfter": "15:50",
+    "focusAfterChoice": "fw-kids-time-pick",
+    "billQuestion": false,
+    "saveStatus": 200,
+    "sent": {
+      "kids": {
+        "foodTime": "15:50"
+      },
+      "keys": [
+        "version",
+        "kids"
+      ]
+    },
+    "stored": {
+      "start": "15:00",
+      "end": "18:30",
+      "kidsServed": "15:50",
+      "adultsServed": "",
+      "bar": null,
+      "readyBy": "14:30",
+      "cake": "17:00",
+      "cakeMode": "EXTERNAL",
+      "slips": "11:00:00",
+      "stepsDoneAt": "2026-12-03T14:59:08.688Z",
+      "partVersions": {
+        "event": "03bbb8aabf65d04c106fb5ea25502b568e53a71eda5faf8e2c3156f680e82834",
+        "food": "09d0e9f831cd10b88a5ef756bb38c3e1a7424b44bd76248426278c09d2725f2f",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "31ca63089edb932558e09b3b5e795337dfbb47552691fa5e1c45008b77a190a2"
+      }
+    }
+  },
+  "phone390": {
+    "at": "2026-12-03T15:02:05.589Z",
+    "layout": null,
+    "onOpen": {
+      "timeBoxes": 0,
+      "clockButtons": 0,
+      "wider": false
+    },
+    "parts": [
+      "beo-record-part-event",
+      "beo-record-part-food",
+      "beo-record-part-programme",
+      "beo-record-part-notes",
+      "beo-record-part-money",
+      "beo-record-part-family"
+    ],
+    "afterParts": {
+      "timeBoxes": 0,
+      "clockButtons": 0,
+      "wider": false
+    },
+    "editButtons": []
+  },
+  "tillUnlocked": 1,
+  "cleanup": {
+    "at": "2026-12-03T15:05:42.864Z",
+    "deleted": [
+      {
+        "id": "2e6aba16-ddaf-4a17-a368-e660d1538273",
+        "delete": 204,
+        "readBack": 404
+      }
+    ],
+    "leftNamedForThisProof": [],
+    "switch": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ],
+      "sameAsFound": true
+    },
+    "writes": [
+      "app POST /api/auth/handoff 200 (auth)",
+      "app POST /api/admin/events 201 (02-make-party)",
+      "app POST /api/beo/events/:id/package-snapshot 201 (02-make-party)",
+      "app PUT /api/events/:id/beo/parts/food 200 (02-make-party)",
+      "app PUT /api/events/:id/beo/parts/event 200 (03-step-event)",
+      "app POST /api/events/:id/beo/steps/finish 200 (03-step-event)",
+      "app PUT /api/events/:id/beo/parts/food 200 (04-food-window)",
+      "till POST /api/auth/sign-in 200 (05-pos-read-after-food)",
+      "till PUT /api/me/session/station 200 (05-pos-read-after-food)",
+      "till POST /api/me/station/heartbeat 200 (05-pos-read-after-food)",
+      "till PUT /api/me/session/station 200 (05-pos-read-after-food)",
+      "till POST /api/me/station/heartbeat 200 (05-pos-read-after-food)",
+      "till POST /api/parties/:id/settle/preview 200 (05-pos-read-after-food)",
+      "app PUT /api/events/:id/beo/programme 200 (06-programme)",
+      "app PUT /api/events/:id/beo/programme 200 (06-programme)",
+      "app PUT /api/events/:id/beo/parts/event 200 (07-event-window)",
+      "till POST /api/me/station/heartbeat 200 (07-event-window)",
+      "app POST /api/auth/handoff 200 (08-touch-820)",
+      "till POST /api/parties/:id/settle/preview 200 (08-touch-820)",
+      "app PUT /api/events/:id/beo/parts/food 200 (08-touch-820)",
+      "till POST /api/me/station/heartbeat 200 (09-phone-390)",
+      "till POST /api/auth/lock 200 (09-phone-390)",
+      "till POST /api/me/station/heartbeat 200 (09-phone-390)",
+      "till POST /api/me/station/heartbeat 200 (09-phone-390)",
+      "till POST /api/auth/unlock 200 (05-pos-read-final)",
+      "till PUT /api/me/session/station 200 (05-pos-read-final)",
+      "till POST /api/me/station/heartbeat 200 (05-pos-read-final)",
+      "till POST /api/parties/:id/settle/preview 200 (05-pos-read-final)",
+      "app DELETE /api/admin/events/:id 204 (10-cleanup)"
+    ]
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "touch": {
+      "app": 200,
+      "launcher": 200
+    },
+    "pos": {
+      "signOut": 200
+    },
+    "at": "2026-12-03T15:05:45.164Z"
+  },
+  "browserClosedAt": "2026-12-03T15:05:45.344Z"
+}
