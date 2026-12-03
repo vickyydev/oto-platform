@@ -1,3 +1,7 @@
+## 4 December, all 28 original rehearsal tickets deployed
+
+Jira readback found 28 original tickets, all Deployed with screenshots. Both stock and payment-display verification finished. Two high-priority findings from the replay, SCRUM-1168 and SCRUM-1169, have a separate follow-up release on main at 7e00cdbe9. [Ticket-by-ticket results](../qa/proof-2026-12-04/park-day-repairs.md) ? [CI for the follow-up](https://github.com/vickyydev/oto-platform/actions/runs/47219513551)
+
 ## 4 December, staging verification for 26 park-day findings
 
 Jira shows 26 of the original 28 deployed with evidence. SCRUM-1159 has hosted whole and fractional amount evidence and a disposable five-case payment layout suite. SCRUM-1163 has a staged race for the last unit and an outstanding stock-transfer replay. The rehearsal separately exposed SCRUM-1168 (new-park walk-in supervision) and SCRUM-1169 (fractional drawer counts). [Closing receipts](../qa/proof-2026-12-04/park-day-closing/staging.md) ? [Two-till register](../qa/proof-2026-12-04/park-day-fixes/staging-rush-3836/README.md) ? [Family-form evidence](../qa/proof-2026-12-04/forms/staging/3836b159/README.md)
