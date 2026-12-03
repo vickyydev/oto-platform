@@ -1,0 +1,71 @@
+{
+  "environment": "Disposable local PostgreSQL, native Console and POS in Edge; all URLs loopback. Desktop existing park, mobile fresh park. No tenders, sales or printer routes used.",
+  "source": {
+    "initial": "bee8019d506a283a8267528db02673e1be184beb",
+    "retryFix": "9eb8c8ed6e79a9559402d35b8df41fea831f8d2d",
+    "timing": "Setup and stock counts were observed on the initial implementation. The dropped-reply replay sequence was repeated after applying the retry fix. The final build also adds receiving directions and supports retry for an operator without stock permission."
+  },
+  "existing": {
+    "park": "ZZ TEST Existing Stock Park",
+    "product": "ZZ TEST Existing strap",
+    "sku": "ZZ-EXIST-1148",
+    "priceBaht": 120,
+    "received": {
+      "status": 200,
+      "quantity": 7,
+      "linkCount": 1
+    },
+    "stockLedger": {
+      "links": 1,
+      "units": 7
+    },
+    "shopTile": "ZZ TEST Existing strap\nZZ-EXIST-1148\n7 in stock\n฿120"
+  },
+  "fresh": {
+    "park": "ZZ TEST New Stock Park",
+    "product": "ZZ TEST Fresh strap",
+    "sku": "ZZ-FRESH-1148",
+    "priceBaht": 120,
+    "rejectedOpening": {
+      "status": 409,
+      "alert": "Add a stock place before entering starting stock.",
+      "linked": 0,
+      "submitted": 4,
+      "retained": "4"
+    },
+    "openingAfterFirstPlace": {
+      "links": 1,
+      "units": 4,
+      "lostResponse": 200
+    },
+    "knownCountOnShop": "ZZ TEST Fresh strap\nZZ-FRESH-1148\n4 in stock\n฿120",
+    "duplicateLinkRefusal": {
+      "existingProductOffered": true,
+      "status": 409,
+      "message": "\"ZZ TEST Fresh strap\" is already stocked by \"ZZ TEST Fresh strap\" — unlink it there first",
+      "links": 1,
+      "units": 4
+    },
+    "delivery": {
+      "http": 200,
+      "item": "ZZ TEST Fresh strap",
+      "arrived": 3
+    },
+    "shopAfterDelivery": "ZZ TEST Fresh strap\nZZ-FRESH-1148\n7 in stock\n฿120"
+  },
+  "retry": {
+    "method": "The local browser withheld the successful server response and allowed a normal user retry. The original response was 200 for both saved records.",
+    "productWithoutSku": {
+      "rows": 1,
+      "firstResponse": 200,
+      "sameRequest": true,
+      "afterRetry": true
+    },
+    "stockOpening": {
+      "links": 1,
+      "units": 2,
+      "sameRequest": true,
+      "lostResponse": 200
+    }
+  }
+}
