@@ -1,0 +1,37 @@
+{
+  "at": "2026-12-03T21:21:47.139Z",
+  "expected": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "gates": [
+    {
+      "service": "oto-pos-web-staging",
+      "exactStatus": "live",
+      "deploy": "dep-dc8to2rrjlhs739alt8g",
+      "exactCommit": "3836b159b177290f4bada5fdf9af8798308ea11c",
+      "liveSince": "2026-12-03T21:19:59.112124Z",
+      "activeCommit": "3836b159b177290f4bada5fdf9af8798308ea11c"
+    },
+    {
+      "service": "oto-pos-staging",
+      "exactStatus": "live",
+      "deploy": "dep-dc8to3ei0phs739vosgg",
+      "exactCommit": "3836b159b177290f4bada5fdf9af8798308ea11c",
+      "liveSince": "2026-12-03T21:17:15.129061Z",
+      "activeCommit": "3836b159b177290f4bada5fdf9af8798308ea11c"
+    },
+    {
+      "service": "oto-api-staging",
+      "exactStatus": "live",
+      "deploy": "dep-dc8to2gb64uc73djq7n0",
+      "exactCommit": "3836b159b177290f4bada5fdf9af8798308ea11c",
+      "liveSince": "2026-12-03T21:21:37.638095Z",
+      "activeCommit": "3836b159b177290f4bada5fdf9af8798308ea11c"
+    }
+  ],
+  "config": {
+    "explicitSimulatorEnabled": false,
+    "providerUsesSimulator": false,
+    "sandboxMode": false,
+    "externalGatewayCredentialsPresent": true,
+    "envReadComplete": true
+  }
+}

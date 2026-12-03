@@ -1,0 +1,85 @@
+{
+  "verifiedAt": "2026-12-03T21:22:07.504Z",
+  "action": "omit-east-bar",
+  "branch": "ZZ TEST December Rush R04",
+  "branchId": "01a23d4b-3d2c-7386-875a-f15831b17be7",
+  "stations": [
+    {
+      "name": "ZZ TEST December Rush R04 East cashier",
+      "stationId": "01a23d4b-c08e-7a56-9448-b544a77e3d87",
+      "boxId": "01a23d4b-3e2f-75e5-b1b3-d7b12543410f",
+      "boxRole": "virtual",
+      "boxState": "online",
+      "stationReady": true,
+      "qrDisabled": true,
+      "roles": [
+        {
+          "role": "adult_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "card_terminal",
+          "transport": "simulated"
+        },
+        {
+          "role": "dropoff_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kids_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kitchen",
+          "transport": "simulated"
+        },
+        {
+          "role": "receipt",
+          "transport": "simulated"
+        }
+      ]
+    },
+    {
+      "name": "ZZ TEST December Rush R04 West cashier",
+      "stationId": "01a23d4b-c4d6-76f1-bc96-1786c5bcfd8b",
+      "boxId": "01a23d4b-c1c7-798d-a495-ecab50c38cef",
+      "boxRole": "virtual",
+      "boxState": "online",
+      "stationReady": true,
+      "qrDisabled": true,
+      "roles": [
+        {
+          "role": "adult_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "bar",
+          "transport": "simulated"
+        },
+        {
+          "role": "card_terminal",
+          "transport": "simulated"
+        },
+        {
+          "role": "dropoff_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kids_band",
+          "transport": "simulated"
+        },
+        {
+          "role": "kitchen",
+          "transport": "simulated"
+        },
+        {
+          "role": "receipt",
+          "transport": "simulated"
+        }
+      ]
+    }
+  ],
+  "stock": 1,
+  "anySales": true,
+  "anyPrintJobs": false
+}

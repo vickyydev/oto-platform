@@ -1,0 +1,20 @@
+{
+  "firstPage": 200,
+  "secondPage": 7,
+  "recordCount": 207,
+  "paid": 206,
+  "byStation": {
+    "ZZ TEST December Rush R04 East cashier": 102,
+    "ZZ TEST December Rush R04 West cashier": 104
+  },
+  "grossSatang": 1961025,
+  "original": "XRW-000001",
+  "newer": "XRW-000104",
+  "pickup": "613",
+  "originalAbsentFirst": true,
+  "originalPresentSecond": true,
+  "originalCollectedAt": "2026-12-03T21:30:25.456Z",
+  "newerCollectedAt": null,
+  "originalCollectedAtOnReread": "2026-12-03T21:30:25.456Z",
+  "newestVisibleInNativeWaitingAfterOriginal": true
+}

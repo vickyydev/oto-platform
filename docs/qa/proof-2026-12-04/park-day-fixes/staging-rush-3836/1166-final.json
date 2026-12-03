@@ -1,0 +1,21 @@
+{
+  "signedAt": "2026-12-03T21:38:06.311Z",
+  "status": "closed",
+  "expectedSatang": 1961025,
+  "actualSatang": 1961000,
+  "differenceSatang": -25,
+  "late": {
+    "id": "01a23dd7-ffb3-7516-9367-69ebfa331bb9",
+    "number": null,
+    "status": "tendering",
+    "amountSatang": 9500,
+    "pickup": "947",
+    "attempts": [],
+    "jobs": [],
+    "station": "ZZ TEST December Rush R04 West cashier"
+  },
+  "refusedHttp": 409,
+  "guestWaiting": true,
+  "guestPaymentPromptVisible": false,
+  "managerLink": true
+}

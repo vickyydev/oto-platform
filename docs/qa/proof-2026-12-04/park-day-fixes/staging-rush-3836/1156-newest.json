@@ -1,0 +1,32 @@
+{
+  "status": "finalised",
+  "id": "01a23dd0-4d6b-727d-9b4f-bb405fdf8d13",
+  "number": "XRW-000104",
+  "amountSatang": 9500,
+  "pickup": "613",
+  "attempts": [
+    {
+      "id": "01a23dd0-52ea-707f-bad7-12ceb6698414",
+      "method": "cash",
+      "status": "approved",
+      "amountSatang": 9500
+    }
+  ],
+  "jobs": [
+    {
+      "id": "01a23dd0-5311-732a-9cf2-4eac9e09bbff",
+      "kind": "kitchen_ticket",
+      "status": "queued",
+      "device": "ZZ TEST December Rush R04 West kitchen",
+      "copyOf": null
+    },
+    {
+      "id": "01a23dd0-530e-7ac2-9290-8152ea2d31e0",
+      "kind": "receipt",
+      "status": "queued",
+      "device": "ZZ TEST December Rush R04 West receipt",
+      "copyOf": null
+    }
+  ],
+  "station": "ZZ TEST December Rush R04 West cashier"
+}

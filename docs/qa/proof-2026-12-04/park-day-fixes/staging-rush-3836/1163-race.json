@@ -1,0 +1,41 @@
+[
+  {
+    "response": 409,
+    "refusal": "STOCK_SHORT",
+    "id": "01a23dcc-15ea-76a7-8d57-efb23829e784",
+    "number": null,
+    "status": "tendering",
+    "amountSatang": 12000,
+    "pickup": null,
+    "attempts": [],
+    "jobs": [],
+    "station": "ZZ TEST December Rush R04 East cashier"
+  },
+  {
+    "response": 200,
+    "refusal": null,
+    "id": "01a23dcc-161d-7cdb-8b94-b60dd278ba9e",
+    "number": "XRW-000003",
+    "status": "finalised",
+    "amountSatang": 12000,
+    "pickup": null,
+    "attempts": [
+      {
+        "id": "01a23dcc-4b8d-7b8d-9a89-9f256863a228",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 12000
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a23dcc-4bd0-7432-9907-e04b1737fccf",
+        "kind": "receipt",
+        "status": "queued",
+        "device": "ZZ TEST December Rush R04 West receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST December Rush R04 West cashier"
+  }
+]

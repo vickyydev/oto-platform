@@ -1,0 +1,46 @@
+{
+  "id": "01a23dc9-5971-7af4-8a41-5b7cf1c3b950",
+  "number": "XRE-000001",
+  "status": "finalised",
+  "amountSatang": 15000,
+  "pickup": "614",
+  "attempts": [
+    {
+      "id": "01a23dca-a1a2-7e44-9252-55341d5c86bd",
+      "method": "cash",
+      "status": "approved",
+      "amountSatang": 15000
+    }
+  ],
+  "jobs": [
+    {
+      "id": "01a23dca-db8d-7769-8762-080b30fc3fe2",
+      "kind": "bar_ticket",
+      "status": "printed",
+      "device": "ZZ TEST December Rush R04 East bar",
+      "copyOf": "01a23dca-a1cf-71dd-b849-50c880c8c000"
+    },
+    {
+      "id": "01a23dca-a1cf-71dd-b849-50c880c8c000",
+      "kind": "bar_ticket",
+      "status": "skipped",
+      "device": null,
+      "copyOf": null
+    },
+    {
+      "id": "01a23dca-a1ca-736c-aefc-7f1b15623481",
+      "kind": "kitchen_ticket",
+      "status": "printed",
+      "device": "ZZ TEST December Rush R04 East kitchen",
+      "copyOf": null
+    },
+    {
+      "id": "01a23dca-a1c5-7e79-8bec-e65ebce01656",
+      "kind": "receipt",
+      "status": "printed",
+      "device": "ZZ TEST December Rush R04 East receipt",
+      "copyOf": null
+    }
+  ],
+  "station": "ZZ TEST December Rush R04 East cashier"
+}

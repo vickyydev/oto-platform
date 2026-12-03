@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-03T21:41:01.536Z",
+  "signed": true,
+  "openDrafts": 0,
+  "ledger": {
+    "paid": 206,
+    "voided": 2
+  },
+  "stations": [
+    {
+      "station": "ZZ TEST December Rush R04 East cashier",
+      "displayCredentialsRevoked": 2,
+      "activeDisplaysAfter": 0,
+      "cashierSignedOut": true
+    },
+    {
+      "station": "ZZ TEST December Rush R04 West cashier",
+      "displayCredentialsRevoked": 2,
+      "activeDisplaysAfter": 0,
+      "cashierSignedOut": true
+    }
+  ]
+}
