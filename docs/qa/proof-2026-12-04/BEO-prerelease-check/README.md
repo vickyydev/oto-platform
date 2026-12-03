@@ -209,6 +209,12 @@ figures, both models return the no-figure words without reading the BEO's own `o
     quote, tell the birthday team that the deposit of such a party is read in the older form or on
     the Events page.
 
+**Fixed, 4 December 2026:** by SCRUM-1167 (on main `b5bcc1fad` to `846c027e9`), on oto-app-staging
+at `846c027e9`. With no quote, the record's Deposit fact and Money row show the deposit the party
+holds in a quote's words and green ("฿2,500 paid · 3 Dec · recorded in the BEO", at 1440, 820 and
+390); Still to pay keeps "No quote from the POS" and its reason. Proof:
+`docs/qa/proof-2026-12-04/SCRUM-1167/staging/` (p02 to p05).
+
 ## Words for the owner (item d)
 
 Every sentence met in the OFF state that names the POS or a till, on the record, its windows, the
@@ -235,6 +241,21 @@ the older form and Edit Event.
 | W10 | Events calendar preview | "Deposit: ฿2,500 · Dec 2, 2026 · app estimate" · "Still to pay: No quote from the POS" | Some. A typed deposit is called an estimate | Show a typed deposit without "app estimate" |
 | W11 | Staff BEO (PDF), Party block | "Extras on the bill: … · deposit and bill on the POS, no money on this sheet" (on main `45966743f` the line still prints whenever a show is on the POS bill, `server/pdf.ts:930`) | **Yes.** It tells the team the deposit is on the POS. With no till that is untrue, and it may send a host to look for a till | OFF parks: "no money on this sheet" only |
 | W12 | Events page, month totals (Robinson Chalong, December) | "Deposits Collected: POS not reachable" (with "Total Revenue ฿14,000 app estimate") | Some. It reads as an outage. The platform answered: "no quote" and "no deposit" | "No deposits recorded" where the platform answered |
+
+Fixed since (SCRUM-1167, on oto-app-staging at `846c027e9`, proof
+`docs/qa/proof-2026-12-04/SCRUM-1167/staging/`):
+
+- **W1, 4 December 2026:** fixed by `e7f193f4a` and `61c100f29`. Where deposits are typed the Money
+  part reads "price from the POS" and "The price is the POS's quote of the party's package and
+  extras." / "A manager records the deposit in the BEO." ("Price from the POS" on a phone); where
+  the POS takes deposits, as before (p01, p02, p04, p08).
+- **W11, 4 December 2026:** fixed by `e7f193f4a`. Where deposits are typed the Staff BEO's extras
+  line ends "· no money on this sheet"; where the POS takes them it prints "· deposit and bill on
+  the POS, no money on this sheet", as before (p07).
+- **W12, 4 December 2026:** fixed by `7265cf3d2`. A month whose parties have no figure reads "No
+  quote from the POS" (as their cards do), a typed deposit counts as "฿2,500 app estimate", and
+  "POS not reachable" is only for a platform not reached (p01, p06). The wording differs from the
+  recommendation ("No deposits recorded") so that an unknown never reads as nothing.
 
 ## Observations (not counted as BROKEN)
 

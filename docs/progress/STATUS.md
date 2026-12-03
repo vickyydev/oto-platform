@@ -1,3 +1,25 @@
+## 4 December 2026, 03:55 Bangkok, the record where deposits are typed on staging (SCRUM-1167)
+
+The pre-release check at Robinson Chalong (record on, deposits typed, as both parks of the live app will be) found one fault that held the live release (B1) and words for the owner; B1, W1, W11 and W12 are fixed on main and on staging, and marked so in [its record](../qa/proof-2026-12-04/BEO-prerelease-check/README.md). Contract: PART_ROUTES 18.2, 24.2 and 24.3.
+
+- **B1.** With no figures from a platform that answered (no quote, a park not linked, not billed there), the record's Deposit fact and Money row show the deposit the party holds (`heldDepositSatangOf`: the BEO's one deposit, or link and POS together when that is more) in a quote's words and green, at every width, on the phone's overview, the read-only Party Details and the steps' summary. Still to pay keeps "No quote from the POS" and its reason, never ฿0 or "Paid". Before the POS answers and for a platform not reached, as before ("Reading the POS…", "POS not reachable"). Both states of the setting.
+- **W12.** The Events month totals say why they have no figure, as the cards do: "No quote from the POS" (or "Park not linked to the POS", "Not known to the POS"); "POS not reachable" only for a platform not reached; never ฿0 (2f028c1d5's rule kept). A typed figure counts as "app estimate".
+- **W1, W11.** Where deposits are typed (setting off): the Money part reads "price from the POS", "The price is the POS's quote of the party's package and extras." / "A manager records the deposit in the BEO."; the Staff BEO's extras line ends "· no money on this sheet". Where the POS takes them, every word as before.
+- **Landed.** On main `b5bcc1fad` to `846c027e9` (5 commits: the build's 4, the review's 1), proof `979e744d6`. No migration. main had not moved from `6e6c3d6dd`, so the rebase was empty.
+- **Gates on the landed tree, unpiped (exit codes read):**
+  - HR app ratchet: 406/409, exit 0 (as main; it suggests the same two optional tightenings as before).
+  - eslint `--max-warnings=0` on the 15 changed TypeScript files: 13 clean; `beo-routes.ts` (82) and `pdf.ts` (2) have exactly origin/main's problems by rule and severity.
+  - 109 steps of ci.yml's oto-app job (every beo-*, party*, deposit*, billing*, till*, events*, birthday* and steps check, and 9 others that read a changed file), each with its own env, TZ=UTC, CI=true, PDF checks with this laptop's Chrome, on an embedded Postgres (UTF8, C locale, UTC) migrated twice (67 of 67): 109 of 109 exit 0.
+  - apps/api: the 66 `*review*` files that read the HR app and `s217b-r6.test.ts`, vitest `--pool=forks`: 67 files, 1,166 of 1,166.
+- **Staging.** oto-app-staging `dep-dc8t5gui0phs73cbj290` live at `846c027e9` (20:39:47 UTC, 3 Dec). No other service changed.
+- **Proved** (`docs/qa/proof-2026-12-04/SCRUM-1167/staging/`, 8 pictures; invented parties made after the deploy and deleted, read back 404; nothing paid, sent or printed; the four settings as found):
+  - Robinson Chalong, "ZZ TEST SCRUM-1167 no quote" (no package, `no_quote`): ฿2,000 typed in the record reads "฿2,000 paid · 3 Dec · recorded in the BEO" (green) at 1440, "3 Dec · in the BEO" at 820 and on the phone, Money row "Paid 3 Dec, recorded in the BEO ฿2,000", Still to pay "No quote from the POS"; ฿2,500 on Edit Event reads on the record at once.
+  - December's totals there: "No quote from the POS" before (was "POS not reachable"), then "฿2,000 app estimate" and "฿2,500 app estimate".
+  - The Staff BEO: "· no money on this sheet" at Robinson Chalong; "· deposit and bill on the POS, no money on this sheet" at Central Floresta, on an invented party made for it.
+  - Central Floresta, read only on "ZZ TEST 1028 Staff BEO": the Money part's words as on 3 December.
+- **Jira.** SCRUM-1167 Deployed with the 8 pictures (comment 15693, 5 commit links); SCRUM-1086 told.
+- **Open.** Production (gate G3, with the rest of the BEO): the owner's go. W2 to W10 of the pre-release check stay as they are (they name where the price comes from). A POS deposit still waiting to be written back on a party that also has a typed share can read low for a moment (review note, not changed).
+
 ## 4 December 2026, 02:25 Bangkok, the POS party page's bill on staging (SCRUM-1139)
 
 The BEO verification of 3 December confirmed two faults on the POS party page (F3 = B32 and F4 = B26 in [its record](../qa/proof-2026-12-03/BEO-verification/README.md)). Both are fixed on main and on staging. Only what the page shows changed: no amount the POS charges, settles, refunds or reports.
@@ -319,6 +341,7 @@ All 326 POS unit suites passed (4,452 tests passed and 14 skipped). The workspac
 | A park where the POS does not take deposits yet keeps the typed deposit (switch `beo_pos_deposits`, on at Central Floresta) | SCRUM-1137 | Deployed |
 | The papers: a set's always-included dishes, a changed set menu's old choices, reminders under their own label | SCRUM-1138 | Deployed |
 | The POS party page: a party with no price never reads "Fully paid"; a settled party shows what was paid | SCRUM-1139 | Deployed |
+| The record where deposits are typed: a deposit shown with no quote, the month total says why, true words on the Money part and the Staff BEO | SCRUM-1167 | Deployed |
 
 Parked, not built: SCRUM-1102 (story J: AI values ticked in their fields, needs its own demo approval), SCRUM-1104 (story L: waits on the operations lead's answers), SCRUM-1105 (story M: the Inbox reads Russian, waits on a Russian chat); K3 and K4 of story K.
 
