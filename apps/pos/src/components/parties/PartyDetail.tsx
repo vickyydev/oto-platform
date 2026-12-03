@@ -27,8 +27,12 @@ import {
   partyBillNoQuote,
   partyBillShown,
   partyBillUnpriced,
+  partySettledBill,
   partySettlementLine,
+  partySettlementRefundLine,
+  partySettlementRefundNotes,
   plannedQuoteOf,
+  usePartySettlementSale,
   usePlannedSettleQuote,
 } from '@/lib/partySettlementBill';
 import { useOperator } from '@/auth/OperatorContext';
@@ -244,6 +248,12 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   // SCRUM-967 — the plan moved (a kitchen change) and its price is being read
   // again: Take balance waits for the new figure, never pressed at the old one.
   const requoting = plannedQuote.state === 'reading' && plan !== null;
+  // SCRUM-1139 — a settled party's own figures, from its sale (the tab's bill, which Take balance
+  // takes, zeroes the package and the deposit); a refunded settlement's refund and kept deposit.
+  const settlementSale = usePartySettlementSale(settlement);
+  const settledBill = partySettledBill(party, settlementSale);
+  const refundedLine = partySettlementRefundLine(settlement);
+  const refundNotes = partySettlementRefundNotes(settlement, settlementSale);
 
   /**
    * S2-20 E4 — THE PARTY TAB IS THE PLATFORM'S. What the till can know is
@@ -614,6 +624,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
           <InfoRow icon={CheckCircle2} label={settlementLine.label} value={settlementLine.value} />
         ) : (
           <>
+            {/* SCRUM-1139 — a refunded settlement, named above the package the party owes again. */}
+            {refundedLine && <InfoRow icon={ReceiptText} label={refundedLine.label} value={refundedLine.value} />}
             <InfoRow
               label={plan?.package.name ?? party.packageName ?? 'Base package'}
               value={dashed ? '—' : planned ? `฿${satangText(planned.packageSatang)}` : `฿${bahtText(party.basePrice)}`}
@@ -649,12 +661,15 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
         <div className="flex items-center justify-between py-1.5 font-semibold border-t mt-1 pt-2">
           <span>Total</span>
           <span className="tabular-nums">
-            {noQuote ? PARTY_NO_PRICE_YET : unpriced ? '—' : `฿${bahtText(bill.total)}`}
+            {noQuote ? PARTY_NO_PRICE_YET : unpriced ? '—' : `฿${bahtText(settledBill?.total ?? bill.total)}`}
           </span>
         </div>
         {party.depositReviewRequired && <p role="alert" className="text-sm text-amber-500">This party has an unresolved deposit refund. Review its payment records before settling it.</p>}
-        <InfoRow label="Deposit paid" value={`−฿${bahtText(bill.deposit)}`} />
-        {bill.paid > 0 && <InfoRow label="Payments taken" value={`−฿${bahtText(bill.paid)}`} />}
+        <InfoRow label="Deposit paid" value={`−฿${bahtText(settledBill?.deposit ?? bill.deposit)}`} />
+        {/* SCRUM-1139 — a settled party: each tender of its sale, then the tab's own payments. */}
+        {settledBill
+          ? settledBill.payments.map((p, i) => <InfoRow key={`${p.label}-${i}`} label={p.label} value={`−฿${bahtText(p.amount)}`} />)
+          : bill.paid > 0 && <InfoRow label="Payments taken" value={`−฿${bahtText(bill.paid)}`} />}
         <div className="flex items-center justify-between mt-2 pt-3 border-t">
           <span className="font-bold">Outstanding</span>
           <span
@@ -671,6 +686,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
           unpriced?.note && <p className="text-xs text-muted-foreground mt-2">{unpriced.note}</p>
         )}
         {depositNeedsPrice && <p className="text-xs text-muted-foreground mt-1">{PARTY_DEPOSIT_NEEDS_PRICE}</p>}
+        {refundNotes.length > 0 && <p className="text-xs text-muted-foreground mt-2">{refundNotes.join(' ')}</p>}
       </div>
     </SectionCard>
   );

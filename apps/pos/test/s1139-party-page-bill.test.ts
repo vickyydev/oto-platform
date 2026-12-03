@@ -6,21 +6,26 @@ import {
   type PartyPlan,
   type PartySettleQuote,
   type PartySettlementView,
+  type PaymentAttemptView,
 } from '@oto/shared';
 import { api, ApiError } from '@/api/client';
 import { toOtoEvent } from '@/api/events';
+import { partySettlementSaleOf } from '@/api/parties';
 import { PartyDetail } from '@/components/parties/PartyDetail';
 import { PartyBalanceModal } from '@/components/parties/PartyBalanceModal';
+import { PartySettleModal } from '@/components/parties/PartySettleModal';
 import { MobilePartyDetail } from '@/components/mobile/parties/MobilePartyDetail';
 import {
   partyBillNoQuote,
   partyBillShown,
   partyListFigure,
+  partySettledBill,
   type PlannedQuote,
 } from '@/lib/partySettlementBill';
 import { PartyRowFigure } from '@/pages/Events';
 import { MobilePartyRowFigure } from '@/components/mobile/parties/MobileEventsList';
 import type { PartyBooking } from '@/types';
+import { asTab, billOne, billTwo, dishA, drinkB } from './support/party-additional-bills';
 import { renderHook } from './support/hooks';
 
 /**
@@ -43,9 +48,10 @@ import { renderHook } from './support/hooks';
  *      fixed the open settlement only).
  *
  * Now a party with no price says so and why, in the platform's words, and is
- * never paid, ฿0 or green. Only what the page shows changes: what Take
- * balance, Take a deposit and Settle party take, and when they open, is as
- * before (`partyBillShown`).
+ * never paid, ฿0 or green; a settled party shows its sale's total, its deposit
+ * and each tender, and a refunded one its refund and the deposit that stays.
+ * Only what the page shows changes: what Take balance, Take a deposit and
+ * Settle party take, and when they open, is as before (`partyBillShown`).
  */
 
 Object.assign(globalThis, { React });
@@ -145,6 +151,77 @@ const QUOTE: PartySettleQuote = {
 };
 /** The same after the ฿500 cash deposit (and after the refund, which leaves it with the party). */
 const DEPOSITED: PartySettleQuote = { ...QUOTE, depositSatang: 50_000, balanceSatang: 1_991_000 };
+
+/** Settled in cash: Z718-000012, ฿20,410 = deposit ฿500 + cash ฿19,910. */
+const SETTLED: PartySettlementView = {
+  id: 'settlement-1139',
+  saleId: SALE,
+  state: 'settled',
+  receiptNumber: 'Z718-000012',
+  grossSatang: 2_041_000,
+  paidSatang: 2_041_000,
+  outstandingSatang: 0,
+  depositSatang: 50_000,
+  kids: 10,
+  adults: 4,
+  createdAt: `${T}T13:13:00.000Z`,
+  settledAt: `${T}T13:14:00.000Z`,
+  writeBack: 'synced',
+};
+/** The manager's same-day whole refund: the cash back, the deposit's record on the sale cancelled. */
+const REFUNDED: PartySettlementView = { ...SETTLED, state: 'refunded', paidSatang: 1_991_000 };
+
+function attempt(over: Partial<PaymentAttemptView>): PaymentAttemptView {
+  return {
+    id: 'attempt',
+    saleId: SALE,
+    method: 'cash',
+    provider: 'manual',
+    status: 'approved',
+    amountSatang: 0,
+    tenderedSatang: null,
+    changeSatang: null,
+    terminalRef: null,
+    tid: null,
+    approvalCode: null,
+    last4: null,
+    invoiceNo: null,
+    tranRef: null,
+    actionId: null,
+    offline: false,
+    paidAt: `${T}T13:14:00.000Z`,
+    createdAt: `${T}T13:14:00.000Z`,
+    ...over,
+  };
+}
+const DEPOSIT_ON_SALE = attempt({ id: 'attempt-deposit', method: 'other', amountSatang: 50_000, partyDeposit: true });
+const CASH = attempt({ id: 'attempt-cash', amountSatang: 1_991_000, tenderedSatang: 2_000_000, changeSatang: 9_000 });
+
+/** `GET /sales/:id` as History reads it. */
+const saleDetail = (attempts: PaymentAttemptView[], refunds: unknown[] = []) => ({
+  sale: { id: SALE, status: refunds.length ? 'refunded' : 'finalised', receiptNumber: 'Z718-000012' },
+  lines: [],
+  discounts: [],
+  attempts,
+  refunds,
+});
+const REFUND = {
+  id: 'refund-1',
+  saleId: SALE,
+  stationId: TILL,
+  number: 'Z718-R-000003',
+  amountSatang: 1_991_000,
+  retainedPartyDepositSatang: 50_000,
+  mode: 'whole',
+  reason: 'ZZ TEST',
+  note: null,
+  lines: [],
+  tenderAllocation: [],
+  approvedBy: { accountId: 'acc-manager', name: 'ZZ TEST manager' },
+  createdBy: { accountId: 'acc-manager', name: 'ZZ TEST manager' },
+  pending: false,
+  createdAt: `${T}T13:16:00.000Z`,
+};
 
 function viewOf(settlement: PartySettlementView | null, money: { totalValueSatang?: number; depositSatang?: number } = {}): EventView {
   return {
@@ -438,6 +515,102 @@ describe('SCRUM-1139 — fault 1: a party the POS cannot price never reads paid'
   });
 });
 
+describe('SCRUM-1139 — fault 2: a settled party shows what was billed and paid, from its sale', () => {
+  it('the cause: the tab’s bill (what Take balance takes) is still zero, and the page reads the sale beside it', () => {
+    const party = partyOf(SETTLED);
+    expect(partyBillShown(party)).toEqual({ total: 0, deposit: 0, paid: 0, outstanding: 0, settlementOwed: 0 });
+    const sale = partySettlementSaleOf(SALE, saleDetail([DEPOSIT_ON_SALE, CASH]));
+    expect(sale).toEqual({ saleId: SALE, tenders: [{ label: 'Cash', amountSatang: 1_991_000 }], refunds: [] });
+    expect(partySettledBill(party, sale)).toEqual({ total: 20_410, deposit: 500, payments: [{ label: 'Cash', amount: 19_910 }] });
+    // Before the sale is read, or when its tenders do not add up: the settlement's own figure.
+    expect(partySettledBill(party, undefined)).toEqual({ total: 20_410, deposit: 500, payments: [{ label: 'Payments taken', amount: 19_910 }] });
+    expect(partySettledBill(party, partySettlementSaleOf(SALE, saleDetail([DEPOSIT_ON_SALE])))).toEqual({
+      total: 20_410, deposit: 500, payments: [{ label: 'Payments taken', amount: 19_910 }],
+    });
+    expect(partySettledBill(partyOf(null), undefined)).toBeNull();
+    expect(partySettledBill(partyOf(REFUNDED), undefined)).toBeNull();
+  });
+
+  it('counter: Party settled · Receipt, Total ฿20410, Deposit paid −฿500, Cash −฿19910, Outstanding ฿0', async () => {
+    serve({ sale: saleDetail([DEPOSIT_ON_SALE, CASH]) });
+    const page = partyPage(partyOf(SETTLED));
+    await settle();
+    const tree = page.result.current;
+    // The bill's rows in order (Total and Outstanding are the card's own lines between them).
+    expect(rowsOf(tree).slice(0, 3)).toEqual(['Party settled Receipt Z718-000012', 'Deposit paid −฿500', 'Cash −฿19910']);
+    const text = flat(tree);
+    expect(text).toContain('Total ฿20410');
+    expect(text).toContain('Outstanding ฿0');
+    for (const wrong of ['Total ฿0', 'Deposit paid −฿0']) expect(text.includes(wrong), wrong).toBe(false);
+    // It is paid: Fully paid, off, and the settle button names the receipt, as before.
+    expect(buttonIn(tree, 'Fully paid')!.props.disabled).toBe(true);
+    expect(buttonIn(tree, 'Settled, receipt Z718-000012')!.props.disabled).toBe(true);
+    expect(buttonIn(tree, 'Take a deposit')).toBeNull();
+  });
+
+  it('counter, the sale not read: the settlement’s own figures, never ฿0', async () => {
+    serve({ sale: new Error('offline') });
+    const page = partyPage(partyOf(SETTLED));
+    await settle();
+    const text = flat(page.result.current);
+    expect(text).toContain('Total ฿20410');
+    expect(text).toContain('Deposit paid −฿500');
+    expect(text).toContain('Payments taken −฿19910');
+    expect(text.includes('Total ฿0')).toBe(false);
+  });
+
+  it('phone: the same figures, and Fully paid', async () => {
+    serve({ sale: saleDetail([DEPOSIT_ON_SALE, CASH]) });
+    const page = phonePage(partyOf(SETTLED));
+    await settle();
+    const tree = page.result.current;
+    const text = flat(tree);
+    for (const words of ['Party settled Receipt Z718-000012', 'Total ฿20410', 'Deposit paid −฿500', 'Cash −฿19910', 'Outstanding ฿0']) {
+      expect(text).toContain(words);
+    }
+    expect(text.includes('Deposit paid −฿0')).toBe(false);
+    expect(buttonIn(tree, 'Fully paid')!.props.disabled).toBe(true);
+  });
+
+  it('settled, then refunded the same day: the refund, the deposit that stays, and the party owed again as the BEO says', async () => {
+    serve({ quote: DEPOSITED, sale: saleDetail([{ ...DEPOSIT_ON_SALE, status: 'cancelled' }, CASH], [REFUND]) });
+    const party = partyOf(REFUNDED, { depositSatang: 50_000 });
+    const page = partyPage(party);
+    await settle();
+    const tree = page.result.current;
+    const rows = rowsOf(tree);
+    expect(rows.slice(0, 3)).toEqual([
+      'Settlement refunded Receipt Z718-000012',
+      'Birthday package, Central Floresta ฿16900',
+      'Add-ons and extras ฿3510',
+    ]);
+    const text = flat(tree);
+    expect(text).toContain('Total ฿20410');
+    expect(text).toContain('Deposit paid −฿500');
+    expect(text).toContain('Outstanding ฿19910');
+    expect(text).toContain('Refund Z718-R-000003: ฿19910 given back.');
+    expect(text).toContain('The deposit of ฿500 stays with the party.');
+    // What may be taken is as before: the party can be settled again for what it owes.
+    expect(partyBillShown(party, DEPOSITED)).toEqual({ total: 20_410, deposit: 500, paid: 0, outstanding: 19_910, settlementOwed: 19_910 });
+    const take = buttonIn(tree, 'Take balance ฿19910');
+    expect(take === null).toBe(false);
+    (take!.props.onClick as () => void)();
+    await settle();
+    expect(elementOf(page.result.current, PartySettleModal)?.props.open).toBe(true);
+  });
+
+  it('phone, refunded: the same words', async () => {
+    serve({ quote: DEPOSITED, sale: saleDetail([{ ...DEPOSIT_ON_SALE, status: 'cancelled' }, CASH], [REFUND]) });
+    const page = phonePage(partyOf(REFUNDED, { depositSatang: 50_000 }));
+    await settle();
+    const text = flat(page.result.current);
+    for (const words of ['Settlement refunded Receipt Z718-000012', 'Total ฿20410', 'Deposit paid −฿500', 'Outstanding ฿19910',
+      'Refund Z718-R-000003: ฿19910 given back.', 'The deposit of ฿500 stays with the party.']) {
+      expect(text).toContain(words);
+    }
+  });
+});
+
 describe('SCRUM-1139 — every other state reads as before', () => {
   it('priced and unpaid', async () => {
     serve({ quote: QUOTE });
@@ -462,5 +635,30 @@ describe('SCRUM-1139 — every other state reads as before', () => {
     for (const words of ['Total ฿20410', 'Deposit paid −฿500', 'Outstanding ฿19910']) expect(text).toContain(words);
     expect(buttonIn(page.result.current, 'Take balance ฿19910')!.props.disabled).toBe(false);
     expect(text.includes('Refund')).toBe(false);
+  });
+
+  it('an additional bill open on a settled party: the bill’s own box, its Outstanding and Take balance as before', async () => {
+    serve({ sale: saleDetail([DEPOSIT_ON_SALE, CASH]) });
+    const party: PartyBooking = {
+      ...partyOf(SETTLED),
+      partyExtraCharges: [asTab(dishA), asTab(drinkB)],
+      partyPayments: [{ id: 'pay-a', amount: 25.03, method: 'cash', takenBy: 'ZZ TEST staff', takenById: 'staff', takenAt: `${T}T14:05:00Z` }],
+      additionalBills: [billOne, billTwo],
+    };
+    const before = partyBillShown(party);
+    expect(before).toEqual({ total: 32.08, deposit: 0, paid: 25.03, outstanding: 7.05, settlementOwed: 0 });
+    const page = partyPage(party);
+    await settle();
+    const tree = page.result.current;
+    const text = flat(tree);
+    expect(text).toContain('Additional bill 2 - open');
+    expect(text).toContain('Total THB 7.05 - Paid THB 0 - Outstanding THB 7.05');
+    expect(text).toContain('Outstanding ฿7.05');
+    expect(buttonIn(tree, 'Take balance ฿7.05')!.props.disabled).toBe(false);
+    // The settled sale beside the tab: its total and tenders, then the tab's own payment.
+    expect(text).toContain('Total ฿20442.08');
+    expect(text).toContain('Deposit paid −฿500');
+    expect(text).toContain('Cash −฿19910');
+    expect(text).toContain('Payments taken −฿25.03');
   });
 });

@@ -9,8 +9,10 @@ import {
 import {
   previewSettlementOnPlatform,
   readPartyPlanOnPlatform,
+  readSettlementSaleOnPlatform,
   type PartyPlanRead,
   type PartySettlePreviewOutcome,
+  type PartySettlementSaleRead,
 } from '@/api/parties';
 import type { PartyBooking } from '@/types';
 import {
@@ -53,8 +55,9 @@ import { satangText } from './bahtText';
  * not settle as one sale (`settlesOnTab`): its balance is taken on the tab.
  *
  * SCRUM-1139 — this is what the page TAKES, and it stays so. What the page
- * SHOWS of a party with no price (`partyBillNoQuote`) is read beside it,
- * never in place of it.
+ * SHOWS of a party with no price (`partyBillNoQuote`) and of a settled or
+ * refunded settlement (`partySettledBill`, `partySettlementRefundNotes`) is
+ * read beside it, never in place of it.
  */
 export interface PartyBillShown {
   total: number;
@@ -288,6 +291,101 @@ export function usePlannedSettleQuote(
   // SCRUM-1139 — the platform refused to price the plan's counts: its own words, as the BEO shows them.
   if (answer.outcome.status === 409) return { state: 'no_quote', reason: answer.outcome.message, from: 'preview' };
   return { state: 'refused', message: `${PARTY_BILL_UNREAD} — ${answer.outcome.message}` };
+}
+
+/**
+ * SCRUM-1139 — WHAT A SETTLED PARTY WAS BILLED AND PAID, AS ITS PAGE SHOWS IT.
+ * Since SCRUM-804 the tab's own bill zeroes the package and the deposit once a
+ * settlement holds them, and `partyBillShown` reads that bill for a settled
+ * party — it is what Take balance takes, and stays so. Shown on its own it
+ * said "Total ฿0 · Deposit paid −฿0" for a party paid in full (SCRUM-916 put
+ * the settlement's figures on the page while it is open only). The page now
+ * shows the settlement sale's own figures beside the tab's: its total, the
+ * deposit it recorded as paid in advance, and each tender its till took in
+ * the receipt's words (`readSettlementSaleOnPlatform`) — or, until that read
+ * answers, or when its tenders do not add up to the settlement's own money
+ * taken, that figure in one "Payments taken" row. The tab's own payments
+ * follow; Outstanding stays the tab's. Null unless the settlement is settled.
+ */
+export interface PartySettledBill {
+  /** The sale's total, with what the tab holds of its own. */
+  total: number;
+  /** The deposit the sale recorded as paid in advance. */
+  deposit: number;
+  /** The rows under the deposit: each tender of the sale, then the tab's own payments. */
+  payments: { label: string; amount: number }[];
+}
+
+export function partySettledBill(party: PartyBooking, sale: PartySettlementSaleRead | null | undefined): PartySettledBill | null {
+  const s = party.settlement;
+  if (!s || s.state !== 'settled') return null;
+  const tab = partyBillShown(party);
+  const tabPaid = satang(tab.paid);
+  const takenAtTill = Math.max(0, s.paidSatang - s.depositSatang);
+  const tenders = sale && sale.saleId === s.saleId ? sale.tenders : [];
+  const named = tenders.length > 0 && tenders.reduce((sum, t) => sum + t.amountSatang, 0) === takenAtTill;
+  const payments = named
+    ? [
+        ...tenders.map((t) => ({ label: t.label, amount: t.amountSatang / 100 })),
+        ...(tabPaid > 0 ? [{ label: 'Payments taken', amount: tab.paid }] : []),
+      ]
+    : takenAtTill + tabPaid > 0
+      ? [{ label: 'Payments taken', amount: (takenAtTill + tabPaid) / 100 }]
+      : [];
+  return { total: (s.grossSatang + satang(tab.total)) / 100, deposit: s.depositSatang / 100, payments };
+}
+
+/**
+ * SCRUM-1139 — A SETTLEMENT REFUNDED. A refunded settlement releases the
+ * party, which is priced again as before (the bill reads the platform's quote,
+ * and the deposit stays with it: the owner's ruling of 3 December). Its page
+ * names the refund above the package: the settlement's receipt here, and under
+ * the bill each refund's number and what it gave back, and the deposit it left
+ * with the party (`partySettlementRefundNotes`). Null otherwise.
+ */
+export function partySettlementRefundLine(settlement: PartyBooking['settlement'] | null | undefined): { label: string; value: string } | null {
+  if (!settlement || settlement.state !== 'refunded') return null;
+  return { label: 'Settlement refunded', value: `Receipt ${settlement.receiptNumber ?? '—'}` };
+}
+
+/** Each refund of the settlement sale, and the deposit it left with the party, as sentences. */
+export function partySettlementRefundNotes(
+  settlement: PartyBooking['settlement'] | null | undefined,
+  sale: PartySettlementSaleRead | null | undefined,
+): string[] {
+  if (!settlement || !sale || sale.saleId !== settlement.saleId) return [];
+  if (settlement.state !== 'settled' && settlement.state !== 'refunded') return [];
+  return sale.refunds.flatMap((r) => [
+    `Refund ${r.number}: ฿${satangText(r.amountSatang)} given back.`,
+    ...(r.retainedDepositSatang > 0 ? [`The deposit of ฿${satangText(r.retainedDepositSatang)} stays with the party.`] : []),
+  ]);
+}
+
+/**
+ * SCRUM-1139 — the settlement sale of a party settled or refunded, read once
+ * for each state of it (`readSettlementSaleOnPlatform`): undefined while it is
+ * read, null when there is none to read or it could not be read.
+ */
+export function usePartySettlementSale(
+  settlement: PartyBooking['settlement'] | null | undefined,
+): PartySettlementSaleRead | null | undefined {
+  const [read, setRead] = useState<{ key: string; sale: PartySettlementSaleRead | null } | null>(null);
+  const saleId = settlement && (settlement.state === 'settled' || settlement.state === 'refunded') ? settlement.saleId : null;
+  const key = saleId && settlement ? JSON.stringify([saleId, settlement.state, settlement.paidSatang]) : null;
+  useEffect(() => {
+    if (!key || !saleId) return;
+    let live = true;
+    void readSettlementSaleOnPlatform(saleId).then((sale) => {
+      if (live) setRead({ key, sale });
+    });
+    return () => {
+      live = false;
+    };
+    // The key holds the sale and the state it is read for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!key) return null;
+  return read?.key === key ? read.sale : undefined;
 }
 
 /**

@@ -15,8 +15,12 @@ import {
   partyBillNoQuote,
   partyBillShown,
   partyBillUnpriced,
+  partySettledBill,
   partySettlementLine,
+  partySettlementRefundLine,
+  partySettlementRefundNotes,
   plannedQuoteOf,
+  usePartySettlementSale,
   usePlannedSettleQuote,
 } from '@/lib/partySettlementBill';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
@@ -158,6 +162,11 @@ export function MobilePartyDetail({
   const settlementOpen = party.settlement?.state === 'open';
   // SCRUM-1001 — a settled party names its receipt here as the counter's page does, not its package at ฿0.
   const settlementLine = partySettlementLine(party.settlement);
+  // SCRUM-1139 — a settled party's own figures from its sale, and a refunded one's refund, as the counter's page.
+  const settlementSale = usePartySettlementSale(party.settlement);
+  const settledBill = partySettledBill(party, settlementSale);
+  const refundedLine = partySettlementRefundLine(party.settlement);
+  const refundNotes = partySettlementRefundNotes(party.settlement, settlementSale);
   const cake = party.kitchen.cake;
   const cakeLabel = partyCakeLabel(cake);
 
@@ -218,6 +227,7 @@ export function MobilePartyDetail({
                 <InfoRow icon={CheckCircle2} label={settlementLine.label} value={settlementLine.value} />
               ) : (
                 <>
+                  {refundedLine && <InfoRow icon={ReceiptText} label={refundedLine.label} value={refundedLine.value} />}
                   <InfoRow
                     // SCRUM-953 — the package the plan names, as the counter's page reads it.
                     label={planRead?.plan?.package.name ?? party.packageName ?? 'Base package'}
@@ -247,11 +257,13 @@ export function MobilePartyDetail({
               <div className="flex items-center justify-between py-1 font-semibold border-t mt-1 pt-1.5">
                 <span>Total</span>
                 <span className="tabular-nums">
-                  {noQuote ? PARTY_NO_PRICE_YET : unpriced ? '—' : `฿${bahtText(bill.total)}`}
+                  {noQuote ? PARTY_NO_PRICE_YET : unpriced ? '—' : `฿${bahtText(settledBill?.total ?? bill.total)}`}
                 </span>
               </div>
-              <InfoRow label="Deposit paid" value={`−฿${bahtText(bill.deposit)}`} />
-              {bill.paid > 0 && <InfoRow label="Payments taken" value={`−฿${bahtText(bill.paid)}`} />}
+              <InfoRow label="Deposit paid" value={`−฿${bahtText(settledBill?.deposit ?? bill.deposit)}`} />
+              {settledBill
+                ? settledBill.payments.map((p, i) => <InfoRow key={`${p.label}-${i}`} label={p.label} value={`−฿${bahtText(p.amount)}`} />)
+                : bill.paid > 0 && <InfoRow label="Payments taken" value={`−฿${bahtText(bill.paid)}`} />}
               <div className="flex items-center justify-between mt-1.5 pt-2 border-t">
                 <span className="font-bold">Outstanding</span>
                 <span
@@ -267,6 +279,7 @@ export function MobilePartyDetail({
               ) : (
                 unpriced?.note && <p className="text-muted-foreground mt-1.5">{unpriced.note}</p>
               )}
+              {refundNotes.length > 0 && <p className="text-muted-foreground mt-1.5">{refundNotes.join(' ')}</p>}
             </div>
           </SectionCard>
 

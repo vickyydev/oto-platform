@@ -21,7 +21,9 @@
 
 import type { ApiResponse } from '@oto/api-types';
 import {
+  PAYMENT_ATTEMPT_TAKEN_STATUSES,
   formatTHB,
+  receiptTenderLabel,
   type EventDetailAnswer,
   type PartyDepositBody,
   type PartyDetailAnswer,
@@ -40,6 +42,7 @@ import {
   type PartySettleQuote,
   type PartyTenderBody,
   type PartyWriteAnswer,
+  type PaymentAttemptView,
 } from '@oto/shared';
 import type { PartyEditPatch } from '@/components/parties/PartyEditForm';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
@@ -749,6 +752,55 @@ export async function previewSettlementOnPlatform(args: {
       message: err instanceof Error ? err.message : String(err),
       ...(err instanceof ApiError ? { code: err.code, status: err.status } : {}),
     };
+  }
+}
+
+/**
+ * SCRUM-1139 — A SETTLED PARTY'S SALE AS ITS RECEIPT HAS IT, for the party
+ * page's bill: each tender the till took on it, in the order taken, in the
+ * receipt's own words (`receiptTenderLabel`) — the deposit aside, which the
+ * settlement names itself — and each refund made of it, with the deposit it
+ * left with the party. Read through History's own read of a sale
+ * (`GET /sales/:id`). Null when it could not be read: the page then shows the
+ * settlement's own figures.
+ */
+export interface PartySettlementSaleRead {
+  saleId: string;
+  tenders: { label: string; amountSatang: number }[];
+  refunds: { number: string; amountSatang: number; retainedDepositSatang: number }[];
+}
+
+/** The sale read's answer, read defensively: null for anything that is not this sale's detail. */
+export function partySettlementSaleOf(saleId: string, answer: unknown): PartySettlementSaleRead | null {
+  if (!answer || typeof answer !== 'object') return null;
+  const { sale, attempts, refunds } = answer as { sale?: { id?: unknown }; attempts?: unknown; refunds?: unknown };
+  if (!Array.isArray(attempts)) return null;
+  if (sale?.id !== undefined && sale.id !== saleId) return null;
+  const tenders = attempts.flatMap((row) => {
+    const a = (row ?? {}) as Partial<PaymentAttemptView>;
+    if (a.partyDeposit || typeof a.method !== 'string' || typeof a.amountSatang !== 'number') return [];
+    if (!a.status || !PAYMENT_ATTEMPT_TAKEN_STATUSES.includes(a.status)) return [];
+    return [{ label: receiptTenderLabel({ method: a.method, last4: a.last4 ?? null }), amountSatang: a.amountSatang }];
+  });
+  const given = Array.isArray(refunds) ? refunds : [];
+  return {
+    saleId,
+    tenders,
+    refunds: given.flatMap((row) => {
+      const r = (row ?? {}) as { number?: unknown; amountSatang?: unknown; retainedPartyDepositSatang?: unknown };
+      if (typeof r.number !== 'string' || typeof r.amountSatang !== 'number') return [];
+      const kept = typeof r.retainedPartyDepositSatang === 'number' ? r.retainedPartyDepositSatang : 0;
+      return [{ number: r.number, amountSatang: r.amountSatang, retainedDepositSatang: kept }];
+    }),
+  };
+}
+
+/** `GET /sales/:id` for a party's settlement sale: what it took and what was refunded. */
+export async function readSettlementSaleOnPlatform(saleId: string): Promise<PartySettlementSaleRead | null> {
+  try {
+    return partySettlementSaleOf(saleId, await api.get<unknown>(`/sales/${encodeURIComponent(saleId)}`));
+  } catch {
+    return null;
   }
 }
 
