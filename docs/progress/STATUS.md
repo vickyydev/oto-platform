@@ -1,3 +1,21 @@
+## 3 December 2026, a manager's Branches tools on staging (SCRUM-1133)
+
+The owner gave managers the Branches page's tools back after the operations lead's review of SCRUM-1115. A manager now sees the full Branches table for their assigned branches. It has the Kiosk URL with its copy button and the Check-in Tools: the guest check-in QR with its link, Download and Copy, and Staff Kiosk Setup with its code, countdown and link. The HR fence lets a manager through to `GET /api/admin/branches/:branchId/qr` and `POST /api/branches/:branchId/kiosk-code` for an assigned branch only. Add Branch, edit, delete, logo, "Set up time clock" and every time clock tablet route stay the administrator's: hidden from every role requireAdmin refuses, and refused by the server. Everything else SCRUM-1115 closed stays closed. SCRUM-1128's own-payslip rule is kept alongside.
+
+Five code and note commits landed on main, 475ada740 to 4198f73ab. The staging proof is 90f770b3c, and oto-app-staging runs 4198f73ab (`dep-dc8j2ja9lscs738dv460`, no migration).
+
+Gates on the landed tree, every command unpiped, under UTC on an embedded Postgres migrated twice:
+- The HR app's typecheck ceiling held at 406 of 409.
+- Eslint found nothing new. The added check is clean. The Branches page has the same 5 older problems as main's copy.
+- All 25 HR app CI steps on manager, access, branch, kiosk, route fences, suite sign-in, attendance, timekeeping, clock, sidebar and payroll passed. These include the Branches page's 12, attendance's 38, route fences' 32, kiosk devices' 7, birthdays and sidebar 18, and manager's own payslips 6.
+- 28 platform pin files that read the HR app passed. On the first pass, three failed for this laptop's memory (Postgres "out of memory", a hook timeout and a PDF timeout). Each passed when run again alone: s217b-r5 18 of 18, otoapp-events-seam 20 of 20, s1057 10 of 10. The other 25 files passed the first time.
+
+The staging proof used a ZZ TEST manager assigned to a ZZ TEST branch only. It saw the tools, the copied Kiosk URL, the QR, and Staff Kiosk Setup on its own branch (one code, never used). It was refused two other branches of the park, the administrator's branch and tablet routes, contracts, payroll history and settings. The administrator's page was unchanged. Making a code never touches a paired tablet.
+
+The ZZ TEST login was deactivated in the launcher and the HR app. The HR app keeps a platform-linked employee by design, so the ZZ TEST employee and its ZZ TEST branch stay, switched off. Jira SCRUM-1133 is Deployed with six pictures. SCRUM-1115 has a follow-up note.
+
+The owner question stays open. Before 2 December a manager had no Branches page at all, so letting managers register, rename or remove time clock tablets would be a new rule for him. Not on the live HR app. [Proof](../qa/proof-2026-12-03/SCRUM-1133/staging/README.md)
+
 ## 3 December 2026 — Shop QR timing, SCRUM-1123
 
 The built Shop app reproduced the release CI failure on the first PromptPay selection while the new sale was being saved. Shop now shows that small wait before offering tenders. All ten production-build browser scenarios passed across two runs, including approval, cancellation to cash and terminal timeout recovery. The POS typecheck and lint passed. The hosted repair run and its live staging check are pending.
