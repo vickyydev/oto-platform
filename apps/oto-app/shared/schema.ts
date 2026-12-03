@@ -1423,6 +1423,7 @@ export const activityTypes = [
   "beo_timeline_row_shown", // hidden rows shown again
   "beo_steps_finished", // Finish on the new party's Review (story I)
   "beo_data_moved", // SCRUM-1103 (story K): the one-off job moved an upcoming party's older data (allergy lines, timeline keys), or put it back
+  "beo_pos_deposits_switched", // SCRUM-1137: a park's "The POS takes deposits here" turned on or off
   "single_shift_invited", // SCRUM-1038: a former employee put on one shift, and how it is paid
   "single_shift_pay_changed", // SCRUM-1038: that shift switched between the old contract and a casual day rate
 ] as const;

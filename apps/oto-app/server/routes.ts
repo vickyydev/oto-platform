@@ -172,6 +172,7 @@ import { registerBeoPartRoutes } from "./beo-part-routes";
 import { registerBeoProgrammeRoutes } from "./beo-programme-routes";
 import { registerBeoStepsRoutes } from "./beo-steps-routes";
 import { registerBeoRecordViewRoutes } from "./beo-record-view-routes";
+import { registerBeoPosDepositsRoutes } from "./beo-pos-deposits-routes";
 import { registerTillMenuRoutes } from "./till-menu-routes";
 import { registerPartyBillingRoutes } from "./party-billing-routes";
 import { registerPartyDepositRoutes, registerPartyMenuSubmissionHook } from "./party-deposit-routes";
@@ -979,6 +980,8 @@ export async function registerRoutes(
   registerBeoStepsRoutes(app);
   // SCRUM-1094: the per-park switch that opens a party's BEO as the record instead of the side sheet.
   registerBeoRecordViewRoutes(app);
+  // SCRUM-1137: the per-park setting "The POS takes deposits here" (off: managers type a party's deposit).
+  registerBeoPosDepositsRoutes(app);
   // SCRUM-828: a new menu item added from the BEO's food lines, made a BEO-only till product.
   registerPartyMenuRoutes(app);
   // SCRUM-905: the till's menu for the BEO's kitchen and bar plan pickers and the set menu codes.

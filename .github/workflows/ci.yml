@@ -1466,6 +1466,13 @@ jobs:
       - name: The app's BEO record switch routes check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-record-view-db.check.ts
+      # SCRUM-1137: "The POS takes deposits here" through the app's real routes
+      # on the migrated database: off by default for every park,
+      # administrators only, park by park, each change one Activity Logbook
+      # row, each park group its own row.
+      - name: The app's deposits at the POS setting routes check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-pos-deposits-db.check.ts
       # SCRUM-1094: Studio > Events under jsdom: the switch off opens today's
       # side sheet as before; on, the record opens with ?beo=<id>, × Esc and
       # Back close it, a reload reopens it, a party not yours says so, the

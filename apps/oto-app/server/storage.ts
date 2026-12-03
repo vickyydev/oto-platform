@@ -607,7 +607,7 @@ export interface IStorage {
         upsertSetting(setting: SettingInput, tenantId: string | null): Promise<Setting>;
         upsertSettings(settings: SettingInput[], tenantId: string | null): Promise<Setting[]>;
         getOwnSettingValue(key: string, tenantId: string): Promise<string | null>;
-        changeOwnSetting(key: string, tenantId: string, change: (stored: string | null) => string): Promise<string>;
+        changeOwnSetting(key: string, tenantId: string, change: (stored: string | null) => string, then?: (tx: DbExecutor, stored: string | null, value: string) => Promise<void>): Promise<string>;
 
         getActivityLogs(options?: {
                 branchId?: string;
@@ -3784,9 +3784,11 @@ export class DatabaseStorage implements IStorage {
          * step: one change at a time per park group and key (a transaction lock),
          * so two people changing two parts of the value at once are both kept.
          * `change` gets the stored value (null with no row) and answers the value
-         * to store; the stored value is answered.
+         * to store; the stored value is answered. SCRUM-1137: `then`, when given,
+         * runs in the same transaction after the write (the change's activity
+         * row), so a change and its record are kept together or not at all.
          */
-        async changeOwnSetting(key: string, tenantId: string, change: (stored: string | null) => string): Promise<string> {
+        async changeOwnSetting(key: string, tenantId: string, change: (stored: string | null) => string, then?: (tx: DbExecutor, stored: string | null, value: string) => Promise<void>): Promise<string> {
                 return db.transaction(async (tx) => {
                         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`${key}:${tenantId}`}))`);
                         const [row] = await tx
@@ -3800,6 +3802,7 @@ export class DatabaseStorage implements IStorage {
                         } else {
                                 await tx.update(settings).set({ value, updatedAt: new Date() }).where(eq(settings.id, row.id));
                         }
+                        if (then) await then(tx, row?.value ?? null, value);
                         return value;
                 });
         }

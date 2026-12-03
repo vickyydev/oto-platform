@@ -44,6 +44,7 @@ import { BirthdayPackagesSettings } from "@/components/beo/birthday-packages-set
 import { EntertainmentTemplatesSettings } from "@/components/beo/entertainment-templates-settings";
 import { SetMenuTemplatesSettings } from "@/components/beo/set-menu-templates-settings";
 import { RecordViewSettings } from "@/components/beo/record/RecordViewSettings";
+import { PosDepositsSettings } from "@/components/beo/record/PosDepositsSettings";
 
 type LocationFormData = {
   name: string;
@@ -491,8 +492,10 @@ export default function EventSettingsPage() {
             <SetMenuTemplatesSettings />
           </TabsContent>
 
-          <TabsContent value="beo-record">
+          <TabsContent value="beo-record" className="space-y-4">
             <RecordViewSettings />
+            {/* SCRUM-1137: beside the record switch, where the POS takes a party's deposit. */}
+            <PosDepositsSettings />
           </TabsContent>
         </Tabs>
       </div>

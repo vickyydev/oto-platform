@@ -73,6 +73,7 @@ const activityTypeLabels: Record<string, string> = {
   beo_timeline_row_shown: "BEO Timeline Rows Shown",
   beo_steps_finished: "BEO Steps Finished",
   beo_data_moved: "BEO One-time Move",
+  beo_pos_deposits_switched: "BEO Deposits at the POS",
   single_shift_invited: "Single Shift Invited",
   single_shift_pay_changed: "Single Shift Pay Changed",
 };
@@ -87,6 +88,7 @@ const activityTypeColors: Record<string, string> = {
   beo_timeline_row_shown: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
   beo_steps_finished: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
   beo_data_moved: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
+  beo_pos_deposits_switched: "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200",
   fix_report_deleted: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
   promotion: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
   salary_change: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
