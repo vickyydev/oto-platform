@@ -210,7 +210,10 @@ await check("the Staff BEO prints no money (D16): not the till's figures and nev
   const html = await beoPdfOf();
   const body = html.slice(html.indexOf("<body>")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   assert.ok(body.includes("Package: ZZ TEST Floresta Birthday · Included: Kids' table"), body);
-  assert.ok(body.includes("Extras on the bill: Bubble show · deposit and bill on the POS, no money on this sheet"), body);
+  // SCRUM-1138 (fault 3): a Party Details line is never billed by the POS, so the paper prints it as a
+  // reminder, by name, never among the extras on the bill (which hold only the shows the POS bills).
+  assert.ok(body.includes("Reminders (not billed) Bubble show"), body);
+  assert.equal(body.includes("Extras on the bill"), false, body);
   for (const money of ["฿", "Expected total", "Deposit", "Outstanding", "Receipt", "POS Total", "Base Price", "Prepayment", "17,025", "17,400", "14,400", "16,900", "3,000", "500", "Till not reachable", "No quote from the till", "Not settled at the till"]) {
     assert.ok(!body.includes(money), `the Staff BEO never prints ${money}`);
   }
