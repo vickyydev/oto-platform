@@ -42,19 +42,10 @@ import { chooseLanguageFirst, walkInByPhone } from './walk-in';
  * where the half is as wide as a paired display's two columns; the
  * phone-width till is read at 390 x 844 with the QR handed to the customer.
  *
- * THE QR IS READ IN ONE FRAME. The simulated gateway settles a code by itself
- * a few seconds after the till asks for it, so the QR screen is captured in a
- * single atomic read of the page the moment the code is drawn — its words, its
- * figures and where each block sits — the picture taken at once, and every
- * assertion made on that frame rather than on the live page. The timer is
- * asserted whenever the frame carries one: the component test covers it with
- * an expiry, and the simulated gateway on this harness answers the display
- * state without one. Afterwards the sale is closed by whichever the staff half
- * shows first: the thank-you (the gateway settled it) or the QR still up
- * (cancelled, and closed with cash). On a loaded machine the code can be
- * settled before a frame with it drawn is ever painted; that sale asserts
- * nothing on the QR and the test rings another, up to three, and fails if
- * none was caught.
+ * Read the QR, amounts and row geometry in one rendered frame. Ticket and
+ * phone journeys settle the selected gateway attempt after the measurement;
+ * the food counter cancels its QR and collects cash. Optional screenshots
+ * mask QR images and the fixture contact fields.
  */
 
 const PHONE = process.env.POS_E2E_PHONE ?? '';
@@ -81,7 +72,10 @@ async function shot(page: Page, name: string, settled = true): Promise<void> {
   if (!SHOTS) return;
   await mkdir(SHOTS, { recursive: true });
   if (settled) await page.waitForTimeout(500);
-  await page.screenshot({ path: resolve(SHOTS, `${name}.png`) });
+  await page.screenshot({ path: resolve(SHOTS, `${name}.png`), mask: [
+    page.getByTestId('payment-qr'), page.locator('input[type=tel], input[type=password]'),
+    page.getByText(/(?:\+66|\b0[689])(?:[\s-]*\d){7,}/),
+  ] });
 }
 
 /** A frame's measurements beside its picture. */
