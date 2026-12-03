@@ -42,6 +42,7 @@ import {
   publicBasketInputs,
   publicBookingStatus,
 } from '../services/booking-checkout';
+import { childFoodMenu } from '../services/child-food-menu';
 import { supervisionConfigOf } from '../services/checkin';
 import { eventPassesFor } from '../services/events';
 import { saveFamilyOnline } from '../services/family-online';
@@ -126,6 +127,14 @@ type PublicPackage = z.infer<typeof PublicPackageSchema>;
  */
 const PublicCatalogSchema = z.object({
   supervision: PublicSupervisionConfigSchema,
+  childFood: z.object({
+    categories: z.array(z.object({ id: z.string().uuid(), name: z.string(), translations: TranslationsSchema.nullable() })),
+    items: z.array(z.object({
+      id: z.string().uuid(), name: z.string(), categoryId: z.string().uuid().nullable(),
+      priceSatang: z.number().int(), priceWeekendSatang: z.number().int().nullable(),
+      translations: TranslationsSchema.nullable(),
+    })),
+  }),
   branch: z.object({
     code: z.string(),
     name: z.string(),
@@ -263,7 +272,9 @@ export async function publicRoutes(app: App): Promise<void> {
           .from(branchHoliday)
           .where(and(eq(branchHoliday.branchId, br.id), isNull(branchHoliday.archivedAt))),
       ]);
-      const basket = await publicBasketInputs(app.db, br);
+      const [basket, food] = await Promise.all([
+        publicBasketInputs(app.db, br), childFoodMenu(app.db, br.operatorId, br.id),
+      ]);
       const rate = getRateModeForDate(
         date,
         holidays.map((h) => ({ name: h.name, startsOn: h.startsOn, endsOn: h.endsOn })),
@@ -290,6 +301,7 @@ export async function publicRoutes(app: App): Promise<void> {
         packages: packages as PublicPackage[],
         rateMode: { date, ...rate },
         holidays: holidays.map((h) => ({ name: h.name, startsOn: h.startsOn, endsOn: h.endsOn })),
+        childFood: PublicCatalogSchema.shape.childFood.parse({ categories: food.categories, items: food.products }),
         addOns: basket.addOns,
         taxConfig: basket.taxConfig,
         supervision: await supervisionConfigOf(app.db, br.id),

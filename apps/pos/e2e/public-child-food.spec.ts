@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+
+test('a family chooses a nonalcoholic prepaid item for a supervised child and reaches hosted payment', async ({ page, baseURL }) => {
+  test.setTimeout(150_000);
+  if (!baseURL || !['127.0.0.1', 'localhost', 'oto-pos-staging.onrender.com', 'oto-pos-web-staging.onrender.com'].includes(new URL(baseURL).hostname)) {
+    throw new Error('This booking may run only against the disposable local park or staging.');
+  }
+  const proof = process.env.POS_FORMS_PROOF;
+  if (proof) await mkdir(proof, { recursive: true });
+  await page.goto('/book?park=hkt-central');
+  await page.getByRole('button', { name: /select country code/i }).click();
+  await page.getByPlaceholder(/search country/i).fill('United States');
+  await page.getByRole('button', { name: /United States/ }).first().click();
+  // NANP's reserved fictional block. The booking stops before any payment or notification.
+  const localPart = '202' + '555' + '01' + String(Math.floor(Math.random() * 100)).padStart(2, '0');
+  await page.locator('input[type=tel]').fill(localPart);
+  await page.getByPlaceholder('e.g. Mali').fill('ZZ TEST Forms Guardian');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('heading', { name: '1 Hour Play' }).click();
+  await page.getByRole('button', { name: 'Remove one Adults' }).click();
+  await page.getByRole('button', { name: /Add to booking/i }).click();
+  await page.getByPlaceholder("Child's name").fill('ZZ TEST Forms Child');
+  await page.getByRole('button', { name: 'Tap to set age' }).click();
+  const dialog = page.getByRole('dialog');
+  for (const name of ['7', /Jan/i, '12', 'Confirm']) {
+    await dialog.getByRole('button', { name, exact: typeof name === 'string' }).click();
+  }
+  await page.getByRole('button', { name: /accept drop-off/i }).click();
+  await page.getByRole('button', { name: /continue to child details/i }).click();
+  await page.getByRole('button', { name: 'Choose items' }).click();
+  await expect(page.getByText(/Chang Beer|House Wine|Mojito|Gin & Tonic/i)).toHaveCount(0);
+  const water = page.getByText(/^(Bottled Water|Drinking Water|Mineral Water|Water)$/i).first();
+  await expect(water).toBeVisible();
+  const row = water.locator('../..');
+  await row.getByRole('button').last().click();
+  if (proof) await row.screenshot({ path: join(proof, 'child-menu-water.png') });
+  await page.getByPlaceholder('Your full name').fill('ZZ TEST Forms Guardian');
+  for (const agreement of await page.getByRole('checkbox').all()) {
+    if (!await agreement.isChecked() && await agreement.isEnabled()) await agreement.check();
+  }
+  await page.getByRole('button', { name: /continue to payment/i }).click();
+  await page.getByRole('button', { name: /credit.+debit card/i }).click();
+  if (proof) await page.getByRole('button', { name: /^Pay /i }).screenshot({ path: join(proof, 'child-menu-payment-total.png') });
+  const created = page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === '/api/public/bookings');
+  await page.getByRole('button', { name: /^Pay /i }).click();
+  const result = await created;
+  expect(result.status()).toBe(200);
+  const record = await result.json();
+  const food = record.lines[0].supervision.foodProvision;
+  expect(food.mode).toBe('prepaid_items');
+  expect(food.items).toHaveLength(1);
+  expect(food.items[0].menuItemId).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+  expect(food.items[0].unitSatang).toBe(food.paidSatang);
+  await expect(page).toHaveURL(/hosted|2c2p\.com/i);
+});

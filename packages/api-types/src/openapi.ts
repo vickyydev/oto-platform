@@ -47475,6 +47475,34 @@ export interface paths {
                                 };
                                 photoRetentionDays: number;
                             };
+                            childFood: {
+                                categories: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    translations: {
+                                        [key: string]: {
+                                            name: string;
+                                            description?: string;
+                                        };
+                                    } | null;
+                                }[];
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: uuid */
+                                    categoryId: string | null;
+                                    priceSatang: number;
+                                    priceWeekendSatang: number | null;
+                                    translations: {
+                                        [key: string]: {
+                                            name: string;
+                                            description?: string;
+                                        };
+                                    } | null;
+                                }[];
+                            };
                             branch: {
                                 code: string;
                                 name: string;

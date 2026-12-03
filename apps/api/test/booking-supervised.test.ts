@@ -138,7 +138,7 @@ describe('a supervised child booked online', () => {
     for (const id of [alcohol, 'm-water']) {
       const refused = await order(id);
       expect(refused.statusCode, refused.body).toBe(400);
-      expect(refused.json().error.message).toContain('choose another');
+      expect(refused.json().error.code).toBe('CHILD_FOOD_UNAVAILABLE');
     }
     const allowed = await order(water);
     expect(allowed.statusCode, allowed.body).toBe(200);

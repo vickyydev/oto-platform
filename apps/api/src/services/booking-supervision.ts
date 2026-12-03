@@ -10,7 +10,7 @@ import {
   type BookingSupervisionSnapshot,
   type SupervisionPolicy,
 } from '@oto/shared';
-import { errors } from '../lib/errors';
+import { AppError, errors } from '../lib/errors';
 import { childFoodMenu } from './child-food-menu';
 import { audit } from './audit';
 import type { BookingRow } from './booking-payment';
@@ -115,7 +115,7 @@ export async function quoteBookingChild(
     const { products } = await childFoodMenu(exec, br.operatorId, br.id, ids);
     const items = wanted.map((item) => {
       const row = products.find((p) => p.id === item.menuItemId);
-      if (!row) throw errors.badRequest('A selected item is unavailable for this child. Go back and choose another food or drink.');
+      if (!row) throw new AppError(400, 'CHILD_FOOD_UNAVAILABLE', 'A selected item is unavailable for this child. Review the food choices before paying.');
       return { menuItemId: row.id, menuItemName: row.name, unitSatang: mode === 'weekend' ? row.priceWeekendSatang ?? row.priceSatang : row.priceSatang, qty: item.qty, redeemedQty: 0 };
     });
     food = { mode: 'prepaid_items', paidSatang: items.reduce((sum, i) => sum + i.unitSatang * i.qty, 0), items };

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChildFoodProvision, ChildFoodProvisionMode, PrepaidItem } from '@/types';
+import { ChildFoodProvision, ChildFoodProvisionMode, MenuCategoryDef, MenuItem, PrepaidItem } from '@/types';
 import { getMenuItems, getMenuCategories } from '@/mockApi';
 import { effectiveTaxCategory } from '@/lib/menu';
 import { resolveRateToday } from '@/lib/pricingMode';
@@ -11,7 +11,13 @@ import { resolveName } from '@/i18n/resolveTranslation';
 import type { SupportedLang } from '@/i18n/types';
 import { Utensils, UtensilsCrossed, Wallet, ShoppingBasket, AlertTriangle, Plus, Minus } from 'lucide-react';
 
+export interface ChildFoodMenu {
+  categories: MenuCategoryDef[];
+  items: MenuItem[];
+}
+
 interface ChildFoodProvisionPickerProps {
+  menu?: ChildFoodMenu;
   /** Name of the child this provision applies to (for display only). */
   childName: string;
   /** The child's declared allergies — surfaced when picking prepaid items. */
@@ -69,6 +75,7 @@ function computePaidTHB(
  */
 export function ChildFoodProvisionPicker({
   childName,
+  menu,
   allergiesMedical,
   value,
   onChange,
@@ -88,8 +95,8 @@ export function ChildFoodProvisionPicker({
       : '',
   );
 
-  const allCategories = useMemo(() => getMenuCategories(), []);
-  const allItems = useMemo(() => getMenuItems().filter(item => effectiveTaxCategory(item, allCategories) !== 'bar'), [allCategories]);
+  const allCategories = useMemo(() => menu?.categories ?? getMenuCategories(), [menu]);
+  const allItems = useMemo(() => menu?.items ?? getMenuItems().filter(item => effectiveTaxCategory(item, allCategories) !== 'bar'), [menu, allCategories]);
 
   // Current item quantities (keyed by menuItemId).
   const qtyMap = useMemo(() => {
@@ -170,7 +177,7 @@ export function ChildFoodProvisionPicker({
           <Wallet className="h-5 w-5" />
           <span className="text-sm font-semibold text-center leading-tight">{t('food.prepaidCredit')}</span>
         </button>
-        <button type="button" className={modeBtn(value.mode === 'prepaid_items')} onClick={() => setMode('prepaid_items')}>
+        <button type="button" className={modeBtn(value.mode === 'prepaid_items')} disabled={allItems.length === 0} onClick={() => setMode('prepaid_items')}>
           <ShoppingBasket className="h-5 w-5" />
           <span className="text-sm font-semibold text-center leading-tight">{t('food.chooseItems')}</span>
         </button>

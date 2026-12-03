@@ -7,6 +7,8 @@ type Method = 'card' | 'promptpay';
 
 interface BookPaymentProps {
   total: number;
+  busy?: boolean;
+  error?: string | null;
   onBack: () => void;
   onPay: (method: Method) => void;
 }
@@ -23,7 +25,7 @@ interface BookPaymentProps {
  * selection screen above it is unchanged; its footnote now says where the
  * guest will pay instead of calling the payment a mock.
  */
-export function BookPayment({ total, onBack, onPay }: BookPaymentProps) {
+export function BookPayment({ total, busy = false, error, onBack, onPay }: BookPaymentProps) {
   const { t } = useLanguage();
   const [method, setMethod] = useState<Method | null>(null);
 
@@ -31,6 +33,7 @@ export function BookPayment({ total, onBack, onPay }: BookPaymentProps) {
     <div className="flex-1 flex flex-col px-5 py-6 animate-in fade-in slide-in-from-right-4 duration-300">
       <button
         type="button"
+        disabled={busy}
         onClick={onBack}
         className="inline-flex items-center gap-2 text-slate-500 mb-5"
       >
@@ -64,9 +67,10 @@ export function BookPayment({ total, onBack, onPay }: BookPaymentProps) {
       </div>
 
       <div className="sticky bottom-0 mt-auto pt-6 pb-2 bg-gradient-to-t from-sky-50 via-sky-50 to-transparent">
+        {error && <p role="alert" className="mb-3 rounded-lg border border-destructive/40 bg-white p-3 text-destructive">{error}</p>}
         <Button
           size="lg"
-          disabled={!method}
+          disabled={!method || busy}
           className="w-full h-16 text-lg font-bold gap-2"
           onClick={() => {
             if (method) onPay(method);
