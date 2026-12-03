@@ -461,7 +461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Send the setup code to an invited account */
+        /** @description Send the setup code to an invited account. Answers `{ ok: true }` only when a code was sent; otherwise a refusal in the words the page shows (SCRUM-1061): 404 `AUTH_NO_ACCOUNT`, 403 `AUTH_ACCOUNT_OFF`, 409 `AUTH_ALREADY_SET_UP`, 502 `SMS_DELIVERY_FAILED`, or 429 at the attempt limit. */
         post: {
             parameters: {
                 query?: never;
@@ -543,7 +543,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Send a reset code to a verified phone */
+        /** @description Send a reset code to a verified phone. Answers `{ ok: true }` only when a code was sent; otherwise a refusal in the words the page shows (SCRUM-1061): 404 `AUTH_NO_ACCOUNT`, 403 `AUTH_ACCOUNT_OFF`, 409 `AUTH_NOT_SET_UP`, 409 `AUTH_PHONE_NOT_CONFIRMED`, 502 `SMS_DELIVERY_FAILED`, or 429 at the attempt limit. */
         post: {
             parameters: {
                 query?: never;

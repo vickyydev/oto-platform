@@ -268,7 +268,13 @@ describe('SCRUM-795: an SMS reset goes only to a phone the app proves', () => {
       url: '/auth/password-reset/request',
       payload: { phone: PEOPLE.wrong.phone },
     });
-    expect(res.statusCode).toBe(200);
+    // Until SCRUM-1061 this was a silent `{ ok: true }`. The owner ruled on
+    // 21 November 2026 that the page says why no code is coming: an unproven
+    // phone is told so and sent to a manager. The rule itself is unchanged —
+    // no code goes to a phone the app has not proved.
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('AUTH_PHONE_NOT_CONFIRMED');
+    expect(res.json().error.message).toContain("hasn't been confirmed");
     expect(await resetCodes('wrong')).toEqual([]);
   });
 

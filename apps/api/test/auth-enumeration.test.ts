@@ -3,7 +3,9 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { account, auditLog, operator, role, roleAssignment } from '@oto/db';
 import { newId, normalizePhone } from '@oto/shared';
+import { AppError } from '../src/lib/errors';
 import { _resetThrottle } from '../src/services/auth';
+import type { SmsSender } from '../src/services/sms';
 import {
   CENTRAL_BRANCH_CODE,
   branchIdByCode,
@@ -62,6 +64,17 @@ vi.mock('@node-rs/argon2', async (importOriginal) => {
  * SCRUM-348 adds the unlock screen, which had the same shape. Both cases prove
  * the work directly rather than timing it (SCRUM-423), which is what the
  * wrapped `verify` just below the imports is for.
+ *
+ * THE TWO "SEND CODE" DOORS ARE THE DELIBERATE EXCEPTION (SCRUM-1061). Until
+ * 21 November 2026 `/auth/setup/start` and `/auth/password-reset/request`
+ * answered `{ ok: true }` whatever the phone, for the reason above — and the
+ * page then showed the six-digit box to a person whose phone was never going
+ * to buzz. The owner ruled that day that those two pages say plainly why no
+ * code is coming and do not show the code step; the attempt limits stay. The
+ * last describe in this file pins that rule: the answers differ by design,
+ * each refusal is still counted before it is given, and a code is sent in
+ * exactly the cases it was sent before. Sign-in, unlock and the two
+ * `/complete` routes keep the one-answer rule above.
  */
 
 const MAX_FAILURES = 5;
@@ -96,6 +109,12 @@ const UNLOCK_NO_HASH = '+66900000312';
  * that quietly stops doing so.
  */
 const ACTIVE_NO_HASH = '+66900000313';
+/**
+ * An `active` account whose phone was never confirmed (SCRUM-1061): a reset
+ * code cannot be texted to it. The OTO App's staff arrive this way
+ * (`s795-staff-accounts.test.ts`); here it is written directly.
+ */
+const ACTIVE_UNCONFIRMED = '+66900000314';
 
 const ACTIVE_PASSWORD = 'active1234pass';
 const WRONG_PASSWORD = 'wrong1234pass';
@@ -151,6 +170,11 @@ beforeAll(async () => {
   await make(UNLOCK_NO_HASH, 'active', ACTIVE_PASSWORD);
   // Active, verified, and never given a password: the hashless sign-in class.
   await make(ACTIVE_NO_HASH, 'active');
+  // Active with a password, and a phone nobody has confirmed (SCRUM-1061).
+  await ctx.db
+    .update(account)
+    .set({ phoneVerifiedAt: null })
+    .where(eq(account.id, await make(ACTIVE_UNCONFIRMED, 'active', ACTIVE_PASSWORD)));
 
   /**
    * A retired tenant of its own, rather than archiving a seeded one: OTO is
@@ -694,5 +718,164 @@ describe('an unlock refusal costs the same work whatever it refuses (SCRUM-348)'
     const again = await refused(() => unlock(hashlessCookie));
     expect(again.verifications).toHaveLength(1);
     expect(again.verifications[0]!.hashed).toBe(dummy);
+  });
+});
+
+/**
+ * SCRUM-1061 — the two "Send code" doors say why no code is coming.
+ *
+ * This is a deliberate change of the rule the rest of this file pins, made by
+ * the owner on 21 November 2026: "it should not just stay silent after ok. it
+ * should show appropriate warning or alert and not show the enter code page."
+ * `/auth/setup/start` and `/auth/password-reset/request` answered `{ ok: true }`
+ * for every phone so that neither could be used to sort a list of numbers into
+ * staff and strangers; the page then showed the six-digit box to somebody whose
+ * phone was never going to buzz. Now each case is named in the page's words,
+ * the page stays on the phone step, and the code box appears only after a code
+ * was really sent.
+ *
+ * What did NOT change, and is pinned here with it: the per-phone limit is
+ * counted BEFORE the answer for every phone, existing or not, so the refusals
+ * can be read off a list no faster than the silent answer could; and a code is
+ * sent in exactly the cases it was sent before (setup for an `invited` account,
+ * a reset for an `active` account with a confirmed phone). The `/complete`
+ * routes keep the one-answer rule above — a wrong code and an unknown phone are
+ * still the same sentence.
+ */
+describe('the "Send code" doors say why no code is coming (SCRUM-1061, owner ruling of 21 November 2026)', () => {
+  const setupStart = (phone: string) =>
+    ctx.app.inject({ method: 'POST', url: '/auth/setup/start', payload: { phone } });
+  const resetRequest = (phone: string) =>
+    ctx.app.inject({ method: 'POST', url: '/auth/password-reset/request', payload: { phone } });
+
+  /** The words the page shows, as the owner was given them. */
+  const WORDS = {
+    noAccount: "We can't find an account for this number. Check the number, or ask your manager to add you.",
+    alreadySetUp: 'This number already has an account. Go back and sign in with your password.',
+    off: 'This account is switched off. Ask your manager.',
+    notSetUp: "This account isn't set up yet. Use “Set up your account” first.",
+    notConfirmed:
+      "We can't text a code to this number yet because it hasn't been confirmed. Ask your manager to reset your password.",
+    notSent: "We couldn't send the text message. Try again in a minute.",
+  } as const;
+
+  const expectRefusal = (
+    res: { statusCode: number; json: () => { error: { code: string; message: string } } },
+    status: number,
+    code: string,
+    message: string,
+  ) => {
+    expect(res.statusCode).toBe(status);
+    expect(res.json().error.code).toBe(code);
+    expect(res.json().error.message).toBe(message);
+  };
+
+  it('set-up: no account, switched off, and already set up are each named', async () => {
+    const sent = ctx.smsLog.length;
+    expectRefusal(await setupStart(UNKNOWN), 404, 'AUTH_NO_ACCOUNT', WORDS.noAccount);
+    expectRefusal(await setupStart(DEACTIVATED), 403, 'AUTH_ACCOUNT_OFF', WORDS.off);
+    expectRefusal(await setupStart(ACTIVE), 409, 'AUTH_ALREADY_SET_UP', WORDS.alreadySetUp);
+    // `INVITED_FOR_CODES` finished its setup earlier in this file: an account
+    // that has been through the door once is "already set up", not invited.
+    expectRefusal(await setupStart(INVITED_FOR_CODES), 409, 'AUTH_ALREADY_SET_UP', WORDS.alreadySetUp);
+    // And none of those four texted anything.
+    expect(ctx.smsLog).toHaveLength(sent);
+  });
+
+  it('reset: no account, switched off, not set up, and an unconfirmed phone are each named', async () => {
+    const sent = ctx.smsLog.length;
+    expectRefusal(await resetRequest(UNKNOWN), 404, 'AUTH_NO_ACCOUNT', WORDS.noAccount);
+    expectRefusal(await resetRequest(DEACTIVATED), 403, 'AUTH_ACCOUNT_OFF', WORDS.off);
+    expectRefusal(await resetRequest(INVITED), 409, 'AUTH_NOT_SET_UP', WORDS.notSetUp);
+    expectRefusal(await resetRequest(ACTIVE_UNCONFIRMED), 409, 'AUTH_PHONE_NOT_CONFIRMED', WORDS.notConfirmed);
+    expect(ctx.smsLog).toHaveLength(sent);
+  });
+
+  it('a code is sent in exactly the cases it was sent before', async () => {
+    // Setup: an invited account. The answer is the one the page moves to the
+    // code step on, and a setup code reached the (captured) phone.
+    const setup = await setupStart(INVITED);
+    expect(setup.statusCode).toBe(200);
+    expect(setup.json()).toEqual({ ok: true });
+    expect(ctx.smsLog[ctx.smsLog.length - 1]).toContain('setup code');
+
+    // Reset: an active account with a confirmed phone.
+    const reset = await resetRequest(ACTIVE);
+    expect(reset.statusCode).toBe(200);
+    expect(reset.json()).toEqual({ ok: true });
+    expect(ctx.smsLog[ctx.smsLog.length - 1]).toContain('password reset code');
+  });
+
+  it('every refusal is counted before it is given, for a phone with an account and one without', async () => {
+    // RATE_LIMIT_CODE_MAX is 5 per window. The sixth answer on both doors is
+    // the limit, not the refusal: the count comes first, exactly as it did
+    // when the answer was silent, so the new words can be read off a list of
+    // numbers no faster than `{ ok: true }` could.
+    for (let n = 1; n <= 5; n++) {
+      expect((await setupStart(UNKNOWN)).statusCode, `setup, unknown, request ${n}`).toBe(404);
+      expect((await resetRequest(DEACTIVATED)).statusCode, `reset, switched off, request ${n}`).toBe(403);
+    }
+    const setupLimited = await setupStart(UNKNOWN);
+    expect(setupLimited.statusCode).toBe(429);
+    expect(setupLimited.json().error.code).toBe('TOO_MANY_REQUESTS');
+    const resetLimited = await resetRequest(DEACTIVATED);
+    expect(resetLimited.statusCode).toBe(429);
+    expect(resetLimited.json().error.code).toBe('TOO_MANY_REQUESTS');
+  });
+
+  describe('when the text message cannot be sent', () => {
+    let capturing: SmsSender;
+    beforeAll(() => {
+      capturing = (ctx.app as { sms: SmsSender }).sms;
+    });
+    afterAll(() => {
+      (ctx.app as { sms: SmsSender }).sms = capturing;
+    });
+    const useSender = (sender: SmsSender) => {
+      (ctx.app as { sms: SmsSender }).sms = sender;
+    };
+
+    it("the provider's own 502 reaches the page as the one refusal, in the page's words", async () => {
+      // What the twilio and twilio_verify adapters throw when delivery is
+      // given up on (`deliveryFailed` in services/sms.ts).
+      useSender({
+        async send() {
+          throw new AppError(502, 'SMS_DELIVERY_FAILED', 'Could not send the SMS — try again in a moment', { status: 503 });
+        },
+      });
+      expectRefusal(await setupStart(INVITED), 502, 'SMS_DELIVERY_FAILED', WORDS.notSent);
+      expectRefusal(await resetRequest(ACTIVE), 502, 'SMS_DELIVERY_FAILED', WORDS.notSent);
+    });
+
+    it('an adapter that throws anything else is the same refusal, never a bare 500', async () => {
+      useSender({
+        async send() {
+          throw new Error('socket hang up');
+        },
+      });
+      const res = await setupStart(INVITED);
+      expectRefusal(res, 502, 'SMS_DELIVERY_FAILED', WORDS.notSent);
+      // The provider's own text never reaches the page.
+      expect(res.body).not.toContain('socket hang up');
+    });
+
+    it('a Verify challenge that fails to start is the same refusal', async () => {
+      // The twilio_verify shape (SCRUM-455): the adapter owns the code and is
+      // asked to START a challenge rather than to send a message.
+      useSender({
+        async send() {
+          throw new Error('twilio_verify has no send()');
+        },
+        checksCodes: {
+          async start() {
+            throw new AppError(502, 'SMS_DELIVERY_FAILED', 'Could not send the SMS — try again in a moment', { status: 401 });
+          },
+          async checkCode() {
+            return 'denied';
+          },
+        },
+      });
+      expectRefusal(await resetRequest(ACTIVE), 502, 'SMS_DELIVERY_FAILED', WORDS.notSent);
+    });
   });
 });

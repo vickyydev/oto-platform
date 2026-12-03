@@ -8,6 +8,7 @@ import { clearSessionCookie, setSessionCookie, SESSION_COOKIE } from '../plugins
 import { runWithAuditContext } from '../services/audit-context';
 import {
   codeRefusalForUnknownPhone,
+  codeRequestRefusal,
   consumeCode,
   verifyCode,
   findAccountByPhone,
@@ -378,25 +379,30 @@ export async function authRoutes(app: App): Promise<void> {
     '/setup/start',
     {
       config: { ...ipLimited, public: true },
-      schema: { description: 'Send the setup code to an invited account', body: z.object({ phone: PhoneSchema }) },
+      schema: {
+        description:
+          'Send the setup code to an invited account. Answers `{ ok: true }` only when a code was sent; otherwise a refusal in the words the page shows (SCRUM-1061): 404 `AUTH_NO_ACCOUNT`, 403 `AUTH_ACCOUNT_OFF`, 409 `AUTH_ALREADY_SET_UP`, 502 `SMS_DELIVERY_FAILED`, or 429 at the attempt limit.',
+        body: z.object({ phone: PhoneSchema }),
+      },
     },
     async (req) => {
       const { account: acc, phone } = await findAccountByPhone(app.db, req.body.phone);
-      // Counted for every phone, existing or not: an SMS costs money and a
-      // differing response would itself tell an attacker which phones exist.
+      // Counted for every phone, existing or not, and BEFORE the answer: an
+      // SMS costs money, and the limit is what bounds how fast the answers
+      // below can be read off a list of numbers.
       await limitPrincipal(
         app.db,
         `setup:${phone}`,
         app.env.RATE_LIMIT_CODE_MAX,
         app.env.RATE_LIMIT_CODE_WINDOW_SECONDS,
       );
-      if (!acc || acc.status !== 'invited') {
-        // Do not leak which phones exist — same response either way.
-        return { ok: true };
-      }
+      // SCRUM-1061 — a phone that gets no code is told why, on the same step
+      // (owner's ruling of 21 November 2026); see `codeRequestRefusal`.
+      const refusal = codeRequestRefusal(acc, 'setup');
+      if (refusal) throw refusal;
       // No transaction is open here, so the wait on the provider costs an
       // HTTP request and nothing else — see `issueCode`.
-      await issueCode(app.db, app.sms, acc.id, phone, 'setup');
+      await issueCode(app.db, app.sms, acc!.id, phone, 'setup', req.log);
       return { ok: true };
     },
   );
@@ -499,20 +505,27 @@ export async function authRoutes(app: App): Promise<void> {
     '/password-reset/request',
     {
       config: { ...ipLimited, public: true },
-      schema: { description: 'Send a reset code to a verified phone', body: z.object({ phone: PhoneSchema }) },
+      schema: {
+        description:
+          'Send a reset code to a verified phone. Answers `{ ok: true }` only when a code was sent; otherwise a refusal in the words the page shows (SCRUM-1061): 404 `AUTH_NO_ACCOUNT`, 403 `AUTH_ACCOUNT_OFF`, 409 `AUTH_NOT_SET_UP`, 409 `AUTH_PHONE_NOT_CONFIRMED`, 502 `SMS_DELIVERY_FAILED`, or 429 at the attempt limit.',
+        body: z.object({ phone: PhoneSchema }),
+      },
     },
     async (req) => {
       const { account: acc, phone } = await findAccountByPhone(app.db, req.body.phone);
+      // Counted for every phone and before the answer, as on `/setup/start`.
       await limitPrincipal(
         app.db,
         `reset:${phone}`,
         app.env.RATE_LIMIT_CODE_MAX,
         app.env.RATE_LIMIT_CODE_WINDOW_SECONDS,
       );
-      if (acc && acc.status === 'active' && acc.phoneVerifiedAt) {
-        await issueCode(app.db, app.sms, acc.id, phone, 'password_reset');
-      }
-      return { ok: true }; // never leak account existence
+      // SCRUM-1061 — a phone that gets no code is told why, on the same step
+      // (owner's ruling of 21 November 2026); see `codeRequestRefusal`.
+      const refusal = codeRequestRefusal(acc, 'password_reset');
+      if (refusal) throw refusal;
+      await issueCode(app.db, app.sms, acc!.id, phone, 'password_reset', req.log);
+      return { ok: true };
     },
   );
 

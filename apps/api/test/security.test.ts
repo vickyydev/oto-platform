@@ -313,9 +313,16 @@ describe('unauthenticated surface limits (S2-01a)', () => {
     const phone = '+66900000013';
     const request = () =>
       ctx.app.inject({ method: 'POST', url: '/auth/password-reset/request', payload: { phone } });
-    // RATE_LIMIT_CODE_MAX defaults to 5 in a 15-minute window.
+    // RATE_LIMIT_CODE_MAX defaults to 5 in a 15-minute window. This phone has
+    // no account: until SCRUM-1061 each of the five was answered `{ ok: true }`
+    // so that the door said nothing about which phones exist. The owner ruled
+    // on 21 November 2026 that the page says plainly why no code is coming,
+    // so each is now the AUTH_NO_ACCOUNT refusal — and still counted, which is
+    // what the sixth answer proves.
     for (let n = 1; n <= 5; n++) {
-      expect((await request()).statusCode, `request ${n}`).toBe(200);
+      const res = await request();
+      expect(res.statusCode, `request ${n}`).toBe(404);
+      expect(res.json().error.code, `request ${n}`).toBe('AUTH_NO_ACCOUNT');
     }
     const blocked = await request();
     expect(blocked.statusCode).toBe(429);

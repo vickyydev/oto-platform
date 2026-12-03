@@ -317,6 +317,78 @@ export async function deliverCode(
 }
 
 /**
+ * Why no code goes out for this phone, in the words the sign-in page shows
+ * (owner's ruling of 21 November 2026, SCRUM-1061).
+ *
+ * `/auth/setup/start` and `/auth/password-reset/request` used to answer
+ * `{ ok: true }` whatever the phone, so that the two doors could not be used
+ * to sort a list of numbers into staff and strangers — and the page then put
+ * the six-digit box in front of a person whose phone was never going to buzz.
+ * The owner ruled that a person at the counter is told plainly why, on the
+ * same step, and sees the code box only after a code was really sent. The
+ * attempt limits are unchanged: a refusal here is still counted first, for
+ * every phone, by the route's `limitPrincipal`.
+ *
+ * A code is sent in exactly the cases it was sent before: setup for an
+ * `invited` account; a reset for an `active` account whose phone is
+ * confirmed. Every other state names itself. Returns the refusal rather than
+ * throwing it, as `codeRefusalForUnknownPhone` does, so the caller's `throw`
+ * narrows the row type; `null` means "send the code".
+ */
+export function codeRequestRefusal(
+  acc: Pick<typeof account.$inferSelect, 'status' | 'phoneVerifiedAt'> | null,
+  purpose: CodePurpose,
+): AppError | null {
+  if (!acc) {
+    return new AppError(
+      404,
+      'AUTH_NO_ACCOUNT',
+      "We can't find an account for this number. Check the number, or ask your manager to add you.",
+    );
+  }
+  if (acc.status === 'inactive') {
+    return new AppError(403, 'AUTH_ACCOUNT_OFF', 'This account is switched off. Ask your manager.');
+  }
+  if (purpose === 'setup') {
+    // Any status that is not `invited` and not switched off has been through
+    // setup already (`active` is the only other one the check constraint lets in).
+    if (acc.status !== 'invited') {
+      return new AppError(
+        409,
+        'AUTH_ALREADY_SET_UP',
+        'This number already has an account. Go back and sign in with your password.',
+      );
+    }
+    return null;
+  }
+  if (acc.status === 'invited') {
+    return new AppError(
+      409,
+      'AUTH_NOT_SET_UP',
+      "This account isn't set up yet. Use “Set up your account” first.",
+    );
+  }
+  if (!acc.phoneVerifiedAt) {
+    return new AppError(
+      409,
+      'AUTH_PHONE_NOT_CONFIRMED',
+      "We can't text a code to this number yet because it hasn't been confirmed. Ask your manager to reset your password.",
+    );
+  }
+  return null;
+}
+
+/**
+ * The refusal when the account is right but the text message did not go out
+ * (owner's ruling of 21 November 2026, SCRUM-1061). The same code the adapter
+ * and `deliverCode` use for a provider failure — `SMS_DELIVERY_FAILED`, 502 —
+ * in the page's own words. Nothing about the attempt, the minted row or the
+ * adapter's retries changes; only what the person pressing "Send code" reads.
+ */
+export const codeNotSent = (): AppError =>
+  new AppError(502, 'SMS_DELIVERY_FAILED', "We couldn't send the text message. Try again in a minute.");
+
+/**
  * Mint and send in one step, for the two callers that hold no transaction:
  * `/auth/setup/start` and `/auth/password-reset/request`.
  *
@@ -326,6 +398,13 @@ export async function deliverCode(
  * its connection before the send begins), and the person who just pressed
  * "Send code" is entitled to be told the code is not coming rather than left
  * watching a phone that will never buzz.
+ *
+ * A delivery that fails — the provider refused, timed out, or the adapter
+ * threw anything at all — reaches the caller as `codeNotSent()`: one stable
+ * refusal in the page's words, never a bare 500 (SCRUM-1061). The adapter has
+ * already logged the provider's side against a phone hash; the line here
+ * names the account and the adapter's own code, and never `err` itself
+ * (undici hangs the request off it, and the request body is the code).
  */
 export async function issueCode(
   db: Exec,
@@ -333,13 +412,22 @@ export async function issueCode(
   accountId: string,
   phone: string,
   purpose: CodePurpose,
+  log?: FastifyBaseLogger,
 ): Promise<void> {
   // `sms` is passed to `mintCode` so a twilio_verify anchor row stores the
   // marker rather than a real code; `dispatchCode` then starts the Verify
-  // challenge instead of sending. Both throw on failure — deliberate here, so
-  // the person who pressed "Send code" is told when it is not coming.
+  // challenge instead of sending. A failed mint is a database fault and
+  // propagates as one; a failed dispatch is the refusal above.
   const pending = await mintCode(db, accountId, phone, purpose, sms);
-  await dispatchCode(sms, pending);
+  try {
+    await dispatchCode(sms, pending);
+  } catch (err) {
+    log?.error(
+      { accountId, purpose, reason: err instanceof AppError ? err.code : 'UNKNOWN' },
+      'the verification code could not be delivered',
+    );
+    throw codeNotSent();
+  }
 }
 
 /** A code that has been checked and not yet spent. Carries no secret. */
