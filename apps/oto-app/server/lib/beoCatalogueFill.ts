@@ -930,6 +930,14 @@ function readMany<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown, 
 }
 
 const fold = (s: string) => s.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+/**
+ * SCRUM-1131: whether a read's name only repeats the chat's words for it: the same letters and
+ * digits in the same case, spacing and punctuation aside ("a magic show" beside "a magic show?").
+ */
+const onlyRepeats = (name: string, said: string | null | undefined): boolean => {
+  const bare = (s: string) => s.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
+  return !!said && bare(name) !== "" && bare(name) === bare(said);
+};
 
 /**
  * The model's `catalogue` section, checked against the catalogue it was
@@ -1184,8 +1192,8 @@ export function resolveCatalogueAnswer(
     const t = e.templateId && !outside ? catalogue.entertainment.find((x) => x.id === e.templateId) : undefined;
     // SCRUM-1127: a show the list lacks is named as the read names it in short, else in the chat's words.
     // SCRUM-1131: the read's short name starts with a capital; the chat's own words (a name that only
-    // repeats them, or none) stay as the family typed them.
-    const made = e.name && e.name.trim() !== e.said?.trim() ? capitalisedName(e.name) : e.name;
+    // repeats them, spacing and punctuation aside, or none) stay as the family typed them.
+    const made = e.name && !onlyRepeats(e.name, e.said) ? capitalisedName(e.name) : e.name;
     const name = t?.name ?? made ?? e.said;
     if (!name) continue;
     // SCRUM-904: the show's time, when the chat gives one: the Entertainment Act's time.

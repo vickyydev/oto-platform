@@ -178,6 +178,29 @@ await check("(a) SCRUM-1131: a short name AI Fill makes starts with a capital; a
   assert.deepEqual(namedWording({ name: "goody bags and goodbye", time: "16:45", note: null }), { name: "goody bags and goodbye", note: null });
 });
 
+await check("(a) SCRUM-1131: a read's name that only repeats the chat's words, spacing and punctuation aside, is the family's line as typed; a capital the family typed is theirs (EN, TH, RU)", () => {
+  const catalogue: BeoCatalogue = { packages: [], setMenus: [], entertainment: [], food: [] };
+  const text = "And could we book a magic show? A bubble show, please! фокусник! «мыльное шоу» Magician at 15:00. โชว์มายากล";
+  const p = resolveCatalogueAnswer(
+    {
+      entertainment: [
+        // The chat's words with the question mark, the comma or the quotes the read left off its name.
+        { templateId: null, name: "a magic show", said: "a magic show?", line: 1 },
+        { templateId: null, name: "a bubble show", said: "A bubble show,", line: 1 },
+        { templateId: null, name: "фокусник", said: "фокусник!", line: 1 },
+        { templateId: null, name: "мыльное шоу", said: "«мыльное шоу»", line: 1 },
+        // The family typed the capital: the read's lower case takes it.
+        { templateId: null, name: "magician", said: "Magician", time: "15:00", line: 1 },
+        { templateId: null, name: "โชว์มายากล", said: "โชว์มายากล", line: 1 },
+      ],
+    },
+    catalogue,
+    pasted(text),
+  );
+  withProgrammeWording(p, lineOf(text));
+  assert.deepEqual(p.entertainment.map((e) => e.name), ["a magic show", "A bubble show", "фокусник", "мыльное шоу", "Magician", "โชว์มายากล"]);
+});
+
 await check("(a) the staging proof's magician: the chat's whole sentence becomes \"Magician\", the rest its note's lead (EN)", () => {
   // The model's name on staging (README step 03b) and in the ten chats' run (C01).
   for (const [name, rest] of [
