@@ -607,8 +607,10 @@ check("Money with no figures from the POS: the words say why, in the rows and th
     [ok({ ...quoteAnswer(MILA), state: "no_quote", quote: null, noQuote: { code: "PARTY_NO_PACKAGE", message: "ZZ TEST: no package" } }), "No quote from the POS"],
     [{ status: "not_a_party", message: "ZZ TEST: a camp is not settled at the POS" }, "Not settled at the POS"],
   ];
+  // SCRUM-1167: a party that holds no deposit; one that holds a deposit shows it with no figures too (beo-typed-deposit.check.ts).
+  const noDeposit: PaneRead = { ...mila, oneDeposit: null };
   for (const [till, said] of cases) {
-    const pane = moneyPaneOf(mila, till, null, NOW);
+    const pane = moneyPaneOf(noDeposit, till, null, NOW);
     assert.deepEqual(pane.rows.map((r) => [r.words, r.amount]), [[said, null], [said, null]], said);
     assert.equal(cellsOf(mila, till).still.value, said, `the cell says the same: ${said}`);
     assert.equal(pane.breakdown, null);

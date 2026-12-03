@@ -12,7 +12,8 @@
  *   - money is the POS's: the Deposit and Still to pay cells show the POS's figures as
  *     `GET /beo/till-billing` answers them (`tillFiguresOf`, `partyBillStateOf`), the
  *     same figures the POS's party page shows; when the POS cannot be reached they say so,
- *     never ฿0 (D31, 2.6);
+ *     never ฿0 (D31, 2.6); SCRUM-1167: a deposit the party holds is shown without a quote
+ *     too, in a quote's words; only Still to pay then says why it has no figure;
  *   - the allergy is read only through the read's `allergy` (shared/beoAllergy.ts) and never
  *     says "all clear": with nothing recorded it says "Not recorded · Ask the family" (D8, 4.6);
  *   - a mark is a mark, never a block (4.2, R8).
@@ -379,11 +380,73 @@ function depositRequestsOf(reading: PartyDepositReading | null | undefined): Par
   return all.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
 }
 
+/**
+ * SCRUM-1167 (B1 of the check at Robinson Chalong, 4 Dec): the deposit the party holds when the POS
+ * gives no figures (no quote, not reachable, an event it never settles), in satang: the BEO's one
+ * deposit (typed by a manager, or written back by the platform for a link paid or a deposit taken at
+ * the POS), or what was paid by link and at the POS together when that is more (a write-back still
+ * on its way: the platform's own figure reads the same, `depositWithFacts`). 0 with none.
+ */
+export function heldDepositSatangOf(beo: Pick<BeoRead, "oneDeposit">, deposit: PartyDepositReading | null | undefined): number {
+  const typed = Math.max(0, Math.round(Number(beo.oneDeposit?.amountThb) || 0)) * 100;
+  if (!deposit || deposit.status !== "ok") return typed;
+  const byLink = depositRequestsOf(deposit).filter((r) => r.state === "paid").reduce((sum, r) => sum + r.amountSatang, 0);
+  return Math.max(typed, byLink + posDepositSatangOf(deposit.answer));
+}
+
 /** The words for the POS not answering a money figure (2.6: "POS not reachable", never ฿0). */
 export const POS_NOT_REACHABLE = "POS not reachable";
 export const NOT_SETTLED_AT_THE_POS = "Not settled at the POS";
 /** SCRUM-1116: a money cell with no quote points to Money, where the POS's reason is said whole. */
 export const NO_QUOTE_WHY = "Why: see Money";
+
+/**
+ * The Deposit cell for a deposit of `depositSatang`: the POS's figure with a quote, the deposit the
+ * party holds without one (SCRUM-1167). One set of words, so a party reads the same either way.
+ */
+function depositCellOf(reads: RecordReads, depositSatang: number): SummaryCell {
+  const { beo, now } = reads;
+  const tz = timeZoneOf(beo);
+  const requests = depositRequestsOf(reads.deposit);
+  const paidByLink = requests.find((r) => r.state === "paid");
+  let depositValue: string;
+  let depositSub: string;
+  let depositShort: string | null = null;
+  let depositTone: RecordTone;
+  if (depositSatang > 0) {
+    depositValue = `${bahtOfSatang(depositSatang)} paid`;
+    const day = storedDayWords(beo.oneDeposit?.date, now, tz) ?? (paidByLink?.paidAt ? parkDayWords(new Date(paidAt(paidByLink)), now, tz) : null);
+    // SCRUM-1100 (H1, D32 A): a deposit taken at the POS (cash or bank transfer) is named there.
+    const atPos = reads.deposit?.status === "ok" && posDepositSatangOf(reads.deposit.answer) > 0;
+    const how = [atPos ? "at the POS" : null, paidByLink ? "payment link" : null].filter(Boolean).join(" and ") || "recorded in the BEO";
+    depositSub = [day, how].filter(Boolean).join(" · ");
+    depositShort = [day, [atPos ? "POS" : null, paidByLink ? "link" : null].filter(Boolean).join(" and ") || "in the BEO"].filter(Boolean).join(" · ");
+    depositTone = "green";
+  } else {
+    depositValue = "No deposit";
+    const asked = requests.find((r) => r.state === "requested");
+    const sentOn = asked ? asDate(asked.requestedAt) : null;
+    // SCRUM-1116: the newest request ran out unpaid, or the BEO asks a deposit no link has asked for yet.
+    const expired = !asked && requests[0]?.state === "expired";
+    const billing = beo.billing ?? null;
+    const beoAsks = billing?.depositRequired && !billing.depositPaid && typeof billing.depositAmount === "number" && billing.depositAmount > 0 ? billing.depositAmount : null;
+    const sentWords = `Link sent${sentOn ? ` ${parkDayWords(sentOn, now, tz)}` : ""}`;
+    depositSub = asked
+      ? `${sentWords}, not paid yet`
+      : expired
+        ? "Link expired, not paid"
+        : beoAsks !== null
+          ? `The BEO asks ${bahtOfSatang(beoAsks * 100)}`
+          : "None taken yet";
+    // A narrow cell's shorter line (a tablet, an upright tablet: "Link sent 23 Nov").
+    depositShort = asked ? sentWords : expired ? "Link expired" : beoAsks !== null ? `BEO asks ${bahtOfSatang(beoAsks * 100)}` : "None taken yet";
+    depositTone = asked || expired || beoAsks !== null ? "amber" : "grey";
+  }
+  return {
+    id: "deposit", label: "Deposit", value: depositValue, sub: depositSub, part: "money", aria: `Deposit: ${depositValue}${depositSub ? `, ${depositSub}` : ""}. Open Money`, tone: depositTone,
+    ...(depositShort !== null ? { upright: { value: depositValue, sub: depositShort } } : {}),
+  };
+}
 
 function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   const { beo, now } = reads;
@@ -413,48 +476,19 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
           : null;
     const narrow = short ? { upright: short, phone: short } : {};
     const aria = (label: string) => `${label}: ${value}. ${noQuote && till?.status === "ok" ? (till.billing.noQuote?.message ?? "The POS cannot price this party yet") : sub}. Open Money`;
+    // SCRUM-1167 (B1): a deposit the party holds is shown with no figures too, in the words it has
+    // with a quote; only what is still to pay cannot be known. Before the POS answers, as before.
+    const held = till ? heldDepositSatangOf(beo, reads.deposit) : 0;
     return [
-      { id: "deposit", label: "Deposit", value, sub, part: "money", aria: aria("Deposit"), tone: "grey", noFigure: true, ...narrow },
+      held > 0
+        ? depositCellOf(reads, held)
+        : { id: "deposit", label: "Deposit", value, sub, part: "money", aria: aria("Deposit"), tone: "grey", noFigure: true, ...narrow },
       { id: "still", label: "Still to pay", value, sub, part: "money", aria: aria("Still to pay"), tone: "grey", noFigure: true, ...narrow },
     ];
   }
 
   // Deposit: the POS's figure (the party's one deposit, as the POS's party page shows it).
-  const requests = depositRequestsOf(reads.deposit);
-  const paidByLink = requests.find((r) => r.state === "paid");
-  let depositValue: string;
-  let depositSub: string;
-  let depositShort: string | null = null;
-  let depositTone: RecordTone;
-  if (figures.depositSatang > 0) {
-    depositValue = `${bahtOfSatang(figures.depositSatang)} paid`;
-    const day = storedDayWords(beo.oneDeposit?.date, now, tz) ?? (paidByLink?.paidAt ? parkDayWords(new Date(paidAt(paidByLink)), now, tz) : null);
-    // SCRUM-1100 (H1, D32 A): a deposit taken at the POS (cash or bank transfer) is named there.
-    const atPos = reads.deposit?.status === "ok" && posDepositSatangOf(reads.deposit.answer) > 0;
-    const how = [atPos ? "at the POS" : null, paidByLink ? "payment link" : null].filter(Boolean).join(" and ") || "recorded in the BEO";
-    depositSub = [day, how].filter(Boolean).join(" · ");
-    depositShort = [day, [atPos ? "POS" : null, paidByLink ? "link" : null].filter(Boolean).join(" and ") || "in the BEO"].filter(Boolean).join(" · ");
-    depositTone = "green";
-  } else {
-    depositValue = "No deposit";
-    const asked = requests.find((r) => r.state === "requested");
-    const sentOn = asked ? asDate(asked.requestedAt) : null;
-    // SCRUM-1116: the newest request ran out unpaid, or the BEO asks a deposit no link has asked for yet.
-    const expired = !asked && requests[0]?.state === "expired";
-    const billing = beo.billing ?? null;
-    const beoAsks = billing?.depositRequired && !billing.depositPaid && typeof billing.depositAmount === "number" && billing.depositAmount > 0 ? billing.depositAmount : null;
-    const sentWords = `Link sent${sentOn ? ` ${parkDayWords(sentOn, now, tz)}` : ""}`;
-    depositSub = asked
-      ? `${sentWords}, not paid yet`
-      : expired
-        ? "Link expired, not paid"
-        : beoAsks !== null
-          ? `The BEO asks ${bahtOfSatang(beoAsks * 100)}`
-          : "None taken yet";
-    // A narrow cell's shorter line (a tablet, an upright tablet: "Link sent 23 Nov").
-    depositShort = asked ? sentWords : expired ? "Link expired" : beoAsks !== null ? `BEO asks ${bahtOfSatang(beoAsks * 100)}` : "None taken yet";
-    depositTone = asked || expired || beoAsks !== null ? "amber" : "grey";
-  }
+  const deposit = depositCellOf(reads, figures.depositSatang);
 
   // Still to pay: the quote's balance before the party is settled; the sale's outstanding and
   // every open additional bill after it, read as every BEO screen reads it (shared/tillBilling.ts
@@ -470,10 +504,7 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
   const stillTone: RecordTone = outstanding > 0 ? "amber" : "green";
 
   return [
-    {
-      id: "deposit", label: "Deposit", value: depositValue, sub: depositSub, part: "money", aria: `Deposit: ${depositValue}${depositSub ? `, ${depositSub}` : ""}. Open Money`, tone: depositTone,
-      ...(depositShort !== null ? { upright: { value: depositValue, sub: depositShort } } : {}),
-    },
+    deposit,
     { id: "still", label: "Still to pay", value: stillValue, sub: stillSub, part: "money", aria: `Still to pay: ${stillValue}, ${stillSub}. Open Money`, tone: stillTone, upright: { value: stillValue, sub: stillShort } },
   ];
 }

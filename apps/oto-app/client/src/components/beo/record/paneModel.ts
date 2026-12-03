@@ -34,7 +34,7 @@ import { addOnsBoughtOf } from "@shared/partyPackageTotal";
 import { expectedExtraWordsOf, socksWordsOf } from "@shared/beoGuestsSocks";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, tillProblemOf, type TillBillingReading } from "@shared/tillBilling";
 import { depositProblemOf, depositStateWordsOf, posDepositSatangOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
-import { clockOf, lengthOf, partyDayOf, timesOf, type AttentionItem, type BeoRead } from "./recordModel";
+import { clockOf, heldDepositSatangOf, lengthOf, partyDayOf, timesOf, type AttentionItem, type BeoRead } from "./recordModel";
 import type { RecordTone } from "./recordTones";
 
 // ─── The read, as far as the parts read it ──────────────────────────────────
@@ -720,6 +720,15 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
   // SCRUM-1100 (H1, D32 A): what was taken at the POS in cash or by bank transfer, part of the one deposit.
   const paidAtPosSatang = deposit && deposit.status === "ok" ? posDepositSatangOf(deposit.answer) : null;
 
+  // A deposit paid, as the Deposit row says it: "Paid 23 Nov, recorded in the BEO", the shares when it came from two.
+  const paidWords = (depositSatang: number): string => {
+    const day = dayWordsOf(beo.oneDeposit?.date, now, tz) ?? (paidByLink ? dayWordsOf(paidByLink.paidAt ?? paidByLink.requestedAt, now, tz) : null);
+    return `Paid${day ? ` ${day}` : ""}${depositSourceWordsOf(depositSatang, paidByLink ? paidByLinkSatang ?? 0 : 0, paidAtPosSatang ?? 0)}`;
+  };
+  // SCRUM-1167 (B1): with no figures from the POS, the deposit the party holds is still shown (before
+  // the POS answers, as before); only what is still to pay cannot be known without a quote.
+  const held = !figures && till ? heldDepositSatangOf(beo, deposit) : 0;
+
   let rows: [MoneyRow, MoneyRow];
   let problem: MoneyPane["problem"] = null;
   if (!figures) {
@@ -728,14 +737,13 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
       : tillProblemOf(till) ?? { headline: "POS not reachable", detail: "Try again with Refresh." };
     problem = { headline: posWordsOf(p.headline), detail: p.detail };
     rows = [
-      { id: "deposit", label: "Deposit", words: problem.headline, amount: null, tone: "grey", state: null },
+      held > 0
+        ? { id: "deposit", label: "Deposit", words: paidWords(held), amount: bahtOfSatang(held), tone: "green", state: null }
+        : { id: "deposit", label: "Deposit", words: problem.headline, amount: null, tone: "grey", state: null },
       { id: "still", label: "Still to pay", words: problem.headline, amount: null, tone: "grey", state: null },
     ];
   } else {
-    const day = dayWordsOf(beo.oneDeposit?.date, now, tz) ?? (paidByLink ? dayWordsOf(paidByLink.paidAt ?? paidByLink.requestedAt, now, tz) : null);
-    const depositWords = figures.depositSatang > 0
-      ? `Paid${day ? ` ${day}` : ""}${depositSourceWordsOf(figures.depositSatang, paidByLink ? paidByLinkSatang ?? 0 : 0, paidAtPosSatang ?? 0)}`
-      : "No deposit yet";
+    const depositWords = figures.depositSatang > 0 ? paidWords(figures.depositSatang) : "No deposit yet";
     // The summary bar's figure (recordModel.ts): `partyBillStateOf`, never below nothing.
     const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;
     const stillAmount = figures.kind === "sale" && outstanding <= 0 ? "Paid" : bahtOfSatang(outstanding);
@@ -811,7 +819,8 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
   const linkProblem = depositProblemOf(deposit);
   const current = deposit && deposit.status === "ok" ? deposit.answer.current : null;
   // SCRUM-1127: one name for the button and its hint: a closed link says to press the button this part shows.
-  const askLabel = figures && figures.depositSatang > 0 ? RECORD_ASK_ANOTHER_BUTTON : RECORD_ASK_DEPOSIT_BUTTON;
+  // SCRUM-1167: a deposit the party holds with no quote is a deposit paid too.
+  const askLabel = (figures ? figures.depositSatang : held) > 0 ? RECORD_ASK_ANOTHER_BUTTON : RECORD_ASK_DEPOSIT_BUTTON;
   const said = current ? depositStateWordsOf(current, `“${askLabel}”`) : null;
   const link: DepositLink | null = current && said
     ? { id: current.id, open: current.state === "requested", headline: posWordsOf(said.headline), detail: posWordsOf(said.detail), tone: said.tone, chipTone: depositLinkToneOf(current), simulator: current.provider === "simulator" }

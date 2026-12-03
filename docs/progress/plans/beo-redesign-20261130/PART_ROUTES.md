@@ -1963,12 +1963,12 @@ The tone is decided beside the words, so a screen built later colours the same f
 |---|---|---|
 | `recordModel.headerOf` | `state: { words, tone }`, `rest` (`status` unchanged) | `partyStatusToneOf(value, name)`: cancelled red; tentative, pending, an enquiry, on hold amber; confirmed, upcoming, booked, completed green; else (In progress) neutral. The park's own status names are read too |
 | `recordModel.summaryOf` | `SummaryCell.tone` | When, Guests neutral; Allergy red recorded, amber none ("Not recorded · Ask the family"), never green; Deposit green paid, amber asked by a link and unpaid, its newest link expired, or the BEO asking one ("The BEO asks ฿3,000"), grey none taken or no figure; Still to pay amber owed, green nothing owed ("Paid", or ฿0), grey no figure |
-| `recordModel.moneyCellsOf` | no quote | the cells say "No quote from the POS" / "Why: see Money" (`NO_QUOTE_WHY`), never the POS's long reason cut; a narrow cell (`upright`, `phone`) "No POS quote"; the reason is in the cell's spoken words and whole in Money's note. Not billed at the POS: "Not at the POS" / "Not billed there" narrow. The deposit has a short line in every state ("Link sent 23 Nov", "Link expired", "BEO asks ฿3,000", "None taken yet") |
+| `recordModel.moneyCellsOf` | no quote | the cells say "No quote from the POS" / "Why: see Money" (`NO_QUOTE_WHY`), never the POS's long reason cut; a narrow cell (`upright`, `phone`) "No POS quote"; the reason is in the cell's spoken words and whole in Money's note. Not billed at the POS: "Not at the POS" / "Not billed there" narrow. The deposit has a short line in every state ("Link sent 23 Nov", "Link expired", "BEO asks ฿3,000", "None taken yet"). SCRUM-1167: with no figures (no quote, not reachable, not billed there) a deposit the party holds (`heldDepositSatangOf`: the BEO's one deposit, or link and POS together when that is more) fills the Deposit cell in a quote's words and green ("฿2,500 paid" / "2 Dec · recorded in the BEO", "2 Dec · in the BEO" narrow); Still to pay keeps its no-figure words, never ฿0 or "Paid"; before the POS answers both read "Reading the POS…" |
 | `recordModel.markerToneOf` | the list's markers | "1 open", "2 to check" amber (a small pill); ✓ green; Changed and none untinted |
 | `paneModel.ReadRow` | `tone`, `strong` | a required value not set (the attention dot's rows) an amber "Not set"; When and Guests in strong ink |
 | `paneModel.allergyLineOf` | `tone` | red recorded; amber none ("No allergy recorded. Ask the family.", grey before), never green |
 | `paneModel.foodPaneOf` | `kids.setMenuParts`, `adults.lineTone` | the family's set-menu choices green when in, amber while waiting (`setMenu` unchanged); adults' food not chosen an amber note |
-| `paneModel.moneyPaneOf` | `MoneyRow.tone`, `state`; `DepositLink.chipTone`; `AdditionalBill.chipTone` | as the cells; a figure drawn as a chip of the row's tone, with no figure a short state ("Asked ฿3,000", "Link expired"), with neither the words (grey "POS not reachable"); the link: paid green, asked, overdue, expired amber, not made (`gateway_refused`) red, cancelled or closed grey (`depositLinkToneOf`); an open additional bill amber, a paid one green |
+| `paneModel.moneyPaneOf` | `MoneyRow.tone`, `state`; `DepositLink.chipTone`; `AdditionalBill.chipTone` | as the cells; a figure drawn as a chip of the row's tone, with no figure a short state ("Asked ฿3,000", "Link expired"), with neither the words (grey "POS not reachable"); SCRUM-1167: a deposit the party holds with no figures is the Deposit row of a quote ("Paid 2 Dec, recorded in the BEO", the shares when it came from two, a green ฿2,500), Still to pay and the note keep the reason whole, the button is "Ask for another payment by link"; the link: paid green, asked, overdue, expired amber, not made (`gateway_refused`) red, cancelled or closed grey (`depositLinkToneOf`); an open additional bill amber, a paid one green |
 | `paneModel.menuChoicesToneOf`, `rsvpToneOf` | Family links | choices in green, not in yet amber, no set menu untinted; RSVP replies green, none amber |
 
 Drawn as the model says, on the record at every width, the phone's overview and pages, and the
@@ -1990,7 +1990,10 @@ came amber notes; a refusal of the preview a red note; "Nothing is sent" (copy) 
 scoped, each state's tone from the models); the record's screen checks read the tones on screen
 (`beo-record-ui`, `beo-record-layouts-ui`, `beo-record-panes-ui`, `beo-send-window-ui`), and
 `beo-record-view` and `beo-record-panes` hold the models' new fields; `apps/api/test/s1094-beo-record-review.test.ts`
-pins the allergy line's amber.
+pins the allergy line's amber. SCRUM-1167: `tests/beo-typed-deposit.check.ts` (the deposit with no quote: typed, at
+the POS, by link, two shares, each equal to the same party with a quote; Still to pay's words; every no-figure
+state; the steps' summary; no deposit unchanged) and `tests/beo-typed-deposit-ui.check.ts` (the same at 1440,
+1180, 820 and 390, the read-only Party Details, both states of the setting).
 
 ### 18.4 The programme's tones (SCRUM-1127)
 
@@ -3011,6 +3014,14 @@ view reads it, the POS counts it in Still to pay, the record's Deposit cell name
 recorded in the BEO", or with its share beside a POS deposit: "Paid 23 Nov: ฿1,000 at the POS,
 ฿3,000 recorded in the BEO"). Nothing lowers, clears or replaces it from a screen; a manager's
 Edit party at the POS (H2) and the platform's facts still write it.
+
+**With no quote (SCRUM-1167, 4 December).** A party the POS cannot price (no package, `no_quote`), or
+whose figures it gives none of, still shows the deposit it holds wherever the record shows the
+deposit (the Deposit fact at every width and on the phone's overview, the Money row, the read-only
+Party Details, the new party's steps' summary), in the words and green of a quote: "฿2,500 paid ·
+2 Dec · recorded in the BEO", "at the POS", "payment link", or the shares. Still to pay cannot be
+known without a quote: it keeps "No quote from the POS" and its reason. In both states of the
+setting below.
 
 Still writing the deposit, as before: the platform's facts (a link paid, a deposit taken at the
 POS) and a manager's Edit party at the POS, through the directory (`server/directory/eventWrites.ts`).

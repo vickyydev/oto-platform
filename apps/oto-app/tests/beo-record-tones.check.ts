@@ -228,7 +228,8 @@ check("Still to pay: amber while something is owed, green when nothing is ('Paid
 });
 
 check("no quote from the POS: both money cells grey, 'No quote from the POS' with 'Why: see Money', shorter on a narrow cell, the reason whole only to a screen reader and in Money", () => {
-  const r = reads({ till: ok(noQuoteAnswer(EVENT)) });
+  // SCRUM-1167: a party that holds no deposit; one that holds a deposit shows it with no quote too (beo-typed-deposit.check.ts).
+  const r = reads({ till: ok(noQuoteAnswer(EVENT)), deposit: depositReading() }, { oneDeposit: null });
   const reason = noQuoteAnswer(EVENT).noQuote.message;
   for (const id of ["deposit", "still"]) {
     const cell = summaryOf(r).find((c) => c.id === id)!;
@@ -238,11 +239,11 @@ check("no quote from the POS: both money cells grey, 'No quote from the POS' wit
     assert.ok(cell.aria.includes(reason), "a screen reader hears the POS's reason");
     assert.ok(!`${cell.value}${cell.sub}`.includes(reason), "never the long reason in the cell");
   }
-  const money = moneyPaneOf(mila(), ok(noQuoteAnswer(EVENT)), null, NOW);
+  const money = moneyPaneOf(mila({ oneDeposit: null }), ok(noQuoteAnswer(EVENT)), null, NOW);
   assert.equal(money.problem?.detail, reason, "Money says the reason whole (in its note)");
   assert.deepEqual(money.rows.map((row) => [row.tone, row.amount, row.state]), [["grey", null, null], ["grey", null, null]]);
   for (const till of [{ status: "not_reachable", message: "down" }, null] as const) {
-    for (const c of summaryOf(reads({ till: till as TillBillingReading | null }))) if (c.id === "deposit" || c.id === "still") assert.equal(c.tone, "grey");
+    for (const c of summaryOf(reads({ till: till as TillBillingReading | null, deposit: depositReading() }, { oneDeposit: null }))) if (c.id === "deposit" || c.id === "still") assert.equal(c.tone, "grey");
   }
 });
 

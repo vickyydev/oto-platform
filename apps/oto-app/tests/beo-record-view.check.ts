@@ -251,7 +251,8 @@ check("the money cells never invent a figure: POS not reachable, a party the POS
     [{ status: "not_a_party", message: "x" }, "Not settled at the POS"],
     [null, "Reading the POS…"],
   ] as const) {
-    const r = reads({ till: till as TillBillingReading | null });
+    // SCRUM-1167: a party that holds no deposit; one that holds a deposit shows it with no figures too (beo-typed-deposit.check.ts).
+    const r = reads({ till: till as TillBillingReading | null, deposit: depositReading() }, { oneDeposit: null });
     for (const id of ["deposit", "still"]) {
       const c = cell(r, id);
       assert.equal(c.value, words, `${id}: ${JSON.stringify(till)}`);
@@ -273,8 +274,9 @@ check("an upright tablet writes each key fact on two short lines; a phone's When
   assert.equal(cell(r, "allergy").upright, undefined, "the allergy cell reads the same at every width");
   assert.deepEqual([cell(r, "when").phone?.value, cell(r, "when").phone?.sub], ["14:00–17:00", "Sat 12 Dec · Party Room A"]);
   assert.equal(cell(reads({ deposit: depositReading() }), "deposit").upright?.sub, "23 Nov · in the BEO");
-  // No figure from the POS: the short form is the wide one (never a figure of the app's own).
-  const down = reads({ till: { status: "not_reachable", message: "down" } as TillBillingReading });
+  // No figure from the POS: the short form is the wide one (never a figure of the app's own). SCRUM-1167: for a
+  // party that holds no deposit; a deposit the party holds is shown (beo-typed-deposit.check.ts).
+  const down = reads({ till: { status: "not_reachable", message: "down" } as TillBillingReading, deposit: depositReading() }, { oneDeposit: null });
   assert.equal(cell(down, "deposit").upright, undefined);
   assert.deepEqual([cell(down, "still").upright?.value ?? cell(down, "still").value], ["POS not reachable"]);
   const bare = summaryOf(reads({}, { eventDate: null, startTime: null, location: null, locationText: null }));

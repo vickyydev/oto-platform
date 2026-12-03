@@ -148,14 +148,28 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
     expect(phone).toContain('allergy={allergyLineOf(beo.allergy)}');
   });
 
-  it('pin: the money cells are the POS\'s figures, and "POS not reachable" rather than a figure of the app\'s own', () => {
+  it('pin: the money cells are the POS\'s figures, and "POS not reachable" rather than a figure of the app\'s own (SCRUM-1167: but for the deposit the party holds)', () => {
     const money = between(model, 'function moneyCellsOf(', '\nconst paidAt');
+    const depositCell = between(model, 'function depositCellOf(', '\nfunction moneyCellsOf(');
     expect(money).toContain('const figures = tillFiguresOf(till);');
-    expect(money).toContain('bahtOfSatang(figures.depositSatang)');
+    // With a quote the Deposit cell is the POS's figure, in the words of depositCellOf.
+    expect(money).toContain('const deposit = depositCellOf(reads, figures.depositSatang);');
+    expect(depositCell).toContain('depositValue = `${bahtOfSatang(depositSatang)} paid`;');
     expect(money).toContain('const outstanding = partyBillStateOf(till)?.outstandingSatang ?? 0;');
     expect(money).toContain(': [POS_NOT_REACHABLE, "Try again from Money"];');
     expect(money).not.toMatch(/totalValue|prepaymentAmount|lineItems|amountThb \*/);
+    expect(depositCell).not.toMatch(/totalValue|prepaymentAmount|lineItems|amountThb/);
     expect(model).toContain('export const POS_NOT_REACHABLE = "POS not reachable";');
+    // SCRUM-1167 (B1 of the check at Robinson Chalong): with no figures, the deposit the party holds (the BEO's
+    // one deposit, or link and POS together when more) fills the Deposit cell in a quote's words; Still to pay
+    // keeps the no-figure words; before the POS answers, as before. Never the app's total, prepayment or rows.
+    expect(money).toContain('const held = till ? heldDepositSatangOf(beo, reads.deposit) : 0;');
+    expect(money).toContain('held > 0\n        ? depositCellOf(reads, held)\n        : { id: "deposit", label: "Deposit", value, sub, part: "money", aria: aria("Deposit"), tone: "grey", noFigure: true, ...narrow },');
+    expect(money).toContain('{ id: "still", label: "Still to pay", value, sub, part: "money", aria: aria("Still to pay"), tone: "grey", noFigure: true, ...narrow },');
+    const held = between(model, 'export function heldDepositSatangOf(', '\n}\n');
+    expect(held).toContain('const typed = Math.max(0, Math.round(Number(beo.oneDeposit?.amountThb) || 0)) * 100;');
+    expect(held).toContain('return Math.max(typed, byLink + posDepositSatangOf(deposit.answer));');
+    expect(held).not.toMatch(/totalValue|prepaymentAmount|prepaymentReceived|lineItems|billing\./);
   });
 
   it('pin: an older party is never "Adults\' food not chosen"; a read with no word of the steps reads as an older one', () => {
@@ -308,7 +322,8 @@ describe('SCRUM-1094 review: the tablets, the phone and the Party Details page (
   it('pin: an upright tablet writes the key facts on two short lines from the same figures; a tablet puts the kitchen notes first (C-Tablet, C-TabletUpright)', () => {
     expect(code(record('SummaryBar.tsx'))).toContain('layout === "upright" && cell.upright ? cell.upright : { value: cell.value, sub: cell.sub }');
     const money = between(model, 'function moneyCellsOf(', '\nconst paidAt');
-    expect(money).toContain('upright: { value: depositValue, sub: depositShort }');
+    // SCRUM-1167: the Deposit cell's words (and its short lines) are depositCellOf's, with a quote and without one.
+    expect(between(model, 'function depositCellOf(', '\nfunction moneyCellsOf(')).toContain('upright: { value: depositValue, sub: depositShort }');
     expect(money).toContain('upright: { value: stillValue, sub: stillShort }');
     expect(code(record('panes/FoodPane.tsx'))).toContain('const kitchenFirst = layout !== "wide";');
   });

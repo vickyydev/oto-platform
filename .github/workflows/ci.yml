@@ -1524,6 +1524,20 @@ jobs:
       - name: The app's BEO record tones check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-record-tones.check.ts
+      # SCRUM-1167: a deposit the party holds is shown when the POS gives no
+      # quote, in a quote's words and green (typed, at the POS, by link, two
+      # shares); Still to pay keeps "No quote from the POS"; no deposit and no
+      # quote unchanged. No database.
+      - name: The app's BEO deposit with no quote check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-typed-deposit.check.ts
+      # SCRUM-1167: the same on screen under jsdom at 1440, 1180, 820 and 390,
+      # on the read-only Party Details, in both states of the deposits setting.
+      - name: The app's BEO deposit with no quote screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-typed-deposit-ui.check.ts
       # SCRUM-1098 (BEO redesign story F, F1): the one kitchen builder both
       # kitchen papers print from: one line per dish "Margherita x 2", the same
       # dish added up with its notes under it, a dish of its own time under its
