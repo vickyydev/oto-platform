@@ -1,3 +1,11 @@
+## 3 December 2026 — Shop QR timing, SCRUM-1123
+
+The built Shop app reproduced the release CI failure on the first PromptPay selection while the new sale was being saved. Shop now shows that small wait before offering tenders. All ten production-build browser scenarios passed across two runs, including approval, cancellation to cash and terminal timeout recovery. The POS typecheck and lint passed. The hosted repair run and its live staging check are pending.
+
+## 3 December 2026, the original eight POS repairs passed on staging
+
+Opening-week release `cf883e7aed6191f9a5be9390373c7ad1407f8adf` ran on the staging API, both POS services, Console and HR. SCRUM-1118 through SCRUM-1125 and SCRUM-1135 have inspected screenshots and are Deployed for owner review. The cashier, guest, workshop and drawer results are in the [staging retest](../qa/proof-2026-12-03/park-shift/staging-retest.md). The prior failing main CI passed on the corrected HR source. Watch release CI 47065031815 separately. The two newer controls have separate local work and staging gates.
+
 ## 3 December 2026, the staging shift manager reached My payslips
 
 A new Central Floresta test manager created and provisioned through HR could change the temporary password, enter HR and open My payslips on the deployed HR source `ada0979fc`. The menu showed Daily Operations, My Payslips and Branches. The new account had no employee payroll record and showed the corresponding empty state. The earlier staging manager in the [two-counter rehearsal](../qa/proof-2026-12-03/park-shift/shift-rehearsal.md) was a different account whose HR identity was missing. [Inspected staging screenshot](https://oto-suite-dev.atlassian.net/browse/SCRUM-1128?focusedCommentId=15540)

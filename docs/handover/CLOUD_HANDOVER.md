@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, opening-week staging retest.** All eight original cashier issues and the added blank drawer summary passed on the shared staging candidate `cf883e7ae`. See the [retest and Jira receipts](../qa/proof-2026-12-03/park-shift/staging-retest.md). SCRUM-1134 and SCRUM-513 remain separate. A disconnected till can keep selling. Close Day waits for its upload and stop acknowledgement. A later Shop CI failure reproduced the first-tap timing locally. Ten built-browser scenarios passed after the repair. Check hosted CI and staging before acceptance.
+
+
 **3 December 2026, opening-week POS audit (SCRUM-1117, SCRUM-1118 through SCRUM-1125, SCRUM-1135).** The eight repair cases and the drawer count display passed their local checks. The staging manager signed in through HR and opened My Payslips (SCRUM-1128, evidence comment 15540). The next step is the named staging rollout and cashier, guest display and back-office retests in [the shift rehearsal](../qa/proof-2026-12-03/park-shift/shift-rehearsal.md). SCRUM-1134 and SCRUM-513 have separate owner decisions and are being developed on their own branch. Production POS remains on its previous release.
 
 

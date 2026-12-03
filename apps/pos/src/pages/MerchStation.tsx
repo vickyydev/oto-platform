@@ -113,6 +113,7 @@ export default function MerchStation() {
   /** The platform's words when X or Clear could not void the sale rung up (SCRUM-866). */
   const [cancelRefusal, setCancelRefusal] = useState<string | null>(null);
   const [platformSale, setPlatformSale] = useState<ApiSale | null>(null);
+  const [preparingPayment, setPreparingPayment] = useState(false);
   const [recovered, setRecovered] = useState<ApiSale | null>(null);
   const completedSaleRef = useRef<string | null>(null);
   const paymentSnapshotRef = useRef<{ epoch: number; scope: string; prepare: () => Promise<SaleWriteOutcome>; complete: (sale: ApiSale, settlements: readonly PaymentSettlement[]) => void } | null>(null);
@@ -572,6 +573,7 @@ export default function MerchStation() {
   };
 
   const handleCheckout = () => {
+    setPreparingPayment(true);
     setStage('payment');
   };
 
@@ -627,7 +629,10 @@ export default function MerchStation() {
 
   useEffect(() => {
     if (locked || stage !== 'payment') return;
-    void paymentSnapshotRef.current?.prepare();
+    let currentScreen = true;
+    const done = () => { if (currentScreen) setPreparingPayment(false); };
+    void paymentSnapshotRef.current?.prepare().then(done, done);
+    return () => { currentScreen = false; };
   }, [stage, locked]);
 
   /** The local stock/receipt record follows the platform's finalised sale once. */
@@ -826,7 +831,9 @@ export default function MerchStation() {
         {stage === 'payment' && recoveryInScope && (
           <div className="h-full min-h-0 overflow-y-auto">
             {cancelRefusal && <TillRefusalNotice message={cancelRefusal} onDismiss={() => setCancelRefusal(null)} testId="payment-cancel-refusal" />}
-            <FnbPayment
+            {preparingPayment ? (
+              <p role="status" className="p-6 text-center">Preparing this sale for payment…</p>
+            ) : <FnbPayment
               total={total}
               wristband={wristband}
               creditBalanceOverride={wristband?.creditBalanceTHB ?? 0}
@@ -841,7 +848,7 @@ export default function MerchStation() {
               saleWriting={saleWriter.state.kind === 'writing' || saleWriter.state.kind === 'finalising'}
               // SCRUM-963 — the Shop calls it a sale, and its dialog says so.
               saleWord="sale"
-            />
+            />}
             <div className="mx-auto w-full max-w-2xl px-6 pb-6">
               {saleWriter.state.kind === 'failed' && <SaleWriteFailure
                 state={saleWriter.state}
