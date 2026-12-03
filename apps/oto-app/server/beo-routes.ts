@@ -122,7 +122,9 @@ function replaceSetMenuItems(
  * adults' own list (SCRUM-829's mirror); their dishes, a copy of before among
  * them, stay. SCRUM-970, as every writer keeps it (`withAdultsDiffer`): an
  * adults' set line the kids now hold as the same dish carries no till code of
- * its own, as the kids' line carries none, so the till reads the two as one.
+ * its own, as the kids' line carries none. SCRUM-1132: the till reads it as
+ * the adults' own line of the dish, with the code the set menu gives it (app
+ * migration 0067), beside the kids' line.
  */
 function writeResolvedSetMenu(
   value: unknown,

@@ -680,7 +680,9 @@ describe('A. fences and seams', () => {
       // SCRUM-1100 (H5, D32 A): the BEO's Save and its Billing section's write no longer change a party's
       // deposit (a deposit is paid by link or taken at the POS): a figure they carry is kept and said; no
       // PDF, file, bucket or public-folder door is added; where the BEO's documents live is unchanged.
-      'beo-routes.ts': '343158d724392d080288329aa79f7dfa19ec356bcd410851de2f1b68d5cfc943',
+      // SCRUM-1132: one comment of the family's set-menu writer says how the till reads an adults' set
+      // line now (two lines, app migration 0067); no code, door, file or bucket changes.
+      'beo-routes.ts': '7653528634ad9ffcb81e793024297f504dcc60a8e6b6ed904d66438dbe4e5487',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);
