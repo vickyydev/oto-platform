@@ -596,6 +596,71 @@ test('ticket sale: the customer half lists the order beside "Please pay", then b
   expect(frame, `the QR was read drawn beside the order within ${QR_ATTEMPTS} sales`).not.toBeNull();
 });
 
+test('a phone cashier recovers the same food receipt after sending a card payment', async ({ page }) => {
+  requireFixture();
+  await signIn(page);
+  await withFixtureAdmin(page, async admin => {
+    const link = await (await page.request.get('/api/me/station/link')).json();
+    const { devices } = await (await admin.get(`/api/boxes/${link.boxId}/devices`)).json();
+    const terminal = devices.find((device: { label: string; transport: string }) =>
+      device.label === 'EDC 1' && device.transport === 'simulated');
+    expect(terminal).toBeTruthy();
+    const route = await admin.patch(`/api/stations/${link.stationId}`, {
+      data: { paymentRouting: { card: 'card_terminal', qr: 'none' } },
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(route.status()).toBe(200);
+    try {
+      const outcome = await admin.post('/api/payments/terminal-simulator', {
+      data: { action: 'terminal.outcome', deviceId: terminal.id, outcome: 'approved' },
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(outcome.status()).toBe(200);
+
+    await page.setViewportSize(PHONE_SIZE);
+    await page.goto('/order-station');
+    await page.getByRole('button', { name: /No wristband.*continue as guest/i }).click();
+    await page.getByPlaceholder('Search dish…').fill('French Fries');
+    await page.getByRole('button', { name: /French Fries/ }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Add to order/ }).click();
+    await page.getByRole('button', { name: 'Open cart' }).click();
+    await page.getByRole('button', { name: /^Checkout/ }).click();
+    const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+    for (const digit of '943') await pickup.getByRole('button', { name: digit, exact: true }).click();
+    await pickup.getByRole('button', { name: /Continue to Payment/ }).click();
+    await page.getByRole('button', { name: 'Customer is ready', exact: true }).click();
+    await expect(page.getByText('French Fries', { exact: true }).last()).toBeVisible();
+    await page.getByRole('button', { name: 'Customer confirmed — return phone to staff', exact: true }).click();
+    await page.getByRole('button', { name: /^Card.*Charge/ }).click();
+    const pending = page.waitForResponse(response =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/payments/attempts');
+    await page.getByRole('button', { name: 'Start card payment', exact: true }).click();
+    const submitted = await pending;
+    expect(submitted.status()).toBe(200);
+    const { attempt } = await submitted.json();
+    expect(attempt.status).toBe('sent_to_terminal');
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: 'Order confirmed', exact: true })).toBeVisible({ timeout: 45_000 });
+    const detail = await admin.get(`/api/sales/${attempt.saleId}`);
+    expect(detail.status()).toBe(200);
+    const { sale, attempts, pickupCode } = await detail.json();
+    expect(sale.status).toBe('finalised');
+    expect(pickupCode).toBe('943');
+    expect(attempts).toMatchObject([{ id: attempt.id, method: 'card', status: 'approved', amountSatang: sale.totals.grossSatang }]);
+    await expect(page.getByText(`Receipt ${sale.receiptNumber} · Pick-up #943`, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'New order', exact: true }).click();
+    await expect(page.getByRole('button', { name: /No wristband.*continue as guest/i })).toBeVisible();
+    } finally {
+      const restored = await admin.patch(`/api/stations/${link.stationId}`, {
+        data: { paymentRouting: { card: 'manual', qr: 'gateway' } },
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+      });
+      expect(restored.status()).toBe(200);
+    }
+  });
+});
+
 test('F&B order: the customer half lists the order beside "Amount to pay", then beside the QR', async ({ page }) => {
   requireFixture();
   await signIn(page);
