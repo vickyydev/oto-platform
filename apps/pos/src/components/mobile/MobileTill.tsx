@@ -1,3 +1,4 @@
+import { IdentifyCoach } from '@/components/till/IdentifyCoach';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'wouter';
@@ -2853,6 +2854,8 @@ export default function MobileTill() {
           Display connection: {linkedDisplay.error} The team can continue using this screen.
         </p>
       )}
+
+      {displayStage.stage === 'identify' && <IdentifyCoach progress={linkedDisplay.identifyProgress} />}
 
       {/* Step nav bar (hidden on 'done' — the confirmation is full-page) */}
       {mStep !== 'done' && (

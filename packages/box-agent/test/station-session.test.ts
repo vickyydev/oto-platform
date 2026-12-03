@@ -1297,6 +1297,16 @@ test('typed display answers are matched, timestamped and retained until the till
   };
   await publish('identify', { kind: 'identify', requestId: 'identify-1' });
   const sequence = current.sequence;
+  const fieldHint = { type: 'display.identify_progress', actionId: 'hint-1', lastSeenSequence: sequence,
+    payload: { requestId: 'identify-1', progress: { field: 'nickname', phoneState: 'incomplete', nicknameEntered: true } } };
+  const hinted = await h.manager.applyIntent(STATION_ID, fieldHint, { source: 'display' });
+  assert.ok(hinted.ok);
+  assert.equal(hinted.document.sequence, sequence);
+  assert.deepEqual(hinted.document.prompt?.progress, fieldHint.payload.progress);
+  assert.equal(hinted.document.prompt?.answer, undefined);
+  const invalid = await h.manager.applyIntent(STATION_ID, { ...fieldHint, actionId: 'wrong-fields',
+    payload: { ...fieldHint.payload, progress: { ...fieldHint.payload.progress, nickname: 'private text' } } }, { source: 'display' });
+  assert.equal(invalid.ok, false);
   const identify = { type: 'display.identify', lastSeenSequence: sequence, actionId: 'identify-action-1',
     payload: { requestId: 'identify-1', phone: ' 0811111111 ' } };
   const answered = await h.manager.applyIntent(STATION_ID, identify, { source: 'display', deviceId: 'display-device-1' });
@@ -1322,7 +1332,12 @@ test('typed display answers are matched, timestamped and retained until the till
   current = retry.document;
   assert.equal(current.prompt?.answeredAt, AT);
 
+  const alreadyAnswered = await h.manager.applyIntent(STATION_ID, { ...fieldHint, lastSeenSequence: current.sequence }, { source: 'display' });
+  assert.equal(alreadyAnswered.ok, false);
   await publish('identify', { kind: 'identify', requestId: 'identify-2' });
+  assert.equal(current.prompt?.progress, undefined);
+  const staleHint = await h.manager.applyIntent(STATION_ID, { ...fieldHint, lastSeenSequence: current.sequence }, { source: 'display' });
+  assert.equal(staleHint.ok, false);
   assert.equal(current.prompt?.answer, undefined);
   const late = await h.manager.applyIntent(STATION_ID, { ...identify, lastSeenSequence: current.sequence }, { source: 'display' });
   assert.equal(late.ok, false);

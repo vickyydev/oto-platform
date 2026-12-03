@@ -1126,7 +1126,32 @@ test('separate display drop-off form is mirrored live on the till and survives a
   await signIn(page);
   const fixture = await pairedDisplay(browser, page, baseURL);
   try {
+    const coach = page.getByTestId('identify-coach');
+    const observedHints: unknown[] = [];
+    fixture.display.on('request', req => {
+      if (req.method() !== 'POST' || !req.url().endsWith('/display/intents')) return;
+      const intent = req.postDataJSON();
+      if (intent?.type === 'display.identify_progress') observedHints.push(intent.payload.progress);
+    });
+    await fixture.display.getByRole('button', { name: '9', exact: true }).click();
+    await expect(coach).toContainText('Phone number is incomplete', { timeout: 10_000 });
+    const typedNickname = 'ZZ TEST Private nickname';
+    await fixture.display.getByPlaceholder('e.g. Mama, John').fill(typedNickname);
+    await expect(coach).toContainText('Entering an optional nickname');
+    await expect(coach).toContainText('Nickname entered.');
+    await expect(page.getByText(typedNickname, { exact: true })).toHaveCount(0);
+    expect(observedHints.every(value => Object.keys(value as object).sort().join(',') === 'field,nicknameEntered,phoneState')).toBe(true);
+    const proof = process.env.POS_FORMS_PROOF;
+    if (proof) {
+      await mkdir(proof, { recursive: true });
+      await coach.screenshot({ path: resolve(proof, 'cashier-identification-coach.png') });
+    }
+    await fixture.display.getByPlaceholder('e.g. Mama, John').fill('');
+    const eraser = fixture.display.getByRole('button', { name: /backspace|delete last/i }).first();
+    if (await eraser.count()) await eraser.click();
+    else await fixture.display.locator('input[type="tel"]').fill('');
     await newNumberOnDisplay(page, fixture.display, freshDigits());
+    await expect(coach).toHaveCount(0);
     await page.getByRole('heading', { name: '1 Hour Play', exact: true }).click();
     await page.getByRole('button', { name: 'Remove one Adults', exact: true }).first().click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -1211,6 +1236,13 @@ test('separate display drop-off form is mirrored live on the till and survives a
     await expect(page.getByText(/The family asked for help/)).toBeVisible();
     await expect(familyName).toHaveValue('Live guardian Staff');
     await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible();
+    const formProof = process.env.POS_FORMS_PROOF;
+    if (formProof) {
+      await mkdir(formProof, { recursive: true });
+      await staffName.screenshot({ path: resolve(formProof, 'cashier-reload-restored-field.png') });
+      await consent.getByText('The team is coming to help you.', { exact: true }).screenshot({ path: resolve(formProof, 'guest-help-after-reload.png') });
+      await page.getByText(/The family asked for help/).first().screenshot({ path: resolve(formProof, 'cashier-help-after-reload.png') });
+    }
     expect(warned).toBe(true);
   } catch (error) {
     await captureLocalCheck(page, 's857-mirror-failure-staff-local.png').catch(() => undefined);

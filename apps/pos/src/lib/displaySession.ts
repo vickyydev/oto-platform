@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  STATION_LEASE_TTL_S,
+  STATION_LEASE_TTL_S, IdentifyProgressSchema, type IdentifyProgress,
   DisplayCartSchema, DisplayMemberSchema, DisplayTotalsSchema, DisplayPaymentSchema,
   ChildReviewPromptSchema, ChildReviewDocumentPromptSchema, ChildReviewAnswerSchema,
   ConsentPromptSchema, ConsentDocumentPromptSchema, ConsentAnswerSchema,
@@ -748,6 +748,7 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
   const presentationSignature = JSON.stringify({ key: shown.key, presentation: shown.presentation(''), theme: displayTheme });
   useEffect(() => { wake.current?.(true); }, [presentationSignature]);
   const [connected, setConnected] = useState<ConnectedDisplay[]>([]);
+  const [coach, setCoach] = useState<{ key: string; stationId: string; value: IdentifyProgress } | null>(null);
   /** SCRUM-1041 — every display paired here, connected or not; null while the list cannot be read. */
   const [paired, setPaired] = useState<PairedDisplay[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1004,6 +1005,15 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
           channel.promptKey = key;
           channel.requestId = crypto.randomUUID();
         }
+        const hint = document.stage === 'identify' && document.prompt?.requestId === channel.requestId && !document.prompt.answer
+          ? IdentifyProgressSchema.safeParse(document.prompt.progress) : null;
+        setCoach(previous => {
+          if (!hint?.success) return null;
+          const value = hint.data;
+          return previous?.key === key && previous.stationId === stationId && previous.value.field === value.field
+            && previous.value.phoneState === value.phoneState && previous.value.nicknameEntered === value.nicknameEntered
+            ? previous : { key, stationId, value };
+        });
         const answer = latest.onAnswer ? readDisplayAnswer(document, channel.requestId) : null;
         if (answer && channel.processing?.promptKey === key) return;
         if (answer && !channel.handled.has(answer.actionId)) {
@@ -1142,5 +1152,6 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
       clearTimeout(timer);
     };
   }, [stationId, publishing]);
-  return { connected, paired, error, supported: shown.supported, handover };
+  const identifyProgress = active && connected.length > 0 && coach?.key === shown.key && coach.stationId === stationId ? coach.value : null;
+  return { connected, paired, error, supported: shown.supported, handover, identifyProgress };
 }

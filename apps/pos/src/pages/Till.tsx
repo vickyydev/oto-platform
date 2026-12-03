@@ -4459,6 +4459,7 @@ export default function Till() {
         <div className="flex-1 overflow-hidden relative p-6">
           {step === 1 && (
             <StepIdentify
+              progress={linkedDisplay.identifyProgress}
               phone={customerPhone}
               nickname={customerNickname}
               member={member}

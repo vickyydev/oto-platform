@@ -36,6 +36,7 @@ import {
   ConsentPromptSchema,
   consentActionAllowed,
   DisplayCartSchema,
+  IdentifyProgressSchema,
   DisplayMemberSchema,
   DisplayPaymentSchema,
   DisplayPhotoActionSchema,
@@ -1260,6 +1261,10 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
           && (!['child_review', 'consent'].includes(String(savedPrompt.kind)) || savedPrompt.visitorId === document.prompt.visitorId)
           // SCRUM-1088 — an answer stays with the photo, and the display, it was given for.
           && (savedPrompt.kind !== 'photo' || savedPrompt.photoId === document.prompt.photoId && savedPrompt.deviceId === document.prompt.deviceId)) {
+          if (savedPrompt.kind === 'identify' && document.prompt.progress) {
+            const progress = IdentifyProgressSchema.safeParse(document.prompt.progress);
+            if (progress.success) savedPrompt.progress = progress.data;
+          }
           if (document.prompt.answer !== undefined) {
             if (savedPrompt.kind === 'consent') {
               const answer = ConsentAnswerSchema.safeParse(document.prompt.answer);
@@ -1309,6 +1314,19 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
         // SCRUM-929 — kept until a till tells another; a publication without one leaves it.
         ...(typeof theme === 'string' && isDisplayTheme(theme) ? { theme } : {}),
       });
+    },
+  },
+  // A field hint never takes the answer slot or advances its sequence. The
+  // guest can submit immediately even while a hint is still in flight.
+  'display.identify_progress': {
+    sources: ['display'], stages: ['identify'], requiresLease: false,
+    apply: ({ document, intent }) => {
+      const data = IdentifyProgressSchema.safeParse(intent.payload.progress);
+      if (!data.success || !exactFields(intent.payload, ['requestId', 'progress']) || document.prompt?.kind !== 'identify'
+        || document.prompt.requestId !== intent.payload.requestId || document.prompt.answer) {
+        return notPermitted('This field hint does not match the open identification screen.');
+      }
+      return ok({ prompt: { ...document.prompt, progress: data.data } });
     },
   },
   'display.identify': {
