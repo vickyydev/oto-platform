@@ -29,9 +29,12 @@
 //     the till nothing and print whether it answers or not;
 //   - the Billing section's writes against the real billing route: the
 //     party's writes run in one queue, so 300, 3000, 300, 3000 sent together
-//     end at the ฿3,000 sent last; SCRUM-1100 (H5) a party's deposit is not
-//     typed there any more: a Deposit Paid the section still sends (a page from
-//     before) is kept, everywhere the app keeps it, and said;
+//     end at the ฿3,000 sent last; SCRUM-1100 (H5) at a park where the POS
+//     takes deposits (SCRUM-1137, on) a party's deposit is not typed there: a
+//     Deposit Paid the section still sends (a page from before) is kept,
+//     everywhere the app keeps it, and said; at a park where it does not (off,
+//     every park's default) the Deposit Paid typed, cleared and retyped is one
+//     write and keeps the deposit's day everywhere, as before SCRUM-1100 part 2;
 //   - SCRUM-1100 (H5, R5): GET /api/till-billing/parties, the Events page's
 //     figures in ONE read: each party's deposit, still to pay and total as the
 //     platform's batch read answers them, asked with the key; a party the POS
@@ -617,7 +620,17 @@ try {
     client.clear();
   });
 
-  await check("H5: a Deposit Paid the section still sends (a page from before, one write per figure) is kept everywhere the app keeps it, and said", async () => {
+  /** SCRUM-1137: whether the POS takes deposits at park group A's park, as the settings row keeps it (shared/beoPosDeposits.ts). */
+  const posTakesDepositsAtA = async (on: boolean) => {
+    await q(
+      `insert into settings (key, value, tenant_id) values ('beo_pos_deposits', $2, $1)
+       on conflict (tenant_id, key) do update set value = excluded.value, updated_at = now()`,
+      [A.tenant, JSON.stringify({ parks: on ? [A.branch] : [] })],
+    );
+  };
+
+  await check("H5, ON: a Deposit Paid the section still sends (a page from before, one write per figure) is kept everywhere the app keeps it, and said", async () => {
+    await posTakesDepositsAtA(true);
     const PAID = { partyDetails: 3000, partyDetailsDay: "2026-11-01", billing: 3000, billingDay: "2026-11-01", event: 3000, eventDay: "2026-11-01" };
     const { asked: _a, ...before } = await depositOf(deposited);
     assert.deepEqual(before, PAID);
@@ -638,6 +651,37 @@ try {
     assert.match(answer!.depositSave!.message, /^The deposit was not changed \(it stays ฿3,000\): a deposit is paid by payment link or taken at the POS/);
     const { asked: _b, ...after } = await depositOf(deposited);
     assert.deepEqual(after, PAID, "nothing lost, nothing zeroed");
+    buffer.dispose();
+  });
+
+  // SCRUM-1137, OFF (every park's default): the expectation of before SCRUM-1100 part 2 (commit e7192b533's parent).
+  await check("OFF: clearing the Deposit Paid field and retyping sends one write and keeps the deposit's day everywhere the app keeps it", async () => {
+    await posTakesDepositsAtA(false);
+    const { asked: _a, ...before } = await depositOf(deposited);
+    assert.deepEqual(before, { partyDetails: 3000, partyDetailsDay: "2026-11-01", billing: 3000, billingDay: "2026-11-01", event: 3000, eventDay: "2026-11-01" });
+    const sent: Array<Promise<{ depositSave?: { reason: string; message: string } }>> = [];
+    const buffer = new DepositBuffer({
+      send: (patch) => {
+        const put = putBilling(deposited, patch as Record<string, unknown>);
+        sent.push(put);
+        return put;
+      },
+      saved: () => 3000,
+    });
+    for (const field of ["300", "30", "3", "", "5", "50", "500", "5000"]) buffer.type(field === "" ? null : Number(field));
+    buffer.flush();
+    assert.equal(sent.length, 1, "one write");
+    const [answer] = await Promise.all(sent);
+    assert.equal(answer!.depositSave, undefined);
+    const { asked: _b, ...after } = await depositOf(deposited);
+    assert.deepEqual(after, {
+      partyDetails: 5000,
+      partyDetailsDay: "2026-11-01",
+      billing: 5000,
+      billingDay: "2026-11-01",
+      event: 5000,
+      eventDay: "2026-11-01",
+    });
     buffer.dispose();
   });
 
@@ -754,4 +798,5 @@ try {
 }
 // SCRUM-1098: the BEO PDF's two money checks are one, its paper carrying no money (17, was 18).
 // SCRUM-1100 (H5): the Events page's one read, four checks more (21); one platform read at a time, one more (22).
-process.exit(checks === 22 ? 0 : 1);
+// SCRUM-1137: the Billing section's Deposit Paid where the park's POS takes no deposits, one more (23).
+process.exit(checks === 23 ? 0 : 1);
