@@ -1,0 +1,57 @@
+{
+  "park": "ZZ TEST December Finance Replay",
+  "id": "01a23dc9-1759-7ba3-9667-bd080a434193",
+  "accounts": [
+    {
+      "name": "ZZ TEST Ledger Cedar 1160",
+      "id": "01a23dd3-04d1-7fca-93bb-3718916868b5",
+      "status": "inactive",
+      "roleCount": 0
+    },
+    {
+      "name": "ZZ TEST Ledger Manager 1160",
+      "id": "01a23dd3-060b-74c6-89cb-83b5cd339578",
+      "status": "inactive",
+      "roleCount": 0
+    }
+  ],
+  "archived": true,
+  "stationActive": false,
+  "boxActive": false,
+  "signed": {
+    "status": "closed",
+    "closedAt": "2026-12-03T21:48:48.829Z",
+    "totalDifferenceSatang": 0
+  },
+  "party": {
+    "id": "f73e06c1-492e-486e-95f8-3d6763bae8ea",
+    "title": "ZZ TEST Ledger birthday December 4",
+    "archived": true,
+    "archivedAt": "2026-12-03T22:27:17.476Z"
+  },
+  "products": [
+    {
+      "name": "ZZ TEST Ledger strap 1204",
+      "retired": true
+    },
+    {
+      "name": "ZZ TEST Ledger sleeve existing shelf",
+      "retired": true
+    }
+  ],
+  "inbox": [
+    {
+      "name": "ZZ TEST December Copper 1147",
+      "id": "01a23dc9-4b56-7fe1-9270-78b4b80aa616",
+      "status": "handled",
+      "channel": "Demo WhatsApp · Central Floresta"
+    },
+    {
+      "name": "ZZ TEST December Juniper 1147",
+      "id": "01a23dc9-af25-77b1-8e7a-4c683bd3b65c",
+      "status": "handled",
+      "channel": "Demo WhatsApp · Central Floresta"
+    }
+  ],
+  "history": "Stock movements, sale and refund receipts, the purchase order and both shifts are retained. Both synthetic conversations already read Handled."
+}
