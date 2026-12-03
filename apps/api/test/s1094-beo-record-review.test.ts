@@ -222,12 +222,24 @@ describe('SCRUM-1094 review: the read-only parts (B4, B5)', () => {
     expect(between(paneModel, 'const olderRows = ', ';\n')).not.toMatch(/reduce|sum/);
   });
 
-  it('pin: the managers\' typed deposit was ONE action until story H (R4); SCRUM-1100 (H5) it is gone: the board\'s words in its place, no deposit write on the record', () => {
-    expect(moneyPane).not.toContain('function TypedDeposit(');
-    expect(moneyPane).not.toContain('/beo/billing');
-    expect(code(moneyPane)).not.toMatch(/apiRequest\(/);
-    expect(paneModel).not.toContain('typedDepositProblem');
+  it('pin: the managers\' typed deposit is ONE action (R4); SCRUM-1100 (H5) the board\'s words where the park\'s POS takes deposits; SCRUM-1137 the typed deposit where it does not: managers only, the Billing section\'s write with the deposit the record read, never below link and POS together', () => {
+    // SCRUM-1137: the party's own park decides; in the record only (never the new party's steps or Party Details).
+    expect(moneyPane).toContain('const park = (beo as PaneRead).branchId;');
+    expect(moneyPane).toContain('const typedHere = mode === "record" && posDeposits.typed(park);');
+    expect(moneyPane).toContain('const atThePos = !details && posDeposits.atThePos(park);');
     expect(moneyPane).toContain('{phone ? BEO_DEPOSIT_AT_THE_POS_SHORT : BEO_DEPOSIT_AT_THE_POS}');
+    const typed = between(moneyPane, 'function TypedDeposit(', '\n}\n');
+    // SCRUM-1100 (H1): never below what was paid by link and at the POS together.
+    expect(typed).toContain('const problem = typedDepositProblem({ amountBaht: baht, day, storedBaht, paidByLinkSatang: pane.paidByLinkSatang, paidAtPosSatang: pane.paidAtPosSatang });');
+    expect(typed).toContain('await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/billing`, {');
+    expect(typed).toContain('expectedDeposit: { amountThb: storedBaht, date: stored?.date ?? null },');
+    expect(typed).toContain('{canEdit ? (');
+    expect(typed).toContain('{BEO_DEPOSIT_MANAGERS_ONLY}');
+    expect((code(moneyPane).match(/apiRequest\("PUT"/g) ?? []).length).toBe(1);
+    const rule = between(paneModel, 'export function typedDepositProblem(', '\n}\n');
+    expect(rule).toContain('if (paidByLinkSatang === null) return');
+    expect(rule).toContain('if (atPos > 0 && amountBaht * 100 < paidByLinkSatang + atPos) {');
+    expect(rule).toContain('if (amountBaht * 100 < paidByLinkSatang) return');
     // A deposit typed before still reads, named where it came from.
     expect(between(paneModel, 'export function depositSourceWordsOf(', '\n}\n')).toContain('if (parts.length === 0) return ", recorded in the BEO";');
   });
@@ -275,10 +287,11 @@ describe('SCRUM-1094 review: the tablets, the phone and the Party Details page (
     expect(code(record('panes/FoodPane.tsx'))).toContain('Menus, the bar, setup and the cake are changed on a tablet or computer.');
     expect(code(record('panes/ProgrammePane.tsx'))).toContain('The programme is changed on a tablet or computer.');
     expect(code(record('PhoneRecord.tsx'))).toContain('On a phone you can change the notes and the allergy. Menus and money are changed on a tablet or computer.');
-    // SCRUM-1100 (H5): no deposit is typed on any width; a phone says the board's short words (C-Phone), and the
-    // payment link stays.
+    // SCRUM-1100 (H5): where the park's POS takes deposits a phone says the board's short words (C-Phone); SCRUM-1137:
+    // where it does not, a phone says the typed deposit is recorded on a tablet or computer (D3). The link stays.
     expect(code(moneyPane)).toContain('{phone ? BEO_DEPOSIT_AT_THE_POS_SHORT : BEO_DEPOSIT_AT_THE_POS}');
-    expect(code(moneyPane)).not.toContain('recorded on a tablet or computer');
+    expect(code(moneyPane)).toContain('<OnATablet words="A deposit paid in cash or by bank transfer is recorded on a tablet or computer." testId="beo-record-money-on-a-tablet" />');
+    expect(code(moneyPane)).toMatch(/\) : typedHere && phone \? \(/);
     // Every way in on a phone is the record's one edit(part), so story C swaps the windows in one place.
     const phoneEdits = ['PhoneRecord.tsx', 'panes/FoodPane.tsx', 'panes/NotesPane.tsx']
       .flatMap((file) => [...code(record(file)).matchAll(/edit\("(\w+)"\)/g)].map((m) => m[1]));
@@ -373,7 +386,8 @@ it.skipIf(!existsSync(runner))(
   () => {
     const panes = spawnSync(process.execPath, [runner, 'tests/beo-record-panes.check.ts'], { cwd: APP(''), env: { ...process.env, TZ: 'UTC' }, encoding: 'utf8', timeout: 60_000 });
     expect(panes.status, panes.stderr || panes.stdout).toBe(0);
-    expect(panes.stdout).toContain('beo-record-panes.check: 26 checks passed');
+    // SCRUM-1137: one more, the managers' typed deposit where the park's POS takes none (typedDepositProblem).
+    expect(panes.stdout).toContain('beo-record-panes.check: 27 checks passed');
   },
   90_000,
 );
