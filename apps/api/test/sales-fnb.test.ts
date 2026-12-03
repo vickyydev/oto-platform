@@ -6,11 +6,15 @@ import {
   member,
   modifierGroup,
   modifierOption,
+  paymentAttempt,
+  printJob,
   product,
   productCategory,
   sale,
   saleLine,
   station,
+  stockItem,
+  stockLevel,
 } from '@oto/db';
 import { newId } from '@oto/shared';
 import { RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
@@ -620,6 +624,50 @@ describe('an order with food on it is not closed without a pick-up code', () => 
  * shop order written since S2-09b landed as `till` and a day's food takings
  * were filed under the ticket counter.
  */
+describe('shop cashiers sharing the last unit (SCRUM-1163)', () => {
+  it.each(['simultaneous', 'split'] as const)('protects the last item before a %s tender takes money', async scenario => {
+    const [bottle] = await ctx.db.select().from(stockItem)
+      .where(and(eq(stockItem.branchId, branchId), eq(stockItem.productId, items.get('MR-BOTTLE')!.id)));
+    const levels = await ctx.db.select().from(stockLevel).where(eq(stockLevel.stockItemId, bottle!.id));
+    expect(levels.length).toBeGreaterThan(0);
+    try {
+      await ctx.db.update(stockLevel).set({ quantity: 0 }).where(eq(stockLevel.stockItemId, bottle!.id));
+      await ctx.db.update(stockLevel).set({ quantity: 1 }).where(eq(stockLevel.id, levels[0]!.id));
+      const ids = [newId(), newId()];
+      for (const id of ids) {
+        const basket = await commit({ id, channel: 'shop', items: [itemLine('MR-BOTTLE')] });
+        expect(basket.statusCode).toBe(200);
+      }
+      let refused: string;
+      if (scenario === 'simultaneous') {
+        const payments = await Promise.all(ids.map(id => finalise(id, { method: 'cash' })));
+        expect(payments.map(result => result.statusCode).sort()).toEqual([200, 409]);
+        const index = payments.findIndex(result => result.statusCode === 409);
+        expect(payments[index]!.json().error.code).toBe('STOCK_SHORT');
+        refused = ids[index]!;
+      } else {
+        const first = await finalise(ids[0]!, { method: 'cash', amountSatang: 100 });
+        expect(first.statusCode).toBe(200);
+        expect(first.json().finalised).toBe(false);
+        const other = await finalise(ids[1]!, { method: 'cash' });
+        expect(other.statusCode).toBe(409);
+        expect(other.json().error.code).toBe('STOCK_SHORT');
+        const remainder = await finalise(ids[0]!, { method: 'cash' });
+        expect(remainder.json().finalised).toBe(true);
+        refused = ids[1]!;
+      }
+      const [loser] = await ctx.db.select().from(sale).where(eq(sale.id, refused));
+      expect(loser!.receiptNumber).toBeNull();
+      expect(await ctx.db.select().from(paymentAttempt).where(eq(paymentAttempt.saleId, refused))).toHaveLength(0);
+      expect(await ctx.db.select().from(printJob).where(eq(printJob.subjectId, refused))).toHaveLength(0);
+      const after = await ctx.db.select().from(stockLevel).where(eq(stockLevel.stockItemId, bottle!.id));
+      expect(after.reduce((sum, level) => sum + level.quantity, 0)).toBe(0);
+    } finally {
+      for (const level of levels) await ctx.db.update(stockLevel).set({ quantity: level.quantity }).where(eq(stockLevel.id, level.id));
+    }
+  });
+});
+
 describe('the cart names its lane and the platform checks it', () => {
   const channelOf = async (saleId: string) => {
     const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));

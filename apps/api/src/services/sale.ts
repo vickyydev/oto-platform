@@ -138,7 +138,7 @@ import { applySaleExtension, cancelSaleExtension, assertSaleExtensionCollectable
 import { applyEventPassHold, releaseEventPassHold } from './event-pass-hold';
 import { isAdditionalBillReceipt } from './party-additional-bills';
 import { applyPartySettlementClose } from './party-settlement-close';
-import { assertCartStock, stockSharesForLines, takeStockForClose, type PrizeStockTake } from './stock';
+import { assertCartStock, assertRetailStockAtPayment, stockSharesForLines, takeStockForClose, type PrizeStockTake } from './stock';
 import { printJobsOfSale, routeSalePrinting, type SalePrintingResult } from './sale-printing';
 import { debitForSale, grantSaleCredit, grantsOfSale } from './wallet';
 import type { CartBandHolderInput, CartPrepaidInput, ExtraCreditFor, WalletGrantView, WalletTenderInstruction } from '@oto/shared';
@@ -4504,6 +4504,9 @@ export async function commitSale(
    * SCRUM-1040: with it, one unit for each hand-over prize used up above.
    */
   if (finalising) {
+    if (stockGuard === 'refuse' && written.salesChannel === 'shop') {
+      await assertRetailStockAtPayment(tx, written);
+    }
     await takeStockForClose(
       tx,
       written,

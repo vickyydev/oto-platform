@@ -85,6 +85,9 @@ export default function MerchStation() {
   const { station } = useStation();
 
   const [stage, setStage] = useState<Stage>('scan');
+  useEffect(() => {
+    if (!locked && stage === 'scan') void refreshSellableStock();
+  }, [branch.id, locked, stage]);
   const [wristband, setWristband] = useState<Wristband | null>(null);
   /**
    * S2-14a round 2 — spend the scanned wallet here: the SAME pool as the F&B
