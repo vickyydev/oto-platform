@@ -28,6 +28,7 @@ import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteInput, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
 import { useFnbDisplay } from '@/lib/fnbDisplaySession';
+import { useRecalledFoodPayment } from '@/lib/recalledFoodPayment';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { readBenefitScan, readVoucherScan, useStationScans, type StationScanEvent } from '@/lib/scanChannel';
 import { useCounterTabScan } from '@/lib/tabScan';
@@ -316,6 +317,8 @@ export default function OrderStation() {
       bandHolder: bandHolderOf(wristband, foodOverride),
     };
   }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
+  const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
+  const savedTerminalSale = useRef<string | null>(null);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS ORDER. Every figure the order panel,
@@ -1021,6 +1024,8 @@ export default function OrderStation() {
 
   const resetOrder = () => {
     if (staffLocked.current) return;
+    foodRecovery.clear();
+    savedTerminalSale.current = null;
     // A new order takes new sale ids, and any answer still in flight for the
     // previous one is ignored rather than drawn onto this guest.
     orderEpochRef.current += 1;
@@ -1412,7 +1417,32 @@ export default function OrderStation() {
       || !!offLedgerOnly(lines) || lines.some(line => line.isPrepaid),
     lines, orderNote, manualDiscounts: effectiveManualDiscounts, quote: order.quote,
     pending: order.pending, quoteFailed: !!order.error, payment: paymentStage.display, completedOrder, platformSale,
-  }, !locked && (!stationOffline() || hasBridgeOrigin()));
+  }, !locked && (!stationOffline() || hasBridgeOrigin()), foodRecovery.active ? {
+    stage: foodRecovery.guest ? 'thankyou' : 'payment',
+    step: null, member: null, prompt: null,
+    cart: foodRecovery.guest?.cart ?? foodRecovery.previousGuest?.cart
+      ?? { kind: 'fnb', supported: false, lines: [], orderNote: '', manualDiscounts: [], completion: null },
+    totals: foodRecovery.guest?.totals ?? foodRecovery.previousGuest?.totals ?? null,
+    payment: foodRecovery.guest || !foodRecovery.detail ? null : {
+      status: foodRecovery.pending ? 'pending' : 'blocked', saleId: foodRecovery.detail.sale.id,
+      amountSatang: foodRecovery.detail.sale.totals.grossSatang, online: !stationOffline(), offline: stationOffline(),
+      qrPayload: null, qrImageUrl: null, expiresAt: null,
+    },
+  } : undefined);
+  const terminalSale = !foodRecovery.active && stage === 'payment' && paymentStage.state.kind === 'card'
+    && (paymentStage.state.phase === 'busy' || paymentStage.state.phase === 'pending' || paymentStage.state.attempt)
+    ? saleWriter.committed?.id : null;
+  useEffect(() => {
+    if (!terminalSale || savedTerminalSale.current === terminalSale) return;
+    foodRecovery.remember(terminalSale, separateDisplay.presentation ?? null);
+    savedTerminalSale.current = terminalSale;
+  }, [terminalSale, foodRecovery.remember, separateDisplay.presentation]);
+  useEffect(() => {
+    if (stage === 'confirmation' && savedTerminalSale.current) {
+      foodRecovery.clear();
+      savedTerminalSale.current = null;
+    }
+  }, [stage, foodRecovery.clear]);
   const inlineDisplay = showCustomerDisplay && (!separateDisplay.connected.length || !separateDisplay.supported || !!separateDisplay.error);
 
   // Keep the order and payment hooks mounted, without staff controls or portals.
@@ -1422,7 +1452,17 @@ export default function OrderStation() {
     <div className="h-full w-full flex flex-col bg-background text-foreground overflow-hidden">
       {/* Body */}
       <div className="flex-1 min-h-0">
-        {stage === 'scan' && (
+        {foodRecovery.active && (
+          <div className="max-w-lg mx-auto my-12 space-y-4 p-4" role="status">
+            <h2 className="text-2xl font-bold">{foodRecovery.detail?.sale.receiptNumber ? 'Order confirmed' : 'Checking the previous card payment'}</h2>
+            {foodRecovery.detail?.sale.receiptNumber
+              ? <p>Receipt {foodRecovery.detail.sale.receiptNumber} · Pick-up #{foodRecovery.detail.pickupCode}</p>
+              : <p>{foodRecovery.error ?? (foodRecovery.pending ? 'Waiting for the platform. Do not take another payment.' : 'Review the recorded order in History before continuing.')}</p>}
+            <Button variant="outline" onClick={() => navigate('/history')}>View History</Button>
+            {!foodRecovery.pending && <Button onClick={resetOrder}>New order</Button>}
+          </div>
+        )}
+        {stage === 'scan' && !foodRecovery.active && (
           /*
            * S2-10b — THE BAND FIELD TAKES A VOUCHER TOO. The band field has the
            * keyboard on this screen, so a USB scanner's voucher lands in it, and

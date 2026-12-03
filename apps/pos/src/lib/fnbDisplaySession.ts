@@ -1,6 +1,6 @@
 import {
   DisplayFnbCartSchema, DisplayTotalsSchema, DisplayPaymentSchema,
-  type DisplayFnbCart, type DisplayTotals, type StationSessionStage,
+  type DisplayFnbCart, type DisplayPayment, type DisplayTotals, type StationSessionStage,
 } from '@oto/shared';
 import type { ApiSale, CartQuote } from '@/api/sales';
 import type { FnbOrder, FnbOrderLine, ManualDiscount } from '@/types';
@@ -76,9 +76,13 @@ export function fnbDisplayPresentation(state: FnbDisplayState) {
   return { ...fallback, cart: cart.data, totals: totals.data, payment: payment?.success ? payment.data : null };
 }
 
-export function useFnbDisplay(stationId: string | null, state: FnbDisplayState, active = true) {
-  const presentation = fnbDisplayPresentation(state);
-  const publisher = useStationDisplay(stationId, { key: `${state.sessionKey}:${state.stage}`,
+type FnbPresentation = Omit<ReturnType<typeof fnbDisplayPresentation>, 'cart' | 'payment' | 'totals'> & {
+  cart: DisplayFnbCart; payment: DisplayPayment | null; totals: DisplayTotals | null;
+};
+
+export function useFnbDisplay(stationId: string | null, state: FnbDisplayState, active = true, recalled?: FnbPresentation) {
+  const presentation = recalled ?? fnbDisplayPresentation(state);
+  const publisher = useStationDisplay(stationId, { key: `${state.sessionKey}:${presentation.stage}`,
     supported: presentation.cart.supported, presentation: () => presentation }, active);
   const captured: { cart: DisplayFnbCart; totals: DisplayTotals } | undefined = presentation.cart.supported && presentation.totals
     ? { cart: presentation.cart, totals: presentation.totals } : undefined;
