@@ -381,7 +381,9 @@ async function ticketSaleToQr(page: Page, attempt: number): Promise<Frame | null
   await expect(page.getByRole('heading', { name: 'Amount Due' })).toBeVisible({ timeout: 15_000 });
 
   // Cash: "Please pay" the charged amount, with the order's lines and total beside it.
-  await page.getByRole('heading', { name: 'Cash', exact: true }).click();
+  const cashMethod = page.getByRole('heading', { name: 'Cash', exact: true }).locator('..');
+  await expect(cashMethod).toHaveAttribute('aria-disabled', 'false');
+  await cashMethod.click();
   const customer = customerPayment(page);
   await expect(customer.frame).toBeVisible({ timeout: 15_000 });
   await expect(customer.lines.getByText('1 Hour Play', { exact: true })).toBeVisible();
