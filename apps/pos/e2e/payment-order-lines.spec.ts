@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, request, test, type Locator, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { bahtText } from '../src/lib/bahtText';
@@ -104,6 +104,26 @@ async function signIn(page: Page): Promise<void> {
     .toBe(true);
   if (await picker.isVisible()) await page.getByRole('button', { name: /Reception Till 1/ }).first().click();
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 30_000 });
+  // The screen itself must display a gateway QR until the visitor pays or the cashier cancels.
+  // The default simulated EDC can settle without ever presenting a QR on this device.
+  const origin = new URL(page.url());
+  if (!process.env.POS_E2E_DATABASE_URL || !['127.0.0.1', 'localhost'].includes(origin.hostname)) {
+    throw new Error('Configure the QR route only on the disposable local fixture');
+  }
+  const admin = await request.newContext({ baseURL: origin.origin });
+  try {
+    const signed = await admin.post('/api/auth/sign-in', { data: { phone: process.env.POS_E2E_ADMIN_PHONE, password: process.env.POS_E2E_ADMIN_PASSWORD } });
+    expect(signed.status()).toBe(200);
+    const link = await (await page.request.get('/api/me/station/link')).json();
+    const assigned = await admin.patch('/api/stations/' + link.stationId, {
+      data: { paymentRouting: { card: 'manual', qr: 'gateway' } }, headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(assigned.status()).toBe(200);
+  } finally {
+    await admin.dispose();
+  }
+  await page.reload();
+  await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
 }
 
 /**
