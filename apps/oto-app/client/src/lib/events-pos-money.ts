@@ -130,11 +130,21 @@ export interface MonthMoney {
   confirmed: number;
 }
 
+/**
+ * SCRUM-1167 (W12 of the check at Robinson Chalong): why a total has no figure, from the words of its
+ * parties with none (`posProblemWords`, as their cards and previews say them). A platform not reached
+ * is said first, as an outage; else what the platform answered ("No quote from the POS" for parties it
+ * cannot price), never "POS not reachable" for a platform that answered.
+ */
+const TOTAL_WHY_ORDER = ["Reading the POS…", "POS not reachable", "Park not linked to the POS", "Not known to the POS", "Not settled at the POS", "No quote from the POS"];
+const totalWhyOf = (why: ReadonlySet<string>): string => TOTAL_WHY_ORDER.find((words) => why.has(words)) ?? "POS not reachable";
+
 /** `events` are the month's. */
 export function monthMoneyOf(events: readonly EventMoneyRow[], read: PosMoneyReading | null | undefined, loading: boolean): MonthMoney {
   const sum = { revenue: 0, deposits: 0 };
   const stand = { revenue: 0, deposits: 0 }; // parties whose figure is not the POS's
   const unknown = { revenue: 0, deposits: 0 }; // parties with no figure at all: neither the POS's nor the app's
+  const why = { revenue: new Set<string>(), deposits: new Set<string>() }; // what the POS said of those parties
   let confirmed = 0;
   for (const e of events) {
     if (!isTillPartyEventType(e.eventType)) {
@@ -154,18 +164,26 @@ export function monthMoneyOf(events: readonly EventMoneyRow[], read: PosMoneyRea
     stand.deposits += 1;
     const total = appTotalThb(e);
     const deposit = appDepositThb(e);
+    const said = posProblemWords(posOf(read, e.id), loading && !read);
     if (total > 0) sum.revenue += total * 100;
-    else unknown.revenue += 1;
+    else {
+      unknown.revenue += 1;
+      why.revenue.add(said);
+    }
     if (deposit > 0) {
       sum.deposits += deposit * 100;
       confirmed += 1;
-    } else unknown.deposits += 1;
+    } else {
+      unknown.deposits += 1;
+      why.deposits.add(said);
+    }
   }
   const words = (key: "revenue" | "deposits"): MoneyWords => {
-    // A party the POS could not answer and the app has no figure for is unknown, not ฿0: with
+    // A party the POS gave no figure for and the app has none for either is unknown, not ฿0: with
     // nothing else counted the total says so in words (review of H5: a free camp's ฿0 beside
     // such parties read "฿0 · app estimate"). With a figure counted, the sum stands, marked.
-    if (unknown[key] > 0 && sum[key] === 0) return { words: loading && !read ? "Reading the POS…" : "POS not reachable", estimate: false };
+    // SCRUM-1167: the words say why, as the parties' own cards do (`totalWhyOf`).
+    if (unknown[key] > 0 && sum[key] === 0) return { words: totalWhyOf(why[key]), estimate: false };
     return { words: bahtOfSatang(sum[key]), estimate: stand[key] > 0 };
   };
   return { events: events.length, revenue: words("revenue"), deposits: words("deposits"), confirmed };

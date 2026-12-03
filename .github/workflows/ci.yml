@@ -1527,7 +1527,9 @@ jobs:
       # SCRUM-1167: a deposit the party holds is shown when the POS gives no
       # quote, in a quote's words and green (typed, at the POS, by link, two
       # shares); Still to pay keeps "No quote from the POS"; no deposit and no
-      # quote unchanged. No database.
+      # quote unchanged. The Events page's month totals say "POS not
+      # reachable" only for a platform not reached, "No quote from the POS"
+      # when it answered so, never ฿0. No database.
       - name: The app's BEO deposit with no quote check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-typed-deposit.check.ts

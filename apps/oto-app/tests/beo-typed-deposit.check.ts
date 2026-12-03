@@ -20,13 +20,17 @@
 //      only "Reading the POS…" (a moment, before the POS answers) is left as it was;
 //   4. with no deposit and no quote nothing changes;
 //   5. the deposit the party holds is the BEO's one deposit, or what was paid by link and at the POS
-//      together when that is more (a write-back still on its way, as the platform reads it).
+//      together when that is more (a write-back still on its way, as the platform reads it);
+//   6. (W12) the Events page's month totals with every party quoted, none, some, and the platform
+//      not reached: "POS not reachable" only for a platform not reached, "No quote from the POS"
+//      when it answered so, the app's own figures marked "app estimate", never ฿0.
 //
 // Run from apps/oto-app:
 //   npx tsx tests/beo-typed-deposit.check.ts
 import assert from "node:assert/strict";
 import { beoAllergyOf } from "../shared/beoAllergy";
-import type { TillBillingReading } from "../shared/tillBilling";
+import type { PosMoneyReading, TillBillingReading } from "../shared/tillBilling";
+import { monthMoneyOf, type EventMoneyRow } from "../client/src/lib/events-pos-money";
 import type { PartyDepositReading, PartyDepositRequest } from "../shared/partyDeposit";
 import { NO_QUOTE_WHY, heldDepositSatangOf, summaryOf, type RecordReads, type SummaryCell } from "../client/src/components/beo/record/recordModel";
 import { RECORD_ASK_ANOTHER_BUTTON, RECORD_ASK_DEPOSIT_BUTTON, moneyPaneOf, type PaneRead } from "../client/src/components/beo/record/paneModel";
@@ -237,5 +241,67 @@ check("the deposit the party holds: the BEO's one deposit; what was paid by link
   assert.deepEqual([waiting.value, waiting.sub, waiting.tone], ["฿1,000 paid", "at the POS", "green"]);
 });
 
+// ─── SCRUM-1167 fault 2 (W12): the Events page's month totals ─────────────────
+//
+// At Robinson Chalong the platform answered "no quote" for a party with no package, yet the
+// month's Deposits Collected read "POS not reachable", as an outage. The totals follow PART_ROUTES
+// 24.3: the POS's sums; a party it gave no figure for stands in with the app's own, marked "app
+// estimate"; with nothing counted, words that say why (never ฿0): "POS not reachable" only when the
+// platform could not be reached; "No quote from the POS" when it answered that it cannot price them.
+
+const row = (n: number, over: Partial<EventMoneyRow> = {}): EventMoneyRow => ({
+  id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, eventType: "birthday", eventDate: "2026-12-23", billing: null, ...over,
+});
+const batch = (parties: PosMoneyReading["parties"]): PosMoneyReading => ({ readAt: "2026-12-04T08:42:00.000Z", parties });
+const priced = (totalSatang: number, depositSatang: number) => ({ status: "ok", state: "quote", totalSatang, depositSatang, stillToPaySatang: totalSatang - depositSatang }) as const;
+const noQuote = { status: "no_quote", message: REASON } as const;
+const down = { status: "not_reachable", message: "The till did not answer." } as const;
+
+check("fault 2: every party quoted: the POS's sums, unmarked", () => {
+  const [a, b] = [row(1), row(2)];
+  const month = monthMoneyOf([a, b], batch({ [a.id]: priced(1_400_000, 0), [b.id]: priced(2_000_000, 250_000) }), false);
+  assert.deepEqual(month, { events: 2, revenue: { words: "฿34,000", estimate: false }, deposits: { words: "฿2,500", estimate: false }, confirmed: 1 });
+});
+
+check("fault 2: no party quoted and nothing of the app's: both totals say 'No quote from the POS', never 'POS not reachable', never ฿0", () => {
+  const [a, b] = [row(1), row(2)];
+  const month = monthMoneyOf([a, b], batch({ [a.id]: noQuote, [b.id]: noQuote }), false);
+  assert.deepEqual([month.revenue, month.deposits], [{ words: "No quote from the POS", estimate: false }, { words: "No quote from the POS", estimate: false }]);
+  // Commit 2f028c1d5's rule kept: a free camp's ฿0 beside them does not make the month ฿0.
+  const camp = row(3, { eventType: "camp", billing: { totalCalculated: 0, depositPaid: false } });
+  const withCamp = monthMoneyOf([camp, a, b], batch({ [a.id]: noQuote, [b.id]: noQuote }), false);
+  assert.deepEqual([withCamp.revenue, withCamp.deposits], [{ words: "No quote from the POS", estimate: false }, { words: "No quote from the POS", estimate: false }]);
+});
+
+check("fault 2: no party quoted, a deposit typed on one: that deposit stands in, marked 'app estimate'; the revenue says why it has none", () => {
+  const typed = row(1, { billing: { depositPaid: true, depositPaidAmount: 2_500, prepaymentReceived: 2_500, depositDate: "2026-12-02" } });
+  const month = monthMoneyOf([typed, row(2)], batch({ [typed.id]: noQuote, [row(2).id]: noQuote }), false);
+  assert.deepEqual([month.revenue, month.deposits, month.confirmed], [{ words: "No quote from the POS", estimate: false }, { words: "฿2,500", estimate: true }, 1]);
+});
+
+check("fault 2 (W12 as seen): some parties quoted: the quoted sum marked where a party stands in; Deposits Collected with no deposit anywhere says 'No quote from the POS'", () => {
+  const [quotedParty, unpriced] = [row(1), row(2)];
+  const month = monthMoneyOf([quotedParty, unpriced], batch({ [quotedParty.id]: priced(1_400_000, 0), [unpriced.id]: noQuote }), false);
+  assert.deepEqual(month.revenue, { words: "฿14,000", estimate: true });
+  assert.deepEqual(month.deposits, { words: "No quote from the POS", estimate: false });
+  // With a deposit on the quoted party: the POS's figure, marked because the other party stands in.
+  const paid = monthMoneyOf([quotedParty, unpriced], batch({ [quotedParty.id]: priced(1_400_000, 250_000), [unpriced.id]: noQuote }), false);
+  assert.deepEqual(paid.deposits, { words: "฿2,500", estimate: true });
+});
+
+check("fault 2: the platform not reached: 'POS not reachable' (no answer, no entry for the party, a failed read); 'Reading the POS…' while it reads; an outage beside a no-quote party is said as the outage", () => {
+  const [a, b] = [row(1), row(2)];
+  for (const reading of [batch({ [a.id]: down, [b.id]: down }), batch({}), undefined]) {
+    const month = monthMoneyOf([a, b], reading, false);
+    assert.deepEqual([month.revenue, month.deposits], [{ words: "POS not reachable", estimate: false }, { words: "POS not reachable", estimate: false }]);
+  }
+  assert.deepEqual(monthMoneyOf([a, b], undefined, true).deposits, { words: "Reading the POS…", estimate: false });
+  const mixed = monthMoneyOf([a, b], batch({ [a.id]: noQuote, [b.id]: down }), false);
+  assert.deepEqual([mixed.revenue, mixed.deposits], [{ words: "POS not reachable", estimate: false }, { words: "POS not reachable", estimate: false }]);
+  // The platform answered for a park not linked to it: the card's and the preview's words.
+  const unlinked = monthMoneyOf([a], batch({ [a.id]: { status: "not_linked", message: "x" } }), false);
+  assert.deepEqual(unlinked.deposits, { words: "Park not linked to the POS", estimate: false });
+});
+
 console.log(`beo-typed-deposit.check: ${checks} checks passed`);
-process.exit(checks === 8 ? 0 : 1);
+process.exit(checks === 13 ? 0 : 1);

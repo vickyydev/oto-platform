@@ -3105,7 +3105,7 @@ app's database pool logs a connection the database closed and carries on (`serve
 | On the page | Shows |
 |---|---|
 | A card | what the party comes to at the POS (green with a deposit); without an answer the app's own total marked "app estimate"; with neither, nothing |
-| The month totals | Total Revenue and Deposits Collected: the POS's sums, the app's own figure for a party the POS did not answer, marked "app estimate"; "POS not reachable" (or "Reading the POS…") when a party has no figure at all and nothing else is counted, never "฿0" for it (a free camp beside such parties included); a known ฿0 is ฿0; Confirmed Events counts the deposits paid |
+| The month totals | Total Revenue and Deposits Collected: the POS's sums, the app's own figure for a party the POS did not answer, marked "app estimate"; "POS not reachable" (or "Reading the POS…") when a party has no figure at all and nothing else is counted, never "฿0" for it (a free camp beside such parties included); a known ฿0 is ฿0; Confirmed Events counts the deposits paid. SCRUM-1167 (W12): those words say why, as the parties' cards do: "POS not reachable" only for a platform that could not be reached (said first when one could not), else what it answered: "No quote from the POS" for parties it cannot price ("Park not linked to the POS", "Not known to the POS" likewise); never "฿0" |
 | The calendar preview | Deposit and **Still to pay** from the POS ("Paid" once settled with nothing left); without an answer the app's deposit marked "app estimate" and Still to pay in words |
 | A camp, a workshop | the app's own figure, unmarked, as before: its money is the app's |
 
