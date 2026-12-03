@@ -40,8 +40,10 @@ export function AmountInput({
         onChange={(e) => {
           const raw = e.target.value;
           if (raw === '') return onChange(null);
-          if (e.target.validity.stepMismatch || !Number.isFinite(e.target.valueAsNumber)) return;
-          onChange(Math.max(0, e.target.valueAsNumber));
+          const amount = Math.max(0, e.target.valueAsNumber);
+          if (!Number.isFinite(amount)) return;
+          if (!money) return onChange(Math.floor(amount));
+          if (!e.target.validity.stepMismatch) onChange(amount);
         }}
         className={cn('h-11 text-right text-base tabular-nums [color-scheme:dark]', money && 'pl-8')}
       />

@@ -57,7 +57,9 @@ it('accepts only whole voucher counts', () => {
   const { input, changed } = controlledInput('count');
   expect(input.inputMode).toBe('numeric');
   enter(input, '2');
+  // Number inputs temporarily expose an empty value while "2." is incomplete.
+  enter(input, '');
   enter(input, '2.5');
   expect(input.value).toBe('2');
-  expect(changed).toHaveBeenCalledExactlyOnceWith(2);
+  expect(changed.mock.calls.map(([count]) => count)).toEqual([2, null, 2]);
 });
