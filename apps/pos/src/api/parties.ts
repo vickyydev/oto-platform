@@ -758,7 +758,7 @@ export async function previewSettlementOnPlatform(args: {
 /**
  * SCRUM-1139 — A SETTLED PARTY'S SALE AS ITS RECEIPT HAS IT, for the party
  * page's bill: each tender the till took on it, in the order taken, in the
- * receipt's own words (`receiptTenderLabel`) — the deposit aside, which the
+ * till's own word for it (`partyTenderLabel`) — the deposit aside, which the
  * settlement names itself — and each refund made of it, with the deposit it
  * left with the party. Read through History's own read of a sale
  * (`GET /sales/:id`). Null when it could not be read: the page then shows the
@@ -768,6 +768,29 @@ export interface PartySettlementSaleRead {
   saleId: string;
   tenders: { label: string; amountSatang: number }[];
   refunds: { number: string; amountSatang: number; retainedDepositSatang: number }[];
+}
+
+/**
+ * A tender's word on the party page: the word History's Sale detail gives it
+ * (`METHOD_LABEL`, `components/history/SaleDetail.tsx`), with a card's last
+ * four as the receipt prints them ("Card •••• 4242"). Cash and card read as
+ * the receipt reads them. The sale read carries the tender's kind, not the
+ * code the park configured for it, so a receipt that prints a configured
+ * name (PromptPay, a bank transfer) is named by its kind here: QR, Other.
+ */
+const PARTY_TENDER_WORD: Record<PaymentAttemptView['method'], string> = {
+  cash: 'Cash',
+  card: 'Card',
+  qr: 'QR',
+  wallet: 'Credit',
+  voucher: 'Voucher',
+  transfer: 'Transfer',
+  other: 'Other',
+};
+
+export function partyTenderLabel(a: { method: string; last4?: string | null }): string {
+  const word = PARTY_TENDER_WORD[a.method as PaymentAttemptView['method']] ?? receiptTenderLabel({ method: a.method, last4: null });
+  return a.last4 ? `${word} •••• ${a.last4}` : word;
 }
 
 /** The sale read's answer, read defensively: null for anything that is not this sale's detail. */
@@ -780,7 +803,7 @@ export function partySettlementSaleOf(saleId: string, answer: unknown): PartySet
     const a = (row ?? {}) as Partial<PaymentAttemptView>;
     if (a.partyDeposit || typeof a.method !== 'string' || typeof a.amountSatang !== 'number') return [];
     if (!a.status || !PAYMENT_ATTEMPT_TAKEN_STATUSES.includes(a.status)) return [];
-    return [{ label: receiptTenderLabel({ method: a.method, last4: a.last4 ?? null }), amountSatang: a.amountSatang }];
+    return [{ label: partyTenderLabel({ method: a.method, last4: a.last4 ?? null }), amountSatang: a.amountSatang }];
   });
   const given = Array.isArray(refunds) ? refunds : [];
   return {

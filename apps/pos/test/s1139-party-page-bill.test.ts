@@ -687,4 +687,16 @@ describe('SCRUM-1139 review — the words on the bill say only what is so', () =
       expect(buttonIn(page.result.current, 'Cannot be settled yet')!.props.disabled).toBe(true);
     }
   });
+
+  it('each tender in the till’s own word for it: QR and a card’s last four, never "Qr"', async () => {
+    const QR = attempt({ id: 'attempt-qr', method: 'qr', provider: 'gateway', amountSatang: 991_000 });
+    const CARD = attempt({ id: 'attempt-card', method: 'card', provider: 'terminal', last4: '4242', amountSatang: 1_000_000 });
+    serve({ sale: saleDetail([DEPOSIT_ON_SALE, QR, CARD]) });
+    const page = partyPage(partyOf(SETTLED));
+    await settle();
+    const rows = rowsOf(page.result.current);
+    expect(rows).toContain('QR −฿9910');
+    expect(rows).toContain('Card •••• 4242 −฿10000');
+    expect(rows.some((row) => row.startsWith('Qr '))).toBe(false);
+  });
 });
