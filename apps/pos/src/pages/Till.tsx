@@ -4167,7 +4167,7 @@ export default function Till() {
   const consentPhotoAsked = consentBase.slots.some(slot => slot.photo !== undefined);
   if (consentPhotoAsked) consentBase.reportsCamera = true;
   const consentSignature = JSON.stringify(consentBase);
-  const consentCandidate = { ...consentBase, familyView: consentFamilyView, completed: consentCompletedScope === consentSignature };
+  const consentCandidate = { ...consentBase, ...(consentStaffOnly ? { helpPending: true } : {}), familyView: consentFamilyView, completed: consentCompletedScope === consentSignature };
   /**
    * SCRUM-857 — every check the staff's "Continue to payment" makes, on the
    * till's own copy of the form: each child named and aged, the name and the

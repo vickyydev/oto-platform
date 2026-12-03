@@ -1052,6 +1052,13 @@ test('separate display guardian acknowledgement retains lock and retry, while st
     await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(/The family asked for help/)).toBeVisible({ timeout: 20_000 });
     expect(businessWrites === 0).toBe(true);
+    // A reception help request belongs to this visit. Reloading the guest
+    // screen keeps the acknowledgement and cannot call the team twice.
+    await fixture.display.reload();
+    await expect(consent.getByText('The team is coming to help you.', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(consent.getByRole('button', { name: 'Ask the team', exact: true })).toBeDisabled();
+    await expect(page.getByText(/The family asked for help/)).toBeVisible();
+
 
     // SCRUM-857 — THE FAMILY'S DONE MOVES THE SALE ON WITHOUT STAFF: the
     // registration is written once, the till leaves the form for what follows
