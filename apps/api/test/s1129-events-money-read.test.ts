@@ -611,6 +611,31 @@ describe('the money read: the columns a price needs, in one read, without the JI
     }
   });
 
+  it('a view that cannot be read: the batch answers what each single read answers (a settled party reads no plan)', async () => {
+    await ctx.db.execute(sql`alter view otoapp_v.event_packages rename to event_packages_1129_away`);
+    try {
+      await ctx.db.execute(
+        sql.raw(`
+        create function otoapp_v.zz_1129_unreadable() returns boolean language plpgsql volatile
+          as $$ begin raise exception 'ZZ TEST 1129: the view cannot be read'; end $$`),
+      );
+      await ctx.db.execute(
+        sql.raw(`create view otoapp_v.event_packages as select * from otoapp_v.event_packages_1129_away where otoapp_v.zz_1129_unreadable()`),
+      );
+      // A settled party is answered from its sale: its single read never reads the view.
+      const settledOnly = [parties.settled!, parties.additional!];
+      for (const id of settledOnly) expect((await single(id))?.state).toBe('sale');
+      await expectBatchIsSingle(settledOnly);
+      // A party still quoted reads its plan: its single read fails, and so does a batch it is in.
+      await expect(single(parties.typed!)).rejects.toThrow();
+      await expect(partyBillingBatchForOtoApp(ctx.db, { operatorId, eventIds: [...settledOnly, parties.typed!] })).rejects.toThrow();
+    } finally {
+      await ctx.db.execute(sql`drop view if exists otoapp_v.event_packages`);
+      await ctx.db.execute(sql`drop function if exists otoapp_v.zz_1129_unreadable()`);
+      await ctx.db.execute(sql`alter view otoapp_v.event_packages_1129_away rename to event_packages`);
+    }
+  });
+
   it('a deployment without the view is answered as readPartyPlan answers it', async () => {
     const id = parties.full!;
     await ctx.db.execute(sql`alter view otoapp_v.event_packages rename to event_packages_1129_away`);

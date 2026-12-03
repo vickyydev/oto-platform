@@ -236,11 +236,20 @@ export async function partyBillingBatchForOtoApp(
     }
   }
   // SCRUM-1129: the plans of each park's parties in one read (the money read), then each party
-  // priced as its single read prices it, one after another.
+  // priced as its single read prices it, one after another. A money read that fails (it runs in
+  // its own transaction, so nothing else is lost) leaves its parties to read their own plans as
+  // their single reads do: a settled party reads none and is answered from its sale, and a party
+  // still quoted fails as its single read fails.
   const plans = new Map<string, PartyMoneyPlanRead>();
   for (const branchId of new Set(found.map((p) => p.branchId))) {
     const eventIds = found.filter((p) => p.branchId === branchId).map((p) => p.id);
-    for (const [eventId, read] of await readPartyPlansForMoney(db, { branchId, eventIds })) plans.set(eventId, read);
+    let reads: Map<string, PartyMoneyPlanRead>;
+    try {
+      reads = await readPartyPlansForMoney(db, { branchId, eventIds });
+    } catch {
+      continue;
+    }
+    for (const [eventId, read] of reads) plans.set(eventId, read);
   }
   const parties: PartyBillingBatchItem[] = [];
   for (const party of found) {
