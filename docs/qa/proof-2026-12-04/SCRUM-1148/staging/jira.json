@@ -1,0 +1,37 @@
+{
+  "key": "SCRUM-1148",
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "after": "Deployed",
+  "comment": "15759",
+  "attachments": [
+    {
+      "id": "14531",
+      "name": "staging-dec4-1148-existing-sellpoint-till.png"
+    },
+    {
+      "id": "14525",
+      "name": "staging-dec4-1148-finish-link.png"
+    },
+    {
+      "id": "14526",
+      "name": "staging-dec4-1148-first-sell-point.png"
+    },
+    {
+      "id": "14529",
+      "name": "staging-dec4-1148-receive-three.png"
+    },
+    {
+      "id": "14528",
+      "name": "staging-dec4-1148-retry-opening.png"
+    },
+    {
+      "id": "14527",
+      "name": "staging-dec4-1148-retry-product.png"
+    },
+    {
+      "id": "14530",
+      "name": "staging-dec4-1148-seven-on-till.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T21:46:15.175Z"
+}

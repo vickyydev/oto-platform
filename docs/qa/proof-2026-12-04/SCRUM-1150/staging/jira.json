@@ -1,0 +1,29 @@
+{
+  "key": "SCRUM-1150",
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "after": "Deployed",
+  "comment": "15763",
+  "attachments": [
+    {
+      "id": "14536",
+      "name": "staging-dec4-1150-cash-deposit.png"
+    },
+    {
+      "id": "14537",
+      "name": "staging-dec4-1150-counted-drawer.png"
+    },
+    {
+      "id": "14538",
+      "name": "staging-dec4-1150-deposit-in-cash.png"
+    },
+    {
+      "id": "14539",
+      "name": "staging-dec4-1150-preview-balanced.png"
+    },
+    {
+      "id": "14540",
+      "name": "staging-dec4-1150-signed-receipt.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T22:20:38.987Z"
+}

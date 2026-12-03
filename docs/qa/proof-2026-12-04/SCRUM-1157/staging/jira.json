@@ -1,0 +1,25 @@
+{
+  "key": "SCRUM-1157",
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "after": "Deployed",
+  "comment": "15761",
+  "attachments": [
+    {
+      "id": "14532",
+      "name": "staging-dec4-1157-five-arrived-four-on-order.png"
+    },
+    {
+      "id": "14533",
+      "name": "staging-dec4-1157-four-recorded.png"
+    },
+    {
+      "id": "14534",
+      "name": "staging-dec4-1157-manual-extra.png"
+    },
+    {
+      "id": "14535",
+      "name": "staging-dec4-1157-stock-eleven.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T21:47:47.771Z"
+}

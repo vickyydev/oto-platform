@@ -1,0 +1,63 @@
+{
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "unit": "satang",
+  "originalSignedReadOnly": {
+    "date": "2026-12-03",
+    "status": "closed",
+    "closedAt": "2026-12-03T15:24:51.532Z",
+    "cashCount": {
+      "countedSatang": 46856400,
+      "floatSatang": 600000,
+      "cashIncomeSatang": 46256400
+    },
+    "cash": {
+      "channel": "cash",
+      "expectedSatang": 45956900,
+      "actualSatang": 46256400,
+      "differenceSatang": 299500
+    },
+    "party": {
+      "channel": "party_prepay",
+      "expectedSatang": 299500,
+      "actualSatang": 299500,
+      "differenceSatang": 0
+    },
+    "variance": 299500
+  },
+  "freshSigned": {
+    "status": "closed",
+    "receipt": "XFQ-EOD-000001",
+    "expected": 311500,
+    "actual": 311500,
+    "variance": 0,
+    "closedAt": "2026-12-03T21:48:48.829Z",
+    "lines": [
+      {
+        "channel": "cash",
+        "expectedSatang": 12000,
+        "actualSatang": 12000,
+        "differenceSatang": 0
+      },
+      {
+        "channel": "party_prepay",
+        "expectedSatang": 299500,
+        "actualSatang": 299500,
+        "differenceSatang": 0,
+        "partyTenders": [
+          {
+            "channel": "cash",
+            "amountSatang": 299500
+          }
+        ]
+      }
+    ],
+    "cash": {
+      "countedSatang": 911500,
+      "floatSatang": 600000,
+      "cashIncomeSatang": 311500
+    }
+  },
+  "merchReceipt": "XFQ-000001",
+  "refundReceipt": "XFQ-R-000001",
+  "partyDepositStatus": 200
+}
