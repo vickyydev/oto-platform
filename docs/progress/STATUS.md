@@ -1,3 +1,7 @@
+## 4 December, staging verification for 26 park-day findings
+
+Jira shows 26 of the original 28 deployed with evidence. SCRUM-1159 has hosted whole and fractional amount evidence and a disposable five-case payment layout suite. SCRUM-1163 has a staged race for the last unit and an outstanding stock-transfer replay. The rehearsal separately exposed SCRUM-1168 (new-park walk-in supervision) and SCRUM-1169 (fractional drawer counts). [Closing receipts](../qa/proof-2026-12-04/park-day-closing/staging.md) ? [Two-till register](../qa/proof-2026-12-04/park-day-fixes/staging-rush-3836/README.md) ? [Family-form evidence](../qa/proof-2026-12-04/forms/staging/3836b159/README.md)
+
 ## 4 December 2026, combined staging release for the 28 rehearsal findings
 
 The two-hour rehearsal repairs are combined for one staging rollout. The birthday-party bill (SCRUM-1139) is already deployed with proof. The other 27 have local changes. Replay the original scenarios on dedicated virtual counters after checking the deployed revision, then attach the screenshots to their tickets. The first three fixes passed [full candidate CI](https://github.com/vickyydev/oto-platform/actions/runs/47177834780). The [28-ticket plan](plans/park-day-repairs/PLAN.md) lists the release checks.

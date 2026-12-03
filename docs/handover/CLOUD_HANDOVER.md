@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+The 4 December rehearsal fixes have 26 staging-proven tickets. The [latest status](../progress/STATUS.md) and [signed closing receipts](../qa/proof-2026-12-04/park-day-closing/staging.md) identify remaining checks.
+
+
 The two-hour rehearsal repairs are combined for one staging rollout. The birthday-party bill (SCRUM-1139) is already deployed with proof. The other 27 have local changes. Replay the original scenarios on dedicated virtual counters after checking the deployed revision, then attach the screenshots to their tickets. The first three fixes passed [full candidate CI](https://github.com/vickyydev/oto-platform/actions/runs/47177834780). The [28-ticket plan](../progress/plans/park-day-repairs/PLAN.md) lists the release checks.
 
 **4 December 2026, park-day repairs.** Child menu eligibility, water booking and VAT reconciliation have local browser evidence. Follow the [per-ticket repair plan](../progress/plans/park-day-repairs/PLAN.md) and [simulator verification](../qa/proof-2026-12-04/park-day-fleet/README.md) before working on staging.
