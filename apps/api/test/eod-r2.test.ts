@@ -1,3 +1,4 @@
+import { injectWithReadyTills } from './close-with-ready-tills';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { schema } from '@oto/db';
@@ -69,7 +70,7 @@ const getDay = async (cookie: string, date: string) => {
 };
 
 const close = (cookie: string, payload: Record<string, unknown>, key: string = newId()) =>
-  ctx.app.inject({
+  injectWithReadyTills(ctx, {
     method: 'POST',
     url: `/branches/${central}/end-of-day/close`,
     headers: { cookie, 'idempotency-key': key },
@@ -223,7 +224,7 @@ describe('eod-r2 provisional: a box still holding records keeps the day provisio
 
     const res = await close(receptionCookie, { date: Y });
     expect(res.statusCode, res.body).toBe(409);
-    expect(res.json().error.code).toBe('DAY_PROVISIONAL');
+    expect(res.json().error.code).toBe('COUNTERS_STILL_TRADING');
     expect(res.json().error.message).toContain(virtualBox!.name);
     expect(await ctx.db.select().from(schema.endOfDay).where(eq(schema.endOfDay.branchId, central))).toHaveLength(0);
 

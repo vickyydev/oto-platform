@@ -1,3 +1,4 @@
+import { injectWithReadyTills } from './close-with-ready-tills';
 import {
   createHash,
   generateKeyPairSync,
@@ -1216,9 +1217,16 @@ async function freshBox(): Promise<TestBox> {
   });
   expect(registered.statusCode, registered.body).toBe(200);
   const body = registered.json() as { boxId: string; secret: string };
+  const credential = boxCredential(body.boxId, body.secret);
+  // The registered till comes online before it trades or later acknowledges Close Day.
+  const heartbeat = await ctx.app.inject({
+    method: 'POST', url: '/box/v1/heartbeat', headers: { authorization: `Bearer ${credential}` },
+    payload: { reportedAt: new Date().toISOString(), agentVersion: '0.1.0', outboxDepth: 0 },
+  });
+  expect(heartbeat.statusCode).toBe(200);
   return {
     boxId,
-    credential: boxCredential(body.boxId, body.secret),
+    credential,
     privateKey,
     stationId,
     prefix,
@@ -1933,7 +1941,7 @@ describe('SCRUM-1010 — the park’s day turns at midnight: price, date and the
     const closedDay = '2026-10-22';
     const nextDay = '2026-10-23';
     const admin = await signInAs(ctx.app, ADMIN.phone, ADMIN.password);
-    const close = await ctx.app.inject({
+    const close = await injectWithReadyTills(ctx, {
       method: 'POST',
       url: `/branches/${hktId}/end-of-day/close`,
       headers: { cookie: admin, 'idempotency-key': `s1010-close-${closedDay}` },

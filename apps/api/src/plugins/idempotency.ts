@@ -433,6 +433,13 @@ export const idempotencyPlugin = fp(async (app: FastifyInstance) => {
         body = payload;
       }
     }
+    // A disconnected till may acknowledge between retries of the same Close Day.
+    // Only the successful signature is final and replayable.
+    if (reply.statusCode === 409 && req.routeOptions.url === '/branches/:branchId/end-of-day/close'
+      && (body as { error?: { code?: string } } | null)?.error?.code === 'COUNTERS_STILL_TRADING') {
+      await release(app.db, claim.accountId, claim.key);
+      return payload;
+    }
     if (carriesSecret(body)) {
       /**
        * A route minting a credential without declaring `secretResponse`.

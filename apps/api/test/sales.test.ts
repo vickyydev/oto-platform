@@ -2038,6 +2038,9 @@ describe('the seam between this and the till', () => {
     expect(res.statusCode).toBe(200);
     const paths = res.json().paths as Record<string, unknown>;
     expect(Object.keys(paths).filter((p) => p.startsWith('/sales'))).toEqual([
+      '/sales/food-pickups/claim',
+      '/sales/{id}/food-pickup',
+      '/sales/{id}/food-pickup/collect',
       '/sales/quote',
       '/sales/',
       '/sales/{id}/finalise',
@@ -2111,6 +2114,7 @@ describe('the seam between this and the till', () => {
       'GET /sales dynamic no-target',
       'GET /sales/:id pos:sale:read no-target',
       'GET /sales/:id/extensions pos:sale:read no-target',
+      'GET /sales/:id/food-pickup pos:sale:read no-target',
       // SCRUM-774 — the Held sales list names its branch; hold and resume check
       // the branch on the sale row, as finalise and void do.
       'GET /sales/held pos:sale:read query.branchId',
@@ -2125,6 +2129,7 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/extensions pos:sale:create no-target',
       'POST /sales/:id/extensions/:extensionId/bands pos:sale:create no-target',
       'POST /sales/:id/finalise pos:sale:update no-target',
+      'POST /sales/:id/food-pickup/collect pos:sale:update no-target',
       'POST /sales/:id/hold pos:sale:update no-target',
       // SCRUM-779 — the member joins the open sale, the branch checked on the row as for the hold.
       'POST /sales/:id/member pos:sale:update no-target',
@@ -2133,6 +2138,7 @@ describe('the seam between this and the till', () => {
       'POST /sales/:id/resume pos:sale:update no-target',
       'POST /sales/:id/void pos:sale:void no-target',
       'POST /sales/:id/vouchers dynamic no-target',
+      'POST /sales/food-pickups/claim pos:sale:create no-target',
       'POST /sales/quote pos:sale:create body.branchId',
       // SCRUM-772 — the hand approval takes the document check's permission
       // and target: no new role, the handler re-checking the branch.

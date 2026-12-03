@@ -1,3 +1,4 @@
+import { allowFurtherFixturePayments, injectWithReadyTills } from './close-with-ready-tills';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, box, branch, product, refund, sale, station, wallet } from '@oto/db';
@@ -128,7 +129,7 @@ async function endOfDay(date: string): Promise<EndOfDayRecord> {
 }
 
 const closeDay = (date: string) =>
-  ctx.app.inject({
+  injectWithReadyTills(ctx, {
     method: 'POST',
     url: `/branches/${branchId}/end-of-day/close`,
     headers: { cookie: manager, 'idempotency-key': newId() },
@@ -245,6 +246,7 @@ describe('SCRUM-877 — a part-paid F&B or shop sale is refunded whole from Hist
     const closed = await closeDay(date);
     expect(closed.statusCode, closed.body).toBe(200);
     expect((closed.json() as EndOfDayRecord).closedAt).toBeTruthy();
+    await allowFurtherFixturePayments(ctx, branchId, date, manager);
   });
 });
 

@@ -962,6 +962,18 @@ export async function checkCloseApprovals(tx: Tx, actor: CashActor, branchId: st
   return { stranded, overrideReason };
 }
 
+/** Reject a close that cannot be signed before asking the other tills to stop selling. */
+export async function checkCloseStart(tx: Tx, actor: CashActor, clock: BranchClock, input: EndOfDayCloseBody, now: Date) {
+  await closingCounter(tx, actor, clock.id, input.stationId ?? null);
+  await checkCloseApprovals(tx, actor, clock.id, input, now);
+  const provisional = await provisionalBoxesOf(tx, clock, now);
+  if (provisional.some(box => box.reason === 'clock')) throw dayProvisional(provisional);
+  // An unavailable events ledger must not freeze trading or turn a party deposit into a zero.
+  // Rebuild again at signature because a disconnected cash sale can still arrive.
+  const stop = await stopOf(tx, clock.id, input.date);
+  if (!stop?.blocked) await openRecordOf(tx, clock, input.date);
+}
+
 /**
  * Close Day (`closeEndOfDay`): rebuild the expected side here, put staff's
  * entries on it, recompute, stamp who and when, store it, audit it — one

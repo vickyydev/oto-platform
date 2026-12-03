@@ -1,3 +1,4 @@
+import { injectWithReadyTills } from './close-with-ready-tills';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -204,7 +205,7 @@ async function call<R>(
   payload?: unknown,
   headers: Record<string, string> = {},
 ): Promise<{ status: number; body: R; raw: string; headers: Record<string, unknown> }> {
-  const res = await ctx.app.inject({
+  const res = await injectWithReadyTills(ctx, {
     method,
     url,
     ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),

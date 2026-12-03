@@ -1,5 +1,9 @@
 # Opening-week POS staging retest, 3 December 2026
 
+## Close checks before the tills stop
+
+The original three API shards failed across nine files. An embedded PostgreSQL run reproduced all 43 failures at the failing source. The 239 checks in those files and 17 close-day checks passed across the corrected reruns. The 46 pickup, close and idempotency regression checks passed. All 16 workspace typechecks, lint of the touched code and the generated contract check passed. The finance tests use the normal controller heartbeat and manager payment exception. The tests for a disconnected controller still require its own acknowledgement. [Original failed run](https://github.com/vickyydev/oto-platform/actions/runs/47088989887).
+
 The previous main failure came from the HR payroll check. Its corrected full-SHA run passed all six jobs. The next release `cf883e7aed6191f9a5be9390373c7ad1407f8adf` reached all five staging services. A receptionist used a dedicated virtual counter and simulator. A separately paired browser acted as the guest, while HR and Admin worked in other sessions. All records in the test figures below are staging data. [Previous green CI](https://github.com/vickyydev/oto-platform/actions/runs/47059448087) · [Release CI](https://github.com/vickyydev/oto-platform/actions/runs/47065031815)
 
 | Park operation | What staff and guests observed | Staging screenshots |

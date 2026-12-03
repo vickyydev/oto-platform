@@ -1,3 +1,4 @@
+import { injectWithReadyTills } from './close-with-ready-tills';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { schema } from '@oto/db';
@@ -44,7 +45,7 @@ const getDay = async (date: string) => {
 };
 
 const close = (cookie: string, payload: Record<string, unknown>, key: string = newId()) =>
-  ctx.app.inject({
+  injectWithReadyTills(ctx, {
     method: 'POST',
     url: `/branches/${central}/end-of-day/close`,
     headers: { cookie, 'idempotency-key': key },
@@ -109,7 +110,7 @@ describe('eod-r2-gate provisional: box states that must hold the day', () => {
       ]);
       const res = await close(receptionCookie, { date: day(1) });
       expect(res.statusCode, res.body).toBe(409);
-      expect(res.json().error.code).toBe('DAY_PROVISIONAL');
+      expect(res.json().error.code).toBe('COUNTERS_STILL_TRADING');
     } finally {
       await ctx.db.delete(schema.boxOutbox).where(eq(schema.boxOutbox.eventId, eventId));
     }
@@ -199,6 +200,7 @@ describe('eod-r2-gate close: counter, override and receipt request shapes', () =
     const res = await close(managerCookie, { date: day(2), stationId: chalongStation });
     expect(res.statusCode, res.body).toBe(404);
     expect(res.json().error.code).toBe('STATION_NOT_FOUND');
+    expect(await ctx.db.select().from(schema.tradingDayStop).where(eq(schema.tradingDayStop.businessDate, day(2)))).toHaveLength(0);
     expect(await ctx.db.select().from(schema.endOfDay).where(eq(schema.endOfDay.businessDate, day(2)))).toHaveLength(0);
   });
 

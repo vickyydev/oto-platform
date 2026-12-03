@@ -493,7 +493,9 @@ describe('gate (3): the close', () => {
     };
     const first = await register('opening till');
     const second = await register('disconnected till');
-    const close = () => closeDay(managerCookie, { date, countedSatang: null, floatLeftSatang: null });
+    // The manager retries the same request as each till acknowledges.
+    const closeKey = newId();
+    const close = () => closeDay(managerCookie, { date, countedSatang: null, floatLeftSatang: null }, closeKey);
     try {
       await second.heartbeat(undefined, 1);
       const start = await close();

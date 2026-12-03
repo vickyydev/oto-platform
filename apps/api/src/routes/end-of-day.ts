@@ -18,7 +18,7 @@ import type { App } from '../app';
 import {
   branchClockFor,
   currentBusinessDate,
-  checkCloseApprovals,
+  checkCloseStart,
   lockDay,
   closeEndOfDay,
   getEndOfDay,
@@ -180,9 +180,10 @@ export async function endOfDayRoutes(app: App): Promise<void> {
       const clock = await branchClockFor(app.db, actor.operatorId, branchId);
       if (req.body.date > currentBusinessDate(clock)) throw errors.badRequest('That day has not started yet.');
       const waiting = await app.db.transaction(async tx => {
+        await lockDay(tx, branchId, req.body.date);
         const signed = await closedDayPaymentSetting(tx, actor.operatorId, branchId, req.body.date);
         if (signed) return [];
-        await checkCloseApprovals(tx, actor, branchId, req.body, new Date());
+        await checkCloseStart(tx, actor, clock, req.body, new Date());
         return prepareCounterClose(tx, actor, branchId, req.body.date);
       });
       if (waiting.length) throw awaitingCounterStop(waiting, branchId, req.body.date);

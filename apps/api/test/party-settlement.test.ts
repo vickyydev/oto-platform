@@ -1,3 +1,4 @@
+import { allowFurtherFixturePayments, injectWithReadyTills } from './close-with-ready-tills';
 import { lockParty } from '../src/services/party-tab';
 import { setTimeout as delay } from 'node:timers/promises';
 import { syncBeoAdditionalCharges, priceBeoAddition } from "../src/services/beo-additional-charges";
@@ -1088,7 +1089,7 @@ describe('SCRUM-876 — a settlement left before its balance', () => {
     return { date: row!.businessDate, record: res.json() as { openSales?: { partPaid: number; rows: OpenRow[] } } };
   };
   const closeDay = (date: string) =>
-    ctx.app.inject({
+    injectWithReadyTills(ctx, {
       method: 'POST',
       url: `/branches/${central}/end-of-day/close`,
       headers: { cookie: admin, 'idempotency-key': newId() },
@@ -1224,6 +1225,7 @@ describe('SCRUM-876 — a settlement left before its balance', () => {
     expect(record.openSales!.rows.find((r) => r.saleId === opened.body.sale.id)).toBeUndefined();
     const closed = await closeDay(date);
     expect(closed.statusCode, closed.body).toBe(200);
+    await allowFurtherFixturePayments(ctx, central, date, admin);
   });
 });
 
