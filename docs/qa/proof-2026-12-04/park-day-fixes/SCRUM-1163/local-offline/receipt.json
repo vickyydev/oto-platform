@@ -1,0 +1,24 @@
+{
+  "source": "a219c0cdfa14360c83745c2e93b639e9070ce051",
+  "fixture": "Two independently disconnected embedded box agents reconnected to the local API. Their own actual sales and shortfall were then read by the native signed-in supervisor browser.",
+  "role": "seeded admin",
+  "stock": "Oto Cap",
+  "quantityMissing": 2,
+  "remaining": {
+    "Store": 0,
+    "BOH": 0,
+    "FOH": 0
+  },
+  "sales": [
+    {
+      "receipt": "T1-000001",
+      "status": "finalised"
+    },
+    {
+      "receipt": "T2-000001",
+      "status": "finalised"
+    }
+  ],
+  "resolved": true,
+  "screen": "Stock > Alerts > Done"
+}
