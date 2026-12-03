@@ -2172,14 +2172,14 @@ it is an outside company's; no row, time or value is added; nothing is sent. In 
    more than four words or 24 characters keep the leading words up to the first break (a bracket, a
    quote that opens after a word, a comma or a dash, a time, a joining word: "from", "by", "for",
    "runs", "จาก", "สำหรับ", "เวลา" before a time, "от", "в"), at most four and never ending on a
-   joining word, a leading "A", "An" or "The" aside, its first letter a capital where the name's was;
+   joining word, a leading "A", "An" or "The" aside, its first letter a capital;
    the rest leads the note, so nothing is dropped ("A magician from an outside company (…)" is
    "Magician", note "from an outside company (…)"; "Fun run for every child" is "Fun run", a closing
    quote is the name's own, "ช่วงเวลา" a word of its own). A show the conversation's read named in
    short itself keeps in its note what the chat's words for it (`said`) say beyond that name and its
    note: the rest after the name ("Фокусник ZZ TEST" is "ZZ TEST"), or the words whole when the name
-   is in another language. A show of the park's list keeps the list's name. A short name the read
-   gave keeps its case as given ("magician" on staging), as a free line keeps the family's words.
+   is in another language. A show of the park's list keeps the list's name.
+   SCRUM-1131 (3 December 2026, the owner's ruling): a name AI Fill makes, the short name the guard produces or the read gives ("magician" on staging), starts with a capital letter (`capitalisedName`: the first letter only, by Unicode's case rules, leading digits, quotes and brackets skipped; Thai untouched; "DJ set", "iPad games" as they are), while a line kept as the family typed it ("a magic show", or a read's name that only repeats it) does not change.
 3. **(b) again**, on the joined note, against the short name.
 4. **(b) Words on a moment.** Words that say nothing beyond what Food & Drinks holds for that moment
    (its time; the dishes of that menu; for the cake its type in words, "the family's own", "from the
