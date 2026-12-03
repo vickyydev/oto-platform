@@ -247,9 +247,11 @@ await check("the BEO editor offers it on both food lists, never read-only, and k
   assert.match(editor, /<PartyMenuItemDialog[\s\S]*?onCreated=\{\(line\) => addPartyMenuLine\(newItemMenu \?\? "kids", line\)\}/);
   // A reload maps the line's code back on; the Save sends the lists as they are
   // (SCRUM-829: the adults' list as the "Different for adults" switch says; SCRUM-1097, D6: and the
-  // adults' food as the screen shows it).
+  // adults' food as the screen shows it). SCRUM-1138 (fault 2): only a Save that changes the set menu
+  // or switches it off sends them without the old set menu's lines; any other Save sends them as they are.
   assert.match(editor, /typeof m\.productCode === "string" && m\.productCode\.trim\(\) \? \{ productCode: m\.productCode\.trim\(\) \} : \{\}/);
-  assert.match(editor, /menus: \{ kids: kidsMenu, adults: adultsDiffer \? adultsMenu : \[\], adultsDiffer, adultsMode: adultsDiffer \? "own" : adultsFood, kidsFoodTime, adultsFoodTime \}/);
+  assert.match(editor, /const savedMenus = setMenuLeft\s*\? withoutSetMenuLines\(\{ kids: kidsMenu, adults: adultsMenu \}, \[setMenuItemsById\(loadedSetMenu\.current\.templateId\)\], setMenuEnabled \? setMenuItemsById\(setMenuTemplateId\) : \[\]\)\s*: \{ kids: kidsMenu, adults: adultsMenu \};/);
+  assert.match(editor, /menus: \{ kids: savedMenus\.kids, adults: adultsDiffer \? savedMenus\.adults : \[\], adultsDiffer, adultsMode: adultsDiffer \? "own" : adultsFood, kidsFoodTime, adultsFoodTime \}/);
 });
 
 await act(async () => { root.unmount(); });
