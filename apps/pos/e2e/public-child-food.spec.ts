@@ -75,27 +75,42 @@ test('a family books prepaid food for a supervised child and reviews the payment
   }
   await page.getByRole('button', { name: /continue to payment/i }).click();
   await page.getByRole('button', { name: /credit.+debit card/i }).click();
+  const amountDue = page.getByText('Amount due', { exact: true }).locator('..');
+  const visibleDueSatang = Math.round(Number((await amountDue.innerText()).replace(/[^0-9.]/g, '')) * 100);
   const amountShown = await page.getByRole('button', { name: /^Pay /i }).innerText();
+  expect(visibleDueSatang).toBe(Math.round(Number(amountShown.replace(/[^0-9.]/g, '')) * 100));
+  if (proof) await amountDue.screenshot({ path: join(proof, 'child-booking-amount-due.png') });
   if (proof) await page.getByRole('button', { name: /^Pay /i }).screenshot({ path: join(proof, 'child-menu-payment-total.png') });
   const created = page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname === '/api/public/bookings');
   await page.getByRole('button', { name: /^Pay /i }).click();
   const result = await created;
   expect(result.status()).toBe(200);
+  const cart = result.request().postDataJSON();
+  expect(cart.lines).toHaveLength(1);
+  expect(cart.lines[0].kids).toBe(1);
+  expect(cart.lines[0].adults).toBe(0);
+  expect(cart.displayedTotalSatang).toBe(visibleDueSatang);
+  const selectedItem = cart.lines[0].supervision.foodProvision.items[0];
+  expect(selectedItem.menuItemName).toMatch(/^(Bottled Water|Drinking Water|Mineral Water|Water)$/i);
+  expect(selectedItem.qty).toBe(1);
   const record = await result.json();
   const food = record.lines[0].supervision.foodProvision;
   expect(food.mode).toBe('prepaid_items');
   expect(food.items).toHaveLength(1);
   expect(food.items[0].menuItemId).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+  expect(food.items[0].menuItemId).toBe(selectedItem.menuItemId);
+  expect(food.items[0].unitSatang).toBe(selectedItem.unitSatang);
   expect(food.items[0].unitSatang).toBe(food.paidSatang);
   expect(record.status).toBe('pending');
-  expect(Math.round(Number(amountShown.replace(/[^0-9.]/g, '')) * 100)).toBe(record.totalSatang);
+  expect(record.totalSatang).toBe(visibleDueSatang);
   if (staging) {
     await expect.poll(() => checkoutsStopped).toBe(1);
     expect(new URL(page.url()).hostname).toBe(new URL(baseURL!).hostname);
     if (proof) await writeFile(join(proof, 'public-pending-booking.json'), JSON.stringify({
       park: 'hkt-central', marker: marker.trim(), status: record.status, bookingHttp: result.status(),
       bookingFingerprint: createHash('sha256').update(record.id).digest('hex').slice(0, 16),
-      totalSatang: record.totalSatang, selectedFoodQty: food.items.length, foodSatang: food.paidSatang,
+      kids: cart.lines[0].kids, adults: cart.lines[0].adults, selectedFood: selectedItem.menuItemName,
+      visibleDueSatang, totalSatang: record.totalSatang, selectedFoodQty: selectedItem.qty, foodSatang: food.paidSatang,
       checkoutRequestsStoppedBeforeNetwork: checkoutsStopped,
     }, null, 2));
   } else {
