@@ -1751,10 +1751,12 @@ and is not drawn from here; a phone has no time box (D3).
   window's body, banners and footer, inside its focus trap, and is never cut by the scrolling body; it
   flips above the box when the window has no room below and is never taller than the room it has.
   Escape closes the panel first and the window only on a second press (the window and the panel are one
-  stack of Radix layers).
-- **Checks:** `tests/beo-time-field.check.ts` (pure, 6) and `tests/beo-time-field-ui.check.ts` (jsdom, 9:
+  stack of Radix layers). When the body scrolls, the panel follows its box while the box shows and closes
+  with no change once the box has left the body's view (it never floats over the header or the footer).
+- **Checks:** `tests/beo-time-field.check.ts` (pure, 6) and `tests/beo-time-field-ui.check.ts` (jsdom, 10:
   each kind of box picked against the same box typed, Clear, Escape, the press outside, the keyboard,
-  14:47, the start's question once, a row moved once, the same-moment offer, a step, touch and mouse).
+  14:47, the start's question once, a row moved once, the same-moment offer, a step, touch and mouse, the
+  body scrolled while it is open).
   The windows' and the steps' checks run unchanged. Looked at:
   `docs/qa/proof-2026-12-03/SCRUM-1136/local/`.
 

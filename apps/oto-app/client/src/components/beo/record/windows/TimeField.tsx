@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Clock } from "lucide-react";
 import { useRecord } from "../RecordContext";
@@ -40,7 +40,8 @@ import { clockOfPick, PICKER_HOURS, PICKER_MINUTES, pickerStartOf, scrollTopFor,
  * WHERE IT IS DRAWN: inside the edit window (or, in the steps, inside the record), above the window's
  * scrolling body, its banners and its footer, inside its focus trap; it flips above the box when there
  * is no room below. Escape closes the panel first and the window only on a second press (one stack of
- * layers: the window's and the panel's).
+ * layers: the window's and the panel's). When the window's body scrolls, the panel follows its box while
+ * the box shows and closes with no change once the box has left the body's view.
  */
 
 export interface TimeFieldProps {
@@ -115,6 +116,27 @@ export function TimeField({ value, onChange, onLeave, testId, name, id, label, p
     e.preventDefault();
     show("touch");
   };
+
+  // The window's body (or a step's) scrolled while the panel is open: the panel follows its box while the box
+  // shows, and closes with no change once the box has left the body's view, so it never floats over the header
+  // or the footer pointing at nothing. The panel's own columns scroll freely. The focus is not put back into a
+  // box out of view.
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = (e: Event) => {
+      const box = inputRef.current;
+      const scroller = e.target;
+      if (!box || !(scroller instanceof Node) || !scroller.contains(box)) return;
+      const view = scroller instanceof Element ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
+      const at = box.getBoundingClientRect();
+      if (at.bottom <= view.top || at.top >= view.bottom || at.right <= view.left || at.left >= view.right) {
+        focusAfter.current = "none";
+        setOpen(false);
+      }
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, [open]);
 
   const start = pickerStartOf(value, opensAt ?? (typeof beo.startTime === "string" ? beo.startTime : null));
 

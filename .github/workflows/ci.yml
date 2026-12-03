@@ -1600,7 +1600,7 @@ jobs:
       # Programme windows and a new party's step, under jsdom: a choice is
       # typing that time and leaving the box (the same draft and Save, the
       # start's question once, a row moved once); Clear, Escape, a press
-      # outside, the keyboard, touch and mouse.
+      # outside, the keyboard, touch and mouse, the body scrolled while open.
       - name: The app's BEO time field screen check
         if: steps.changes.outputs.app == 'true'
         env:

@@ -33,7 +33,9 @@
 //   8. a new party's step: the panel is drawn inside the record, and Next saves what typing saves;
 //   9. by pointer: a tap on the box opens the picker without the keypad (the box takes no focus; the
 //      focus goes to the clock button after a choice); a tap while it is open types; a mouse press on
-//      the box never opens it.
+//      the box never opens it;
+//  10. the window's body scrolled while the panel is open: it stays with its box while the box shows,
+//      and closes with no change once the box has left the body's view; its own columns scroll freely.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/beo-time-field-ui.check.ts
@@ -729,6 +731,52 @@ await check("9. by pointer: a tap on the box opens the picker without the keypad
   await waitFor("closed", () => !panel());
   await settle(2);
   assert.equal(doc.activeElement, byTestId("fw-kids-time-pick"), "opened by touch: the focus on the button");
+});
+
+await check("10. the window's body scrolled while the panel is open: it follows its box while the box shows; once the box has left the body's view it closes with no change (never floating over the header or the footer); its own columns scroll freely", async () => {
+  reset();
+  await mountRecord();
+  await openWindow("food");
+  const cake = box("fw-cake-time");
+  const body = byTestId("beo-window-body", windowOf("food")!)!;
+  // jsdom lays nothing out: the body's view and the box's place are given here, as a browser measures them.
+  const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 100, right: 188, width: 88, height, x: 100, y: top, toJSON() { return this; } });
+  let boxTop = 600;
+  Object.defineProperty(body, "getBoundingClientRect", { configurable: true, value: () => ({ ...rect(160, 560), right: 1100, width: 1000 }) });
+  Object.defineProperty(cake, "getBoundingClientRect", { configurable: true, value: () => rect(boxTop, 44) });
+  const scrolled = async (el: Element) => {
+    await act(async () => { el.dispatchEvent(new dom.window.Event("scroll")); });
+    await settle(2);
+  };
+  await openPicker("fw-cake-time");
+  await click(hourOption("17"), "an hour");
+  // Its own hours scrolled: open.
+  await scrolled(byTestId("tp-hours", panel()!)!);
+  assert.ok(panel(), "the panel's own column scrolls freely");
+  // The body scrolled with the box still in its view: open, following the box.
+  boxTop = 300;
+  await scrolled(body);
+  assert.ok(panel(), "the box still shows: the panel stays with it");
+  // The box half under the body's top edge still shows.
+  boxTop = 140;
+  await scrolled(body);
+  assert.ok(panel(), "the box partly shown: the panel stays");
+  // The box scrolled out of the body's view (under the header): closed, no change.
+  boxTop = 90;
+  await scrolled(body);
+  await waitFor("the picker closed", () => !panel());
+  assert.equal(cake.value, "16:00", "no change");
+  assert.equal(storedDraft("food"), null, "nothing changed in the window");
+  assert.notEqual(doc.activeElement, cake, "the focus is not put into a box out of view");
+  assert.ok(windowOf("food"), "the window stays");
+  // Out of view below the body (behind the footer) the same.
+  boxTop = 600;
+  await openPicker("fw-cake-time");
+  boxTop = 730;
+  await scrolled(body);
+  await waitFor("the picker closed", () => !panel());
+  assert.equal(cake.value, "16:00");
+  assert.deepEqual(saves("food"), [], "nothing sent");
 });
 
 await unmount();
