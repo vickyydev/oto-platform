@@ -89,6 +89,7 @@ import { BAND_FOOD_REFUSALS } from '@oto/shared';
 import { effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
+import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { PickupCodeModal } from '@/components/fnb/PickupCodeModal';
 import { ModifierSheet } from '@/components/fnb/ModifierSheet';
 import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
@@ -1460,6 +1461,9 @@ export default function OrderStation() {
               ? <p>Receipt {foodRecovery.detail.sale.receiptNumber} · Pick-up #{foodRecovery.detail.pickupCode}</p>
               : <p>{foodRecovery.error ?? (foodRecovery.pending ? 'Waiting for the platform. Do not take another payment.' : 'Review the recorded order in History before continuing.')}</p>}
             <Button variant="outline" onClick={() => navigate('/history')}>View History</Button>
+            {foodRecovery.detail?.sale.receiptNumber && <MissedPrepNotice
+              key={foodRecovery.detail.sale.id} saleId={foodRecovery.detail.sale.id} jobs={foodRecovery.detail.printJobs ?? []} mayReprint={can('pos:print:reprint')}
+            />}
             {!foodRecovery.pending && <Button onClick={resetOrder}>New order</Button>}
           </div>
         )}
@@ -1728,6 +1732,7 @@ export default function OrderStation() {
               receiptNumber={platformSale?.receiptNumber ?? null}
               platformPrintJobs={platformPrintJobs}
               platformSaleId={platformSale?.id}
+              mayReprint={can('pos:print:reprint')}
               flowLayout
               note={voucherUsed ? <VoucherUsedNote held={voucherUsed} /> : undefined}
             />

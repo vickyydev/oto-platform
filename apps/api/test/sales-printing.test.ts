@@ -449,10 +449,10 @@ describe('an F&B order prints one prep ticket per station', () => {
     const receipt = (await documentOf(jobs[0]!.id)).json();
     expect(receipt.job.data.orderNote).toBe('Birthday table');
 
-    const [kitchenRoute] = await ctx.db.select().from(stationDevice)
-      .where(and(eq(stationDevice.stationId, stationId), eq(stationDevice.role, 'kitchen')));
+    const [receiptRoute] = await ctx.db.select().from(stationDevice)
+      .where(and(eq(stationDevice.stationId, stationId), eq(stationDevice.role, 'receipt')));
     const restored = newId();
-    await ctx.db.insert(stationDevice).values({ id: restored, stationId, role: 'bar', deviceId: kitchenRoute!.deviceId });
+    await ctx.db.insert(stationDevice).values({ id: restored, stationId, role: 'bar', deviceId: receiptRoute!.deviceId });
     try {
       const recover = () => ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/reprints`,
         headers: { cookie: reception }, payload: { kind: 'missed_prep', actionId: newId() } });

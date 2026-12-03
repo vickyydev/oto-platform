@@ -63,6 +63,7 @@ interface FnbConfirmationProps {
    */
   platformPrintJobs?: readonly ApiSalePrintJob[] | null;
   platformSaleId?: string | null;
+  mayReprint?: boolean;
 }
 
 /**
@@ -107,6 +108,7 @@ export function FnbConfirmation({
   note,
   platformPrintJobs = null,
   platformSaleId,
+  mayReprint = false,
 }: FnbConfirmationProps) {
   const { payment } = order;
   const bounded = !flowLayout;
@@ -177,7 +179,7 @@ export function FnbConfirmation({
               Receipt {receiptNumber}
             </p>
           )}
-          {platformSaleId && platformPrintJobs && <MissedPrepNotice key={platformSaleId} saleId={platformSaleId} jobs={platformPrintJobs} />}
+          {platformSaleId && platformPrintJobs && <MissedPrepNotice key={platformSaleId} saleId={platformSaleId} jobs={platformPrintJobs} mayReprint={mayReprint} />}
           {note && <div className="mt-2">{note}</div>}
         </div>
 

@@ -74,7 +74,7 @@ let lineCounter = 100;
 export function MobileOrderStation() {
   // SCRUM-964 — the phone's F&B keeps its order under a lock, as the phone's
   // till and shop do (`App.tsx`): while locked it asks nothing and draws nothing.
-  const { operator, locked } = useOperator();
+  const { operator, locked, can } = useOperator();
   const staffLocked = useRef(locked);
   staffLocked.current = locked;
   const { station } = useStation();
@@ -702,6 +702,7 @@ export function MobileOrderStation() {
             newBalance={newBalance}
             receiptNumber={receiptNumber}
             platformSaleId={completedSaleRef.current}
+            mayReprint={can('pos:print:reprint')}
             platformPrintJobs={platformPrintJobs}
             onNewOrder={resetOrder}
             flowLayout

@@ -1623,7 +1623,7 @@ export function SaleDetail(props: SaleDetailProps) {
             }}
           />
           <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} />
-          <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} onChange={refresh} />
+          <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} mayReprint={mayReprint} onChange={refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}
             bands={detail?.bands ?? []}
