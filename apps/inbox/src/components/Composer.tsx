@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { AlertTriangle, ArrowUp, FileText, Loader2, X } from 'lucide-react';
 import { newId } from '@oto/shared/ids';
 import { renderTemplate, templateVariables } from '@oto/shared/inbox-reply';
@@ -87,6 +87,40 @@ interface Refused {
  */
 export const newDraftId = (): string => newId();
 
+interface ReplyDraft {
+  id: string;
+  text: string;
+  template: ComposerTemplate | null;
+  values: Record<string, string>;
+}
+
+function emptyDraft(): ReplyDraft {
+  return { id: newDraftId(), text: '', template: null, values: {} };
+}
+
+function storedDraft(key: string): ReplyDraft | null {
+  try {
+    const saved = sessionStorage.getItem(key);
+    if (!saved) return null;
+    const draft = JSON.parse(saved) as ReplyDraft;
+    if (!draft || typeof draft.id !== 'string' || typeof draft.text !== 'string') return null;
+    if (!draft.values || typeof draft.values !== 'object' || !Object.values(draft.values).every((v) => typeof v === 'string')) return null;
+    if (draft.template !== null && (!draft.template || ![draft.template.id, draft.template.key, draft.template.language, draft.template.body].every((v) => typeof v === 'string'))) return null;
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(key: string, draft: ReplyDraft): void {
+  try {
+    if (draft.text || draft.template) sessionStorage.setItem(key, JSON.stringify(draft));
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Browsers with session storage disabled still keep the open composer usable.
+  }
+}
+
 /** The composer's footer (Chat.dc.html): the card under a rule, never scrolled away. */
 export const COMPOSER_BAR = 'shrink-0 border-t border-line bg-card px-2 pb-3.5 pt-2 md:px-pane md:pb-3 md:pt-2.5';
 /** Why the composer has no box (a till notice, a handled thread): the band's quiet line. */
@@ -143,15 +177,18 @@ export function Composer({
   onReopen: () => void;
   reopening: boolean;
 }) {
-  const [text, setText] = useState('');
-  const [template, setTemplate] = useState<ComposerTemplate | null>(null);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const storageKey = `oto.inbox.reply:${me.accountId}:${conv.id}`;
+  const [draft, setDraft] = useState(() => storedDraft(storageKey) ?? emptyDraft());
+  const currentDraft = useRef(draft);
+  const { text, template, values } = draft;
+  const editDraft = useCallback((changes: Partial<Omit<ReplyDraft, 'id'>>) => {
+    const next = { ...currentDraft.current, ...changes, id: newDraftId() };
+    currentDraft.current = next;
+    saveDraft(storageKey, next);
+    setDraft(next);
+  }, [storageKey]);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Refused | null>(null);
-  const draftId = useRef(newDraftId());
-  const touch = () => {
-    draftId.current = newDraftId();
-  };
 
   // The dictated words land at the caret of the input as it stands (the DOM
   // value is the controlled value), and the caret follows them once rendered.
@@ -165,8 +202,7 @@ export function Composer({
       const input = inputRef.current;
       const placed = insertAtCaret(input?.value ?? '', input?.selectionStart ?? null, input?.selectionEnd ?? null, words);
       caretAfter.current = placed.caret;
-      touch();
-      setText(placed.text);
+      editDraft({ text: placed.text });
     },
     { available: dictationAvailable(me), maxSeconds: dictationCeilingOf(me) },
   );
@@ -221,9 +257,7 @@ export function Composer({
   }, [shown, conv.status, conv.canReply]);
 
   const pickTemplate = (t: ComposerTemplate) => {
-    touch();
-    setTemplate(t);
-    setValues({});
+    editDraft({ template: t, values: {} });
     setRefused(null);
   };
 
@@ -232,11 +266,9 @@ export function Composer({
   useEffect(() => {
     if (!inserted || inserted.conversationId !== conv.id || inserted.nonce === lastNonce.current) return;
     lastNonce.current = inserted.nonce;
-    draftId.current = newDraftId();
-    setTemplate(inserted.template);
-    setValues({});
+    editDraft({ template: inserted.template, values: {} });
     setRefused(null);
-  }, [inserted, conv.id]);
+  }, [inserted, conv.id, editDraft]);
 
   if (!conv.canReply) {
     // A handled thread of notices is reopened here too: the composer is the
@@ -265,7 +297,7 @@ export function Composer({
       <div className={COMPOSER_BAR}>
         <div className={`${COMPOSER_NOTICE} justify-between`}>
           <span className="flex items-center gap-2">
-            <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" /> Handled — composer disabled
+            <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" /> {text || template ? 'Handled · unsent draft kept for reopening' : 'Handled — composer disabled'}
           </span>
           {me.capabilities.reopen ? (
             <button type="button" onClick={onReopen} disabled={reopening} className={REOPEN_BUTTON}>
@@ -295,16 +327,20 @@ export function Composer({
         conv.id,
         template
           ? {
-              id: draftId.current,
+              id: draft.id,
               templateId: template.id,
               variables: variables.length > 0 ? Object.fromEntries(variables.map((v) => [v, values[v]!.trim()])) : undefined,
             }
-          : { id: draftId.current, text: text.trim() },
+          : { id: draft.id, text: text.trim() },
       );
-      setText('');
-      setTemplate(null);
-      setValues({});
-      touch();
+      // The sender may have switched threads or begun the next reply during the request.
+      const saved = storedDraft(storageKey);
+      if (currentDraft.current.id === draft.id && (!saved || saved.id === draft.id)) {
+        const empty = emptyDraft();
+        currentDraft.current = empty;
+        saveDraft(storageKey, empty);
+        setDraft(empty);
+      }
       onSent();
     } catch (err) {
       setRefused(
@@ -390,9 +426,7 @@ export function Composer({
             <button
               type="button"
               onClick={() => {
-                touch();
-                setTemplate(null);
-                setValues({});
+                editDraft({ template: null, values: {} });
               }}
               aria-label="Remove the template"
               className={DISMISS}
@@ -411,8 +445,7 @@ export function Composer({
                   <input
                     value={values[v] ?? ''}
                     onChange={(e) => {
-                      touch();
-                      setValues((o) => ({ ...o, [v]: e.target.value }));
+                      editDraft({ values: { ...values, [v]: e.target.value } });
                     }}
                     className="min-h-ctl min-w-0 flex-1 rounded-xl border border-field bg-card px-3 text-ui text-ink focus-visible:outline-2 focus-visible:outline-coral"
                   />
@@ -423,6 +456,7 @@ export function Composer({
         </div>
       )}
 
+      {(text || template) && <p className="mb-1 text-note text-ink-muted">Unsent draft</p>}
       <form data-composer onSubmit={(e) => void send(e)} className="flex items-end gap-0.5">
         <button type="button" onClick={onOpenTemplates} aria-label="Templates" title="Templates" className={COMPOSER_ICON}>
           <FileText aria-hidden className="h-[22px] w-[22px]" />
@@ -434,10 +468,7 @@ export function Composer({
             rows={1}
             value={shown}
             disabled={template !== null}
-            onChange={(e) => {
-              touch();
-              setText(e.target.value);
-            }}
+            onChange={(e) => editDraft({ text: e.target.value })}
             onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
               if (!sendsOnKey({ key: e.key, shiftKey: e.shiftKey, composing: e.nativeEvent.isComposing })) return;
               e.preventDefault();
