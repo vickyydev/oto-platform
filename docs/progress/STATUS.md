@@ -1,3 +1,7 @@
+## 3 December 2026, offline cash rehearsal opened (SCRUM-513)
+
+The new test branch has an online THB 95 cash receipt and a separate disconnected controller holding one THB 95 cash sale. The hosted drawer still reads THB 95. The screenshot and controller evidence is attached to SCRUM-513 in comment 15574. The two controls await release and the waiting, upload, review and signing checks.
+
 ## 3 December 2026, drawer review after delayed sales (SCRUM-513)
 
 If a last upload changes the expected drawer before signing, the server asks for review. The till reloads the totals and keeps the manager's counted cash and notes. PostgreSQL and cashier-screen regression tests exercised the second sign attempt. The separate staging rehearsal uses two registered counters on a dedicated test branch.

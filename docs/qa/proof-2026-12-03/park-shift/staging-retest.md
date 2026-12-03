@@ -23,3 +23,7 @@ The built Shop app reproduced the release CI failure on the first PromptPay sele
 Shop History also showed one approved THB 100 QR on simulated receipt VN-000003. [Staging tender screenshot](https://oto-suite-dev.atlassian.net/browse/SCRUM-1123?focusedCommentId=15567)
 
 The local POS sweep passed 325 of 326 files with two workers. Chromium reported insufficient resources in the consent browser fixture. All eleven of that file's checks passed when run alone with the original timeouts.
+
+## Disconnected counter rehearsal
+
+Three registered controllers serve the dedicated staging branch. Till B issued `ZV2-000001` for a THB 95 cash snack and the manager's End of Day showed THB 95. Till C authenticated a staging staff session against the box's offline staff cache. With its network disconnected it issued `ZV3-000001` for a second THB 95 snack and retained one sale in SQLite for upload. The controller ran the same box software on a workstation. The staged waiting, upload, review and signature checks follow the release gate. [Screenshots and controller result](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15574)
