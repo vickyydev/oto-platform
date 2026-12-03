@@ -203,3 +203,33 @@ test('the wristband box loads the tab on a paste and on a scan with no Enter, an
   await page.keyboard.type(bandCode, { delay: 15 });
   await theTabIsOpen(page);
 });
+
+
+test('reception can find beer in the regular menu and only eligible items on a supervised child band', async ({ page, baseURL }) => {
+  test.skip(!PHONE || !PASSWORD || !DATABASE_URL || !baseURL || !['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname),
+    'Disposable local admission and counter only');
+  await signIn(page);
+  const band = await childInPark(page);
+  await atTheScanScreen(page);
+  await page.getByRole('button', { name: /continue as guest/i }).click();
+  const search = page.getByPlaceholder(/search dish/i);
+  await search.fill('Chang Beer');
+  await expect(page.getByText('Chang Beer', { exact: true })).toBeVisible();
+  const proof = process.env.POS_FORMS_PROOF;
+  if (proof) {
+    await mkdir(proof, { recursive: true });
+    await page.getByRole('button').filter({ has: page.getByText('Chang Beer', { exact: true }) }).last()
+      .screenshot({ path: resolve(proof, 'regular-menu-beer.png') });
+  }
+  const scan = await atTheScanScreen(page);
+  await scan.fill(band);
+  await scan.press('Enter');
+  await theTabIsOpen(page);
+  await search.fill('Chang Beer');
+  await expect(page.getByText('Chang Beer', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/no dishes|no matches|no menu items/i).first()).toBeVisible();
+  if (proof) await page.getByText(/no dishes|no matches|no menu items/i).first()
+    .screenshot({ path: resolve(proof, 'child-menu-no-beer.png') });
+  await search.fill('Bottled Water');
+  await expect(page.getByText('Bottled Water', { exact: true })).toBeVisible();
+});

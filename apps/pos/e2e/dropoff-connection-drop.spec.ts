@@ -457,12 +457,12 @@ test('the held supervised sale keeps the customer fee and offers the original re
   const held = page.getByTestId('held-sale').filter({ hasText: 'ZZ TEST Held care' });
   await held.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(page.getByTestId('payment-step')).toBeVisible({ timeout: 30_000 });
-  const service = page.getByText('Drop-off service', { exact: true }).last();
+  const service = page.locator('div.flex.items-center.justify-between').filter({ hasText: /^Drop-off service\s*1.*225.*225$/ }).last();
   await expect(service).toBeVisible({ timeout: 15_000 });
   const proof = process.env.POS_FORMS_PROOF;
   if (proof) {
     await mkdir(proof, { recursive: true });
-    await service.locator('xpath=..').screenshot({ path: resolve(proof, 'held-dropoff-fee.png') });
+    await service.screenshot({ path: resolve(proof, 'held-dropoff-fee.png') });
   }
   await page.getByRole('heading', { name: 'Cash', exact: true }).first().click();
   await page.getByRole('button', { name: 'Confirm Payment Received', exact: true }).click();
