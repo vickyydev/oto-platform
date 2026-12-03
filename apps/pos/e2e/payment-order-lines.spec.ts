@@ -669,6 +669,48 @@ test('F&B order: the customer half lists the order beside "Amount to pay", then 
   expect(frame, `the QR was read drawn beside the order within ${QR_ATTEMPTS} orders`).not.toBeNull();
 });
 
+test('a fractional food price remains visible on both counters and the cash receipt', async ({ page }) => {
+  requireFixture();
+  await signIn(page);
+  const name = 'ZZ TEST Guest display satang snack';
+  await withFixtureAdmin(page, async admin => {
+    const me = await (await page.request.get('/api/me')).json();
+    const menu = `/api/branches/${me.branch.id}/menu`;
+    const catalog = await (await admin.get(menu)).json();
+    const model = catalog.products.find((p: { name: string }) => p.name === 'French Fries');
+    expect(model?.categoryId).toBeTruthy();
+    const created = await admin.post(`${menu}/products`, {
+      data: { name, kind: 'menu', categoryId: model.categoryId, priceSatang: 5525, prepStationOverride: 'kitchen' },
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(created.status()).toBe(200);
+    await page.goto('/order-station');
+    await page.getByRole('button', { name: /No wristband.*continue as guest/ }).click();
+    await page.getByPlaceholder('Search dish…').fill(name);
+    await page.getByRole('button', { name: new RegExp(name) }).click();
+    await page.getByRole('button', { name: 'Charge ฿55.25', exact: true }).click();
+    const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+    for (const digit of '946') await pickup.getByRole('button', { name: digit, exact: true }).click();
+    await pickup.getByRole('button', { name: /Continue to Payment/ }).click();
+    const customer = customerPayment(page);
+    await expect(customer.lines.getByText(name, { exact: true })).toBeVisible();
+    await expect(customer.summary.getByText('฿55.25', { exact: true })).toBeVisible();
+    await expect(customer.amount.getByText('฿55.25', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /^Cash.*Collect ฿55\.25/i }).click();
+    const record = page.getByRole('button', { name: 'Record cash', exact: true });
+    await expect(record).toBeEnabled();
+    const finalised = page.waitForResponse(r => r.request().method() === 'POST' && /\/api\/sales\/[^/]+\/finalise$/.test(new URL(r.url()).pathname));
+    await record.click();
+    const result = await finalised;
+    expect(result.status()).toBe(200);
+    const saleId = new URL(result.url()).pathname.split('/').at(-2);
+    const history = await (await admin.get(`/api/sales/${saleId}`)).json();
+    expect(history.sale.receiptNumber).toBeTruthy();
+    expect(history.sale.totals.grossSatang).toBe(5525);
+    expect(history.attempts).toMatchObject([{ method: 'cash', status: 'approved', amountSatang: 5525 }]);
+  });
+});
+
 test('phone-width till: the QR handed over keeps the order, the Total and the amount above the hand-back bar', async ({ page }) => {
   requireFixture();
   await signIn(page);
