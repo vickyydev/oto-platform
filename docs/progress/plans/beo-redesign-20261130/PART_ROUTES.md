@@ -3095,20 +3095,20 @@ cover a kids' line and an adults' line of one dish at one price (both quantities
 
 | What | Where |
 |---|---|
-| The view | app migration `0067_otoapp_v_event_packages_same_dish_two_lines` (`CREATE OR REPLACE VIEW otoapp_v.event_packages` from 0065; data-free; every column, its name and its order as 0065). In `kitchen_plan.lines` only: every named line of the adults' own list is emitted (0048's exclusion gone); no `adults_note` (`an0`, `an1`) and no `adult_serving` (`adult_service`); with the switch saved on a kids' line is marked `kids` whatever the adults' list holds (part 1; part 0 when the set menu is read from the kids' list, as 0065 when it is read from the adults' list); the adults' set-menu line of 25.2 reads the set menu's code. The `set_menu` column is 0065's (no platform reads it since the whole kitchen plan, 0050) |
-| The slips | `packages/shared/src/party-slips.ts` `composePartySlips`: an adults' line is always a line of its own, "adults only" with its own count and note; `adultsNote` and `adultServing` print as before when a plan from a view before 0067 carries them; `partyCountsMark` gone; `PARTY_SLIP_COMPOSER` is 7 |
+| The view | app migration `0068_otoapp_v_event_packages_same_dish_two_lines` (`CREATE OR REPLACE VIEW otoapp_v.event_packages` from 0065; data-free; every column, its name and its order as 0065). In `kitchen_plan.lines` only: every named line of the adults' own list is emitted (0048's exclusion gone); no `adults_note` (`an0`, `an1`) and no `adult_serving` (`adult_service`); with the switch saved on a kids' line is marked `kids` whatever the adults' list holds (part 1; part 0 when the set menu is read from the kids' list, as 0065 when it is read from the adults' list); the adults' set-menu line of 25.2 reads the set menu's code. The `set_menu` column is 0065's (no platform reads it since the whole kitchen plan, 0050) |
+| The slips | `packages/shared/src/party-slips.ts` `composePartySlips`: an adults' line is always a line of its own, "adults only" with its own count and note; `adultsNote` and `adultServing` print as before when a plan from a view before 0068 carries them; `partyCountsMark` gone; `PARTY_SLIP_COMPOSER` is 7 |
 | The POS's money | no code change: the settlement charges every EXTRA line the view emits (`partyExtraChargesOf`: one charge per till code and price, its `beoLines` naming the kids' line and the adults'; two charges at two prices), and `partyAdultsPreorderOf` takes the adults' share by count, rounded once per charge |
 | The HR app's own money | `shared/beoExtras.ts` `beoKitchenChargesOf`: no `with_kids`, each adults' line its own charge (the side-sheet editor's hints and extras total); `shared/beoBillingSource.ts` `approvedBeoBillingSources`: every approved adults' line is a source of the party's additional bill |
 | The till's kitchen edit | `server/lib/tillKitchenEdit.ts`: `set` and `remove` change the line the till names and no other (`foldedCopiesOf` and "(the adults' too)" gone) |
 | The AI approval | `server/lib/beoAiApprove.ts`: a repeat twin (`kidsLineCopies`, `setRepeatCopies`) in the count the review gave the adults' line, one per dish; `shared/beoAiFill.ts` `adultsFoldedAsKidsLineWords`: "The adults' line repeats a dish of the kids' menu: the adults' menu has it as a line of its own, in the adults' count, charged as the kids' line is." |
-| Checks | `tests/beo-same-dish.check.ts` (4, database, its own CI step), `packages/shared/test/s1132-same-dish.test.ts` (15), `apps/api/test/s1132-same-dish.test.ts` (6, through the app's own migrations, 0065 and 0067 put in place in turn), `apps/pos/test/s1132-same-dish.test.ts` (2). Re-pinned to the rule: `kitchen-plan-view`, `s945-kitchen-view`, `till-kitchen-edit`, `beo-extra-price`, `beo-extra-price-ui`, `beo-left-978`, `beo-fill-read-shapes`, `beo-fill-corrections`, `beo-fill-followups`, `beo-activities-times`; `beo-adults-view` now holds 0065 itself to 0060 (the view in place is 0067); `packages/shared/test/s1097-adults-food.test.ts`, `apps/api/test/party-slips.test.ts`, `apps/api/test/s1051-serving-times.test.ts` |
+| Checks | `tests/beo-same-dish.check.ts` (4, database, its own CI step), `packages/shared/test/s1132-same-dish.test.ts` (15), `apps/api/test/s1132-same-dish.test.ts` (6, through the app's own migrations, 0065 and 0068 put in place in turn), `apps/pos/test/s1132-same-dish.test.ts` (2). Re-pinned to the rule: `kitchen-plan-view`, `s945-kitchen-view`, `till-kitchen-edit`, `beo-extra-price`, `beo-extra-price-ui`, `beo-left-978`, `beo-fill-read-shapes`, `beo-fill-corrections`, `beo-fill-followups`, `beo-activities-times`; `beo-adults-view` now holds 0065 itself to 0060 (the view in place is 0068); `packages/shared/test/s1097-adults-food.test.ts`, `apps/api/test/party-slips.test.ts`, `apps/api/test/s1051-serving-times.test.ts` |
 
 ### 25.4 Every reader, and how it lists a dish on both lists now
 
 | Reader | Now |
 |---|---|
 | The POS's view, `kitchen_plan.lines` | the kids' line (`audience: kids`) and the adults' line (`audience: adults`), each with its own `line_id`, count, note, serving time, till code and price |
-| The platform's plan (`apps/api/src/services/party-plan.ts`) | passes both through (no code change; it still reads `adults_note` and `adult_serving` from a view before 0067) |
+| The platform's plan (`apps/api/src/services/party-plan.ts`) | passes both through (no code change; it still reads `adults_note` and `adult_serving` from a view before 0068) |
 | The kitchen slip and the bar slip (`composePartySlips`) | "4× Pad Thai · kids only" and "4× Pad Thai · adults only", each on the station its till product prints at |
 | The POS's party page, Kitchen plan card (`PartyDetail.tsx`, `partyMenuLineLabel`) | two rows, "Pad Thai · kids only ×4" and "Pad Thai · adults ×4" (no code change); the phone page's food list the same (`withPartyKitchen`); the Edit form two lines, each changed alone (`kitchenDraftOf`, `kitchenChangesOf`) |
 | The bill (quote before settlement, sale after) | both lines charged, each for its own count; the adults' preorder is the adults' share |
@@ -3130,18 +3130,18 @@ before its release: the script's `COUNT_SQL`, read-only, on the live HR app's da
 
 The review added two counts the HR app's release waits on (counted again on staging, job
 `job-dc8hj5s9v7es7397r5cg`: both 0), counted a set-menu line's PARTY- code read from the set menu as
-0067 reads it as charged (still 0 of the 12), and added a fingerprint to compare every party before
+0068 reads it as charged (still 0 of the 12), and added a fingerprint to compare every party before
 and after:
 
 - **A party already settled** (`beo_event_billing.pos_order_ref`, any day) whose adults' own list holds a
   folded line that staff had approved for charging (`chargeApproved`, no set-menu line, not included).
-  The main sale charged that dish once, with the kids' line. After 0067 `approvedBeoBillingSources`
+  The main sale charged that dish once, with the kids' line. After 0068 `approvedBeoBillingSources`
   sends that adults' line at the party's next BEO Save, for whatever reason the Save was made, and the
   platform bills it on an additional bill (`syncBeoAdditionalCharges`: no baseline for its id), or leaves
   the Save's billing pending when it has no entered price. The paid lines stay as billed; this is a new
   bill nobody asked for. `settled_parties_folded_billed` must be 0 before the release, or each such
   party is put to the owner first.
-- **A party of today with a dish on both lists** (folded or not). Its kitchen slip changes when 0067
+- **A party of today with a dish on both lists** (folded or not). Its kitchen slip changes when 0068
   arrives (the adults' line of its own, the kids' line marked "kids only"), and the slips job looks at
   every party whose slips printed today at every run of the park day, not only in party hours: it sends
   that kitchen a real VOID and UPDATED slip. `today_parties_shared` must be 0 when the HR app deploys,
@@ -3180,7 +3180,7 @@ and after:
    a party whose adults' line shares a kids' dish name in another count or code (0065 emits it) prints it
    as its own "adults only" line, its kids' line unmarked as 0065 leaves it, where composer 6 printed one
    line "kids N · adults M" (`parties_shared_name_only`, 0 on staging).
-2. **The HR app** (oto-app-staging; its pre-deploy applies 0067) second: from then a dish on both lists
+2. **The HR app** (oto-app-staging; its pre-deploy applies 0068) second: from then a dish on both lists
    reads, prints and is charged as two lines. Before it, `older-parties.mjs staging` (25.5): deploy only
    with `settled_parties_folded_billed` 0 (else the owner first) and `today_parties_shared` 0 (else after
    midnight park time, as the slips job sends a real VOID and UPDATED slip at any hour of the park day,

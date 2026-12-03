@@ -215,7 +215,7 @@ try {
       "CREATE OR REPLACE VIEW otoapp_v.event_packages",
       "CREATE OR REPLACE VIEW otoapp_v.zz_1097_before",
     );
-    // 0065 itself, beside 0060: the view now in place is a later one (0067, SCRUM-1132, compared with 0065
+    // 0065 itself, beside 0060: the view now in place is a later one (0068, SCRUM-1132, compared with 0065
     // by tests/beo-same-dish.check.ts), and this check holds 0065 to what it changed.
     const at0065 = readFileSync(join(APP_DIR, "migrations", "0065_otoapp_v_event_packages_adults_mode.sql"), "utf8").replace(
       "CREATE OR REPLACE VIEW otoapp_v.event_packages",

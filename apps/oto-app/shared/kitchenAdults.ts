@@ -41,7 +41,7 @@ import { beoQuantityOf } from "./beoQuantity";
  * quantity in right sections"): with their own menu, the adults' list and the
  * kids' are two lists. A dish on both is two lines on the till, its slips, its
  * bill and the papers, the kids' with the kids' count and the adults' with the
- * adults' (the POS's view, app migration 0067). Until then the view emitted an
+ * adults' (the POS's view, app migration 0068). Until then the view emitted an
  * adults' line of the same name, count and till code as a kids' line once, its
  * note beside the kids' line, and the till charged it once.
  */
@@ -208,7 +208,7 @@ export function adultsCopiesOf<T extends KitchenLineLike>(lines: T[]): T[] {
  * till or staff chose it for the kids too), that line is the copy of the kids'
  * line and carries no code of its own, as the kids' line carries none: the
  * till's plan view (app migration 0050) then read the two as one dish.
- * SCRUM-1132: the view (app migration 0067) reads it as the adults' own line
+ * SCRUM-1132: the view (app migration 0068) reads it as the adults' own line
  * of the dish, with the code the set menu gives it. Every other line is
  * returned as it is.
  *

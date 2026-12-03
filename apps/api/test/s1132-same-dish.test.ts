@@ -38,7 +38,7 @@ import {
  *
  * The owner's ruling of 3 December 2026: "print according to right quantity in
  * right sections". With the adults' own menu a dish on both lists is two lines
- * of the plan the POS reads (app migration 0067), the kids' line with the
+ * of the plan the POS reads (app migration 0068), the kids' line with the
  * kids' count and the adults' line with the adults' count; the kitchen slip
  * prints both ("kids only", "adults only"); the bill charges both, each line as
  * its own list says, and the adults' preorder the BEO shows is the adults'
@@ -48,7 +48,7 @@ import {
  * platform's release alone; the OTO App's view arriving after it is a change of
  * the plan (the adults' line the kitchen had not been told of).
  *
- * The app's tables are built by its own migrations (0067 included), and the
+ * The app's tables are built by its own migrations (0068 included), and the
  * parties are written into the app's own BEO tables.
  */
 
@@ -274,7 +274,7 @@ describe('what does not change', () => {
   });
 });
 
-describe('a release is not a change; the view of 0067 is', () => {
+describe('a release is not a change; the view of 0068 is', () => {
   it("printed before (composer 6, the view of 0065): the platform's release sends nothing; the OTO App's view arriving sends the kitchen the adults' line", async () => {
     await nameStation(t1.id);
     await putView('0065_otoapp_v_event_packages_adults_mode.sql');
@@ -296,7 +296,7 @@ describe('a release is not a change; the view of 0067 is', () => {
       expect(audited?.after).toMatchObject({ stations: expect.arrayContaining([expect.objectContaining({ station: 'kitchen', reason: 'semantic_snapshot' })]) });
 
       // The OTO App's release: its view now gives the adults' line. The kitchen is told, once.
-      await putView('0067_otoapp_v_event_packages_same_dish_two_lines.sql');
+      await putView('0068_otoapp_v_event_packages_same_dish_two_lines.sql');
       await runPartySlipsJob(ctx.db, atBangkok(T, '16:42'));
       const rows = await changesOf(id);
       expect(rows.map((r) => [r.station, r.variant])).toEqual([['kitchen', 'void'], ['kitchen', 'updated']]);
@@ -307,7 +307,7 @@ describe('a release is not a change; the view of 0067 is', () => {
       await runPartySlipsJob(ctx.db, atBangkok(T, '16:43'));
       expect(await changesOf(id)).toHaveLength(2);
     } finally {
-      await putView('0067_otoapp_v_event_packages_same_dish_two_lines.sql');
+      await putView('0068_otoapp_v_event_packages_same_dish_two_lines.sql');
     }
   });
 });

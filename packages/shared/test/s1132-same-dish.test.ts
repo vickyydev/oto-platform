@@ -21,7 +21,7 @@ import {
  * count marked "kids only" and the adults' line with the adults' count marked
  * "adults only", each with its own note and time. Nothing folds an adults' line
  * into a kids' line, whatever their names, counts and till codes. A plan from
- * the OTO App's view before app migration 0067 (0048's `adultsNote`, 0060's
+ * the OTO App's view before app migration 0068 (0048's `adultsNote`, 0060's
  * `adultServing`) prints as it did.
  */
 
@@ -158,7 +158,7 @@ describe('what does not change', () => {
     ]);
   });
 
-  it('a plan from a view before app migration 0067 prints what it carries as it did', () => {
+  it('a plan from a view before app migration 0068 prints what it carries as it did', () => {
     // 0048: the one line it kept of the dish, the adults' note beside it.
     expect(kitchenLines(plan([dish('Pad Thai', 4, { adultsNote: 'spicy' })]))).toEqual([{ qty: 4, name: 'Pad Thai', note: partyAdultsNoteMark('spicy') }]);
     // 0060: the adults' own serving time on the kids' line: two lines, the bill one charge (as it was).

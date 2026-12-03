@@ -196,7 +196,7 @@ export const PartyPlanMenuItemSchema = z.object({
    * and code) with another note — the adults' note, "" when theirs was
    * cleared. The dish is one line, charged once; the slip prints the note
    * beside it. Absent otherwise. SCRUM-1132: only from the OTO App's view
-   * before app migration 0067; since then the adults' line is a line of its
+   * before app migration 0068; since then the adults' line is a line of its
    * own (its own note, `audience` `adults`), and neither this nor
    * `adultServing` is published.
    */

@@ -42,7 +42,7 @@ import { PREP_TICKET_TITLE, PRINT_JOB_STATUSES, type PrintingPrepStation } from 
  *     owner's ruling of 3 December 2026: "print according to right quantity
  *     in right sections"), as the till charges both; nothing folds an adults'
  *     line into a kids' line. A plan from the OTO App's view before app
- *     migration 0067 may still carry 0048's `adultsNote` (the adults' note on
+ *     migration 0068 may still carry 0048's `adultsNote` (the adults' note on
  *     the one line the view kept: "adults: <note>", "adults: no note") or
  *     0060's `adultServing` (two lines, "kids only" and "adults only"), and
  *     prints them as it did.
@@ -123,7 +123,7 @@ export const PARTY_NOT_ON_TILL_MENU = 'not on the till menu';
  * kids' line ("kids N · adults M", "adults: <note>"), so a slip printed before
  * this release is taken as the plan now composes it and no VOID or UPDATED
  * slip goes out for the release alone. The kids' and adults' lines the OTO
- * App's view gives apart since app migration 0067 are a change of the plan.
+ * App's view gives apart since app migration 0068 are a change of the plan.
  */
 export const PARTY_SLIP_COMPOSER = 7;
 
@@ -146,7 +146,7 @@ export const PARTY_KIDS_ONLY = 'kids only';
 export const PARTY_ADULTS_ONLY = 'adults only';
 /** Beside a kids' line with a note whose adults' copy has none. */
 export const PARTY_ADULTS_NO_NOTE = 'adults: no note';
-/** "adults: <note>", or the no-note mark when the adults' copy's note was cleared (a plan from a view before app migration 0067). */
+/** "adults: <note>", or the no-note mark when the adults' copy's note was cleared (a plan from a view before app migration 0068). */
 export const partyAdultsNoteMark = (note: string): string => (note.trim() ? `adults: ${note.trim()}` : PARTY_ADULTS_NO_NOTE);
 
 /**
@@ -338,7 +338,7 @@ export function composePartySlips(input: PartySlipInput): Record<PartySlipStatio
     const open = !!item.choiceGroup && !item.chosenOption;
     // SCRUM-906: no till product makes it (an open choice is no dish yet).
     const offMenu = place === null && !open ? PARTY_NOT_ON_TILL_MENU : null;
-    // A plan from the OTO App's view before app migration 0067: the adults' line of the same dish with
+    // A plan from the OTO App's view before app migration 0068: the adults' line of the same dish with
     // its own serving time rode on the kids' line, and printed as two lines.
     if (item.adultServing) {
       drafts[station].push({ qty: item.qty, name,
@@ -361,7 +361,7 @@ export function composePartySlips(input: PartySlipInput): Record<PartySlipStatio
       open ? PARTY_CHOICE_NOT_MADE : null,
       note,
       item.audience === 'kids' ? PARTY_KIDS_ONLY : null,
-      // A plan from a view before app migration 0067: the adults' note on the one line it kept of the dish.
+      // A plan from a view before app migration 0068: the adults' note on the one line it kept of the dish.
       item.adultsNote === undefined ? null : partyAdultsNoteMark(item.adultsNote),
       offMenu,
     ].filter((n): n is string => !!n);

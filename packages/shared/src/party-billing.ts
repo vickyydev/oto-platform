@@ -147,7 +147,7 @@ export type BeoBilledLine = z.infer<typeof BeoBilledLineSchema>;
  * price (one line on the receipt): the adults' share is its total by count,
  * rounded to the satang once per charge. A set-menu dish is in the package and
  * never a charge. SCRUM-1132: a dish on both lists is the kids' line and the
- * adults' line (the OTO App's view since app migration 0067), each charged for
+ * adults' line (the OTO App's view since app migration 0068), each charged for
  * its own count, so the adults' line of it is in the preorder; a view before
  * that folded it into the kids' line (the same name, count and till code,
  * SCRUM-829), charged once and not the adults'. Null when no line of the bill

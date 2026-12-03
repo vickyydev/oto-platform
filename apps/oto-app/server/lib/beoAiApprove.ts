@@ -978,7 +978,7 @@ export async function approveBeoAiFill(
           // kids' set menu is never copied in. A dish the kids' set menu holds too is written as the
           // kids' line's twin, with no till code of its own (SCRUM-970), and the review's words ("the
           // adults' menu has it from the set menu") hold; SCRUM-1132: the POS reads it as the adults'
-          // own line of the dish, with the code the set menu gives it (app migration 0067).
+          // own line of the dish, with the code the set menu gives it (app migration 0068).
           const named = adultsSetCopiesUncoded(kids, [...adultsSet, ...setRepeatCopies.filter((c) => !adultsSet.some((a) => a.groupId === c.groupId))]);
           const groups = new Set(named.map((l) => String(l.groupId ?? "")));
           adults = [

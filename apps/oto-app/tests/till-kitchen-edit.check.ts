@@ -21,7 +21,7 @@
 //     into it), the adults' switch is kept, nothing is priced; a dish of the
 //     adults' own in a group (an AI fill's, SCRUM-958) stays;
 //   - one till line is one BEO line (SCRUM-1132: the view, app migration
-//     0067, shows a kids' line and an adults' line of the same dish apart):
+//     0068, shows a kids' line and an adults' line of the same dish apart):
 //     with "Different for adults" saved on, a count, a note or a removal of a
 //     kids' line changes the kids' line alone, the adults' line stays theirs;
 //     on a BEO whose adults' list repeats the kids' (saved before the

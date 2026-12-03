@@ -1,5 +1,5 @@
 // SCRUM-1132: which parties change when the same dish on the kids' and the adults' own list stops
-// being folded into one line (app migration 0067), and the two gates the release waits on. READ
+// being folded into one line (app migration 0068), and the two gates the release waits on. READ
 // ONLY: one transaction opened READ ONLY and rolled back; counts and short hashes only, no name, no
 // id, no phone printed.
 //
@@ -19,20 +19,20 @@
 //   upcoming_own_menu             of them, the own ones;
 //   parties_folded                upcoming own parties with an adults' line of the same name, count and
 //                                 till code as a kids' line: shown and charged as ONE line under 0065,
-//                                 as TWO after 0067;
+//                                 as TWO after 0068;
 //   folded_lines                  such adults' lines;
-//   folded_charged_lines          of them, the lines the POS charges after 0067: an EXTRA with a till
+//   folded_charged_lines          of them, the lines the POS charges after 0068: an EXTRA with a till
 //                                 code or a price, or any line whose code is one the BEO's New item door
 //                                 minted (PARTY-…), a set-menu line's code read from the set menu as
-//                                 0067 reads it (any other set-menu line is in the package);
+//                                 0068 reads it (any other set-menu line is in the package);
 //   parties_shared_name_only      upcoming own parties with a dish name on both lists and no line
 //                                 folded: already two lines and two charges; the kitchen slip printed
 //                                 "kids N · adults M" on one line and prints two lines after the release;
 //   shared_name_only_newly_charged_lines  of their adults' lines, the set-menu ones with no till code of
-//                                 their own that 0067 codes from the set menu with a PARTY-… code: not
+//                                 their own that 0068 codes from the set menu with a PARTY-… code: not
 //                                 charged under 0065 ("not on the till menu"), charged after it;
 //   today_parties_shared          GATE 1. Own parties whose day is TODAY with a dish name on both lists
-//                                 (folded or not): their kitchen slip changes when 0067 arrives (the
+//                                 (folded or not): their kitchen slip changes when 0068 arrives (the
 //                                 adults' line of its own, the kids' line marked "kids only"), so once
 //                                 their slips have printed the slips job sends that kitchen a real VOID
 //                                 and UPDATED slip at any hour of the park day. Deploy the HR app only
@@ -42,7 +42,7 @@
 //                                 HR app's next BEO Save sends to the party's additional bill
 //                                 (`approvedBeoBillingSources`: charge approved, no set-menu line, not
 //                                 included, an id). Under 0065 the main sale charged that dish once, with
-//                                 the kids' line; after 0067 the next Save of that party, for any reason,
+//                                 the kids' line; after 0068 the next Save of that party, for any reason,
 //                                 bills the adults' line on an additional bill (or leaves its billing
 //                                 pending when it has no entered price). Must be 0 before the HR app's
 //                                 release, or each such party is put to the owner first;

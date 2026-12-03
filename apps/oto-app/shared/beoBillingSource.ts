@@ -18,7 +18,7 @@ const records = (value: unknown): Record<string, unknown>[] => Array.isArray(val
  * reads it (app migration 0065 keeps that reading); every writer keeps the switch on exactly when the
  * adults' food is Own (`withAdultsModeStored`), so this is the Own menu's list.
  * SCRUM-1132: each adults' line is a source of its own, a dish the kids' list holds too among them (the
- * POS's view, app migration 0067, publishes it as a line of its own and charges it for its own count).
+ * POS's view, app migration 0068, publishes it as a line of its own and charges it for its own count).
  */
 export function approvedBeoBillingSources(value: unknown, barItems: unknown): Record<string, unknown>[] {
   const menus = record(value);

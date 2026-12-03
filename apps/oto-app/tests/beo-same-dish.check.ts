@@ -1,5 +1,5 @@
 // seed: its own — one ZZ TEST park group and its set menu, made here. Not a Playwright file: it
-// needs a database whose otoapp schema the app's migrator has built (app migration 0067 included),
+// needs a database whose otoapp schema the app's migrator has built (app migration 0068 included),
 // and reads the POS's view of a party (otoapp_v.event_packages) as the platform reads it.
 //
 // SCRUM-1132 (the owner's ruling of 3 December 2026: "print according to right quantity in right
@@ -259,7 +259,7 @@ try {
         (await client.query<{ attname: string; typ: string }>("select attname, format_type(atttypid, atttypmod) as typ from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped order by attnum", [view])).rows;
       assert.deepEqual(await columnsOf("otoapp_v.event_packages"), await columnsOf("otoapp_v.zz_1132_before"), "the same columns, in the same order");
       // No locale-dependent digit class (the review of story E, 22.8 point 2).
-      assert.doesNotMatch(readFileSync(join(APP_DIR, "migrations", "0067_otoapp_v_event_packages_same_dish_two_lines.sql"), "utf8"), /\\d/);
+      assert.doesNotMatch(readFileSync(join(APP_DIR, "migrations", "0068_otoapp_v_event_packages_same_dish_two_lines.sql"), "utf8"), /\\d/);
     } finally {
       await client.query("rollback");
       client.release();

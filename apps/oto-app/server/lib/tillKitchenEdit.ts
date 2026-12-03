@@ -33,7 +33,7 @@ import { keepPaidBeoLines, paidLinesKeptWords, type BeoPaidLineKept } from "@sha
  *   - `cake`    the cake's time and note, when the BEO has a cake.
  *
  * ONE TILL LINE IS ONE BEO LINE (SCRUM-1132). With "Different for adults"
- * saved on, the plan view (app migration 0067) shows a kids' line and an
+ * saved on, the plan view (app migration 0068) shows a kids' line and an
  * adults' line of the same dish as two lines, each with its own id, so `set`
  * and `remove` change the line the till names and no other. (From SCRUM-907
  * until then the view showed an adults' line of the same name, count and till

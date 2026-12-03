@@ -377,10 +377,10 @@ await check("an activity's people reach no view the till reads and no file of th
   // SCRUM-1097 (M7, D36, R7): the programme rows reach the till (app migration 0065): each activity's time,
   // name and outside-company mark, never its people, its person or its note.
   const activities = views.filter((f) => /beo_entertainment_items/.test(read(`migrations/${f}`)));
-  // SCRUM-1132 (app migration 0067): the view of after 0065 carries its programme block as it is.
+  // SCRUM-1132 (app migration 0068): the view of after 0065 carries its programme block as it is.
   assert.deepEqual(
     activities,
-    ["0065_otoapp_v_event_packages_adults_mode.sql", "0067_otoapp_v_event_packages_same_dish_two_lines.sql"],
+    ["0065_otoapp_v_event_packages_adults_mode.sql", "0068_otoapp_v_event_packages_same_dish_two_lines.sql"],
     "the views that read the activities: the programme rows",
   );
   for (const f of activities) {

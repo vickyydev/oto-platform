@@ -1769,7 +1769,7 @@ jobs:
       # badge, id and entered price; the set menu's choice read from the
       # BEO's own lines, so a staff change after the parent submitted is the
       # till's; the adults' marks as 0048 put them on the set_menu column, each
-      # list's own lines on the kitchen plan (SCRUM-1132, migration 0067);
+      # list's own lines on the kitchen plan (SCRUM-1132, migration 0068);
       # the bar's lines with their codes, the cake and the bar time; a party
       # with a kitchen plan and no package has a row; the thirteen columns of
       # before unchanged; and the parent's own link reading the choice from
@@ -1801,7 +1801,7 @@ jobs:
       - name: The app's adults' own menu checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-adults-own-menu.check.ts
-      # SCRUM-1132 (app migration 0067): with the adults' own menu, a dish on
+      # SCRUM-1132 (app migration 0068): with the adults' own menu, a dish on
       # both lists is two lines of the POS's view, the kids' count and the
       # adults', each charged; nothing of the adults' line rides on a kids'
       # line; an adults' set line of a kids' dish reads the set menu's code;

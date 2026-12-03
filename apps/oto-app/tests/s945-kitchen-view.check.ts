@@ -91,7 +91,7 @@ try {
       assert.equal(base(rows, FRIES).audience, "kids", source);assert.equal(base(rows, FRIES).adults_note, undefined);
     }
   });
-  // SCRUM-1132 (app migration 0067): a dish on both lists is two lines, the kids' and the adults', each its
+  // SCRUM-1132 (app migration 0068): a dish on both lists is two lines, the kids' and the adults', each its
   // own; nothing of the adults' line rides on the kids' (no `adults_note`), whatever its badge.
   await check("LEGACY control: an unbadged adult row of the kids' set dish is the adults' own line, with its note", async () => {
     const rows = await plan(await fixture([set("kids-set", "French fries", FRIES)], [line("old-adult", "French fries", { source: undefined, notes: "legacy note" })]));

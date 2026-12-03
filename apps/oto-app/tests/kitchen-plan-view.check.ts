@@ -12,7 +12,7 @@
 //     the till's (decision 3); a template item no line answers as 0048 gave
 //     it, an open choice with no option; the adults' marks as 0048 put them
 //     on the set_menu column, and each list's own lines on the kitchen plan
-//     (SCRUM-1132, app migration 0067); the bar's lines with their own codes, the
+//     (SCRUM-1132, app migration 0068); the bar's lines with their own codes, the
 //     cake as the BEO's cake choice says it (decision 4) and the bar's service
 //     time; a party with a kitchen plan and no package has a row (decision 8)
 //     whose package names nothing; the thirteen columns of before unchanged;
@@ -260,7 +260,7 @@ try {
       ["PARTY-ZZ906A", "ZZ unicorn cake", 1, "kids", null],
       ["PARTY-ZZ906B", "Steak", 4, "adults", null],
     ]);
-    // SCRUM-1132 (app migration 0067): the kitchen plan's coded lines are each list's own, kids then adults,
+    // SCRUM-1132 (app migration 0068): the kitchen plan's coded lines are each list's own, kids then adults,
     // nothing of the adults' carried on a kids' line: the adults' French fries (their set line, stored with
     // no code, reads the set menu's) and their Kids juice with its own note are lines of their own.
     assert.deepEqual(marks(row!.kitchen_plan.lines), [

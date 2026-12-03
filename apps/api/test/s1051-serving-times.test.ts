@@ -262,7 +262,7 @@ describe('the slips, composed with serving times', () => {
       kids: [{ id: 'k', itemName: 'Pizza', quantity: 2, serviceTime: '12:30' }],
       adults: [{ id: 'a', itemName: 'Pizza', quantity: 2, serviceTime: '13:30' }] });
     const plan = await readPartyPlan(ctx.db, { branchId: central, eventId: id });
-    // Two lines of the plan, each billed for its own count (app migration 0067), nothing of the adults' on the kids'.
+    // Two lines of the plan, each billed for its own count (app migration 0068), nothing of the adults' on the kids'.
     expect(plan.plan!.setMenu.map((m) => [m.lineId, m.audience, m.serviceTime, 'adultServing' in m])).toEqual([
       ['k', 'kids', '12:30', false],
       ['a', 'adults', '13:30', false],

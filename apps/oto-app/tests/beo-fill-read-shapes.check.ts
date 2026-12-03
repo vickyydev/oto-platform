@@ -627,7 +627,7 @@ try {
     plan = await kitchenOf(eA);
     assert.deepEqual([riceOf(plan.menus.kids), riceOf(plan.menus.adults)], [[["Chicken", null]], [["Chicken", null]]], "uncoded, as the kids' copy");
     lines = await viewLinesOf(eA);
-    // SCRUM-1132 (app migration 0067): the till reads it as the adults' own Chicken beside the kids', with
+    // SCRUM-1132 (app migration 0068): the till reads it as the adults' own Chicken beside the kids', with
     // the code the set menu gives the option, never folded into the kids' line.
     assert.deepEqual(
       lines.filter((l) => l.audience === "adults").map((l) => [l.name, l.qty, l.product_code, l.source]),

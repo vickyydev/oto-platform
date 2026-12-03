@@ -9,7 +9,7 @@ import { kitchenChangesOf, kitchenDraftOf } from '@/lib/partyKitchenEdit';
  *
  * The owner's ruling of 3 December 2026: "print according to right quantity in
  * right sections". The plan the POS reads gives a dish on both lists as two
- * lines (the OTO App's view, app migration 0067): the Kitchen plan card names
+ * lines (the OTO App's view, app migration 0068): the Kitchen plan card names
  * each with its mark and its own count, as the kitchen slip prints them, and
  * the edit form changes the line it names and no other.
  */

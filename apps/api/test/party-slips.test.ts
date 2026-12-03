@@ -404,7 +404,7 @@ describe('the slip, composed from the plan', () => {
     const slips = compose(
       plan({
         setMenu: [
-          // The kids' lines, as the view marks them with the adults' own menu (app migration 0067).
+          // The kids' lines, as the view marks them with the adults' own menu (app migration 0068).
           { productCode: 'CF-24', name: 'Pizza', qty: 3, choiceGroup: 'Pizza', chosenOption: 'Margherita', note: null, audience: 'kids' },
           { productCode: 'CF-11', name: 'French fries', qty: 2, choiceGroup: null, chosenOption: null, note: null, audience: 'kids' },
           { productCode: null, name: 'Fruit skewers', qty: 2, choiceGroup: null, chosenOption: null, note: null, audience: 'kids' },
@@ -436,11 +436,11 @@ describe('the slip, composed from the plan', () => {
     expect(PARTY_ADULTS_ONLY).toBe('adults only');
   });
 
-  it('a plan from a view before app migration 0067: the adults’ note on the one line it kept is beside it, a cleared note said; an adults’ line of a dish on the slip is its own line', () => {
+  it('a plan from a view before app migration 0068: the adults’ note on the one line it kept is beside it, a cleared note said; an adults’ line of a dish on the slip is its own line', () => {
     const slips = compose(
       plan({
         setMenu: [
-          // A view before 0067 carried the adults' note on the kids' line (one dish, charged once).
+          // A view before 0068 carried the adults' note on the kids' line (one dish, charged once).
           { productCode: 'CF-66-1', name: 'Kids juice', qty: 10, choiceGroup: null, chosenOption: null, note: null, adultsNote: 'no ice' },
           { productCode: 'CF-24', name: 'Pizza', qty: 3, choiceGroup: 'Pizza', chosenOption: 'Margherita', note: 'no cheese', adultsNote: '' },
           // An uncoded kids' line the adults get in another count: the view emitted both.
@@ -597,7 +597,7 @@ describe('job:parties.slips — at the slip time, once', () => {
     expect(audited?.after).toMatchObject({ run: 1, trigger: 'schedule', partyDate: T, stationId: t1.id });
   });
 
-  it('SCRUM-829, SCRUM-1132: a party whose adults’ menu differs prints the kids’ lines and the adults’ own, each its own count, read through the app’s view (0067)', async () => {
+  it('SCRUM-829, SCRUM-1132: a party whose adults’ menu differs prints the kids’ lines and the adults’ own, each its own count, read through the app’s view (0068)', async () => {
     const id = await appParty({ id: newId(), title: "Fah's 7th", date: T });
     // The BEO as the editor saves it with "Different for adults" on: the kids' list holds the
     // set menu's resolved lines, the team's own skewers and a coded juice; the adults' list is
@@ -642,7 +642,7 @@ describe('job:parties.slips — at the slip time, once', () => {
     ]);
   });
 
-  it('SCRUM-1132: a coded dish on both lists is two slip lines and two charges, each its own note; an uncoded dish in another count is two lines, through the view (0067)', async () => {
+  it('SCRUM-1132: a coded dish on both lists is two slip lines and two charges, each its own note; an uncoded dish in another count is two lines, through the view (0068)', async () => {
     const id = await appParty({ id: newId(), title: "Ploy's 5th", date: T, setMenu: false, bar: [] });
     // No set menu: the kids' list holds a coded juice and the team's own skewers; the adults'
     // own list copies the juice with a note and takes the skewers in another count.
