@@ -1709,6 +1709,55 @@ Noted, not changed:
 - **The boards were not rendered again in this pass**: story C's third lane looked at every window at the
   four widths (16.13); the fixes above change no layout.
 
+### 16.17 The time field: typed, or picked (SCRUM-1136)
+
+3 December 2026. Every time box of the record's windows, and so of a new party's steps (which draw the
+same windows, 23.3), is one component: `windows/TimeField.tsx`, its pure rules `windows/timeFieldModel.ts`,
+its look `.br-tf` and `.br-tp` in `recordStyles.ts`. The older BEO form keeps the browser's own time box
+and is not drawn from here; a phone has no time box (D3).
+
+| Box | Window | Clear |
+|---|---|---|
+| `fw-kids-time`, `fw-adults-time`, `fw-bar-time`, `fw-cake-time`, `fw-ready-by` | Food & Drinks (and its steps) | yes |
+| `fw-dish-at` (a dish's own Serve at; empty, it opens at its menu's time) | Food & Drinks | yes |
+| `fw-slips` (in ⋯) | Food & Drinks | no: `foodRefusalOf` refuses it empty |
+| `ew-start` | Event (and its step) | no: required |
+| `ew-end` (empty, it opens at the start's hour) | Event (and its step) | yes |
+| `pw-row-time` | Programme | an activity's yes; a row the BEO makes no (it leaves through "Hide or remove…") |
+| `pw-add-time` | Programme | no: a new moment needs its time |
+
+- **Typing is unchanged.** The same input with its id, data-testid, aria-label and placeholder, read with
+  `typedClockOf` and each window's own rules, given to the window as typed (`onChange`) and when the box
+  is left (`onLeave`; Food & Drinks' boxes write a typed time as HH:MM, the Programme's rows commit on
+  leaving and on Enter, as before). The box's focus never opens the picker.
+- **A choice is the same event as typing that time and leaving the box:** `onChange(time)` then
+  `onLeave(time)`. So a start picked asks D25's "Move the whole plan by …?" once, a Programme row moves
+  once and a new moment's time makes the same-moment offer, the part reads "Changed", the device keeps
+  the same draft and a refusal's "Load the newest" says the same. Nothing is stored, sent or refused
+  differently; a Save's body is the one typing gives.
+- **The picker:** a clock button inside the box at its right (the box keeps its 88 by 44); a panel
+  anchored to the box with Hour (00 to 23) and Minute (5-minute steps), always 24-hour; the value marked
+  and scrolled into view; a typed minute that is no 5-minute step (14:47) kept and shown, its hour
+  marked and no minute; an hour keeps the panel open, a minute sets the time and closes it; an empty box
+  opens at the party's start (its window's hour where it knows one) with that hour marked, else 12, and
+  sets nothing until a choice. Escape or a press outside closes it with no change.
+- **By pointer:** a mouse opens it with the button only. On a touch screen a tap on the box opens it too,
+  holding back the on-screen keypad (which would cover it); a tap while it is open, or on a box being
+  typed in, types as before; after a choice by touch the focus goes to the clock button, never into the
+  box. **From the keyboard:** Tab reaches the button, Enter opens it on the marked hour, the arrows move
+  (Left and Right between the columns), Enter chooses, Tab loops inside the panel, the focus comes back to
+  the box.
+- **Where it is drawn:** inside the window's dialog (in a step, the record's), so it sits above the
+  window's body, banners and footer, inside its focus trap, and is never cut by the scrolling body; it
+  flips above the box when the window has no room below and is never taller than the room it has.
+  Escape closes the panel first and the window only on a second press (the window and the panel are one
+  stack of Radix layers).
+- **Checks:** `tests/beo-time-field.check.ts` (pure, 6) and `tests/beo-time-field-ui.check.ts` (jsdom, 9:
+  each kind of box picked against the same box typed, Clear, Escape, the press outside, the keyboard,
+  14:47, the start's question once, a row moved once, the same-moment offer, a step, touch and mouse).
+  The windows' and the steps' checks run unchanged. Looked at:
+  `docs/qa/proof-2026-12-03/SCRUM-1136/local/`.
+
 ---
 
 ## 17. Ask before anything is sent to a family: the previews and the window (SCRUM-1116, part 1)
