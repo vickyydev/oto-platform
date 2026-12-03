@@ -1,3 +1,38 @@
+## 3 December 2026, the BEO redesign's build plan runs on staging: where it stands (SCRUM-1086)
+
+**Resume here for the BEO.** Every story of the build plan that was not parked is on main and on staging; the blocks below give each one's commits, gates and proof. Nothing is on production (gate G3).
+
+| Story | Ticket | State on staging |
+|---|---|---|
+| Stopgap: a timeline step stored once | SCRUM-1092 | Deployed |
+| A: the BEO's data, one part saved at a time | SCRUM-1093 | Deployed |
+| B: the record page (switch `beo_record_view`, on at Central Floresta) | SCRUM-1094 | Deployed |
+| C: the edit windows | SCRUM-1095 | Deployed |
+| D: the programme as one list, its window, the Day-of view, the prints | SCRUM-1096 | Deployed |
+| E: the adults' menu of their own | SCRUM-1097 | Deployed |
+| F: the Staff BEO and the Kitchen sheet | SCRUM-1098 | Deployed |
+| G: AI Fill's times and outside shows in their place | SCRUM-1099 | Deployed |
+| H: deposits at the POS, no typed deposit, the Events page from the POS | SCRUM-1100 | Deployed |
+| I: a new party's steps, New Event's start time | SCRUM-1101 | Deployed |
+| K: upcoming parties' one-time moves (staging run) | SCRUM-1103 | Testing until the live run (`K_RUNBOOK.md` section 4) |
+| Ask before anything is sent to a family; light colour on the details | SCRUM-1116 | Deployed |
+| Finishing pass: programme colours, record fixes, AI Fill wording | SCRUM-1127 | Deployed |
+| The Events page's money read in seconds | SCRUM-1129 | Deployed |
+
+Parked, not built: SCRUM-1102 (story J: AI values ticked in their fields, needs its own demo approval), SCRUM-1104 (story L: waits on the operations lead's answers), SCRUM-1105 (story M: the Inbox reads Russian, waits on a Russian chat); K3 and K4 of story K.
+
+Decisions that are open, each on its ticket or in the story's block:
+- SCRUM-1126: handing a deposit taken at the POS back when a party is cancelled before it is settled (no action exists).
+- SCRUM-1128: whether a manager still opens their own payslips after SCRUM-1115; `tests/payroll-lifecycle.check.ts:314` stays red on hosted CI until it is ruled, and it is the only red step of the oto-app job (`f289bbe73` brought the deposit checks in line with story H; an earlier pass did the same for SCRUM-1115's other checks).
+- SCRUM-1130: the single party read still takes 1 to 3 s (the POS party page, the Settle preview, the record's Money part); the same change as SCRUM-1129, not started.
+- Story E: an adults' dish identical to a kids' dish prints once and is charged once; an older party's adults' copy of a kids' set dish no longer follows the kids' choice; "Same as kids" and "No adults' food" read alike on the kitchen slip (story L).
+- Story G and SCRUM-1127: a show's short name keeps the model's lower case ("magician"); capitalising it is a rule change.
+- Story I: "Discard this new party…" is not built; a park whose switch is turned on later opens its already-made upcoming parties in the steps once.
+- Both prints carry the footer "Block colours are placeholders until the 12 Nov reference" (`BEO_PRINT_TINTS_NOTE`) until the reference layout arrives.
+- At go-live the Day-of view, the Staff BEO, Party Details and the calendar preview read the one list in every park, switch on or off (PART_ROUTES 21.7).
+
+Invented data left on staging at Central Floresta: "ZZ TEST Mila turns 6" (12 Dec, the proof party), "ZZ TEST SCRUM-1100 deposit" (settled), "ZZ TEST SCRUM-1100 refund" (unsettled, ฿500 held), "ZZ TEST SCRUM-1100 typed" and "ZZ TEST SCRUM-1100 cards" (2 Dec), the archived "ZZ TEST SCRUM-1095 windows" (cash sale Z718-000008); every sale was cash at the station "ZZ TEST SCRUM-718 path".
+
 ## 3 December 2026, the Events page shows the POS's figures in seconds, on staging (SCRUM-1129)
 
 The Events page's money read landed on main (`c608509f7` to `2f03b1856`, the build, its review and the review's fix, 9 commits; no migration) with its staging proof (`a40891229`). The platform's batch read asks the HR app's party view once per park for the fourteen columns a price reads (`EVENT_PACKAGE_MONEY_COLUMNS`: the kitchen plan stays, because its EXTRA lines and party-only items are charged; the programme and the whole-row copies go) with the JIT compiler off for that read's own transaction (`set local jit = off`): the time was Postgres compiling the statement, about a second a party, not working the rows out. Each party is still priced by the single read's own code, one after another; no cache, no parallel reads, no second view; a money read that fails leaves its parties to their own single reads (`62d1d8494`). The platform's two deposit refusals now say "The payment link has run out. Ask for the deposit again to send a fresh one." without naming a button; the HR app's unused `depositNotApprovedWords` went. Gates on the rebased tree (origin/main had not moved), unpiped: typechecks of api, shared and api-types clean; eslint 0 on the 9 changed platform files; api-types check and the seam walker 10; api 25 files and 681 tests that read the changed files, the 12 review files that read them (304 tests) and every review file (203 files, 2,620 tests), all passed; the HR app's BEO, party, till, billing and deposit checks 86 of 86 on an embedded Postgres in UTC with the migrator run twice (13 of them first failed only because the run lacked their CI step's env, `TSX_TSCONFIG_PATH` or the browser path; rerun with it, all passed); the HR app's ratchet 406/409. Staging: oto-api-staging at `2f03b1856` (`dep-dc8c80fb9u1s7388dev0`), then oto-app-staging at `2f03b1856` (`dep-dc8cap7lk1mc73bqula0`); the tills unchanged at `4f6a48f1b`. **Proved read only** (`docs/qa/proof-2026-12-03/SCRUM-1129/staging/`): every party of December and January at both parks read by the single read and the batch read before and after: **74 compared, 0 different**, the single read's whole answer unchanged for all 74; Central Floresta's December window through the Events page's route 14.1 to 18.2 s before, **0.37 to 0.47 s** after, two at once 23.5 to 33.2 s before, **0.62 to 0.93 s** after; the page shows its figures 1.7 to 2.2 s after opening (36.6 s before); 60 parties estimated at about 2 s; the POS party page and its Kitchen plan card read the same as before (the same fingerprint). Nothing paid, sent, printed or changed. SCRUM-1129 at Deployed with three staging pictures, SCRUM-1086 told. **Open:** the single read (the record, the POS party page, the Settle preview) and the slips job still pay the compile, 1 to 3 s a read on staging, for their own ticket; the HR app's `TILL_BATCH_READ_PARTIES` comment still says "about a second each"; production untouched (G3).
