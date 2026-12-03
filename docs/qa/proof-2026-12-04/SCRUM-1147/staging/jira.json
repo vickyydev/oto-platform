@@ -1,0 +1,25 @@
+{
+  "key": "SCRUM-1147",
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "after": "Deployed",
+  "comment": "15724",
+  "attachments": [
+    {
+      "id": "14468",
+      "name": "staging-dec4-1147-draft-after-reload.png"
+    },
+    {
+      "id": "14469",
+      "name": "staging-dec4-1147-handled-keeps-draft.png"
+    },
+    {
+      "id": "14470",
+      "name": "staging-dec4-1147-reopened-by-team.png"
+    },
+    {
+      "id": "14471",
+      "name": "staging-dec4-1147-simulator-sent.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T21:26:41.348Z"
+}
