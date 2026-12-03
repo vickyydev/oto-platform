@@ -1,0 +1,33 @@
+{
+  "source": "b9e04c15590b58423ce410c2714ee387bcb469e5",
+  "environment": "Disposable local PostgreSQL, Fastify and Console in Edge",
+  "input": "One isolated synthetic receipt seeded with the historic gross-inclusive tax breakdown and the original canonical sale figures. Native rollup executed for its business day.",
+  "receipt": "ZZ1155-000001",
+  "date": "2026-12-03",
+  "methods": "Manager loaded the real Finance > Tax & VAT screen and downloaded both CSVs. The browser used the real API; no network interception.",
+  "uiRow": "Merch ฿224.30 ฿0.00 ฿0.00 ฿15.70 ฿240.00",
+  "receiptCsv": {
+    "headers": "Kind,Transaction,At,Branch,Operator,Category,Payment method,Net subtotal,Service charge,Tax total,Grand total,Tax summary",
+    "net": "224.30",
+    "service": "0.00",
+    "vat": "15.70",
+    "gross": "240.00"
+  },
+  "categoryCsv": [
+    "range,Merch,224.30,0.00,0.00,15.70,240.00"
+  ],
+  "endpoints": [
+    {
+      "path": "/reports/tax-vat",
+      "status": 200
+    },
+    {
+      "path": "/api/analytics/reports/tax/receipts",
+      "status": 200
+    },
+    {
+      "path": "/api/analytics/reports/tax/vat",
+      "status": 200
+    }
+  ]
+}
