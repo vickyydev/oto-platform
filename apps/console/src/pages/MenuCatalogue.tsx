@@ -168,6 +168,7 @@ export function MenuCatalogue({ page }: { page: Page }) {
         }} />}
         {page === 'merch' && <MerchPanelWithPorts ports={{
           merchItems: snapshot.merchItems, shownItems: snapshot.shownItems, formatWWPrice, canCreate: canManage, canManageItem,
+          inventorySetup: { park: selected.name, href: can('pos:stock:read', parkId) ? `/catalogue/inventory?park=${encodeURIComponent(parkId)}` : undefined },
           upsertMerchItem: item => afterWrite(() => snapshot.merchItems.some(row => row.id === item.id)
             ? snapshot.api.menuApi.updateProduct(parkId, item.id, snapshot.api.merchItemToApiBody(item))
             : snapshot.api.menuApi.createProduct(parkId, snapshot.api.merchItemToApiBody(item))),

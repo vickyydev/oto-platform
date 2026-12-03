@@ -57,7 +57,9 @@ function OperationsHost({ page, me, permissions, isCurrent }: {
     return rows;
   }, [me.branch, permissions]);
   const [parks, setParks] = useState<Park[]>(fallback);
-  const [parkId, setParkId] = useState(fallback[0]?.id ?? '');
+  const [requestedPark] = useState(() => page === 'inventory' ? new URLSearchParams(window.location.search).get('park') : null);
+  const [parkId, setParkId] = useState(() => fallback.find(park => park.id === requestedPark)?.id ?? fallback[0]?.id ?? '');
+  const initialParkResolved = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const key = JSON.stringify([working.epoch, parkId, refresh]);
@@ -77,13 +79,15 @@ function OperationsHost({ page, me, permissions, isCurrent }: {
         if (existing) existing.name = branch.name; else rows.push({ id: branch.id, name: branch.name });
       }
       setParks(rows);
-      setParkId(held => rows.some(row => row.id === held) ? held : rows[0]?.id ?? '');
+      const preferred = !initialParkResolved.current && rows.find(park => park.id === requestedPark)?.id;
+      initialParkResolved.current = true;
+      setParkId(held => preferred || (rows.some(row => row.id === held) ? held : rows[0]?.id ?? ''));
     }).catch(() => { if (live && isCurrent()) setNotice('Park names could not be refreshed. The current park and your explicit park grants remain available.'); });
     return () => { live = false; };
-  }, [page, permissions, me.operatorContext.effectiveOperatorId, isCurrent, fallback, working.run, working.isCurrent]);
+  }, [page, permissions, me.operatorContext.effectiveOperatorId, isCurrent, fallback, working.run, working.isCurrent, requestedPark]);
   return <>
     <CommandBar sectionId={page} actions={<>
-      {page === 'inventory' && parks.length > 0 && <SelectChip label="Park" value={parkId} onChange={setParkId}
+      {page === 'inventory' && parks.length > 0 && <SelectChip label="Park" value={parkId} onChange={id => { initialParkResolved.current = true; setParkId(id); }}
         options={parks.map(park => ({ value: park.id, label: park.name }))} />}
       <Button variant="outline" onClick={() => setRefresh(value => value + 1)}>Refresh</Button>
     </>} />

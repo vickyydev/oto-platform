@@ -27,6 +27,7 @@ const TAX_CAT_OPTIONS: { value: TaxableCategory; label: string }[] = [
 interface MerchItemFormProps {
   open: boolean;
   item: MerchItem | null;
+  inventorySetup?: { park: string; href?: string };
   onClose: () => void;
   /**
    * `trackStock` tells the panel whether this merch item should be linked to a
@@ -175,7 +176,7 @@ function sizesToVariants(sizes: SizeRow[]): MerchVariant[] {
  * price, cost, SKU, category, active flag, tax override). Stock is managed in
  * the unified Inventory panel — there are no stock fields here.
  */
-export function MerchItemForm({ open, item, onClose, onSave }: MerchItemFormProps) {
+export function MerchItemForm({ open, item, inventorySetup, onClose, onSave }: MerchItemFormProps) {
   const [form, setForm] = useState<FormState>(() => blankState());
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
@@ -433,11 +434,17 @@ export function MerchItemForm({ open, item, onClose, onSave }: MerchItemFormProp
                 onChange={(e) => setField('trackStock', e.target.checked)}
                 className="h-4 w-4 rounded border-foreground/30 accent-primary"
               />
-              <span className="text-sm font-medium">Track stock for this item</span>
+              <span className="text-sm font-medium">
+                {inventorySetup && !item?.inventoryItemId ? 'Set up stock tracking after saving' : 'Track stock for this item'}
+              </span>
             </label>
             <p className="pl-7 text-xs text-foreground/50">
               {form.trackStock
-                ? 'Creates a linked inventory item so the till can prevent overselling. Add size variants and set counts in the Inventory panel.'
+                ? inventorySetup
+                  ? item?.inventoryItemId
+                    ? `Stock is linked in ${inventorySetup.park}. Set sizes and quantities in Inventory.`
+                    : `Save this product, then link it to an inventory item in ${inventorySetup.park}. It can sell without a stock check until linked.`
+                  : 'Creates a linked inventory item so the till can prevent overselling. Add size variants and set counts in the Inventory panel.'
                 : "Leave off for unlimited / made-to-order items that don\u2019t need stock counts."}
             </p>
           </div>

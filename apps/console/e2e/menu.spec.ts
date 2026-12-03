@@ -154,11 +154,15 @@ test('Merch keeps native drafts, stable size identifiers and barcodes without cr
   const state = await fixture(page); await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/catalogue/merch'); await page.getByRole('button', { name: 'Edit ZZ TEST Shirt', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit merch item', exact: true }), target = menuPath + '/products/' + MERCH;
+  await dialog.getByRole('checkbox', { name: 'Set up stock tracking after saving' }).check();
+  await expect(dialog.getByText(/It can sell without a stock check until linked/)).toBeVisible();
   state.controls.refused.add(target); await dialog.getByLabel('Name *', { exact: true }).fill('ZZ TEST Refused shirt');
   await dialog.getByRole('button', { name: 'Save changes', exact: true }).click(); await expect(page.getByText('ZZ TEST Keep this draft.', { exact: true })).toBeVisible();
   state.controls.refused.delete(target); await dialog.getByRole('button', { name: 'Save changes', exact: true }).click(); await expect(dialog).toHaveCount(0);
   expect(state.calls.filter(call => call.method === 'PATCH' && call.path === target).at(-1)?.body).toMatchObject({ sku: 'ZZ-ITEM-SKU', variants: [{ id: SIZE, label: 'M', sku: 'ZZ-SIZE-SKU', barcode: '9999999912345' }] });
   expect(state.products.find(row => row.id === MERCH)).toMatchObject({ name: 'ZZ TEST Refused shirt', translations: translation });
+  await expect(page.getByText('ZZ TEST Refused shirt was saved. Stock tracking still needs setup.')).toBeVisible();
+  await expect(page.getByText(/Set a sell point in Locations before entering the opening count/)).toBeVisible();
   expect(state.calls.filter(call => call.method !== 'GET').every(call => call.path === target)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
