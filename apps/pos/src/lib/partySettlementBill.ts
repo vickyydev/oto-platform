@@ -371,7 +371,9 @@ export function partySettlementRefundNotes(
   if (!settlement || !sale || sale.saleId !== settlement.saleId) return [];
   if (settlement.state !== 'settled' && settlement.state !== 'refunded') return [];
   return sale.refunds.flatMap((r) => [
-    `Refund ${r.number}: ฿${satangText(r.amountSatang)} given back.`,
+    r.givenBack
+      ? `Refund ${r.number}: ฿${satangText(r.amountSatang)} given back.`
+      : `Refund ${r.number}: ฿${satangText(r.amountSatang)}, not all given back yet (History shows where it stands).`,
     ...(r.retainedDepositSatang > 0 ? [`The deposit of ฿${satangText(r.retainedDepositSatang)} stays with the party.`] : []),
   ]);
 }

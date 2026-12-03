@@ -760,14 +760,14 @@ export async function previewSettlementOnPlatform(args: {
  * page's bill: each tender the till took on it, in the order taken, in the
  * till's own word for it (`partyTenderLabel`) — the deposit aside, which the
  * settlement names itself — and each refund made of it, with the deposit it
- * left with the party. Read through History's own read of a sale
- * (`GET /sales/:id`). Null when it could not be read: the page then shows the
- * settlement's own figures.
+ * left with the party and whether all of it has gone back yet. Read through
+ * History's own read of a sale (`GET /sales/:id`). Null when it could not be
+ * read: the page then shows the settlement's own figures.
  */
 export interface PartySettlementSaleRead {
   saleId: string;
   tenders: { label: string; amountSatang: number }[];
-  refunds: { number: string; amountSatang: number; retainedDepositSatang: number }[];
+  refunds: { number: string; amountSatang: number; retainedDepositSatang: number; givenBack: boolean }[];
 }
 
 /**
@@ -810,10 +810,19 @@ export function partySettlementSaleOf(saleId: string, answer: unknown): PartySet
     saleId,
     tenders,
     refunds: given.flatMap((row) => {
-      const r = (row ?? {}) as { number?: unknown; amountSatang?: unknown; retainedPartyDepositSatang?: unknown };
+      const r = (row ?? {}) as {
+        number?: unknown;
+        amountSatang?: unknown;
+        retainedPartyDepositSatang?: unknown;
+        pending?: unknown;
+        tenderAllocation?: unknown;
+      };
       if (typeof r.number !== 'string' || typeof r.amountSatang !== 'number') return [];
       const kept = typeof r.retainedPartyDepositSatang === 'number' ? r.retainedPartyDepositSatang : 0;
-      return [{ number: r.number, amountSatang: r.amountSatang, retainedDepositSatang: kept }];
+      // A slice still at the terminal or the gateway, or refused there, has not gone back yet.
+      const slices = Array.isArray(r.tenderAllocation) ? r.tenderAllocation : [];
+      const givenBack = r.pending !== true && slices.every((s) => (s as { status?: unknown } | null)?.status === 'done');
+      return [{ number: r.number, amountSatang: r.amountSatang, retainedDepositSatang: kept, givenBack }];
     }),
   };
 }

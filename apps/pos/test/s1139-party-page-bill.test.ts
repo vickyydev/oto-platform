@@ -699,4 +699,20 @@ describe('SCRUM-1139 review — the words on the bill say only what is so', () =
     expect(rows).toContain('Card •••• 4242 −฿10000');
     expect(rows.some((row) => row.startsWith('Qr '))).toBe(false);
   });
+
+  it('a refund not yet given back in full says so, never "given back"', async () => {
+    const waiting = {
+      ...REFUND,
+      pending: true,
+      tenderAllocation: [{ attemptId: 'attempt-card', method: 'card', methodCode: 'card', provider: 'terminal',
+        route: 'terminal_void', amountSatang: 1_991_000, status: 'pending' }],
+    };
+    serve({ quote: DEPOSITED, sale: saleDetail([{ ...DEPOSIT_ON_SALE, status: 'cancelled' }, CASH], [waiting]) });
+    const page = partyPage(partyOf(REFUNDED, { depositSatang: 50_000 }));
+    await settle();
+    const text = flat(page.result.current);
+    expect(text).toContain('Refund Z718-R-000003: ฿19910, not all given back yet (History shows where it stands).');
+    expect(text.includes('฿19910 given back')).toBe(false);
+    expect(text).toContain('The deposit of ฿500 stays with the party.');
+  });
 });
