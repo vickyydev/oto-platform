@@ -1,3 +1,11 @@
+## 4 December 2026, park-day fixes awaiting staging verification
+
+The cashier and manager created through HR each landed at Central Floresta on staging despite holding their POS role only at the dedicated repair park. Neither selected a Central counter or made a sale. A local sign-in test reproduced both failures. With the fix both start at their assigned park and an HR-only account can still sign in. All 45 session and permission checks passed. The integrated return, stock and printing suites passed all 54 checks.
+
+Two dedicated browsers now hold a customer display and a self-service kiosk pairing in the repair park. North and South use virtual controllers and simulated print and payment routes. The kiosk has zero assigned printers. The [rehearsal equipment readback](../qa/proof-2026-12-04/park-day-fleet/README.md) covers all five previous rehearsal stations.
+
+The first release candidate failed the public booking consent regression. The corrected test checks consent save, stale-error clearing and navigation to payment in order. The [replacement CI run](https://github.com/vickyydev/oto-platform/actions/runs/47177834780) gates the hosted replay. The [ticket register](plans/park-day-repairs/PLAN.md) retains the original failure for each staging check.
+
 ## 4 December 2026, staging repairs from the two-hour park rehearsal
 The 28 findings are tracked under SCRUM-1117. The first staging release covers child menu eligibility, bottled-water booking and the VAT base (SCRUM-1152, 1154, 1155). Local browser checks exercised a seven-year-old's menu and one water booking, and reconciled a ฿240 receipt to ฿224.30 net plus ฿15.70 VAT in Finance and both downloads. Staging repair evidence is pending. Cashiers, managers and owners may start Close Day after explicit confirmation.
 
