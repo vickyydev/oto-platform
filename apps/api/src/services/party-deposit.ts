@@ -902,7 +902,7 @@ export async function resendPartyDeposit(
     }
     if (live.linkExpiresAt && live.linkExpiresAt.getTime() <= now.getTime()) {
       // The link has run out: the gateway's close is on its way. Said now, so staff ask again.
-      throw errors.conflict(PARTY_DEPOSIT_REFUSALS.NOT_OPEN.code, 'The payment link has run out. Press Request deposit to send a fresh one.', {
+      throw errors.conflict(PARTY_DEPOSIT_REFUSALS.LINK_RAN_OUT.code, PARTY_DEPOSIT_REFUSALS.LINK_RAN_OUT.message, {
         state: 'expired',
       });
     }

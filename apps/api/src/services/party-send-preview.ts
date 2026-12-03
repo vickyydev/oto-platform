@@ -240,7 +240,7 @@ export async function previewPartyDepositResend(
     throw errors.conflict(PARTY_DEPOSIT_REFUSALS.NOT_OPEN.code, PARTY_DEPOSIT_REFUSALS.NOT_OPEN.message, { state: row.state });
   }
   if (row.linkExpiresAt && row.linkExpiresAt.getTime() <= now.getTime()) {
-    throw errors.conflict(PARTY_DEPOSIT_REFUSALS.NOT_OPEN.code, 'The payment link has run out. Press Request deposit to send a fresh one.', {
+    throw errors.conflict(PARTY_DEPOSIT_REFUSALS.LINK_RAN_OUT.code, PARTY_DEPOSIT_REFUSALS.LINK_RAN_OUT.message, {
       state: 'expired',
     });
   }

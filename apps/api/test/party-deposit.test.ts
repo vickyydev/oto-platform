@@ -2,7 +2,14 @@ import { randomBytes } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { alert, auditLog, branch, otoappUsers, partyDepositRequest, partyEdit, paymentAttempt, schema as s } from '@oto/db';
-import { PartyDepositActionAnswerSchema, PartyDepositAnswerSchema, PartyMessageAnswerSchema, newId, type PartyDepositActionAnswer } from '@oto/shared';
+import {
+  PARTY_DEPOSIT_REFUSALS,
+  PartyDepositActionAnswerSchema,
+  PartyDepositAnswerSchema,
+  PartyMessageAnswerSchema,
+  newId,
+  type PartyDepositActionAnswer,
+} from '@oto/shared';
 import { signJwt } from '@oto/payments-2c2p';
 import { otoAppProvisionKeyDigest } from '../src/lib/otoapp-provision-keys';
 import { deliverAssignmentNotices } from '../src/services/inbox/assignment-notice';
@@ -940,6 +947,36 @@ describe('"Cancel request", a link that ran out, and the fresh link after either
     expect(next.request.paymentLink).not.toBe(made.request.paymentLink);
     expect(await linesOf(conversationId!)).toHaveLength(2);
     expect(PartyDepositAnswerSchema.parse((await readDeposit(eventId)).json()).current?.id).toBe(next.request.id);
+  });
+
+  it('SCRUM-1129: a link whose time ran out before the gateway closed it — Resend and its preview are refused in words that fit every screen', async () => {
+    const { eventId, conversationId } = await party();
+    const made = await requestOk(eventId);
+    await ctx.db.update(partyDepositRequest).set({ linkExpiresAt: new Date(Date.now() - 60_000) }).where(eq(partyDepositRequest.id, made.request.id));
+    // The BEO record's button is "Ask for the deposit by link", the older editor's "Request deposit":
+    // the platform cannot know which screen asked, so its words name neither.
+    const said = {
+      code: 'DEPOSIT_REQUEST_NOT_OPEN',
+      message: 'The payment link has run out. Ask for the deposit again to send a fresh one.',
+      details: { state: 'expired' },
+    };
+    const resend = await act(eventId, made.request.id, 'resend');
+    expect(resend.statusCode, resend.body).toBe(409);
+    expect(resend.json().error).toMatchObject(said);
+    const preview = await ctx.app.inject({
+      method: 'GET',
+      url: `/otoapp/parties/${eventId}/deposit-request/${made.request.id}/resend/preview`,
+      headers: headersOf(KEY, null),
+    });
+    expect(preview.statusCode, preview.body).toBe(409);
+    expect(preview.json().error).toMatchObject(said);
+    expect(PARTY_DEPOSIT_REFUSALS.LINK_RAN_OUT).toEqual({ code: said.code, message: said.message });
+    // No refusal of the deposit doors names a screen's button.
+    for (const refusal of Object.values(PARTY_DEPOSIT_REFUSALS)) expect(refusal.message).not.toMatch(/Request deposit|Ask for the deposit by link|\bPress\b/);
+    expect(await linesOf(conversationId!)).toHaveLength(1);
+    // Closed again, so the follow-up job's sweeps below meet no request of this test.
+    await ctx.db.update(partyDepositRequest).set({ linkExpiresAt: made.request.linkExpiresAt ? new Date(made.request.linkExpiresAt) : null }).where(eq(partyDepositRequest.id, made.request.id));
+    expect((await act(eventId, made.request.id, 'cancel')).statusCode).toBe(200);
   });
 
   it('money that lands after the link was closed still pays the party, marked late', async () => {

@@ -304,7 +304,7 @@ await check("Request deposit: the amount is checked first (empty, a fraction, to
 
 await check("a refusal is said in the server's words; a 4xx ends the press (the next is a new one), while the till out of reach or a lost connection keeps it for the retry", async () => {
   await mountPanel(ok(null));
-  answerPress = () => json({ code: "DEPOSIT_PAGE_NOT_OPENED", message: "The payment page could not be opened, so nothing was sent to the family. Press Request deposit again in a moment." }, 400);
+  answerPress = () => json({ code: "DEPOSIT_PAGE_NOT_OPENED", message: "The payment page could not be opened, so nothing was sent to the family. Ask for the deposit again in a moment." }, 400);
   await fill("input-deposit-request-amount", "3000");
   await click("button-request-deposit");
   await windowRead();

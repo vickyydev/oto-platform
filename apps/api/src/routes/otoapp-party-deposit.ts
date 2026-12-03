@@ -94,7 +94,7 @@ export async function otoAppPartyDepositRoutes(app: App): Promise<void> {
       config: { credential: 'otoapp-provision' },
       schema: {
         description:
-          'OTO App server only (provisioning key): "Resend" — the open request\'s link posted again by the assistant, ONE line per Idempotency-Key. Refused 409 for a request that is no longer open, or whose link has run out (press Request deposit for a fresh one). A party deleted or archived in the Events module has its open request closed instead (close reason party_removed) and the press refused (409 DEPOSIT_PARTY_REMOVED): no link is posted for a removed party.',
+          'OTO App server only (provisioning key): "Resend" — the open request\'s link posted again by the assistant, ONE line per Idempotency-Key. Refused 409 for a request that is no longer open, or whose link has run out (ask for the deposit again for a fresh one). A party deleted or archived in the Events module has its open request closed instead (close reason party_removed) and the press refused (409 DEPOSIT_PARTY_REMOVED): no link is posted for a removed party.',
         params: PartyDepositRequestParamsSchema,
         body: PartyDepositActionBodySchema,
         response: { 200: PartyDepositActionAnswerSchema },

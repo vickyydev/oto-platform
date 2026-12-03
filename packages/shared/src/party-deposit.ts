@@ -203,6 +203,16 @@ export const PARTY_DEPOSIT_REFUSALS = {
     code: 'DEPOSIT_REQUEST_NOT_OPEN',
     message: 'This deposit request is no longer open.',
   },
+  /**
+   * SCRUM-1129: the open request's link ran out before the gateway closed it (Resend, and its
+   * preview). The code is NOT_OPEN's; the words name no button, because the platform cannot know
+   * the screen: the BEO record's "Ask for the deposit by link" and the older editor's "Request
+   * deposit" both ask again.
+   */
+  LINK_RAN_OUT: {
+    code: 'DEPOSIT_REQUEST_NOT_OPEN',
+    message: 'The payment link has run out. Ask for the deposit again to send a fresh one.',
+  },
   NOT_CONFIGURED: {
     code: 'DEPOSIT_NOT_CONFIGURED',
     message: 'Online payment is not set up on this deployment yet (no return address for the payment page).',
@@ -212,9 +222,12 @@ export const PARTY_DEPOSIT_REFUSALS = {
     code: 'DEPOSIT_PARTY_REMOVED',
     message: 'This party was removed in the Events module, so its deposit request was closed and nothing was sent to the family.',
   },
-  /** The gateway would not open its page: nothing was posted, and the same press again is answered this again (400). */
+  /**
+   * The gateway would not open its page: nothing was posted, and the same press again is answered
+   * this again (400). SCRUM-1129: no button named, as LINK_RAN_OUT.
+   */
   PAGE_NOT_OPENED: {
     code: 'DEPOSIT_PAGE_NOT_OPENED',
-    message: 'The payment page could not be opened, so nothing was sent to the family. Press Request deposit again in a moment.',
+    message: 'The payment page could not be opened, so nothing was sent to the family. Ask for the deposit again in a moment.',
   },
 } as const;
