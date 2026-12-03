@@ -60,8 +60,10 @@ export interface MerchPanelPorts {
   /** Editable catalogue rows never carry the stock projection back into a write. */
   merchItems: MerchItem[];
   shownItems: MerchItem[];
+  /** Live catalogue stock links are set up in the selected park’s Inventory. */
+  inventorySetup?: { park: string; href?: string; retryWrites?: boolean };
   formatWWPrice: CataloguePriceFormatter;
-  upsertMerchItem: CatalogueMutation<MerchItem>;
+  upsertMerchItem: (item: MerchItem, actionId?: string) => unknown;
   deleteMerchItem: CatalogueMutation<string>;
   upsertInventoryItem: CatalogueMutation<InventoryItem>;
   deleteInventoryItem: CatalogueMutation<string>;

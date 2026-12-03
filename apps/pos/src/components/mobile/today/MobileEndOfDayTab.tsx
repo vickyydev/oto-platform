@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { ConfirmCloseDay } from '@/components/eod/ConfirmCloseDay';
 import { Textarea } from '@/components/ui/textarea';
 import { ReconSummary } from '@/components/eod/ReconSummary';
 import { AmountInput } from '@/components/eod/AmountInput';
@@ -8,7 +8,8 @@ import { EodReceiptCard } from '@/components/eod/EodReceiptCard';
 import { ProvisionalBanner } from '@/components/eod/ProvisionalBanner';
 import { StrandedList } from '@/components/eod/StrandedList';
 import { OpenSalesCard } from '@/components/eod/OpenSalesCard';
-import { partPaidCloseRefusal } from '@oto/shared';
+import { expectedDrawerCash, partPaidCloseRefusal } from '@oto/shared';
+import { PartyTenderBreakdown } from '@/components/eod/PartyTenderBreakdown';
 import { SettlementPanel } from '@/components/eod/SettlementPanel';
 import { useEndOfDay } from '@/components/eod/useEndOfDay';
 import {
@@ -61,7 +62,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
     reprinting,
     reprintError,
     reprint,
-  } = useEndOfDay(date, branch);
+  } = useEndOfDay(date, branch, operator?.id);
 
   if (!apiRecord) {
     return (
@@ -84,12 +85,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
   const setVouchers = (patch: Partial<{ handedOut: number | null; redeemed: number | null }>) =>
     setRecord((prev) => withVouchers(prev, patch));
 
-  const onClose = () => {
-    if (!operator) return;
-    void close();
-  };
-
-  const expectedCash = record.lines.find((l) => l.channel === 'cash')?.expectedTHB ?? 0;
+  const expectedCash = expectedDrawerCash(apiRecord.lines) / 100;
   const closedAt = record.closedAt ? new Date(record.closedAt) : null;
 
   const floatSourceLabel = floatSourceLabelOf(apiRecord);
@@ -291,6 +287,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
               );
             })()}
           </div>
+          <PartyTenderBreakdown lines={apiRecord.lines} terminals={terminals} />
           <CashMovementList movements={apiRecord.cashMovements} />
         </div>
       </Card>
@@ -390,15 +387,8 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
         </p>
       )}
       {!readOnly && (
-        <Button
-          size="lg"
-          className="w-full h-14 gap-2 text-base"
-          onClick={onClose}
-          disabled={!operator || closing || closeBlocked}
-        >
-          <Lock className="w-4 h-4" />
-          Close Day
-        </Button>
+        <ConfirmCloseDay key={`${branch}:${date}:${operator?.id}`} branch={branch} date={date} expected={record.totalExpectedTHB}
+          disabled={!operator || closing || closeBlocked} className="w-full h-14 gap-2 text-base" recheck={recheck} close={close} />
       )}
     </div>
   );

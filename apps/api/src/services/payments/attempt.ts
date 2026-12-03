@@ -14,6 +14,7 @@ import {
 } from '@oto/shared';
 import { errors } from '../../lib/errors';
 import { assertDayTakesPayments } from '../closed-day-payments';
+import { assertRetailStockAtPayment } from '../stock';
 import type { Exec, Tx } from '../tx';
 
 /**
@@ -196,6 +197,9 @@ export async function openAttempt(tx: Tx, input: OpenAttemptInput): Promise<Atte
         amountSatang: input.amountSatang,
         outstandingSatang: availableSatang,
       });
+    }
+    if (saleRow.salesChannel === 'shop' && taken === 0 && reserved === 0 && !input.offline && !input.previouslyCollected) {
+      await assertRetailStockAtPayment(tx, saleRow);
     }
   }
   const [row] = await tx

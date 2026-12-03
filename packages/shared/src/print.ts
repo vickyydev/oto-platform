@@ -451,5 +451,12 @@ export function groupPrepTickets<T extends { prepStation?: string | null }>(
  * ticket, and a shop sale's receipt — the till names the last one separately,
  * the paper is the same receipt.
  */
-export const SALE_REPRINT_KINDS = ['receipt', 'kids_bands', 'adult_bands', 'prep', 'merch_receipt'] as const;
+export const SALE_REPRINT_KINDS = ['receipt', 'kids_bands', 'adult_bands', 'prep', 'merch_receipt', 'missed_prep'] as const;
 export type SaleReprintKind = (typeof SALE_REPRINT_KINDS)[number];
+
+/** Only a failed original prep job with no successful or pending copy needs another send. */
+export function missedPrepJobs<T extends { id: string; kind: string; status: string; reprintOf: string | null }>(jobs: readonly T[]): T[] {
+  return jobs.filter(job => (job.kind === 'kitchen_ticket' || job.kind === 'bar_ticket') && job.reprintOf === null
+    && (job.status === 'skipped' || job.status === 'failed')
+    && !jobs.some(copy => copy.reprintOf === job.id && copy.status !== 'skipped' && copy.status !== 'failed'));
+}

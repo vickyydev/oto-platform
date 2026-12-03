@@ -116,6 +116,7 @@ import {
   offlineLedgerLines,
   priceOfflineSale,
   readOfflineCatalogue,
+  resolvedTaxArea,
   type OfflineCatalogue,
   type OfflineItemLine,
   type OfflineLedgerLine,
@@ -1924,7 +1925,14 @@ export class StationBridge {
     mode: 'strict' | 'record' = 'strict',
   ): Promise<BoxFoodOrder> {
     try {
-      return await this.desk.foodOrder(station, cart, (id) => catalogue.products.get(id)?.name ?? 'That item', mode);
+      const order = await this.desk.foodOrder(station, cart, (id) => catalogue.products.get(id)?.name ?? 'That item', mode);
+      if (order.holder && mode === 'strict' && cart.items.some(line => {
+        const row = catalogue.products.get(line.productId);
+        return row && resolvedTaxArea(row, catalogue.categories) === 'bar';
+      })) {
+        throw new BridgeError(409, 'CHILD_ITEM_RESTRICTED', BAND_FOOD_REFUSALS.CHILD_ITEM_RESTRICTED);
+      }
+      return order;
     } catch (err) {
       if (err instanceof DeskRefusal) throw new BridgeError(err.status, err.code, err.message, err.details);
       throw err;

@@ -78,6 +78,8 @@ export function channelLabel(channel: string, terminals: EdcTerminal[]): string 
       return 'PromptPay / QR';
     case 'ewallet':
       return 'E-wallet';
+    case 'external_cash':
+      return 'Cash outside this till';
     case 'bank_transfer':
       return 'Bank transfer';
     case 'party_prepay':

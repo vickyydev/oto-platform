@@ -121,7 +121,11 @@ describe('public catalogue exposure (SCRUM-252)', () => {
 
   it('answers exactly the branch, tier, rate-mode and holiday fields', async () => {
     const body = await catalog();
-    expect(keys(body)).toEqual(['addOns', 'branch', 'holidays', 'packages', 'rateMode', 'supervision', 'taxConfig', 'tiers']);
+    expect(keys(body)).toEqual(['addOns', 'branch', 'childFood', 'holidays', 'packages', 'rateMode', 'supervision', 'taxConfig', 'tiers']);
+    for (const item of body.childFood.items) {
+      expect(keys(item)).toEqual(['categoryId', 'id', 'name', 'priceSatang', 'priceWeekendSatang', 'translations']);
+    }
+    for (const category of body.childFood.categories) expect(keys(category)).toEqual(['id', 'name', 'translations']);
     expect(keys(body.branch)).toEqual(['businessDayStart', 'code', 'name', 'timezone']);
     // SCRUM-496 entry 21: what the site prices a supervised child with, and the confirmations it shows.
     expect(keys(body.supervision)).toEqual(['photoRetentionDays', 'policy', 'pricing']);

@@ -52,6 +52,7 @@ export function MerchPanel() {
   }, [refreshSellableStock]);
 
   return <MerchPanelWithPorts ports={{ merchItems, shownItems, formatWWPrice, ...mutators, canCreate: scope.canManageBranch,
+    inventorySetup: apiBranchId ? { park: branch.name } : undefined,
     canManageItem: item => scope.canManageProduct(runtime.api.menu.serverFieldsFor(item.id)?.branchId) }} />;
 }
 
@@ -59,6 +60,7 @@ export function MerchPanelWithPorts({ ports }: { ports: MerchPanelPorts }) {
   const { merchItems, shownItems, formatWWPrice } = ports;
   const mutators = ports;
   const [formOpen, setFormOpen] = useState(false);
+  const [needsStockSetup, setNeedsStockSetup] = useState<MerchItem | null>(null);
   const [editing, setEditing] = useState<MerchItem | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MerchItem | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
@@ -144,6 +146,13 @@ export function MerchPanelWithPorts({ ports }: { ports: MerchPanelPorts }) {
         on here alone does not create that link. Manage stock counts in Inventory.
       </AdminNoticeBanner>
 
+      {needsStockSetup && ports.inventorySetup && !merchItems.find(row => row.id === needsStockSetup.id)?.inventoryItemId && (
+        <div role="status" className="rounded-lg border p-3 text-sm">
+          <strong>{needsStockSetup.name} was saved. Stock tracking still needs setup.</strong>
+          <p>In {ports.inventorySetup.park}, add an inventory item and select this product. Set a sell point in Locations before entering the opening count. After linking, use Stock → Receive in POS for deliveries.</p>
+          {ports.inventorySetup.href && <a className="underline" href={ports.inventorySetup.href}>Open Inventory for {ports.inventorySetup.park}</a>}
+        </div>
+      )}
       {writeError && !pendingDelete && <p role="alert" className="text-sm text-destructive">{writeError}</p>}
 
       <div className="flex items-center justify-between gap-3">
@@ -267,13 +276,14 @@ export function MerchPanelWithPorts({ ports }: { ports: MerchPanelPorts }) {
       {formOpen && <MerchItemForm
         open={formOpen}
         item={editing}
+        inventorySetup={ports.inventorySetup}
         onClose={() => setFormOpen(false)}
-        onSave={async (savedItem, trackStock) => {
+        onSave={async (savedItem, trackStock, actionId) => {
           // Reconcile the inventory link to match the "Track stock" toggle:
           // create+link when turned on, unlink+delete when turned off.
           let item = savedItem;
           const hasLink = !!item.inventoryItemId;
-          if (trackStock && !hasLink) {
+          if (trackStock && !hasLink && !ports.inventorySetup) {
             const invId = `inv-m-${item.id}`;
             await mutators.upsertInventoryItem({
               id: invId,
@@ -288,7 +298,8 @@ export function MerchPanelWithPorts({ ports }: { ports: MerchPanelPorts }) {
             item = { ...item, inventoryItemId: undefined };
           }
           if (!mounted.current) throw new Error('The merch screen changed before the item could be saved.');
-          await mutators.upsertMerchItem(item);
+          await mutators.upsertMerchItem(item, actionId);
+          if (mounted.current) setNeedsStockSetup(trackStock && !hasLink && ports.inventorySetup ? item : null);
         }}
       />}
 

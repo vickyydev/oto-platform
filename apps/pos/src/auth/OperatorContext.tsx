@@ -1,3 +1,4 @@
+import { clearTicketGateDraft } from '@/lib/ticketGateDraft';
 import {
   createContext,
   useCallback,
@@ -20,6 +21,7 @@ import { bridgeApi, holdBoxSession, setBridgeStaffName, prepareConfiguredBridgeU
 import { forgetStaffToken, readStaffToken, staffTokenLive } from '@/auth/staffToken';
 import { currentLane, isBoxLaneTrigger, laneStation, noteLaneFailure, platformNeedsUnlock, platformUnlocked, refreshLane } from '@/lib/lane';
 import { loadCatalogFromApi, restorePreparedCatalog } from '@/api/catalogBridge';
+import { hydrateFromApi } from '@/store/catalogStore';
 import { takeTicketDisplayLeaseForSignOut } from '@/lib/displaySession';
 import { displayFarewellsBeforeLock } from '@/lib/displayLockFarewell';
 import { signedInAccount } from '@/lib/displayAccount';
@@ -365,6 +367,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   const can = useCallback((permission: Permission) => held.has(permission), [held]);
 
   const logout = useCallback(() => {
+    clearTicketGateDraft();
     // Suspend before clearing React state; the server releases this
     // browser's own lease while its session still exists, even when locked.
     const displayLease = takeTicketDisplayLeaseForSignOut();
@@ -454,6 +457,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
    * keep: those go back to the sign-in form as before.
    */
   const endSession = useCallback(() => {
+    clearTicketGateDraft();
     const op = operatorRef.current;
     // Said once: the minute's heartbeat keeps being refused while nobody is signed in.
     if (!op || keptTill.current) return;
@@ -584,6 +588,10 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     // till renders, so pricing/packages come from the database.
     let catalogReady = true;
     let catalogNotYet = false;
+    if (me.branch) {
+      const { id, code, name, timezone } = me.branch;
+      hydrateFromApi({ branches: [{ id: code, apiId: id, name, timezone, active: true }], activeBranchId: code, perBranch: {} });
+    }
     await loadCatalogFromApi(me.branch?.code).catch((err: unknown) => {
       catalogReady = false;
       // Catalog load failing must not block the lock screen → surfaced by panels.
@@ -613,6 +621,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       // Signing in by hand answers the hand-off notice, whatever it said.
       setHandoffError(null);
       await authApi.signIn(phone, password);
+      clearTicketGateDraft();
       signedInAt.current = Date.now();
       // The screen a session left under the lock, if any: `hydrate` gives a
       // fresh one only when there is none.

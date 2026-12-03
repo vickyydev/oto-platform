@@ -491,7 +491,7 @@ export function StepConfirmation({ sale, onNewSale, saleNumber, note, boxIssue, 
               )}
               {issue.bands !== null && issue.bands.length === 0 && printedWithSale > 0 && (
                 <p className="text-sm text-muted-foreground px-1">
-                  No band codes came back for this sale. Reprint its bands from History to issue them.
+                  No issued bands are listed for this sale. Check the sale in History before handing over a band.
                 </p>
               )}
             </div>

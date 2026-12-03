@@ -5,9 +5,11 @@ import {
   branch,
   employee,
   factStockDaily,
+  paymentAttempt,
   product,
   purchaseOrder,
   purchaseOrderLine,
+  sale,
   saleLine,
   stockAttention,
   stockItem,
@@ -18,7 +20,6 @@ import {
   stockTakeLine,
   stockUnit,
   type Db,
-  type sale,
   type StockAttentionKind,
   type StockMovementKind,
   type StockTakeUnsentBox,
@@ -27,6 +28,9 @@ import {
   addDaysToIsoDate,
   businessDate,
   newId,
+  isPaymentReversalPending,
+  PAYMENT_ATTEMPT_TERMINAL_STATUSES,
+  PAYMENT_ATTEMPT_TAKEN_STATUSES,
   parseDayStart,
   partialStockLinkProblem,
   reorderPointFor,
@@ -156,6 +160,7 @@ export interface MovementContext {
 
 export interface AppliedMovement {
   id: string;
+  saleLineId?: string;
   actionId: string;
   stockItemId: string;
   stockLocationId: string;
@@ -296,6 +301,7 @@ export async function applyMovements(
     levels.set(key, after);
     applied.push({
       id,
+      ...(d.kind === 'refund' && d.saleLineId ? { saleLineId: d.saleLineId } : {}),
       actionId: d.actionId,
       stockItemId: d.stockItemId,
       stockLocationId: d.stockLocationId,
@@ -379,6 +385,18 @@ export async function availableFor(
       ${bookingScope.excludeBookingId ? sql`and b.id <> ${bookingScope.excludeBookingId}::uuid` : sql``}
       and share->>'stockItemId' in (${sql.join([...out.keys()].map(id => sql`${id}::text`), sql`, `)})
     group by share->>'stockItemId'`);
+  const pending = await db.select({ saleId: sale.id, status: paymentAttempt.status, payload: paymentAttempt.payload })
+    .from(sale).innerJoin(paymentAttempt, eq(paymentAttempt.saleId, sale.id))
+    .where(and(eq(sale.branchId, branchId), eq(sale.salesChannel, 'shop'), eq(sale.status, 'tendering')));
+  const reservedSales = new Set(pending.filter(attempt =>
+    PAYMENT_ATTEMPT_TAKEN_STATUSES.includes(attempt.status)
+      || !PAYMENT_ATTEMPT_TERMINAL_STATUSES.includes(attempt.status)
+      || isPaymentReversalPending(attempt.payload),
+  ).map(attempt => attempt.saleId));
+  const retailShares = await stockSharesOfSales(db, branchId, [...reservedSales]);
+  for (const share of retailShares) {
+    if (out.has(share.stockItemId)) holds.push({ item: share.stockItemId, quantity: share.quantity });
+  }
   for (const held of holds) {
     const item = out.get(held.item)!;
     item.available = Math.max(0, item.available - held.quantity);
@@ -1147,9 +1165,10 @@ export interface PrizeStockTake {
   prizeLabel: string;
 }
 
-/** Every stock item a sale's lines take from: the shares frozen at commit, else resolved now. */
-async function saleStockItemIds(tx: Tx, saleRow: SaleRow): Promise<string[]> {
-  const lines = await tx
+/** A sale keeps its original stock links, including sizes. Older lines use the catalogue fallback. */
+async function stockSharesOfSales(db: Exec, branchId: string, saleIds: string[]): Promise<SaleLineStockShare[]> {
+  if (!saleIds.length) return [];
+  const lines = await db
     .select({
       kind: saleLine.kind,
       productId: saleLine.productId,
@@ -1158,15 +1177,37 @@ async function saleStockItemIds(tx: Tx, saleRow: SaleRow): Promise<string[]> {
       payload: saleLine.payload,
     })
     .from(saleLine)
-    .where(eq(saleLine.saleId, saleRow.id));
+    .where(inArray(saleLine.saleId, saleIds));
   const stocked = lines.filter((l) => l.productId && STOCKED_LINE_KINDS.has(l.kind) && l.quantity > 0);
   if (stocked.length === 0) return [];
-  const catalogue = await loadStockCatalogue(tx, saleRow.branchId, stocked.map((l) => l.productId!));
+  const missingShares = stocked.filter(line => !(line.payload as LinePayloadView | null)?.stock?.length);
+  const catalogue = await loadStockCatalogue(db, branchId, missingShares.map(line => line.productId!));
   return stocked.flatMap((line) => {
     const frozen = (line.payload as LinePayloadView | null)?.stock;
-    const shares = Array.isArray(frozen) && frozen.length > 0 ? frozen : lineStock(line, catalogue).shares;
-    return shares.map((s) => s.stockItemId);
+    return Array.isArray(frozen) && frozen.length > 0 ? frozen : lineStock(line, catalogue).shares;
   });
+}
+
+/** Serialize a new shop payment with every other till taking from the same shelves. */
+export async function assertRetailStockAtPayment(tx: Tx, row: SaleRow): Promise<void> {
+  const shares = await stockSharesOfSales(tx, row.branchId, [row.id]);
+  if (!shares.length) return;
+  const demand = new Map<string, number>();
+  for (const share of shares) demand.set(share.stockItemId, (demand.get(share.stockItemId) ?? 0) + share.quantity);
+  const ids = [...demand.keys()];
+  const places = await branchLocations(tx, row.branchId);
+  await lockLevels(tx, ids.flatMap(stockItemId => places.map(place => ({ stockItemId, stockLocationId: place.id }))));
+  const stock = await availableFor(tx, row.branchId, ids);
+  const missing = ids.filter(id => demand.get(id)! > (stock.get(id)?.available ?? 0));
+  if (!missing.length) return;
+  const items = await tx.select().from(stockItem).where(inArray(stockItem.id, missing));
+  const shortages = items.map(item => ({
+    stockItemId: item.id, name: stockSizeName(item.name, item.variantLabel),
+    requested: demand.get(item.id)!, available: stock.get(item.id)?.available ?? 0,
+  }));
+  throw errors.conflict('STOCK_SHORT',
+    `${shortages.map(item => stockShortMessage(item.name, item.available)).join('. ')}. Change the order before taking payment.`,
+    { shortages });
 }
 
 /**
@@ -1188,7 +1229,8 @@ export async function takeStockForClose(
   prizes: readonly PrizeStockTake[] = [],
 ): Promise<TakeStockResult> {
   if (prizes.length > 0) {
-    const itemIds = [...new Set([...prizes.map((p) => p.stockItemId), ...(await saleStockItemIds(tx, saleRow))])];
+    const shares = await stockSharesOfSales(tx, saleRow.branchId, [saleRow.id]);
+    const itemIds = [...new Set([...prizes.map((p) => p.stockItemId), ...shares.map(share => share.stockItemId)])];
     const locations = await branchLocations(tx, saleRow.branchId);
     await lockLevels(
       tx,
@@ -1390,8 +1432,9 @@ export async function takeStockForPrize(
  * per-source movement identities come from the original sale, including
  * recorded shortfalls: the guest hands a real thing over the counter.
  *
- * Once per sale line, whichever refund carries it: the action id is
- * `restock:<sale line>:<stock item>:<location>`. A line sold before the ledger
+ * A whole line uses `restock:<sale line>:<stock item>:<location>`. A split
+ * return also includes the refund id for each separately returned share.
+ * A line sold before the ledger
  * existed has no movements and puts nothing back (OD-S5).
  */
 export async function restockForRefund(
@@ -1402,6 +1445,7 @@ export async function restockForRefund(
     saleId: string;
     refundId: string;
     saleLineIds: readonly string[];
+    partialUnits?: ReadonlyMap<string, { sold: number; previous: number; returning: number }>;
     businessDate: string;
     stationId: string | null;
     actorAccountId: string;
@@ -1426,7 +1470,16 @@ export async function restockForRefund(
         inArray(stockMovement.saleLineId, [...input.saleLineIds]),
         inArray(stockMovement.kind, ['sale', 'offline_sale']),
       ),
-    );
+    )
+    .orderBy(asc(stockMovement.saleLineId), asc(stockMovement.stockItemId), asc(stockMovement.stockLocationId), asc(stockMovement.id));
+  // A product can draw stock from several original movements. Allocate the returned
+  // fraction once per component in stable source order, keeping rounding across returns.
+  const componentTotals = new Map<string, number>();
+  const processed = new Map<string, number>();
+  for (const row of taken) {
+    const key = `${row.saleLineId}:${row.stockItemId}`;
+    componentTotals.set(key, (componentTotals.get(key) ?? 0) - row.quantity + row.shortfall);
+  }
   // FOR SHARE, in id order: a size removal in flight (`saveStockItem`, FOR NO
   // KEY UPDATE) finishes first and this reads what it left. A size the manager
   // has since removed is on no screen and no count, so a unit put back on it
@@ -1451,7 +1504,18 @@ export async function restockForRefund(
   const drafts: MovementDraft[] = [];
   const skipped: Array<{ saleLineId: string | null; stockItemId: string; stockLocationId: string; quantity: number; item: string }> = [];
   for (const row of taken) {
-    const back = -row.quantity + row.shortfall;
+    let back = -row.quantity + row.shortfall;
+    const units = row.saleLineId ? input.partialUnits?.get(row.saleLineId) : undefined;
+    if (units) {
+      const key = `${row.saleLineId}:${row.stockItemId}`;
+      const total = componentTotals.get(key)!;
+      const start = processed.get(key) ?? 0;
+      const end = start + back;
+      processed.set(key, end);
+      const from = Math.floor(total * units.previous / units.sold);
+      const to = Math.floor(total * (units.previous + units.returning) / units.sold);
+      back = Math.max(0, Math.min(end, to) - Math.max(start, from));
+    }
     if (back <= 0) continue;
     const removedName = archived.get(row.stockItemId);
     if (removedName !== undefined) {
@@ -1470,7 +1534,7 @@ export async function restockForRefund(
       stockLocationId: returnPlace.id,
       kind: 'refund',
       quantity: back,
-      actionId: `restock:${row.saleLineId}:${row.stockItemId}:${row.stockLocationId}`,
+      actionId: `restock:${row.saleLineId}:${row.stockItemId}:${row.stockLocationId}${units ? ':' + input.refundId : ''}`,
       saleId: input.saleId,
       saleLineId: row.saleLineId,
       refundId: input.refundId,
@@ -2540,8 +2604,7 @@ export async function markPurchaseOrderOrdered(
 
 /**
  * RECEIVE AGAINST AN ORDER LINE, into the place the member of staff chose,
- * clamped to what is still outstanding on the line (an over-delivery is not
- * received against the order). The order closes, `received`, when every line is
+ * after checking it fits the outstanding quantity under the order lock. The order closes, `received`, when every line is
  * in.
  */
 export async function receivePurchaseOrderLine(
@@ -2576,7 +2639,12 @@ export async function receivePurchaseOrderLine(
       { lineId },
     );
   }
-  const received = Math.min(body.quantity, outstanding);
+  if (body.quantity > outstanding) {
+    throw errors.conflict('PURCHASE_ORDER_OVER_RECEIPT',
+      `Only ${outstanding} units of ${label} remain on this order. Review the quantity. No stock was received.`,
+      { lineId, requested: body.quantity, outstanding });
+  }
+  const received = body.quantity;
   // FOR SHARE: waits out a size removal in flight (`saveStockItem` holds the
   // item FOR NO KEY UPDATE) and then reads what it left. A size taken off its
   // item is on no screen and no count, so a delivery booked to it would be lost.

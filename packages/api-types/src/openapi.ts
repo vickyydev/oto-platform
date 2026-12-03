@@ -4425,6 +4425,12 @@ export interface paths {
                                     quantity: number;
                                 }[];
                             }[];
+                            doorChoice?: {
+                                /** @enum {string} */
+                                service: "drop_off" | "nanny" | "none";
+                                /** Format: uuid */
+                                nannyId?: string;
+                            };
                             serviceFee?: {
                                 label: string;
                                 amountSatang: number;
@@ -4575,6 +4581,8 @@ export interface paths {
                     branchId?: string;
                     stationId?: string;
                     shopPaymentRecovery?: "true";
+                    waitingFoodPickup?: "true";
+                    pickupSearch?: string;
                     memberId?: string;
                     status?: "tendering" | "paid" | "finalised" | "voided" | "refunded";
                     businessDate?: string;
@@ -4654,6 +4662,12 @@ export interface paths {
                                     quantity: number;
                                 }[];
                             }[];
+                            doorChoice?: {
+                                /** @enum {string} */
+                                service: "drop_off" | "nanny" | "none";
+                                /** Format: uuid */
+                                nannyId?: string;
+                            };
                             serviceFee?: {
                                 label: string;
                                 amountSatang: number;
@@ -4819,6 +4833,12 @@ export interface paths {
                                         quantity: number;
                                     }[];
                                 }[];
+                                doorChoice?: {
+                                    /** @enum {string} */
+                                    service: "drop_off" | "nanny" | "none";
+                                    /** Format: uuid */
+                                    nannyId?: string;
+                                };
                                 serviceFee?: {
                                     label: string;
                                     amountSatang: number;
@@ -5323,6 +5343,12 @@ export interface paths {
                                     quantity: number;
                                 }[];
                             }[];
+                            doorChoice?: {
+                                /** @enum {string} */
+                                service: "drop_off" | "nanny" | "none";
+                                /** Format: uuid */
+                                nannyId?: string;
+                            };
                             serviceFee?: {
                                 label: string;
                                 amountSatang: number;
@@ -5683,6 +5709,9 @@ export interface paths {
                         /** @enum {string} */
                         mode: "whole" | "items" | "custom";
                         lineIds?: string[];
+                        quantities?: {
+                            [key: string]: number;
+                        };
                         amountSatang?: number;
                         reason: string;
                         note?: string | null;
@@ -5742,7 +5771,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind: "receipt" | "kids_bands" | "adult_bands" | "prep" | "merch_receipt";
+                        kind: "receipt" | "kids_bands" | "adult_bands" | "prep" | "merch_receipt" | "missed_prep";
                         /** Format: uuid */
                         stationId?: string;
                         reason?: string;
@@ -10908,7 +10937,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Receive against an order line into the place chosen, clamped to what is outstanding; the order closes when every line is in */
+        /** @description Receive against an order line into the place chosen, up to the outstanding quantity; an excess is refused before stock moves; the order closes when every line is in */
         post: {
             parameters: {
                 query?: never;
@@ -32028,6 +32057,10 @@ export interface paths {
                                 expectedSatang: number;
                                 actualSatang: number | null;
                                 differenceSatang: number;
+                                partyTenders?: {
+                                    channel: string;
+                                    amountSatang: number;
+                                }[];
                             }[];
                             cashCount: {
                                 countedSatang: number | null;
@@ -32219,6 +32252,7 @@ export interface paths {
                     "application/json": {
                         date: string;
                         reviewedAfterStop?: {
+                            expectedDrawerCashSatang?: number;
                             floatSatang: number | null;
                             lines: {
                                 channel: string;
@@ -32270,6 +32304,10 @@ export interface paths {
                                 expectedSatang: number;
                                 actualSatang: number | null;
                                 differenceSatang: number;
+                                partyTenders?: {
+                                    channel: string;
+                                    amountSatang: number;
+                                }[];
                             }[];
                             cashCount: {
                                 countedSatang: number | null;
@@ -32563,6 +32601,10 @@ export interface paths {
                                 expectedSatang: number;
                                 actualSatang: number | null;
                                 differenceSatang: number;
+                                partyTenders?: {
+                                    channel: string;
+                                    amountSatang: number;
+                                }[];
                             }[];
                             cashCount: {
                                 countedSatang: number | null;
@@ -47474,6 +47516,34 @@ export interface paths {
                                     prepaidFoodUnused: "refund" | "forfeit";
                                 };
                                 photoRetentionDays: number;
+                            };
+                            childFood: {
+                                categories: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    translations: {
+                                        [key: string]: {
+                                            name: string;
+                                            description?: string;
+                                        };
+                                    } | null;
+                                }[];
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: uuid */
+                                    categoryId: string | null;
+                                    priceSatang: number;
+                                    priceWeekendSatang: number | null;
+                                    translations: {
+                                        [key: string]: {
+                                            name: string;
+                                            description?: string;
+                                        };
+                                    } | null;
+                                }[];
                             };
                             branch: {
                                 code: string;

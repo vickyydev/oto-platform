@@ -1,6 +1,8 @@
 import type { AddOn, PaymentMethod, PricingOverride, TaxConfig, TicketType, TierDef } from '@/types';
 import { getActiveBranch, getCatalogSnapshot, hydrateFromApi, setActiveBranch, updateDropOffPricing, type CatalogState } from '@/store/catalogStore';
 import { setBranchDayStart, setBranchRateMode, setBranchTimezone } from '@/lib/pricingMode';
+import type { ChildFoodMenu } from '@/components/shared/ChildFoodProvisionPicker';
+import type { PublicCatalog } from './platform';
 import { apiBranchToBranch, apiPackageToTicketType, holidayToPricingOverride } from './mappers';
 import { branchesApi, catalogApi, type ApiBranch, type ApiPaymentMethod, type PublicAddOn } from './platform';
 import { reloadMenuInto } from './menu';
@@ -82,11 +84,16 @@ export async function loadCatalogFromApi(activeSlug?: string): Promise<void> {
   const { branches } = await branchesApi.list();
   _apiBranches = branches;
   const mapped = branches.map(apiBranchToBranch);
+  if (activeSlug && !mapped.some((branch) => branch.id === activeSlug && branch.active)) {
+    throw new Error('The signed-in park is unavailable. Sign in again to select a park.');
+  }
+  const slug = activeSlug ?? mapped.find((branch) => branch.active)?.id;
+  // Bind the UI to the authenticated park even if a later catalogue read fails.
+  hydrateFromApi({ branches: mapped, activeBranchId: slug, perBranch: {} });
   // The tenders are operator-wide, so they are fetched once here and not inside
   // the per-branch block below (SCRUM-206).
   const paymentMethods = await fetchPaymentMethods();
 
-  const slug = activeSlug ?? mapped[0]?.id;
   const perBranch: Record<
     string,
     Partial<{ tiers: TierDef[]; ticketTypes: TicketType[]; taxConfig: TaxConfig }>
@@ -128,7 +135,6 @@ export async function loadCatalogFromApi(activeSlug?: string): Promise<void> {
   }
 
   hydrateFromApi({
-    branches: mapped,
     perBranch,
     pricingOverrides,
     ...(paymentMethods ? { paymentMethods } : {}),
@@ -153,6 +159,22 @@ export const publicAddOnToStore = (a: PublicAddOn): AddOn => ({
   ...(a.taxCategory ? { taxCategoryOverride: a.taxCategory } : {}),
   ...(a.translations ? { translations: a.translations } : {}),
 });
+
+export function publicChildFoodMenu(food: PublicCatalog['childFood']): ChildFoodMenu {
+  const items = (food?.items ?? []).map(item => ({
+    id: item.id, name: item.name, category: item.categoryId ?? 'uncategorized',
+    price: { weekday: item.priceSatang / 100, weekend: (item.priceWeekendSatang ?? item.priceSatang) / 100 },
+    ...(item.translations ? { translations: item.translations } : {}),
+  }));
+  const categories = (food?.categories ?? []).map((category, index) => ({
+    id: category.id, name: category.name, sortOrder: index,
+    ...(category.translations ? { translations: category.translations } : {}),
+  }));
+  if (items.some(item => item.category === 'uncategorized')) {
+    categories.push({ id: 'uncategorized', name: 'Food & drinks', sortOrder: categories.length });
+  }
+  return { items, categories };
+}
 
 /**
  * Public /book hydration (no session): pull the branch's active packages +

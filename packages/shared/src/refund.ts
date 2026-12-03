@@ -87,6 +87,8 @@ export interface RefundLineEntry {
   grossSatang: Satang;
   /** Whether this refund returns the line's units to stock (applied by S2-14b). */
   restock: boolean;
+  /** Actual eaches posted to the stock ledger for a returned merchandise line. */
+  stockUnitsAdded?: number;
   /**
    * The line is named only because this full-scope refund returned its units
    * to stock: its money went back on an earlier refund, or on this refund's
@@ -117,6 +119,12 @@ export interface RefundableTender {
   refundedSatang: Satang;
   /** Newer attempts are reversed first: the last money in is the first out. */
   paidAt: string | null;
+}
+
+/** Price a consecutive group of returned units, including a receipt's original rounding. */
+export function refundUnitAmount(grossSatang: number, sold: number, previouslyReturned: number, returning: number): number {
+  return Math.round(grossSatang * (previouslyReturned + returning) / sold) -
+    Math.round(grossSatang * previouslyReturned / sold);
 }
 
 /** What is left to refund on a sale. Never negative. */
@@ -269,6 +277,7 @@ export function refundScopeOf(amountSatang: Satang, remainingSatang: Satang): 'f
  *
  *   - a SHOP by-item refund returns exactly the lines it picks, as it is made,
  *     even when it empties the sale;
+ *   - a SHOP custom amount is goodwill and never returns stock;
  *   - any other FULL-scope refund (`refundScopeOf`), the first one, returns
  *     every line — including the lines an earlier partial refund covered
  *     without returning;
@@ -291,6 +300,7 @@ export function restockLineIds(input: {
   const fresh = (ids: readonly string[]) => ids.filter((id) => !input.alreadyRestocked.has(id));
   // A shop by-item pick restocks exactly its picked lines, even when it empties
   // the sale: lines the customer kept never go back on the shelf.
+  if (input.saleKind === 'merch' && input.mode === 'custom') return [];
   if (input.saleKind === 'merch' && input.mode === 'items') return fresh(input.coveredLineIds);
   if (input.scope === 'full' && !input.earlierFullScope) return fresh(input.allLineIds);
   return [];

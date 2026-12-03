@@ -16,7 +16,7 @@ import { kioskFlags } from '@/lib/kioskFlags';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CameraCapture } from '@/components/shared/CameraCapture';
 import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
-import { ChildFoodProvisionPicker } from '@/components/shared/ChildFoodProvisionPicker';
+import { ChildFoodProvisionPicker, type ChildFoodMenu } from '@/components/shared/ChildFoodProvisionPicker';
 import { Badge } from '@/components/ui/badge';
 import { slotAge, type SupervisedSlot } from './SupervisionGate';
 import { ordersWithIncluded, showsOrderWithIncluded } from '@/lib/dropOffFoodCredit';
@@ -44,6 +44,7 @@ const LINE = 'flex w-full items-start gap-4 rounded-2xl border border-foreground
 interface ConsentCaptureProps {
   /** Public booking captures the protected visit photo at reception. */
   photoAtReception?: boolean;
+  foodMenu?: ChildFoodMenu;
   /**
    * SCRUM-1021 — the credit a child's ticket puts on their band, in baht
    * (Eat & Play), shown above the food choice as included with no extra
@@ -257,6 +258,7 @@ export function ConsentTicksStatus({
  */
 export function ConsentCapture({
   photoAtReception = false,
+  foodMenu,
   includedCreditTHB,
   includedTickOffline = false,
   slots,
@@ -567,6 +569,7 @@ export function ConsentCapture({
                     </p>
                   )}
                   <ChildFoodProvisionPicker
+                    menu={foodMenu}
                     lang={lang}
                     childName={slot.name}
                     allergiesMedical={slot.allergiesMedical}

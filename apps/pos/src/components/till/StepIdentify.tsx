@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { IdentifyProgress } from '@oto/shared';
+import { IdentifyCoach } from './IdentifyCoach';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -9,6 +11,7 @@ import { EventPassCard } from '@/components/till/EventPassCard';
 import { Smartphone, User, Loader2, IdCard, QrCode, Ticket, BadgeCheck, Baby, Monitor } from 'lucide-react';
 
 interface StepIdentifyProps {
+  progress?: IdentifyProgress | null;
   phone: string;
   nickname: string;
   /** Member resolved from the entered phone (null while unknown / no phone). */
@@ -46,6 +49,7 @@ export function StepIdentify({
   eventPasses = [],
   onSellEventPass,
   kioskDesk,
+  progress,
 }: StepIdentifyProps) {
   const savedChildren = member?.savedChildren ?? [];
   const autoTier = member ? resolveAutoTier(member) : null;
@@ -60,6 +64,7 @@ export function StepIdentify({
       </div>
 
       <ScrollArea className="flex-1 min-h-0 -mx-2 px-2">
+        {progress && <IdentifyCoach progress={progress} />}
         {kioskDesk}
         {member ? (
           /* Recognised member — identity + tier + saved children shown in place. */

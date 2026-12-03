@@ -1,0 +1,69 @@
+{
+  "lines": "2French Fries฿90 base฿115 each × 2+Sauces: Cheese sauce฿25ZZ TEST no salt฿230",
+  "summary": "VAT included฿15.05Total฿230",
+  "amount": "Thai QR · PromptPayScan to Pay฿23020:00Open your banking app and scan to complete the payment.Waiting for payment confirmation…",
+  "countdown": "20:00",
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "list": {
+    "top": 402,
+    "bottom": 775,
+    "left": 720,
+    "right": 1120,
+    "width": 400,
+    "height": 373,
+    "clientHeight": 373,
+    "scrollHeight": 373
+  },
+  "firstCard": {
+    "top": 434,
+    "bottom": 602.75,
+    "left": 752,
+    "right": 1088,
+    "width": 336,
+    "height": 168.75
+  },
+  "summaryRect": {
+    "top": 775,
+    "bottom": 900,
+    "left": 720,
+    "right": 1120,
+    "width": 400,
+    "height": 125
+  },
+  "totalRow": {
+    "top": 832,
+    "bottom": 880,
+    "left": 752,
+    "right": 1088,
+    "width": 336,
+    "height": 48
+  },
+  "amountRect": {
+    "top": 402,
+    "bottom": 900,
+    "left": 1120,
+    "right": 1440,
+    "width": 320,
+    "height": 498
+  },
+  "figure": {
+    "top": 775.265625,
+    "bottom": 823.265625,
+    "left": 1220,
+    "right": 1340.984375,
+    "width": 120.984375,
+    "height": 48
+  },
+  "qr": {
+    "top": 525.6875,
+    "bottom": 730.484375,
+    "left": 1178.09375,
+    "right": 1382.890625,
+    "width": 204.796875,
+    "height": 204.796875
+  },
+  "handBack": null
+}

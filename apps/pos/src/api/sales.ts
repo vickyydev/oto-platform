@@ -112,6 +112,7 @@ export interface SaleCartLinePayload {
   adults: number;
   socks: number;
   addOns: SaleCartAddOnPayload[];
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
   serviceFee?: { label: string; amountSatang: number } | null;
   foodProvision?: { mode: 'prepaid_items' | 'prepaid_credit'; paidSatang: number } | null;
   promoItem?: {
@@ -987,6 +988,8 @@ export function buildCartPayload(
           ...(addOn.taxCategoryOverride ? { taxCategoryOverride: addOn.taxCategoryOverride } : {}),
           ...(addOn.variantBreakdown ? { variantBreakdown: addOn.variantBreakdown } : {}),
         })),
+        ...(source?.dropOff ? { doorChoice: { service: source.dropOff.service,
+          ...(source.dropOff.service === 'nanny' && source.dropOff.nannyId ? { nannyId: source.dropOff.nannyId } : {}) } } : {}),
         serviceFee: line.serviceFee
           ? { label: line.serviceFee.label, amountSatang: line.serviceFee.amount }
           : null,

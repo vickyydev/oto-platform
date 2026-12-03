@@ -441,7 +441,7 @@ export async function stockRoutes(app: App): Promise<void> {
       config: { permission: 'pos:stock:receive', target: { branchId: 'params.branchId' } },
       schema: {
         description:
-          'Receive against an order line into the place chosen, clamped to what is outstanding; the order closes when every line is in',
+          'Receive against an order line into the place chosen, up to the outstanding quantity; an excess is refused before stock moves; the order closes when every line is in',
         params: OrderLineParams,
         body: PurchaseOrderReceiveBodySchema,
         response: { 200: PurchaseOrderReceiveResultSchema },

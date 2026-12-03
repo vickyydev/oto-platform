@@ -417,7 +417,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [step]);
-  const [helpAsked, setHelpAsked] = useState(false);
+  const [localHelp, setHelpAsked] = useState(false);
+  const helpAsked = localHelp || prompt.helpPending === true;
   const lastRequest = useRef(prompt.requestId);
   /** Every form this screen sent on the copy it has, until the till's next copy arrives (`mergeConsentDraft`). */
   const sent = useRef<FormDraft[]>(restored?.sent ?? []);
@@ -504,7 +505,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   const named = useRef(new Map<string, { fileId: string; tries: number }>());
   useEffect(() => {
     // "Ask the team", waiting for the same free moment, goes first.
-    if (answerPending || prompt.completed || photosToName.length === 0 || helpAsked && !helpSent.current) return;
+    if (answerPending || prompt.completed || photosToName.length === 0 || localHelp && !prompt.helpPending && !helpSent.current) return;
     const [first, ...rest] = photosToName;
     setPhotosToName(rest);
     if (prompt.slots.some((slot) => slot.id === first!.slotId && slot.photo !== undefined)) {
@@ -513,7 +514,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
       onAction({ ...fence, action: 'photo', slotId: first!.slotId, fileId: first!.fileId });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the fence and the answer callback follow the prompt and the parent's render
-  }, [answerPending, prompt, photosToName, helpAsked]);
+  }, [answerPending, prompt, photosToName, localHelp]);
   useEffect(() => {
     for (const slotId of [...named.current.keys()]) {
       if (!prompt.slots.some((slot) => slot.id === slotId && slot.photo === 'needed')) named.current.delete(slotId);
@@ -683,7 +684,7 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // "Ask the team" goes as soon as nothing else is out.
   const helpSent = useRef(false);
   useEffect(() => {
-    if (!helpAsked || helpSent.current || !sendable) return;
+    if (!localHelp || prompt.helpPending || helpSent.current || !sendable) return;
     helpSent.current = true;
     onAction({ ...fence, action: 'staff_help' });
   });

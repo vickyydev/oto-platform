@@ -74,7 +74,9 @@ function OrderLineReceiveRow({
     );
   }
 
-  const canCommit = eaches > 0 && !!locId && !busy;
+  const receiveQuantity = Math.min(eaches, remaining);
+  const extra = eaches - receiveQuantity;
+  const canCommit = receiveQuantity > 0 && !!locId && !busy;
 
   return (
     <div className="rounded-xl border border-foreground/10 px-3 py-3 flex flex-col gap-2.5">
@@ -96,6 +98,12 @@ function OrderLineReceiveRow({
         onChange={(raw, ea) => { setQtyRaw(raw); setEaches(ea); }}
         label={`Arrived qty (outstanding: ${remaining})`}
       />
+      {extra > 0 && (
+        <p role="status" className="text-sm text-amber-700">
+          This order can receive {receiveQuantity} units. Return the {extra} extra to the supplier, or record
+          what you keep separately in <a href="#manual-receive" className="underline">Manual receive</a>.
+        </p>
+      )}
 
       <div className="flex flex-col gap-1">
         <label className="text-xs text-foreground/50">Receive into location *</label>
@@ -117,7 +125,7 @@ function OrderLineReceiveRow({
         disabled={!canCommit}
         onClick={async () => {
           setBusy(true);
-          const refused = await onReceive(line.id, eaches, locId);
+          const refused = await onReceive(line.id, receiveQuantity, locId);
           setBusy(false);
           if (refused) {
             setError(refused);
@@ -130,7 +138,7 @@ function OrderLineReceiveRow({
         }}
         className="h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-40"
       >
-        Receive {eaches > 0 ? `${eaches} eaches` : ''}
+        Receive {receiveQuantity > 0 ? `${receiveQuantity} units${extra > 0 ? ' on this order' : ''}` : ''}
       </button>
     </div>
   );
@@ -476,6 +484,7 @@ function ManualReceiveSection({
 export function StockReplenishFlow({ branchId, inventory, locations, orders, onDone, prefillOrderId }: StockReplenishFlowProps) {
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(prefillOrderId ?? null);
 
+  const [postedQuantity, setPostedQuantity] = useState<number | null>(null);
   // Outstanding = placed with the supplier but not fully received yet.
   const outstanding = orders.filter((o) => o.state === 'ordered');
 
@@ -483,9 +492,9 @@ export function StockReplenishFlow({ branchId, inventory, locations, orders, onD
   const handleReceiveLine = async (orderId: string, lineId: string, qty: number, locationId: string) => {
     if (!branchId) return 'This branch is not on the platform yet.';
     try {
-      // The platform clamps to what is outstanding on the line and closes the
-      // order once every line is in.
+      setPostedQuantity(null);
       await stockApi.receiveOrderLine(branchId, orderId, lineId, { quantity: qty, locationId });
+      setPostedQuantity(qty);
       return null;
     } catch (err) {
       return stockErrorWords(err);
@@ -494,6 +503,7 @@ export function StockReplenishFlow({ branchId, inventory, locations, orders, onD
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-24">
+      {postedQuantity !== null && <p role="status" className="text-sm font-medium">{postedQuantity} units received on the purchase order.</p>}
       {/* Outstanding purchase orders */}
       <div className="flex flex-col gap-3">
         <div>
@@ -524,7 +534,7 @@ export function StockReplenishFlow({ branchId, inventory, locations, orders, onD
       {/* Manual receive (no PO) */}
       <div className="flex flex-col gap-3">
         <div>
-          <h3 className="text-sm font-semibold">Manual receive</h3>
+          <h3 id="manual-receive" className="text-sm font-semibold">Manual receive</h3>
           <p className="text-xs text-foreground/40 mt-0.5">
             Stock arriving without a purchase order (top-ups, opening stock, corrections).
           </p>

@@ -34,6 +34,7 @@ const KEY = 'park-band-key-for-the-s498-food-test';
 const ACCOUNT = '018f0000-0000-7000-8000-0000000000a1';
 const FOOD = '018f0000-0000-7000-8000-0000000000c4';
 const HOTDOG = '018f0000-0000-7000-8000-0000000000c5';
+const BAR_ITEM = uuidv7();
 const JUICE = '018f0000-0000-7000-8000-0000000000c6';
 const OTHER_BRANCH = '018f0000-0000-7000-8000-0000000000b9';
 const quiet = { info() {}, warn() {}, error() {} };
@@ -70,7 +71,7 @@ function catalogueItem() {
     version: 'cat-s498',
     packages: [],
     categories: [{ id: FOOD, parentId: null, taxableCategory: 'fnb', name: 'Food', defaultPrepStation: 'kitchen' }],
-    products: [product(HOTDOG, 'Hot dog', 8_000), product(JUICE, 'Juice', 5_000)],
+    products: [product(HOTDOG, 'Hot dog', 8_000), product(JUICE, 'Juice', 5_000), { ...product(BAR_ITEM, 'Bar item', 7_000), taxCategoryOverride: 'bar' }],
     modifierGroups: [],
     modifierOptions: [],
     modifierLinks: [],
@@ -422,6 +423,12 @@ test('s498 — the box counts only what the copy does not reflect yet', async ()
 test('s498 — the food permission and the prepaid rules refuse in the platform’s words', async () => {
   const box = await openFoodBox();
   try {
+    const bar = { id: uuidv7(), productId: BAR_ITEM, quantity: 1 };
+    const deniedBar = await refusal(ask(box, 'cart.quote', {
+      channel: 'fnb', bandHolder: { checkinId: ids.nok, foodOverride: true }, items: [bar],
+    }));
+    assert.equal(deniedBar.code, 'CHILD_ITEM_RESTRICTED');
+    await ask(box, 'cart.quote', { channel: 'fnb', items: [bar] });
     const juice = { id: uuidv7(), productId: JUICE, quantity: 1 };
     const denied = await refusal(ask(box, 'cart.quote', { channel: 'fnb', bandHolder: { checkinId: ids.nok }, items: [juice] }));
     assert.equal(denied.code, 'FOOD_NOT_AUTHORIZED');

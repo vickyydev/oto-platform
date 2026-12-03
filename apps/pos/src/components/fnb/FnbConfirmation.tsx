@@ -3,6 +3,8 @@ import type { FnbOrder, WalletEntry } from '@/types';
 import { buildPrepTickets, describeModifiers } from '@/lib/fnb';
 import { recordedOrderPromoRows } from '@/lib/itemPromo';
 import { prepStationsPrinted } from '@/lib/salePrinting';
+import { missedPrepJobs } from '@oto/shared';
+import { MissedPrepNotice } from './MissedPrepNotice';
 import { bahtText } from '@/lib/bahtText';
 import type { ApiSalePrintJob } from '@/api/history';
 import { getPrintTemplate } from '@/mockApi';
@@ -60,6 +62,8 @@ interface FnbConfirmationProps {
    * confirmation falls back to what the order built.
    */
   platformPrintJobs?: readonly ApiSalePrintJob[] | null;
+  platformSaleId?: string | null;
+  mayReprint?: boolean;
 }
 
 /**
@@ -103,6 +107,8 @@ export function FnbConfirmation({
   flowLayout = false,
   note,
   platformPrintJobs = null,
+  platformSaleId,
+  mayReprint = false,
 }: FnbConfirmationProps) {
   const { payment } = order;
   const bounded = !flowLayout;
@@ -156,7 +162,7 @@ export function FnbConfirmation({
           ) : (
             <div className="flex items-center gap-2 text-muted-foreground mt-2 text-lg font-medium">
               <ChefHat className="w-5 h-5" />
-              Nothing for the kitchen or bar
+              {platformPrintJobs && missedPrepJobs(platformPrintJobs).length ? 'Original prep ticket was not sent' : 'Nothing for the kitchen or bar'}
             </div>
           )}
           {receiptTpl?.headerText && (
@@ -173,6 +179,7 @@ export function FnbConfirmation({
               Receipt {receiptNumber}
             </p>
           )}
+          {platformSaleId && platformPrintJobs && <MissedPrepNotice key={platformSaleId} saleId={platformSaleId} jobs={platformPrintJobs} mayReprint={mayReprint} />}
           {note && <div className="mt-2">{note}</div>}
         </div>
 

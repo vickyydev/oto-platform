@@ -69,8 +69,8 @@ export interface GateRetryWords {
 }
 
 /** `onRetrying` is called once per press (once per sale, once per door press), the first time a held call is retried. */
-export function gateOnlineHold(onRetrying: (words: GateRetryWords) => void): GateOnlineHold {
-  let startedOnline = false;
+export function gateOnlineHold(onRetrying: (words: GateRetryWords) => void, recoveredOnlineWrite = false): GateOnlineHold {
+  let startedOnline = recoveredOnlineWrite;
   let release: (() => void) | null = null;
   let said = false;
   let carried = false;

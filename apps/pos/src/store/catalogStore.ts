@@ -1810,6 +1810,7 @@ export const branchHasCatalogData = (branchId: string): boolean => {
 export function hydrateFromApi(data: {
   /** Omit to keep the current branch list (public /book hydration). */
   branches?: Branch[];
+  activeBranchId?: string;
   /** Patches keyed by branch slug (Branch.id). */
   perBranch: Record<string, Partial<BranchCatalog>>;
   pricingOverrides?: PricingOverride[];
@@ -1832,7 +1833,9 @@ export function hydrateFromApi(data: {
     ...(data.pricingOverrides ? { pricingOverrides: data.pricingOverrides } : {}),
     ...(data.paymentMethods ? { paymentMethods: data.paymentMethods } : {}),
   };
-  if (!state.branches.some((b) => b.id === _activeBranchId) && state.branches[0]) {
+  if (data.activeBranchId && state.branches.some((b) => b.id === data.activeBranchId)) {
+    _activeBranchId = data.activeBranchId;
+  } else if (!state.branches.some((b) => b.id === _activeBranchId) && state.branches[0]) {
     _activeBranchId = state.branches[0].id;
   }
   invalidateSnapshot();

@@ -118,6 +118,7 @@ describe('the reply box in the composer', () => {
   const scrollHeight = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'scrollHeight');
 
   beforeEach(() => {
+    sessionStorage.clear();
     fetched.length = 0;
     sent.mockReset();
     wordsPx = COMPOSER_LINE_PX;
@@ -155,10 +156,10 @@ describe('the reply box in the composer', () => {
       await new Promise((r) => setTimeout(r, 0));
     });
   };
-  const render = (row: ConversationRow = conv) =>
+  const render = (row: ConversationRow = conv, viewer: InboxMe = me) =>
     act(async () => {
       root!.render(
-        createElement(Composer, { conv: row, me, inserted: null, onOpenTemplates: () => undefined, onSent: sent, onReopen: () => undefined, reopening: false }),
+        createElement(Composer, { key: `${viewer.accountId}:${row.id}`, conv: row, me: viewer, inserted: null, onOpenTemplates: () => undefined, onSent: sent, onReopen: () => undefined, reopening: false }),
       );
     });
   const box = () => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Reply"]')!;
@@ -209,6 +210,42 @@ describe('the reply box in the composer', () => {
     expect(pill.querySelectorAll('input, textarea, select, button')).toHaveLength(1);
     expect((pill as HTMLLabelElement).control).toBe(box());
     expect(box().getAttribute('aria-label')).toBe('Reply');
+  });
+
+  it('recovers only this operator’s unsent reply after refresh, another family and assistant handling (SCRUM-1147)', async () => {
+    await render();
+    const words = 'ZZ TEST I can help with those party details.';
+    await type(words);
+    expect(host!.textContent).toContain('Unsent draft');
+    await act(async () => root!.render(null));
+    await render();
+    expect(box().value).toBe(words);
+    await render({ ...conv, id: '0192f0a0-1234-7abc-8def-0123456789fe' });
+    expect(box().value).toBe('');
+    await type('ZZ TEST separate family');
+    await render(conv, { ...me, accountId: '00000000-0000-7000-8000-00000000009b' });
+    expect(box().value).toBe('');
+    await render({ ...conv, status: 'handled', handledByKind: 'ai' });
+    expect(box()).toBeNull();
+    expect(host!.textContent).toContain('unsent draft kept');
+    await render();
+    expect(box().value).toBe(words);
+    expect(replies()).toHaveLength(0);
+
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('interrupted'));
+    await press('Enter');
+    expect(box().value).toBe(words);
+    const saved = JSON.parse(sessionStorage.getItem(`oto.inbox.reply:${me.accountId}:${conv.id}`)!);
+    await act(async () => root!.render(null));
+    await render();
+    await press('Enter');
+    expect(JSON.parse(String(replies()[0]!.body))).toMatchObject({ id: saved.id, text: words });
+    await act(async () => root!.render(null));
+    await render();
+    expect(box().value).toBe('');
+    expect(host!.textContent).not.toContain('Unsent draft');
+    await render({ ...conv, id: '0192f0a0-1234-7abc-8def-0123456789fe' });
+    expect(box().value).toBe('ZZ TEST separate family');
   });
 
   it('holds a reply of several lines, whole', async () => {

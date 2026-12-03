@@ -376,6 +376,13 @@ describe('s494 — the food-consent rule at the ledger', () => {
     expect(refused.statusCode).toBe(409);
     expect(refused.json().error).toMatchObject({ code: 'FOOD_NOT_AUTHORIZED', message: 'Parent did not authorize food orders for this child.' });
 
+    const drink = { id: newId(), productId: item('FB-BEER').id, quantity: 1 };
+    const restricted = await order({ bandHolder: { checkinId: tyler!.checkinId, foodOverride: true }, items: [drink] });
+    expect(restricted.statusCode, restricted.body).toBe(409);
+    expect(restricted.json().error.code).toBe('CHILD_ITEM_RESTRICTED');
+    const adult = await order({ items: [drink] });
+    expect(adult.statusCode, adult.body).toBe(200);
+
     const saleId = newId();
     const allowed = await order({
       id: saleId,

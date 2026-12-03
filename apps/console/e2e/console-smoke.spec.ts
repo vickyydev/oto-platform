@@ -288,6 +288,14 @@ test('Devices: a display code is cleared after refusal and claim, and the paired
   await expect(row).toBeVisible();
   await expect(row).toContainText(chosenStationName);
   await row.getByRole('button', { name: 'Revoke', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: `Revoke ${displayName}?` });
+  await expect(confirmation).toContainText(chosenStationName);
+  await expect(confirmation).toContainText('pair it again');
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  expect(revoked).toBe(false);
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Revoke', exact: true }).click();
+  await confirmation.getByRole('button', { name: 'Revoke access', exact: true }).click();
   await expect(row).toHaveCount(0);
   expect(revoked).toBe(true);
 });

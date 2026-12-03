@@ -1,4 +1,5 @@
 import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
+import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import type { BandScanSlot } from '@/lib/tabScan';
 import type { StationDisplayHandoff } from '@/lib/displaySession';
@@ -49,7 +50,7 @@ import { approvedByHandLine } from '@/lib/tierApproval';
 import { membersApi } from '@/api/platform';
 import { apiMemberToMember } from '@/api/mappers';
 import { scanBand } from '@/api/wallet';
-import { salesApi } from '@/api/sales';
+import { NO_TENDER, salesApi } from '@/api/sales';
 import { ApiError, NetworkError, isMissingRoute } from '@/api/client';
 import { useOperator } from '@/auth/OperatorContext';
 import { getDiscountReasons, getTicketTypes, getAddOns, getMenuItems } from '@/store/catalogStore';
@@ -599,6 +600,11 @@ export function RefundHistory({ refunds, fmt }: { refunds: readonly ApiRefund[];
               <div className="text-muted-foreground">
                 {r.reason} · {r.number}
               </div>
+              {r.lines.filter(line => line.stockUnitsAdded !== undefined).map(line =>
+                <div key={line.saleLineId} className="text-xs">
+                  {line.label} · {line.quantity} returned · Stock ledger +{line.stockUnitsAdded}
+                </div>
+              )}
               {r.note && <div className="text-xs text-muted-foreground italic">“{r.note}”</div>}
               <div className="mt-1 space-y-0.5">
                 {r.tenderAllocation.map((slice, i) => {
@@ -689,7 +695,7 @@ export function ReprintHistory({
               </div>
               <div className="text-xs text-muted-foreground">
                 {original
-                  ? `Copy of the ${PRINT_KIND_LABEL[original.kind].toLowerCase()} printed ${fmt(original.queuedAt)}`
+                  ? `Copy of the ${PRINT_KIND_LABEL[original.kind].toLowerCase()} requested ${fmt(original.queuedAt)}`
                   : 'Copy of an earlier print'}
                 {job.reprintReason ? ` · ${job.reprintReason}` : ''}
                 {who ? ` · by ${who}` : ''}
@@ -768,6 +774,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   const [, setLocation] = useLocation();
   const activeSaleRef = useRef<string | null>(txn.id);
   const [correcting, setCorrecting] = useState(false);
+  const [issuingReceipt, setIssuingReceipt] = useState(false);
   const [detail, setDetail] = useState<ApiSaleDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** The void this screen just made: the reason it was given, and the vouchers it let go. */
@@ -989,12 +996,35 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
    * in cash goes the same way, its deposit untouched.
    */
   const partPaidOpen = detail !== null && status === 'tendering' && attempts.some(tookMoney) && noneInFlight;
+  const paidWithoutReceipt = partPaidOpen && amountShownSatang === 0 && !detail.sale.receiptNumber
+    && (detail.sale.salesChannel === 'fnb' || detail.sale.salesChannel === 'shop');
   const refundable = (closed || partPaidOpen) && status !== 'refunded' && !detail?.partyDepositReviewRequired && !detail?.additionalBillReceipt;
   const takenSatang = attempts.filter(tookMoney).reduce((sum, a) => sum + a.amountSatang, 0);
   const remainingSatang = partPaidOpen
     ? Math.max(0, takenSatang - totals.refundedSatang)
     : refundRemainingSatang(detail, totals);
   const mayRefund = can('pos:refund:create');
+  const issuePaidReceipt = async () => {
+    if (!paidWithoutReceipt || issuingReceipt || !can('pos:sale:update')) return;
+    setIssuingReceipt(true);
+    try {
+      const result = await salesApi.finalise(sale.id, {
+        ...NO_TENDER, tender: NO_TENDER, actionId: `receipt:${sale.id}`,
+      });
+      if (activeSaleRef.current !== sale.id) return;
+      const latest = await getSale(sale.id);
+      if (activeSaleRef.current !== sale.id) return;
+      setDetail(latest);
+      onRefunded?.(sale.id, latest.sale);
+      setFlash({ tone: 'ok', text: `Receipt ${result.sale.receiptNumber} issued for the existing payment.` });
+    } catch (err) {
+      if (activeSaleRef.current === sale.id) {
+        setFlash({ tone: 'bad', text: err instanceof Error ? err.message : 'The receipt could not be issued. Check History before trying again.' });
+      }
+    } finally {
+      setIssuingReceipt(false);
+    }
+  };
   const mayReprint = can('pos:print:reprint');
   /**
    * OFFLINE, AS FAR AS THIS SCREEN CAN TELL: the browser has no network, the
@@ -1057,18 +1087,16 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
       setFlash({ text: 'Refund request noted on this till — nothing has been refunded yet', tone: 'ok' });
       return;
     }
-    const lineIds =
-      mode === 'items'
-        ? refundOptions
-            .filter((option) => result.lineIds?.includes(option.id))
-            .flatMap((option) => option.lineIds)
-        : undefined;
+    const selected = mode === 'items' ? refundOptions.filter(option => result.lineIds?.includes(option.id)) : [];
+    const returnedUnits = selected.filter(option => option.units);
+    const quantities = Object.fromEntries(returnedUnits.map(option => [option.lineIds[0]!, result.quantities?.[option.id] ?? 1]));
     setRefundBusy(true);
     setRefundError(null);
     try {
       const answer = await refundSale(sale.id, {
         mode,
-        ...(lineIds ? { lineIds } : {}),
+        ...(mode === 'items' ? { lineIds: selected.flatMap(option => option.lineIds) } : {}),
+        ...(returnedUnits.length ? { quantities, amountSatang } : {}),
         ...(mode === 'custom' ? { amountSatang } : {}),
         reason,
         note: result.note ?? null,
@@ -1194,6 +1222,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
 
   return {
     correcting,
+    refresh,
     startCorrectedOrder,
     operator,
     detail,
@@ -1239,6 +1268,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     refundable,
     mayRefund,
     mayReprint,
+    paidWithoutReceipt, issuePaidReceipt, issuingReceipt, mayIssueReceipt: can('pos:sale:update'),
     offline,
     refundOptions,
     reprintItems,
@@ -1259,6 +1289,7 @@ export function SaleDetail(props: SaleDetailProps) {
   const stacked = layout === 'stacked';
   const {
     correcting,
+    refresh,
     startCorrectedOrder,
     operator,
     detail,
@@ -1302,6 +1333,7 @@ export function SaleDetail(props: SaleDetailProps) {
     refundable,
     mayRefund,
     mayReprint,
+    paidWithoutReceipt, issuePaidReceipt, issuingReceipt, mayIssueReceipt,
     offline,
     refundOptions,
     reprintItems,
@@ -1591,6 +1623,7 @@ export function SaleDetail(props: SaleDetailProps) {
             }}
           />
           <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} />
+          <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} mayReprint={mayReprint} onChange={refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}
             bands={detail?.bands ?? []}
@@ -1669,6 +1702,11 @@ export function SaleDetail(props: SaleDetailProps) {
                 </Button>
                 {extensions.button}
               </div>
+              {paidWithoutReceipt && (
+                <Button disabled={offline || issuingReceipt || !mayIssueReceipt} onClick={issuePaidReceipt}>
+                  {issuingReceipt ? 'Issuing receipt…' : 'Issue receipt for approved payment'}
+                </Button>
+              )}
               {tookNoMoney ? (
                 <>
                   <Button
@@ -1712,7 +1750,7 @@ export function SaleDetail(props: SaleDetailProps) {
                         ? `Refund — online only (฿${satangText(remainingSatang)} left)`
                         : `Refund (฿${satangText(remainingSatang)} left)`}
                   </Button>
-                  {partPaidOpen && (
+                  {partPaidOpen && !paidWithoutReceipt && (
                     <p className="text-sm text-muted-foreground" data-testid="refund-part-paid-note">
                       Partly paid — the refund gives back everything taken and closes the sale.
                     </p>
@@ -1764,6 +1802,7 @@ export function SaleDetail(props: SaleDetailProps) {
           id: option.id,
           label: option.label,
           amount: baht(option.amountSatang),
+          units: option.units,
         }))}
         reasons={getDiscountReasons()}
         operatorName={operator?.name ?? 'this account'}

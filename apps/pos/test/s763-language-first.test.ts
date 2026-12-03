@@ -286,7 +286,9 @@ describe('both customer screens ask for it', () => {
   it('both tills name each sale for the paired display: once on load, again on every reset, never the epoch', () => {
     for (const rel of ['pages/Till.tsx', 'components/mobile/MobileTill.tsx']) {
       const till = source(rel);
-      expect(till, rel).toContain('const [firstSaleKey] = useState(() => crypto.randomUUID());');
+      expect(till, rel).toContain(rel === 'pages/Till.tsx'
+        ? 'const [firstSaleKey] = useState(() => recovered?.saleKey ?? crypto.randomUUID());'
+        : 'const [firstSaleKey] = useState(() => crypto.randomUUID());');
       expect(till, rel).toContain('const saleKeyRef = useRef(firstSaleKey);');
       const reset = till.slice(till.indexOf('const resetSale = () => {'));
       expect(reset.slice(0, reset.indexOf('\n  };')), rel).toContain('saleKeyRef.current = crypto.randomUUID();');

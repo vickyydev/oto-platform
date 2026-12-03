@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { TouchKeypad } from '@/components/shared/TouchKeypad';
-import type { RefundLineOption, RefundResult } from '@/components/history/RefundModal';
-import { refundAmountFor, type RefundItemOption } from '@/api/history';
+import { ReturnUnitPicker, type RefundLineOption, type RefundResult } from '@/components/history/RefundModal';
+import { refundAmountFor, returnedUnitValue, type RefundItemOption } from '@/api/history';
 import type { RefundMode } from '@/lib/payments';
 import { ArrowLeft, Undo2, RefreshCw, HandCoins, Wallet, Check } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
@@ -44,6 +44,7 @@ export function MobileRefundFlow({
   const [step, setStep] = useState<Step>('scope');
   const [mode, setMode] = useState<Mode>('full');
   const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [customValue, setCustomValue] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -52,6 +53,7 @@ export function MobileRefundFlow({
     setStep('scope');
     setMode('full');
     setSelectedLineIds([]);
+    setQuantities({});
     setCustomValue('');
     setReason('');
     setNote('');
@@ -64,12 +66,13 @@ export function MobileRefundFlow({
 
   const resolved = useMemo(() => {
     const options: RefundItemOption[] = lines.map((line) => ({
-      id: line.id, label: line.label, lineIds: [line.id], amountSatang: Math.round(line.amount * 100),
+      id: line.id, label: line.label, lineIds: [line.id],
+      amountSatang: line.units ? returnedUnitValue(line.units, quantities[line.id] ?? 1) : Math.round(line.amount * 100),
     }));
     return refundAmountFor({ mode: mode === 'full' ? 'whole' : mode === 'item' ? 'items' : 'custom',
       remainingSatang: Math.round(maxRefund * 100), options, selected: selectedLineIds,
       customSatang: Math.round((Number(customValue) || 0) * 100) });
-  }, [mode, maxRefund, lines, selectedLineIds, customValue]);
+  }, [mode, maxRefund, lines, selectedLineIds, quantities, customValue]);
   const amountTHB = resolved.amountSatang / 100;
   const scope: 'full' | 'partial' = amountTHB >= maxRefund ? 'full' : 'partial';
   const creditRestoredTHB = Math.min(amountTHB, restorableCredit);
@@ -79,7 +82,7 @@ export function MobileRefundFlow({
   const handleConfirm = () => {
     if (!canConfirm) return;
     onConfirm({ scope, amountTHB, creditRestoredTHB, reason, note: note.trim() || undefined,
-      mode, amountSatang: resolved.amountSatang,
+      mode, amountSatang: resolved.amountSatang, quantities: mode === 'item' ? quantities : undefined,
       lineIds: mode === 'full' ? lines.map((line) => line.id) : mode === 'item' ? selectedLineIds : undefined });
   };
 
@@ -170,31 +173,35 @@ export function MobileRefundFlow({
                 {lines.map((l) => {
                   const checked = selectedLineIds.includes(l.id);
                   return (
-                    <button
-                      key={l.id}
-                      type="button"
-                      onClick={() => toggleLine(l.id)}
-                      className={`w-full flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition-colors ${
-                        checked
-                          ? 'border-rose-400 ring-1 ring-rose-400/40 bg-rose-500/10'
-                          : 'border-border hover:bg-muted/50'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-6 h-6 rounded border-2 flex items-center justify-center shrink-0 ${
-                            checked
-                              ? 'bg-rose-500 border-rose-500 text-white'
-                              : 'border-muted-foreground/40'
-                          }`}
-                        >
-                          {checked && <Check className="w-3.5 h-3.5" />}
+                    <div key={l.id}>
+                      <button
+                        type="button"
+                        aria-pressed={checked}
+                        onClick={() => toggleLine(l.id)}
+                        className={`w-full flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition-colors ${
+                          checked
+                            ? 'border-rose-400 ring-1 ring-rose-400/40 bg-rose-500/10'
+                            : 'border-border hover:bg-muted/50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-6 h-6 rounded border-2 flex items-center justify-center shrink-0 ${
+                              checked
+                                ? 'bg-rose-500 border-rose-500 text-white'
+                                : 'border-muted-foreground/40'
+                            }`}
+                          >
+                            {checked && <Check className="w-3.5 h-3.5" />}
+                          </span>
+                          {/* SCRUM-953 — a long name (a child's, then the ticket) wraps, never cut. */}
+                          <span className="min-w-0 break-words font-medium">{l.label}</span>
                         </span>
-                        {/* SCRUM-953 — a long name (a child's, then the ticket) wraps, never cut. */}
-                        <span className="min-w-0 break-words font-medium">{l.label}</span>
-                      </span>
-                      <span className="font-bold tabular-nums shrink-0">฿{bahtText(l.amount)}</span>
-                    </button>
+                        <span className="font-bold tabular-nums shrink-0">฿{bahtText(checked && l.units ? returnedUnitValue(l.units, quantities[l.id] ?? 1) / 100 : l.amount)}</span>
+                      </button>
+                      {checked && l.units && <ReturnUnitPicker line={l} count={quantities[l.id] ?? 1}
+                        onChange={count => setQuantities(previous => ({ ...previous, [l.id]: count }))} />}
+                    </div>
                   );
                 })}
               </div>
@@ -205,6 +212,7 @@ export function MobileRefundFlow({
           {mode === 'custom' && (
             <div className="space-y-3">
               <p className="text-sm font-medium text-muted-foreground">Amount to refund (฿)</p>
+              <p className="text-xs text-muted-foreground">Use By item to record a physical merchandise return.</p>
               <div className="flex items-baseline justify-between rounded-xl border bg-muted/40 px-5 h-16">
                 <span className="text-4xl font-bold tabular-nums">฿{customValue || '0'}</span>
                 {Number(customValue) > maxRefund && (
@@ -313,6 +321,9 @@ export function MobileRefundFlow({
               </div>
             )}
 
+            {mode === 'item' && lines.filter(l => l.units && selectedLineIds.includes(l.id)).map(l =>
+              <p key={l.id} className="text-sm">{l.label} · Physical units returned: {quantities[l.id] ?? 1}</p>
+            )}
             {retainOnly && <p className="text-sm text-muted-foreground">No money is returned. Deposit stays with this party: THB {bahtText(retainedPartyDeposit)}</p>}
             {!offline && refundMode && !retainOnly && (
               <div

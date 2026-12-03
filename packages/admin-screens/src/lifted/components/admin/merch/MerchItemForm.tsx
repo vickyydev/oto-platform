@@ -1,3 +1,4 @@
+import { idemKey, isApiError } from "../../../api/client";
 
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
@@ -27,12 +28,13 @@ const TAX_CAT_OPTIONS: { value: TaxableCategory; label: string }[] = [
 interface MerchItemFormProps {
   open: boolean;
   item: MerchItem | null;
+  inventorySetup?: { park: string; href?: string; retryWrites?: boolean };
   onClose: () => void;
   /**
    * `trackStock` tells the panel whether this merch item should be linked to a
    * unified inventory item (create the link when true, drop it when false).
    */
-  onSave: (item: MerchItem, trackStock: boolean) => void | Promise<void>;
+  onSave: (item: MerchItem, trackStock: boolean, actionId?: string) => void | Promise<void>;
 }
 
 /**
@@ -175,12 +177,14 @@ function sizesToVariants(sizes: SizeRow[]): MerchVariant[] {
  * price, cost, SKU, category, active flag, tax override). Stock is managed in
  * the unified Inventory panel — there are no stock fields here.
  */
-export function MerchItemForm({ open, item, onClose, onSave }: MerchItemFormProps) {
+export function MerchItemForm({ open, item, inventorySetup, onClose, onSave }: MerchItemFormProps) {
   const [form, setForm] = useState<FormState>(() => blankState());
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const action = useRef<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const active = useRef({ open, item, form });
   active.current = { open, item, form };
   const mounted = useRef(true);
@@ -188,6 +192,8 @@ export function MerchItemForm({ open, item, onClose, onSave }: MerchItemFormProp
 
   useEffect(() => {
     if (!open) return;
+    action.current = null;
+    setUnconfirmed(false);
     setForm(item ? fromItem(item) : blankState());
     setErrors({});
     setSaveError(null);
@@ -259,16 +265,23 @@ export function MerchItemForm({ open, item, onClose, onSave }: MerchItemFormProp
     setSaving(true);
     setSaveError(null);
     try {
-      await onSave(result, form.trackStock);
+      if (inventorySetup?.retryWrites) action.current ??= idemKey();
+      await onSave(result, form.trackStock, action.current ?? undefined);
       if (mounted.current && active.current.open && active.current.item === item && active.current.form === form) onClose();
     } catch (failure) {
-      if (mounted.current && active.current.open && active.current.item === item)
-        setSaveError(failure instanceof Error ? failure.message : 'The merch item could not be saved.');
+      if (mounted.current && active.current.open && active.current.item === item) {
+        const uncertain = !!action.current && (failure instanceof TypeError ||
+          (isApiError(failure) && (failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_FLIGHT')));
+        setUnconfirmed(uncertain);
+        if (!uncertain) action.current = null;
+        setSaveError(uncertain ? 'Save confirmation was interrupted. Retry this save to check the original request.' :
+          failure instanceof Error ? failure.message : 'The merch item could not be saved.');
+      }
     } finally { savingRef.current = false; if (mounted.current) setSaving(false); }
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && !unconfirmed && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{item ? 'Edit merch item' : 'Add merch item'}</DialogTitle>
@@ -278,6 +291,7 @@ export function MerchItemForm({ open, item, onClose, onSave }: MerchItemFormProp
         </DialogHeader>
 
         <form id="merch-item-form" onSubmit={handleSubmit} className="flex flex-col gap-5 pt-1">
+          <fieldset className="contents" disabled={saving || unconfirmed}>
           {/* Name */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="mi-name">Name *</Label>
@@ -433,23 +447,30 @@ export function MerchItemForm({ open, item, onClose, onSave }: MerchItemFormProp
                 onChange={(e) => setField('trackStock', e.target.checked)}
                 className="h-4 w-4 rounded border-foreground/30 accent-primary"
               />
-              <span className="text-sm font-medium">Track stock for this item</span>
+              <span className="text-sm font-medium">
+                {inventorySetup && !item?.inventoryItemId ? 'Set up stock tracking after saving' : 'Track stock for this item'}
+              </span>
             </label>
             <p className="pl-7 text-xs text-foreground/50">
               {form.trackStock
-                ? 'Creates a linked inventory item so the till can prevent overselling. Add size variants and set counts in the Inventory panel.'
+                ? inventorySetup
+                  ? item?.inventoryItemId
+                    ? `Stock is linked in ${inventorySetup.park}. Set sizes and quantities in Inventory.`
+                    : `Save this product, then link it to an inventory item in ${inventorySetup.park}. It can sell without a stock check until linked.`
+                  : 'Creates a linked inventory item so the till can prevent overselling. Add size variants and set counts in the Inventory panel.'
                 : "Leave off for unlimited / made-to-order items that don\u2019t need stock counts."}
             </p>
           </div>
+          </fieldset>
         </form>
 
         {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
         <DialogFooter className="mt-4">
-          <Button variant="outline" type="button" onClick={onClose}>
-            Cancel
+          <Button variant="outline" type="button" onClick={onClose} disabled={saving}>
+            {unconfirmed ? 'Close and check catalogue' : 'Cancel'}
           </Button>
           <Button type="submit" form="merch-item-form" disabled={saving}>
-            {item ? 'Save changes' : 'Add item'}
+            {unconfirmed ? 'Retry save' : item ? 'Save changes' : 'Add item'}
           </Button>
         </DialogFooter>
       </DialogContent>

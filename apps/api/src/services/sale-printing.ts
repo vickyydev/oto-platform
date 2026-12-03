@@ -35,6 +35,7 @@ import {
   isPartyDepositAttempt,
   eventBandDocument,
   groupPrepTickets,
+  missedPrepJobs,
   isPartyTicketLine,
   newId,
   reprintRootOf,
@@ -986,7 +987,7 @@ export async function reprintSale(
   if (!saleRow.receiptNumber || (saleRow.status !== 'finalised' && saleRow.status !== 'refunded')) {
     throw new AppError(409, 'SALE_NOT_FINALISED', 'Only a finalised sale has anything to reprint');
   }
-  const stationId = input.stationId ?? actor.stationId ?? saleRow.stationId;
+  const stationId = input.kind === 'missed_prep' ? saleRow.stationId : input.stationId ?? actor.stationId ?? saleRow.stationId;
   const [stationRow] = await tx
     .select()
     .from(station)
@@ -1027,6 +1028,15 @@ export async function reprintSale(
         reprintReason: reason,
       },
     });
+  } else if (input.kind === 'missed_prep') {
+    // Serialize repeat taps and recovery from another cashier. Re-read the queued copies under this lock.
+    await tx.select({ id: sale.id }).from(sale).where(eq(sale.id, saleRow.id)).for('update');
+    const prep = await tx.select().from(printJob).where(and(eq(printJob.subjectType, 'sale'),
+      eq(printJob.subjectId, saleRow.id), inArray(printJob.kind, ['kitchen_ticket', 'bar_ticket'])));
+    const missing = missedPrepJobs(prep);
+    if (!missing.length) throw new AppError(409, 'NOTHING_TO_REPRINT', 'No missed kitchen or bar ticket remains. Refresh the receipt.');
+    for (const job of missing) requests.push({ request: { kind: job.kind, subjectType: 'sale', subjectId: saleRow.id,
+      reprintOf: job.id, reprintReason: 'Missed prep ticket' } });
   } else if (input.kind === 'prep') {
     // A prepaid line set aside at the close was never served: no prep ticket names it.
     const fnb = lines.filter((l) => l.kind === 'fnb_item' && !isPrepaidSetAside(l));

@@ -15,6 +15,7 @@ import { rebuildResumedSale, resumedCart } from '@/lib/resumeSale';
 import { forgetSaleOnScreen, rememberSaleOnScreen, saleOnScreen } from '@/lib/saleOnScreen';
 import { useSaleWriter } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentStageOptions } from '@/lib/usePaymentStage';
+import { computeLineBreakdown } from '@/lib/pricing';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
 
 /**
@@ -339,7 +340,19 @@ describe('the cart, rebuilt from the platform’s read of the sale', () => {
     });
     const rebuilt = rebuildResumedSale(supervised, catalogue)!;
     expect(rebuilt.supervised).toBe(true);
+    const heldRows = computeLineBreakdown(rebuilt.lines[1]!);
+    expect(heldRows.map(part => [part.key, part.subtotal])).toEqual([['kids', 300], ['dropoff-service', 100]]);
+    expect(heldRows.reduce((sum, item) => sum + item.subtotal, 0)).toBe(rebuilt.lines[1]!.lineTotal);
     expect(rebuilt.lines.map((l) => [l.id, l.lineTotal])).toEqual([['cl-1', 1000], ['stay-1', 400]]);
+
+    expect(rebuilt.lines[1]!.dropOff).toBeUndefined(); // Older API without a registration reference.
+    const stay = { id: 'stay-1', registrationId: 'reg-1', childAge: 6, childName: 'ZZ TEST Child',
+      service: 'drop_off' as const, nannyId: null };
+    const known = detail({ lines: supervised.lines.map(part => part.cartLineId === stay.id && part.kind === 'kids'
+      ? { ...part, supervisedStay: stay, doorChoice: { service: 'nanny', nannyId: 'nanny-1' }, stayHours: 2 } : part) });
+    expect(rebuildResumedSale(known, catalogue)!.lines[1]!.dropOff).toMatchObject({
+      registrationId: 'reg-1', checkInId: 'stay-1', service: 'nanny', nannyId: 'nanny-1', childAge: 6, hours: 2, serviceFeeTHB: 100,
+    });
 
     const food = detail({ lines: [row({ kind: 'fnb_item', cartLineId: 'f-1', quantity: 1, unitSatang: 12_000, grossSatang: 12_000 })] });
     expect(rebuildResumedSale(food, catalogue)).toBeNull();

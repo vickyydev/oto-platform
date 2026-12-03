@@ -1,4 +1,6 @@
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
+import { useFoodCardCheckpoint, useRecalledFoodPayment } from '@/lib/recalledFoodPayment';
+import { RecoveredFoodOrder } from '@/components/fnb/RecoveredFoodOrder';
 import { paymentOrderIdentity } from '@/lib/paymentScope';
 import { takeCorrectedOrder } from '@/lib/correctedOrder';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +19,8 @@ import {
   getDiscountReasons,
   recordFnbOrder,
 } from '@/mockApi';
+import { BAND_FOOD_REFUSALS } from '@oto/shared';
+import { effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import {
   hasModifiers,
@@ -25,6 +29,7 @@ import {
 import { fnbLineTotal } from '@/lib/cartWire';
 import { dropDiscountsForRemovedLines } from '@/lib/manualDiscount';
 import { announceSalePrinting, dispatchPrintJobs, fnbPrintJobs, promptSetupStation } from '@/lib/printRouting';
+import type { ApiSalePrintJob } from '@/api/history';
 import { useBranch } from '@/branch/BranchContext';
 import { useCatalogStore } from '@/store/CatalogStoreContext';
 import { getDefaultTier } from '@/store/catalogStore';
@@ -71,14 +76,14 @@ let lineCounter = 100;
 export function MobileOrderStation() {
   // SCRUM-964 — the phone's F&B keeps its order under a lock, as the phone's
   // till and shop do (`App.tsx`): while locked it asks nothing and draws nothing.
-  const { operator, locked } = useOperator();
+  const { operator, locked, can } = useOperator();
   const staffLocked = useRef(locked);
   staffLocked.current = locked;
   const { station } = useStation();
   const { branch } = useBranch();
   const { t } = useLanguage();
   const [, navigate] = useLocation();
-  const { menuItems } = useCatalogStore();
+  const { menuItems: branchMenu, menuCategories } = useCatalogStore();
   const saleWriter = useSaleWriter();
   const recordedPayments = useRecordedPaymentScope();
   const orderEpochRef = useRef(0);
@@ -87,6 +92,9 @@ export function MobileOrderStation() {
 
   const [stage, setStage] = useState<Stage>('scan');
   const [wristband, setWristband] = useState<Wristband | null>(null);
+  const menuItems = useMemo(() => wristband?.stayId
+    ? branchMenu.filter(item => effectiveTaxCategory(item, menuCategories) !== 'bar')
+    : branchMenu, [branchMenu, menuCategories, wristband?.stayId]);
   /** S2-14a round 2 — spend the scanned wallet on this order; preselected when it has credit. */
   const [useCredit, setUseCredit] = useState(true);
   const [cart, setCart] = useState<FnbOrderLine[]>([]);
@@ -109,6 +117,7 @@ export function MobileOrderStation() {
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<FnbOrder | null>(null);
   const [receiptNumber, setReceiptNumber] = useState<string | null>(null);
+  const [platformPrintJobs, setPlatformPrintJobs] = useState<ApiSalePrintJob[] | null>(null);
   const [newBalance, setNewBalance] = useState<number | null>(null);
   const [pickupCode, setPickupCode] = useState('');
   const [pickupClaimId, setPickupClaimId] = useState<string | null>(null);
@@ -140,6 +149,7 @@ export function MobileOrderStation() {
       bandHolder: bandHolderOf(wristband, foodOverride),
     };
   }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
+  const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
   const orderQuote = useItemCartQuote({ kind: 'fnb', lines, manualDiscounts, identity: orderIdentity, enabled: !locked && stage !== 'confirmation' });
   const { total, manualAmounts } = orderQuote.totals;
   const displayLines = useMemo(() => lines.map((line) => orderQuote.quote.lineTotals?.[line.id] === undefined
@@ -206,6 +216,10 @@ export function MobileOrderStation() {
   };
 
   const handleAdd = (item: MenuItem) => {
+    if (wristband?.stayId && effectiveTaxCategory(item, menuCategories) === 'bar') {
+      toast({ title: BAND_FOOD_REFUSALS.CHILD_ITEM_RESTRICTED, variant: 'destructive' });
+      return;
+    }
     if (wristband?.mayOrderFood === false && !foodOverride) {
       setPendingItem(item);
       setShowFoodConsent(true);
@@ -338,6 +352,7 @@ export function MobileOrderStation() {
 
   const resetOrder = () => {
     orderEpochRef.current += 1;
+    foodRecovery.clear();
     saleWriter.reset();
     completedSaleRef.current = null;
     paymentSnapshotRef.current = null;
@@ -349,6 +364,7 @@ export function MobileOrderStation() {
     setManualDiscounts([]);
     setCompletedOrder(null);
     setReceiptNumber(null);
+    setPlatformPrintJobs(null);
     setNewBalance(null);
     setPickupCode('');
     setPickupClaimId(null);
@@ -441,7 +457,9 @@ export function MobileOrderStation() {
     setStage('confirmation');
     // S2-11 — the platform printed the receipt and the prep tickets when it
     // closed the order; the toast says what it queued and where.
-    void announceSalePrinting(written.id, () => dispatchPrintJobs(fnbPrintJobs(station, order)));
+    void announceSalePrinting(written.id, () => dispatchPrintJobs(fnbPrintJobs(station, order))).then(jobs => {
+      if (completedSaleRef.current === written.id) setPlatformPrintJobs(jobs);
+    });
   };
 
   if (stage === 'payment') {
@@ -510,7 +528,9 @@ export function MobileOrderStation() {
   const balance = wristband?.creditBalanceTHB ?? 0;
 
   // Kept under the lock, it draws nothing: no member, order or payment shows through.
+  useFoodCardCheckpoint(foodRecovery, stage, paymentStage.state, saleWriter.committed?.id);
   if (locked) return null;
+  if (foodRecovery.active) return <RecoveredFoodOrder recovery={foodRecovery} mayReprint={can('pos:print:reprint')} onHistory={() => navigate('/history')} onNewOrder={resetOrder} />;
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -570,11 +590,13 @@ export function MobileOrderStation() {
                         const alreadyPending = pendingPrepaidQty(ent.menuItemId);
                         const remaining = ent.qty - ent.redeemedQty - alreadyPending;
                         const fullyUsed = remaining <= 0;
+                      const unavailable = !menuItems.some(item => item.id === ent.menuItemId);
                         return (
                           <button
                             key={ent.menuItemId}
                             type="button"
-                            disabled={fullyUsed}
+                            disabled={fullyUsed || unavailable}
+                          title={unavailable ? "This item is unavailable for the child's band." : undefined}
                             onClick={() => handleRedeemPrepaidItem(ent)}
                             className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-all
                               ${
@@ -685,6 +707,9 @@ export function MobileOrderStation() {
             order={completedOrder}
             newBalance={newBalance}
             receiptNumber={receiptNumber}
+            platformSaleId={completedSaleRef.current}
+            mayReprint={can('pos:print:reprint')}
+            platformPrintJobs={platformPrintJobs}
             onNewOrder={resetOrder}
             flowLayout
           />

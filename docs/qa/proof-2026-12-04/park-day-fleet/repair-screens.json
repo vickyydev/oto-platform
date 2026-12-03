@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-12-03T19:03:51.473Z",
+  "park": "01a23d34-7c8c-743f-b82e-9a5c8d51d180",
+  "stations": [
+    {
+      "name": "ZZ TEST December repair D04 till North",
+      "id": "01a23d34-81aa-7479-8029-1d616ee13385",
+      "kind": "till",
+      "box": "01a23d34-7f05-7002-af91-84ff257f1817",
+      "branch": "01a23d34-7c8c-743f-b82e-9a5c8d51d180"
+    },
+    {
+      "name": "ZZ TEST December repair D04 till South",
+      "id": "01a23d35-7659-7a72-87ee-0825f2cdb503",
+      "kind": "till",
+      "box": "01a23d35-73aa-7214-aa21-364fc398eed2",
+      "branch": "01a23d34-7c8c-743f-b82e-9a5c8d51d180"
+    },
+    {
+      "name": "ZZ TEST December repair D04 witness kiosk",
+      "id": "01a23d48-516d-7c60-a38b-ea70940c511a",
+      "kind": "kiosk",
+      "box": "01a23d35-73aa-7214-aa21-364fc398eed2",
+      "branch": "01a23d34-7c8c-743f-b82e-9a5c8d51d180"
+    }
+  ],
+  "customerDisplay": {
+    "browser": "independent Chromium",
+    "station": "01a23d34-81aa-7479-8029-1d616ee13385",
+    "paired": true
+  },
+  "kiosk": {
+    "browser": "independent Chromium",
+    "station": "01a23d48-516d-7c60-a38b-ea70940c511a",
+    "paired": true
+  },
+  "routes": "The sales counters use the fourteen simulated routes in validated-simulators.json. Kiosk has zero assigned devices."
+}

@@ -202,6 +202,8 @@ const promptObject = z.object({
   reportsCamera: z.boolean().optional(),
   /** What the drop-off service and a nanny cost, from the till's own drop-off pricing, for the requirement notes. */
   fees: z.object({ nannyHourlyTHB: z.number().nonnegative(), dropOffFeeTHB: z.number().nonnegative() }).optional(),
+  /** Reception has received this visitor's request on this station. */
+  helpPending: z.boolean().optional(),
   staffReady: z.boolean(), canContinue: z.boolean(), completed: z.boolean(),
 });
 

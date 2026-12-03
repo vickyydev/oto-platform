@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { booking, branch, checkin, child as savedChild, product, registration, type FoodProvisionRow } from '@oto/db';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { booking, branch, checkin, child as savedChild, registration, type FoodProvisionRow } from '@oto/db';
 import {
   BookingSupervisionInputSchema,
   BookingSupervisionSnapshotSchema,
@@ -10,7 +10,8 @@ import {
   type BookingSupervisionSnapshot,
   type SupervisionPolicy,
 } from '@oto/shared';
-import { errors } from '../lib/errors';
+import { AppError, errors } from '../lib/errors';
+import { childFoodMenu } from './child-food-menu';
 import { audit } from './audit';
 import type { BookingRow } from './booking-payment';
 import { childOfMember, familyProfilesMode } from './family';
@@ -111,13 +112,10 @@ export async function quoteBookingChild(
     if (!wanted.length) throw errors.badRequest('Choose the prepaid food items.');
     const ids = wanted.map((i) => i.menuItemId);
     if (new Set(ids).size !== ids.length) throw errors.badRequest('A prepaid food item is listed twice.');
-    const rows = await exec.select().from(product).where(and(
-      eq(product.operatorId, br.operatorId), eq(product.kind, 'menu'), eq(product.active, true),
-      isNull(product.archivedAt), or(isNull(product.branchId), eq(product.branchId, br.id)), inArray(product.id, ids),
-    ));
+    const { products } = await childFoodMenu(exec, br.operatorId, br.id, ids);
     const items = wanted.map((item) => {
-      const row = rows.find((p) => p.id === item.menuItemId);
-      if (!row) throw errors.badRequest('A selected food item is no longer available at this park.');
+      const row = products.find((p) => p.id === item.menuItemId);
+      if (!row) throw new AppError(400, 'CHILD_FOOD_UNAVAILABLE', 'A selected item is unavailable for this child. Review the food choices before paying.');
       return { menuItemId: row.id, menuItemName: row.name, unitSatang: mode === 'weekend' ? row.priceWeekendSatang ?? row.priceSatang : row.priceSatang, qty: item.qty, redeemedQty: 0 };
     });
     food = { mode: 'prepaid_items', paidSatang: items.reduce((sum, i) => sum + i.unitSatang * i.qty, 0), items };

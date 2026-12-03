@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyEndOfDayEntries, newId, type EodStrandedRow, type StrandedResolutionReason } from '@oto/shared';
+import { applyEndOfDayEntries, EndOfDayCloseBodySchema, expectedDrawerCash, newId, type EodStrandedRow, type StrandedResolutionReason } from '@oto/shared';
 import { ApiError, idemKey } from '@/api/client';
 import {
   closeBodyOf,
@@ -46,7 +46,7 @@ export interface EndOfDayState {
   resolveError: string | null;
   resolve: (row: EodStrandedRow, reason: StrandedResolutionReason) => Promise<void>;
   /** Read the provisional and stranded lists again, keeping staff's entries. */
-  recheck: () => Promise<void>;
+  recheck: () => Promise<boolean>;
   reprinting: boolean;
   reprintError: string | null;
   reprint: () => Promise<void>;
@@ -54,7 +54,7 @@ export interface EndOfDayState {
 
 const messageOf = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback);
 
-export function useEndOfDay(date: string, branch: string): EndOfDayState {
+export function useEndOfDay(date: string, branch: string, accountId?: string): EndOfDayState {
   const [record, setRecordState] = useState<ApiEndOfDay | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
@@ -64,7 +64,11 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
   const [resolveError, setResolveError] = useState<string | null>(null);
   const [reprinting, setReprinting] = useState(false);
   const [reprintError, setReprintError] = useState<string | null>(null);
-  const key = `${branch}:${date}`;
+  const key = JSON.stringify([accountId, branch, date]);
+  const draftKey = accountId ? `oto.pos.drawer.${key}` : null;
+  const loadedKey = useRef<string | null>(null);
+  const edited = useRef(false);
+  const refreshSequence = useRef(0);
   const current = useRef(key);
   current.current = key;
   // One key per Close Day press, kept while a retry of the same press is possible.
@@ -82,13 +86,26 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
     try {
       const rec = await getEndOfDay(apiId, date);
       if (current.current === key) {
-        setRecordState(rec);
+        if (rec.branchId !== apiId || rec.date !== date) throw new Error('The drawer does not match the selected park and day. Select the park again.');
+        loadedKey.current = key;
+        let restored = rec;
+        try {
+          if (draftKey && rec.status === 'open') {
+            const raw = window.sessionStorage.getItem(draftKey);
+            const draft = raw && EndOfDayCloseBodySchema.safeParse(JSON.parse(raw));
+            if (draft && draft.success && draft.data.date === rec.date) {
+              restored = { ...applyEndOfDayEntries(rec, draft.data), notes: draft.data.notes ?? null };
+              edited.current = true;
+            }
+          }
+        } catch { /* A damaged draft or unavailable storage still allows a fresh count. */ }
+        setRecordState(restored);
         setError(null);
       }
     } catch (err) {
       if (current.current === key) setError(messageOf(err, 'The End of Day could not be read.'));
     }
-  }, [apiIdOf, date, key]);
+  }, [apiIdOf, date, draftKey, key]);
 
   useEffect(() => {
     setRecordState(null);
@@ -97,9 +114,27 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
     setResolveError(null);
     setReprintError(null);
     setOverrideReasonState('');
+    edited.current = false;
+    refreshSequence.current++;
     closeKey.current = null;
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (loadedKey.current !== key || !record || record.branchId !== apiIdOf() || record.date !== date) return;
+    if (record.status === 'closed') {
+      edited.current = false;
+      setCloseError(null);
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('oto:day-signed', { detail: { branchId: record.branchId, date } }));
+      }
+    }
+    if (!draftKey) return;
+    try {
+      if (record.status === 'closed') window.sessionStorage.removeItem(draftKey);
+      else if (edited.current) window.sessionStorage.setItem(draftKey, JSON.stringify(closeBodyOf(record)));
+    } catch { /* Keep the current count usable when browser storage is unavailable. */ }
+  }, [apiIdOf, date, draftKey, key, record]);
 
   const latestReceiptJob = record?.receipt?.jobs.at(-1);
   const pendingReceiptJobId = record?.status === 'closed' && record.date === date && latestReceiptJob?.status === 'queued'
@@ -131,6 +166,7 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
   }, [apiIdOf, date, key, pendingReceiptJobId]);
 
   const setRecord = useCallback((update: (prev: ApiEndOfDay) => ApiEndOfDay) => {
+    edited.current = true;
     closeKey.current = null;
     setRecordState((prev) => (prev ? update(prev) : prev));
   }, []);
@@ -142,25 +178,38 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
 
   const recheck = useCallback(async () => {
     const apiId = apiIdOf();
-    if (!apiId) return;
+    if (!apiId) return false;
+    const request = ++refreshSequence.current;
     try {
       const fresh = await getEndOfDay(apiId, date);
-      if (current.current !== key) return;
+      if (current.current !== key || request !== refreshSequence.current || fresh.branchId !== apiId || fresh.date !== date) return false;
       if (fresh.status === 'closed') {
         setRecordState(fresh);
-        return;
+        return false;
       }
-      setRecordState((prev) =>
-        prev && prev.status === 'open' ? { ...prev, provisional: fresh.provisional, stranded: fresh.stranded } : fresh,
-      );
+      setRecordState(prev => {
+        if (prev?.status === 'closed') return prev;
+        if (!prev || !edited.current) return fresh;
+        return { ...applyEndOfDayEntries(fresh, closeBodyOf(prev)), notes: prev.notes };
+      });
+      return true;
     } catch {
-      // The lists shown stay as they were; the next press asks again.
+      return false;
     }
   }, [apiIdOf, date, key]);
 
+  const open = record?.status === 'open';
+  useEffect(() => {
+    if (!open || typeof window === 'undefined' || !window.addEventListener) return;
+    const refresh = () => { if (document.visibilityState === 'visible') void recheck(); };
+    const timer = setInterval(refresh, 10_000);
+    window.addEventListener('focus', refresh);
+    return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
+  }, [open, recheck]);
+
   const close = useCallback(async () => {
     const apiId = apiIdOf();
-    if (!record || !apiId || record.status === 'closed') return;
+    if (!record || !apiId || record.branchId !== apiId || record.date !== date || loadedKey.current !== key || record.status === 'closed') return;
     setClosing(true);
     setCloseError(null);
     closeKey.current ??= idemKey();
@@ -170,6 +219,7 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
         {
           ...closeBodyOf(record, { stationId: laneStation(), overrideReason }),
           reviewedAfterStop: {
+            expectedDrawerCashSatang: expectedDrawerCash(record.lines),
             floatSatang: record.cashCount.floatSatang,
             lines: record.lines.map(({ channel, expectedSatang }) => ({ channel, expectedSatang })),
           },
@@ -202,7 +252,7 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
     } finally {
       setClosing(false);
     }
-  }, [apiIdOf, key, load, overrideReason, recheck, record]);
+  }, [apiIdOf, date, key, load, overrideReason, recheck, record]);
 
   const resolve = useCallback(
     async (row: EodStrandedRow, reason: StrandedResolutionReason) => {
@@ -249,7 +299,7 @@ export function useEndOfDay(date: string, branch: string): EndOfDayState {
   }, [apiIdOf, key, record]);
 
   return {
-    record,
+    record: loadedKey.current === key && record?.date === date && record.branchId === apiIdOf() ? record : null,
     setRecord,
     error,
     closeError,

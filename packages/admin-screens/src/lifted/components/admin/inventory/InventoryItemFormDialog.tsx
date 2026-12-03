@@ -13,6 +13,7 @@ interface InventoryItemFormDialogProps {
   open: boolean;
   busy?: boolean;
   frozen?: boolean;
+  unconfirmed?: boolean;
   item: InventoryItem | null;
   stockLocations: StockLocation[];
   merchItems: MerchItem[];
@@ -129,6 +130,7 @@ export function InventoryItemFormDialog(props: InventoryItemFormDialogProps) {
 export function InventoryItemFormDialogWithPorts({
   busy = false,
   frozen = false,
+  unconfirmed = false,
   open,
   item,
   stockLocations,
@@ -1036,12 +1038,13 @@ export function InventoryItemFormDialogWithPorts({
           </fieldset>
         </form>
 
+        {unconfirmed && <p role="alert" className="text-sm text-destructive">Stock save confirmation was interrupted. Retry this save to check the original stock link and opening count.</p>}
         <DialogFooter className="mt-4">
-          <Button variant="outline" type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose} disabled={busy || frozen}>
             Cancel
           </Button>
-          <Button type="submit" form="inv-form">
-            {item ? 'Save changes' : 'Create item'}
+          <Button type="submit" form="inv-form" disabled={busy}>
+            {unconfirmed ? 'Retry save' : item ? 'Save changes' : 'Create item'}
           </Button>
         </DialogFooter>
       </DialogContent>

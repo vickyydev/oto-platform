@@ -12,6 +12,7 @@ import { creditCoversOrder, guestLeftToPaySatang } from '@/lib/guestPayment';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { CodeDiscountRow } from '@/components/shared/CodeDiscountRow';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { GuestPaymentPause } from '@/components/shared/GuestPaymentPause';
 import { resolveName } from '@/i18n/resolveTranslation';
 import { bahtText } from '@/lib/bahtText';
 import {
@@ -477,6 +478,9 @@ export function FnbCustomerDisplay({
         </Shell>
       );
 
+    if (payment.status === 'failed' || payment.status === 'blocked') {
+      return withOrder(null, null, <GuestPaymentPause status={payment.status} />);
+    }
     if (payment.online && payment.status === 'pending' && (payment.qrPayload || payment.qrImageUrl)) {
       return withOrder(
         <>
@@ -534,7 +538,7 @@ export function FnbCustomerDisplay({
           </div>
         </div>
 
-        <p className="text-xl text-foreground/60 mt-8">{!payment.online ? t('till.payment.reconnect') : payment.offline ? t('till.payment.offlineRecorded') : payment.status === 'pending' ? t('fnb.payment.waiting') : payment.status === 'paid' ? t('till.payment.received') : payment.status === 'blocked' ? t('till.payment.checking') : coveredByCredit ? t('fnb.payment.coveredByCredit') : t('fnb.payment.confirmWithStaff')}</p>
+        <p className="text-xl text-foreground/60 mt-8">{!payment.online ? t('till.payment.reconnect') : payment.offline ? t('till.payment.offlineRecorded') : payment.status === 'pending' ? t('fnb.payment.waiting') : payment.status === 'paid' ? t('till.payment.received') : coveredByCredit ? t('fnb.payment.coveredByCredit') : t('fnb.payment.confirmWithStaff')}</p>
       </>,
     );
   }

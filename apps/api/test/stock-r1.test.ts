@@ -532,3 +532,48 @@ describe('the routes', () => {
     expect(wrong.statusCode).toBe(400);
   });
 });
+
+it('SCRUM-1149 returns the selected merchandise units once; a goodwill amount moves no stock', async () => {
+  const branchUnits = async () => Object.values(await held('MR-CAP')).reduce((total, count) => total + count, 0);
+  const opening = await branchUnits();
+  const sellCaps = async (quantity: number) => {
+    const saleId = newId();
+    expect((await commit({ id: saleId, items: [itemLine('MR-CAP', quantity)] })).statusCode).toBe(200);
+    expect((await finalise(saleId)).statusCode).toBe(200);
+    const [line] = await ctx.db.select().from(saleLine).where(eq(saleLine.saleId, saleId));
+    return { saleId, line: line! };
+  };
+  const request = (saleId: string, payload: Record<string, unknown>) => ctx.app.inject({
+    method: 'POST', url: `/sales/${saleId}/refunds`, headers: { cookie: adminCookie },
+    payload: { reason: 'ZZ TEST return review', ...payload },
+  });
+  const { saleId, line } = await sellCaps(2);
+  const item = { mode: 'items', lineIds: [line.id], quantities: { [line.id]: 1 }, actionId: newId() };
+  expect(await branchUnits()).toBe(opening - 2);
+  const stale = await request(saleId, { ...item, amountSatang: line.grossSatang });
+  expect(stale.statusCode).toBe(409);
+  expect(stale.json().error.code).toBe('REFUND_AMOUNT_CHANGED');
+  expect(await branchUnits()).toBe(opening - 2);
+  const [first, repeat] = await Promise.all([request(saleId, item), request(saleId, item)]);
+  expect([first.statusCode, repeat.statusCode]).toEqual([200, 200]);
+  expect([first.json().replay, repeat.json().replay].sort()).toEqual([false, true]);
+  expect(first.json().refund).toMatchObject({ amountSatang: Math.round(line.grossSatang / 2),
+    lines: [{ saleLineId: line.id, quantity: 1, stockUnitsAdded: 1, restock: true }] });
+  expect(first.json().refundStatus).toBe('partially_refunded');
+  expect(await branchUnits()).toBe(opening - 1);
+  const excessive = await request(saleId, { ...item, actionId: newId(), quantities: { [line.id]: 2 } });
+  expect(excessive.statusCode).toBe(409);
+  expect(await branchUnits()).toBe(opening - 1);
+  const last = await request(saleId, { mode: 'whole', actionId: newId() });
+  expect(last.statusCode).toBe(200);
+  expect(last.json().refund).toMatchObject({ amountSatang: line.grossSatang - first.json().refund.amountSatang,
+    lines: [{ saleLineId: line.id, quantity: 1, stockUnitsAdded: 1, restock: true }] });
+  expect(last.json().refundableSatang).toBe(0);
+  expect(await branchUnits()).toBe(opening);
+  const goodwill = await sellCaps(1);
+  const money = await request(goodwill.saleId, { mode: 'custom', amountSatang: goodwill.line.grossSatang, actionId: newId() });
+  expect(money.statusCode).toBe(200);
+  expect(money.json().refund.lines).toEqual([]);
+  expect(await branchUnits()).toBe(opening - 1);
+  await expectLedgerAddsUp();
+});

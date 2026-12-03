@@ -48,6 +48,9 @@ const PACKAGE = '018f0000-0000-7000-8000-00000000aa01';
 const NANNY = '018f0000-0000-7000-8000-00000000ee01';
 const quiet = { info() {}, warn() {}, error() {} };
 
+const FOOD_ID = uuidv7();
+const BAR_ID = uuidv7();
+
 function catalogueItem() {
   return {
     version: 'cat-v1',
@@ -64,7 +67,10 @@ function catalogueItem() {
       },
     ],
     categories: [],
-    products: [],
+    products: [
+      { id: FOOD_ID, kind: 'menu', name: 'Hot dog', active: true, priceSatang: 6_000 },
+      { id: BAR_ID, kind: 'menu', name: 'Bar item', active: true, priceSatang: 6_000, taxCategoryOverride: 'bar' },
+    ],
     modifierGroups: [],
     modifierOptions: [],
     modifierLinks: [],
@@ -352,7 +358,13 @@ test('SCRUM-1052 — after a sibling waiver on the box lane: the covering siblin
 test('s494 prepaid food at the box gate: every item starts unserved, and an amount paid that is not the items’ sum is refused in the platform’s words', async () => {
   const box = await openCheckinBox();
   try {
-    const hotDog = { menuItemId: uuidv7(), menuItemName: 'Hot dog', unitSatang: 6_000 };
+    const hotDog = { menuItemId: FOOD_ID, menuItemName: 'Hot dog', unitSatang: 6_000 };
+    const restricted = await refusal(ask(box, 'checkin.create', registrationBody({
+      children: [{ checkinId: uuidv7(), name: 'ZZ TEST Child', ageYears: 7, service: 'drop_off',
+        foodProvision: { mode: 'prepaid_items', paidSatang: 6_000,
+          items: [{ ...hotDog, menuItemId: BAR_ID, qty: 1 }] } }],
+    })));
+    assert.equal(restricted.code, 'PREPAID_ITEM_NOT_ON_MENU');
     const checkinId = uuidv7();
     const body = registrationBody({
       children: [

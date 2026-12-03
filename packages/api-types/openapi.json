@@ -8152,6 +8152,27 @@
                           "maxItems": 20,
                           "default": []
                         },
+                        "doorChoice": {
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": "string",
+                              "enum": [
+                                "drop_off",
+                                "nanny",
+                                "none"
+                              ]
+                            },
+                            "nannyId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "service"
+                          ],
+                          "additionalProperties": false
+                        },
                         "serviceFee": {
                           "type": "object",
                           "properties": {
@@ -8849,6 +8870,27 @@
                           "maxItems": 20,
                           "default": []
                         },
+                        "doorChoice": {
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": "string",
+                              "enum": [
+                                "drop_off",
+                                "nanny",
+                                "none"
+                              ]
+                            },
+                            "nannyId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "service"
+                          ],
+                          "additionalProperties": false
+                        },
                         "serviceFee": {
                           "type": "object",
                           "properties": {
@@ -9535,6 +9577,27 @@
                               "maxItems": 20,
                               "default": []
                             },
+                            "doorChoice": {
+                              "type": "object",
+                              "properties": {
+                                "service": {
+                                  "type": "string",
+                                  "enum": [
+                                    "drop_off",
+                                    "nanny",
+                                    "none"
+                                  ]
+                                },
+                                "nannyId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "service"
+                              ],
+                              "additionalProperties": false
+                            },
                             "serviceFee": {
                               "type": "object",
                               "properties": {
@@ -10101,6 +10164,26 @@
             },
             "in": "query",
             "name": "shopPaymentRecovery",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
+            "name": "waitingFoodPickup",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "in": "query",
+            "name": "pickupSearch",
             "required": false
           },
           {
@@ -10891,6 +10974,27 @@
                           },
                           "maxItems": 20,
                           "default": []
+                        },
+                        "doorChoice": {
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": "string",
+                              "enum": [
+                                "drop_off",
+                                "nanny",
+                                "none"
+                              ]
+                            },
+                            "nannyId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "service"
+                          ],
+                          "additionalProperties": false
                         },
                         "serviceFee": {
                           "type": "object",
@@ -11891,6 +11995,14 @@
                     "minItems": 1,
                     "maxItems": 200
                   },
+                  "quantities": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "minimum": 0
+                    }
+                  },
                   "amountSatang": {
                     "type": "integer",
                     "minimum": 1,
@@ -11984,7 +12096,8 @@
                       "kids_bands",
                       "adult_bands",
                       "prep",
-                      "merch_receipt"
+                      "merch_receipt",
+                      "missed_prep"
                     ]
                   },
                   "stationId": {
@@ -23645,7 +23758,7 @@
     },
     "/branches/{branchId}/stock/purchase-orders/{orderId}/lines/{lineId}/receive": {
       "post": {
-        "description": "Receive against an order line into the place chosen, clamped to what is outstanding; the order closes when every line is in",
+        "description": "Receive against an order line into the place chosen, up to the outstanding quantity; an excess is refused before stock moves; the order closes when every line is in",
         "requestBody": {
           "required": true,
           "content": {
@@ -85373,6 +85486,25 @@
                           },
                           "differenceSatang": {
                             "type": "integer"
+                          },
+                          "partyTenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string"
+                                },
+                                "amountSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "channel",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -86082,6 +86214,9 @@
                   "reviewedAfterStop": {
                     "type": "object",
                     "properties": {
+                      "expectedDrawerCashSatang": {
+                        "type": "integer"
+                      },
                       "floatSatang": {
                         "type": "integer",
                         "nullable": true
@@ -86266,6 +86401,25 @@
                           },
                           "differenceSatang": {
                             "type": "integer"
+                          },
+                          "partyTenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string"
+                                },
+                                "amountSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "channel",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -87249,6 +87403,25 @@
                           },
                           "differenceSatang": {
                             "type": "integer"
+                          },
+                          "partyTenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "channel": {
+                                  "type": "string"
+                                },
+                                "amountSatang": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "channel",
+                                "amountSatang"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -124656,6 +124829,111 @@
                       ],
                       "additionalProperties": false
                     },
+                    "childFood": {
+                      "type": "object",
+                      "properties": {
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "translations": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "translations"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "categoryId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "priceSatang": {
+                                "type": "integer"
+                              },
+                              "priceWeekendSatang": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "translations": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "categoryId",
+                              "priceSatang",
+                              "priceWeekendSatang",
+                              "translations"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "categories",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    },
                     "branch": {
                       "type": "object",
                       "properties": {
@@ -125165,6 +125443,7 @@
                   },
                   "required": [
                     "supervision",
+                    "childFood",
                     "branch",
                     "tiers",
                     "packages",

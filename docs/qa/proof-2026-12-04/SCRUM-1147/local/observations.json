@@ -1,0 +1,23 @@
+{
+  "scope": "Local native Inbox, Edge, Fastify and PostgreSQL. Two synthetic guests on Demo WhatsApp simulator only. Second screen is a separate tab on the same test owner session; human Handle/Reopen. No live channel or customer.",
+  "source": "ecaffd71158fb5c13933b22fad68ab419752bfdc",
+  "customerIntake": [
+    200,
+    200
+  ],
+  "firstThread": {
+    "restoredAfterRefresh": "ZZ TEST unsent reply: please meet the cashier beside the entrance.",
+    "secondGuestDraft": "",
+    "restoredOnSwitchBack": "ZZ TEST unsent reply: please meet the cashier beside the entrance.",
+    "handledLabel": "Handled · unsent draft kept for reopening",
+    "restoredAfterReopen": "ZZ TEST unsent reply: please meet the cashier beside the entrance.",
+    "simulatorSendStatus": 200,
+    "composerAfterPostAndReload": "",
+    "outboundLedgerRows": 1
+  },
+  "secondThread": {
+    "draftVisibleInOtherOperatorTab": "",
+    "originalTabHandledLabel": "Handled · unsent draft kept for reopening",
+    "originalTabRestoredOnReopen": "ZZ TEST Juniper on another screen: we can help at reception."
+  }
+}

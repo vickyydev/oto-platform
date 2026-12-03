@@ -1,0 +1,76 @@
+{
+  "lines": "1 Hour Play฿1730Kids2 × ฿690฿1380Adults1 × ฿350฿350",
+  "summary": "VAT included฿113.18Total฿1730",
+  "amount": "Scan to PayScan to Pay฿1730QR time remaining 20:00Open your banking app and scan to complete the payment.Waiting for payment confirmation…",
+  "countdown": "20:00",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "list": {
+    "top": 97,
+    "bottom": 193,
+    "left": 0,
+    "right": 390,
+    "width": 390,
+    "height": 96,
+    "clientHeight": 96,
+    "scrollHeight": 218
+  },
+  "firstCard": {
+    "top": 113,
+    "bottom": 299,
+    "left": 32,
+    "right": 358,
+    "width": 326,
+    "height": 186
+  },
+  "summaryRect": {
+    "top": 193,
+    "bottom": 302,
+    "left": 0,
+    "right": 390,
+    "width": 390,
+    "height": 109
+  },
+  "totalRow": {
+    "top": 242,
+    "bottom": 290,
+    "left": 32,
+    "right": 358,
+    "width": 326,
+    "height": 48
+  },
+  "amountRect": {
+    "top": 302,
+    "bottom": 755,
+    "left": 0,
+    "right": 390,
+    "width": 390,
+    "height": 453
+  },
+  "figure": {
+    "top": 676.265625,
+    "bottom": 724.265625,
+    "left": 125.46875,
+    "right": 264.53125,
+    "width": 139.0625,
+    "height": 48
+  },
+  "qr": {
+    "top": 426.6875,
+    "bottom": 631.484375,
+    "left": 92.59375,
+    "right": 297.390625,
+    "width": 204.796875,
+    "height": 204.796875
+  },
+  "handBack": {
+    "top": 772,
+    "bottom": 828,
+    "left": 16,
+    "right": 374,
+    "width": 358,
+    "height": 56
+  }
+}

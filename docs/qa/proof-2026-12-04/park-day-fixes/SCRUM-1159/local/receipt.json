@@ -1,0 +1,9 @@
+﻿{
+    "source":  "ae99387b925b7da31b601982276adbbf06ff93d6",
+    "environment":  "Disposable local native cashier and guest payment screens with simulated web gateway",
+    "tests":  3,
+    "passed":  3,
+    "elapsedSeconds":  47.8,
+    "captured":  "Phone QR, 1440 desktop cash and F\u0026B QR. QR images and contact information masked for publication.",
+    "alsoTested":  "1920 desktop cash; 1440 desktop ticket QR and F\u0026B change back to cash."
+}

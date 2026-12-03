@@ -31,6 +31,7 @@ import {
   normalizePhone,
   parseBandShortCode,
   resolveRefundAmount,
+  refundUnitAmount,
   type PaymentAttemptView,
   type PrintKind,
   type RefundAllocationEntry,
@@ -112,6 +113,7 @@ export interface ApiSaleTierApproval {
 }
 
 export interface ApiSale {
+  salesChannel?: string;
   id: string;
   branchId: string;
   stationId: string;
@@ -160,6 +162,7 @@ export interface ApiSale {
 
 /** A sale as the LIST answers it — the row plus the names a card shows. */
 export interface ApiSaleListItem extends ApiSale {
+  waitingPickupCode?: string;
   soldBy: { accountId: string; name: string | null } | null;
   stationName: string | null;
   member: { id: string; name: string | null; nickname: string; phone: string } | null;
@@ -216,6 +219,8 @@ export interface ApiSaleLine {
   /** SCRUM-1048 — on an extra food credit line: the child's ticket line and place. Absent from an older platform. */
   creditFor?: { cartLineId: string; kidOrdinal: number } | null;
   supervised?: boolean;
+  supervisedStay?: { id: string; registrationId: string; childName: string; childAge: number; service: 'drop_off' | 'nanny' | 'none'; nannyId: string | null };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
   /**
    * SCRUM-934 — the drop-off or nanny child this line is for, by the name on
    * the stay its cart line is; null on every other line. Optional: an older
@@ -647,7 +652,7 @@ export function historyDateRange(today: string, filter: HistoryDateFilter): { fr
 
 export async function listSales(
   branchId: string | null,
-  opts: { date?: string; from?: string; to?: string; memberId?: string; limit?: number } = {},
+  opts: { date?: string; from?: string; to?: string; memberId?: string; limit?: number; offset?: number; waitingFoodPickup?: boolean; pickupSearch?: string } = {},
 ): Promise<HistoryTxn[]> {
   const params = new URLSearchParams();
   if (branchId) params.set('branchId', branchId);
@@ -655,6 +660,9 @@ export async function listSales(
   if (opts.from) params.set('from', opts.from);
   if (opts.to) params.set('to', opts.to);
   if (opts.memberId) params.set('memberId', opts.memberId);
+  if (opts.waitingFoodPickup) params.set('waitingFoodPickup', 'true');
+  if (opts.pickupSearch) params.set('pickupSearch', opts.pickupSearch);
+  if (opts.offset) params.set('offset', String(opts.offset));
   params.set('limit', String(opts.limit ?? SALES_PAGE_LIMIT));
   const { sales } = await api.get<{ sales: ApiSaleListItem[] }>(`/sales?${params.toString()}`);
   return sales.map((sale) => toTxn(sale, {}));
@@ -824,6 +832,11 @@ export interface RefundItemOption {
   /** The sale lines this row refunds. */
   lineIds: string[];
   amountSatang: number;
+  units?: { sold: number; returned: number; grossSatang: number };
+}
+
+export function returnedUnitValue(option: NonNullable<RefundItemOption['units']>, count: number): number {
+  return refundUnitAmount(option.grossSatang, option.sold, option.returned, count);
 }
 
 const ADMISSION_KINDS = new Set(['kids', 'adults_paid', 'adults_free']);
@@ -873,9 +886,10 @@ export function refundItemOptions(
   detail: Pick<ApiSaleDetail, 'lines' | 'refunds'>,
   nameOf: (line: ApiSaleLine) => string | null = () => null,
 ): RefundItemOption[] {
-  const refunded = new Set(
-    (detail.refunds ?? []).flatMap((r) => r.lines.map((line) => line.saleLineId)),
-  );
+  const refunded = new Map<string, number>();
+  for (const entry of (detail.refunds ?? []).flatMap(r => r.lines)) {
+    if (!entry.restockOnly) refunded.set(entry.saleLineId, (refunded.get(entry.saleLineId) ?? 0) + entry.quantity);
+  }
   const groups = new Map<string, ApiSaleLine[]>();
   for (const line of detail.lines) {
     const group = groups.get(line.cartLineId) ?? [];
@@ -884,8 +898,11 @@ export function refundItemOptions(
   }
   const options: RefundItemOption[] = [];
   for (const [cartLineId, lines] of groups) {
-    const open = lines.filter((line) => !refunded.has(line.id));
-    const amountSatang = open.reduce((sum, line) => sum + line.grossSatang, 0);
+    const open = lines.filter((line) => (refunded.get(line.id) ?? 0) < line.quantity);
+    const amountSatang = open.reduce((sum, line) => {
+      const previous = refunded.get(line.id) ?? 0;
+      return sum + refundUnitAmount(line.grossSatang, line.quantity, previous, line.quantity - previous);
+    }, 0);
     if (open.length === 0 || amountSatang <= 0) continue;
     const first = lines[0]!;
     const people = lines
@@ -898,7 +915,11 @@ export function refundItemOptions(
         : lines.length === 1
           ? `${first.quantity}× ${first.label}`
           : name;
-    options.push({ id: cartLineId, label: withChildName(label, lines), lineIds: open.map((line) => line.id), amountSatang });
+    const units = lines.length === 1 && first.kind === 'merch_item' && first.quantity > 1
+      ? { sold: first.quantity, returned: refunded.get(first.id) ?? 0, grossSatang: first.grossSatang }
+      : undefined;
+    const optionLabel = units ? `${first.label} · ${units.sold} sold` : withChildName(label, lines);
+    options.push({ id: cartLineId, label: optionLabel, lineIds: open.map((line) => line.id), amountSatang, ...(units && { units }) });
   }
   return options;
 }
@@ -943,6 +964,7 @@ export function refundAmountFor(input: {
 export interface SaleRefundBody {
   mode: RefundMode;
   lineIds?: string[];
+  quantities?: Record<string, number>;
   amountSatang?: number;
   reason: string;
   note?: string | null;

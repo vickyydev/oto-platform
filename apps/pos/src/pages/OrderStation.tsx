@@ -28,6 +28,7 @@ import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteInput, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
 import { useFnbDisplay } from '@/lib/fnbDisplaySession';
+import { useFoodCardCheckpoint, useRecalledFoodPayment } from '@/lib/recalledFoodPayment';
 import { hasBridgeOrigin } from '@/api/bridge';
 import { readBenefitScan, readVoucherScan, useStationScans, type StationScanEvent } from '@/lib/scanChannel';
 import { useCounterTabScan } from '@/lib/tabScan';
@@ -84,8 +85,11 @@ import { MenuGrid } from '@/components/fnb/MenuGrid';
 import { FnbCart } from '@/components/fnb/FnbCart';
 import { FnbPayment, fnbPaymentResult, walletBalanceAfter } from '@/components/fnb/FnbPayment';
 import { walletKeyOf } from '@/api/wallet';
+import { BAND_FOOD_REFUSALS } from '@oto/shared';
+import { effectiveTaxCategory } from '@/lib/menu';
 import { bandHolderOf, withPrepaidServed } from '@/lib/bandFood';
 import { FnbConfirmation } from '@/components/fnb/FnbConfirmation';
+import { RecoveredFoodOrder } from '@/components/fnb/RecoveredFoodOrder';
 import { PickupCodeModal } from '@/components/fnb/PickupCodeModal';
 import { ModifierSheet } from '@/components/fnb/ModifierSheet';
 import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
@@ -122,11 +126,14 @@ export default function OrderStation() {
    * it did not — a deployment with no menu route — the ported catalogue is what
    * is on screen and the grid says so rather than passing it off as the park's.
    */
-  const { menuItems } = useCatalogStore();
+  const { menuItems: branchMenu, menuCategories } = useCatalogStore();
   const menuFromPlatform = menuIsServerBacked();
 
   const [stage, setStage] = useState<Stage>('scan');
   const [wristband, setWristband] = useState<Wristband | null>(null);
+  const menuItems = useMemo(() => wristband?.stayId
+    ? branchMenu.filter(item => effectiveTaxCategory(item, menuCategories) !== 'bar')
+    : branchMenu, [branchMenu, menuCategories, wristband?.stayId]);
   /**
    * S2-14a round 2 — whether this order spends the scanned wallet. Preselected
    * whenever the band carries credit (the prototype's tender card); staff can
@@ -311,6 +318,7 @@ export default function OrderStation() {
       bandHolder: bandHolderOf(wristband, foodOverride),
     };
   }, [branch.id, station?.stationId, operator, pickupCode, pickupClaimId, wristband, foodOverride]);
+  const foodRecovery = useRecalledFoodPayment(orderIdentity?.branchId, orderIdentity?.stationId, operator?.id);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS ORDER. Every figure the order panel,
@@ -637,6 +645,10 @@ export default function OrderStation() {
   };
 
   const handleAdd = (item: MenuItem) => {
+    if (wristband?.stayId && effectiveTaxCategory(item, menuCategories) === 'bar') {
+      toast({ title: BAND_FOOD_REFUSALS.CHILD_ITEM_RESTRICTED, variant: 'destructive' });
+      return;
+    }
     // Block adds entirely until staff record a food-consent override for a band
     // whose child the parent did not authorize to order food.
     if (wristband?.mayOrderFood === false && !foodOverride) {
@@ -1012,6 +1024,7 @@ export default function OrderStation() {
 
   const resetOrder = () => {
     if (staffLocked.current) return;
+    foodRecovery.clear();
     // A new order takes new sale ids, and any answer still in flight for the
     // previous one is ignored rather than drawn onto this guest.
     orderEpochRef.current += 1;
@@ -1403,7 +1416,19 @@ export default function OrderStation() {
       || !!offLedgerOnly(lines) || lines.some(line => line.isPrepaid),
     lines, orderNote, manualDiscounts: effectiveManualDiscounts, quote: order.quote,
     pending: order.pending, quoteFailed: !!order.error, payment: paymentStage.display, completedOrder, platformSale,
-  }, !locked && (!stationOffline() || hasBridgeOrigin()));
+  }, !locked && (!stationOffline() || hasBridgeOrigin()), foodRecovery.active ? {
+    stage: foodRecovery.guest ? 'thankyou' : 'payment',
+    step: null, member: null, prompt: null,
+    cart: foodRecovery.guest?.cart ?? foodRecovery.previousGuest?.cart
+      ?? { kind: 'fnb', supported: false, lines: [], orderNote: '', manualDiscounts: [], completion: null },
+    totals: foodRecovery.guest?.totals ?? foodRecovery.previousGuest?.totals ?? null,
+    payment: foodRecovery.guest || !foodRecovery.detail ? null : {
+      status: foodRecovery.pending ? 'pending' : 'blocked', saleId: foodRecovery.detail.sale.id,
+      amountSatang: foodRecovery.detail.sale.totals.grossSatang, online: !stationOffline(), offline: stationOffline(),
+      qrPayload: null, qrImageUrl: null, expiresAt: null,
+    },
+  } : undefined);
+  useFoodCardCheckpoint(foodRecovery, stage, paymentStage.state, saleWriter.committed?.id, separateDisplay.presentation ?? null);
   const inlineDisplay = showCustomerDisplay && (!separateDisplay.connected.length || !separateDisplay.supported || !!separateDisplay.error);
 
   // Keep the order and payment hooks mounted, without staff controls or portals.
@@ -1413,7 +1438,10 @@ export default function OrderStation() {
     <div className="h-full w-full flex flex-col bg-background text-foreground overflow-hidden">
       {/* Body */}
       <div className="flex-1 min-h-0">
-        {stage === 'scan' && (
+        {foodRecovery.active && (
+          <RecoveredFoodOrder recovery={foodRecovery} mayReprint={can('pos:print:reprint')} onHistory={() => navigate('/history')} onNewOrder={resetOrder} />
+        )}
+        {stage === 'scan' && !foodRecovery.active && (
           /*
            * S2-10b — THE BAND FIELD TAKES A VOUCHER TOO. The band field has the
            * keyboard on this screen, so a USB scanner's voucher lands in it, and
@@ -1482,11 +1510,13 @@ export default function OrderStation() {
                       const alreadyPending = pendingPrepaidQty(ent.menuItemId);
                       const remaining = ent.qty - ent.redeemedQty - alreadyPending;
                       const fullyUsed = remaining <= 0;
+                      const unavailable = !menuItems.some(item => item.id === ent.menuItemId);
                       return (
                         <button
                           key={ent.menuItemId}
                           type="button"
-                          disabled={fullyUsed}
+                          disabled={fullyUsed || unavailable}
+                          title={unavailable ? "This item is unavailable for the child's band." : undefined}
                           onClick={() => handleRedeemPrepaidItem(ent)}
                           className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-all
                             ${fullyUsed
@@ -1675,6 +1705,8 @@ export default function OrderStation() {
               onNewOrder={resetOrder}
               receiptNumber={platformSale?.receiptNumber ?? null}
               platformPrintJobs={platformPrintJobs}
+              platformSaleId={platformSale?.id}
+              mayReprint={can('pos:print:reprint')}
               flowLayout
               note={voucherUsed ? <VoucherUsedNote held={voucherUsed} /> : undefined}
             />

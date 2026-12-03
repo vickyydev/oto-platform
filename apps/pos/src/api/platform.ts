@@ -549,6 +549,11 @@ export interface ApiPaymentMethod {
 // --- public booking site (no session) ---------------------------------------
 export interface PublicCatalog {
   supervision?: PublicSupervisionConfig;
+  childFood?: {
+    categories: { id: string; name: string; translations: AddOn['translations'] | null }[];
+    items: { id: string; name: string; categoryId: string | null; priceSatang: number;
+      priceWeekendSatang: number | null; translations: AddOn['translations'] | null }[];
+  };
   branch: { code: string; name: string; timezone: string; businessDayStart?: string };
   tiers: Array<{ id: string; name: string; isDefault: boolean; requiresVerification: boolean }>;
   packages: ApiTicketPackage[];

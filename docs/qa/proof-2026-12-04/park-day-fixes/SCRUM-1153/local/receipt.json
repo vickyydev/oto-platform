@@ -1,0 +1,18 @@
+{
+  "source": "9ace36de0610134560c328551a2ccb249b75c9f5",
+  "startedUtc": "2026-12-03T18:28:33.757Z",
+  "finishedUtc": "2026-12-03T18:28:44.123Z",
+  "cashierRole": "seeded ordinary reception",
+  "nativeAction": "The cashiers F&B page reloaded after receiving the real terminal pending response. The separate customer browser stayed open.",
+  "receipt": "T1-000001",
+  "pickup": "941",
+  "grossSatang": 9000,
+  "attempts": 1,
+  "approvedMethod": "simulated card",
+  "jobCount": 2,
+  "guestAfter": [
+    "Thank you!",
+    "941"
+  ],
+  "historyVerified": true
+}

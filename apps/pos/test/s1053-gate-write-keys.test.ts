@@ -154,7 +154,7 @@ describe('SCRUM-1053 (3): the till holds the keys for the gate and sends them', 
   const till = read('pages', 'Till.tsx');
 
   it('one map for the life of the gate, started afresh when the gate opens', () => {
-    expect(till).toContain('const gateWriteKeysRef = useRef(new Map<string, HeldWriteKey>());');
+    expect(till).toContain('const gateWriteKeysRef = useRef(new Map<string, HeldWriteKey>(recovered?.writeKeys));');
     const open = till.slice(till.indexOf('const openSupervisionGate = '), till.indexOf('const readLastPhotos = '));
     expect(open).toContain('gateWriteKeysRef.current = new Map();');
     const gate = till.slice(till.indexOf('const resolveSupervisionGate'), till.indexOf('const runSupervisionGate'));

@@ -9,6 +9,7 @@ import {
   member,
   opsRun,
   paymentAttempt,
+  product,
   sale,
   station,
   stationDevice,
@@ -415,6 +416,45 @@ describe('a card approved on the terminal', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]!.id).toBe(attemptId);
     expect(rows[0]!.amountSatang).toBe(owed);
+  });
+});
+
+describe('SCRUM-1153 — an interrupted food checkout', () => {
+  it('issues the original receipt on full approval and never invents the rest of a partial payment', async () => {
+    const [drink] = await ctx.db.select({ id: product.id }).from(product)
+      .where(and(eq(product.operatorId, operatorId), eq(product.code, 'FB-WATER')));
+    const saleId = newId();
+    const order = await ctx.app.inject({
+      method: 'POST', url: '/sales', headers: { cookie },
+      payload: { id: saleId, stationId, channel: 'fnb', pickupCode: '941', items: [{ id: newId(), productId: drink!.id, quantity: 1 }] },
+    });
+    expect(order.statusCode, order.body).toBe(200);
+    const gross = order.json().sale.totals.grossSatang as number;
+    const readHistory = async () => (await ctx.app.inject({ method: 'GET', url: `/sales/${saleId}`, headers: { cookie } })).json();
+
+    await setOutcome(cardDeviceId, { outcome: 'approved' });
+    expect((await startTender(saleId, { amountSatang: gross - 100 })).statusCode).toBe(200);
+    await agent.runPendingCommands();
+    const partial = await readHistory();
+    expect(partial.sale).toMatchObject({ status: 'tendering', receiptNumber: null });
+    expect(partial.attempts).toHaveLength(1);
+    expect(partial.printJobs).toHaveLength(0);
+
+    await setOutcome(cardDeviceId, { outcome: 'approved' });
+    expect((await startTender(saleId, { amountSatang: 100 })).statusCode).toBe(200);
+    await agent.runPendingCommands(); // No cashier callback after the browser closes.
+    const completed = await readHistory();
+    expect(completed.sale).toMatchObject({ status: 'finalised', receiptNumber: expect.any(String) });
+    expect(completed.pickupCode).toBe('941');
+    expect(completed.attempts.map((a: { amountSatang: number }) => a.amountSatang).sort((a: number, b: number) => a - b))
+      .toEqual([100, gross - 100].sort((a, b) => a - b));
+    expect(completed.printJobs.length).toBeGreaterThan(0);
+    const reopened = await ctx.app.inject({ method: 'POST', url: `/sales/${saleId}/finalise`, headers: { cookie },
+      payload: { method: 'none', kind: 'other', amountSatang: 0 } });
+    expect(reopened.json()).toMatchObject({ finalised: true, replay: true, sale: { receiptNumber: completed.sale.receiptNumber } });
+    const replay = await readHistory();
+    expect(replay.attempts).toHaveLength(2);
+    expect(replay.printJobs).toHaveLength(completed.printJobs.length);
   });
 });
 

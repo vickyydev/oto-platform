@@ -886,7 +886,9 @@ export async function vatReportOf(db: Exec, scope: ReportScope, period: ReportVa
     inclusive: string;
     gross: string;
   }>(sql`
-    select ${bucket} as period, c.key, sum(c.net_satang)::bigint as net, sum(c.service_satang)::bigint as service,
+    select ${bucket} as period, c.key,
+           sum(c.gross_satang - c.service_satang - c.tax_inclusive_satang - c.tax_exclusive_satang)::bigint as net,
+           sum(c.service_satang)::bigint as service,
            sum(c.tax_exclusive_satang)::bigint as exclusive, sum(c.tax_inclusive_satang)::bigint as inclusive,
            sum(c.gross_satang)::bigint as gross
       from analytics.daily_category_summary c
@@ -1036,10 +1038,15 @@ export async function taxReceiptsOf(db: Exec, scope: ReportScope): Promise<TaxRe
     merch_lines: number;
     operator_name: string;
     tax_breakdown: unknown;
+    net: string;
+    service: string;
+    tax: string;
+    gross: string;
     tenders: string[] | null;
   }>(sql`
     select s.id, s.receipt_number, s.occurred_at, s.branch_id, b.name as branch_name, s.sales_channel, ${lineCounts},
-           ${operatorName} as operator_name, s.tax_breakdown,
+           ${operatorName} as operator_name, s.tax_breakdown, s.net_satang as net,
+           s.service_charge_satang as service, (s.tax_inclusive_satang + s.tax_exclusive_satang) as tax, s.gross_satang as gross,
            (select array_agg(distinct coalesce(pa.method_code, pa.method))
               from pos.payment_attempt pa
              where pa.sale_id = s.id and pa.operator_id = s.operator_id and pa.branch_id = s.branch_id
@@ -1063,10 +1070,10 @@ export async function taxReceiptsOf(db: Exec, scope: ReportScope): Promise<TaxRe
         branchId: r.branch_id,
         branchName: r.branch_name,
         operatorName: r.operator_name,
-        netSubtotalSatang: num(breakdown?.netSubtotal),
-        serviceChargeSatang: num(breakdown?.serviceChargeTotal),
-        taxTotalSatang: num(breakdown?.taxTotal),
-        grandTotalSatang: num(breakdown?.grandTotal),
+        netSubtotalSatang: num(r.net),
+        serviceChargeSatang: num(r.service),
+        taxTotalSatang: num(r.tax),
+        grandTotalSatang: num(r.gross),
         taxSummaryLabel: breakdown && Array.isArray(breakdown.categories) ? reportTaxSummaryLabel(breakdown) : '',
         categories: categoriesOf(breakdown).map((c) => c.category),
         paymentMethod: reportDominantTender(r.tenders ?? []),

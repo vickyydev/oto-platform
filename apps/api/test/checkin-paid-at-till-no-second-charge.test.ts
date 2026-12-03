@@ -170,6 +170,21 @@ const refusalsFor = (stayId: string) =>
       ),
     );
 
+it('keeps the existing registration and the chosen service when reception recalls the held sale', async () => {
+  const { registrationId, stayId } = await registeredChild('ZZ TEST Held Child');
+  const saleId = newId();
+  const commit = await ctx.app.inject({ method: 'POST', url: '/sales', headers: { cookie: reception },
+    payload: { id: saleId, stationId, lines: [{ id: stayId, packageId: twoHoursId, kids: 1, adults: 0,
+      doorChoice: { service: 'drop_off' }, serviceFee: { label: 'Drop-off service', amountSatang: 5000 } }] } });
+  expect(commit.statusCode).toBe(200);
+  const read = await ctx.app.inject({ method: 'GET', url: '/sales/' + saleId, headers: { cookie: reception } });
+  expect(read.statusCode).toBe(200);
+  const childLine = read.json().lines.find((line: {kind: string}) => line.kind === 'kids');
+  expect(childLine).toMatchObject({ supervisedStay: { id: stayId, registrationId, childAge: 6, service: 'drop_off' },
+    doorChoice: { service: 'drop_off' } });
+  expect(Object.keys(childLine.supervisedStay).sort()).toEqual(['childAge','childName','id','nannyId','registrationId','service','status'].sort());
+});
+
 describe('a child paid for at the till and left as booked', () => {
   it('is named paid at the till on the waiting list, the board and the box copy', async () => {
     const { registrationId, stayId } = await registeredChild();

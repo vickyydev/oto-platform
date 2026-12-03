@@ -1,3 +1,20 @@
+## 4 December 2026, combined staging release for the 28 rehearsal findings
+
+The two-hour rehearsal repairs are combined for one staging rollout. The birthday-party bill (SCRUM-1139) is already deployed with proof. The other 27 have local changes. Replay the original scenarios on dedicated virtual counters after checking the deployed revision, then attach the screenshots to their tickets. The first three fixes passed [full candidate CI](https://github.com/vickyydev/oto-platform/actions/runs/47177834780). The [28-ticket plan](plans/park-day-repairs/PLAN.md) lists the release checks.
+
+## 4 December 2026, park-day fixes awaiting staging verification
+
+The cashier and manager created through HR each landed at Central Floresta on staging despite holding their POS role only at the dedicated repair park. Neither selected a Central counter or made a sale. A local sign-in test reproduced both failures. With the fix both start at their assigned park and an HR-only account can still sign in. All 45 session and permission checks passed. The integrated return, stock and printing suites passed all 54 checks.
+
+Two dedicated browsers now hold a customer display and a self-service kiosk pairing in the repair park. North and South use virtual controllers and simulated print and payment routes. The kiosk has zero assigned printers. The [rehearsal equipment readback](../qa/proof-2026-12-04/park-day-fleet/README.md) covers all five previous rehearsal stations.
+
+The first release candidate failed the public booking consent regression. The corrected test checks consent save, stale-error clearing and navigation to payment in order. The [replacement CI run](https://github.com/vickyydev/oto-platform/actions/runs/47177834780) gates the hosted replay. The [ticket register](plans/park-day-repairs/PLAN.md) retains the original failure for each staging check.
+
+## 4 December 2026, staging repairs from the two-hour park rehearsal
+The 28 findings are tracked under SCRUM-1117. The first staging release covers child menu eligibility, bottled-water booking and the VAT base (SCRUM-1152, 1154, 1155). Local browser checks exercised a seven-year-old's menu and one water booking, and reconciled a ฿240 receipt to ฿224.30 net plus ฿15.70 VAT in Finance and both downloads. Staging repair evidence is pending. Cashiers, managers and owners may start Close Day after explicit confirmation.
+
+[Repair order and individual checks](plans/park-day-repairs/PLAN.md) · [Printer audit](../qa/proof-2026-12-04/park-day-fleet/README.md) · [Original rehearsal](../qa/proof-2026-12-03/operating-day/README.md)
+
 ## 4 December 2026, 03:55 Bangkok, the record where deposits are typed on staging (SCRUM-1167)
 
 The pre-release check at Robinson Chalong (record on, deposits typed, as both parks of the live app will be) found one fault that held the live release (B1) and words for the owner; B1, W1, W11 and W12 are fixed on main and on staging, and marked so in [its record](../qa/proof-2026-12-04/BEO-prerelease-check/README.md). Contract: PART_ROUTES 18.2, 24.2 and 24.3.

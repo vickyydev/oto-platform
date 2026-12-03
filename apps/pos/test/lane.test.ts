@@ -343,8 +343,9 @@ describe('the selected park and its station lane', () => {
 
   it('confirms the server choice before publishing it and serialises rapid selections', async () => {
     vi.spyOn(catalog, 'getBranches').mockReturnValue(parks);
-    vi.spyOn(catalog, 'getActiveBranch').mockReturnValue(parks[0]!);
-    const store = vi.spyOn(catalog, 'setActiveBranch').mockImplementation(() => {});
+    let active = parks[0]!;
+    vi.spyOn(catalog, 'getActiveBranch').mockImplementation(() => active);
+    const store = vi.spyOn(catalog, 'setActiveBranch').mockImplementation(id => { active = parks.find(park => park.id === id)!; });
     const hydrate = vi.spyOn(catalogBridge, 'loadCatalogFromApi').mockResolvedValue();
     let finish!: (value: { ok: true }) => void;
     const change = vi.spyOn(authApi, 'switchBranch')
@@ -457,7 +458,7 @@ describe('the selected park and its station lane', () => {
     const memory = new Map<string, string>();
     vi.stubGlobal('window', { localStorage: { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => memory.set(key, value), removeItem: (key: string) => memory.delete(key) } });
     vi.spyOn(stationsApi, 'mine').mockResolvedValue({ stations: [] });
-    const record = { id: STATION, branchId: parks[0]!.id, name: 'ZZ TEST bridge', kind: 'till', boxId: 'box', bridgeOrigin: 'https://counter.example.test' };
+    const record = { id: STATION, branchId: 'api-a', name: 'ZZ TEST bridge', kind: 'till', boxId: 'box', bridgeOrigin: 'https://counter.example.test' };
     const pick = vi.spyOn(stationsApi, 'pick').mockResolvedValue({ station: record, staffToken: null, staffTokenUnavailable: null });
     let hook = renderHook(() => StationProvider({ children: null }));
     const value = () => hook.result.current.props.value as ReturnType<typeof import('@/station/StationContext').useStation>;
@@ -472,6 +473,9 @@ describe('the selected park and its station lane', () => {
       expect(value().station?.stationId).toBe(STATION);
       expect(bridgeUrl(STATION, 'status')).toBe(`https://counter.example.test/box/v1/station/${STATION}/status`);
       value().clearStation();
+      expect(bridgeUrl(STATION, 'status')).toBe(`/api/box/v1/station/${STATION}/status`);
+      pick.mockResolvedValue({ station: { ...record, branchId: 'api-b' }, staffToken: null, staffTokenUnavailable: null });
+      await expect(value().pick(STATION)).rejects.toThrow('another park');
       expect(bridgeUrl(STATION, 'status')).toBe(`/api/box/v1/station/${STATION}/status`);
       pick.mockResolvedValue({ station: { ...record, bridgeOrigin: undefined }, staffToken: null, staffTokenUnavailable: null });
       await value().pick(STATION);

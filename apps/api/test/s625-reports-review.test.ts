@@ -104,6 +104,36 @@ describe('SCRUM-625 independent Reports review', () => {
     expect(receipts.json<TaxReceipts>().rows.find(row => row.transactionId === ownReceipt)).toMatchObject({ netSubtotalSatang: 10000, taxTotalSatang: 2000, grandTotalSatang: 12000 });
   });
 
+  it('SCRUM-1155 reads a historical inclusive-tax summary and a refunded receipt at their tax-exclusive bases', async () => {
+    const date = '1999-10-22';
+    const historical = { operatorId, branchId: park, businessDate: date, computedAt: at, txnCount: 1 };
+    await ctx.db.insert(dailyCategorySummary).values([
+      { ...historical, id: newId(), key: 'merch', grossSatang: 24000, netSatang: 24000, taxInclusiveSatang: 1570, taxSatang: 1570 },
+      { ...historical, id: newId(), key: 'fnb', grossSatang: 2310, netSatang: 2000, serviceSatang: 200, taxInclusiveSatang: 80, taxExclusiveSatang: 110, taxSatang: 190 },
+    ]);
+    const [original] = await ctx.db.select().from(sale).where(eq(sale.id, ownSale));
+    await ctx.db.insert(sale).values({
+      ...original!, id: newId(), businessDate: date, receiptSeq: 2, receiptNumber: 'ZZ TEST 1155',
+      grossSatang: 24000, netSatang: 22430, taxInclusiveSatang: 1570, taxExclusiveSatang: 0,
+      taxBreakdown: { netSubtotal: 24000, taxTotal: 1570, grandTotal: 24000, categories: [] },
+      status: 'refunded', refundedSatang: 24000, refundedAt: at,
+    });
+    const get = (report: string) => ctx.app.inject({
+      method: 'GET', url: `/analytics/reports/tax/${report}?branches=${park}&from=${date}&to=${date}`, headers: { cookie: manager },
+    });
+    const vat = await get('vat');
+    expect(vat.statusCode).toBe(200);
+    expect(vat.json<VatReport>().rows).toMatchObject([
+      { category: 'merch', netBaseSatang: 22430, grossSatang: 24000 },
+      { category: 'fnb', netBaseSatang: 1920, serviceChargeSatang: 200, exclusiveTaxSatang: 110, inclusiveTaxSatang: 80, grossSatang: 2310 },
+    ]);
+    const receipt = await get('receipts');
+    expect(receipt.statusCode).toBe(200);
+    expect(receipt.json<TaxReceipts>().rows).toMatchObject([
+      { transactionId: 'ZZ TEST 1155', netSubtotalSatang: 22430, taxTotalSatang: 1570, grandTotalSatang: 24000 },
+    ]);
+  });
+
   it('R2 [critical] foreign-operator facts attached to a readable park add no money, names or rows; fix: fence each report fact by both owning operator and park', async () => {
     const sales = await read('/reports/sales'), profit = await read('/reports/profitability'), discounts = await read('/reports/discounts'), vat = await read('/reports/tax/vat');
     for (const response of [sales, profit, discounts, vat]) expect(response.statusCode).toBe(200);

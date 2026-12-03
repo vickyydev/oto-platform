@@ -101,6 +101,9 @@ export function DoorCheckInChoiceModal({
                   );
                 })}
               </div>
+              {group.entries.some(entry => entry.service === 'nanny' && !entry.input.nannyId) && (
+                <p className="mb-2 text-sm">Leave this registration booked, then assign the nanny from the Drop-Off board before check-in.</p>
+              )}
               <div className="flex gap-3">
                 <Button
                   variant="outline"
@@ -112,6 +115,7 @@ export function DoorCheckInChoiceModal({
                 </Button>
                 <Button
                   className="flex-1 gap-1.5"
+                  disabled={group.entries.some(entry => entry.service === 'nanny' && !entry.input.nannyId)}
                   onClick={() => onCheckInNow(group)}
                 >
                   <LogIn className="h-4 w-4" />

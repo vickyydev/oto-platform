@@ -115,6 +115,7 @@ const CartLine = z.object({
   adults: z.number().int().min(0).max(50),
   socks: z.number().int().min(0).max(50).default(0),
   addOns: z.array(AddOn).max(20).default([]),
+  doorChoice: z.object({ service: z.enum(['drop_off', 'nanny', 'none']), nannyId: z.string().uuid().optional() }).optional(),
   serviceFee: z
     .object({ label: z.string().max(120), amountSatang: z.number().int().min(0) })
     .nullish(),
@@ -421,6 +422,7 @@ const RefundBody = z
   .object({
     mode: z.enum(REFUND_MODES),
     lineIds: z.array(z.string().uuid()).min(1).max(200).optional(),
+    quantities: z.record(z.string().uuid(), z.number().int().positive()).optional(),
     amountSatang: z.number().int().min(1).max(10_000_000_000).optional(),
     /** Required, as a void's is. */
     reason: z.string().trim().min(1).max(120),
@@ -1065,6 +1067,8 @@ export async function saleRoutes(app: App): Promise<void> {
           branchId: z.string().uuid().optional(),
           stationId: z.string().uuid().optional(),
           shopPaymentRecovery: z.literal('true').optional(),
+          waitingFoodPickup: z.literal('true').optional(),
+          pickupSearch: z.string().trim().max(80).optional(),
           memberId: z.string().uuid().optional(),
           status: z.enum(['tendering', 'paid', 'finalised', 'voided', 'refunded']).optional(),
           /** One trading day — the till's own list. Same thing as from = to. */
@@ -1103,6 +1107,7 @@ export async function saleRoutes(app: App): Promise<void> {
       return listSales(app.db, auth.operatorId, {
         ...req.query,
         shopPaymentRecovery: req.query.shopPaymentRecovery === 'true',
+        waitingFoodPickup: req.query.waitingFoodPickup === 'true',
         branchId,
         branchIds,
         from: req.query.businessDate ?? req.query.from,
@@ -1238,6 +1243,7 @@ export async function saleRoutes(app: App): Promise<void> {
         refundSale(tx, actor, req.params.id, {
           mode: req.body.mode,
           lineIds: req.body.lineIds,
+          quantities: req.body.quantities,
           amountSatang: req.body.amountSatang,
           reason: req.body.reason,
           note: req.body.note ?? null,

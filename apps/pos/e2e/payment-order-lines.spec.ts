@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, request, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { bahtText } from '../src/lib/bahtText';
 import { chooseLanguageFirst, walkInByPhone } from './walk-in';
 
 /**
@@ -41,19 +42,10 @@ import { chooseLanguageFirst, walkInByPhone } from './walk-in';
  * where the half is as wide as a paired display's two columns; the
  * phone-width till is read at 390 x 844 with the QR handed to the customer.
  *
- * THE QR IS READ IN ONE FRAME. The simulated gateway settles a code by itself
- * a few seconds after the till asks for it, so the QR screen is captured in a
- * single atomic read of the page the moment the code is drawn — its words, its
- * figures and where each block sits — the picture taken at once, and every
- * assertion made on that frame rather than on the live page. The timer is
- * asserted whenever the frame carries one: the component test covers it with
- * an expiry, and the simulated gateway on this harness answers the display
- * state without one. Afterwards the sale is closed by whichever the staff half
- * shows first: the thank-you (the gateway settled it) or the QR still up
- * (cancelled, and closed with cash). On a loaded machine the code can be
- * settled before a frame with it drawn is ever painted; that sale asserts
- * nothing on the QR and the test rings another, up to three, and fails if
- * none was caught.
+ * Read the QR, amounts and row geometry in one rendered frame. Ticket and
+ * phone journeys settle the selected gateway attempt after the measurement;
+ * the food counter cancels its QR and collects cash. Optional screenshots
+ * mask QR images and the fixture contact fields.
  */
 
 const PHONE = process.env.POS_E2E_PHONE ?? '';
@@ -80,7 +72,10 @@ async function shot(page: Page, name: string, settled = true): Promise<void> {
   if (!SHOTS) return;
   await mkdir(SHOTS, { recursive: true });
   if (settled) await page.waitForTimeout(500);
-  await page.screenshot({ path: resolve(SHOTS, `${name}.png`) });
+  await page.screenshot({ path: resolve(SHOTS, `${name}.png`), mask: [
+    page.getByTestId('payment-qr'), page.locator('input[type=tel], input[type=password]'),
+    page.getByText(/(?:\+66|\b0[689])(?:[\s-]*\d){7,}/),
+  ] });
 }
 
 /** A frame's measurements beside its picture. */
@@ -103,6 +98,52 @@ async function signIn(page: Page): Promise<void> {
     .toBe(true);
   if (await picker.isVisible()) await page.getByRole('button', { name: /Reception Till 1/ }).first().click();
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 30_000 });
+  // The screen itself must display a gateway QR until the visitor pays or the cashier cancels.
+  // The default simulated EDC can settle without ever presenting a QR on this device.
+  await withFixtureAdmin(page, async admin => {
+    const link = await (await page.request.get('/api/me/station/link')).json();
+    const assigned = await admin.patch('/api/stations/' + link.stationId, {
+      data: { paymentRouting: { card: 'manual', qr: 'gateway' } }, headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(assigned.status()).toBe(200);
+  });
+  await page.reload();
+  await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
+}
+
+async function withFixtureAdmin(page: Page, run: (admin: APIRequestContext) => Promise<void>) {
+  const origin = new URL(page.url());
+  if (!process.env.POS_E2E_DATABASE_URL || !['127.0.0.1', 'localhost'].includes(origin.hostname)) {
+    throw new Error('Configure the QR route only on the disposable local fixture');
+  }
+  const admin = await request.newContext({ baseURL: origin.origin });
+  try {
+    const signed = await admin.post('/api/auth/sign-in', { data: { phone: process.env.POS_E2E_ADMIN_PHONE, password: process.env.POS_E2E_ADMIN_PASSWORD } });
+    expect(signed.status()).toBe(200);
+    await run(admin);
+  } finally {
+    await admin.dispose();
+  }
+}
+
+async function showGatewayQr(page: Page) {
+  const opened = page.waitForResponse(response => new URL(response.url()).pathname === '/api/payments/attempts' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Show payment QR', exact: true }).first().click();
+  const response = await opened;
+  expect(response.status()).toBe(200);
+  const { attempt } = await response.json();
+  expect(typeof attempt?.id).toBe('string');
+  return attempt.id as string;
+}
+
+async function approveShownQr(page: Page, attemptId: string, done: Locator) {
+  await withFixtureAdmin(page, async admin => {
+    const approved = await admin.post('/api/webhooks/2c2p/simulator', {
+      data: { attemptId, event: 'paid' }, headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(approved.status()).toBe(200);
+  });
+  await expect(done).toBeVisible({ timeout: 30_000 });
 }
 
 /**
@@ -371,8 +412,8 @@ async function ticketSaleToQr(page: Page, attempt: number): Promise<Frame | null
   const payButton = page.getByRole('button', { name: /^Pay ฿/ });
   await expect(payButton).toBeEnabled({ timeout: 20_000 });
   const due = ((await payButton.textContent()) ?? '').replace(/^Pay ฿/, '').replace(/,/g, '').trim();
-  const total = `฿${Number(due)}`;
-  const figure = `฿${Number(due).toFixed(2)}`;
+  const total = `฿${bahtText(Number(due))}`;
+  const figure = total;
   await payButton.click();
   // A walk-in hands the display over for a phone number; Done hands it back.
   const done = page.getByRole('button', { name: 'Done', exact: true });
@@ -380,7 +421,9 @@ async function ticketSaleToQr(page: Page, attempt: number): Promise<Frame | null
   await expect(page.getByRole('heading', { name: 'Amount Due' })).toBeVisible({ timeout: 15_000 });
 
   // Cash: "Please pay" the charged amount, with the order's lines and total beside it.
-  await page.getByRole('heading', { name: 'Cash', exact: true }).click();
+  const cashMethod = page.getByRole('heading', { name: 'Cash', exact: true }).locator('..');
+  await expect(cashMethod).toHaveAttribute('aria-disabled', 'false');
+  await cashMethod.click();
   const customer = customerPayment(page);
   await expect(customer.frame).toBeVisible({ timeout: 15_000 });
   await expect(customer.lines.getByText('1 Hour Play', { exact: true })).toBeVisible();
@@ -408,18 +451,14 @@ async function ticketSaleToQr(page: Page, attempt: number): Promise<Frame | null
 
   // QR: the code, the order still beside it, read in one frame.
   await page.getByRole('heading', { name: /QR|PromptPay/ }).first().click();
-  await page.getByRole('button', { name: 'Show payment QR', exact: true }).click();
+  const qrAttemptId = await showGatewayQr(page);
   const frame = await qrFrame(page, figure, 'split-ticket-qr-1440x900', 'Payment Successful');
   if (frame) {
     expectQrFrame(frame, 'split', '1 Hour Play', total, figure);
     expect(frame.lines).toMatch(/Kids/);
   }
 
-  // The terminal settles the QR by itself, or it is cancelled and the sale closed with cash.
-  await closeAfterQr(page, page.getByRole('heading', { name: 'Payment Successful' }), async () => {
-    await page.getByRole('heading', { name: 'Cash', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm Payment Received' }).click();
-  });
+  await approveShownQr(page, qrAttemptId, page.getByRole('heading', { name: 'Payment Successful' }));
   await page.getByRole('button', { name: 'Start New Sale', exact: true }).click();
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 15_000 });
   return frame;
@@ -442,7 +481,7 @@ async function fnbOrderToQr(page: Page): Promise<Frame | null> {
   const charge = page.getByRole('button', { name: /^Charge ฿/ });
   await expect(charge).toBeEnabled({ timeout: 20_000 });
   const total = ((await charge.textContent()) ?? '').replace(/^Charge ฿/, '').replace(/,/g, '').trim();
-  const figure = `฿${Number(total)}`;
+  const figure = `฿${bahtText(Number(total))}`;
   await charge.click();
   const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
   await pickup.getByRole('button', { name: '8', exact: true }).click();
@@ -516,14 +555,14 @@ async function phoneSaleToQr(page: Page, attempt: number): Promise<Frame | null>
   if (await walkIn.isVisible()) await walkIn.click();
   await expect(pay).toBeEnabled({ timeout: 20_000 });
   const due = ((await pay.textContent()) ?? '').replace(/^Pay ฿/, '').replace(/,/g, '').trim();
-  const total = `฿${Number(due)}`;
-  const figure = `฿${Number(due).toFixed(2)}`;
+  const total = `฿${bahtText(Number(due))}`;
+  const figure = total;
   await pay.click();
   await expect(page.getByRole('heading', { name: 'Amount Due' })).toBeVisible({ timeout: 20_000 });
 
   // PromptPay: the till asks for the code and hands the phone over once it is drawn.
   await page.getByRole('heading', { name: 'PromptPay', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Show payment QR', exact: true }).first().click();
+  const qrAttemptId = await showGatewayQr(page);
   const ready = page.getByRole('button', { name: 'Customer is ready', exact: true });
   const settled = page.getByRole('heading', { name: 'Payment Successful' });
   // The simulated gateway settles the code within seconds: hand the phone over the moment it is drawn.
@@ -545,11 +584,7 @@ async function phoneSaleToQr(page: Page, attempt: number): Promise<Frame | null>
     if (await handBack.isVisible()) await handBack.click();
   }
 
-  // The terminal settles the QR by itself, or it is cancelled and the sale closed with cash.
-  await closeAfterQr(page, settled, async () => {
-    await page.getByRole('heading', { name: 'Cash', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Confirm Payment Received' }).click();
-  });
+  await approveShownQr(page, qrAttemptId, settled);
   return frame;
 }
 
@@ -559,6 +594,71 @@ test('ticket sale: the customer half lists the order beside "Please pay", then b
   let frame: Frame | null = null;
   for (let attempt = 1; attempt <= QR_ATTEMPTS && !frame; attempt += 1) frame = await ticketSaleToQr(page, attempt);
   expect(frame, `the QR was read drawn beside the order within ${QR_ATTEMPTS} sales`).not.toBeNull();
+});
+
+test('a phone cashier recovers the same food receipt after sending a card payment', async ({ page }) => {
+  requireFixture();
+  await signIn(page);
+  await withFixtureAdmin(page, async admin => {
+    const link = await (await page.request.get('/api/me/station/link')).json();
+    const { devices } = await (await admin.get(`/api/boxes/${link.boxId}/devices`)).json();
+    const terminal = devices.find((device: { label: string; transport: string }) =>
+      device.label === 'EDC 1' && device.transport === 'simulated');
+    expect(terminal).toBeTruthy();
+    const route = await admin.patch(`/api/stations/${link.stationId}`, {
+      data: { paymentRouting: { card: 'card_terminal', qr: 'none' } },
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(route.status()).toBe(200);
+    try {
+      const outcome = await admin.post('/api/payments/terminal-simulator', {
+      data: { action: 'terminal.outcome', deviceId: terminal.id, outcome: 'approved' },
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(outcome.status()).toBe(200);
+
+    await page.setViewportSize(PHONE_SIZE);
+    await page.goto('/order-station');
+    await page.getByRole('button', { name: /No wristband.*continue as guest/i }).click();
+    await page.getByPlaceholder('Search dish…').fill('French Fries');
+    await page.getByRole('button', { name: /French Fries/ }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Add to order/ }).click();
+    await page.getByRole('button', { name: 'Open cart' }).click();
+    await page.getByRole('button', { name: /^Checkout/ }).click();
+    const pickup = page.getByRole('dialog', { name: 'Pick-up Code', exact: true });
+    for (const digit of '943') await pickup.getByRole('button', { name: digit, exact: true }).click();
+    await pickup.getByRole('button', { name: /Continue to Payment/ }).click();
+    await page.getByRole('button', { name: 'Customer is ready', exact: true }).click();
+    await expect(page.getByText('French Fries', { exact: true }).last()).toBeVisible();
+    await page.getByRole('button', { name: 'Customer confirmed — return phone to staff', exact: true }).click();
+    await page.getByRole('button', { name: /^Card.*Charge/ }).click();
+    const pending = page.waitForResponse(response =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/payments/attempts');
+    await page.getByRole('button', { name: 'Start card payment', exact: true }).click();
+    const submitted = await pending;
+    expect(submitted.status()).toBe(200);
+    const { attempt } = await submitted.json();
+    expect(attempt.status).toBe('sent_to_terminal');
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: 'Order confirmed', exact: true })).toBeVisible({ timeout: 45_000 });
+    const detail = await admin.get(`/api/sales/${attempt.saleId}`);
+    expect(detail.status()).toBe(200);
+    const { sale, attempts, pickupCode } = await detail.json();
+    expect(sale.status).toBe('finalised');
+    expect(pickupCode).toBe('943');
+    expect(attempts).toMatchObject([{ id: attempt.id, method: 'card', status: 'approved', amountSatang: sale.totals.grossSatang }]);
+    await expect(page.getByText(`Receipt ${sale.receiptNumber} · Pick-up #943`, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'New order', exact: true }).click();
+    await expect(page.getByRole('button', { name: /No wristband.*continue as guest/i })).toBeVisible();
+    } finally {
+      const restored = await admin.patch(`/api/stations/${link.stationId}`, {
+        data: { paymentRouting: { card: 'manual', qr: 'gateway' } },
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+      });
+      expect(restored.status()).toBe(200);
+    }
+  });
 });
 
 test('F&B order: the customer half lists the order beside "Amount to pay", then beside the QR', async ({ page }) => {

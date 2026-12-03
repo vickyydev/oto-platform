@@ -1,3 +1,4 @@
+import { IdentifyCoach } from '@/components/till/IdentifyCoach';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'wouter';
@@ -1926,6 +1927,11 @@ export default function MobileTill() {
       return;
     }
     const dropOffLines = lines.filter((l) => l.dropOff);
+    if (dropOffLines.some(line => line.recordedBreakdown && line.dropOff?.service === 'nanny' && !line.dropOff.nannyId)) {
+      toast({ title: 'Payment recorded', description: 'Assign the nanny and complete check-in from the Drop-Off board.' });
+      finish();
+      return;
+    }
     if (dropOffLines.length === 0) {
       finish();
       return;
@@ -2179,7 +2185,9 @@ export default function MobileTill() {
       if (rebuilt.supervised) {
         toast({
           title: 'Resumed with a supervised child on it',
-          description: 'After payment, check the child in from the Drop-Off board.',
+          description: rebuilt.lines.some(line => line.dropOff)
+            ? 'After payment, the handheld completes check-in for the registered child.'
+            : 'After payment, check the child in from the Drop-Off board.',
         });
       }
       return true;
@@ -2846,6 +2854,8 @@ export default function MobileTill() {
           Display connection: {linkedDisplay.error} The team can continue using this screen.
         </p>
       )}
+
+      {displayStage.stage === 'identify' && <IdentifyCoach progress={linkedDisplay.identifyProgress} />}
 
       {/* Step nav bar (hidden on 'done' — the confirmation is full-page) */}
       {mStep !== 'done' && (

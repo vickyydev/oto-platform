@@ -1317,17 +1317,22 @@ function CredentialRowItem({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const outstanding = credential.pairingOutstanding || !credential.pairedAt;
+  const [confirming, setConfirming] = useState(false);
+  const revoking = useRef(false);
 
   const revoke = async () => {
-    if (!working.isCurrent()) return;
+    if (!confirming || !canRevoke || credential.revokedAt || revoking.current || !working.isCurrent()) return;
+    revoking.current = true;
     setBusy(true);
     setFailed(null);
     try {
       await working.run(() => fleetApi.revokeCredential(credential.id, 'Revoked from the console'));
+      setConfirming(false);
       onChanged();
     } catch (err) {
       setFailed(err instanceof Error ? err.message : 'Could not revoke it');
     } finally {
+      revoking.current = false;
       setBusy(false);
     }
   };
@@ -1367,7 +1372,7 @@ function CredentialRowItem({
             variant="outline"
             size="sm"
             className="ml-auto rounded-full bg-card"
-            onClick={() => void revoke()}
+            onClick={() => { setFailed(null); setConfirming(true); }}
             disabled={busy}
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
@@ -1383,6 +1388,16 @@ function CredentialRowItem({
             : `Paired ${formatWhen(credential.pairedAt, timezone)}${credential.lastSeenAt ? `, last seen ${timeAgo(credential.lastSeenAt)}` : ', never seen since'}.`}
       </p>
       {presence && <DisplayPresenceLine presence={presence} timezone={timezone} />}
+      {confirming && canRevoke && !credential.revokedAt && (
+        <Dialog title={`Revoke ${credential.label ?? credentialKindWord(credential.kind)}?`} onClose={() => { if (!revoking.current) setConfirming(false); }}>
+          <p>This {credentialKindWord(credential.kind).toLowerCase()}{stationLabel ? ` at ${stationLabel}` : ''} will lose access immediately. Staff must pair it again to reconnect it.</p>
+          {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+          <div className="flex justify-end gap-2">
+            <Button autoFocus variant="outline" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
+            <Button variant="destructive" disabled={busy} onClick={() => void revoke()}>Revoke access</Button>
+          </div>
+        </Dialog>
+      )}
       {credential.kind === 'display' && (
         <div className="mt-1 text-xs text-muted-foreground space-y-1">
           <p>{credential.lastSeenAt

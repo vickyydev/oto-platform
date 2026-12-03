@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SaleDetail } from '@/components/history/SaleDetail';
+import { WaitingFoodPickups } from '@/components/fnb/WaitingFoodPickups';
 import { TransactionCard } from '@/components/history/TransactionCard';
 import { MemberActivity } from '@/components/history/MemberActivity';
 import { ClientActivity } from '@/components/history/ClientActivity';
@@ -235,7 +236,7 @@ export default function History() {
       setReread((n) => n + 1);
       patchEverywhere(saleId, (t) =>
         toTxn(
-          { ...t.ledger, status: refunded.status, totals: refunded.totals },
+          { ...t.ledger, ...refunded },
           { id: branch.id, name: branch.name },
         ),
       );
@@ -687,6 +688,7 @@ export default function History() {
 
               {/* Tabs */}
               <div className="shrink-0 mb-4 flex items-center justify-between gap-3 flex-wrap">
+                {branchApiId && <WaitingFoodPickups key={branchApiId} branchId={branchApiId} timeZone={timeZone} onOpenSale={setSelected} />}
                 <div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1">
                   {TABS.map((t) => (
                     <button

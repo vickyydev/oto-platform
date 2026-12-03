@@ -1,0 +1,12 @@
+{
+  "source": "a542dd655359a3bd5446884f5a2b8d18be7a7f7d",
+  "startedUtc": "2026-12-03T18:40:10.845Z",
+  "finishedUtc": "2026-12-03T18:40:20.954Z",
+  "role": "ordinary reception",
+  "fixture": "signed closure seeded in the disposable local database after the food draft was opened",
+  "cashierRefusal": "TRADING_DAY_CLOSED",
+  "guest": "Please wait for the cashier before paying.",
+  "receipt": null,
+  "paymentAttempts": 0,
+  "printJobs": 0
+}

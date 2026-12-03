@@ -648,7 +648,7 @@ describe('S2-15b round 4 — a day made through the routes', () => {
     for (const row of await salesRows()) {
       for (const c of breakdownOf(row).categories) {
         const h = hand.get(c.category) ?? { net: 0, service: 0, exclusive: 0, inclusive: 0, gross: 0 };
-        h.net += c.base;
+        h.net += c.gross - c.serviceCharge - c.tax - c.secondaryTax;
         h.service += c.serviceCharge;
         h.exclusive += (c.taxMode === 'exclusive' ? c.tax : 0) + (c.secondaryTaxMode === 'exclusive' ? c.secondaryTax : 0);
         h.inclusive += (c.taxMode === 'inclusive' ? c.tax : 0) + (c.secondaryTaxMode === 'inclusive' ? c.secondaryTax : 0);
@@ -693,7 +693,7 @@ describe('S2-15b round 4 — a day made through the routes', () => {
         kind: kindOf(s.id),
         createdAt: s.occurredAt.toISOString(),
         branchId: central,
-        netSubtotalSatang: b.netSubtotal,
+        netSubtotalSatang: s.netSatang,
         serviceChargeSatang: b.serviceChargeTotal,
         taxTotalSatang: b.taxTotal,
         grandTotalSatang: b.grandTotal,
@@ -701,6 +701,7 @@ describe('S2-15b round 4 — a day made through the routes', () => {
         categories: b.categories.map((c) => c.category),
       });
       expect(r.grandTotalSatang).toBe(s.grossSatang);
+      expect(r.netSubtotalSatang + r.serviceChargeSatang + r.taxTotalSatang).toBe(r.grandTotalSatang);
     }
     const method = (id: string) => receipts.rows.find((r) => r.transactionId === rows.find((x) => x.id === id)!.receiptNumber)!.paymentMethod;
     const [A, B, , H] = day.ticket;

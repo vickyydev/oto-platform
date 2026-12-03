@@ -1,0 +1,90 @@
+[
+  {
+    "branch": "01a23d34-7c8c-743f-b82e-9a5c8d51d180",
+    "station": "01a23d34-81aa-7479-8029-1d616ee13385",
+    "name": "ZZ TEST December repair D04 till North",
+    "box": "01a23d34-7f05-7002-af91-84ff257f1817",
+    "boxRole": "virtual",
+    "routes": [
+      {
+        "role": "adult_band",
+        "id": "01a23d35-6232-70e2-a7a7-1efe226ac064",
+        "transport": "simulated"
+      },
+      {
+        "role": "bar",
+        "id": "01a23d35-6919-7040-adb7-7ec1fb6be5d5",
+        "transport": "simulated"
+      },
+      {
+        "role": "card_terminal",
+        "id": "01a23d35-6c46-7e16-b2c6-253d854f18b0",
+        "transport": "simulated"
+      },
+      {
+        "role": "dropoff_band",
+        "id": "01a23d35-63fe-7826-8a8a-bd31d1ce74a4",
+        "transport": "simulated"
+      },
+      {
+        "role": "kids_band",
+        "id": "01a23d35-5fb9-77d2-b0b6-bcb79febcaa6",
+        "transport": "simulated"
+      },
+      {
+        "role": "kitchen",
+        "id": "01a23d35-6692-7e0f-9116-a5be6d5dc5df",
+        "transport": "simulated"
+      },
+      {
+        "role": "receipt",
+        "id": "01a23d35-5d3a-7e9a-9892-251137fecf1e",
+        "transport": "simulated"
+      }
+    ]
+  },
+  {
+    "branch": "01a23d34-7c8c-743f-b82e-9a5c8d51d180",
+    "station": "01a23d35-7659-7a72-87ee-0825f2cdb503",
+    "name": "ZZ TEST December repair D04 till South",
+    "box": "01a23d35-73aa-7214-aa21-364fc398eed2",
+    "boxRole": "virtual",
+    "routes": [
+      {
+        "role": "adult_band",
+        "id": "01a23d35-7e38-78ed-bffb-73a2e4bd25ae",
+        "transport": "simulated"
+      },
+      {
+        "role": "bar",
+        "id": "01a23d35-8596-70e4-9c37-8857134b2a1d",
+        "transport": "simulated"
+      },
+      {
+        "role": "card_terminal",
+        "id": "01a23d35-8812-74e8-8e9d-c5b12cae5454",
+        "transport": "simulated"
+      },
+      {
+        "role": "dropoff_band",
+        "id": "01a23d35-80bd-733f-8524-b10fd4826d7e",
+        "transport": "simulated"
+      },
+      {
+        "role": "kids_band",
+        "id": "01a23d35-7b94-7509-835f-86bcb3383747",
+        "transport": "simulated"
+      },
+      {
+        "role": "kitchen",
+        "id": "01a23d35-8321-74f4-9447-040fd2eb68cf",
+        "transport": "simulated"
+      },
+      {
+        "role": "receipt",
+        "id": "01a23d35-78e4-753b-8df1-db380782e1be",
+        "transport": "simulated"
+      }
+    ]
+  }
+]

@@ -15,6 +15,7 @@ import {
   isoDateInTz,
   newId,
   refundScopeOf,
+  refundUnitAmount,
   refundStatusOf,
   saleRefundStatusOf,
   refundableSatang,
@@ -102,7 +103,9 @@ export interface RefundSaleInput {
   mode: RefundMode;
   /** `items`: the sale lines, by id, as the detail lists them. */
   lineIds?: string[];
-  /** `custom`: satang. */
+  /** Physical merchandise units returned for each selected sale line. */
+  quantities?: Record<string, number>;
+  /** Custom amount, or the reviewed cash value of a physical item return. */
   amountSatang?: number;
   reason: string;
   note?: string | null;
@@ -314,10 +317,29 @@ export async function refundSale(
     .where(eq(saleLine.saleId, saleId))
     .orderBy(asc(saleLine.lineNo));
   const earlier = await tx.select().from(refund).where(eq(refund.saleId, saleId));
-  const earlierLines = new Set(earlier.flatMap((r) => (r.lines ?? []).map((l) => l.saleLineId)));
-  const restocked = new Set(
-    earlier.flatMap((r) => (r.lines ?? []).filter((l) => l.restock).map((l) => l.saleLineId)),
-  );
+  const refundedUnits = new Map<string, number>();
+  const returnedUnits = new Map<string, number>();
+  for (const previous of earlier.flatMap((r) => r.lines ?? [])) {
+    if (!previous.restockOnly) refundedUnits.set(previous.saleLineId, (refundedUnits.get(previous.saleLineId) ?? 0) + previous.quantity);
+    if (previous.restock) returnedUnits.set(previous.saleLineId, (returnedUnits.get(previous.saleLineId) ?? 0) + previous.quantity);
+  }
+  const saleKind = saleKindOf(row, lines);
+  const earlierLines = new Set(lines.filter(l => (refundedUnits.get(l.id) ?? 0) >= l.quantity).map(l => l.id));
+  const restocked = new Set(lines.filter((l) => (returnedUnits.get(l.id) ?? 0) >= l.quantity).map((l) => l.id));
+  const withQuantity = (line: (typeof lines)[number]) => {
+    const previous = refundedUnits.get(line.id) ?? 0;
+    const available = line.quantity - previous;
+    const quantity = input.quantities?.[line.id] ?? available;
+    if (quantity <= 0 || !Number.isInteger(quantity) || quantity > available) {
+      throw errors.conflict('REFUND_QUANTITY_UNAVAILABLE', 'The requested units are no longer available to return. Refresh this receipt.');
+    }
+    return { ...line, quantity, grossSatang: refundUnitAmount(line.grossSatang, line.quantity, previous, quantity) };
+  };
+  for (const id of Object.keys(input.quantities ?? {})) {
+    if (input.mode !== 'items' || saleKind !== 'merch' || !input.lineIds?.includes(id) || !lines.some(l => l.id === id && l.kind === 'merch_item')) {
+      throw errors.badRequest('Return quantities must name merchandise items selected on this receipt.');
+    }
+  }
 
   let picked: (typeof saleLine.$inferSelect)[] = [];
   if (input.mode === 'items') {
@@ -332,7 +354,7 @@ export async function refundSale(
         lineIds: again,
       });
     }
-    picked = ids.map((id) => byId.get(id)!);
+    picked = ids.map((id) => withQuantity(byId.get(id)!));
   }
   const amount = resolveRefundAmount({
     mode: input.mode,
@@ -340,6 +362,10 @@ export async function refundSale(
     itemsSatang: picked.reduce((sum, l) => sum + l.grossSatang, 0),
     customSatang: input.amountSatang,
   });
+  if (input.mode === 'items' && Object.keys(input.quantities ?? {}).length > 0 &&
+      input.amountSatang !== undefined && input.amountSatang !== amount.amountSatang) {
+    throw errors.conflict('REFUND_AMOUNT_CHANGED', 'The refundable amount changed. Refresh this receipt and review the units and amount again.');
+  }
   if (amount.amountSatang <= 0 && !retainOnly) throw errors.badRequest('A refund has to give something back');
   const closesParty = party !== null && amount.amountSatang >= remaining;
   const retainedPartyDepositSatang = closesParty ? party.retainableSatang : 0;
@@ -351,7 +377,7 @@ export async function refundSale(
   const covered = partPaid
     ? []
     : input.mode === 'whole'
-      ? lines.filter((l) => l.quantity > 0 && !earlierLines.has(l.id))
+      ? lines.filter((l) => l.quantity > (refundedUnits.get(l.id) ?? 0)).map(withQuantity)
       : picked;
   // The design's scope: full when this refund takes everything still left, in
   // any mode. Earlier refunds were full-scope only if they emptied the sale,
@@ -359,7 +385,7 @@ export async function refundSale(
   const scope = refundScopeOf(amount.amountSatang, remaining);
   const restock = new Set(
     restockLineIds({
-      saleKind: saleKindOf(row, lines),
+      saleKind,
       mode: input.mode,
       scope,
       coveredLineIds: covered.map((l) => l.id),
@@ -385,7 +411,7 @@ export async function refundSale(
     lineEntries.push({
       saleLineId: l.id,
       label: l.label,
-      quantity: l.quantity,
+      quantity: l.quantity - (returnedUnits.get(l.id) ?? 0),
       grossSatang: 0,
       restock: true,
       restockOnly: true,
@@ -606,6 +632,11 @@ export async function refundSale(
     saleId,
     refundId,
     saleLineIds: lineEntries.filter((l) => l.restock).map((l) => l.saleLineId),
+    partialUnits: new Map(lineEntries.flatMap(entry => {
+      const original = lines.find(line => line.id === entry.saleLineId);
+      if (!entry.restock || !original || entry.quantity === original.quantity) return [];
+      return [[entry.saleLineId, { sold: original.quantity, previous: returnedUnits.get(entry.saleLineId) ?? 0, returning: entry.quantity }]];
+    })),
     businessDate: businessDate(
       now,
       park?.timezone ?? row.timezone,
@@ -616,6 +647,15 @@ export async function refundSale(
     requestId: actor.requestId ?? null,
     now,
   });
+
+  if (saleKind === 'merch' && lineEntries.some(entry => entry.restock)) {
+    for (const entry of lineEntries.filter(line => line.restock)) {
+      entry.stockUnitsAdded = restockedMovements.filter(m => m.saleLineId === entry.saleLineId)
+        .reduce((total, movement) => total + movement.quantity, 0);
+    }
+    const [updated] = await tx.update(refund).set({ lines: lineEntries }).where(eq(refund.id, refundId)).returning();
+    if (updated) finalRow = updated;
+  }
 
   const [after] = await tx
     .update(sale)

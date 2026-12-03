@@ -4,6 +4,7 @@ import {
   getAddOns,
   getDropOffPricing,
   getActiveBranch,
+  getTicketTypes,
   getBranches,
   setActiveBranch,
   upsertBranch,
@@ -17,6 +18,8 @@ import { dropOffServiceFee, normalizeDropOffFees, resolveDropOffPricing, type Dr
 import { getSupervisionPolicy, wwp, subscribeCatalog } from '@/store/catalogStore';
 import { branchTradingDate, resolveRateToday, setPricingDate } from '@/lib/pricingMode';
 import { clampVisitDate, visitDateBounds } from '@/lib/visitDate';
+import { clearPublicTicketDraft, readPublicTicketDraft, writePublicTicketDraft } from '@/lib/publicTicketDraft';
+import { heldWriteIdentity, type HeldWriteKey } from '@/lib/gateChildren';
 import { slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
 import { SavedChildrenReview } from '@/components/shared/SavedChildrenReview';
 import { slotPatchFromSavedChild } from '@/lib/savedChildren';
@@ -50,7 +53,7 @@ import {
   livePass,
   type FamilyPass,
 } from '@/lib/bookFamilyRecord';
-import { loadPublicCatalog } from '@/api/catalogBridge';
+import { loadPublicCatalog, publicChildFoodMenu } from '@/api/catalogBridge';
 import { foodProvisionToWire } from '@/api/checkin';
 import { buildCreditGrants } from '@/lib/sale';
 import { toast } from '@/hooks/use-toast';
@@ -418,6 +421,8 @@ function activatePark(code: string, name?: string): void {
   setActiveBranch(code);
 }
 
+const EMPTY_FOOD_MENU = publicChildFoodMenu(undefined);
+
 export default function Book() {
   // Subscribe to catalog mutations so live Admin edits to the supervision
   // policy (bands / confirmations) flow into this flow instead of freezing at
@@ -430,6 +435,9 @@ export default function Book() {
   // The park the store started on: where an address naming no known park lands.
   const [defaultPark] = useState(() => getActiveBranch().id);
   const [park, setPark] = useState<string>(() => parkFromAddress() ?? defaultPark);
+  const [savedChoices, setSavedChoices] = useState(() => readPublicTicketDraft(park));
+  const [restoreChoices, setRestoreChoices] = useState(false);
+  const handingOff = useRef(false);
   const [parks, setParks] = useState<Array<{ code: string; name: string }>>([]);
   const [member, setMember] = useState<Member | null>(null);
   const [nickname, setNickname] = useState('');
@@ -441,7 +449,7 @@ export default function Book() {
   // from the database. If the API is unreachable the page still works on the
   // last seeds, with a visible notice (failing-case rule).
   const [liveCatalog, setLiveCatalog] = useState<'loading' | 'ready' | 'offline'>('loading');
-  const [extras, setExtras] = useState<{ park: string; items: AddOn[] } | null>(null);
+  const [extras, setExtras] = useState<{ park: string; items: AddOn[]; foodMenu: typeof EMPTY_FOOD_MENU } | null>(null);
   const [catalogRefresh, setCatalogRefresh] = useState(0);
   useEffect(() => {
     let cancelled = false;
@@ -452,7 +460,7 @@ export default function Book() {
         // Every catalogue read on the page is the active park's: point the
         // store at the park the platform just answered for.
         activatePark(cat.branch.code, cat.branch.name);
-        setExtras({ park, items: getAddOns() });
+        setExtras({ park, items: getAddOns(), foodMenu: publicChildFoodMenu(cat.childFood) });
         // The platform's trading day is "today"; a date the family has not
         // chosen follows it.
         const platformToday = cat.rateMode.date;
@@ -592,10 +600,44 @@ export default function Book() {
   // Lifted per-child supervision draft (mirrors the reception flow's superSlots),
   // plus the booking-level consent the customer gives on the ConsentCapture step.
   const [superSlots, setSuperSlots] = useState<SupervisedSlot[]>([]);
+  // The family may change its day, or the park may retire or reprice an item
+  // while the form is open. Keep the other care details and reprice only its food.
+  useEffect(() => {
+    if (liveCatalog !== 'ready' || extras?.park !== park) return;
+    const menu = new Map(extras.foodMenu.items.map(item => [item.id, item]));
+    setSuperSlots(previous => previous.map(slot => {
+      const provision = slot.foodProvision;
+      if (provision?.mode !== 'prepaid_items') return slot;
+      const items = (provision.items ?? []).flatMap(item => {
+        const current = menu.get(item.menuItemId);
+        return current ? [{ ...item, menuItemName: current.name, unitPriceTHB: resolveRateToday(current.price) }] : [];
+      });
+      const paidTHB = items.reduce((sum, item) => sum + item.qty * item.unitPriceTHB, 0);
+      return { ...slot, foodProvision: { ...provision, items, paidTHB }, mayOrderFood: paidTHB > 0 };
+    }));
+  }, [visitDate, park, extras, liveCatalog]);
   const [acceptedIds, setAcceptedIds] = useState<string[]>([]);
   const [parentName, setParentName] = useState('');
   const [consentAck, setConsentAck] = useState(false);
   const [acknowledgedConfirmationIds, setAcknowledgedConfirmationIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (stage === 'identify' || stage === 'checking' || stage === 'confirmation' || handingOff.current) return;
+    writePublicTicketDraft(park, visitDate, lines);
+  }, [stage, park, visitDate, lines]);
+
+  const hasPrivateDraft = ['supervise', 'savedChildren', 'pay', 'pass'].includes(stage)
+    || (stage === 'tickets' && superSlots.some(slot => slot.name.trim() || slot.age));
+  useEffect(() => {
+    if (!hasPrivateDraft) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (handingOff.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasPrivateDraft]);
+
   // Slot ids the parent re-confirmed on the saved-children review stage.
   const [confirmedSavedIds, setConfirmedSavedIds] = useState<string[]>([]);
   /**
@@ -767,6 +809,25 @@ export default function Book() {
       setContactChannel(channel);
       // SCRUM-357: a returning member may load the family's saved children,
       // once a code sent to the phone is typed back. Skippable.
+      const kept = restoreChoices && liveCatalog === 'ready' ? readPublicTicketDraft(park) : null;
+      if (kept) {
+        visitDateChosen.current = true;
+        chooseVisitDate(kept.visitDate);
+        const current = getTicketTypes(), extras = getAddOns();
+        setLines(kept.lines.flatMap(line => {
+          const ticketType = current.find(ticket => ticket.id === line.ticketId);
+          if (!ticketType) return [];
+          const addOns = line.extras.flatMap(extra => {
+            const match = extras.find(row => row.id === extra.id);
+            return match ? [{ ...match, price: resolveRateToday(match.price), quantity: extra.quantity }] : [];
+          });
+          const base = { ticketType, tier: resolveAutoTier(found), kids: line.kids, adults: line.adults, socks: line.socks, addOns };
+          return [{ ...base, id: newId(), lineTotal: computeLineTotal(base) }];
+        }));
+      }
+      clearPublicTicketDraft();
+      setSavedChoices(null);
+      setRestoreChoices(false);
       setStage(found ? 'verifyFamily' : 'tickets');
     })();
   };
@@ -842,6 +903,9 @@ export default function Book() {
   // A different park is a different catalogue: the basket starts again.
   const handleParkChange = (code: string) => {
     if (code === park) return;
+    clearPublicTicketDraft();
+    setSavedChoices(null);
+    setRestoreChoices(false);
     setLines([]);
     setPasses([]);
     setSuperSlots([]);
@@ -1036,10 +1100,13 @@ export default function Book() {
 
   const handleRemovePass = (id: string) => setPasses((prev) => prev.filter((p) => p.id !== id));
 
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const bookingAttempt = useRef(new Map<string, HeldWriteKey>());
   const [bookingBusy, setBookingBusy] = useState(false);
 
   const handlePay = (paymentMethod: 'card' | 'promptpay') => {
     if (bookingBusy) return; // double-submit guard
+    setPaymentError(null);
     setBookingBusy(true);
     void (async () => {
       // The platform prices the booking itself (client figure never charged)
@@ -1087,7 +1154,7 @@ export default function Book() {
       }
       try {
         const displayName = parentName.trim() || nickname.trim() || 'Guest';
-        const res = await publicApi.createBooking({
+        const request: Parameters<typeof publicApi.createBooking>[0] = {
           branchCode: park,
           phone: phone || undefined,
           parentName: displayName,
@@ -1103,7 +1170,9 @@ export default function Book() {
           locale: lang,
           clientSnapshot: { totalTHB: total, passCount: passes.length },
           displayedTotalSatang: Math.round(total * 100),
-        });
+        };
+        const { id } = heldWriteIdentity(bookingAttempt.current, 'booking', request, 'public-booking');
+        const res = await publicApi.createBooking({ ...request, id });
         const pay = await publicApi.checkoutBooking(res.id, paymentMethod, lang);
         // What the confirmation page will show about this basket, kept for the
         // round trip. A returning family's changes already reached their
@@ -1132,19 +1201,22 @@ export default function Book() {
             : {}),
         };
         saveCheckout({ bookingId: res.id, reference: res.reference, name: nickname, booking: made });
-        window.location.assign(paymentPageHref(pay.redirectUrl));
+        const destination = paymentPageHref(pay.redirectUrl);
+        clearPublicTicketDraft();
+        handingOff.current = true;
+        window.location.assign(destination);
       } catch (err) {
         setBookingBusy(false);
+        const message = err instanceof Error ? err.message : 'Please check your connection and try again.';
+        setPaymentError(message);
         if (err instanceof ApiError && ['STOCK_SHORT', 'STOCK_SIZE_REQUIRED'].includes(err.code)) {
           setCatalogRefresh(value => value + 1);
           setStage('tickets');
+          toast({ title: "We couldn't start your payment", description: message, variant: 'destructive' });
+        } else if (err instanceof ApiError && ['CHILD_FOOD_UNAVAILABLE', 'BOOKING_TOTAL_CHANGED'].includes(err.code)) {
+          setCatalogRefresh(value => value + 1);
+          setStage(superSlots.length > 0 ? 'supervise' : 'tickets');
         }
-        toast({
-          title: "We couldn't start your payment",
-          description:
-            err instanceof Error ? err.message : 'Please check your connection and try again.',
-          variant: 'destructive',
-        });
       }
     })();
   };
@@ -1171,6 +1243,12 @@ export default function Book() {
   };
 
   const handleStartOver = () => {
+    clearPublicTicketDraft();
+    setSavedChoices(null);
+    setRestoreChoices(false);
+    handingOff.current = false;
+    bookingAttempt.current.clear();
+    setPaymentError(null);
     setStage('identify');
     setMember(null);
     setNickname('');
@@ -1220,6 +1298,19 @@ export default function Book() {
         </div>
       )}
       <div className="mx-auto w-full max-w-md min-h-[100dvh] flex flex-col">
+        {stage === 'identify' && savedChoices && (
+          <section className="mx-5 mt-4 space-y-2 rounded-xl border border-primary/40 bg-white p-4" aria-live="polite">
+            <p>{restoreChoices ? t('book.draft.chosen') : t('book.draft.offer')}</p>
+            <div className="flex flex-wrap gap-2">
+              {!restoreChoices && <Button disabled={liveCatalog !== 'ready'} onClick={() => setRestoreChoices(true)}>{t('book.draft.restore')}</Button>}
+              <Button variant="outline" onClick={() => { clearPublicTicketDraft(); setSavedChoices(null); setRestoreChoices(false); }}>{t('book.draft.discard')}</Button>
+            </div>
+          </section>
+        )}
+        {hasPrivateDraft && <p className="mx-5 mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{t('book.draft.privateNotice')}</p>}
+        {paymentError && (stage === 'supervise' || stage === 'tickets') && (
+          <p role="alert" className="mx-5 mt-4 rounded-lg border border-destructive/40 bg-white p-3 text-destructive">{paymentError}</p>
+        )}
         {stage === 'identify' && (
           <BookIdentify onContinue={handleIdentify} park={park} parks={parks} onParkChange={handleParkChange} />
         )}
@@ -1234,7 +1325,10 @@ export default function Book() {
           />
         )}
 
-        {stage === 'tickets' && (
+        {stage === 'tickets' && liveCatalog === 'loading' && (
+          <p role="status" className="m-5 text-center text-slate-700">{t('book.draft.loadingTickets')}</p>
+        )}
+        {stage === 'tickets' && liveCatalog !== 'loading' && (
           <BookTickets
             availableExtras={liveCatalog === 'ready' && extras?.park === park ? extras.items : []}
             tier={tier}
@@ -1305,6 +1399,7 @@ export default function Book() {
             <div className="flex-1 min-h-0">
               <ConsentCapture
                 photoAtReception
+                foodMenu={liveCatalog === 'ready' && extras?.park === park ? extras.foodMenu : EMPTY_FOOD_MENU}
                 slots={superSlots}
                 parentName={parentName}
                 consentAck={consentAck}
@@ -1321,7 +1416,7 @@ export default function Book() {
               />
             </div>
             <div className="shrink-0 border-t border-slate-200 bg-white/90 px-5 py-4 space-y-3">
-              <div className="flex gap-3">
+              <div className="grid gap-3 min-[414px]:grid-cols-[auto_minmax(0,1fr)]">
                 <Button
                   variant="outline"
                   size="lg"
@@ -1335,10 +1430,10 @@ export default function Book() {
                 <Button
                   size="lg"
                   disabled={!consentOk || savingFamily}
-                  className="h-14 flex-1 rounded-2xl text-lg font-bold gap-2"
+                  className="min-h-14 h-auto min-w-0 whitespace-normal rounded-2xl py-3 text-lg font-bold gap-2"
                   // SCRUM-1011 — the parent's confirm: a returning family's
                   // changes are saved to their record here, paid or not.
-                  onClick={() => saveFamilyThen(() => setStage('pay'))}
+                  onClick={() => saveFamilyThen(() => { setPaymentError(null); setStage('pay'); })}
                 >
                   {t('book.supervise.continueToPayment')}
                   <ArrowRight className="h-5 w-5" />
@@ -1351,7 +1446,9 @@ export default function Book() {
         {stage === 'pay' && (
           <BookPayment
             total={total}
-            onBack={() => setStage(superSlots.length > 0 ? 'supervise' : 'tickets')}
+            busy={bookingBusy}
+            error={paymentError}
+            onBack={() => { setPaymentError(null); setStage(superSlots.length > 0 ? 'supervise' : 'tickets'); }}
             onPay={handlePay}
           />
         )}

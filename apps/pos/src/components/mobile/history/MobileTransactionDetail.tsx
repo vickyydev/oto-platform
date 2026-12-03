@@ -1,4 +1,5 @@
 import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
+import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import { useState } from 'react';
 import {
@@ -78,6 +79,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
           id: option.id,
           label: option.label,
           amount: baht(option.amountSatang),
+          units: option.units,
         }))}
         reasons={getDiscountReasons()}
         operatorName={operator?.name ?? 'this account'}
@@ -310,6 +312,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
             }}
           />
           <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} />
+          <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} mayReprint={state.mayReprint} onChange={state.refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}
             bands={detail?.bands ?? []}
@@ -386,6 +389,11 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
                 </Button>
                 {extensions.button}
               </div>
+              {state.paidWithoutReceipt && (
+                <Button className="w-full" disabled={offline || state.issuingReceipt || !state.mayIssueReceipt} onClick={state.issuePaidReceipt}>
+                  {state.issuingReceipt ? 'Issuing receipt…' : 'Issue receipt for approved payment'}
+                </Button>
+              )}
               {state.tookNoMoney ? (
                 <Button
                   className="w-full h-14 gap-2 bg-rose-500"
@@ -411,7 +419,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
                   {detail?.canCloseWithRetainedDeposit ? 'Close settlement; deposit stays with party' : <>{offline ? 'Refund — online only' : 'Refund'} (฿{satangText(remainingSatang)} left)</>}
                 </Button>
               )}
-              {state.partPaidOpen && (
+              {state.partPaidOpen && !state.paidWithoutReceipt && (
                 <p className="text-xs text-muted-foreground">
                   Partly paid — the refund gives back everything taken and closes the sale.
                 </p>

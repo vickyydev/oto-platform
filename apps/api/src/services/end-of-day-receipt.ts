@@ -33,6 +33,8 @@ export function eodChannelLabel(
       return 'PromptPay / QR';
     case 'ewallet':
       return 'E-wallet';
+    case 'external_cash':
+      return 'Cash outside this till';
     case 'bank_transfer':
       return 'Bank transfer';
     case 'party_prepay':
@@ -65,7 +67,8 @@ export async function endOfDayReceiptDocumentOf(
         .where(and(eq(device.branchId, row.branchId), eq(device.kind, 'terminal'), isNotNull(device.terminalId)))
     ).map((t) => [t.tid?.trim() ?? '', t.label]),
   );
-  const tokens = row.lines.filter((l) => l.channel.startsWith('method:')).map((l) => l.channel.slice('method:'.length));
+  const channels = row.lines.flatMap(line => [line.channel, ...(line.partyTenders ?? []).map(tender => tender.channel)]);
+  const tokens = [...new Set(channels.filter(channel => channel.startsWith('method:')).map(channel => channel.slice('method:'.length)))];
   const methods = new Map(
     tokens.length
       ? (

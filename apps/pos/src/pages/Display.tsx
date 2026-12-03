@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Monitor } from 'lucide-react';
 import {
   DisplayPaymentSchema, DisplayPhotoDocumentPromptSchema, DisplayTotalsSchema, StationSessionDocumentSchema,
-  readDisplayFnbCart, readDisplayMerchCart, readDisplayTenderCart, type DisplayPhotoAction, type StationIntent,
+  IDENTIFY_PROGRESS_INTENT, type IdentifyProgress, validateMessagingPhone, readDisplayFnbCart, readDisplayMerchCart, readDisplayTenderCart, type DisplayPhotoAction, type StationIntent,
 } from '@oto/shared';
 import { TenderCustomerDisplay } from '@/components/shared/TenderCustomerDisplay';
 import { displayApi, DisplayError, newDisplayCredential, newerDisplaySession, readDisplayCredential, rememberDisplayCredential, type DisplaySession } from '@/api/display';
@@ -132,6 +132,7 @@ export default function Display() {
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
   const [nickname, setNickname] = useState('');
+  const [activeIdentifyField, setActiveIdentifyField] = useState<IdentifyProgress['field']>('phone');
   const [contactChannel, setContactChannel] = useState<ContactChannel>('whatsapp');
   const [restart, setRestart] = useState(0);
   const [languageRetry, setLanguageRetry] = useState(0);
@@ -352,6 +353,7 @@ export default function Display() {
     const prompt = sessionRef.current?.document.prompt;
     setPhone(typeof prompt?.phone === 'string' ? prompt.phone : '');
     setNickname(typeof prompt?.nickname === 'string' ? prompt.nickname : '');
+    setActiveIdentifyField('phone');
     const channel = prompt?.contactChannel;
     setContactChannel(channel === 'line' || channel === 'telegram' ? channel : 'whatsapp');
     pending.current = null;
@@ -614,6 +616,24 @@ export default function Display() {
   const firstScreen = view?.stage === 'identify';
   const saleKey = useHeldSaleKey(firstScreen, view?.saleKey);
   const language = useLanguageChoice(firstScreen, saleKey);
+  const identifyField = language.open ? 'language' : activeIdentifyField;
+  const phoneCheck = validateMessagingPhone(phone);
+  const phoneState: IdentifyProgress['phoneState'] = !phone.trim() ? 'empty' : phoneCheck.ok ? 'ready' : 'incomplete';
+  const nicknameEntered = !!nickname.trim();
+  useEffect(() => {
+    if (!firstScreen || !requestId || !pairedDeviceId || busy || answer || connection !== 'connected') return;
+    const publish = () => {
+      const held = sessionRef.current;
+      if (!held || held.device.id !== pairedDeviceId || held.document.prompt?.requestId !== requestId
+          || held.document.prompt.answer || pending.current || inFlight.current) return;
+      // This optional hint never takes the form's input lock or its offline retry.
+      const progress: IdentifyProgress = { field: identifyField, phoneState, nicknameEntered };
+      void displayBridgeApi.intent(held.station.id, bearerRef.current, { type: IDENTIFY_PROGRESS_INTENT,
+        actionId: crypto.randomUUID(), lastSeenSequence: held.document.sequence, payload: { requestId, progress } }).catch(() => {});
+    };
+    const timer = setTimeout(publish, 180);
+    return () => clearTimeout(timer);
+  }, [firstScreen, requestId, pairedDeviceId, busy, answer, connection, identifyField, phoneState, nicknameEntered]);
   // SCRUM-1041 — a language the guest chose on another display is this sale's choice here too.
   followChoice.current = language.choose;
   // SCRUM-929 — the look the till's Display switch last told this screen, kept through a reload.
@@ -697,12 +717,18 @@ export default function Display() {
       </div>
     </> : view && document ? <>
       <div className="sr-only" data-testid="display-station">{session.station.name} · {session.device.name}</div>
-      <div className="flex-1 min-h-0" inert={busy || !!answer || !!pending.current}>
+      <div className="flex-1 min-h-0" inert={busy || !!answer || !!pending.current}
+        onFocusCapture={event => {
+          if (!firstScreen || !(event.target instanceof HTMLInputElement)) return;
+          setActiveIdentifyField(event.target.type === 'tel' ? 'phone' : 'nickname');
+        }}>
         <CustomerDisplay stage={view.stage} sale={view.sale} phone={phone}
           nickname={view.stage === 'identify' || view.stage === 'input' ? nickname : view.nickname} member={view.member}
           totals={view.totals} payment={view.payment} lineBreakdowns={view.lineBreakdowns}
           voucherPrize={view.voucherPrize} nothingToPay={view.nothingToPay} showGrantQr={false}
-          contactChannel={contactChannel} onPhoneChange={setPhone} onNicknameChange={setNickname} onContactChannelChange={setContactChannel}
+          contactChannel={contactChannel} onPhoneChange={value => { setActiveIdentifyField('phone'); setPhone(value); }}
+          onNicknameChange={value => { setActiveIdentifyField('nickname'); setNickname(value); }}
+          onContactChannelChange={value => { setActiveIdentifyField('channel'); setContactChannel(value); }}
           onIdentify={() => { void send('display.identify', { requestId, phone, nickname, contactChannel }); }}
           fixedPhone={keptPhone}
           chooseLanguage={language.open} onLanguageChosen={language.choose}

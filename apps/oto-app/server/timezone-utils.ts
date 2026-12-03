@@ -85,6 +85,20 @@ export function getLocalDateString(utcDate: Date, timezone: string): string {
   }
 }
 
+export function addLocalDays(dateString: string, days: number): string {
+  const date = new Date(`${dateString}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function missingClockInDue(now: Date, shiftDate: string, startTime: string, endTime: string, zone: string): boolean {
+  const start = createDateTimeInTimezone(shiftDate, startTime, zone);
+  const endDate = endTime < startTime ? addLocalDays(shiftDate, 1) : shiftDate;
+  const end = createDateTimeInTimezone(endDate, endTime, zone);
+  const graceMs = 5 * 60_000;
+  return now.getTime() >= start.getTime() + graceMs && now.getTime() < end.getTime();
+}
+
 export function formatParkSignedDate(date: Date): string {
   const [year, month, day] = getLocalDateString(date, 'Asia/Bangkok').split('-');
   return `${day}/${month}/${year}`;

@@ -11,6 +11,16 @@ const money = z.number().finite().min(0).max(Number.MAX_SAFE_INTEGER / 100)
   .refine(value => Math.abs(value * 100 - Math.round(value * 100)) < 0.001);
 const taxMode = z.enum(['none', 'inclusive', 'exclusive']);
 
+// Safe live coaching before the guest submits contact details. Free text and
+// digits cannot enter this message or be retained in a station event.
+export const IDENTIFY_PROGRESS_INTENT = 'display.identify_progress';
+export const IdentifyProgressSchema = z.object({
+  field: z.enum(['language', 'phone', 'nickname', 'channel']),
+  phoneState: z.enum(['empty', 'incomplete', 'ready']),
+  nicknameEntered: z.boolean(),
+}).strict();
+export type IdentifyProgress = z.infer<typeof IdentifyProgressSchema>;
+
 const translations = z.object({
   en: text.optional(), th: text.optional(), ru: text.optional(), zh: text.optional(), fr: text.optional(),
 });

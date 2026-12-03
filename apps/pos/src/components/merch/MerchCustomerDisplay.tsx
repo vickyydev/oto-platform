@@ -12,6 +12,7 @@ import { bahtText } from '@/lib/bahtText';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { CodeDiscountRow } from '@/components/shared/CodeDiscountRow';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { GuestPaymentPause } from '@/components/shared/GuestPaymentPause';
 import { resolveName } from '@/i18n/resolveTranslation';
 import {
   Sparkles,
@@ -345,6 +346,9 @@ export function MerchCustomerDisplay({
         </Shell>
       );
 
+    if (payment?.status === 'failed' || payment?.status === 'blocked') {
+      return withOrder(null, null, <GuestPaymentPause status={payment.status} />);
+    }
     if (qrDue) {
       return withOrder(
         <>
@@ -423,11 +427,9 @@ export function MerchCustomerDisplay({
                   ? t('merch.payment.waiting')
                   : payment.status === 'paid'
                     ? t('till.payment.received')
-                    : payment.status === 'blocked' || payment.status === 'failed'
-                      ? t('till.payment.checking')
-                      : creditCoversOrder(payment, orderSatang)
-                        ? t('merch.payment.coveredByCredit')
-                        : t('merch.payment.confirmWithStaff')}
+                    : creditCoversOrder(payment, orderSatang)
+                      ? t('merch.payment.coveredByCredit')
+                      : t('merch.payment.confirmWithStaff')}
         </p>
       </>,
     );

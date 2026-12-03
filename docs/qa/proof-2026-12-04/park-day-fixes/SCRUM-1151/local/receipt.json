@@ -1,0 +1,28 @@
+{
+  "source": "a219c0cdfa14360c83745c2e93b639e9070ce051",
+  "role": "ordinary reception",
+  "fixture": "isolated native local cashier and paired display, simulated kitchen, initial bar route absent",
+  "sale": "T1-000001",
+  "amountSatang": 16000,
+  "approvedCash": 1,
+  "initialJobs": [
+    [
+      "bar_ticket",
+      "skipped"
+    ],
+    [
+      "kitchen_ticket",
+      "queued"
+    ],
+    [
+      "receipt",
+      "queued"
+    ]
+  ],
+  "recovery": {
+    "kind": "bar_ticket",
+    "status": "queued",
+    "linksOriginal": true
+  },
+  "totalAfter": 4
+}

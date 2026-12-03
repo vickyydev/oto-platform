@@ -438,3 +438,42 @@ test('the registration request drops after the guardian and children were writte
   const ids = new Set(member.children.map((c) => c.id));
   expect(reg.children.filter((c) => c.childId && ids.has(c.childId))).toHaveLength(reg.children.length);
 });
+
+
+test('the held supervised sale keeps the customer fee and offers the original registration check-in after payment', async ({ page }) => {
+  test.skip(!PHONE || !PASSWORD || !process.env.POS_E2E_DATABASE_URL, 'Isolated local till and simulated devices only');
+  await withCamera(page);
+  await signIn(page);
+  await walkInByPhone(page, PAYMENT_STEP_DIGITS);
+  await setKids(page, 1);
+  await fillGate(page, [{ name: 'ZZ TEST Hold child', age: 7 }], 'ZZ TEST Hold family');
+  await page.getByRole('button', { name: 'Continue to payment', exact: true }).click();
+  const hold = page.getByRole('button', { name: 'Hold sale', exact: true });
+  await expect(hold).toBeEnabled({ timeout: 30_000 });
+  await hold.click();
+  const dialog = page.getByTestId('hold-sale-dialog');
+  await dialog.locator('#hold-label').fill('ZZ TEST Held care');
+  await dialog.getByRole('button', { name: 'Hold sale', exact: true }).click();
+  const held = page.getByTestId('held-sale').filter({ hasText: 'ZZ TEST Held care' });
+  await held.getByRole('button', { name: 'Resume', exact: true }).click();
+  await expect(page.getByTestId('payment-step')).toBeVisible({ timeout: 30_000 });
+  const service = page.locator('div.flex.items-center.justify-between').filter({ hasText: /^Drop-off service\s*1.*225.*225$/ }).last();
+  await expect(service).toBeVisible({ timeout: 15_000 });
+  const proof = process.env.POS_FORMS_PROOF;
+  if (proof) {
+    await mkdir(proof, { recursive: true });
+    await service.screenshot({ path: resolve(proof, 'held-dropoff-fee.png') });
+  }
+  await page.getByRole('heading', { name: 'Cash', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Confirm Payment Received', exact: true }).click();
+  const choice = page.getByRole('dialog').filter({ hasText: 'Leave as booked' });
+  await expect(choice).toContainText('ZZ TEST Hold child', { timeout: 30_000 });
+  await expect(page.getByText(/Reprint its bands/)).toHaveCount(0);
+  if (proof) await choice.screenshot({ path: resolve(proof, 'held-dropoff-door-choice.png') });
+  const checked = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/checkin/check-in-now');
+  await choice.getByRole('button', { name: 'Check in now', exact: true }).click();
+  const result = await checked;
+  expect(result.ok()).toBe(true);
+  expect((await result.json()).bands).toHaveLength(1);
+  await expect(choice).toBeHidden();
+});

@@ -16,6 +16,7 @@ import {
   parseHistorySearch,
   refundAmountFor,
   refundItemOptions,
+  returnedUnitValue,
   refundRemainingSatang,
   reprintOptions,
   spentOf,
@@ -377,6 +378,16 @@ describe('refundItemOptions — the Refund dialog’s "By item" rows', () => {
     saleLine({ id: 'l-socks', cartLineId: 'cart-2', kind: 'socks', label: 'Grip socks', quantity: 3, grossSatang: 9000 }),
     saleLine({ id: 'l-free', cartLineId: 'cart-3', kind: 'promo_item', label: 'Free cone', quantity: 1, grossSatang: 0 }),
   ];
+
+  it('offers the remaining sale units and their exact receipt value after a partial merchandise return', () => {
+    const merchandise = saleLine({ id: 'shop-line', cartLineId: 'cart-shop', kind: 'merch_item',
+      label: 'ZZ TEST strap', quantity: 3, grossSatang: 10000 });
+    const prior = { lines: [{ saleLineId: merchandise.id, quantity: 1, grossSatang: 3333, restock: true }] } as ApiRefund;
+    const [option] = refundItemOptions({ lines: [merchandise], refunds: [prior] });
+    expect(option).toMatchObject({ amountSatang: 6667, units: { sold: 3, returned: 1, grossSatang: 10000 } });
+    expect(returnedUnitValue(option!.units!, 1)).toBe(3334);
+    expect(returnedUnitValue(option!.units!, 2)).toBe(6667);
+  });
 
   it('offers one row per cart line, named the way the prototype named it', () => {
     const options = refundItemOptions({ lines, refunds: [] }, (l) => (l.ticketPackageId ? '2 Hours Play' : null));

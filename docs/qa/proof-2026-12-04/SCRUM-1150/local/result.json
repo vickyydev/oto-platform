@@ -1,0 +1,19 @@
+{
+  "source": "9ded41e2570b56d40d2376a01082b99f0885e38b",
+  "environment": "Native POS in Edge, real local Fastify on isolated PostgreSQL. Seeded local counter; no physical station.",
+  "date": "2026-12-04",
+  "partyTenders": [
+    {
+      "channel": "cash",
+      "amountSatang": 960000
+    },
+    {
+      "channel": "method:zz_bank_transfer",
+      "amountSatang": 150000
+    }
+  ],
+  "expectedDrawerSatang": 960000,
+  "recordedFloatSatang": 600000,
+  "countedNotesSatang": 1560000,
+  "screen": "Cash count\n· whole branch drawer\nCounted cash\n฿\nFloat (start of day)\n฿6,000\nstandard opening float (no prior close)\nCash income\n฿9,600\ncounted − float\nExpected cash\n฿9,600\nfrom POS\nDifference\n฿0\nbalanced\n\nParty prepayments by tender\n\nCash · ฿9,600\nZZ TEST Bank transfer · ฿1,500\n\nCount every banknote. The Cash reconciliation row deducts the ฿9,600 already on Party prepayments."
+}

@@ -12,6 +12,7 @@ import { PhoneInput } from '@/components/shared/PhoneInput';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { CustomerLanguageChoice } from './CustomerLanguageChoice';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { GuestPaymentPause } from '@/components/shared/GuestPaymentPause';
 import type { SupportedLang } from '@/i18n/types';
 import { resolveName } from '@/i18n/resolveTranslation';
 import {
@@ -480,7 +481,7 @@ function OrderLineCards({
                 // prices on a drop-off child with no length chosen — it
                 // is where "1 × ฿690" was printed — so it dashes for that
                 // too. The line's adults are 0 while it is unconfigured.
-                const rowUnpriced = captured ? 'unpriced' in item && item.unpriced === true :
+                const rowUnpriced = captured ? 'unpriced' in item && item.unpriced === true : line.recordedBreakdown ? false :
                   item.kind === 'kids'
                     ? lineAwaitingLength || !isTierPriced(line.ticketType, line.tier)
                     : item.key === 'adults'
@@ -938,6 +939,9 @@ export function CustomerDisplay({
           </PaymentStageLayout>
         </Shell>
       );
+    if (payment?.status === 'failed' || payment?.status === 'blocked') {
+      return withOrder(null, null, <GuestPaymentPause status={payment.status} />);
+    }
     if (nothingToPay && unpriced.length === 0 && sale.total === 0) {
       // Nothing to pay (L38): the prize by its name, in Thai where it has one,
       // and no request for money. The success ink the thank-you stage uses.
@@ -977,7 +981,7 @@ export function CustomerDisplay({
           <p className="text-xl text-foreground/60 mt-4 max-w-md">{t('till.payment.openBankingApp')}</p>
           <div className="flex items-center gap-3 mt-6 text-foreground/50 text-lg">
             <Loader2 className="w-5 h-5 animate-spin" />
-            {t(payment?.online === false ? 'till.payment.reconnect' : payment?.status === 'blocked' ? 'till.payment.checking' : 'till.payment.waitingConfirmation')}
+            {t(payment?.online === false ? 'till.payment.reconnect' : 'till.payment.waitingConfirmation')}
           </div>
         </>,
       );
