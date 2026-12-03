@@ -1068,7 +1068,7 @@ specific it records a decision taken while building (15.5, 15.8).
 | The Staff BEO, printed from the builder and the one list | `server/pdf.ts` (`beoPdfHtml`, `beoPdfProgrammeLinesOf`, `beoPdfFooterTemplate`, `BEO_PRINT_TINTS`); the route `GET /api/events/:eventId/beo/pdf` (15.6) |
 | The Kitchen sheet | `server/pdf.ts` (`beoKitchenSheetHtml`, `beoKitchenSheetFooterTemplate`, `generateBeoKitchenPdf`); the route `GET /api/events/:eventId/beo/kitchen-pdf` (15.7) |
 | What both papers read, once | `server/beo-routes.ts` (`beoPrintDataOf`, after each route's access check) |
-| The checks | `tests/beo-kitchen-lines.check.ts` (pure, 19), `tests/set-menu-kitchen-names-ui.check.ts` (jsdom, 5), `tests/beo-staff-print.check.ts` (27), `tests/beo-kitchen-sheet.check.ts` (12), and the checks that changed with them (5.3): `beo-print-fields`, `beo-activities-times`, `beo-timeline`, `beo-extra-price`, `beo-left-978`, `kitchen-adults`, `beo-fill-read-shapes`, `beo-guests-socks`, `beo-guests-socks-db`, `till-billing`, `documents`; the house review `apps/api/test/s1098-beo-kitchen-lines-review.test.ts`; SCRUM-1138's `tests/beo-set-menu-always-included.check.ts` (pure, 14), `tests/beo-reminders-print.check.ts` (5), `tests/beo-set-menu-change.check.ts` (11), `tests/beo-set-menu-window-ui.check.ts` (jsdom, 4), `tests/beo-papers-routes.check.ts` (the routes on a database, 9) |
+| The checks | `tests/beo-kitchen-lines.check.ts` (pure, 19), `tests/set-menu-kitchen-names-ui.check.ts` (jsdom, 5), `tests/beo-staff-print.check.ts` (27), `tests/beo-kitchen-sheet.check.ts` (12), and the checks that changed with them (5.3): `beo-print-fields`, `beo-activities-times`, `beo-timeline`, `beo-extra-price`, `beo-left-978`, `kitchen-adults`, `beo-fill-read-shapes`, `beo-guests-socks`, `beo-guests-socks-db`, `till-billing`, `documents`; the house review `apps/api/test/s1098-beo-kitchen-lines-review.test.ts`; SCRUM-1138's `tests/beo-set-menu-always-included.check.ts` (pure, 16), `tests/beo-reminders-print.check.ts` (5), `tests/beo-set-menu-change.check.ts` (12), `tests/kitchen-adults-day-of-ui.check.ts` (jsdom, 7), `tests/beo-set-menu-window-ui.check.ts` (jsdom, 4), `tests/beo-papers-routes.check.ts` (the routes on a database, 9) |
 | The ZZ TEST Mila party of the boards, with its set menu named and unnamed | `tests/fixtures/beo-staff-print.ts` (`milaParty`, `milaSetMenu`, `milaSetMenuUnnamed`, `milaKids`, `chosenLine`, `alwaysLine`) |
 
 No migration: the kitchen names are JSON keys on `beo_set_menu_templates.items` (M6).
@@ -1122,8 +1122,12 @@ all of the line.
 - "Adult Waffles" (D20) last, over a kitchen name too; drinks never renamed. A line with no name is
   not printed. The stored lines are never changed.
 - **The dishes every set includes** (SCRUM-1138, fault 1): with the set menu on, each item always
-  included that no stored set-menu line answers (by its group id, or by its name) is listed once, as
-  the family's link writes it: its label, the set's portions rule (its `qty`, else 1), not charged;
+  included that no stored set-menu line answers (by its group id, or by its name when the line is no
+  other item's of the set: a Sides choice "French fries" is that choice, never the dish) is listed
+  once, as the family's link writes it: its label, the set's portions rule (its `qty`, else 1), not
+  charged; with the kids' set (the adults' list keeps it only for a plan of before that holds a line
+  of this set there and none in the kids': a dish put "In the set" by hand in the adults' own menu
+  never pulls the set's dishes into their section);
   whoever made the choices (the window, the family's link, AI Fill, the POS's choose) and before any
   is made. One reading, `shared/setMenuAlwaysIncluded.ts` (`menusWithAlwaysIncluded`), for the
   builder (both papers), the record's Food & Drinks part (and the phone), the window's "Always
@@ -1479,7 +1483,8 @@ said; a choice made in the window for a set menu since left goes too. Extras the
 "in the set" by hand that no group names, the adults' own dishes and the bar stay. A paid line is never
 taken (the paid-line rule decides; a set-menu dish is never held as paid). The older editor says the same
 line beside its set menu and its Save sends the lists without them (its "keep the items" question went);
-the Day-of view, whose switch and picker write at once, says it beside the switch. Every server writer
+the Day-of view, whose switch and picker write at once, says it beside the switch and drops the same
+lines from its own lists, so its next write never puts them back. Every server writer
 takes them out again (`withoutOldSetMenuLines` before the paid-line rule: the part route, the older
 editor's Save, `PUT …/beo/kitchen-plan`), and a family's answer kept over a stale form is not kept when the
 set menu changed. A family's link made for a set menu the party no longer has is refused at submit, 409
