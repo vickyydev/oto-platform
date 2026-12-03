@@ -7,6 +7,8 @@
 //   1. The sidebar's Payroll section by role, from the one navigation table
 //      the hub also reads: payroll roles (hr.view_salary) see every payroll
 //      page; managers and staff see My Payslips only; nobody signed out.
+//      A manager held to daily work (SCRUM-1115) sees My Payslips and no
+//      other payroll entry whatever salary claim they carry (SCRUM-1128).
 //   2. Every old payroll screen (PLAN §7 "Old pages") is gone from disk and
 //      from App.tsx, and every one of its addresses redirects: to its new
 //      home for a payroll role, to the person's own payslips for anyone else,
@@ -34,7 +36,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  OLD_PAYROLL_REDIRECTS, PAYROLL_ENTRIES, PAYROLL_HUB_CARDS, PAYROLL_PATHS, payrollMenuFor, redirectTarget,
+  OLD_PAYROLL_REDIRECTS, PAYROLL_ENTRIES, PAYROLL_HUB_CARDS, PAYROLL_PATHS, managerPayrollMenuFor, payrollMenuFor, redirectTarget,
 } from "../client/src/lib/payroll/nav";
 import { canViewHrSalary } from "../shared/hr-salary-permission";
 
@@ -119,6 +121,21 @@ await check("1b. the sidebar and the hub read that table and carry no payroll ad
   const hub = read("pages/payroll-hub-page.tsx");
   assert.match(hub, /PAYROLL_HUB_CARDS\.map/);
   assert.equal([...hub.matchAll(/["'`]\/payroll/g)].length, 0, "the hub links through PAYROLL_PATHS only");
+});
+
+await check("1c. SCRUM-1128: a manager held to daily work keeps My Payslips in the menu and no other payroll entry, whatever claim they carry", () => {
+  const tenantId = "01900000-0000-7000-8000-000000001128";
+  const claim = (salary: boolean) => ({ platformRolesEnabled: true, userId: "zz-test-1128", operatorId: tenantId, tenantId, role: "manager",
+    permissions: { "hr:salary:view": salary } });
+  for (const subject of [{ role: "manager" }, { role: "manager", platformRoleMapping: claim(true) }, { role: "manager", platformRoleMapping: claim(false) }]) {
+    assert.deepEqual(managerPayrollMenuFor(subject).map((e) => e.id), ["myPayslips"], JSON.stringify(subject));
+  }
+  assert.ok(payrollMenuFor({ role: "manager", platformRoleMapping: claim(true) }).some((e) => e.id === "hub"), "the claim alone would open the hub");
+  assert.deepEqual(managerPayrollMenuFor(undefined), []);
+  const sidebar = read("components/app-sidebar.tsx");
+  assert.match(sidebar, /const manager = hasManagerHrRestrictions\(user\);/);
+  assert.match(sidebar, /const filteredPayrollItems = payrollItemsFor\(user, manager\);/);
+  assert.match(sidebar, /\(manager \? managerPayrollMenuFor\(subject\) : payrollMenuFor\(subject\)\)/);
 });
 
 await check("2. every old payroll screen is gone from disk and from App.tsx", () => {

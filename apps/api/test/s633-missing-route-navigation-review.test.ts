@@ -100,6 +100,39 @@ describe('SCRUM-633 unsupported navigation release review', () => {
     }
   });
 
+  it('SCRUM-1128: the guard lets a manager open My Payslips and keeps every other payroll page closed to them', () => {
+    const guard = [matches(managerHrAccess, ts.isFunctionDeclaration, node => node.name?.text === 'hasManagerHrRestrictions')[0]!
+      .getText(managerHrAccess).replace(/^export /, ''),
+    ...['userHasAccess', 'managerMayOpenPage', 'ProtectedRoute'].map(name =>
+      matches(app, ts.isFunctionDeclaration, node => node.name?.text === name)[0]!.getText(app))].join('\n');
+    const pages = ['/payroll', '/payroll/setup', '/payroll/people', '/payroll/people/:employeeId', '/payroll/setup/rewards/clauses',
+      '/payroll/setup/rewards', '/payroll/month-end', '/payroll/history', '/payroll/statutory',
+      '/payroll/downloads/:entityId/:month/:version', '/payroll/me/payslips'];
+    const renderGuard = (path: string, user: { role: string; advisorAccount?: true }) => {
+      const roles = requiredRole(route(path));
+      return evaluate(`${guard}
+        ProtectedRoute({path:${JSON.stringify(path)},requiredRole:${JSON.stringify(roles)},component:()=>null});`, {
+        AuthPage: 'AuthPage', useAuth: () => ({ user, isLoading: false }), useLocation: () => [path], console: { log() {} },
+      });
+    };
+    for (const path of pages) {
+      const manager = renderGuard(path, { role: 'manager' });
+      if (path === '/payroll/me/payslips') expect(typeof manager.props.component, path).toBe('function');
+      else expect(manager.props.children, path).toEqual([{ type: 'AccessDenied', props: {} }]);
+      // The fence is the manager's alone: staff and every admin reach the route as before.
+      for (const role of ['staff', 'admin', 'operator_admin', 'global_admin']) expect(typeof renderGuard(path, { role }).props.component, `${role} ${path}`).toBe('function');
+      expect(typeof renderGuard(path, { role: 'manager', advisorAccount: true }).props.component, `advisor ${path}`).toBe('function');
+    }
+    // The old addresses (OLD_PAYROLL_REDIRECTS, /my-payslips among them) stay as SCRUM-1115 left them.
+    for (const path of ['/my-payslips', '/payroll/periods']) {
+      const manager = evaluate(`${guard}
+        ProtectedRoute({path:${JSON.stringify(path)},requiredRole:["staff","manager","operator_admin","global_admin","admin"],component:()=>null});`, {
+        AuthPage: 'AuthPage', useAuth: () => ({ user: { role: 'manager' }, isLoading: false }), useLocation: () => [path], console: { log() {} },
+      });
+      expect(manager.props.children, path).toEqual([{ type: 'AccessDenied', props: {} }]);
+    }
+  });
+
   it('unmounts only the unsupported lazy pages and keeps the working HR Dashboard, Today, Fix and Studio pages', () => {
     for (const path of ['pages/core/dashboard', 'pages/core/troubleshoot', 'pages/studio/troubleshooting']) {
       expect(appText).not.toContain(`@/${path}`);

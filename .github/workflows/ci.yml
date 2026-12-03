@@ -1976,6 +1976,13 @@ jobs:
       - name: The app's payroll lifecycle checks
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/payroll-lifecycle.check.ts
+      # SCRUM-1128: a manager held to daily work (SCRUM-1115) still lists and
+      # opens their own locked payslips, never another person's or another
+      # park group's; every other payroll route the server registers answers
+      # a manager the HR fence's 403.
+      - name: The manager's own payslips check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/manager-own-payslips.check.ts
       # SCRUM-571: the company payroll's R6 (migration 0026) — the statutory
       # documents built exactly as the prototype has them (owner decision 3):
       # they read locked per-branch runs, which a company month-end never

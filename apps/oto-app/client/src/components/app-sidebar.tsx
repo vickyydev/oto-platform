@@ -47,7 +47,7 @@ import {
   Landmark,
 } from "lucide-react";
 import type { HrSalarySubject } from "@shared/hr-salary-permission";
-import { payrollMenuFor, type PayrollEntryId } from "@/lib/payroll/nav";
+import { managerPayrollMenuFor, payrollMenuFor, type PayrollEntryId } from "@/lib/payroll/nav";
 
 const SIDEBAR_SECTIONS_KEY = "oto_sidebar_sections";
 
@@ -223,13 +223,15 @@ const financeItems: MenuItem[] = [
 
 // The Payroll section (SCRUM-572, R7) comes from the company payroll's own
 // navigation table, the one the hub reads: salary-view access opens company
-// payroll; everyone else sees My Payslips only.
+// payroll; everyone else sees My Payslips only. A manager held to daily work
+// (SCRUM-1115) sees My Payslips alone, whatever claim they carry (SCRUM-1128).
 const PAYROLL_ICONS: Record<PayrollEntryId, MenuItem["icon"]> = {
   hub: LayoutDashboard, run: Play, people: Users, history: History, downloads: Download,
   documents: Landmark, setup: Settings, myPayslips: FileText,
 };
-function payrollItemsFor(subject: HrSalarySubject): MenuItem[] {
-  return payrollMenuFor(subject).map((entry) => ({ title: entry.title, url: entry.url, icon: PAYROLL_ICONS[entry.id], exact: entry.exact }));
+function payrollItemsFor(subject: HrSalarySubject, manager: boolean): MenuItem[] {
+  return (manager ? managerPayrollMenuFor(subject) : payrollMenuFor(subject))
+    .map((entry) => ({ title: entry.title, url: entry.url, icon: PAYROLL_ICONS[entry.id], exact: entry.exact }));
 }
 
 function filterItems(items: MenuItem[], role: string | undefined, isAllBranches: boolean): MenuItem[] {
@@ -358,7 +360,7 @@ export function AppSidebar() {
     .map(item => manager && item.url === "/" ? { ...item, url: "/dashboard" } : item);
   const filteredPeopleAndHrItems = manager ? [] : filterItems(peopleAndHrItems, user?.role, isAllBranches);
   const filteredFinanceItems = manager ? [] : filterItems(financeItems, user?.role, isAllBranches);
-  const filteredPayrollItems = manager ? [] : payrollItemsFor(user);
+  const filteredPayrollItems = payrollItemsFor(user, manager);
 
   const wouldHaveConfigAccess = hasRoleAccess(adminItems, user?.role);
   const configHiddenByBranch = !isAllBranches && wouldHaveConfigAccess && filteredAdminItems.length === 0;
