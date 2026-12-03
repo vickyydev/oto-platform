@@ -1138,7 +1138,9 @@ export default function Till() {
       if (rebuilt.supervised) {
         toast({
           title: 'Resumed with a supervised child on it',
-          description: 'After payment, check the child in from the Drop-Off board.',
+          description: rebuilt.lines.some(line => line.dropOff)
+            ? 'After payment, choose Check in now or Leave as booked.'
+            : 'After payment, check the child in from the Drop-Off board.',
         });
       }
       return true;

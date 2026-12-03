@@ -223,6 +223,11 @@ function cartLineOf(
         break;
     }
   }
+  const childRow = rows.find(row => row.kind === 'kids' && row.supervisedStay);
+  const stay = childRow?.supervisedStay;
+  const fee = rows.find(row => row.kind === 'service_fee');
+  const service = childRow?.doorChoice?.service ?? (fee?.label.startsWith('Nanny (') ? 'nanny'
+    : fee?.label === 'Drop-off service' ? 'drop_off' : stay?.service);
   const addOns = [...addOnRows.values()].map((group) => addOnOf(group, catalogue));
   const packageId = rows.find((r) => r.ticketPackageId)?.ticketPackageId ?? null;
   const ticketType =
@@ -238,6 +243,11 @@ function cartLineOf(
       socks,
       addOns,
       lineTotal: toBaht(gross),
+      ...(stay && service ? { dropOff: {
+        registrationId: stay.registrationId, checkInId: stay.id, childName: stay.childName, childAge: stay.childAge,
+        service, serviceFeeTHB: toBaht(fee?.baseSatang ?? 0), hours: childRow?.stayHours ?? ticketType.hours,
+        lengthChosen: true, nannyId: service === 'nanny' ? childRow?.doorChoice?.nannyId ?? stay.nannyId ?? undefined : undefined,
+      } } : {}),
       recordedBreakdown: rows.map(row => {
         const kind = row.kind === 'kids' || row.kind === 'socks' ? row.kind
           : row.kind === 'adults_free' || row.kind === 'adults_paid' ? 'adults' : 'addon';

@@ -4425,6 +4425,12 @@ export interface paths {
                                     quantity: number;
                                 }[];
                             }[];
+                            doorChoice?: {
+                                /** @enum {string} */
+                                service: "drop_off" | "nanny" | "none";
+                                /** Format: uuid */
+                                nannyId?: string;
+                            };
                             serviceFee?: {
                                 label: string;
                                 amountSatang: number;
@@ -4654,6 +4660,12 @@ export interface paths {
                                     quantity: number;
                                 }[];
                             }[];
+                            doorChoice?: {
+                                /** @enum {string} */
+                                service: "drop_off" | "nanny" | "none";
+                                /** Format: uuid */
+                                nannyId?: string;
+                            };
                             serviceFee?: {
                                 label: string;
                                 amountSatang: number;
@@ -4819,6 +4831,12 @@ export interface paths {
                                         quantity: number;
                                     }[];
                                 }[];
+                                doorChoice?: {
+                                    /** @enum {string} */
+                                    service: "drop_off" | "nanny" | "none";
+                                    /** Format: uuid */
+                                    nannyId?: string;
+                                };
                                 serviceFee?: {
                                     label: string;
                                     amountSatang: number;
@@ -5323,6 +5341,12 @@ export interface paths {
                                     quantity: number;
                                 }[];
                             }[];
+                            doorChoice?: {
+                                /** @enum {string} */
+                                service: "drop_off" | "nanny" | "none";
+                                /** Format: uuid */
+                                nannyId?: string;
+                            };
                             serviceFee?: {
                                 label: string;
                                 amountSatang: number;

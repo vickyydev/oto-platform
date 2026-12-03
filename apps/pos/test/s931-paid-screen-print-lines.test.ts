@@ -111,7 +111,7 @@ describe('SCRUM-931 — a drop-off child’s bracelet on the paid screen', () =>
     expect(till).toContain('1× Child bracelet');
     expect(till).toContain('Prints at check-in');
     // No band comes back from the sale itself for a child checked in later: that is not a fault.
-    expect(till).not.toContain('No band codes came back');
+    expect(till).not.toContain('No issued bands are listed');
 
     const display = customerHalf(sale);
     expect(displayCounts(display)).toEqual([1, 0]);
@@ -131,7 +131,7 @@ describe('SCRUM-931 — a drop-off child’s bracelet on the paid screen', () =>
     const till = staffHalf(saleOf([ordinary]));
     expect(tillTotal(till)).toBe(2);
     expect(till).not.toContain('Prints at check-in');
-    expect(till).toContain('No band codes came back for this sale. Reprint its bands from History to issue them.');
+    expect(till).toContain('No issued bands are listed for this sale. Check the sale in History before handing over a band.');
   });
 
   it('an adult on a drop-off line (a redeemed booking can carry one) prints with the sale: only the child’s row says check-in', () => {
@@ -147,7 +147,7 @@ describe('SCRUM-931 — a drop-off child’s bracelet on the paid screen', () =>
     expect(childRow).toContain('Prints at check-in');
     expect(till.slice(till.indexOf('1× Adult bracelet'))).not.toContain('Prints at check-in');
     // The adult's band is one the sale prints, so a sale whose bands did not come back says so.
-    expect(till).toContain('No band codes came back for this sale. Reprint its bands from History to issue them.');
+    expect(till).toContain('No issued bands are listed for this sale. Check the sale in History before handing over a band.');
   });
 
   it('a drop-off child checked in with "Check in now" shows the code of the band it printed on its own row', () => {

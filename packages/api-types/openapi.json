@@ -8152,6 +8152,27 @@
                           "maxItems": 20,
                           "default": []
                         },
+                        "doorChoice": {
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": "string",
+                              "enum": [
+                                "drop_off",
+                                "nanny",
+                                "none"
+                              ]
+                            },
+                            "nannyId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "service"
+                          ],
+                          "additionalProperties": false
+                        },
                         "serviceFee": {
                           "type": "object",
                           "properties": {
@@ -8849,6 +8870,27 @@
                           "maxItems": 20,
                           "default": []
                         },
+                        "doorChoice": {
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": "string",
+                              "enum": [
+                                "drop_off",
+                                "nanny",
+                                "none"
+                              ]
+                            },
+                            "nannyId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "service"
+                          ],
+                          "additionalProperties": false
+                        },
                         "serviceFee": {
                           "type": "object",
                           "properties": {
@@ -9534,6 +9576,27 @@
                               },
                               "maxItems": 20,
                               "default": []
+                            },
+                            "doorChoice": {
+                              "type": "object",
+                              "properties": {
+                                "service": {
+                                  "type": "string",
+                                  "enum": [
+                                    "drop_off",
+                                    "nanny",
+                                    "none"
+                                  ]
+                                },
+                                "nannyId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "service"
+                              ],
+                              "additionalProperties": false
                             },
                             "serviceFee": {
                               "type": "object",
@@ -10891,6 +10954,27 @@
                           },
                           "maxItems": 20,
                           "default": []
+                        },
+                        "doorChoice": {
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": "string",
+                              "enum": [
+                                "drop_off",
+                                "nanny",
+                                "none"
+                              ]
+                            },
+                            "nannyId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "service"
+                          ],
+                          "additionalProperties": false
                         },
                         "serviceFee": {
                           "type": "object",

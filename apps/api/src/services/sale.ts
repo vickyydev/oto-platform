@@ -261,6 +261,7 @@ export interface CartLineInput {
   socks?: number;
   addOns?: CartAddOnInput[];
   /** Drop-off / nanny fee (S2-13 owns where the number comes from). */
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
   serviceFee?: { label: string; amountSatang: number } | null;
   foodProvision?: { mode: 'prepaid_items' | 'prepaid_credit'; paidSatang: number } | null;
   promoItem?: { itemId: string; itemKind: 'menu' | 'merch'; name: string; priceSatang: number } | null;
@@ -885,6 +886,8 @@ async function resolveTier(
  * what the kitchen was asked to make.
  */
 export interface SaleLinePayload {
+  /** The service and assigned nanny selected before holding this supervised counter sale. */
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
   /** Non-null when this unit's price came from the till rather than the catalogue. */
   priceSource?: 'till_snapshot';
   /** The chosen options, in the order the item asks its groups, with the per-unit delta each added. */
@@ -2369,6 +2372,7 @@ export async function priceCart(
     pickupCode,
     voucherLines,
     extraCredits,
+    new Map((input.lines ?? []).flatMap(line => line.doorChoice ? [[line.id, line.doorChoice] as const] : [])),
   );
   // S2-20 E2 — the pass's unit carries the prototype's ticket name, its svc id
   // and its "One-time" duration; it has no package, so it owes no band. E5 —
@@ -2516,6 +2520,7 @@ function buildPricedLines(
   voucherLines: ReadonlyMap<string, { id: string; code: string; productId: string }> = new Map(),
   /** SCRUM-1048 — the extra food credit lines, by cart line id. See `extraCreditLinesOf`. */
   extraCredits: ReadonlyMap<string, ExtraCreditFor> = new Map(),
+  doorChoices: ReadonlyMap<string, NonNullable<SaleLinePayload['doorChoice']>> = new Map(),
 ): PricedLine[] {
   const units = cartUnits(cartLines, ctx);
   // Each unit's share of the money, split by the one function the box's
@@ -2569,7 +2574,9 @@ function buildPricedLines(
         snapshotPriced.has(unit.lineId));
     // SCRUM-1048 — the child an extra food credit line loads on, kept on its food row.
     const creditFor = kind === 'food_provision' ? extraCredits.get(unit.lineId) : undefined;
-    const plain: SaleLinePayload | null = snapshot ? { priceSource: 'till_snapshot' as const, ...sized } : sized;
+    const priced: SaleLinePayload | null = snapshot ? { priceSource: 'till_snapshot' as const, ...sized } : sized;
+    const doorChoice = kind === 'kids' ? doorChoices.get(unit.lineId) : undefined;
+    const plain = doorChoice ? { ...priced, doorChoice } : priced;
 
     return {
       lineNo: index + 1,
@@ -6062,10 +6069,13 @@ export async function getSaleDetail(
     status: saleExtension.status, minutesAdded: saleExtension.minutesAdded, braceletCount: saleExtension.braceletCount })
     .from(saleExtension).where(eq(saleExtension.chargeSaleId, saleId)).limit(1);
   // A supervised cart line names its existing stay, including a zero-fee stay.
-  const supervisedLines = lines.length === 0 ? [] : await db.select({ id: checkin.id, childName: checkin.childName }).from(checkin)
+  const supervisedLines = lines.length === 0 ? [] : await db.select({
+    id: checkin.id, childName: checkin.childName, registrationId: checkin.registrationId, childAge: checkin.childAgeYears,
+    service: checkin.service, nannyId: checkin.nannyId, status: checkin.status,
+  }).from(checkin)
     .where(and(inArray(checkin.id, [...new Set(lines.map((line) => line.cartLineId))]),
       eq(checkin.operatorId, operatorId), eq(checkin.branchId, row.branchId)));
-  const supervisedLineIds = new Set(supervisedLines.map((stay) => stay.id));
+  const stayById = new Map(supervisedLines.map(stay => [stay.id, stay]));
   // SCRUM-934 — the child a supervised line is for, by the name on its stay.
   const stayChildName = new Map(supervisedLines.map((stay) => [stay.id, stay.childName]));
   const holderIds = [...new Set(lines.map((line) => (line.payload as SaleLinePayload | null)?.holder?.checkinId).filter((id): id is string => !!id))];
@@ -6159,7 +6169,12 @@ export async function getSaleDetail(
       holderCheckinId: (line.payload as SaleLinePayload | null)?.holder?.checkinId ?? null,
       /** SCRUM-1048 — on an extra food credit line: the child's ticket line and place. */
       creditFor: (line.payload as SaleLinePayload | null)?.creditFor ?? null,
-      supervised: supervisedLineIds.has(line.cartLineId),
+      supervised: stayById.has(line.cartLineId),
+      // Only a still-waiting child's original ticket can resume the door choice.
+      // The registration stays authoritative for care and consent at check-in.
+      ...(line.kind === 'kids' && row.status === 'tendering' && stayById.get(line.cartLineId)?.status === 'registered'
+        ? { supervisedStay: stayById.get(line.cartLineId), doorChoice: (line.payload as SaleLinePayload | null)?.doorChoice }
+        : {}),
       /**
        * SCRUM-934 — the drop-off or nanny child this line is for: its cart
        * line is the child's stay, and the stay carries the name. Null on

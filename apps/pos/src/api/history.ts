@@ -218,6 +218,8 @@ export interface ApiSaleLine {
   /** SCRUM-1048 — on an extra food credit line: the child's ticket line and place. Absent from an older platform. */
   creditFor?: { cartLineId: string; kidOrdinal: number } | null;
   supervised?: boolean;
+  supervisedStay?: { id: string; registrationId: string; childName: string; childAge: number; service: 'drop_off' | 'nanny' | 'none'; nannyId: string | null };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
   /**
    * SCRUM-934 — the drop-off or nanny child this line is for, by the name on
    * the stay its cart line is; null on every other line. Optional: an older
