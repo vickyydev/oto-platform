@@ -215,16 +215,23 @@ try {
       "CREATE OR REPLACE VIEW otoapp_v.event_packages",
       "CREATE OR REPLACE VIEW otoapp_v.zz_1097_before",
     );
+    // 0065 itself, beside 0060: the view now in place is a later one (0067, SCRUM-1132, compared with 0065
+    // by tests/beo-same-dish.check.ts), and this check holds 0065 to what it changed.
+    const at0065 = readFileSync(join(APP_DIR, "migrations", "0065_otoapp_v_event_packages_adults_mode.sql"), "utf8").replace(
+      "CREATE OR REPLACE VIEW otoapp_v.event_packages",
+      "CREATE OR REPLACE VIEW otoapp_v.zz_1097_now",
+    );
     const client = await pool.connect();
     try {
       await client.query("begin");
       await client.query(before);
+      await client.query(at0065);
       const ids = (await client.query<{ id: string }>("select id::varchar as id from core_events where tenant_id = $1", [tenant])).rows.map((r) => r.id);
       assert.ok(ids.length > 40, "every party of this check");
       const now = (
         await client.query(
           `select event_id, (to_jsonb(v) - 'programme') || jsonb_build_object('kitchen_plan', v.kitchen_plan - 'adults_mode') as held
-             from otoapp_v.event_packages v where event_id = any($1) order by event_id`,
+             from otoapp_v.zz_1097_now v where event_id = any($1) order by event_id`,
           [ids],
         )
       ).rows;
@@ -234,7 +241,8 @@ try {
       assert.deepEqual(now, old);
       const columnsOf = async (view: string) =>
         (await client.query<{ attname: string; typ: string }>("select attname, format_type(atttypid, atttypmod) as typ from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped order by attnum", [view])).rows;
-      assert.deepEqual(await columnsOf("otoapp_v.event_packages"), [...(await columnsOf("otoapp_v.zz_1097_before")), { attname: "programme", typ: "jsonb" }]);
+      assert.deepEqual(await columnsOf("otoapp_v.zz_1097_now"), [...(await columnsOf("otoapp_v.zz_1097_before")), { attname: "programme", typ: "jsonb" }]);
+      assert.deepEqual(await columnsOf("otoapp_v.event_packages"), await columnsOf("otoapp_v.zz_1097_now"), "the view in place keeps 0065's columns, in order");
     } finally {
       await client.query("rollback");
       client.release();

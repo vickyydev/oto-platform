@@ -617,10 +617,12 @@ export const adultsFoldedOnOwnMenuWords = (n: number): string =>
 /**
  * SCRUM-978 (the lane's review): the same, for a repeat of a kids' line that is
  * no set-menu dish while the adults' menu is their own: the adults' menu holds
- * the kids' line itself (its copy), the one dish, never an extra of theirs.
+ * the kids' line (its copy: the same dish, till code and price).
+ * SCRUM-1132: the POS reads it as the adults' own line of the dish, cooked and
+ * charged for the count the review gave the adults, beside the kids' line.
  */
 export const adultsFoldedAsKidsLineWords = (n: number): string =>
-  `The adults' ${n === 1 ? "line only repeats" : `${n} lines only repeat`} the kids' menu: the adults' menu has ${n === 1 ? "it as the kids' own line" : "them as the kids' own lines"}, not as ${n === 1 ? "an extra" : "extras"} of their own.`;
+  `The adults' ${n === 1 ? "line repeats a dish" : `${n} lines repeat dishes`} of the kids' menu: the adults' menu has ${n === 1 ? "it as a line of its own" : "them as lines of their own"}, in the adults' count, charged as the kids' line is.`;
 
 /**
  * SCRUM-958: the option of a set menu's choice group a name stands for — the

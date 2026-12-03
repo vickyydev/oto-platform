@@ -37,11 +37,13 @@ import { beoQuantityOf } from "./beoQuantity";
  * starts their own list empty, and a kids' choice (the family's link, an AI
  * approval, the POS) is the kids' only. A list copied before stays theirs.
  *
- * The till's charges do not move: a coded line copied for the adults is the
- * same dish whatever its note (`sameKitchenDish`: name, count and till code),
- * so the plan view emits it once and carries the adults' note on that one
- * line; a one-list BEO is charged exactly so today. Only a copy in another
- * count, or of another code, is a line of the adults' own.
+ * SCRUM-1132 (the owner's ruling of 3 December 2026: "print according to right
+ * quantity in right sections"): with their own menu, the adults' list and the
+ * kids' are two lists. A dish on both is two lines on the till, its slips, its
+ * bill and the papers, the kids' with the kids' count and the adults' with the
+ * adults' (the POS's view, app migration 0067). Until then the view emitted an
+ * adults' line of the same name, count and till code as a kids' line once, its
+ * note beside the kids' line, and the till charged it once.
  */
 
 /** A kitchen plan line as every list holds it; only these fields matter here. */
@@ -80,10 +82,11 @@ const noteOf = (line: KitchenLineLike): string => (typeof line.notes === "string
 const codeOf = (line: KitchenLineLike): string => (typeof line.productCode === "string" ? line.productCode.trim() : "");
 
 /**
- * The same dish for the kitchen and the till: the same name, count and till
- * code, its note aside. A coded line copied for the adults and changed only
- * in its note is this one dish, cooked and charged once, with the adults'
- * note carried beside it.
+ * The same dish: the same name, count and till code, its note aside. Read to
+ * tell whether the adults' list is the kids' said again (`kitchenListsEqual`,
+ * `adultsDifferOf`) and which adults' set line copies a kids' one. SCRUM-1132:
+ * the till no longer cooks or charges such a pair once; each list's line is
+ * its own.
  */
 export function sameKitchenDish(a: KitchenLineLike, b: KitchenLineLike): boolean {
   return foldDishName(a.itemName) === foldDishName(b.itemName) && qtyOf(a) === qtyOf(b) && codeOf(a) === codeOf(b);
@@ -151,7 +154,9 @@ export const adultsCountMark = (kidsQty: number, adultsQty: number): string => `
 /**
  * The adults' changes against the kids' list. With the switch off there are
  * none. Each kids' line takes the first adults' line of its name not taken by
- * an earlier kids' line.
+ * an earlier kids' line. No reader since story F (SCRUM-1098: the papers print
+ * the adults' own menu as a list of its own); since SCRUM-1132 no screen or
+ * paper folds an adults' line into a kids' line. Kept for its checks only.
  *
  * SCRUM-978: and, when the caller says so (`foldable`), only an adults' line
  * whose own words beside the mark would be the kids' line's (the BEO PDF: the
@@ -202,8 +207,10 @@ export function adultsCopiesOf<T extends KitchenLineLike>(lines: T[]): T[] {
  * kids' list holds the same dish in the same group (the family's link, the
  * till or staff chose it for the kids too), that line is the copy of the kids'
  * line and carries no code of its own, as the kids' line carries none: the
- * till's plan view (app migration 0050) then reads the two as one dish, as
- * before. Every other line is returned as it is.
+ * till's plan view (app migration 0050) then read the two as one dish.
+ * SCRUM-1132: the view (app migration 0067) reads it as the adults' own line
+ * of the dish, with the code the set menu gives it. Every other line is
+ * returned as it is.
  *
  * SCRUM-978: only in the case the plan view folds (name, count and code the
  * kids' line's, `sameKitchenDish`): an adults' line in another count (kids

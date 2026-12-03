@@ -418,12 +418,14 @@ try {
     assert.equal(plan?.menus?.adultsDiffer, true, "the switch saved on");
     const adults = plan?.menus?.adults as Array<Record<string, unknown>>;
     assert.deepEqual(adults.map((l) => l.id), [copy.id, res.body.line.id], "the saved adults' list is the screen's: the copied dish and the new item");
-    assert.deepEqual(adults[0], copy, "the copy as the screen holds it");
+    // SCRUM-1132: the copy is an adults' line of its own, so a billing source as any: its billing state the sync's.
+    assert.deepEqual(adults[0], { ...copy, billingSync: "plan_only" }, "the copy as the screen holds it");
     assert.deepEqual(plan?.simplified_menus?.adults, plan?.menus?.adults);
     assert.deepEqual(plan?.menus?.kids, [{ ...kidsDish, billingSync: "plan_only" }], "the kids' list as saved, its billing state the sync's");
-    // The copy is the kids' line again, billed once with it; the new item is the adults' own and billed.
+    // SCRUM-1132: the copy is the adults' own line of the dish, billed for its own count beside the kids'
+    // (no longer "billed once with it"); the new item is the adults' own and billed.
     const sources = approvedBeoBillingSources(plan?.menus, null).map((l) => l.id);
-    assert.deepEqual(sources, [kidsDish.id, res.body.line.id]);
+    assert.deepEqual(sources, [kidsDish.id, copy.id, res.body.line.id]);
     // The same press again: the same line, the list as written, whatever the screen sends now.
     const again = await add(keyed, admin, partyS, { actionId, menu: "adults", name: "ZZ TEST adults satay", price: 220, free: false, adultsShown: [{ id: "zz_screen_only" }] });
     assert.equal(again.status, 200, JSON.stringify(again.body));

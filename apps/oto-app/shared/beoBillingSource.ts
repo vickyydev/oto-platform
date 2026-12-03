@@ -1,4 +1,3 @@
-import { beoKitchenChargesOf } from "./beoExtras";
 import { beoQuantityOf } from "./beoQuantity";
 import type { TillBillingReading } from "./tillBilling";
 /** All source facts that affect billing eligibility, identity, amount or tax attribution. */
@@ -18,14 +17,14 @@ const records = (value: unknown): Record<string, unknown>[] => Array.isArray(val
  * SCRUM-1097 (D6): the adults' lines are billed only while the switch is saved on, as the POS's view
  * reads it (app migration 0065 keeps that reading); every writer keeps the switch on exactly when the
  * adults' food is Own (`withAdultsModeStored`), so this is the Own menu's list.
+ * SCRUM-1132: each adults' line is a source of its own, a dish the kids' list holds too among them (the
+ * POS's view, app migration 0067, publishes it as a line of its own and charges it for its own count).
  */
 export function approvedBeoBillingSources(value: unknown, barItems: unknown): Record<string, unknown>[] {
   const menus = record(value);
   const kids = records(menus.kids);
   const adults = menus.adultsDiffer === true ? records(menus.adults) : [];
-  const asExtra = (line: Record<string, unknown>) => ({ itemName: String(line.itemName ?? ""), quantity: Number(line.quantity) || 1, productCode: typeof line.productCode === "string" ? line.productCode : null });
-  const charges = beoKitchenChargesOf(kids.map(asExtra), adults.map(asExtra), menus.adultsDiffer === true, { till: { known: false, byCode: new Map() }, partyDate: null });
-  return [...kids.map((line): Record<string, unknown> => ({ ...line, billingArea: "food" })), ...adults.filter((_, index) => charges.adults[index]?.kind !== "with_kids").map((line): Record<string, unknown> => ({ ...line, billingArea: "food" })), ...records(barItems).map((line): Record<string, unknown> => ({ ...line, billingArea: "bar" }))].filter((line) => line.chargeApproved === true && line.source !== "set_menu" && typeof line.id === "string" && typeof line.itemName === "string" && line.itemName.trim());
+  return [...kids.map((line): Record<string, unknown> => ({ ...line, billingArea: "food" })), ...adults.map((line): Record<string, unknown> => ({ ...line, billingArea: "food" })), ...records(barItems).map((line): Record<string, unknown> => ({ ...line, billingArea: "bar" }))].filter((line) => line.chargeApproved === true && line.source !== "set_menu" && typeof line.id === "string" && typeof line.itemName === "string" && line.itemName.trim());
 }
 export function billingSourceSetMatches(expected: ReadonlyMap<string, string>, current: readonly Record<string, unknown>[]): boolean {
   return expected.size === current.length && current.every((line) => expected.get(String(line.id)) === beoBillingFingerprint(line, line.billingArea as "food" | "bar"));

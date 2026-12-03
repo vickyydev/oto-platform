@@ -915,22 +915,40 @@ export async function approveBeoAiFill(
       const adultsWritten = adultsOwn && !adultsRepeat ? adultsSaidLines : [];
       // SCRUM-978 (the lane's review): that rule is the set menu's. A repeat of a kids' line that is
       // no set-menu dish (the kids' own extra: "nuggets for the adults, the same as the kids") is on
-      // the adults' own menu as the copy of that kids' line (same name, count, code and price), so
-      // the till's plan view and the PDF read the one dish, once, as with the switch off; it is never
+      // the adults' own menu as the copy of that kids' line (same name, code and price); it is never
       // dropped, and never said to come "from the set menu".
       const repeatNames = adultsOwn && adultsRepeat
         ? adultsSaidLines.map((l, i) => foldDishName(typeof adultsExtra[i]?.itemName === "string" ? adultsExtra[i]!.itemName : l.itemName))
         : [];
+      // SCRUM-1132 (the owner's ruling of 3 December: "print according to right quantity in right
+      // sections"): the POS no longer reads such a copy and the kids' line as one dish; each list's line
+      // is cooked and charged for its own count. So the copy is the adults' own line of the dish, in the
+      // count the review gave the adults' line (what the person approved for them), never the kids'
+      // count, and one for each dish the review named.
+      const repeatCounts = new Map<string, number>();
+      repeatNames.forEach((name, i) => {
+        if (!repeatCounts.has(name)) repeatCounts.set(name, adultsSaidLines[i]!.quantity);
+      });
+      const inAdultsCount = <T extends KitchenLine>(lines: T[]): T[] => {
+        const seen = new Set<string>();
+        return lines.flatMap((line) => {
+          const name = foldDishName(line.itemName);
+          if (seen.has(name)) return [];
+          seen.add(name);
+          const quantity = repeatCounts.get(name);
+          return [quantity === undefined ? line : { ...line, quantity }];
+        });
+      };
       const kidsSetDish = (name: string) => kids.some((k) => k.source === "set_menu" && foldDishName(k.itemName) === name);
       const kidsLineRepeats = repeatNames.filter((name) => !kidsSetDish(name));
-      const kidsLineCopies = adultsCopiesOf(
+      const kidsLineCopies = inAdultsCount(adultsCopiesOf(
         kids.filter((k) => k.source !== "set_menu" && kidsLineRepeats.includes(foldDishName(k.itemName))
           && !adults.some((a) => a.source !== "set_menu" && foldDishName(a.itemName) === foldDishName(k.itemName))),
-      );
+      ));
       // SCRUM-1097 (D6): a repeat of a kids' set-menu dish ("Margherita for the adults too") is the
       // adults' set-menu line of that dish, the kids' line's twin: the dish the chat named, never the
-      // kids' whole set menu (which SCRUM-829 copied in and so covered it).
-      const setRepeatCopies = adultsCopiesOf(kids.filter((k) => k.source === "set_menu" && repeatNames.includes(foldDishName(k.itemName))));
+      // kids' whole set menu (which SCRUM-829 copied in and so covered it); SCRUM-1132: in the adults' count.
+      const setRepeatCopies = inAdultsCount(adultsCopiesOf(kids.filter((k) => k.source === "set_menu" && repeatNames.includes(foldDishName(k.itemName)))));
       written.kitchenLines = kidsExtra.length + adultsWritten.length + adultsSetOwn.length;
       written.freeKitchenLines = [...kidsSaid, ...adultsWritten].filter((l) => !l.productCode).length;
       // SCRUM-958 (the proof read 3 for 4 coded lines): every line written with a till code, a code a
@@ -958,8 +976,9 @@ export async function approveBeoAiFill(
           // SCRUM-1097 (D6): the adults' set-menu dishes are the ones the chat names for them, one per
           // group, in place of the adults' own line of that group (SCRUM-958: both choices stand); the
           // kids' set menu is never copied in. A dish the kids' set menu holds too is written as the
-          // kids' line's twin, with no till code of its own (SCRUM-970), so the POS reads one dish and
-          // the review's words ("the adults' menu has it from the set menu") hold.
+          // kids' line's twin, with no till code of its own (SCRUM-970), and the review's words ("the
+          // adults' menu has it from the set menu") hold; SCRUM-1132: the POS reads it as the adults'
+          // own line of the dish, with the code the set menu gives it (app migration 0067).
           const named = adultsSetCopiesUncoded(kids, [...adultsSet, ...setRepeatCopies.filter((c) => !adultsSet.some((a) => a.groupId === c.groupId))]);
           const groups = new Set(named.map((l) => String(l.groupId ?? "")));
           adults = [

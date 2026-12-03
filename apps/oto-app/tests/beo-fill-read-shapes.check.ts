@@ -622,12 +622,18 @@ try {
     assert.deepEqual([riceOf(plan.menus.kids), riceOf(plan.menus.adults)], [[["Shrimp", null]], [["Chicken", "CF-43"]]], "the till's edit keeps it");
     let lines = await viewLinesOf(eA);
     assert.deepEqual(lines.filter((l) => l.name === "Chicken").map((l) => [l.product_code, l.audience]), [["CF-43", "adults"]]);
-    // The family now chooses Chicken for the kids too: the adults' line is the kids' dish, read once.
+    // The family now chooses Chicken for the kids too: the adults' line is stored uncoded, as the kids' copy.
     await submitLink(eA, { [PIZZA]: "Hawaiian", [HOT]: "Fish fingers", [RICE]: "Chicken" });
     plan = await kitchenOf(eA);
     assert.deepEqual([riceOf(plan.menus.kids), riceOf(plan.menus.adults)], [[["Chicken", null]], [["Chicken", null]]], "uncoded, as the kids' copy");
     lines = await viewLinesOf(eA);
-    assert.deepEqual(lines.filter((l) => l.audience === "adults"), [], `no second Chicken for the adults: ${JSON.stringify(lines)}`);
+    // SCRUM-1132 (app migration 0067): the till reads it as the adults' own Chicken beside the kids', with
+    // the code the set menu gives the option, never folded into the kids' line.
+    assert.deepEqual(
+      lines.filter((l) => l.audience === "adults").map((l) => [l.name, l.qty, l.product_code, l.source]),
+      [["Chicken", 1, "CF-43", "set_menu"]],
+      `the adults' Chicken, their own line: ${JSON.stringify(lines)}`,
+    );
     assert.deepEqual(lines.filter((l) => l.choice_group === "Fried rice").map((l) => [l.chosen_option, l.product_code]), [["Chicken", "CF-43"]]);
     // Thread B through the till: the kids' Fried rice chosen Shrimp, the adults' own option: uncoded too.
     const eB = ev["B.adultsLine"]!;

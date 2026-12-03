@@ -605,7 +605,8 @@ try {
       "the adults' own EXTRA x3 with code CF-24, at the till's price",
     );
     const extras = (await viewLinesOf(ev.D)).filter((l) => l.source === "extra").map((l) => [l.name, l.qty, l.unit_price_satang, l.audience ?? null]);
-    assert.deepEqual(extras, [["Margherita", 2, 45000, null], ["Margherita", 3, 40000, "adults"]], "both charged, as before");
+    // SCRUM-1132: the kids' line is marked the kids' whatever the adults' list holds.
+    assert.deepEqual(extras, [["Margherita", 2, 45000, "kids"], ["Margherita", 3, 40000, "adults"]], "both charged, as before");
   });
 
   // --- 3. A fold is said (thread G) -------------------------------------------------------------

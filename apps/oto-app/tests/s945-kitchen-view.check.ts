@@ -23,7 +23,7 @@ const check = async (name: string, fn: () => Promise<void>) => {
 };
 
 type InputLine = { id: string; itemName: string; quantity: number; source: string; notes: string; productCode?: string; groupId?: string; price?: number };
-type PlanLine = { line_id: string | null; source: string; name: string; qty: number | null; chosen_option: string | null; product_code: string | null; audience?: string; adults_note?: string; unit_price_satang: number | null };
+type PlanLine = { line_id: string | null; source: string; name: string; qty: number | null; chosen_option: string | null; product_code: string | null; audience?: string; adults_note?: string; note?: string | null; unit_price_satang: number | null };
 type Plan = { lines: PlanLine[] };
 const run = randomUUID().replace(/-/g, "").slice(0, 10);
 const schema = `zz_s945_${run}`;
@@ -91,26 +91,32 @@ try {
       assert.equal(base(rows, FRIES).audience, "kids", source);assert.equal(base(rows, FRIES).adults_note, undefined);
     }
   });
-  await check("LEGACY control: an unbadged adult row keeps its existing shared mark and note", async () => {
+  // SCRUM-1132 (app migration 0067): a dish on both lists is two lines, the kids' and the adults', each its
+  // own; nothing of the adults' line rides on the kids' (no `adults_note`), whatever its badge.
+  await check("LEGACY control: an unbadged adult row of the kids' set dish is the adults' own line, with its note", async () => {
     const rows = await plan(await fixture([set("kids-set", "French fries", FRIES)], [line("old-adult", "French fries", { source: undefined, notes: "legacy note" })]));
-    assert.equal(base(rows, FRIES).audience, undefined);assert.equal(base(rows, FRIES).adults_note, "legacy note");
+    assert.equal(base(rows, FRIES).audience, "kids");assert.equal(base(rows, FRIES).adults_note, undefined);
+    const adult = rows.find(l => l.line_id === "old-adult");assert.ok(adult);assert.deepEqual([adult.audience, adult.note], ["adults", "legacy note"]);
   });
   await check("LEGACY control: an unbadged kids row retains 0050's mark without inferred intent", async () => {
     const rows = await plan(await fixture([line("old-kids", "French fries", { source: undefined })], []));
     assert.equal(base(rows, FRIES).audience, "kids");
   });
-  await check("CONTROL: same-group shared SET and real adults note remain", async () => {
+  await check("CONTROL: the same-group SET on both lists is two lines, the adults' with its own note", async () => {
     const rows = await plan(await fixture([set("kids-set", "French fries", FRIES, { productCode: "CF-11" })], [set("adult-set", "French fries", FRIES, { productCode: "CF-11", notes: "no salt" })]));
-    assert.equal(base(rows, FRIES).audience, undefined);assert.equal(base(rows, FRIES).adults_note, "no salt");
+    assert.equal(base(rows, FRIES).audience, "kids");assert.equal(base(rows, FRIES).adults_note, undefined);
+    const adult = rows.find(l => l.line_id === "adult-set");assert.ok(adult);
+    assert.deepEqual([adult.audience, adult.note, adult.product_code, adult.source], ["adults", "no salt", "CF-11", "set_menu"]);
   });
   await check("HIGH fixed: the same dish in another choice group does not make this SET shared", async () => {
     const rows = await plan(await fixture([set("kids-a", "Chicken", A, { productCode: "CF-50" })], [set("adults-b", "Chicken", B, { productCode: "CF-60" })]));
     assert.equal(base(rows, A).audience, "kids");
     assert.ok(rows.some(l => l.line_id === "adults-b" && l.audience === "adults" && l.product_code === "CF-60"));
   });
-  await check("HIGH fixed: another group's matching dishes cannot lend an adults note", async () => {
+  await check("HIGH fixed: another group's matching dishes cannot lend an adults note (each adults' line keeps its own)", async () => {
     const rows = await plan(await fixture([set("kids-a", "Chicken", A), set("kids-b", "Chicken", B)], [set("adults-a", "Chicken", A, { notes: "A note" }), set("adults-b", "Chicken", B, { notes: "B note" })]));
-    assert.equal(base(rows, A).adults_note, "A note");assert.equal(base(rows, B).adults_note, "B note");
+    assert.equal(base(rows, A).adults_note, undefined);assert.equal(base(rows, B).adults_note, undefined);
+    assert.deepEqual(rows.filter(l => l.audience === "adults").map(l => [l.line_id, l.note, l.product_code]), [["adults-a", "A note", "CF-50"], ["adults-b", "B note", "CF-60"]]);
   });
   await check("HIGH fixed: a SET with an unrelated groupId is not the base item's member", async () => {
     const rows = await plan(await fixture([set("orphan-set", "French fries", "no-such-group")], []));
@@ -127,7 +133,9 @@ try {
   await check("CONTROL: multiple choice options retain their separate audiences and unset shared count", async () => {
     const rows = await plan(await fixture([set("kids-chicken", "Chicken", A), set("kids-shrimp", "Shrimp", A)], [set("adults-chicken", "Chicken", A)]));
     const choices = rows.filter(l => l.name === "Main A");assert.equal(choices.length, 2);
-    assert.deepEqual(choices.map(l => [l.chosen_option,l.qty,l.audience ?? null,l.product_code]), [["Chicken",null,null,"CF-50"],["Shrimp",null,"kids","CF-51"]]);
+    assert.deepEqual(choices.map(l => [l.chosen_option,l.qty,l.audience ?? null,l.product_code]), [["Chicken",null,"kids","CF-50"],["Shrimp",null,"kids","CF-51"]]);
+    // SCRUM-1132: the adults' Chicken is their own line, with the code the set menu gives the option.
+    assert.deepEqual(rows.filter(l => l.line_id === "adults-chicken").map(l => [l.name,l.audience,l.product_code]), [["Chicken","adults","CF-50"]]);
   });
   await check("CONTROL: adult own dish keeps its code, count, price and adults-only audience", async () => {
     const rows = await plan(await fixture([set("kids-chicken", "Chicken", A, { productCode: "CF-50" })], [set("adult-shrimp", "Shrimp", A, { quantity: 3, productCode: "CF-51", price: 400 })]));

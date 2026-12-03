@@ -109,14 +109,15 @@ await check("a SET line is the package's; an item made for this party is charged
   assert.deepEqual(beoExtraChargeOf(line("ZZ TEST party juice", { productCode: "PARTY-B73D949A", price: 50 }), "bar", read), { kind: "not_charged", why: "party_item_on_bar" });
 });
 
-await check("the adults' copy of a kids' line is charged once; their list counts only while it is theirs", () => {
+await check("each adults' line is charged as its own, a dish the kids have too among them; their list counts only while it is theirs", () => {
   const kids = [line("Margherita", { quantity: 2, productCode: "CF-24" }), line("Fries", { quantity: 3, productCode: "CF-11", price: 0 })];
   const adults = [line("Margherita", { quantity: 2, productCode: "CF-24" }), line("Margherita", { quantity: 3, productCode: "CF-24" })];
   const on = beoKitchenChargesOf(kids, adults, true, read);
-  assert.deepEqual(on.adults.map((c) => c.kind), ["with_kids", "charged"]);
-  assert.equal(beoExtraHintOf(on.adults[0]!), "charged once, with the kids' line");
-  // 2 × 400 + 3 × 175 for the kids, 3 × 400 for the adults' own.
-  assert.equal(beoExtrasTotalOf([...on.kids, ...on.adults]), 80_000 + 52_500 + 120_000);
+  // SCRUM-1132: the adults' Margherita 2 is the adults' own order, as the till charges it (no longer "with the kids' line").
+  assert.deepEqual(on.adults.map((c) => c.kind), ["charged", "charged"]);
+  assert.equal(beoExtraHintOf(on.adults[0]!), "till price 400");
+  // 2 × 400 + 3 × 175 for the kids, 2 × 400 + 3 × 400 for the adults.
+  assert.equal(beoExtrasTotalOf([...on.kids, ...on.adults]), 80_000 + 52_500 + 80_000 + 120_000);
   assert.deepEqual(beoKitchenChargesOf(kids, adults, false, read).adults, [], "the switch off: the adults eat the kids' menu");
 });
 

@@ -20,10 +20,11 @@
 //     copy of before among it, no longer follows it, and nothing is copied
 //     into it), the adults' switch is kept, nothing is priced; a dish of the
 //     adults' own in a group (an AI fill's, SCRUM-958) stays;
-//   - one till line is every BEO line it shows: with "Different for adults"
-//     saved on, a count, a note or a removal of a kids' line carries the
-//     adults' copies the view folds into it (a note of the adults' own
-//     stays); on a BEO whose adults' list repeats the kids' (saved before the
+//   - one till line is one BEO line (SCRUM-1132: the view, app migration
+//     0067, shows a kids' line and an adults' line of the same dish apart):
+//     with "Different for adults" saved on, a count, a note or a removal of a
+//     kids' line changes the kids' line alone, the adults' line stays theirs;
+//     on a BEO whose adults' list repeats the kids' (saved before the
 //     switch), a change of an adults' line is written as the adults' own;
 //   - the same edit id twice writes once (one activity row, one line added);
 //     the same id with another change is refused `id_in_use`;
@@ -413,7 +414,7 @@ try {
     assert.deepEqual(rice, [[`set_${RICE}_Veggie`, "Shrimp", "kids"], [`set_${RICE}_Chicken_adults`, "Chicken", "adults"]]);
   });
 
-  // The till's food lines as the plan view hands them: id, dish, count, note and 0048's marks.
+  // The till's food lines as the plan view hands them: id, dish, count, note, mark and any 0048 adults' note.
   const viewLinesOf = async (eventId: string) =>
     ((await rowOf(eventId))!.kitchen_plan.lines as Record<string, unknown>[]).map((l) => [
       l.line_id, l.name, l.qty, l.note ?? null, l.audience ?? null, l.adults_note ?? null,
@@ -421,7 +422,7 @@ try {
   const calamari = (id: string, quantity = 2, over: Partial<Line> = {}) =>
     line(id, "Calamari", quantity, { included: false, price: 120, productCode: "CF-14", source: "additional", ...over });
 
-  await check("adults' switch on: a kids' line's count and note carry the adults' copies the till shows with it", async () => {
+  await check("adults' switch on: the till shows the kids' line and the adults' line of a dish apart, and changes the one it names", async () => {
     await kitchenPlan(
       ev.foldSet,
       {
@@ -436,10 +437,12 @@ try {
       },
       { setMenu: false },
     );
-    // The till shows each dish once: the Calamari and the Hummus with their copies folded in.
+    // SCRUM-1132: the till shows each list's line: the kids' Calamari and Hummus, then the adults' own.
     assert.deepEqual(await viewLinesOf(ev.foldSet), [
-      ["k1", "Calamari", 2, null, null, null],
-      ["k2", "Hummus", 1, null, null, "no garlic"],
+      ["k1", "Calamari", 2, null, "kids", null],
+      ["k2", "Hummus", 1, null, "kids", null],
+      ["menu_copy_0", "Calamari", 2, null, "adults", null],
+      ["menu_copy_1", "Hummus", 1, "no garlic", "adults", null],
       ["a1", "Steak", 4, null, "adults", null],
     ]);
     const res = await edit(ev.foldSet, [
@@ -450,38 +453,45 @@ try {
     const menus = await menusOf(ev.foldSet);
     assert.equal(menus!.adultsDiffer, true);
     assert.deepEqual(menus!.kids.map((l) => [l.id, l.quantity, l.notes]), [["k1", 3, "no sauce"], ["k2", 2, "warm"]]);
+    // The adults' lines are the adults': the kids' change moves none of them.
     assert.deepEqual(menus!.adults.map((l) => [l.id, l.quantity, l.notes]), [
-      ["menu_copy_0", 3, "no sauce"],
-      ["menu_copy_1", 2, "no garlic"],
+      ["menu_copy_0", 2, ""],
+      ["menu_copy_1", 1, "no garlic"],
       ["a1", 4, ""],
     ]);
-    // Still one line each on the till: the kitchen makes 3 Calamari, not 3 and 2.
+    // On the till: the kids' 3 Calamari and the adults' 2, each its own line.
     assert.deepEqual(await viewLinesOf(ev.foldSet), [
-      ["k1", "Calamari", 3, "no sauce", null, null],
-      ["k2", "Hummus", 2, "warm", null, "no garlic"],
+      ["k1", "Calamari", 3, "no sauce", "kids", null],
+      ["k2", "Hummus", 2, "warm", "kids", null],
+      ["menu_copy_0", "Calamari", 2, null, "adults", null],
+      ["menu_copy_1", "Hummus", 1, "no garlic", "adults", null],
       ["a1", "Steak", 4, null, "adults", null],
     ]);
     const acts = await activitiesOf(ev.foldSet);
     assert.equal(acts.length, 1);
-    assert.match(acts[0]!.summary_text, /Calamari ×2 → ×3, note "no sauce" \(the adults' too\); Hummus ×1 → ×2, note "warm" \(the adults' too\)$/);
+    assert.match(acts[0]!.summary_text, /Calamari ×2 → ×3, note "no sauce"; Hummus ×1 → ×2, note "warm"$/);
   });
 
-  await check("adults' switch on: removing a kids' extra removes the adults' copy the till shows with it", async () => {
+  await check("adults' switch on: removing a kids' extra removes the kids' line alone; the adults' line of the dish stays", async () => {
     await kitchenPlan(
       ev.foldRemove,
       { kids: [calamari("k1")], adults: [calamari("menu_copy_0"), line("a1", "Steak", 4, { included: false, source: "additional" })], adultsDiffer: true },
       { setMenu: false },
     );
-    assert.deepEqual(await viewLinesOf(ev.foldRemove), [["k1", "Calamari", 2, null, null, null], ["a1", "Steak", 4, null, "adults", null]]);
+    assert.deepEqual(await viewLinesOf(ev.foldRemove), [
+      ["k1", "Calamari", 2, null, "kids", null],
+      ["menu_copy_0", "Calamari", 2, null, "adults", null],
+      ["a1", "Steak", 4, null, "adults", null],
+    ]);
     const res = await edit(ev.foldRemove, [{ op: "remove", lineId: "k1" }]);
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const menus = await menusOf(ev.foldRemove);
     assert.deepEqual(menus!.kids, []);
-    assert.deepEqual(menus!.adults.map((l) => l.id), ["a1"]);
+    assert.deepEqual(menus!.adults.map((l) => l.id), ["menu_copy_0", "a1"]);
     assert.equal(menus!.adultsDiffer, true);
-    // No "Calamari ×2 · adults" left on the slip or the bill.
-    assert.deepEqual(await viewLinesOf(ev.foldRemove), [["a1", "Steak", 4, null, "adults", null]]);
-    assert.match((await activitiesOf(ev.foldRemove))[0]!.summary_text, /removed Calamari \(the adults' too\)$/);
+    // The adults' Calamari is still theirs, on the slip and the bill.
+    assert.deepEqual(await viewLinesOf(ev.foldRemove), [["menu_copy_0", "Calamari", 2, null, "adults", null], ["a1", "Steak", 4, null, "adults", null]]);
+    assert.match((await activitiesOf(ev.foldRemove))[0]!.summary_text, /removed Calamari$/);
   });
 
   await check("a BEO saved before the switch, its adults' list repeating the kids': an adults' line's change is written as theirs", async () => {
@@ -494,7 +504,7 @@ try {
     assert.equal(menus!.adultsDiffer, true, "the adults' list is now their own");
     assert.deepEqual(menus!.kids.map((l) => [l.id, l.quantity, l.notes]), [["k1", 2, ""]]);
     assert.deepEqual(menus!.adults.map((l) => [l.id, l.quantity, l.notes]), [["a1", 5, "adults spicy"]]);
-    assert.deepEqual(await viewLinesOf(ev.legacy), [["k1", "Calamari", 2, null, null, null], ["a1", "Calamari", 5, "adults spicy", "adults", null]]);
+    assert.deepEqual(await viewLinesOf(ev.legacy), [["k1", "Calamari", 2, null, "kids", null], ["a1", "Calamari", 5, "adults spicy", "adults", null]]);
     assert.match((await activitiesOf(ev.legacy))[0]!.summary_text, /Calamari ×2 → ×5, note "adults spicy"$/);
 
     // The planner alone: a change of the kids' list only writes the BEO Save's own form (the adults

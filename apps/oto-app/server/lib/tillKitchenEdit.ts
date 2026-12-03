@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { z } from "zod";
 import { and, eq, like } from "drizzle-orm";
 import { activityLog, beoBarPlans, beoKitchenPlans, beoSetMenuSelections, beoSetMenuTemplates, coreEvents } from "@shared/schema";
-import { adultsDifferOf, adultsModeOf, kitchenLinesOf, sameKitchenDish } from "@shared/kitchenAdults";
+import { adultsDifferOf, adultsModeOf, kitchenLinesOf } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, paidLinesKeptWords, type BeoPaidLineKept } from "@shared/beoPaidLines";
 
 /**
@@ -32,12 +32,12 @@ import { keepPaidBeoLines, paidLinesKeptWords, type BeoPaidLineKept } from "@sha
  *               till code;
  *   - `cake`    the cake's time and note, when the BEO has a cake.
  *
- * ONE TILL LINE IS EVERY BEO LINE IT SHOWS. With "Different for adults" saved
- * on, the plan view shows a kids' line and each adults' line that is the same
- * dish (`sameKitchenDish`: name, count and till code) as ONE line, so `set`
- * and `remove` on that kids' line carry those adults' copies with it: a count
- * moves them, a note moves the ones that had the kids' note, a removal
- * removes them. On a BEO
+ * ONE TILL LINE IS ONE BEO LINE (SCRUM-1132). With "Different for adults"
+ * saved on, the plan view (app migration 0067) shows a kids' line and an
+ * adults' line of the same dish as two lines, each with its own id, so `set`
+ * and `remove` change the line the till names and no other. (From SCRUM-907
+ * until then the view showed an adults' line of the same name, count and till
+ * code as the kids' line, and a change of that kids' line carried it.) On a BEO
  * whose adults eat the kids' list (the switch off; an adults' list from
  * before the switch repeating the kids'), a change of an adults' line makes
  * that list the adults' own — the switch written on, as the editor reads two
@@ -149,9 +149,6 @@ export function planTillKitchenEdit(state: KitchenState, changes: readonly TillK
   const menus: Record<string, any> = kp.menus && typeof kp.menus === "object" && !Array.isArray(kp.menus) ? { ...kp.menus } : {};
   // SCRUM-1097 (D6): the adults' list is their own exactly when their food is Own (`adultsModeOf`).
   const adultsDiffer = adultsModeOf(menus) === "own";
-  // The plan view folds the adults' copies into the kids' line only with the switch SAVED on
-  // (0048, 0050: `adultsDiffer` true), so only then is a kids' line on the till its copies too.
-  const viewFoldsAdults = menus.adultsDiffer === true;
   const kids: Line[] = kitchenLinesOf(menus.kids).map((l) => ({ ...l })) as Line[];
   const adults: Line[] = kitchenLinesOf(menus.adults).map((l) => ({ ...l })) as Line[];
   const bar: Line[] = (state.bar?.items ?? []).filter((l) => l && typeof l === "object").map((l) => ({ ...l }));
@@ -160,9 +157,6 @@ export function planTillKitchenEdit(state: KitchenState, changes: readonly TillK
   // An adults' line changed while the adults eat the kids' list: the list becomes their own.
   let adultsChangedWhileOff = false;
   const said: string[] = [];
-  /** The adults' lines the till shows as this kids' line: the same dish, the switch saved on. */
-  const foldedCopiesOf = (kidsLine: Line): number[] =>
-    viewFoldsAdults ? adults.flatMap((a, i) => (sameKitchenDish(a, kidsLine) ? [i] : [])) : [];
 
   const lists = (): { list: Line[]; place: "kids" | "adults" | "bar" }[] => [
     { list: kids, place: "kids" },
@@ -189,11 +183,10 @@ export function planTillKitchenEdit(state: KitchenState, changes: readonly TillK
       const hit = find(change.lineId);
       if (!hit) return gone(change.lineId);
       const was = { qty: qtyOf(hit.line), note: text(hit.line.notes).trim() };
-      const copies = hit.place === "kids" ? foldedCopiesOf(hit.line) : [];
-      const setLine = (line: Line, withNote: boolean): Line => {
+      const setLine = (line: Line): Line => {
         const next: Line = { ...line };
         if (change.qty !== undefined) next.quantity = change.qty;
-        if (withNote && change.note !== undefined) {
+        if (change.note !== undefined) {
           // A line saved before groupId is matched to its group by its note "(<group>)": it takes its
           // group's id first, so a note of its own never loses it its group.
           const group = groups.find((g) => !text(next.groupId).trim() && ofGroup(next, g));
@@ -202,17 +195,15 @@ export function planTillKitchenEdit(state: KitchenState, changes: readonly TillK
         }
         return next;
       };
-      const next = setLine(hit.line, true);
+      const next = setLine(hit.line);
       hit.list[hit.at] = next;
-      // The adults' copies the till showed as this line move with it; a note of the adults' own stays.
-      for (const i of copies) adults[i] = setLine(adults[i]!, text(adults[i]!.notes).trim() === was.note);
       if (hit.place === "adults" && !adultsDiffer) adultsChangedWhileOff = true;
       touch(hit.place);
       const parts = [
         change.qty !== undefined && change.qty !== was.qty ? `×${was.qty} → ×${change.qty}` : null,
         change.note !== undefined && (change.note ?? "").trim() !== was.note ? `note "${(change.note ?? "").trim()}"` : null,
       ].filter((p): p is string => !!p);
-      said.push(`${nameOf(next)}${parts.length ? ` ${parts.join(", ")}` : ""}${copies.length && parts.length ? " (the adults' too)" : ""}`);
+      said.push(`${nameOf(next)}${parts.length ? ` ${parts.join(", ")}` : ""}`);
       continue;
     }
     if (change.op === "remove") {
@@ -225,13 +216,10 @@ export function planTillKitchenEdit(state: KitchenState, changes: readonly TillK
           `${nameOf(hit.line)} is a dish of the party's set menu, so it is not removed from the till: change its choice or its count, or remove it in the BEO.`,
         );
       }
-      // The adults' copies the till showed as this line go with it.
-      const copies = hit.place === "kids" ? foldedCopiesOf(hit.line) : [];
       hit.list.splice(hit.at, 1);
-      for (const i of [...copies].reverse()) adults.splice(i, 1);
       if (hit.place === "adults" && !adultsDiffer) adultsChangedWhileOff = true;
       touch(hit.place);
-      said.push(`removed ${nameOf(hit.line)}${copies.length ? " (the adults' too)" : ""}`);
+      said.push(`removed ${nameOf(hit.line)}`);
       continue;
     }
     if (change.op === "add") {

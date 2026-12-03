@@ -16,8 +16,8 @@
 //   3. staff enter, change and clear it; Save sends it as the line's price
 //      for each item (cleared: 0, none); the plan's extras total follows;
 //   4. a weekend party: the till's weekend price, said so;
-//   5. the adults' own list: the copy of a kids' line is charged once, with
-//      the kids' line; a line of their own shows its own;
+//   5. the adults' own list: each line shows its own charge, a dish the kids
+//      have too among them (SCRUM-1132: two lists, each charged for its count);
 //   6. a till whose menu cannot be read: a coded line's price is said
 //      unresolved (SCRUM-991), and no total (never a wrong figure);
 //   7. SCRUM-940 point 2: the first line made from "Nothing on the kids' menu
@@ -326,7 +326,7 @@ await check("staff enter, change and clear a price; Save sends it for each item;
   assert.deepEqual(body.barPlan.items.map((l) => [l.itemName, l.price]), [["Kids juice Apple", 100], ["Juice jug", 0]]);
 });
 
-await check("a weekend party: the till's weekend price, said so; the adults' copy of a kids' line is charged once", async () => {
+await check("a weekend party: the till's weekend price, said so; each adults' line charged as its own, a dish the kids have too among them", async () => {
   BEOS.set(E2, {
     date: SATURDAY,
     kids: [line("k1", "Margherita", { quantity: 2, productCode: "CF-24" })],
@@ -337,10 +337,11 @@ await check("a weekend party: the till's weekend price, said so; the adults' cop
   await openBeo(E2);
   assert.equal(text("text-menu-price-hint-kids-0"), "till price 310 (weekend)");
   await openLines("adults");
-  assert.equal(text("text-menu-price-hint-adults-0"), "charged once, with the kids' line");
+  // SCRUM-1132: the adults' Margherita 2 is theirs, charged as the till charges it, never "with the kids' line".
+  assert.equal(text("text-menu-price-hint-adults-0"), "till price 310 (weekend)");
   assert.equal(text("text-menu-price-hint-adults-1"), "till price 310 (weekend)");
-  // 2 × 310 for the kids, 3 × 310 for the adults' own.
-  assert.equal(text("text-kitchen-extras-total"), "Extras charged at the till: ฿1,550");
+  // 2 × 310 for the kids, 2 × 310 + 3 × 310 for the adults.
+  assert.equal(text("text-kitchen-extras-total"), "Extras charged at the till: ฿2,170");
   absent("text-bar-extras-total", "no EXTRA drink: no bar total");
 });
 

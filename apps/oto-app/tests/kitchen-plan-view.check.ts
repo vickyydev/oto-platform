@@ -10,8 +10,9 @@
 //     id and the price entered on it; the set menu's choices read from the
 //     BEO's own lines, so a choice staff change after the parent submitted is
 //     the till's (decision 3); a template item no line answers as 0048 gave
-//     it, an open choice with no option; the adults' marks exactly as 0048
-//     puts them on the coded lines; the bar's lines with their own codes, the
+//     it, an open choice with no option; the adults' marks as 0048 put them
+//     on the set_menu column, and each list's own lines on the kitchen plan
+//     (SCRUM-1132, app migration 0067); the bar's lines with their own codes, the
 //     cake as the BEO's cake choice says it (decision 4) and the bar's service
 //     time; a party with a kitchen plan and no package has a row (decision 8)
 //     whose package names nothing; the thirteen columns of before unchanged;
@@ -230,7 +231,7 @@ try {
     assert.equal(row!.kitchen_plan.lines[5].note, "no nuts");
   });
 
-  await check("the adults' handling is 0048's: each coded line carries the marks the set_menu column gives it", async () => {
+  await check("the adults' handling: the set_menu column as 0048 gave it; the kitchen plan's lines each list's own (SCRUM-1132)", async () => {
     const kids = [
       line(`set_${PIZZA}_Margherita`, "Margherita", 2, { notes: "(Pizza)", source: "set_menu", groupId: PIZZA }),
       line(`set_${FRIES}`, "French fries", 2, { source: "set_menu", groupId: FRIES }),
@@ -251,20 +252,32 @@ try {
     type Item = { product_code: string | null; name: string; chosen_option?: string | null; qty: number | null; audience?: string; adults_note?: string };
     const marks = (items: Item[]) =>
       items.filter((i) => i.product_code).map((i) => [i.product_code, i.chosen_option ?? i.name, i.qty, i.audience ?? null, i.adults_note ?? null]);
-    // The coded lines, kids then adults, marked exactly as 0048 marks them.
-    assert.deepEqual(marks(row!.kitchen_plan.lines), marks(row!.set_menu));
-    assert.deepEqual(marks(row!.kitchen_plan.lines), [
+    // The set_menu column (read by no platform since the whole kitchen plan) keeps 0048's marks.
+    assert.deepEqual(marks(row!.set_menu), [
       ["CF-11", "French fries", 2, null, null],
       ["CF-24", "Margherita", 2, "kids", null],
       ["CF-66-1", "Kids juice", 10, null, "no ice"],
       ["PARTY-ZZ906A", "ZZ unicorn cake", 1, "kids", null],
       ["PARTY-ZZ906B", "Steak", 4, "adults", null],
     ]);
-    // And the uncoded lines beside them, marked the same way: the open rice choice, the set menu's skewers and
-    // the team's own in both counts, the pasta the adults'.
+    // SCRUM-1132 (app migration 0067): the kitchen plan's coded lines are each list's own, kids then adults,
+    // nothing of the adults' carried on a kids' line: the adults' French fries (their set line, stored with
+    // no code, reads the set menu's) and their Kids juice with its own note are lines of their own.
+    assert.deepEqual(marks(row!.kitchen_plan.lines), [
+      ["CF-11", "French fries", 2, "kids", null],
+      ["CF-24", "Margherita", 2, "kids", null],
+      ["CF-66-1", "Kids juice", 10, "kids", null],
+      ["PARTY-ZZ906A", "ZZ unicorn cake", 1, "kids", null],
+      ["CF-11", "French fries", 2, "adults", null],
+      ["CF-66-1", "Kids juice", 10, "adults", null],
+      ["PARTY-ZZ906B", "Steak", 4, "adults", null],
+    ]);
+    assert.equal(row!.kitchen_plan.lines.find((i: Item & { line_id?: string }) => i.line_id === "a1")?.note, "no ice", "the adults' note on their own line");
+    // And the uncoded lines beside them: the open rice choice, the set menu's skewers, the team's own skewers
+    // for the kids and for the adults in their own counts, the pasta the adults'.
     assert.deepEqual(
       row!.kitchen_plan.lines.filter((i: Item) => !i.product_code && !i.chosen_option).map((i: Item) => [i.name, i.qty, i.audience ?? null]),
-      [["Fried rice", 3, null], ["Fruit skewers", 2, null], ["Fruit skewers", 2, null], ["Fruit skewers", 4, "adults"], ["Pasta", 3, "adults"]],
+      [["Fried rice", 3, null], ["Fruit skewers", 2, null], ["Fruit skewers", 2, "kids"], ["Fruit skewers", 4, "adults"], ["Pasta", 3, "adults"]],
     );
   });
 

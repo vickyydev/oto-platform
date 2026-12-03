@@ -555,9 +555,13 @@ try {
     const lines = ((await viewOf(ev.rice))?.lines ?? []) as Array<Record<string, unknown>>;
     const adults = lines.filter((l) => l.audience === "adults");
     assert.deepEqual(adults.map((l) => [l.name, l.qty, l.product_code]), [["Chicken", 8, "CF-43"]], `the till names and codes it: ${JSON.stringify(lines)}`);
-    // The case the view folds (the same count): uncoded as the kids' copy, read once, as before.
+    // The same count: stored uncoded as the kids' copy, as before. SCRUM-1132: the till reads it as the
+    // adults' own line beside the kids' (no longer folded), with the code the set menu gives the option.
     assert.deepEqual(await adultsOf(ev.riceSame), [["Chicken", 12, null]]);
-    assert.deepEqual(((await viewOf(ev.riceSame))?.lines ?? []).filter((l: Record<string, unknown>) => l.audience === "adults"), []);
+    assert.deepEqual(
+      ((await viewOf(ev.riceSame))?.lines ?? []).filter((l: Record<string, unknown>) => l.audience === "adults").map((l: Record<string, unknown>) => [l.name, l.qty, l.product_code]),
+      [["Chicken", 12, "CF-43"]],
+    );
     // Pure.
     const kids = [{ itemName: "Chicken", quantity: 12, source: "set_menu", groupId: RICE }];
     assert.deepEqual(
@@ -600,7 +604,8 @@ try {
     });
     assert.equal(later.ok, true, JSON.stringify(later));
     assert.deepEqual(await adultsOf(ev.riceTill), [["Chicken", 9, "CF-43"]], "the till's edit to 9: coded");
-    // Back at the kids' count: uncoded again and read once, as before.
+    // Back at the kids' count: stored uncoded again, as before; SCRUM-1132: the till reads the adults' line
+    // with the set menu's code.
     assert.equal((await send("PUT", `/api/events/${ev.riceCopy}/beo`, {
       kitchenPlan: {
         foodRequired: true, cakeMode: "NONE", setMenuEnabled: true, setMenuTemplateId: setMenuId, setMenuSelectionSubmittedAt: null, serviceSchedule: [],
@@ -608,7 +613,10 @@ try {
       },
     })).status, 200);
     assert.deepEqual(await adultsOf(ev.riceCopy), [["Chicken", 12, null]]);
-    assert.deepEqual(((await viewOf(ev.riceCopy))?.lines ?? []).filter((l: Record<string, unknown>) => l.audience === "adults"), []);
+    assert.deepEqual(
+      ((await viewOf(ev.riceCopy))?.lines ?? []).filter((l: Record<string, unknown>) => l.audience === "adults").map((l: Record<string, unknown>) => [l.name, l.qty, l.product_code]),
+      [["Chicken", 12, "CF-43"]],
+    );
     // Pure: the option's own code, else its group's; an item always included, its own; the line the view
     // folds, a line of no set-menu group or of a group the set menu lacks: as they are.
     const kidsSet = [...kids, { itemName: "Margherita", quantity: 1, source: "set_menu", groupId: PIZZA }, { itemName: "French fries", quantity: 1, source: "set_menu", groupId: FRIES }];
@@ -685,8 +693,9 @@ try {
 
     // The lane's review: a repeat of a kids' line that is NO set-menu dish (the kids' own extra, ZZ Nuggets
     // 12 at 100) with the switch already on is never dropped and never said to come "from the set menu":
-    // the adults' own menu holds the kids' line itself, so the till and the PDF read the one dish, once,
-    // as with the switch off (where the adults eat the kids' list, the Nuggets with it).
+    // the adults' own menu holds the kids' line (its name, code and price). SCRUM-1132 (the owner's ruling:
+    // "print according to right quantity in right sections"): in the count the review gave the adults
+    // (8), and the till reads it as the adults' own line beside the kids' 12, each charged for its count.
     const nuggets = line("k_n", "ZZ Nuggets", 12, { price: 100, source: "additional" });
     await kitchenPlan(ev.onExtra, { kids: [nuggets], adults: [own], adultsDiffer: true });
     await kitchenPlan(ev.offExtra, { kids: [nuggets], adults: [], adultsDiffer: false });
@@ -695,8 +704,8 @@ try {
     assert.equal(onExtra.ok, true, JSON.stringify(onExtra));
     assert.deepEqual(
       await adultsOf(ev.onExtra),
-      { differ: true, lines: ["EXTRA ZZ Caesar salad x4 @180", "EXTRA ZZ Nuggets x12 @100"] },
-      "on: the kids' Nuggets line on the adults' own menu, as it is",
+      { differ: true, lines: ["EXTRA ZZ Caesar salad x4 @180", "EXTRA ZZ Nuggets x8 @100"] },
+      "on: the kids' Nuggets line on the adults' own menu, in the adults' count",
     );
     if (onExtra.ok) {
       assert.deepEqual([onExtra.written.adultsLinesFolded, onExtra.written.adultsMenuOwn, onExtra.written.adultsKidsLinesCopied], [undefined, undefined, 1]);
@@ -705,19 +714,23 @@ try {
       assert.equal(words.includes("from the set menu"), false, "never said to come from the set menu");
     }
     const nuggetsOn = ((await viewOf(ev.onExtra))?.lines ?? []).filter((l: Record<string, unknown>) => l.name === "ZZ Nuggets");
-    assert.deepEqual(nuggetsOn.map((l: Record<string, unknown>) => [l.qty, l.unit_price_satang, l.audience ?? null]), [[12, 10000, null]], "the till: one Nuggets line, 12 at 100, for everyone");
+    assert.deepEqual(
+      nuggetsOn.map((l: Record<string, unknown>) => [l.qty, l.unit_price_satang, l.audience ?? null]),
+      [[12, 10000, "kids"], [8, 10000, "adults"]],
+      "the till: the kids' 12 and the adults' 8, at 100 each",
+    );
     const onRow = (await planOf(ev.onExtra))!;
     const onRows = kitchenLinesOf(await pdf({ required: true, setMenuEnabled: true, menus: onRow.menus }));
     // SCRUM-1028: the adults print as their own list, so their copy is a line of its own. SCRUM-1098
     // (F1, D16 A): with no money in the Kitchen, each list says the dish and its count; no mark.
-    assert.deepEqual(onRows.filter((r) => r.includes("ZZ Nuggets")), ["ZZ Nuggets × 12", "ZZ Nuggets × 12"], `the PDF: no mark: ${JSON.stringify(onRows)}`);
+    assert.deepEqual(onRows.filter((r) => r.includes("ZZ Nuggets")), ["ZZ Nuggets × 12", "ZZ Nuggets × 8"], `the PDF: no mark: ${JSON.stringify(onRows)}`);
     // Off: the adults eat the kids' menu, as before.
     const offExtra = await approve(ev.offExtra, sameAsKids);
     assert.equal(offExtra.ok, true, JSON.stringify(offExtra));
     assert.deepEqual(await adultsOf(ev.offExtra), { differ: false, lines: [] });
     if (offExtra.ok) assert.ok(approvalResultWords({ written: offExtra.written }).endsWith(` ${adultsFoldedWords(1)}`));
     const nuggetsOff = ((await viewOf(ev.offExtra))?.lines ?? []).filter((l: Record<string, unknown>) => l.name === "ZZ Nuggets");
-    assert.deepEqual(nuggetsOff.map((l: Record<string, unknown>) => [l.qty, l.unit_price_satang, l.audience ?? null]), [[12, 10000, null]], "the same one line as with the switch on");
+    assert.deepEqual(nuggetsOff.map((l: Record<string, unknown>) => [l.qty, l.unit_price_satang, l.audience ?? null]), [[12, 10000, null]], "the switch off: the kids' one line, for everyone");
     // Check 4's shape takes the approval's row as it is written.
     for (const eventId of [ev.on, ev.off, ev.more, ev.onExtra, ev.offExtra]) {
       const row = (await planOf(eventId))!;

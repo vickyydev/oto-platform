@@ -28,8 +28,9 @@ import { sameKitchenDish } from "./kitchenAdults";
  *     lists is charged at the till's own price for it, whatever the line
  *     shows; on the bar plan the settlement charges it nowhere;
  *   - the adults' list counts only while "Different for adults" is on, and
- *     an adults' line that is the same dish as a kids' line (name, count and
- *     code) is charged once, on the kids' line;
+ *     each of its lines is charged as its own, a dish the kids' list holds
+ *     too among them (SCRUM-1132: the two lists are two lists, each line
+ *     charged for its own count);
  *   - a line with no name never reaches the till.
  *
  * When the picker cannot establish a code, a coded line with no price entered cannot
@@ -66,7 +67,6 @@ export type BeoExtraCharge =
   | { kind: "charged"; unitSatang: number; quantity: number; totalSatang: number; from: "entered" | "till" | "party_item"; weekend: boolean }
   | { kind: "set" }
   | { kind: "not_charged"; why: "no_price" | "not_on_till" | "party_item_on_bar" }
-  | { kind: "with_kids" }
   | { kind: "unknown" }
   | { kind: "unnamed" };
 
@@ -118,13 +118,12 @@ export function beoExtraChargeOf(line: BeoExtraLine, area: "food" | "bar", ctx: 
   return { kind: "charged", unitSatang: unit, quantity, totalSatang: unit * quantity, from: "till", weekend };
 }
 
-/** A line as the kitchen's lists compare it (`sameKitchenDish`: name, count and code). */
-const asKitchenLine = (l: BeoExtraLine) => ({ itemName: l.itemName, quantity: l.quantity, productCode: l.productCode ?? undefined });
-
 /**
  * Each line's charge on the kitchen's two lists: the kids' as they are; the
- * adults' only while their list is their own, a line that is the same dish
- * as a kids' line being charged with it (`with_kids`).
+ * adults' only while their list is their own, each line as its own (SCRUM-1132:
+ * a dish both lists hold is charged on each, for each list's own count, as the
+ * till charges it; until then the adults' line of the same name, count and code
+ * as a kids' line was "charged once, with the kids' line").
  */
 export function beoKitchenChargesOf(
   kids: readonly BeoExtraLine[],
@@ -135,7 +134,7 @@ export function beoKitchenChargesOf(
   return {
     kids: kids.map((l) => beoExtraChargeOf(l, "food", ctx)),
     adults: adultsDiffer
-      ? adults.map((l) => (kids.some((k) => sameKitchenDish(asKitchenLine(k), asKitchenLine(l))) ? { kind: "with_kids" as const } : beoExtraChargeOf(l, "food", ctx)))
+      ? adults.map((l) => beoExtraChargeOf(l, "food", ctx))
       : [],
   };
 }
@@ -171,8 +170,6 @@ export function beoExtraHintOf(charge: BeoExtraCharge): string | null {
       return "Price unresolved - not charged";
     case "unknown":
       return "Price unresolved";
-    case "with_kids":
-      return "charged once, with the kids' line";
     default:
       return null;
   }
@@ -230,6 +227,10 @@ export function beoFoodPrintWordsOf(line: BeoPrintLine, ctx: BeoExtraContext): s
  * one dish the till charges once with the kids' line (`sameKitchenDish`: name,
  * count and code, the editor's "charged once, with the kids' line"). Any other
  * adults' line prints as its own row, with its own count and price.
+ *
+ * No reader since story F (SCRUM-1098: the Staff BEO prints the adults' own
+ * menu as a list of its own), and since SCRUM-1132 the till no longer charges
+ * that dish once: each list's line is its own. Kept for its checks only.
  */
 export function beoPrintFoldable(ctx: BeoExtraContext): (kids: BeoPrintLine, adults: BeoPrintLine) => boolean {
   return (kids, adults) =>

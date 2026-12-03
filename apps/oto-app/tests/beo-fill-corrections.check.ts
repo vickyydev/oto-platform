@@ -289,9 +289,10 @@ try {
     // SCRUM-1097 (D6): the kids' set menu is no longer copied into the adults' own list.
     assert.deepEqual(adults, [["Margherita", 3, "additional"]], "the 3 the review showed, and nothing of the kids' set menu copied");
     assert.deepEqual((plan.menus.kids as any[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity]), [["Margherita", 2]]);
-    // The till's plan: the kids' 2 and the adults' 3, the adults' marked as theirs.
+    // The till's plan: the kids' 2 and the adults' 3, each marked as its list's (SCRUM-1132: the kids' line
+    // is the kids' whatever the adults' list holds).
     const lines = (await viewLinesOf(ev.extra)).filter((l) => l.source === "extra");
-    assert.deepEqual(lines.map((l) => [l.name, l.qty, l.audience ?? null]), [["Margherita", 2, null], ["Margherita", 3, "adults"]], JSON.stringify(lines));
+    assert.deepEqual(lines.map((l) => [l.name, l.qty, l.audience ?? null]), [["Margherita", 2, "kids"], ["Margherita", 3, "adults"]], JSON.stringify(lines));
 
     // A real mirror stays a mirror: the adults' lines naming the kids' whole menu again and nothing else.
     const mirror = await approve(ev.mirror, bodyOf({
