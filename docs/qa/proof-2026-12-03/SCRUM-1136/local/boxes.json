@@ -1,0 +1,551 @@
+[
+ {
+  "shot": "1440-food-served",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 608,
+   "y": 450,
+   "w": 88,
+   "h": 44,
+   "bottom": 494,
+   "right": 696
+  },
+  "panel": {
+   "x": 608,
+   "y": 498,
+   "w": 168,
+   "h": 305,
+   "bottom": 803,
+   "right": 776
+  },
+  "layer": {
+   "x": 608,
+   "y": 498,
+   "w": 168,
+   "h": 305,
+   "bottom": 803,
+   "right": 776
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "14",
+  "markedShown": true,
+  "focused": "14",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1440
+ },
+ {
+  "shot": "1440-food-cake-at-foot",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 1144,
+   "y": 752,
+   "w": 88,
+   "h": 44,
+   "bottom": 796,
+   "right": 1232
+  },
+  "panel": {
+   "x": 1088,
+   "y": 443,
+   "w": 168,
+   "h": 305,
+   "bottom": 748,
+   "right": 1256
+  },
+  "layer": {
+   "x": 1088,
+   "y": 443,
+   "w": 168,
+   "h": 305,
+   "bottom": 748,
+   "right": 1256
+  },
+  "flipped": true,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "16",
+  "markedShown": true,
+  "focused": "16",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1440
+ },
+ {
+  "shot": "1440-event-start",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 504,
+   "y": 240,
+   "w": 88,
+   "h": 44,
+   "bottom": 284,
+   "right": 592
+  },
+  "panel": {
+   "x": 504,
+   "y": 288,
+   "w": 168,
+   "h": 252,
+   "bottom": 540,
+   "right": 672
+  },
+  "layer": {
+   "x": 504,
+   "y": 288,
+   "w": 168,
+   "h": 252,
+   "bottom": 540,
+   "right": 672
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "14",
+  "markedShown": true,
+  "focused": "14",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1440
+ },
+ {
+  "shot": "1440-programme-row",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 208,
+   "y": 447,
+   "w": 88,
+   "h": 44,
+   "bottom": 491,
+   "right": 296
+  },
+  "panel": {
+   "x": 208,
+   "y": 495,
+   "w": 168,
+   "h": 252,
+   "bottom": 747,
+   "right": 376
+  },
+  "layer": {
+   "x": 208,
+   "y": 495,
+   "w": 168,
+   "h": 252,
+   "bottom": 747,
+   "right": 376
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "16",
+  "markedShown": true,
+  "focused": "16",
+  "programmeRows": [
+   50
+  ],
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1440
+ },
+ {
+  "shot": "1440-programme-add",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 208,
+   "y": 642,
+   "w": 88,
+   "h": 44,
+   "bottom": 686,
+   "right": 296
+  },
+  "panel": {
+   "x": 208,
+   "y": 386,
+   "w": 168,
+   "h": 252,
+   "bottom": 638,
+   "right": 376
+  },
+  "layer": {
+   "x": 208,
+   "y": 386,
+   "w": 168,
+   "h": 252,
+   "bottom": 638,
+   "right": 376
+  },
+  "flipped": true,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "14",
+  "markedShown": true,
+  "focused": "14",
+  "programmeRows": [
+   50
+  ],
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1440
+ },
+ {
+  "shot": "1440-step-event-end",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 948,
+   "y": 392,
+   "w": 88,
+   "h": 44,
+   "bottom": 436,
+   "right": 1036
+  },
+  "panel": {
+   "x": 948,
+   "y": 440,
+   "w": 168,
+   "h": 305,
+   "bottom": 745,
+   "right": 1116
+  },
+  "layer": {
+   "x": 948,
+   "y": 440,
+   "w": 168,
+   "h": 305,
+   "bottom": 745,
+   "right": 1116
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "17",
+  "markedShown": true,
+  "focused": "17",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1440
+ },
+ {
+  "shot": "1024-food-setup",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 536,
+   "y": 620,
+   "w": 88,
+   "h": 44,
+   "bottom": 664,
+   "right": 624
+  },
+  "panel": {
+   "x": 536,
+   "y": 311,
+   "w": 168,
+   "h": 305,
+   "bottom": 616,
+   "right": 704
+  },
+  "layer": {
+   "x": 536,
+   "y": 311,
+   "w": 168,
+   "h": 305,
+   "bottom": 616,
+   "right": 704
+  },
+  "flipped": true,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "13",
+  "markedShown": true,
+  "focused": "13",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1024
+ },
+ {
+  "shot": "1024-step-event-start",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 568,
+   "y": 352,
+   "w": 88,
+   "h": 44,
+   "bottom": 396,
+   "right": 656
+  },
+  "panel": {
+   "x": 568,
+   "y": 400,
+   "w": 168,
+   "h": 252,
+   "bottom": 652,
+   "right": 736
+  },
+  "layer": {
+   "x": 568,
+   "y": 400,
+   "w": 168,
+   "h": 252,
+   "bottom": 652,
+   "right": 736
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "14",
+  "markedShown": true,
+  "focused": "14",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1024
+ },
+ {
+  "shot": "820-food-served",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 692,
+   "y": 658,
+   "w": 88,
+   "h": 44,
+   "bottom": 702,
+   "right": 780
+  },
+  "panel": {
+   "x": 628,
+   "y": 706,
+   "w": 168,
+   "h": 305,
+   "bottom": 1011,
+   "right": 796
+  },
+  "layer": {
+   "x": 628,
+   "y": 706,
+   "w": 168,
+   "h": 305,
+   "bottom": 1011,
+   "right": 796
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "15",
+  "markedShown": true,
+  "focused": "15",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 820
+ },
+ {
+  "shot": "820-event-end",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 692,
+   "y": 224,
+   "w": 88,
+   "h": 44,
+   "bottom": 268,
+   "right": 780
+  },
+  "panel": {
+   "x": 628,
+   "y": 272,
+   "w": 168,
+   "h": 305,
+   "bottom": 577,
+   "right": 796
+  },
+  "layer": {
+   "x": 628,
+   "y": 272,
+   "w": 168,
+   "h": 305,
+   "bottom": 577,
+   "right": 796
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "17",
+  "markedShown": true,
+  "focused": "17",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 820
+ },
+ {
+  "shot": "820-programme-row",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 40,
+   "y": 481,
+   "w": 88,
+   "h": 44,
+   "bottom": 525,
+   "right": 128
+  },
+  "panel": {
+   "x": 40,
+   "y": 529,
+   "w": 168,
+   "h": 305,
+   "bottom": 834,
+   "right": 208
+  },
+  "layer": {
+   "x": 40,
+   "y": 529,
+   "w": 168,
+   "h": 305,
+   "bottom": 834,
+   "right": 208
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "16",
+  "markedShown": true,
+  "focused": "16",
+  "programmeRows": [
+   50
+  ],
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 820
+ },
+ {
+  "shot": "820-step-event-start",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 538,
+   "y": 532,
+   "w": 88,
+   "h": 44,
+   "bottom": 576,
+   "right": 626
+  },
+  "panel": {
+   "x": 538,
+   "y": 580,
+   "w": 168,
+   "h": 252,
+   "bottom": 832,
+   "right": 706
+  },
+  "layer": {
+   "x": 538,
+   "y": 580,
+   "w": 168,
+   "h": 252,
+   "bottom": 832,
+   "right": 706
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "14",
+  "markedShown": true,
+  "focused": "14",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 820
+ },
+ {
+  "shot": "1440-event-start-keyboard",
+  "errors": [],
+  "fieldBefore": [
+   88,
+   44
+  ],
+  "field": {
+   "x": 504,
+   "y": 240,
+   "w": 88,
+   "h": 44,
+   "bottom": 284,
+   "right": 592
+  },
+  "panel": {
+   "x": 504,
+   "y": 288,
+   "w": 168,
+   "h": 252,
+   "bottom": 540,
+   "right": 672
+  },
+  "layer": {
+   "x": 504,
+   "y": 288,
+   "w": 168,
+   "h": 252,
+   "bottom": 540,
+   "right": 672
+  },
+  "flipped": false,
+  "insideLayer": true,
+  "insideScreen": true,
+  "markedHour": "14",
+  "markedShown": true,
+  "focused": "16",
+  "programmeRows": null,
+  "inputPadding": "0px 30px 0px 4px",
+  "scrollW": 1440
+ },
+ {
+  "shot": "1440-food-wrong-typed",
+  "errors": [],
+  "boxes": 5
+ },
+ {
+  "shot": "390-phone-food-sheet",
+  "errors": [],
+  "boxes": 0
+ }
+]
