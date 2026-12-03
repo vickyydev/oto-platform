@@ -72,11 +72,21 @@ settings to look at:
 - the adults' menu is no longer copied from the kids' menu;
 - the new Kitchen sheet;
 - on a birthday or a private event, no screen types the deposit, Total Value or payment method,
-  and New Event makes the party without them;
+  and New Event makes the party without them, but only at a park whose "The POS takes deposits
+  here" is on (SCRUM-1137); off, every park's default, they are typed as before;
 - the Events page's cards and totals show the platform's figures, marked "app estimate" where the
   platform gives none.
 
 ## What blocks it
+
+**Settled by SCRUM-1137 (3 December).** The owner chose D2 (a): keep typing for now. Each park has
+the setting "The POS takes deposits here" (Event Settings, beside "BEO record"; PART_ROUTES 24.2).
+Its default is **off for every park, existing and new**: off, a manager types a party's deposit, its
+date, the Total Value and the payment method in the BEO and on the Events page as before story H
+part 2, every door of the server writes them, and nothing breaks for the sales team. On, story H as
+built. On production the setting stays off until the POS is live there.
+
+The survey below is kept as it was written, before the setting existed.
 
 **After a release as it stands, nobody could record a party's deposit on production.** The code
 confirms it: story H part 2 closes every door that typed a deposit on a birthday or a private
@@ -148,8 +158,9 @@ states. That is one lane, about a day including its staging proof.
 ## Steps
 
 Before the night:
-1. Build D2's switch, land it on main and prove it on staging. Then put staging's HR app and
-   platform on the cut commit and go through the BEO once on staging.
+1. Build D2's switch (SCRUM-1137, built: off by default), land it on main and prove it on staging,
+   where it is turned on at Central Floresta only. Then put staging's HR app and platform on the cut
+   commit and go through the BEO once on staging.
 2. Read on production, read-only:
    - parties tonight and tomorrow at both parks;
    - whether a party quotes (one billing read);
@@ -183,7 +194,8 @@ The night: after closing, with no party running. The hour is read on the night.
    handed over privately, apply, verify that `partiesMissing` is 0, then a second dry run that
    moves 0.
 7. Leave both switches off on production: the typed deposit stays open and the side sheet stays
-   the default.
+   the default. On production the setting "The POS takes deposits here" stays off until the POS is
+   live there.
 
 The next day:
 - look in the logs for the first ordinary BEO save and Day-of tick, as on 28 Nov;

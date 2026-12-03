@@ -2941,7 +2941,9 @@ as its own row ("Activities"), beside the programme.
 ### 24.2 No typed deposit (H5)
 
 A birthday's or a private event's deposit is paid by payment link or taken at the POS (H1); no
-screen of this app types it. Every door is closed at the server as well as on screen:
+screen of this app types it. Every door is closed at the server as well as on screen (since
+SCRUM-1137 only at a park whose "The POS takes deposits here" is on; the two states are at the end
+of this section):
 
 | Door | Before | Now |
 |---|---|---|
@@ -2972,6 +2974,50 @@ POS) and a manager's Edit party at the POS, through the directory (`server/direc
 Other events (a school group, a camp, a workshop) keep their Prepayment and Total Value on the
 Events page under SCRUM-840's rule; its `gateway` words now send a paid deposit's correction to
 "a manager at the POS (Edit party)".
+
+**A park where the POS does not take deposits yet (SCRUM-1137, 3 December).** Everything above in
+24.2 holds only at a park whose setting **"The POS takes deposits here"** is on. The owner's
+decision of 3 December: where the POS is not live (production today), managers keep typing the
+deposit exactly as before; it switches over when the POS goes live there.
+
+| | |
+|---|---|
+| Stored | as `beo_record_view` is: one row of the park group's `settings`, key `beo_pos_deposits`, `{"parks":["<branch id>", …]}` (`shared/beoPosDeposits.ts`). No row, an empty list or an unreadable value is off |
+| Default | **off for every park**, existing and new: a release changes nothing for a park until an administrator turns it on |
+| Where | Event Settings → BEO record, the card "Deposits at the POS" beside the record switch (`record/PosDepositsSettings.tsx`), with one line saying what each state means |
+| Who | administrators, as for the record switch (`PUT /api/beo/pos-deposits`, `requireAdmin`); everyone of the park group reads it (`GET`) |
+| Recorded | each change is one Activity Logbook row in the same transaction (`beo_pos_deposits_switched`: the park, on or off, who); a change to the same state records nothing |
+| Read by | every door on the server for the party's own park (`posTakesDepositsAt`, `server/beo-pos-deposits-routes.ts`): the BEO's Save, its Billing write, the Events page's Save (the park after the Save: a party moved follows its new park) and New Event (the park it is made at); every screen through one hook for the party's park (`client/src/lib/beo-pos-deposits.ts`) |
+| The rule | `partyMoneyClosed(eventType, posTakesDeposits)` (`shared/beoDepositManager.ts`): a birthday or a private event AND a park that is on. A school group, a camp or a workshop is never closed |
+
+The two states, for a birthday or a private event:
+
+| | Off (the default) | On |
+|---|---|---|
+| The record's Money part | "Change the deposit paid" / "Record a deposit paid" for a manager (the party's one deposit in total and its day, `PUT …/beo/billing` with the deposit it read), never below what was paid by link and at the POS together (`typedDepositProblem`); staff read "Only a manager can type or change the deposit."; a phone says it is recorded on a tablet or computer; the new party's steps show neither | the board's words naming “Take a deposit” |
+| The older form, Party Details | the Deposit box and its date for a manager; anyone else reads it with "Only a manager can type or change the deposit." | read-only, the short words |
+| The older form, Billing section | Deposit Paid and Date Paid for a manager (SCRUM-822, one write per figure); staff read the figure | `Deposit Paid: ฿3,000 · 1 Nov 2026`, read-only, the short words |
+| Edit Event | Payment Details typed: Total Value, Prepayment Amount, Prepayment Date, Payment Method; the Save sends the four with the deposit it was opened with | read-only with the words; the Save sends none |
+| New Event | made with the four it carries | made without them, said (`moneyKept`) |
+| `PUT /api/events/:id/beo` | written under SCRUM-840 (moved, unconfirmed, the floor asked for a deliberate lowering) | kept, `pos` |
+| `PUT /api/events/:id/beo/billing` | written under SCRUM-840's whole rule (it took `moved` only before part 2), so the floor holds here too | kept, `pos`; the deposit columns never written |
+| `PATCH /api/admin/events/:id` | the Prepayment written to the event and the BEO, Total Value and the payment method written | kept and said |
+| `POST /api/admin/events` | the four written | dropped and said |
+
+While a screen has not read the setting yet it shows the deposit with neither a field nor the
+words. A read that fails reads as off everywhere (the default); the server reads the setting itself
+on every door, so a page cannot type a deposit by sending the request itself where the park is on,
+and a park that is off is never refused. In both states: a deposit taken at the POS or paid by link
+is a fact every home shows; no typed figure goes below what was paid by link and at the POS
+together (the `gateway` refusal, in words); SCRUM-1034's refusal of a non-manager's change stands;
+the record's Deposit cell names where the deposit came from ("recorded in the BEO", "at the POS").
+Not changed in either state: the Events page's cards and totals (24.3), the POS's own "Take a
+deposit" and Edit party, the payment link, the prints. Checks: `tests/beo-pos-deposits-db.check.ts`
+(the setting's routes), `deposit-save.check.ts` (every door in both states, the floor, a non-manager,
+a party moved between the two kinds of park), `birthday-packages.check.ts` (SCRUM-813's one deposit
+in both states: before part 2's expectations where it is off), `beo-deposit-manager.check.ts`, and
+under jsdom `beo-record-panes-ui`, `beo-record-layouts-ui`, `deposit-save-ui`, `billing-deposit-ui`,
+`beo-four-sections-ui` and `pos-deposits-switch-ui` (Edit Event and the settings card).
 
 ### 24.3 The Events page from the POS (H5, R5)
 
