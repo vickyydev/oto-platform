@@ -1,0 +1,25 @@
+SCRUM-1132: the upcoming parties whose kitchen plan holds the same dish on the kids' list and the adults'
+own list, counted read-only on the staging database before the release (counts only; nothing written;
+no name, id or phone printed). The script and its SQL: older-parties.mjs beside this file.
+
+job-dc8h58nlot8c73apebtg (succeeded), 3 December 2026, about 07:00 UTC (14:00 at the park), on
+oto-api-staging, the staging database checked by name, one transaction opened READ ONLY and rolled back:
+
+ZZ-1132 counts {"upcoming_parties":5,"upcoming_own_menu":1,"parties_folded":1,"parties_folded_zz_test":1,"folded_lines":12,"folded_charged_lines":0,"parties_shared_name_only":0,"parties_shared_name_only_zz_test":0}
+
+- 5 parties the POS's view publishes are today or later (park time), not archived, not cancelled;
+- 1 of them has the adults' own menu saved on ("Different for adults"): the only kind that changes;
+- 1 party (an invented ZZ TEST party) holds 12 adults' lines of the same name, count and till code
+  as a kids' line: shown as ONE line each today, TWO after the release. None of the 12 is a line the
+  POS charges (each is a set-menu line, in the package, or one with no till code and no price): its
+  bill does not move; its slip and party page list the adults' 12 lines beside the kids';
+- 0 parties hold a dish name on both lists in another count or code only (their slip printed
+  "kids N · adults M" on one line; two lines after the release).
+
+No party of the park's on staging changes in money; the one that changes in print is invented.
+
+The same count on the live system, before a release (not run by this lane: production is read-only
+here and belongs to whoever runs its jobs): the SQL `COUNT_SQL` in older-parties.mjs, run read-only
+on the live HR app's database after `set search_path to otoapp` (as the live data jobs are run there,
+in a one-off job on the live HR app's service), or the command `node older-parties.mjs print` prints
+(it checks no database name; run it only where DATABASE_URL is the live HR app's database).

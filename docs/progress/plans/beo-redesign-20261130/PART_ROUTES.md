@@ -25,6 +25,7 @@ to `apps/oto-app/`.
 | The Day-of view, Party Details, the calendar preview and the side sheet's preview reading the one list; the Activities box and the POS Name's readers (story D's D5, SCRUM-1096); the review of D4 and D5, and what the record's switch does not hold | section 21 (21.7) |
 | A new party's steps: New Event, the steps frame on the record's windows, where the steps stand, Finish, the Inbox's party (story I, SCRUM-1101) | section 23 |
 | Activities leave the POS's Edit party and the POS lists the programme; no screen types a party's deposit; Edit Event's money read-only; the Events page's figures from the POS or "app estimate" (story H part 2, H3 and H5, SCRUM-1100) | section 24 |
+| The same dish for the kids and the adults: two lines, each its own quantity, both charged; where the fold was and why (SCRUM-1132) | section 25 |
 
 ---
 
@@ -2612,7 +2613,7 @@ source with audience adults (story H's H4), and its counts are the record's own 
 - **The 0048 fold stands** (BUILD_PLAN 1.2, "own and same read as today"): with Own, an adults' dish
   of the same name, count and till code as a kids' dish prints as one line and is charged once.
   Before story E that adults' line was a copy; now it may be an order of its own. Changing it
-  changes money, so it is the owner's question.
+  changes money, so it is the owner's question. (Ruled on 3 December 2026 and changed: section 25.)
 - **The Money part's breakdown** has no "Adults' preorder" row of its own (the boards draw one); the
   POS breakdown lists each charge, and the Food & Drinks part carries the POS's figure.
 - **An adults' dish added after settlement** is billed on an additional bill, which the preorder
@@ -3089,3 +3090,70 @@ cover a kids' line and an adults' line of one dish at one price (both quantities
   The protection kept, narrower: the view gives an adults' set-menu line with no code of its own, whose group
   is an item of the party's set menu and whose dish the kids' list also holds, the code the set menu gives
   that option (the code the kids' line reads). The writers that take the code off are left as they are.
+
+### 25.3 What was built
+
+| What | Where |
+|---|---|
+| The view | app migration `0067_otoapp_v_event_packages_same_dish_two_lines` (`CREATE OR REPLACE VIEW otoapp_v.event_packages` from 0065; data-free; every column, its name and its order as 0065). In `kitchen_plan.lines` only: every named line of the adults' own list is emitted (0048's exclusion gone); no `adults_note` (`an0`, `an1`) and no `adult_serving` (`adult_service`); with the switch saved on a kids' line is marked `kids` whatever the adults' list holds (part 1; part 0 when the set menu is read from the kids' list, as 0065 when it is read from the adults' list); the adults' set-menu line of 25.2 reads the set menu's code. The `set_menu` column is 0065's (no platform reads it since the whole kitchen plan, 0050) |
+| The slips | `packages/shared/src/party-slips.ts` `composePartySlips`: an adults' line is always a line of its own, "adults only" with its own count and note; `adultsNote` and `adultServing` print as before when a plan from a view before 0067 carries them; `partyCountsMark` gone; `PARTY_SLIP_COMPOSER` is 7 |
+| The POS's money | no code change: the settlement charges every EXTRA line the view emits (`partyExtraChargesOf`: one charge per till code and price, its `beoLines` naming the kids' line and the adults'; two charges at two prices), and `partyAdultsPreorderOf` takes the adults' share by count, rounded once per charge |
+| The HR app's own money | `shared/beoExtras.ts` `beoKitchenChargesOf`: no `with_kids`, each adults' line its own charge (the side-sheet editor's hints and extras total); `shared/beoBillingSource.ts` `approvedBeoBillingSources`: every approved adults' line is a source of the party's additional bill |
+| The till's kitchen edit | `server/lib/tillKitchenEdit.ts`: `set` and `remove` change the line the till names and no other (`foldedCopiesOf` and "(the adults' too)" gone) |
+| The AI approval | `server/lib/beoAiApprove.ts`: a repeat twin (`kidsLineCopies`, `setRepeatCopies`) in the count the review gave the adults' line, one per dish; `shared/beoAiFill.ts` `adultsFoldedAsKidsLineWords`: "The adults' line repeats a dish of the kids' menu: the adults' menu has it as a line of its own, in the adults' count, charged as the kids' line is." |
+| Checks | `tests/beo-same-dish.check.ts` (4, database, its own CI step), `packages/shared/test/s1132-same-dish.test.ts` (15), `apps/api/test/s1132-same-dish.test.ts` (6, through the app's own migrations, 0065 and 0067 put in place in turn), `apps/pos/test/s1132-same-dish.test.ts` (2). Re-pinned to the rule: `kitchen-plan-view`, `s945-kitchen-view`, `till-kitchen-edit`, `beo-extra-price`, `beo-extra-price-ui`, `beo-left-978`, `beo-fill-read-shapes`, `beo-fill-corrections`, `beo-fill-followups`, `beo-activities-times`; `beo-adults-view` now holds 0065 itself to 0060 (the view in place is 0067); `packages/shared/test/s1097-adults-food.test.ts`, `apps/api/test/party-slips.test.ts`, `apps/api/test/s1051-serving-times.test.ts` |
+
+### 25.4 Every reader, and how it lists a dish on both lists now
+
+| Reader | Now |
+|---|---|
+| The POS's view, `kitchen_plan.lines` | the kids' line (`audience: kids`) and the adults' line (`audience: adults`), each with its own `line_id`, count, note, serving time, till code and price |
+| The platform's plan (`apps/api/src/services/party-plan.ts`) | passes both through (no code change; it still reads `adults_note` and `adult_serving` from a view before 0067) |
+| The kitchen slip and the bar slip (`composePartySlips`) | "4× Pad Thai · kids only" and "4× Pad Thai · adults only", each on the station its till product prints at |
+| The POS's party page, Kitchen plan card (`PartyDetail.tsx`, `partyMenuLineLabel`) | two rows, "Pad Thai · kids only ×4" and "Pad Thai · adults ×4" (no code change); the phone page's food list the same (`withPartyKitchen`); the Edit form two lines, each changed alone (`kitchenDraftOf`, `kitchenChangesOf`) |
+| The bill (quote before settlement, sale after) | both lines charged, each for its own count; the adults' preorder is the adults' share |
+| The record's Food & Drinks part and window (`paneModel.ts`, `foodWindowModel.ts`) | each list as stored (no code change); the "Adults' preorder" line's POS figure now covers every adults' dish its own count names |
+| The Staff BEO and the Kitchen sheet (`beoKitchenLines.ts`, `pdf.ts`) | the kids' menu and the adults' own menu, two lists, since story F (no code change): "ZZ Nuggets × 12" and "ZZ Nuggets × 8" |
+| The Day-of view, the read-only Party Details page | each list on its own tab or block (no code change) |
+| The family's set-menu page | the kids' menu only (no code change) |
+| The side-sheet editor's price hints and extras total | each adults' line its own charge |
+| A BEO Save after settlement (the additional bill) | each approved adults' line billed |
+
+### 25.5 The older parties
+
+A stored party whose two lists held the same dish (name, count, till code) was shown and charged as one;
+it now shows and is charged as two (the ruling's effect). Counted read-only on staging before the release:
+`docs/qa/proof-2026-12-03/SCRUM-1132/staging/older-parties.txt` (job `job-dc8h58nlot8c73apebtg`): of 5
+upcoming parties, 1 has the adults' own menu, and that one, an invented ZZ TEST party, holds 12 such
+lines, none of them charged; no party of the park's changes in money. The same count on the live system
+before its release: the script's `COUNT_SQL`, read-only, on the live HR app's database (the note says how).
+
+### 25.6 Decisions taken while building (where the ruling left room)
+
+1. **The kids' line is marked "kids only" whenever the adults have their own menu**, a dish they also have
+   included: beside an "adults only" line of the same dish an unmarked line would read "for everyone".
+2. **One charge may still cover both lines of one dish at one price** (one receipt line, both quantities,
+   its `beoLines` naming each); the receipt is not split by section. Both quantities are charged.
+3. **The composer is raised to 7** so a slip printed before the platform's release is not sent again for
+   the release alone; the OTO App's view arriving after it is a change of the plan (the adults' line the
+   kitchen had not been told of), and the kitchen gets one VOID and one UPDATED slip if its slips had
+   printed that day (pinned in `apps/api/test/s1132-same-dish.test.ts`).
+4. **The AI approval's twin takes the review's adults' count**, one line per dish named (25.2); its other
+   fields are the kids' line's.
+5. **The writers that take an adults' set line's code off** (`adultsSetCopiesUncoded`,
+   `adultsSetLinesTillCoded`) are left as they are: the view gives such a line the set menu's code, so the
+   stored rows of before read right too.
+6. **`kitchenAdultsMarks` and `beoPrintFoldable` are left** with a note: no screen or paper reads them.
+7. **The legacy `set_menu` column stays 0065's**: no platform reads it while the view publishes the whole
+   kitchen plan.
+
+### 25.7 The release order
+
+1. **The platform** (oto-api-staging) first. With the HR app's view still 0065 every party reads, prints and
+   costs as it does today (the view folds), and nothing is sent to a printer for the release (composer 7).
+2. **The HR app** (oto-app-staging; its pre-deploy applies 0067) second, outside party hours: from then a
+   dish on both lists reads, prints and is charged as two lines. Never the other way round: the platform of
+   before folds an adults' line of a name already on the slip, and drops it from the slip altogether when
+   its count is the kids' and it has no note, while the bill would charge it.
+3. **The till** has no code change of its own (it reads the plan as given); it is released only with other
+   till work.
