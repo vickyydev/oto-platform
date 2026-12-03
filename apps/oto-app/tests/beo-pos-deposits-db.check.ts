@@ -17,7 +17,9 @@
 //   - a park of another park group, or one that does not exist, is "not found" and nothing
 //     changes; a body that is not { branchId, on } is refused 400 in words;
 //   - each park group keeps its own row; a stored list naming another park group's park never
-//     answers it.
+//     answers it;
+//   - the general settings form (POST /api/settings) never changes it, an administrator's
+//     neither: refused in words, nothing stored, nothing recorded, the form's other keys unsaved.
 //
 // Usage, from apps/oto-app, with DATABASE_URL set:
 //   npx tsx tests/beo-pos-deposits-db.check.ts
@@ -27,7 +29,7 @@ import { randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { BEO_POS_DEPOSITS_KEY, POS_DEPOSITS_PARK_NOT_FOUND } from "../shared/beoPosDeposits";
+import { BEO_POS_DEPOSITS_KEY, POS_DEPOSITS_OWN_SWITCH, POS_DEPOSITS_PARK_NOT_FOUND } from "../shared/beoPosDeposits";
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -42,7 +44,7 @@ const check = async (title: string, fn: () => Promise<void> | void) => {
   checks += 1;
   console.log(`  ok  ${title}`);
 };
-const EXPECTED_CHECKS = 7;
+const EXPECTED_CHECKS = 8;
 
 // ─── Rows ──────────────────────────────────────────────────────────────────────
 
@@ -246,6 +248,22 @@ try {
     assert.deepEqual((await put(adminCall, parkA, true)).body, { parks: [parkB, parkA] });
     assert.deepEqual((await put(adminCall, parkA, false)).body, { parks: [parkB] });
     assert.deepEqual((await put(adminCall, parkB, false)).body, { parks: [] });
+  });
+
+  await check("the general settings form never changes it, an administrator's neither: refused in words; nothing stored, nothing recorded, the form's other keys unsaved", async () => {
+    const stored = await storedRows(tenant);
+    const logged = (await logRows(tenant)).length;
+    const otherKey = `zz_test_1137_${run}`;
+    const res = await adminCall("POST", "/api/settings", [
+      { key: otherKey, value: "ZZ TEST" },
+      { key: BEO_POS_DEPOSITS_KEY, value: JSON.stringify({ parks: [parkA, parkB] }) },
+    ]);
+    assert.equal(res.status, 400, JSON.stringify(res.body));
+    assert.equal(res.body.message, POS_DEPOSITS_OWN_SWITCH);
+    assert.deepEqual(await storedRows(tenant), stored);
+    assert.deepEqual(await parksOf(managerCall), []);
+    assert.equal((await logRows(tenant)).length, logged);
+    assert.deepEqual(await q("select 1 from settings where tenant_id = $1 and key = $2", [tenant, otherKey]), []);
   });
 
   console.log(`beo-pos-deposits-db.check: ${checks} checks passed`);

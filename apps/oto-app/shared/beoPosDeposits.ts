@@ -56,3 +56,9 @@ export const POS_DEPOSITS_SWITCH_HINT =
   "Off: a manager types a party's deposit and its date in the BEO, and its total value and payment method on the Events page. On: nobody types them: the deposit is taken at the POS with “Take a deposit” or paid by payment link, and the BEO only shows it. Turn it on when the park's POS takes deposits.";
 export const POS_DEPOSITS_ADMINS_ONLY = "Only an administrator can change where the POS takes deposits.";
 export const POS_DEPOSITS_PARK_NOT_FOUND = "The park was not found.";
+/**
+ * The general settings form's refusal: the setting is changed only through its own route, by an
+ * administrator, park by park, each change in the Activity Logbook.
+ */
+export const POS_DEPOSITS_OWN_SWITCH =
+  "Where the POS takes deposits is changed in Event Settings (BEO record), park by park. Nothing was saved.";

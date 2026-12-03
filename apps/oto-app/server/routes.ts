@@ -173,6 +173,7 @@ import { registerBeoProgrammeRoutes } from "./beo-programme-routes";
 import { registerBeoStepsRoutes } from "./beo-steps-routes";
 import { registerBeoRecordViewRoutes } from "./beo-record-view-routes";
 import { posTakesDepositsAt, registerBeoPosDepositsRoutes } from "./beo-pos-deposits-routes";
+import { BEO_POS_DEPOSITS_KEY, POS_DEPOSITS_OWN_SWITCH } from "@shared/beoPosDeposits";
 import { registerTillMenuRoutes } from "./till-menu-routes";
 import { registerPartyBillingRoutes } from "./party-billing-routes";
 import { registerPartyDepositRoutes, registerPartyMenuSubmissionHook } from "./party-deposit-routes";
@@ -6948,6 +6949,12 @@ export async function registerRoutes(
       const settingsArray = req.body;
       if (!Array.isArray(settingsArray)) {
         return res.status(400).json({ message: "Expected an array of settings" });
+      }
+      // SCRUM-1137: "The POS takes deposits here" decides whether a party's deposit is typed, so it
+      // is changed only through its own route (an administrator, park by park, each change in the
+      // Activity Logbook: server/beo-pos-deposits-routes.ts), never through this form.
+      if (settingsArray.some((entry) => entry?.key === BEO_POS_DEPOSITS_KEY)) {
+        return res.status(400).json({ message: POS_DEPOSITS_OWN_SWITCH });
       }
 
       const writer = await settingsWriter(req, res);
