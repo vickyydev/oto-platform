@@ -1091,10 +1091,36 @@ try {
     await posTakesDepositsAt(A.tenant, []);
   });
 
+  await check("a school group's Billing section keeps the rule it always had, in both states: a figure over a deposit that moved is kept and said; any other is written, a lowering too, and the platform is never asked", async () => {
+    for (const parks of [[A.branch], []]) {
+      await posTakesDepositsAt(A.tenant, parks);
+      const school = await party(A, `school-billing-${parks.length ? "on" : "off"}`, "school_group");
+      const billing = `/api/events/${school}/beo/billing`;
+      const asked = askedOf.length;
+      const set = await call("PUT", billing, { cookie, body: { depositPaid: true, depositPaidAmount: 2000, depositPaidAt: `${DAY}T00:00:00.000Z`, expectedDeposit: { amountThb: 0, date: null } } });
+      assert.equal(set.body.depositSave, undefined, show(set));
+      assert.deepEqual(set.body.oneDeposit, { amountThb: 2000, date: DAY });
+      // Lowered from the figure it shows: written.
+      const lower = await call("PUT", billing, { cookie, body: { depositPaid: true, depositPaidAmount: 500, expectedDeposit: { amountThb: 2000, date: DAY } } });
+      assert.equal(lower.body.depositSave, undefined, show(lower));
+      assert.deepEqual(lower.body.oneDeposit, { amountThb: 500, date: DAY });
+      // Lowered by a write that names no deposit it showed: written, as it always was here.
+      const plain = await call("PUT", billing, { cookie, body: { depositPaid: true, depositPaidAmount: 100 } });
+      assert.equal(plain.body.depositSave, undefined, show(plain));
+      assert.deepEqual(plain.body.oneDeposit, { amountThb: 100, date: DAY });
+      // Typed over a figure that is no longer the stored one: kept and said.
+      const stale = await call("PUT", billing, { cookie, body: { depositPaid: true, depositPaidAmount: 900, expectedDeposit: { amountThb: 2000, date: DAY } } });
+      assert.equal(stale.body.depositSave?.reason, "moved", show(stale));
+      assert.deepEqual(stale.body.oneDeposit, { amountThb: 100, date: DAY });
+      assert.equal(askedOf.length, asked, "the platform is never asked about a school group's deposit");
+    }
+    await posTakesDepositsAt(A.tenant, []);
+  });
+
   console.log(`deposit-save.check: ${checks} checks passed`);
 } finally {
   for (const child of children) child.kill();
   platform.close();
   await pool.end();
 }
-process.exit(checks === 14 ? 0 : 1);
+process.exit(checks === 15 ? 0 : 1);

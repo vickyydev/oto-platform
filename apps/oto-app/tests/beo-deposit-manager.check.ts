@@ -227,8 +227,11 @@ await check("H5 and SCRUM-1137: every door reads the setting of the party's own 
   assert.match(save, /decideDepositSave\(\{ was, said: saidOver\(was, existingBilling\), expected, floor, closed \}\)/);
   const billing = routes.slice(routes.indexOf('app.put("/api/events/:eventId/beo/billing"'), routes.indexOf("// BEO TIMELINE ITEMS"));
   assert.match(billing, /const closed = !!party && partyMoneyClosed\(party\.eventType, await posTakesDepositsAt\(party\)\);/);
+  // A party where it is off takes the BEO's Save's rule; a school group, a camp or a workshop the rule it always had.
+  assert.match(billing, /const typedParty = !closed && !!party && partyMoneyIsThePos\(party\.eventType\);/);
+  assert.match(billing, /if \(namesDeposit && typedParty\) \{/);
   assert.match(billing, /if \(lowersDeliberately\(depositRead, saidOver\(depositRead, billingRead\), expected\)\) floor = await gatewayDepositFloor\(party, req\.requestId\);/);
-  assert.match(billing, /\? decideDepositSave\(\{ was, said: saidOver\(was, existing\), expected, closed: true \}\)\s*: decideDepositSave\(\{ was, said: saidOver\(was, existing\), expected, floor \}\);/);
+  assert.match(billing, /\? decideDepositSave\(\{ was, said: saidOver\(was, existing\), expected, closed: true \}\)\s*: typedParty\s*\? decideDepositSave\(\{ was, said: saidOver\(was, existing\), expected, floor \}\)\s*: decideDepositSave\(\{ was, said: null, expected \}\);/);
   assert.match(billing, /if \(closed \|\| depositSave\) \{\s*for \(const k of DEPOSIT_KEYS\) delete body\[k\];\s*namesDeposit = false;/);
   // The platform is asked before the event's row is held.
   assert.ok(billing.indexOf("await gatewayDepositFloor(party") < billing.indexOf('.for("update")'));

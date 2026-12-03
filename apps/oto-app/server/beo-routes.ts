@@ -60,7 +60,7 @@ import { activityPeopleOf, beoTimelineSourceOf, madeStepRowsOf, moveHiddenStepKe
 import { writeActivityPeople } from "./lib/beoActivityPeopleWrite";
 import { activityPeopleOfBody } from "@shared/beoActivityPeople";
 import { servingRefusal } from "@shared/beoServingTimes";
-import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit, partyMoneyClosed } from "@shared/beoDepositManager";
+import { BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit, partyMoneyClosed, partyMoneyIsThePos } from "@shared/beoDepositManager";
 import { posTakesDepositsAt } from "./beo-pos-deposits-routes";
 import { guestsSocksRefusal } from "@shared/beoGuestsSocks";
 import { uploadToObjectStorage } from "./file-storage";
@@ -1680,8 +1680,12 @@ export function registerBeoRoutes(app: Express) {
         .select({ id: coreEvents.id, tenantId: coreEvents.tenantId, branchId: coreEvents.branchId, eventType: coreEvents.eventType, prepaymentAmount: coreEvents.prepaymentAmount, prepaymentDate: coreEvents.prepaymentDate })
         .from(coreEvents).where(eq(coreEvents.id, eventId));
       const closed = !!party && partyMoneyClosed(party.eventType, await posTakesDepositsAt(party));
+      // A school group, a camp or a workshop is not a party: its Deposit Paid keeps the rule it has
+      // always had here, in both states (a figure over a deposit that moved under the section is kept
+      // and said; any other is written, and the platform is never asked).
+      const typedParty = !closed && !!party && partyMoneyIsThePos(party.eventType);
       let floor: GatewayFloor | undefined;
-      if (namesDeposit && !closed && party) {
+      if (namesDeposit && typedParty) {
         const [billingRead] = await db.select().from(beoEventBilling).where(eq(beoEventBilling.eventId, eventId));
         const depositRead = currentDeposit(billingRead, party);
         if (lowersDeliberately(depositRead, saidOver(depositRead, billingRead), expected)) floor = await gatewayDepositFloor(party, req.requestId);
@@ -1706,11 +1710,14 @@ export function registerBeoRoutes(app: Express) {
           // SCRUM-1100 (H5, D32 A): where `closed`, a party's deposit is paid by link or taken at the
           // POS: the Billing section's Deposit Paid does not write it; a figure that is not the stored
           // one is kept and said (`moved` when it moved under the section, else `pos`). SCRUM-1137:
-          // elsewhere the rule of the BEO's Save (moved, unconfirmed, the floor). Either way a figure
-          // not written leaves the deposit columns alone; the write's other fields are written.
+          // a party elsewhere takes the rule of the BEO's Save (moved, unconfirmed, the floor); another
+          // event the rule it always had (moved only). Either way a figure not written leaves the
+          // deposit columns alone; the write's other fields are written.
           const decision = closed
             ? decideDepositSave({ was, said: saidOver(was, existing), expected, closed: true })
-            : decideDepositSave({ was, said: saidOver(was, existing), expected, floor });
+            : typedParty
+              ? decideDepositSave({ was, said: saidOver(was, existing), expected, floor })
+              : decideDepositSave({ was, said: null, expected });
           depositSave = decision.note;
           if (closed || depositSave) {
             for (const k of DEPOSIT_KEYS) delete body[k];
