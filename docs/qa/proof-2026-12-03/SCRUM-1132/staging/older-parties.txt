@@ -18,8 +18,30 @@ ZZ-1132 counts {"upcoming_parties":5,"upcoming_own_menu":1,"parties_folded":1,"p
 
 No party of the park's on staging changes in money; the one that changes in print is invented.
 
+The review's run, with the two release gates and a PARTY- code read from the set menu as 0067
+reads it counted as charged: job-dc8hj5s9v7es7397r5cg (succeeded), 3 December 2026, the same way:
+
+ZZ-1132 counts {"upcoming_parties":5,"upcoming_own_menu":1,"parties_folded":1,"parties_folded_zz_test":1,"folded_lines":12,"folded_charged_lines":0,"parties_shared_name_only":0,"parties_shared_name_only_zz_test":0,"shared_name_only_newly_charged_lines":0,"today_parties_shared":0,"today_parties_shared_zz_test":0,"settled_parties_folded_billed":0,"settled_parties_folded_billed_zz_test":0,"settled_folded_billed_lines":0}
+
+- the same 5, 1, 1 and 12 as above; of the 12, still none the POS charges after 0067;
+- 0 adults' set lines with no code of their own that 0067 codes from the set menu with a PARTY- code
+  (not charged under 0065, charged after it);
+- gate 1, today_parties_shared 0: no party of today holds a dish on both lists, so 0067 arriving
+  sends no kitchen a VOID and UPDATED slip (count again right before the deploy; with 1 or more,
+  deploy after midnight park time);
+- gate 2, settled_parties_folded_billed 0: no settled party, of any day, holds a folded adults' line
+  approved for charging, so no next BEO Save bills one on an additional bill after the release.
+
+Before and after (`node older-parties.mjs snapshot`, job-dc8hhvdg1s2s73a1661g, the same day): 5
+upcoming parties fingerprinted (md5 of the view's kitchen_plan, its line count, ZZ TEST or not; the
+output is kept in the scratch folder, not here). Take it again right before the HR app's deploy and
+right after: only the invented ZZ TEST party counted above may move.
+
 The same count on the live system, before a release (not run by this lane: production is read-only
 here and belongs to whoever runs its jobs): the SQL `COUNT_SQL` in older-parties.mjs, run read-only
 on the live HR app's database after `set search_path to otoapp` (as the live data jobs are run there,
 in a one-off job on the live HR app's service), or the command `node older-parties.mjs print` prints
-(it checks no database name; run it only where DATABASE_URL is the live HR app's database).
+(it checks no database name; run it only where DATABASE_URL is the live HR app's database). The two
+gates hold there too: settled_parties_folded_billed 0 (else each such party to the owner first) and
+today_parties_shared 0 at the deploy (else after midnight park time); `print-snapshot` prints the
+before-and-after fingerprint job.

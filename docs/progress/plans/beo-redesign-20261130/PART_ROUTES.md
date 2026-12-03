@@ -3128,6 +3128,31 @@ upcoming parties, 1 has the adults' own menu, and that one, an invented ZZ TEST 
 lines, none of them charged; no party of the park's changes in money. The same count on the live system
 before its release: the script's `COUNT_SQL`, read-only, on the live HR app's database (the note says how).
 
+The review added two counts the HR app's release waits on (counted again on staging, job
+`job-dc8hj5s9v7es7397r5cg`: both 0), counted a set-menu line's PARTY- code read from the set menu as
+0067 reads it as charged (still 0 of the 12), and added a fingerprint to compare every party before
+and after:
+
+- **A party already settled** (`beo_event_billing.pos_order_ref`, any day) whose adults' own list holds a
+  folded line that staff had approved for charging (`chargeApproved`, no set-menu line, not included).
+  The main sale charged that dish once, with the kids' line. After 0067 `approvedBeoBillingSources`
+  sends that adults' line at the party's next BEO Save, for whatever reason the Save was made, and the
+  platform bills it on an additional bill (`syncBeoAdditionalCharges`: no baseline for its id), or leaves
+  the Save's billing pending when it has no entered price. The paid lines stay as billed; this is a new
+  bill nobody asked for. `settled_parties_folded_billed` must be 0 before the release, or each such
+  party is put to the owner first.
+- **A party of today with a dish on both lists** (folded or not). Its kitchen slip changes when 0067
+  arrives (the adults' line of its own, the kids' line marked "kids only"), and the slips job looks at
+  every party whose slips printed today at every run of the park day, not only in party hours: it sends
+  that kitchen a real VOID and UPDATED slip. `today_parties_shared` must be 0 when the HR app deploys,
+  or the deploy waits until the park day has ended (midnight park time).
+- **Every party before and after** (`node older-parties.mjs snapshot`, or `print-snapshot` for the
+  live system): each upcoming party's md5 of the view's whole `kitchen_plan`, its line count and
+  whether it is a ZZ TEST party, keyed by 8 characters of md5 of its id. Taken right before and right
+  after the HR app's deploy, kept in the scratch folder: a party whose fingerprint did not move reads,
+  prints and costs as before (that column is the plan the POS reads, prints from and prices); every
+  party whose fingerprint moved must be one `COUNT_SQL` counted.
+
 ### 25.6 Decisions taken while building (where the ruling left room)
 
 1. **The kids' line is marked "kids only" whenever the adults have their own menu**, a dish they also have
@@ -3149,11 +3174,18 @@ before its release: the script's `COUNT_SQL`, read-only, on the live HR app's da
 
 ### 25.7 The release order
 
-1. **The platform** (oto-api-staging) first. With the HR app's view still 0065 every party reads, prints and
-   costs as it does today (the view folds), and nothing is sent to a printer for the release (composer 7).
-2. **The HR app** (oto-app-staging; its pre-deploy applies 0067) second, outside party hours: from then a
-   dish on both lists reads, prints and is charged as two lines. Never the other way round: the platform of
-   before folds an adults' line of a name already on the slip, and drops it from the slip altogether when
-   its count is the kids' and it has no note, while the bill would charge it.
+1. **The platform** (oto-api-staging) first. With the HR app's view still 0065 every party reads and costs
+   as it does today (the view folds), and nothing is sent to a printer for the release (composer 7: a slip
+   printed today is recomposed, not resent). One print difference for the hours between the two deploys:
+   a party whose adults' line shares a kids' dish name in another count or code (0065 emits it) prints it
+   as its own "adults only" line, its kids' line unmarked as 0065 leaves it, where composer 6 printed one
+   line "kids N · adults M" (`parties_shared_name_only`, 0 on staging).
+2. **The HR app** (oto-app-staging; its pre-deploy applies 0067) second: from then a dish on both lists
+   reads, prints and is charged as two lines. Before it, `older-parties.mjs staging` (25.5): deploy only
+   with `settled_parties_folded_billed` 0 (else the owner first) and `today_parties_shared` 0 (else after
+   midnight park time, as the slips job sends a real VOID and UPDATED slip at any hour of the park day,
+   not only in party hours); take `snapshot` right before and right after and compare. Never the other way
+   round: the platform of before folds an adults' line of a name already on the slip, and drops it from
+   the slip altogether when its count is the kids' and it has no note, while the bill would charge it.
 3. **The till** has no code change of its own (it reads the plan as given); it is released only with other
    till work.
