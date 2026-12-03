@@ -36,7 +36,10 @@ and documents only, so staging runs main's code today.
 - Repairs to main's checks (SCRUM-1082, SCRUM-1113): tests, and one fix that reads Bangkok's date
   when a last working day moves.
 - Migrations: 0062 (booth bonus tables) and 0063 (face clock tables), then the BEO's 0064, 0065
-  (the view the POS reads) and 0066. All of them only add.
+  (the view the POS reads) and 0066; 0067 (the workshop booking roster, SCRUM-1120); and 0068 (the
+  same view again: a dish on the kids' list and the adults' own list is two lines, each with its own
+  count, both charged; SCRUM-1132, PART_ROUTES 25). 0062 to 0066 only add; 0068 replaces the view
+  and changes no data.
 
 **Platform.** 164 commits past production's base: 95 BEO, about 11 already live in another form,
 and about 58 other. The other work is the band design (SCRUM-1109), the display camera
@@ -47,7 +50,9 @@ retired shifts (SCRUM-1068) and the party fixes of 23 Nov, whose HR side has bee
 has none of them. Read from the code, they stay dormant; that has not been run on production.
 Migrations: 0139 to 0143 (Inbox checks, gate wording, the guest's language on a sale, the Inbox
 bell table, band template toggles) and the BEO's 0144 (a deposit taken at the POS). All of them
-only add, and 0143 also turns off the name and nanny-name toggles on band templates.
+only add, and 0143 also turns off the name and nanny-name toggles on band templates. The party
+slip composer is 7 (SCRUM-1132: an adults' line of a dish the kids also have prints as its own
+"adults only" line; a slip printed before is recomposed, not sent again).
 
 **Launcher.** It has no BEO change and stays as it is.
 
@@ -149,15 +154,28 @@ Before the night:
    - parties tonight and tomorrow at both parks;
    - whether a party quotes (one billing read);
    - the latest saved AI Fill format (BUILD_PLAN risk G);
-   - the count of upcoming parties with a typed deposit.
+   - the count of upcoming parties with a typed deposit;
+   - the same dish on both lists (SCRUM-1132): `node older-parties.mjs print` and `print-snapshot`
+     (`docs/qa/proof-2026-12-03/SCRUM-1132/staging/`) print the two read-only jobs, run with
+     `set search_path to otoapp` on the live HR app's database. `parties_folded` and
+     `parties_shared_name_only` are the parties whose food then reads, prints and is charged as two
+     lines (the owner's ruling of 3 Dec); `settled_parties_folded_billed` must be 0 (a party settled
+     at a POS whose next BEO Save would bill an adults' line on an additional bill; production has no
+     till today, so it should read 0; otherwise each such party goes to the owner first) and
+     `today_parties_shared` must be 0 at the deploy (after closing it is);
 3. Take a managed export of the production database.
 
 The night: after closing, with no party running. The hour is read on the night.
 
 4. Deploy `oto-app-production` at the cut commit; its release step applies HR app migrations 0062
-   to 0066. Check that `/api/status` answers 200, that a party's BEO and Day-of view open, and that
+   to 0068. Check that `/api/status` answers 200, that a party's BEO and Day-of view open, and that
    the view publishes `programme`. The HR app goes first because the view goes out before the
-   platform's readers (BUILD_PLAN 8.3).
+   platform's readers (BUILD_PLAN 8.3). On staging SCRUM-1132 went the other way round (platform
+   first, composer 7, then 0068), because staging's tills and box print slips and an older composer
+   with 0068 would leave an adults' line off the slip while the bill charges it. Production has no
+   till and no box, so nothing prints between steps 4 and 5 and the order stays as written; take
+   `print-snapshot`'s fingerprints right before step 4 and right after step 5 and compare them
+   (only the parties counted in step 2 may move).
 5. Deploy `oto-api-production` at the same commit; its release step applies platform migrations
    0139 to 0144 and syncs roles. Check that `/ready` answers 200, that a party's billing read
    answers, that the Events page shows figures or "app estimate", and that the launcher signs in.

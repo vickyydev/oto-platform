@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, the same dish for kids and adults (SCRUM-1132).** On the owner's ruling "print according to right quantity in right sections", a dish on the kids' list and the adults' own list is two lines with their own counts on every screen, slip and paper, and the POS bill charges both. On main to `c85461ac3` and staging (api, then app, at `09729957a`; HR app migration 0068, slip composer 7; tills unchanged), proved: 51 parties with no dish on both lists compared before and after, 0 different; Jira Deployed. Not on production: take the two read-only counts of `PRODUCTION_RELEASE.md` there first. [Proof](../qa/proof-2026-12-03/SCRUM-1132/staging/README.md)
+
 **3 December 2026, CI and two-till queue.** The till and Admin now read the published response types for food pickup and day-close access. The database tenancy check names and validates the signed close as the parent of each payment exception. Both original hosted failures reproduced on their exact commit and passed after the repair. The six-family queue and simultaneous two-till attempts also passed on a disposable local park. [Evidence and test bounds](../qa/proof-2026-12-03/park-shift/staging-retest.md).
 
 **3 December 2026, park-day staging results.** The two follow-ups passed the live cashier, customer display, manager and owner rehearsal. Staging fixtures were retired and the signed close was verified again from a fresh Admin login. The handover browser test now supplies a distinct waiting pickup number for each order. Its six checkout and handover scenarios passed locally. [Staging release evidence and cleanup](../qa/proof-2026-12-03/park-shift/staging-retest.md).
