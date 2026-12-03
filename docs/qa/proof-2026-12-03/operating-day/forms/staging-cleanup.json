@@ -1,0 +1,82 @@
+{
+  "cashSignout": 200,
+  "cashMeAfter": 401,
+  "activeOwnedCredentials": 0,
+  "kioskArchived": true,
+  "formsStationLeftForOwner": true,
+  "leaseHints": {},
+  "ownMembers": [
+    {
+      "label": "ZZ TEST Park Day Forms",
+      "archivedHttp": 200,
+      "detailHttp": 404,
+      "activeLookupCount": 0
+    },
+    {
+      "label": "ZZ TEST Forms Straight",
+      "archivedHttp": 200,
+      "detailHttp": 404,
+      "activeLookupCount": 0
+    },
+    {
+      "label": "ZZ TEST Forms Siblings",
+      "archivedHttp": 200,
+      "detailHttp": 404,
+      "activeLookupCount": 0
+    }
+  ],
+  "allFourChildrenOut": true,
+  "unpaidSubmissionsRecoverable": 0,
+  "publicControls": [
+    {
+      "status": "expired",
+      "paid": false,
+      "qr": false,
+      "redeemed": false,
+      "provider": "cancelled",
+      "amountSatang": 91500
+    },
+    {
+      "status": "expired",
+      "paid": false,
+      "qr": false,
+      "redeemed": false,
+      "provider": "cancelled",
+      "amountSatang": 104000
+    }
+  ],
+  "adminSignout": 200,
+  "adminMeAfter": 401,
+  "launcher": [
+    {
+      "prior": 401
+    },
+    {
+      "prior": 401
+    }
+  ],
+  "finalizedAt": "2026-12-03T14:58:36.177Z",
+  "roleAuditSignedOut": [
+    [
+      200,
+      401
+    ],
+    [
+      200,
+      401
+    ]
+  ],
+  "roles": {
+    "till": [
+      "reception",
+      "app_access_oto_app"
+    ],
+    "admin": [
+      "platform_admin",
+      "operator_admin",
+      "app_access_oto_app"
+    ],
+    "distinct": true,
+    "source": "Authenticated application permission grants; only role labels retained"
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "source": "Public staging browser only",
+  "mobileFooter": [
+    {
+      "width": 320,
+      "doc": 413,
+      "outside": 93,
+      "textOutside": 60,
+      "height": 56,
+      "left": 139
+    },
+    {
+      "width": 360,
+      "doc": 413,
+      "outside": 53,
+      "textOutside": 20,
+      "height": 56,
+      "left": 139
+    },
+    {
+      "width": 390,
+      "doc": 413,
+      "outside": 23,
+      "textOutside": 0,
+      "height": 56,
+      "left": 139
+    },
+    {
+      "width": 414,
+      "doc": 414,
+      "outside": 0,
+      "textOutside": 0,
+      "height": 56,
+      "left": 139
+    },
+    {
+      "width": 768,
+      "doc": 768,
+      "outside": 0,
+      "textOutside": 0,
+      "height": 56,
+      "left": 299
+    }
+  ],
+  "mainActionTouchHeightPx": 56,
+  "publicCareRefreshIdentified": {
+    "wasSyntheticGuardian": true,
+    "priorEligible": true,
+    "checkedBefore": 4,
+    "afterHeading": "Skip the queue",
+    "afterHasCare": 0,
+    "afterResume": 0,
+    "afterContinueEnabled": false
+  },
+  "publicCareRefreshAnonymous": {
+    "after": [
+      "Skip the queue"
+    ],
+    "resume": 0,
+    "cannotContinue": true,
+    "beforeChecks": 4,
+    "origin": "anonymous public child care",
+    "wroteBooking": false
+  },
+  "localizedGreetingLanguages": [
+    "中文",
+    "ไทย",
+    "Русский",
+    "Français",
+    "English"
+  ],
+  "localeAfterRefreshingThai": {
+    "h": "Skip the queue",
+    "btn": [
+      "English"
+    ]
+  },
+  "htmlLanguageTags": [
+    {
+      "chosen": "中文",
+      "document": "en"
+    },
+    {
+      "chosen": "ไทย",
+      "document": "en"
+    },
+    {
+      "chosen": "Русский",
+      "document": "en"
+    },
+    {
+      "chosen": "Français",
+      "document": "en"
+    },
+    {
+      "chosen": "English",
+      "document": "en"
+    }
+  ],
+  "observedNanny": {
+    "label": "nanny-public",
+    "soloKidAge": 4,
+    "nannyRequiredSatang": 33000,
+    "serviceAcceptedAloneInsufficient": true,
+    "liveTodayOptions": 0,
+    "nextDayObservedOptions": 0,
+    "afterAdult": {
+      "nannyStillShown": 0,
+      "canContinueToPayment": true,
+      "total1040": 2
+    }
+  }
+}

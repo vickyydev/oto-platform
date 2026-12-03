@@ -1,0 +1,14 @@
+{"label":"identification before Continue","typedDigitsVisible":false,"nicknameVisible":false}
+{"label":"empty child form","continueDisabled":true,"staffReadOnly":true}
+{"label":"three child edits visible before Continue","milliseconds":[836,831,832]}
+{"label":"care stage","guestControlIds":["consent-allergies","consent-dietary"]}
+{"label":"consent-allergies","visibleBeforeContinue":true,"milliseconds":839}
+{"label":"consent-dietary","visibleBeforeContinue":true,"milliseconds":1343}
+{"label":"identification before Continue","typedDigitsVisible":false,"nicknameVisible":false}
+{"label":"empty child form","continueDisabled":true,"staffReadOnly":true}
+{"label":"three child edits visible before Continue","milliseconds":[841,830,835]}
+{"label":"care stage","guestControlIds":["consent-allergies","consent-dietary"]}
+{"label":"consent-allergies","visibleBeforeContinue":true,"milliseconds":1352}
+{"label":"consent-dietary","visibleBeforeContinue":true,"milliseconds":830}
+{"label":"guardian name mirrored before Continue","milliseconds":312}
+{"label":"disconnected draft","staffRetainedLastAcknowledgedValue":true}

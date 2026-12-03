@@ -1,0 +1,168 @@
+{
+  "source": "Staging native cashier transactions and readback after checkout",
+  "counts": {
+    "completed": 3,
+    "unpaidReceiptReproductionVoided": 1,
+    "cashGrossSatang": 183000,
+    "cardGrossSatang": 160500,
+    "realBankTransfers": 0
+  },
+  "records": [
+    {
+      "receipt": "ZDF-000001",
+      "status": "finalised",
+      "grossSatang": 91500,
+      "lineItems": [
+        {
+          "kind": "kids",
+          "quantity": 1,
+          "unitSatang": 69000,
+          "grossSatang": 69000
+        },
+        {
+          "kind": "service_fee",
+          "quantity": 1,
+          "unitSatang": 22500,
+          "grossSatang": 22500
+        }
+      ],
+      "payments": [
+        {
+          "method": "cash",
+          "status": "approved",
+          "amountSatang": 91500,
+          "tenderedSatang": 100000,
+          "changeSatang": 8500
+        }
+      ],
+      "issuedBands": 1,
+      "simulatedPrints": [
+        {
+          "kind": "kids_wristband",
+          "role": "dropoff_band",
+          "status": "printed"
+        },
+        {
+          "kind": "receipt",
+          "role": "receipt",
+          "status": "printed"
+        }
+      ]
+    },
+    {
+      "receipt": "ZDF-000002",
+      "status": "finalised",
+      "grossSatang": 91500,
+      "lineItems": [
+        {
+          "kind": "kids",
+          "quantity": 1,
+          "unitSatang": 69000,
+          "grossSatang": 69000
+        },
+        {
+          "kind": "service_fee",
+          "quantity": 1,
+          "unitSatang": 22500,
+          "grossSatang": 22500
+        }
+      ],
+      "payments": [
+        {
+          "method": "cash",
+          "status": "approved",
+          "amountSatang": 91500,
+          "tenderedSatang": 91500,
+          "changeSatang": 0
+        }
+      ],
+      "issuedBands": 1,
+      "simulatedPrints": [
+        {
+          "kind": "kids_wristband",
+          "role": "dropoff_band",
+          "status": "printed"
+        },
+        {
+          "kind": "receipt",
+          "role": "receipt",
+          "status": "printed"
+        }
+      ]
+    },
+    {
+      "receipt": "ZDF-000003",
+      "status": "finalised",
+      "grossSatang": 160500,
+      "lineItems": [
+        {
+          "kind": "kids",
+          "quantity": 1,
+          "unitSatang": 69000,
+          "grossSatang": 69000
+        },
+        {
+          "kind": "service_fee",
+          "quantity": 1,
+          "unitSatang": 22500,
+          "grossSatang": 22500
+        },
+        {
+          "kind": "kids",
+          "quantity": 1,
+          "unitSatang": 69000,
+          "grossSatang": 69000
+        }
+      ],
+      "payments": [
+        {
+          "method": "card",
+          "status": "approved",
+          "amountSatang": 160500,
+          "tenderedSatang": null,
+          "changeSatang": null
+        }
+      ],
+      "issuedBands": 2,
+      "simulatedPrints": [
+        {
+          "kind": "kids_wristband",
+          "role": "kids_band",
+          "status": "printed"
+        },
+        {
+          "kind": "kids_wristband",
+          "role": "dropoff_band",
+          "status": "printed"
+        },
+        {
+          "kind": "receipt",
+          "role": "receipt",
+          "status": "printed"
+        }
+      ]
+    },
+    {
+      "receipt": null,
+      "status": "voided",
+      "grossSatang": 91500,
+      "lineItems": [
+        {
+          "kind": "kids",
+          "quantity": 1,
+          "unitSatang": 69000,
+          "grossSatang": 69000
+        },
+        {
+          "kind": "service_fee",
+          "quantity": 1,
+          "unitSatang": 22500,
+          "grossSatang": 22500
+        }
+      ],
+      "payments": [],
+      "issuedBands": 0,
+      "simulatedPrints": []
+    }
+  ]
+}

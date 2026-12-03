@@ -1,0 +1,64 @@
+{
+  "source": "Separate local disposable park with gateway simulator",
+  "publicPaidSatang": 104000,
+  "kioskRouting": "failed_NO_DEVICE_FOR_ROLE",
+  "kioskIssued": 0,
+  "counterStatus": 200,
+  "counterResult": "redeemed",
+  "counterBands": 2,
+  "counterPrintKeys": [
+    "jobs",
+    "bands",
+    "notes",
+    "failed"
+  ],
+  "counterExistingPayment": "approved",
+  "receipt": "T1-000001",
+  "repeat": [
+    "This booking has already been used",
+    "If that wasn't you, please see our team at the desk."
+  ],
+  "printJobs": 3,
+  "printFailed": false,
+  "counterPrinted": [
+    {
+      "kind": "receipt",
+      "status": "queued"
+    },
+    {
+      "kind": "kids_wristband",
+      "status": "queued"
+    },
+    {
+      "kind": "adult_wristband",
+      "status": "queued"
+    }
+  ],
+  "secondNativeKiosk": {
+    "issued": {
+      "status": 200,
+      "outcome": "issued",
+      "reason": null,
+      "bands": 2,
+      "replay": false,
+      "desk": false,
+      "already": false
+    },
+    "secondScan": {
+      "status": 200,
+      "outcome": "failed",
+      "reason": "BOOKING_ALREADY_REDEEMED",
+      "bands": 0,
+      "replay": false,
+      "desk": true,
+      "already": true
+    },
+    "counts": [
+      "1\nChild bracelet",
+      "1\nAdult bracelet"
+    ],
+    "publicPaidSatang": 104000,
+    "controlledGateway": true,
+    "firstAttemptSuccessful": true
+  }
+}

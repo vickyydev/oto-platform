@@ -1,3 +1,7 @@
+## 3 December 2026, 22:13 Bangkok, customer form evidence (SCRUM-1117)
+
+The [paired staff and customer matrix](../qa/proof-2026-12-03/operating-day/forms/FORM-MATRIX.md) records 32 staging scenarios and three separate Central Forms receipts totalling ฿3,435. The receptionist, administrator and guest roles were independently verified. All four synthetic children were checked out. The six virtual Forms devices, box and till were archived. SCRUM-1161 and SCRUM-1162 record public form draft loss and clipping of the payment action on narrow phones. The rehearsal money counters remain open and continue trading.
+
 ## 3 December 2026, a time picker on every time box of the BEO windows and steps, on staging (SCRUM-1136)
 
 On the owner's remark of 3 December ("a time pick component instead of integer input" on the BEO form's time fields), every time box of the new BEO record's windows (Event, Food & Drinks, Programme) and of a new party's steps is one component, `apps/oto-app/client/src/components/beo/record/windows/TimeField.tsx`.

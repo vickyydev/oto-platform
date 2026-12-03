@@ -1,0 +1,38 @@
+{
+  "source": "Independent staging Chromium contexts at a dedicated Central Floresta station",
+  "units": "milliseconds",
+  "definition": "Single observed elapsed browser action to matching visible result. These are samples, not percentile or guaranteed response times.",
+  "observations": {
+    "identificationBeforeContinueObservedWithoutStaffProgressForAtLeast": 1800,
+    "childNamePreSubmitEdits": [
+      467,
+      617,
+      666
+    ],
+    "careNoteFirstGuestEdit": 190,
+    "dietaryNoteFirstGuestEdit": 347,
+    "guardianNamePreSubmitEdits": [
+      503,
+      578,
+      637
+    ],
+    "guardianRapidTypingAfterFinalCharacter": [
+      636,
+      553,
+      671
+    ],
+    "guestHelpToFormsCashier": 220,
+    "guestHelpToSecondIndependentRushCashier": 233,
+    "firstAgreementTick": 218,
+    "staffGuardianEditToGuest": 233,
+    "returningMedicalNoteToStaff": 573,
+    "guestWifiDisconnected": 33031,
+    "lastSiblingValueAfterGuestReconnect": 1591,
+    "foodModifiersAndNoteAfterAdd": 864,
+    "retailFirstItemAfterAdd": 885,
+    "retailQuantityTwoAfterAdd": 1404,
+    "guestPickupPhotoRequestToGuestPrompt": 250,
+    "adminRevokeToServerAcceptance": 514,
+    "adminRevokeToKioskSetup": 15121
+  }
+}

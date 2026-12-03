@@ -1,0 +1,51 @@
+{
+  "matchingFailures": {
+    "families": 2,
+    "sameCartSatang": 94000,
+    "baseSatang": 69000,
+    "supervisionSatang": 22500,
+    "bottledWaterSatang": 2500,
+    "result": 500,
+    "reportedByStaging": "22P02 string_to_uuid m-water",
+    "adminRecords": 0,
+    "providerRedirect": false
+  },
+  "returnAfterProviderCancelled": [
+    {
+      "family": "ZZ TEST Web Care Control guardian",
+      "status": "expired",
+      "amount": 91500,
+      "paid": false,
+      "qr": false,
+      "redeemed": false,
+      "payment": "cancelled"
+    },
+    {
+      "family": "ZZ TEST Forms Public Second",
+      "status": "expired",
+      "amount": 104000,
+      "paid": false,
+      "qr": false,
+      "redeemed": false,
+      "payment": "cancelled"
+    }
+  ],
+  "manualRefreshResult": [
+    {
+      "publicStatus": "expired",
+      "heading": "Your payment didn't go through"
+    },
+    {
+      "publicStatus": "expired",
+      "heading": "Your payment didn't go through"
+    }
+  ],
+  "kioskRevokeProof": {
+    "http": 200,
+    "dialogObserved": false,
+    "clickToServerMs": 514,
+    "clickToDisconnectedMs": 15121,
+    "activeBefore": true,
+    "secondAction": false
+  }
+}
