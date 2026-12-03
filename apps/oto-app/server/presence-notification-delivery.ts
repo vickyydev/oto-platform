@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Express, RequestHandler } from "express";
 import { z } from "zod";
-import { branches, employees, scheduleShiftRows, users } from "../shared/schema";
+import { missingClockInDue } from "./timezone-utils";
+import { branches, employees, scheduleAssignments, scheduleShiftRows, users } from "../shared/schema";
 import { notifications, presenceNotificationDeliveries as deliveries } from "./db/coreSchema";
 import type { db } from "./db";
 
@@ -27,13 +28,14 @@ function publicDelivery(row: Delivery) {
     shiftRowId: row.shiftRowId, shiftDate: row.shiftDate, updatedAt: row.updatedAt };
 }
 
-export async function readPresenceDeliveries(database: Database, tenantId: string, employeeIds: string[], shiftDate: string, allowedBranchIds?: string[]) {
-  if (!employeeIds.length || allowedBranchIds?.length === 0) return [];
+export async function readPresenceDeliveries(database: Database, tenantId: string, employeeIds: string[], shiftDate: string | string[], allowedBranchIds?: string[]) {
+  const dates = Array.isArray(shiftDate) ? shiftDate : [shiftDate];
+  if (!dates.length || !employeeIds.length || allowedBranchIds?.length === 0) return [];
   const rows = await database.select().from(deliveries).where(and(eq(deliveries.tenantId, tenantId),
-    inArray(deliveries.employeeId, employeeIds), eq(deliveries.shiftDate, shiftDate), allowedBranchIds ? inArray(deliveries.branchId, allowedBranchIds) : undefined)).orderBy(desc(deliveries.createdAt), desc(deliveries.id));
+    inArray(deliveries.employeeId, employeeIds), inArray(deliveries.shiftDate, dates), allowedBranchIds ? inArray(deliveries.branchId, allowedBranchIds) : undefined)).orderBy(desc(deliveries.createdAt), desc(deliveries.id));
   const seen = new Set<string>();
   return rows.filter(row => {
-    const key = `${row.employeeId}:${row.shiftRowId}`;
+    const key = `${row.employeeId}:${row.shiftRowId}:${row.shiftDate}`;
     if (seen.has(key)) return false;
     seen.add(key); return true;
   }).map(publicDelivery);
@@ -41,7 +43,8 @@ export async function readPresenceDeliveries(database: Database, tenantId: strin
 
 export function registerPresenceNotificationDelivery(app: Express, database: Database,
   requireAuth: RequestHandler, requireManager: RequestHandler,
-  managedUserTenant: (userId: string) => Promise<string | undefined>) {
+  managedUserTenant: (userId: string) => Promise<string | undefined>,
+  now: () => Date = () => new Date()) {
   // Recovery is read-only. Include outstanding attempts beyond today's live rows,
   // and verify browser-held targets whose first response was interrupted.
   app.post("/api/timekeeping/live/deliveries/recovery", requireAuth, requireManager, async (req, res, next) => {
@@ -100,7 +103,8 @@ export function registerPresenceNotificationDelivery(app: Express, database: Dat
       if (!parsed.success) return res.status(400).json({ message: "Choose a staff member and shift, with a valid delivery request" });
       const body = parsed.data;
       const [employee] = await database.select().from(employees).where(and(eq(employees.id, body.employeeId), eq(employees.tenantId, tenantId))).limit(1);
-      const [shift] = await database.select({ branchId: scheduleShiftRows.branchId }).from(scheduleShiftRows)
+      const [shift] = await database.select({ branchId: scheduleShiftRows.branchId, startTime: scheduleShiftRows.startTime,
+        endTime: scheduleShiftRows.endTime, timezone: branches.timezone }).from(scheduleShiftRows)
         .innerJoin(branches, eq(branches.id, scheduleShiftRows.branchId))
         .where(and(eq(scheduleShiftRows.id, body.shiftRowId), eq(scheduleShiftRows.tenantId, tenantId), eq(branches.tenantId, tenantId))).limit(1);
       if (!employee || !shift) return res.status(404).json({ message: "Staff member or shift not found" });
@@ -108,6 +112,18 @@ export function registerPresenceNotificationDelivery(app: Express, database: Dat
         return res.status(403).json({ message: "Access denied to this branch" });
       }
       const requestHash = createHash("sha256").update(JSON.stringify([body.employeeId, body.shiftRowId, body.shiftDate, body.reason, shift.branchId])).digest("hex");
+      // An existing request may be retried after the shift. A new one needs a current assignment.
+      const [prior] = await database.select({ id: deliveries.id }).from(deliveries)
+        .where(and(eq(deliveries.tenantId, tenantId), eq(deliveries.requestKey, body.requestKey))).limit(1);
+      if (!prior) {
+        const [assignment] = await database.select({ id: scheduleAssignments.id }).from(scheduleAssignments)
+          .where(and(eq(scheduleAssignments.tenantId, tenantId), eq(scheduleAssignments.employeeId, employee.id),
+            eq(scheduleAssignments.assigneeType, "employee"), eq(scheduleAssignments.shiftRowId, body.shiftRowId),
+            eq(scheduleAssignments.shiftDate, body.shiftDate))).limit(1);
+        if (!assignment || !missingClockInDue(now(), body.shiftDate, shift.startTime, shift.endTime, shift.timezone)) {
+          return res.status(409).json({ message: "This shift is outside its reminder window or its assignment changed. Refresh Live Timekeeping." });
+        }
+      }
       // Commit Pending separately: an interrupted process leaves a durable retry.
       await database.insert(deliveries).values({ tenantId, requestKey: body.requestKey, requestHash,
         employeeId: employee.id, branchId: shift.branchId, shiftRowId: body.shiftRowId,

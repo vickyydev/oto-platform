@@ -85,15 +85,40 @@ try {
  const manager=(req,res,next)=>req.user.role==='manager'?next():res.status(403).json({message:'Manager access required'});
  let placementChange;
  const synchronizedPlacement=async id=>{const tenant=await placement(id);if(placementChange){const change=placementChange;placementChange=undefined;await change();}return tenant;};
- registerPresenceNotificationDelivery(app,db,auth,manager,synchronizedPlacement);
+ let liveNow = new Date('2099-10-13T04:00:00Z');
+ registerPresenceNotificationDelivery(app,db,auth,manager,synchronizedPlacement,()=>liveNow);
+ const liveStart=routes.indexOf('  app.get("/api/timekeeping/live",');
+ const liveEnd=routes.indexOf('  registerPresenceNotificationDelivery(',liveStart);
+ const liveJs=ts.transpileModule(routes.slice(liveStart,liveEnd),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const tz=await import(pathToFileURL(appPath+'server/timezone-utils.ts').href);
+ const liveStorage={
+   getEmployees:()=>db.select().from(schema.employees),
+   getBranches:tenantId=>db.select().from(schema.branches).where(eq(schema.branches.tenantId,tenantId)),
+   getDepartments:tenantId=>db.select().from(schema.departments).where(eq(schema.departments.tenantId,tenantId))
+ };
+ class TestDate extends Date { constructor(...args){super(...(args.length?args:[liveNow.getTime()]));} }
+ const liveDependencies={app,db,storage:liveStorage,requireAuth:auth,requireManager:manager,Date:TestDate,
+   and,eq,inArray,desc,gte:require('drizzle-orm').gte,readPresenceDeliveries,...tz,
+   timeEvents:schema.timeEvents,scheduleAssignments:schema.scheduleAssignments,scheduleShiftRows:schema.scheduleShiftRows};
+ new Function(...Object.keys(liveDependencies),liveJs)(...Object.values(liveDependencies));
  const inboxStart=routes.indexOf('  app.get("/api/notifications",');const inboxEnd=routes.indexOf('  // General error handler',inboxStart);
  new Function('app','db','notificationsTable','requireAuth','eq','and','drizzleDesc','sql',routes.slice(inboxStart,inboxEnd))(app,db,notifications,auth,eq,and,desc,sql);
  app.use((_err,_req,res,_next)=>res.status(500).json({message:'Delivery request failed'}));
  server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});const origin='http://127.0.0.1:'+server.address().port;
  const request=async(method,path,body,actor='a')=>{const r=await fetch(origin+path,{method,headers:{'content-type':'application/json',...(actor?{'x-test-actor':actor}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});return {status:r.status,body:await r.json()};};
  const body={requestKey:randomUUID(),employeeId:a.employee,shiftRowId:a.shift,shiftDate:'2099-10-13',reason:'missing_clock_in'};
+ for(const [branchId,shiftId] of [[a.branch,a.shift],[branch2,shift2]]) {
+   const weekId=randomUUID();
+   await pool.query('insert into schedule_week_plans(id,tenant_id,branch_id,week_start_date) values($1,$2,$3,$4)',[weekId,a.tenant,branchId,body.shiftDate]);
+   await pool.query('insert into schedule_assignments(tenant_id,week_plan_id,shift_row_id,shift_date,employee_id) values($1,$2,$3,$4,$5)',[a.tenant,weekId,shiftId,body.shiftDate,a.employee]);
+ }
  const send=(value=body,actor='a')=>request('POST','/api/timekeeping/live/ping',value,actor);
  const count=async()=>Number((await pool.query('select count(*) n from notifications')).rows[0].n);
+ liveNow = new Date('2099-10-13T01:04:59.999Z');
+ const tooEarly=await send();
+ liveNow = new Date('2099-10-13T01:05:00Z');
+ const unassigned=await send({...body,requestKey:randomUUID(),shiftDate:'2099-10-14'});
+ proof.beforeGrace=tooEarly.status===409&&unassigned.status===409&&(await count())===0;
  const firstBatch=await Promise.all(Array.from({length:12},()=>send()));const delivered=firstBatch[0];proof.delivery=delivered.status===200&&delivered.body.delivery?.status==='Delivered'&&(await count())===1;
  const replay=await send();proof.replay=replay.body.delivery?.status==='Delivered'&&firstBatch.every(r=>r.body.delivery?.status==='Delivered')&&(await count())===1;
  proof.changed=(await send({...body,shiftDate:'2099-10-14'})).status===409&&(await count())===1;
@@ -151,6 +176,24 @@ try {
  const deliveredTarget={requestKey:body.requestKey,employeeId:a.employee,branchId:a.branch,shiftRowId:a.shift,shiftDate:body.shiftDate};
  proof.recoveryConfirmation=(await recover([deliveredTarget])).body.deliveries.some(row=>row.requestKey===body.requestKey&&row.status==='Delivered')&&!(await recover([{...deliveredTarget,shiftDate:'1998-01-01'}])).body.deliveries.some(row=>row.requestKey===body.requestKey);
  const oldRetry=await send(historical);proof.recoveryRetry=oldRetry.body.delivery?.status==='Delivered'&&oldRetry.body.delivery.requestKey===historical.requestKey&&oldRetry.body.delivery.shiftDate===historical.shiftDate&&(await recover()).body.deliveries.every(row=>row.requestKey!==historical.requestKey)&&(await count())===beforeRecoveryInbox+1;
+ const missingAt=async(instant)=>{
+   liveNow=new Date(instant);
+   const reply=await request('GET','/api/timekeeping/live?branchId='+a.branch,undefined,'restricted');
+   if(reply.status!==200) throw new Error('Live missing-shift fixture failed with '+reply.status);
+   return reply.body.missingClockIns;
+ };
+ const due=async(instant)=>(await missingAt(instant)).some(row=>row.employeeId===a.employee&&row.shiftRowId===a.shift&&row.shiftDate===body.shiftDate);
+ proof.liveMorning=!(await due('2099-10-13T01:04:59.999Z'))&&await due('2099-10-13T01:05:00Z');
+ await pool.query("update schedule_shift_rows set start_time='20:00',end_time='23:30' where id=$1",[a.shift]);
+ proof.liveEvening=await due('2099-10-13T14:55:00Z')&&!(await due('2099-10-13T16:30:00Z'));
+ await pool.query("update schedule_shift_rows set start_time='22:00',end_time='06:00' where id=$1",[a.shift]);
+ const overnight=await missingAt('2099-10-13T19:30:00Z');
+ proof.overnightRow=overnight.length===1&&overnight[0].employeeId===a.employee&&overnight[0].shiftDate===body.shiftDate;
+ proof.overnightDelivery=overnight[0]?.delivery?.shiftDate===body.shiftDate&&overnight[0]?.delivery?.shiftRowId===a.shift;
+ proof.overnightEnd=!(await due('2099-10-13T23:00:00Z'));
+ await pool.query("update branches set timezone='UTC' where id=$1",[a.branch]);
+ proof.liveZone=!(await due('2099-10-13T19:30:00Z'))&&await due('2099-10-14T03:30:00Z');
+ proof.liveRestricted=(await request('GET','/api/timekeeping/live?branchId='+branch2,undefined,'restricted')).status===403;
  console.log('PRESENCE_PROOF='+JSON.stringify(proof));
 } catch(error) {console.log('PRESENCE_SETUP='+JSON.stringify({name:error?.name,code:error?.code,column:error?.column,table:error?.table}));process.exitCode=1;}
 finally{if(server)await new Promise(resolve=>server.close(resolve));await pool.end();}
@@ -168,6 +211,10 @@ finally{if(server)await new Promise(resolve=>server.close(resolve));await pool.e
     } finally { await database.drop(); removeFixture(directory); }
   }, 180_000);
 
+  it('rejects an early or unassigned reminder before writing; the exact fifth minute is eligible', () => expect(proof.beforeGrace && proof.delivery).toBe(true));
+  it('lists active missing shifts in branch time, including previous-date overnight assignments and their reminder status', () => {
+    expect(proof).toMatchObject({ liveMorning: true, liveEvening: true, overnightRow: true, overnightDelivery: true, overnightEnd: true, liveZone: true, liveRestricted: true });
+  });
   it('stores a staff inbox message and reports Delivered', () => expect(proof.delivery && proof.inbox).toBe(true));
   it('FINDING 1 (high, fixed): concurrent replay stores one message; prescribed fix: durable key, payload fingerprint and atomic result', () => expect(proof.replay && proof.changed).toBe(true));
   it('another park, branch, staff sender, signed-out caller and missing context create no attempts', () => expect(proof.fences && proof.noRefusedWrites).toBe(true));
@@ -224,7 +271,7 @@ it('FINDING 7 (medium): Working status stays with its employee, branch and shift
   expect(workingPresenceDeliveries('employee', null, [base, otherBranch], []).map(row => retryPresenceTarget(row)?.branchId)).toEqual(['branch-a', 'branch-b']);
   expect(rows.map(row => retryPresenceTarget(row)?.shiftRowId)).toEqual(['shift-a', 'shift-c']);
   const routes = readFileSync(join(APP, 'server/routes.ts'), 'utf8');
-  expect(routes).toContain('branchId ? [branchId] : user.hasAllBranchesAccess ? undefined : user.allowedBranchIds');
+  expect(routes).toContain('shiftDates, scopedBranches.map(b => b.id)');
   expect(routes).toContain('delivery.shiftRowId === row.shiftRowId && delivery.branchId === row.branchId');
 });
 

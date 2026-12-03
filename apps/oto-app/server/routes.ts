@@ -47,7 +47,7 @@ import { getOrCreateFixMediaThumbnail } from "./fix-media-thumbnails";
 import { sendEmail } from "./email";
 
 import { generateBreaksForShiftRow, generateBreaksForWeekPlan, generateAllBreaksForTenant } from "./break-generator";
-import { getTimezoneInfo, getLocalDateString, createDateTimeInTimezone, getMidnightInTimezone, getLocalTimeString, formatParkSignedDate } from "./timezone-utils";
+import { getTimezoneInfo, getLocalDateString, createDateTimeInTimezone, getMidnightInTimezone, getLocalTimeString, formatParkSignedDate, addLocalDays, missingClockInDue } from "./timezone-utils";
 import Handlebars from "handlebars";
 import { z } from "zod";
 import { format, addDays as _addDays } from "date-fns";
@@ -328,12 +328,6 @@ type ChecklistPeriod = {
   end: Date;
   dueAt: Date;
 };
-
-function addLocalDays(dateString: string, days: number): string {
-  const date = new Date(`${dateString}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 function getChecklistPeriod(
   template: { recurrence?: string | null; weeklyDays?: string[] | null; monthlyDay?: number | null; scheduledTime?: string | null },
@@ -13184,7 +13178,6 @@ OTO Company Limited`,
       if (!user || !tenantId) return res.status(403).json({ message: "Park access required" });
       const branchId = req.query.branchId as string | undefined;
       const now = new Date();
-      const GRACE_MINUTES = 5;
       const MAX_SESSION_HOURS = 18;
 
       // Validate branch access
@@ -13203,9 +13196,6 @@ OTO Company Limited`,
 
       const employeeIds = employees.map(e => e.id);
 
-      // Get time events from today (for currently working)
-      const todayStart = new Date(now);
-      todayStart.setHours(0, 0, 0, 0);
       const cutoffTime = new Date(now.getTime() - MAX_SESSION_HOURS * 60 * 60 * 1000);
 
       // Get recent IN events that don't have matching OUT events
@@ -13297,26 +13287,20 @@ OTO Company Limited`,
         }
       }
 
-      // Get today's schedule assignments to find missing clock-ins
-      const todayStr = now.toISOString().split('T')[0];
-      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const scopedBranches = branches.filter(b =>
+        branchId ? b.id === branchId : user.hasAllBranchesAccess || user.allowedBranchIds.includes(b.id));
+      const branchZones = new Map(scopedBranches.map(b => [b.id, b.timezone]));
+      const shiftDates = [...new Set(scopedBranches.flatMap(b => {
+        const today = getLocalDateString(now, b.timezone);
+        return [today, addLocalDays(today, -1)];
+      }))];
 
-      // Determine branch filter for assignments
-      let assignmentBranchFilter;
-      if (branchId) {
-        assignmentBranchFilter = eq(scheduleShiftRows.branchId, branchId);
-      } else if (user && !user.hasAllBranchesAccess && user.allowedBranchIds.length > 0) {
-        assignmentBranchFilter = inArray(scheduleShiftRows.branchId, user.allowedBranchIds);
-      } else {
-        assignmentBranchFilter = sql`true`;
-      }
-
-      // Get today's assignments with shift details
-      const todayAssignments = await db
+      const liveAssignments = await db
         .select({
           assignmentId: scheduleAssignments.id,
           employeeId: scheduleAssignments.employeeId,
           shiftRowId: scheduleAssignments.shiftRowId,
+          shiftDate: scheduleAssignments.shiftDate,
           startTime: scheduleShiftRows.startTime,
           endTime: scheduleShiftRows.endTime,
           departmentId: scheduleShiftRows.departmentId,
@@ -13326,10 +13310,11 @@ OTO Company Limited`,
         .innerJoin(scheduleShiftRows, eq(scheduleAssignments.shiftRowId, scheduleShiftRows.id))
         .where(and(
           eq(scheduleAssignments.tenantId, tenantId),
-          eq(scheduleAssignments.shiftDate, todayStr),
+          eq(scheduleShiftRows.tenantId, tenantId),
+          inArray(scheduleAssignments.shiftDate, shiftDates),
           eq(scheduleAssignments.assigneeType, 'employee'),
-          isNotNull(scheduleAssignments.employeeId),
-          assignmentBranchFilter
+          inArray(scheduleAssignments.employeeId, employeeIds),
+          inArray(scheduleShiftRows.branchId, scopedBranches.map(b => b.id))
         ));
 
       const missingClockIns: Array<{
@@ -13340,6 +13325,7 @@ OTO Company Limited`,
         profilePhotoPath: string | null;
         scheduledStart: string;
         scheduledEnd: string;
+        shiftDate: string;
         shiftRowId: string;
         branchId: string | null;
         branchName: string | null;
@@ -13347,23 +13333,14 @@ OTO Company Limited`,
         departmentName: string | null;
       }> = [];
 
-      for (const assignment of todayAssignments) {
+      for (const assignment of liveAssignments) {
         if (!assignment.employeeId) continue;
         
         // Skip if already working
         if (workingEmployeeIds.has(assignment.employeeId)) continue;
 
-        // Parse shift times (format: HH:MM:SS)
-        const startParts = (assignment.startTime as string).split(':').map(Number);
-        const endParts = (assignment.endTime as string).split(':').map(Number);
-        const shiftStartMinutes = startParts[0] * 60 + startParts[1];
-        const shiftEndMinutes = endParts[0] * 60 + endParts[1];
-
-        // Check if we're within the shift window (with grace period)
-        const adjustedShiftStart = shiftStartMinutes + GRACE_MINUTES;
-        const isWithinShift = nowMinutes >= adjustedShiftStart && nowMinutes < shiftEndMinutes;
-
-        if (isWithinShift) {
+        const zone = branchZones.get(assignment.shiftBranchId);
+        if (zone && missingClockInDue(now, assignment.shiftDate, assignment.startTime, assignment.endTime, zone)) {
           const employee = employees.find(e => e.id === assignment.employeeId);
           if (employee) {
             const mFullName = employee.fullName || employee.nickname;
@@ -13378,6 +13355,7 @@ OTO Company Limited`,
               profilePhotoPath: employee.profilePhotoPath || null,
               scheduledStart: assignment.startTime as string,
               scheduledEnd: assignment.endTime as string,
+              shiftDate: assignment.shiftDate,
               shiftRowId: assignment.shiftRowId,
               branchId: assignment.shiftBranchId || null,
               branchName: assignment.shiftBranchId ? branchMap.get(assignment.shiftBranchId) || null : null,
@@ -13391,13 +13369,17 @@ OTO Company Limited`,
       workingNow.sort((a, b) => a.clockInAt.getTime() - b.clockInAt.getTime());
       missingClockIns.sort((a, b) => a.scheduledStart.localeCompare(b.scheduledStart));
 
-      const deliveryRows = await readPresenceDeliveries(db, tenantId, employeeIds, todayStr, branchId ? [branchId] : user.hasAllBranchesAccess ? undefined : user.allowedBranchIds);
+      const deliveryRows = await readPresenceDeliveries(db, tenantId, employeeIds, shiftDates, scopedBranches.map(b => b.id));
       res.json({
         workingNow: workingNow.map(row => {
-          const rowDeliveries = deliveryRows.filter(delivery => delivery.employeeId === row.employeeId);
+          const rowDeliveries = deliveryRows.filter(delivery => {
+            const zone = branchZones.get(delivery.branchId);
+            return delivery.employeeId === row.employeeId && !!zone &&
+              (delivery.shiftDate === getLocalDateString(now, zone) || delivery.shiftDate === getLocalDateString(row.clockInAt, zone));
+          });
           return { ...row, delivery: rowDeliveries[0] || null, deliveries: rowDeliveries };
         }),
-        missingClockIns: missingClockIns.map(row => ({ ...row, shiftDate: todayStr, delivery: deliveryRows.find(delivery => delivery.employeeId === row.employeeId && delivery.shiftRowId === row.shiftRowId && delivery.branchId === row.branchId) || null })),
+        missingClockIns: missingClockIns.map(row => ({ ...row, delivery: deliveryRows.find(delivery => delivery.employeeId === row.employeeId && delivery.shiftRowId === row.shiftRowId && delivery.branchId === row.branchId && delivery.shiftDate === row.shiftDate) || null })),
         currentlyWorkingCount: workingNow.length,
         missingClockInsCount: missingClockIns.length,
         timestamp: now.toISOString(),
