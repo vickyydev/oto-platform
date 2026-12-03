@@ -1,0 +1,310 @@
+{
+  "at": "2026-12-03T10:31:44.139Z",
+  "results": [
+    {
+      "surface": "launcher",
+      "case": "no-account-setup",
+      "mode": "setup",
+      "expected": "404 AUTH_NO_ACCOUNT",
+      "status": 404,
+      "code": "AUTH_NO_ACCOUNT",
+      "apiWords": "We can't find an account for this number. Check the number, or ask your manager to add you.",
+      "shown": [
+        "We can't find an account for this number. Check the number, or ask your manager to add you."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-no-account-setup.png"
+    },
+    {
+      "surface": "launcher",
+      "case": "no-account-reset",
+      "mode": "reset",
+      "expected": "404 AUTH_NO_ACCOUNT",
+      "status": 404,
+      "code": "AUTH_NO_ACCOUNT",
+      "apiWords": "We can't find an account for this number. Check the number, or ask your manager to add you.",
+      "shown": [
+        "We can't find an account for this number. Check the number, or ask your manager to add you."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-no-account-reset.png"
+    },
+    {
+      "surface": "launcher",
+      "case": "already-set-up",
+      "mode": "setup",
+      "expected": "409 AUTH_ALREADY_SET_UP",
+      "status": 409,
+      "code": "AUTH_ALREADY_SET_UP",
+      "apiWords": "This number already has an account. Go back and sign in with your password.",
+      "shown": [
+        "This number already has an account. Go back and sign in with your password."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-already-set-up.png"
+    },
+    {
+      "surface": "launcher",
+      "case": "not-confirmed",
+      "mode": "reset",
+      "expected": "409 AUTH_PHONE_NOT_CONFIRMED",
+      "status": 409,
+      "code": "AUTH_PHONE_NOT_CONFIRMED",
+      "apiWords": "We can't text a code to this number yet because it hasn't been confirmed. Ask your manager to reset your password.",
+      "shown": [
+        "We can't text a code to this number yet because it hasn't been confirmed. Ask your manager to reset your password."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-not-confirmed.png"
+    },
+    {
+      "surface": "launcher",
+      "case": "switched-off-setup",
+      "mode": "setup",
+      "expected": "403 AUTH_ACCOUNT_OFF",
+      "status": 403,
+      "code": "AUTH_ACCOUNT_OFF",
+      "apiWords": "This account is switched off. Ask your manager.",
+      "shown": [
+        "This account is switched off. Ask your manager."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-switched-off-setup.png"
+    },
+    {
+      "surface": "launcher",
+      "case": "switched-off-reset",
+      "mode": "reset",
+      "expected": "403 AUTH_ACCOUNT_OFF",
+      "status": 403,
+      "code": "AUTH_ACCOUNT_OFF",
+      "apiWords": "This account is switched off. Ask your manager.",
+      "shown": [
+        "This account is switched off. Ask your manager."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-switched-off-reset.png"
+    },
+    {
+      "surface": "launcher",
+      "case": "not-set-up",
+      "mode": "reset",
+      "expected": "409 AUTH_NOT_SET_UP",
+      "status": 409,
+      "code": "AUTH_NOT_SET_UP",
+      "apiWords": "This account isn't set up yet. Use “Set up your account” first.",
+      "shown": [
+        "This account isn't set up yet. Use “Set up your account” first."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-not-set-up.png"
+    },
+    {
+      "surface": "launcher",
+      "case": "reset-unavailable",
+      "mode": "reset",
+      "expected": "409 AUTH_RESET_UNAVAILABLE",
+      "status": 409,
+      "code": "AUTH_RESET_UNAVAILABLE",
+      "apiWords": "We can't text a reset code to this number. Ask your manager to reset your password.",
+      "shown": [
+        "We can't text a reset code to this number. Ask your manager to reset your password."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "launcher-reset-unavailable.png"
+    },
+    {
+      "surface": "till",
+      "case": "no-account-setup",
+      "mode": "setup",
+      "expected": "404 AUTH_NO_ACCOUNT",
+      "status": 404,
+      "code": "AUTH_NO_ACCOUNT",
+      "apiWords": "We can't find an account for this number. Check the number, or ask your manager to add you.",
+      "shown": [
+        "We can't find an account for this number. Check the number, or ask your manager to add you."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-no-account-setup.png"
+    },
+    {
+      "surface": "till",
+      "case": "no-account-reset",
+      "mode": "reset",
+      "expected": "404 AUTH_NO_ACCOUNT",
+      "status": 404,
+      "code": "AUTH_NO_ACCOUNT",
+      "apiWords": "We can't find an account for this number. Check the number, or ask your manager to add you.",
+      "shown": [
+        "We can't find an account for this number. Check the number, or ask your manager to add you."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-no-account-reset.png"
+    },
+    {
+      "surface": "till",
+      "case": "already-set-up",
+      "mode": "setup",
+      "expected": "409 AUTH_ALREADY_SET_UP",
+      "status": 409,
+      "code": "AUTH_ALREADY_SET_UP",
+      "apiWords": "This number already has an account. Go back and sign in with your password.",
+      "shown": [
+        "This number already has an account. Go back and sign in with your password."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-already-set-up.png"
+    },
+    {
+      "surface": "till",
+      "case": "not-confirmed",
+      "mode": "reset",
+      "expected": "409 AUTH_PHONE_NOT_CONFIRMED",
+      "status": 409,
+      "code": "AUTH_PHONE_NOT_CONFIRMED",
+      "apiWords": "We can't text a code to this number yet because it hasn't been confirmed. Ask your manager to reset your password.",
+      "shown": [
+        "We can't text a code to this number yet because it hasn't been confirmed. Ask your manager to reset your password."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-not-confirmed.png"
+    },
+    {
+      "surface": "till",
+      "case": "switched-off-setup",
+      "mode": "setup",
+      "expected": "403 AUTH_ACCOUNT_OFF",
+      "status": 403,
+      "code": "AUTH_ACCOUNT_OFF",
+      "apiWords": "This account is switched off. Ask your manager.",
+      "shown": [
+        "This account is switched off. Ask your manager."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-switched-off-setup.png"
+    },
+    {
+      "surface": "till",
+      "case": "switched-off-reset",
+      "mode": "reset",
+      "expected": "403 AUTH_ACCOUNT_OFF",
+      "status": 403,
+      "code": "AUTH_ACCOUNT_OFF",
+      "apiWords": "This account is switched off. Ask your manager.",
+      "shown": [
+        "This account is switched off. Ask your manager."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-switched-off-reset.png"
+    },
+    {
+      "surface": "till",
+      "case": "not-set-up",
+      "mode": "reset",
+      "expected": "409 AUTH_NOT_SET_UP",
+      "status": 409,
+      "code": "AUTH_NOT_SET_UP",
+      "apiWords": "This account isn't set up yet. Use “Set up your account” first.",
+      "shown": [
+        "This account isn't set up yet. Use “Set up your account” first."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-not-set-up.png"
+    },
+    {
+      "surface": "till",
+      "case": "reset-unavailable",
+      "mode": "reset",
+      "expected": "409 AUTH_RESET_UNAVAILABLE",
+      "status": 409,
+      "code": "AUTH_RESET_UNAVAILABLE",
+      "apiWords": "We can't text a reset code to this number. Ask your manager to reset your password.",
+      "shown": [
+        "We can't text a reset code to this number. Ask your manager to reset your password."
+      ],
+      "codeBox": 0,
+      "codeSentNotice": 0,
+      "receivedButton": 0,
+      "generalList": 0,
+      "sendStillThere": 1,
+      "pass": true,
+      "picture": "till-reset-unavailable.png"
+    }
+  ],
+  "blocked": []
+}
