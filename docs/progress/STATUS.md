@@ -1,3 +1,9 @@
+## 3 December 2026, 21:08 Bangkok, park-day rehearsal in progress (SCRUM-1117)
+
+Opening was 20:34 at the dedicated staging park with ฿6,000 float. By 21:07 its register showed 113 receipts. Across the two paired tills, help requests stayed with their own family. Two separate drop-off visits at the Forms station each produced one ฿915 payment and one band. The ฿10,900 birthday settlement appeared in HR on its own, with ฿0 outstanding, about 38 seconds after POS confirmation. The simulated card batch matched one ฿95 charge. See the [operating-day plan](../qa/proof-2026-12-03/operating-day/plan.md).
+
+Refreshing the till could switch branches. A cashier refresh also discarded a family's in-progress drop-off form. Resuming a held drop-off order omitted its ฿225 line from the guest's payment display. These are open on SCRUM-1140, SCRUM-1141 and SCRUM-1144. The final close, independent tender reconciliation and recovery checks are still running. Production release remains on hold for this audit.
+
 ## 3 December 2026, final staging check for close and pickup
 
 All six main jobs passed at `a09a7d71affdc9dccea9f3d06ec2fa152433484b`. The API, both till services and Admin ran that source on staging. A refused close left the branch open, the signed cash figures matched and a repeat kitchen collection kept its timestamp. SCRUM-513 and SCRUM-1134 are Deployed for owner acceptance. SCRUM-1117 remains in Testing. [Staging receipts and screenshots](../qa/proof-2026-12-03/park-shift/staging-retest.md).

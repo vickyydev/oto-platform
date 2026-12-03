@@ -1,0 +1,33 @@
+{
+  "environment": "isolated disposable park; native paid F&B; branch-only clock cutoff; all service clocks remained real",
+  "timezone": "Asia/Bangkok",
+  "cutoff": "21:03",
+  "receipts": [
+    {
+      "receipt": "T1-000001",
+      "businessDate": "2026-12-02",
+      "grossSatang": 9000,
+      "at": "2026-12-03T14:01:54.415Z"
+    },
+    {
+      "receipt": "T1-000002",
+      "businessDate": "2026-12-03",
+      "grossSatang": 18000,
+      "at": "2026-12-03T14:03:03.458Z"
+    }
+  ],
+  "reportRows": [
+    {
+      "date": "2026-12-02",
+      "baselineCashSatang": 0,
+      "cashSatang": 9000,
+      "saleSatang": 9000
+    },
+    {
+      "date": "2026-12-03",
+      "baselineCashSatang": 0,
+      "cashSatang": 18000,
+      "saleSatang": 18000
+    }
+  ]
+}
