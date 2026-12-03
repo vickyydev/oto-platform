@@ -1,0 +1,12 @@
+{
+  "source": "0e37b7cadc7042a2c860f2c80b50a3f5ec4a566a",
+  "environment": "Native Edge, local Fastify and isolated PostgreSQL",
+  "station": "ZZ TEST Local Shop Counter (ZLR)",
+  "arrived": 5,
+  "orderQuantity": 4,
+  "posted": 4,
+  "extra": 1,
+  "stockBefore": 24,
+  "stockAfter": 28,
+  "confirmation": "4 units received on the purchase order."
+}

@@ -1,0 +1,19 @@
+{
+  "source": "caae030de4bc02d13a885a7b49a837831dd78378",
+  "environment": "Edge, native POS, disposable local PostgreSQL and Fastify, simulated station",
+  "station": "ZZ TEST Local Shop Counter (ZLR)",
+  "saleReceipt": "ZLR-000001",
+  "soldUnits": 2,
+  "saleGrossSatang": 24000,
+  "refund": "ZLR-R-000001",
+  "returned": 1,
+  "refundSatang": 12000,
+  "remainingSatang": 12000,
+  "counterStock": {
+    "opening": 7,
+    "afterSale": 5,
+    "afterCancel": 5,
+    "afterRefund": 6
+  },
+  "readback": "REFUND HISTORY\n−฿120\n04 Dec, 01:57\nDamaged item · ZLR-R-000001\nZZ TEST wrist strap · 1 returned · Stock ledger +1\nCash — hand it back in cash\n฿120"
+}
