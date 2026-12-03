@@ -1,3 +1,9 @@
+## 3 December 2026, POS audit fixes prepared for the staging counter
+
+The eight fixes from SCRUM-1118 through SCRUM-1125 have been rebased onto the manager's own-payslip correction. The rebased source passed 73 booking, workshop, wristband, Shop and reports checks and the HR workshop booking check. The inherited HR failure was reproduced on `f289bbe73`. After the owner's SCRUM-1128 ruling, the unmodified tests on `ada0979fc` passed all 27 payroll lifecycle and six manager payslip checks. Hosted CI is tracked separately. [Owner ruling](https://oto-suite-dev.atlassian.net/browse/SCRUM-1128?focusedCommentId=15520)
+
+SCRUM-1135 changes the shared desktop and mobile End of Day summary. A missing count says “Awaiting count”. Partial entries are labelled as subtotals. An explicitly counted zero still displays ฿0. All 29 End of Day tests passed, as did the POS typecheck and ESLint on the changed files. The next gate is the named staging services and the cashier, guest, HR and Admin rechecks. The dedicated staging counter uses a virtual box and a simulated Digio terminal.
+
 ## 3 December 2026, local proof on all eight POS audit tickets
 
 The POS audit branch is based on `723038ce7`. Local code `84cb4c49b` checks the cashier, branch, station and original sale again when Shop resumes a payment. The overnight platform run reported two Shop source-review assertions and a Windows database teardown failure. After the update, both affected review suites passed all 17 tests. The workspace typecheck passed all 16 tasks.

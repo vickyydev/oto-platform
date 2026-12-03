@@ -13,6 +13,9 @@ import { groupedBahtText } from '@/lib/bahtText';
 export function ReconSummary({ record }: { record: EndOfDay }) {
   const verdict = reconVerdict(record);
   const over = record.totalDifferenceTHB;
+  const countedLines = record.lines.filter((line) => line.actualTHB !== null).length;
+  const hasCount = countedLines > 0;
+  const partialCount = hasCount && countedLines < record.lines.length;
 
   const styles = {
     ok: { ring: 'border-emerald-500/40 bg-emerald-500/10', text: 'text-emerald-400', Icon: CheckCircle2, label: 'Balanced' },
@@ -38,14 +41,14 @@ export function ReconSummary({ record }: { record: EndOfDay }) {
             </div>
           </div>
           <div className="text-right">
-            <div className="text-muted-foreground">Actual</div>
+            <div className="text-muted-foreground">{partialCount ? 'Counted so far' : 'Actual'}</div>
             <div className="text-lg font-bold tabular-nums">
-              ฿{groupedBahtText(record.totalActualTHB)}
+              {hasCount ? `฿${groupedBahtText(record.totalActualTHB)}` : 'Awaiting count'}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-muted-foreground">Over / short</div>
-            <div className={cn('text-lg font-bold tabular-nums', styles.text)}>{overText}</div>
+            <div className="text-muted-foreground">{partialCount ? 'Over / short so far' : 'Over / short'}</div>
+            <div className={cn('text-lg font-bold tabular-nums', styles.text)}>{hasCount ? overText : 'Awaiting count'}</div>
           </div>
         </div>
       </div>

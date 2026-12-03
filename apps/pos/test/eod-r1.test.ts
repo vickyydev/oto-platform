@@ -142,6 +142,28 @@ describe('the platform’s record on the prototype’s components', () => {
     expect(markup(React.createElement(CashMovementList, { movements: [] }))).toBe('');
   });
 
+  it('distinguishes a missing count from a partial count and a completed zero count', () => {
+    const record = openDay();
+    const summary = (day: EndOfDayRecord) =>
+      markup(React.createElement(ReconSummary, { record: screenEndOfDay(day) })).replace(/<[^>]*>/g, ' ');
+
+    expect(summary(record)).toMatch(/Actual\s+Awaiting count/);
+    expect(summary({ ...record, status: 'closed' })).toMatch(/Over \/ short\s+Awaiting count/);
+    const partial = recomputeEndOfDay({
+      ...record,
+      lines: record.lines.map((line) => line.channel === 'promptpay' ? { ...line, actualSatang: 0 } : line),
+    });
+    expect(summary(partial)).toMatch(/Counted so far\s+฿0/);
+    expect(summary(partial)).toMatch(/Over \/ short so far\s+-฿450/);
+    const complete = recomputeEndOfDay({
+      ...record,
+      cashCount: { ...record.cashCount, countedSatang: record.cashCount.floatSatang },
+      lines: record.lines.map((line) => ({ ...line, actualSatang: 0 })),
+    });
+    expect(summary(complete)).toMatch(/Actual\s+฿0/);
+    expect(summary(complete)).not.toMatch(/Awaiting count|so far/);
+  });
+
   it('a closed record shows who locked it', () => {
     const closed: EndOfDayRecord = { ...openDay(), status: 'closed', closedBy: { accountId: RECEPTION, name: 'Som' }, closedAt: '2026-10-02T14:00:00.000Z', notes: 'All good' };
     const screen = screenEndOfDay(closed);
