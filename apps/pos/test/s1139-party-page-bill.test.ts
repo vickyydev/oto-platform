@@ -662,3 +662,29 @@ describe('SCRUM-1139 — every other state reads as before', () => {
     expect(text).toContain('Payments taken −฿25.03');
   });
 });
+
+describe('SCRUM-1139 review — the words on the bill say only what is so', () => {
+  it('a refusal that is not about the price (settled at another till meanwhile) reads as on main, never "No price yet"', async () => {
+    const already = PARTY_SETTLE_REFUSALS.ALREADY;
+    serve({ quote: new ApiError(409, already.code, already.message) });
+    const page = partyPage(partyOf(null));
+    await settle();
+    const tree = page.result.current;
+    const text = flat(tree);
+    expect(text).toContain(`What this party owes could not be read from the platform — ${already.message}`);
+    expect(text).toContain('Total —');
+    expect(text.includes('No price yet')).toBe(false);
+    expect(buttonIn(tree, 'Take balance —')!.props.disabled).toBe(true);
+    expect(buttonIn(tree, 'Cannot be settled yet')).toBeNull();
+  });
+
+  it('an adult or an entertainment line the package names no price for has no price yet, in the platform’s words', async () => {
+    for (const refusal of [PARTY_SETTLE_REFUSALS.EXTRA_ADULT, PARTY_SETTLE_REFUSALS.ENTERTAINMENT]) {
+      serve({ quote: new ApiError(409, refusal.code, refusal.message) });
+      const page = partyPage(partyOf(null));
+      await settle();
+      expectNoPrice(page.result.current, refusal.message);
+      expect(buttonIn(page.result.current, 'Cannot be settled yet')!.props.disabled).toBe(true);
+    }
+  });
+});

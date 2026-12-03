@@ -176,6 +176,19 @@ export function noPlanReason(status: PartyPlanStatus): string {
   return status === 'seam_missing' || status === 'seam_not_granted' ? PARTY_PLAN_UNREADABLE : PARTY_SETTLE_REFUSALS.NO_PLAN.message;
 }
 
+/**
+ * The preview's refusals that mean the platform has no price for the party:
+ * no package, or a guest or an entertainment line the package names no price
+ * for. Any other refusal (settled at another till meanwhile, a plan line gone)
+ * is not about the price, and reads as a price not read, as before.
+ */
+const NO_PRICE_REFUSALS: ReadonlySet<string> = new Set([
+  PARTY_SETTLE_REFUSALS.NO_PLAN.code,
+  PARTY_SETTLE_REFUSALS.EXTRA_CHILD.code,
+  PARTY_SETTLE_REFUSALS.EXTRA_ADULT.code,
+  PARTY_SETTLE_REFUSALS.ENTERTAINMENT.code,
+]);
+
 /** The quote the bill is read on, once priced: none for a party settled on its tab. */
 export function plannedQuoteOf(party: PartyBooking, planned: PlannedQuote): PartySettleQuote | null {
   return planned.state === 'priced' ? billQuoteOf(party, planned.quote) : null;
@@ -289,7 +302,9 @@ export function usePlannedSettleQuote(
   if (answer?.key !== key) return READING;
   if (answer.outcome.ok) return { state: 'priced', quote: answer.outcome.quote };
   // SCRUM-1139 — the platform refused to price the plan's counts: its own words, as the BEO shows them.
-  if (answer.outcome.status === 409) return { state: 'no_quote', reason: answer.outcome.message, from: 'preview' };
+  if (answer.outcome.status === 409 && answer.outcome.code !== undefined && NO_PRICE_REFUSALS.has(answer.outcome.code)) {
+    return { state: 'no_quote', reason: answer.outcome.message, from: 'preview' };
+  }
   return { state: 'refused', message: `${PARTY_BILL_UNREAD} — ${answer.outcome.message}` };
 }
 
