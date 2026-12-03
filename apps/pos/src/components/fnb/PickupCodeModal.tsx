@@ -120,7 +120,10 @@ export function PickupCodeModal({
             disabled={!canConfirm || checking}
             onClick={handleConfirm}
           >
-            {checking ? 'Checking pickup…' : conflict ? 'Use this number anyway' : unreachable ? 'Continue after checking' : `Continue to Payment • ฿${bahtText(total)}`}
+            {checking ? 'Checking pickup…'
+              : conflict ? 'Use this number anyway'
+              : unreachable ? 'Continue after checking'
+              : <>Continue to Payment • ฿{bahtText(total)}</>}
           </Button>
         </div>
       </DialogContent>

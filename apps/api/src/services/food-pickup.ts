@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
+import { parsePrinterAddress } from '@oto/shared';
 import { and, eq, gt, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
-import { foodPickup, sale, station } from '@oto/db';
+import { device, foodPickup, sale, station } from '@oto/db';
 import { errors } from '../lib/errors';
 import { routeOnBox } from './print';
 import type { Tx } from './tx';
@@ -9,7 +11,15 @@ interface Claim { id: string; code: string }
 
 async function kitchenOf(tx: Tx, counter: Counter) {
   const printer = counter.boxId ? await routeOnBox(tx, counter.boxId, 'kitchen', counter.id) : null;
-  return printer?.deviceId ?? counter.branchId;
+  if (!printer) return counter.branchId;
+  const [destination] = await tx.select({ transport: device.transport, address: device.address })
+    .from(device).where(eq(device.id, printer.deviceId));
+  const address = destination?.transport === 'lan' ? parsePrinterAddress(destination.address) : null;
+  if (!address) return printer.deviceId;
+  // Each box has its own device row even when both send orders to one network printer.
+  // PostgreSQL accepts the first 128 bits as the UUID used for this branch's pickup queue.
+  const endpoint = [counter.branchId, 'kitchen', address.host.toLowerCase(), address.port].join('/');
+  return createHash('sha256').update(endpoint).digest('hex').slice(0, 32);
 }
 
 export async function claimFoodNumber(tx: Tx, counter: Counter, staffId: string, claim: Claim, useAnyway: boolean) {

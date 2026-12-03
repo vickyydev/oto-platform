@@ -1,3 +1,7 @@
+## 3 December 2026, two controllers sharing a kitchen printer (SCRUM-1134)
+
+Two boxes can each have a device entry for the same network printer. The first local check allowed pickup 62 twice in that setup. The correction groups the same branch, printer host and port together. The regression covers the default port, a differently capitalized hostname, and a separate printer port that may use the same number. Both staging tills now have separate device entries for the same test endpoint, ready for the cashier checks.
+
 ## 3 December 2026, offline cash rehearsal opened (SCRUM-513)
 
 The new test branch has an online THB 95 cash receipt and a separate disconnected controller holding one THB 95 cash sale. The hosted drawer still reads THB 95. The screenshot and controller evidence is attached to SCRUM-513 in comment 15574. The two controls await release and the waiting, upload, review and signing checks.

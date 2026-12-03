@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
-import { account, foodPickup, station } from '@oto/db';
+import { account, box, device, foodPickup, station, stationDevice } from '@oto/db';
 import { newId } from '@oto/shared';
 import { claimFoodNumber } from '../src/services/food-pickup';
 import { CENTRAL_BRANCH_CODE, CHALONG_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, teardownAll, type TestContext } from './helpers';
@@ -47,4 +47,25 @@ it('a cashier can reuse their own draft and a stale unpaid reservation releases 
   await expect(reserve(counters[1]!, id, '35')).rejects.toMatchObject({ code: 'PICKUP_ALREADY_USED' });
   await ctx.db.update(foodPickup).set({ expiresAt: new Date(0) }).where(eq(foodPickup.id, id));
   expect((await reserve(counters[1]!, newId(), '35')).reserved).toBe(true);
+});
+
+it('matches two boxes routing to the same network kitchen while another printer can use the number', async () => {
+  const { operatorId, branchId } = counters[0]!;
+  async function tillAt(address: string) {
+    const boxId = newId(), deviceId = newId(), stationId = newId();
+    await ctx.db.insert(box).values({ id: boxId, operatorId, branchId, name: 'ZZ TEST kitchen box', slot: boxId });
+    await ctx.db.insert(device).values({ id: deviceId, operatorId, branchId, boxId, kind: 'receipt_printer',
+      label: 'ZZ TEST kitchen', transport: 'lan', address });
+    const [till] = await ctx.db.insert(station).values({ id: stationId, operatorId, branchId, boxId,
+      name: 'ZZ TEST kitchen till ' + stationId.slice(-8), codePrefix: stationId.slice(-8).toUpperCase(), kind: 'till' }).returning();
+    await ctx.db.insert(stationDevice).values({ id: newId(), stationId, deviceId, role: 'kitchen' });
+    return till!;
+  }
+  const a = await tillAt('pickup-kitchen.example.test');
+  const b = await tillAt('PICKUP-KITCHEN.example.test:9100');
+  const separate = await tillAt('pickup-kitchen.example.test:9200');
+  const use = (till: typeof a) => ctx.db.transaction(tx => claimFoodNumber(tx, till, staff, { id: newId(), code: '62' }, false));
+  expect((await use(a)).reserved).toBe(true);
+  expect((await use(b)).reserved).toBe(false);
+  expect((await use(separate)).reserved).toBe(true);
 });
