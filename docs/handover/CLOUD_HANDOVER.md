@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, CI and two-till queue.** The till and Admin now read the published response types for food pickup and day-close access. The database tenancy check names and validates the signed close as the parent of each payment exception. Both original hosted failures reproduced on their exact commit and passed after the repair. The six-family queue and simultaneous two-till attempts also passed on a disposable local park. [Evidence and test bounds](../qa/proof-2026-12-03/park-shift/staging-retest.md).
+
 **3 December 2026, park-day staging results.** The two follow-ups passed the live cashier, customer display, manager and owner rehearsal. Staging fixtures were retired and the signed close was verified again from a fresh Admin login. The handover browser test now supplies a distinct waiting pickup number for each order. Its six checkout and handover scenarios passed locally. [Staging release evidence and cleanup](../qa/proof-2026-12-03/park-shift/staging-retest.md).
 
 **3 December 2026, POS rehearsal.** The detached counter uploaded one cash sale, then the manager signed ZV1-EOD-000001 at THB 190 with zero variance. A manager authorised an exception, the owner blocked it again and the signed drawer stayed intact after four late receipts. Both pickup choices and collection worked across two tills. The short-screen warning initially pushed its actions below the keypad. It now shows the two choices together while the cashier makes that decision. [Day close and access](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15585). [Pickup receipts](https://oto-suite-dev.atlassian.net/browse/SCRUM-1134?focusedCommentId=15586).

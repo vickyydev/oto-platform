@@ -45,6 +45,23 @@ import { opCtx, withTx } from '../services/tx';
  */
 
 const BranchParams = z.object({ branchId: z.string().uuid() });
+const paymentAccessSetting = z.object({
+  id: z.string().uuid(),
+  closedAt: z.string().datetime(),
+  allowed: z.boolean().nullable(),
+  reason: z.string().nullable(),
+  changedAt: z.string().datetime().nullable(),
+  changedBy: z.string().uuid().optional(),
+});
+const accessResult = z.object({ setting: paymentAccessSetting.nullable() });
+
+function paymentSettingForWire(setting: Awaited<ReturnType<typeof closedDayPaymentSetting>>) {
+  return setting && {
+    ...setting,
+    closedAt: setting.closedAt.toISOString(),
+    changedAt: setting.changedAt?.toISOString() ?? null,
+  };
+}
 
 function actorOf(req: FastifyRequest): CashActor {
   const auth = req.requireAuth();
@@ -62,7 +79,17 @@ export async function endOfDayRoutes(app: App): Promise<void> {
   const paymentParams = BranchParams.extend({ date: z.string().date() });
   app.get('/branches/:branchId/end-of-day/:date/payment-access', {
     config: { permission: 'pos:cash:read', target: { branchId: 'params.branchId' } },
-    schema: { params: paymentParams, description: 'Read whether further counter payments are allowed after this close.' },
+    schema: {
+      params: paymentParams,
+      description: 'Read whether further counter payments are allowed after this close.',
+      response: { 200: accessResult.extend({
+        branchName: z.string(), closing: z.boolean(), waiting: z.array(z.string()),
+        payments: z.array(z.object({
+          id: z.string().uuid(), receipt: z.string().nullable(), method: z.string(),
+          amountSatang: z.number().int(), paidAt: z.string().datetime().nullable(),
+        })),
+      }) },
+    },
   }, async (req) => {
     const { branchId, date } = req.params;
     const { operatorId } = req.requireAuth();
@@ -71,12 +98,16 @@ export async function endOfDayRoutes(app: App): Promise<void> {
     const payments = setting ? await lateCounterPayments(app.db, operatorId, branchId, date, setting.closedAt) : [];
     const stop = await stopOf(app.db, branchId, date);
     const waiting = stop ? await waitingCounters(app.db, stop) : [];
-    return { branchName: park.name, setting, payments, waiting, closing: Boolean(!setting && stop?.blocked) };
+    return {
+      branchName: park.name, setting: paymentSettingForWire(setting), waiting, closing: Boolean(!setting && stop?.blocked),
+      payments: payments.map(p => ({ ...p, paidAt: p.paidAt?.toISOString() ?? null })),
+    };
   });
   app.put('/branches/:branchId/end-of-day/:date/payment-access', {
     config: { permission: 'pos:cash:approve', target: { branchId: 'params.branchId' } },
     schema: { params: paymentParams, body: z.object({ allowed: z.boolean(), reason: z.string().trim().min(1).max(500) }),
-      description: 'Allow or block further counter payments for one closed branch day and record the reason.' },
+      description: 'Allow or block further counter payments for one closed branch day and record the reason.',
+      response: { 200: accessResult } },
   }, async (req) => {
     const { branchId, date } = req.params;
     const actor = actorOf(req);
@@ -92,7 +123,7 @@ export async function endOfDayRoutes(app: App): Promise<void> {
         return { setting: null };
       }
       const setting = await setClosedDayPaymentAccess(tx, actor, branchId, date, req.body.allowed, req.body.reason);
-      return { setting };
+      return { setting: paymentSettingForWire(setting) };
     });
   });
 

@@ -1,0 +1,44 @@
+[
+  {
+    "pickup": "31",
+    "paid": "T1-000001",
+    "grossSatang": 9000,
+    "cashierMs": 2739,
+    "guestMs": 2844
+  },
+  {
+    "pickup": "32",
+    "paid": "T1-000002",
+    "grossSatang": 11500,
+    "cashierMs": 6464,
+    "guestMs": 6575
+  },
+  {
+    "pickup": "33",
+    "paid": "T1-000003",
+    "grossSatang": 9000,
+    "cashierMs": 6250,
+    "guestMs": 6348
+  },
+  {
+    "pickup": "34",
+    "paid": "T1-000004",
+    "grossSatang": 11500,
+    "cashierMs": 6067,
+    "guestMs": 6170
+  },
+  {
+    "pickup": "35",
+    "paid": "T1-000005",
+    "grossSatang": 9000,
+    "cashierMs": 6166,
+    "guestMs": 6273
+  },
+  {
+    "pickup": "36",
+    "paid": "T1-000006",
+    "grossSatang": 11500,
+    "cashierMs": 6145,
+    "guestMs": 6249
+  }
+]

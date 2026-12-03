@@ -54,3 +54,13 @@ The API, both till services and Admin ran `2efde1a49267e1aa5d4011ee9d1865c67399b
 | oto-console-staging | dep-dc8khdvlot8c73b2i4tg |
 
 The final payment-handover browser check initially stopped because its two waiting food orders both requested pickup 1. The second order correctly displayed a kitchen warning. Independent numbers for the two orders preserve every settlement, handover and single-charge assertion. All six relevant browser checks passed on a rebuilt till. [Staging cleanup readback](staging-cleanup.json).
+
+### Audit log, opening float and queue checks
+
+The manager's permission change and the owner's reversal both appear in Admin Activity with their actor, time, reason and before-and-after values. The following trading date preview opened with THB 6,000 carried from the signed close, and cash income was blank. [Activity entries](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15596). [Opening float readback](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15597).
+
+Six consecutive food orders on a disposable local till alternated THB 90 and THB 115. A separately paired guest screen showed each family's own note and pickup. History retained one receipt per family totalling THB 615. An independent run sent pickup 51 at the same instant from two staff browsers, each with its own paired guest screen. One cashier got 51, the other saw the collision and chose 52. Both receipts could be collected in History. The timing files record automated screen interactions. Actual staff service times at the park's peak remain to be measured. [Six-order timings](local-six-family-queue.json). [Simultaneous receipts](local-simultaneous-kitchen.json). [Four screens and History](https://oto-suite-dev.atlassian.net/browse/SCRUM-1117?focusedCommentId=15598).
+
+### Hosted build repair
+
+The hosted workspace job on `2efde1a49267e1aa5d4011ee9d1865c67399ba17` caught two omissions. The new till and Admin calls had locally written response types, and the tenancy inventory needed the existing foreign key from the payment exception to its operator-scoped signed close. Both failures reproduced on a clean checkout of that exact commit. Five routes now declare their response shapes and the screens use generated API types. The database check verifies the actual foreign key. The original tests passed on the correction, alongside the 21 close and pickup scenarios and all 16 workspace typechecks.

@@ -4262,7 +4262,15 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            reserved: boolean;
+                            other: {
+                                station: string;
+                                receipt: string | null;
+                            } | null;
+                        };
+                    };
                 };
             };
         };
@@ -4295,7 +4303,13 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            /** Format: date-time */
+                            collectedAt: string | null;
+                            available: boolean;
+                        };
+                    };
                 };
             };
         };
@@ -4332,7 +4346,12 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            /** Format: date-time */
+                            collectedAt: string | null;
+                        };
+                    };
                 };
             };
         };
@@ -31888,7 +31907,34 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            setting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date-time */
+                                closedAt: string;
+                                allowed: boolean | null;
+                                reason: string | null;
+                                /** Format: date-time */
+                                changedAt: string | null;
+                                /** Format: uuid */
+                                changedBy?: string;
+                            } | null;
+                            branchName: string;
+                            closing: boolean;
+                            waiting: string[];
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                receipt: string | null;
+                                method: string;
+                                amountSatang: number;
+                                /** Format: date-time */
+                                paidAt: string | null;
+                            }[];
+                        };
+                    };
                 };
             };
         };
@@ -31917,7 +31963,22 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            setting: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date-time */
+                                closedAt: string;
+                                allowed: boolean | null;
+                                reason: string | null;
+                                /** Format: date-time */
+                                changedAt: string | null;
+                                /** Format: uuid */
+                                changedBy?: string;
+                            } | null;
+                        };
+                    };
                 };
             };
         };

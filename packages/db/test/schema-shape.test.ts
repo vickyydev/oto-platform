@@ -211,6 +211,7 @@ const SCOPED_BY_PARENT: Record<string, { column: string; parent: string }> = {
   'pos.stock_level': { column: 'stock_location_id', parent: 'pos.stock_location' },
   'pos.attendee': { column: 'booking_id', parent: 'pos.booking' },
   'pos.wallet_entry': { column: 'wallet_id', parent: 'pos.wallet' },
+  'pos.closed_day_sales_access': { column: 'end_of_day_id', parent: 'pos.end_of_day' },
   // SCRUM-215: every settlement line belongs to its operator-scoped batch.
   'pos.settlement_line': { column: 'batch_id', parent: 'pos.settlement_batch' },
   'pos.sale_extension_band': { column: 'extension_id', parent: 'pos.sale_extension' },

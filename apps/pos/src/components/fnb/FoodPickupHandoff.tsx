@@ -1,14 +1,15 @@
+import type { ApiResponse } from '@oto/api-types';
 import { useEffect, useState } from 'react';
 import { api, idemKey } from '@/api/client';
 import { Button } from '@/components/ui/button';
 
 export function FoodPickupHandoff({ saleId }: { saleId: string }) {
-  const [state, setState] = useState<{ available: boolean; collectedAt: string | null } | null>(null);
+  const [state, setState] = useState<ApiResponse<'/sales/{id}/food-pickup', 'get'> | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let current = true;
-    void api.get<{ available: boolean; collectedAt: string | null }>(`/sales/${saleId}/food-pickup`)
+    void api.get<ApiResponse<'/sales/{id}/food-pickup', 'get'>>(`/sales/${saleId}/food-pickup`)
       .then(answer => { if (current) setState(answer); })
       .catch(() => { if (current) setError('Pickup status could not be read. Reopen this receipt to retry.'); });
     return () => { current = false; };
@@ -18,7 +19,7 @@ export function FoodPickupHandoff({ saleId }: { saleId: string }) {
   async function collect() {
     setBusy(true); setError('');
     try {
-      const result = await api.post<{ collectedAt: string }>(`/sales/${saleId}/food-pickup/collect`, {}, { idempotencyKey: idemKey() });
+      const result = await api.post<ApiResponse<'/sales/{id}/food-pickup/collect', 'post'>>(`/sales/${saleId}/food-pickup/collect`, {}, { idempotencyKey: idemKey() });
       setState({ available: true, collectedAt: result.collectedAt });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not record collection.');

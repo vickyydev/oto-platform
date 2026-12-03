@@ -1,0 +1,17 @@
+{
+  "receipts": [
+    {
+      "till": "A",
+      "code": "51",
+      "receipt": "T1-000001",
+      "amount": 90
+    },
+    {
+      "till": "B",
+      "code": "52",
+      "receipt": "QB-000001",
+      "amount": 115
+    }
+  ],
+  "elapsedMs": 4638
+}

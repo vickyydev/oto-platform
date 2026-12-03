@@ -1,3 +1,7 @@
+## 3 December 2026, CI repair for pickup and closing contracts
+
+The till and Admin now read the published response types for food pickup and day-close access. The database tenancy check names and validates the signed close as the parent of each payment exception. Both original hosted failures reproduced on their exact commit and passed after the repair. The six-family queue and simultaneous two-till attempts also passed on a disposable local park. [Evidence and test bounds](../qa/proof-2026-12-03/park-shift/staging-retest.md).
+
 ## 3 December 2026, staged counter rehearsal and cleanup complete
 
 The two follow-ups passed the live cashier, customer display, manager and owner rehearsal. Staging fixtures were retired and the signed close was verified again from a fresh Admin login. The handover browser test now supplies a distinct waiting pickup number for each order. Its six checkout and handover scenarios passed locally. [Staging release evidence and cleanup](../qa/proof-2026-12-03/park-shift/staging-retest.md).

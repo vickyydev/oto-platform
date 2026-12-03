@@ -1,3 +1,4 @@
+import type { ApiResponse } from '@oto/api-types';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, idemKey } from '@/api/client';
 import {
@@ -60,7 +61,7 @@ export function PickupCodeModal({
     pending.current = request;
     setChecking(true);
     try {
-      const answer = await api.post<{ reserved: boolean; other: { station: string; receipt: string | null } | null }>(
+      const answer = await api.post<ApiResponse<'/sales/food-pickups/claim', 'post'>>(
         '/sales/food-pickups/claim', { id: claim.current, code: code.trim(), useAnyway: conflict }, { idempotencyKey: idemKey() });
       if (request !== pending.current) return;
       if (answer.reserved) { onConfirm(code.trim(), claim.current); return; }

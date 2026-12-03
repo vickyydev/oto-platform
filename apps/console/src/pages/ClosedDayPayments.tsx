@@ -1,15 +1,10 @@
+import type { ApiResponse } from '@oto/api-types';
 import { useEffect, useRef, useState } from 'react';
 import { api, idemKey } from '@/api/client';
 import { useSession } from '@/auth/SessionContext';
 import { Button } from '@/components/ui/button';
 
-interface Access {
-  branchName: string;
-  closing: boolean;
-  waiting: string[];
-  setting: { allowed: boolean | null; reason: string | null; changedAt: string | null } | null;
-  payments: { id: string; receipt: string | null; method: string; amountSatang: number }[];
-}
+type Access = ApiResponse<'/branches/{branchId}/end-of-day/{date}/payment-access', 'get'>;
 
 export function ClosedDayPayments({ branchId, date }: { branchId: string; date: string }) {
   const { has } = useSession();
@@ -28,7 +23,7 @@ export function ClosedDayPayments({ branchId, date }: { branchId: string; date: 
     let current = true;
     setAnswer(null);
     setError('');
-    void api.get<Access>(path).then(value => { if (current) setAnswer(value); })
+    void api.get<ApiResponse<'/branches/{branchId}/end-of-day/{date}/payment-access', 'get'>>(path).then(value => { if (current) setAnswer(value); })
       .catch((failure: Error) => { if (current) setError(failure.message); });
     return () => { current = false; };
   }, [path, refresh]);

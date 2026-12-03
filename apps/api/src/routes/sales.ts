@@ -459,7 +459,13 @@ const ReprintBody = z.object({
 export async function saleRoutes(app: App): Promise<void> {
   app.post('/food-pickups/claim', {
     config: { permission: 'pos:sale:create', stationTrading: true },
-    schema: { body: z.object({ id: z.string().uuid(), code: z.string().trim().min(1).max(12), useAnyway: z.boolean() }) },
+    schema: {
+      body: z.object({ id: z.string().uuid(), code: z.string().trim().min(1).max(12), useAnyway: z.boolean() }),
+      response: { 200: z.object({
+        reserved: z.boolean(),
+        other: z.object({ station: z.string(), receipt: z.string().nullable() }).nullable(),
+      }) },
+    },
   }, async (req) => {
     const auth = req.requireAuth();
     const stationId = auth.stationId;
@@ -472,6 +478,7 @@ export async function saleRoutes(app: App): Promise<void> {
     });
   });
   const foodParams = z.object({ id: z.string().uuid() });
+  const collectionResult = z.object({ collectedAt: z.string().datetime().nullable() });
   async function pickupFor(req: FastifyRequest, id: string, permission: Permission) {
     const auth = req.requireAuth();
     const [row] = await app.db.select({ id: foodPickup.id, branchId: foodPickup.branchId,
@@ -480,11 +487,15 @@ export async function saleRoutes(app: App): Promise<void> {
     if (row) await req.requirePermission(permission, { branchId: row.branchId });
     return row ?? null;
   }
-  app.get('/:id/food-pickup', { config: { permission: 'pos:sale:read' }, schema: { params: foodParams } }, async req => {
+  app.get('/:id/food-pickup', { config: { permission: 'pos:sale:read' }, schema: {
+    params: foodParams, response: { 200: collectionResult.extend({ available: z.boolean() }) },
+  } }, async req => {
     const row = await pickupFor(req, req.params.id, 'pos:sale:read');
-    return { available: row?.status === 'finalised', collectedAt: row?.collectedAt ?? null };
+    return { available: row?.status === 'finalised', collectedAt: row?.collectedAt?.toISOString() ?? null };
   });
-  app.post('/:id/food-pickup/collect', { config: { permission: 'pos:sale:update' }, schema: { params: foodParams } }, async req => {
+  app.post('/:id/food-pickup/collect', { config: { permission: 'pos:sale:update' }, schema: {
+    params: foodParams, response: { 200: collectionResult },
+  } }, async req => {
     const row = await pickupFor(req, req.params.id, 'pos:sale:update');
     if (!row || row.status !== 'finalised') throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
     return withTx(app.db, opCtx(req), 'food_pickup.collect', async tx => {
@@ -492,9 +503,9 @@ export async function saleRoutes(app: App): Promise<void> {
       if (order?.status !== 'finalised') throw errors.conflict('PICKUP_NOT_READY', 'This order cannot be marked collected.');
       const [changed] = await tx.update(foodPickup).set({ collectedAt: new Date(), collectedBy: req.requireAuth().accountId })
         .where(and(eq(foodPickup.id, row.id), isNull(foodPickup.collectedAt))).returning({ collectedAt: foodPickup.collectedAt });
-      if (changed) return changed;
+      if (changed) return { collectedAt: changed.collectedAt?.toISOString() ?? null };
       const [existing] = await tx.select({ collectedAt: foodPickup.collectedAt }).from(foodPickup).where(eq(foodPickup.id, row.id));
-      return { collectedAt: existing?.collectedAt ?? null };
+      return { collectedAt: existing?.collectedAt?.toISOString() ?? null };
     });
   });
   /**
