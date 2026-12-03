@@ -31,6 +31,7 @@ import {
   keepPaidLinesOnSave,
   kitchenPlanDbDataOf,
   lockKitchenPlanMutation,
+  withoutOldSetMenuLines,
   writeBarPlanRow,
   writeKitchenPlanRow,
 } from "./beo-routes";
@@ -445,6 +446,11 @@ async function saveFoodPart(req: Request, party: Party, body: FoodPartBody): Pro
         },
       };
       const kitchenDbData = kitchenPlanDbDataOf(kp);
+      // SCRUM-1138 (fault 2): the set menu changed or switched off: the old set menu's lines go, as the
+      // window said before Save (a window of before that sent them is held to it here too).
+      const fresh = await withoutOldSetMenuLines(tx, party.id, { enabled: kitchenDbData.setMenuEnabled, templateId: kitchenDbData.setMenuTemplateId }, { menus: kitchenDbData.menus, simplifiedMenus: kitchenDbData.simplifiedMenus });
+      kitchenDbData.menus = fresh.menus;
+      kitchenDbData.simplifiedMenus = fresh.simplifiedMenus;
       const held = await keepPaidLinesOnSave(tx, party.id, { menus: kitchenDbData.menus }, paid);
       if (held.kept.length > 0) {
         paidLinesKept.push(...held.kept);

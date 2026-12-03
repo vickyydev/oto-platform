@@ -120,6 +120,7 @@ import { isTemplateSetMenuLine, lineWithTillItem, lineWithoutTillItem } from "@s
 import { TillCodeMark, TillMenuContext, TillMenuPick, tillCodeTitle, useTillMenu, useTillMenuIndex, tillMenuQueryKey } from "./till-menu-picker";
 import { isStartTime, needsStartTimeLine } from "@shared/eventStartTime";
 import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, sameKitchenDishNames, type AdultsMode } from "@shared/kitchenAdults";
+import { isLineOfSetMenu, setMenuChangeWords, setMenuChanges, withoutSetMenuLines } from "@shared/setMenuChange";
 import { BEO_PAID_LINE_REFUSAL, paidLinesKeptWords, paidLinesOf, paidQuantitiesOf, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { beoExtraChargeOf, beoKitchenChargesOf, type BeoExtraCharge } from "@shared/beoExtras";
 import { BeoExtrasTotal, BeoPartyDateContext, ExtraPriceBox } from "./beo-extra-price";
@@ -792,6 +793,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   // the notes as this form read them: Save names them only when they were changed here.
   const [kitchenNotes, setKitchenNotes] = useState("");
   const loadedKitchenNotes = useRef("");
+  // SCRUM-1138 (fault 2): the set menu as the form loaded it, so a Save that changes it or switches it off
+  // sends the lists without the old set menu's lines (said beside the set menu before Save).
+  const loadedSetMenu = useRef<{ enabled: boolean; templateId: string }>({ enabled: false, templateId: "" });
   const [kidsMenu, setKidsMenu] = useState<MenuLine[]>([]);
   const [adultsMenu, setAdultsMenu] = useState<MenuLine[]>([]);
   // SCRUM-829: "Different for adults". Off, the adults eat the kids' menu and adultsMenu is
@@ -1118,6 +1122,13 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   const { data: setMenuTemplates = [] } = useQuery<SetMenuTemplate[]>({
     queryKey: ["/api/beo/set-menu-templates"],
   });
+  // SCRUM-1138 (fault 2): with the set menu changed or switched off since the form loaded it, the Save
+  // sends the lists without the old set menu's lines, and the form says so beside the set menu first.
+  const setMenuItemsById = (id: string) => setMenuTemplates.find((t) => t.id === id)?.items ?? [];
+  const setMenuLeft = setMenuChanges(loadedSetMenu.current, { enabled: setMenuEnabled, templateId: setMenuTemplateId });
+  const setMenuLeftWords = setMenuLeft && [...kidsMenu, ...adultsMenu].some((line) => isLineOfSetMenu(line, setMenuItemsById(loadedSetMenu.current.templateId)))
+    ? setMenuChangeWords(setMenuTemplates.find((t) => t.id === loadedSetMenu.current.templateId)?.name || "the set menu")
+    : null;
 
   const { data: setMenuSelection, refetch: refetchSetMenuSelection } = useQuery<SetMenuSelectionRecord | null>({
     queryKey: ["/api/beo/set-menu-selections", eventId],
@@ -1261,6 +1272,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         setCakeTime(kp.cakeTime || "");
         setSetMenuEnabled(kp.setMenuEnabled ?? false);
         setSetMenuTemplateId(kp.setMenuTemplateId || "");
+        loadedSetMenu.current = { enabled: kp.setMenuEnabled === true, templateId: kp.setMenuTemplateId || "" };
         const menus = kp.menus;
         if (menus && typeof menus === "object") {
           setCakePrice(menus.cakePrice || 0);
@@ -1353,6 +1365,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   const saveMutation = useMutation({
     mutationFn: async () => {
       const approved = [...kidsMenu, ...(adultsDiffer ? adultsMenu : []), ...barItems].filter((line) => line.chargeApproved && line.source !== "set_menu");
+      const savedMenus = setMenuLeft
+        ? withoutSetMenuLines({ kids: kidsMenu, adults: adultsMenu }, [setMenuItemsById(loadedSetMenu.current.templateId)], setMenuEnabled ? setMenuItemsById(setMenuTemplateId) : [])
+        : { kids: kidsMenu, adults: adultsMenu };
       // SCRUM-1001: asked only when this Save may put something new on the party's bills at the till.
       if (mayBillAtSave(approved, tillBilling.data) && !window.confirm("Save the BEO and bill newly added priced items to this same party if its main receipt is already paid? Included/free items stay included. The original receipt stays unchanged.")) throw new Error("Save cancelled before billing.");
       const payload = {
@@ -1383,7 +1398,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
           // SCRUM-829: with the switch off the adults' list IS the kids' list, so none is saved for them.
           // SCRUM-1097 (D6): and the adults' food as the screen shows it (never "Same as kids" for a party
           // whose adults' food was not chosen and nobody picked).
-          menus: { kids: kidsMenu, adults: adultsDiffer ? adultsMenu : [], adultsDiffer, adultsMode: adultsDiffer ? "own" : adultsFood, kidsFoodTime, adultsFoodTime },
+          menus: { kids: savedMenus.kids, adults: adultsDiffer ? savedMenus.adults : [], adultsDiffer, adultsMode: adultsDiffer ? "own" : adultsFood, kidsFoodTime, adultsFoodTime },
           serviceSchedule: [],
           // SCRUM-1030: named only when changed in this form, so the notes typed meanwhile on the
           // Day-of view are never written over by a Save that did not touch them.
@@ -3201,13 +3216,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                             <Switch disabled={readOnly}
                               checked={setMenuEnabled}
                               onCheckedChange={(v) => {
-                                if (!v) {
-                                  const hasSetMenuItems = [...kidsMenu, ...adultsMenu].some(m => m.source === "set_menu");
-                                  if (hasSetMenuItems && !window.confirm("Disabling Set Menu will keep existing set-menu items in the menu. To clear them, use Reset Selections beside the parent link first; that also clears the parent's submitted choices and replaces the parent link with a new one. Continue?")) {
-                                    return;
-                                  }
-                                  setSetMenuTemplateId("");
-                                }
+                                // SCRUM-1138: switched off, the set menu's choices go with the Save, as the line below says.
+                                if (!v) setSetMenuTemplateId("");
                                 setSetMenuEnabled(v);
                               }}
                               data-testid="switch-set-menu-enabled"
@@ -3217,6 +3227,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                               <p className="text-xs text-muted-foreground">Attach a birthday package set menu and send a link to parents for their choices</p>
                             </div>
                           </div>
+                          {setMenuLeftWords ? (
+                            <p className="text-xs font-medium text-amber-700 dark:text-amber-400" data-testid="text-set-menu-change">{setMenuLeftWords}</p>
+                          ) : null}
 
                           {setMenuEnabled && (
                             <>

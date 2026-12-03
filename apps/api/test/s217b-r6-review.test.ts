@@ -690,7 +690,12 @@ describe('A. fences and seams', () => {
       // written as before (the Billing write under SCRUM-840's whole rule for a party; a school group, a
       // camp or a workshop keeps the rule it always had there). No PDF, file, bucket or public-folder
       // door is added; where the BEO's documents live is unchanged.
-      'beo-routes.ts': '2896ec59e1184b51819ed4190438ebc9b4e04ca7e4f1d330c49448d8ac5b3813',
+      // SCRUM-1138 (fault 2): a Save that changes the party's set menu, or switches it off, takes the
+      // old set menu's lines out (withoutOldSetMenuLines, before the paid-line rule); the family's
+      // link made for a set menu the party no longer has is refused at submit and writes nothing; the
+      // BEO's read and the papers name the kitchen plan's set menu first. No PDF, file, bucket or
+      // public-folder door is added; where the BEO's documents live is unchanged.
+      'beo-routes.ts': '0fd730eeddffb12acd42d425b9622910e9ecbf63f6c891d39d077ecdd08ef9c1',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

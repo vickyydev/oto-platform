@@ -44,6 +44,7 @@ import {
   isUnpriced,
   lineFromMenu,
   lineWithItsPrice,
+  linesOfOtherSetMenus,
   mayBillOf,
   nameOf,
   openChoicesOf,
@@ -51,8 +52,10 @@ import {
   paidChangeRefusal,
   paidLinesHeldOf,
   priceOf,
+  setMenuChangeWordsOf,
   setMenuItemsOf,
   unpricedWords,
+  withoutLines,
   type CakeMode,
   type FoodDraft,
   type FoodLine,
@@ -60,6 +63,7 @@ import {
   type FoodRead,
   type SetMenuItemRead,
   type SetMenuTemplateRead,
+  type SetMenusAround,
 } from "./foodWindowModel";
 import type { AdultsMode } from "@shared/kitchenAdults";
 import type { FoodSub } from "@shared/beoSteps";
@@ -270,13 +274,15 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
     else invalid.current.delete(key);
   }, []);
   const seedRef = useRef<FoodDraft | null>(null);
+  // SCRUM-1138 (fault 2): the draft as its Save sends it, without the lines of a set menu left (set each render).
+  const leftRef = useRef<(draft: FoodDraft, seed: FoodDraft) => FoodDraft>((draft) => draft);
 
   const c = usePartWindow<FoodDraft>({
     part: "food",
     seedOf: (b) => foodDraftOf(b as unknown as FoodRead),
     path: `/api/events/${encodeURIComponent(eventId)}/beo/parts/food`,
     refusalOf: (draft) => invalid.current.values().next().value ?? foodRefusalOf(draft, seedRef.current ?? draft),
-    bodyOf: foodBodyOf,
+    bodyOf: (input) => foodBodyOf({ ...input, draft: leftRef.current(input.draft, input.seed) }),
     // SCRUM-1001: asked only when this Save may put something new on the party's bills at the POS.
     askBeforeSave: ({ draft, body }) => billQuestionOf(draft, body, readsRef.current.till),
     savedWords: "Saved. The POS uses this plan now.",
@@ -299,6 +305,20 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
 
   // ─── Lines the POS has taken money for (SCRUM-1002), as the plan was read ───
   const held = useMemo(() => paidLinesHeldOf(seed, reads.till), [seed, reads.till]);
+
+  // ─── A set menu changed or switched off (SCRUM-1138): the lines of the one left go with Save, said first ───
+  const setsAround = (d: FoodDraft, s: FoodDraft): SetMenusAround => {
+    const currentId = d.setMenuOn ? d.setMenuId : "";
+    return {
+      seed: setMenuItemsOf(s, read, templates.data),
+      current: setMenuItemsOf(d, read, templates.data),
+      others: (templates.data ?? []).filter((t) => t.id !== currentId).map((t) => (Array.isArray(t.items) ? (t.items as SetMenuItemRead[]) : [])),
+    };
+  };
+  leftRef.current = (d, s) => withoutLines(d, linesOfOtherSetMenus(d, s, setsAround(d, s), paidLinesHeldOf(s, readsRef.current.till)));
+  const visible = leftRef.current(draft, seed);
+  const seedSetName = (read.kitchenPlan?.setMenuTemplate?.id === seed.setMenuId && read.kitchenPlan?.setMenuTemplate?.name) || templates.data?.find((t) => t.id === seed.setMenuId)?.name || null;
+  const setChangeWords = setMenuChangeWordsOf(draft, seed, setsAround(draft, seed).seed, seedSetName);
   const [paidSaid, setPaidSaid] = useState<{ key: string; words: string } | null>(null);
   const settled = tillFiguresOf(reads.till)?.kind === "sale";
 
@@ -446,10 +466,10 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
     : null;
   const setMenuTone = setMenuBannerToneOf({ chosen: !!draft.setMenuId, choicesIn: draft.setMenuId === seed.setMenuId && !!status?.isSubmitted });
 
-  const kidsRows = draft.kids.filter((l) => !isAlwaysIncluded(l, items));
+  const kidsRows = visible.kids.filter((l) => !isAlwaysIncluded(l, items));
   // SCRUM-1138: every dish the set always includes, stored or not (listed only, never sent).
-  const included = alwaysIncludedOf(draft.kids, items);
-  const open = draft.food ? openChoicesOf(items, draft.kids) : [];
+  const included = alwaysIncludedOf(visible.kids, items);
+  const open = draft.food ? openChoicesOf(items, visible.kids) : [];
   const unpricedOf = (lines: readonly FoodLine[]) => unpricedWords(lines.filter(isUnpriced).length);
   const rowsProps = { items, charge, held, paidSaid, changeLine, serveAt, setInvalid };
 
@@ -473,7 +493,7 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
     <PartWindow
       controller={c}
       title="Edit Food & Drinks"
-      hint="Saving updates the kitchen plan the POS uses."
+      hint={setChangeWords ?? "Saving updates the kitchen plan the POS uses."}
       width={1088}
       size="tall"
       headerActions={
@@ -501,9 +521,8 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
                   <option value="">Choose a set menu</option>
                   {activeTemplates.map((t) => <option key={t.id} value={t.id}>{t.name ?? "Set menu"}</option>)}
                 </Picker>
-              ) : seed.setMenuOn && draft.kids.some(inTheSet) ? (
-                <span className="br-mu">The set-menu dishes stay on the menu until you remove them.</span>
               ) : null}
+              {setChangeWords ? <span className="br-mu" data-testid="fw-set-menu-change">{setChangeWords}</span> : null}
               {familyLinked ? (
                 <button type="button" className="br-tb br-fw-opt-act" onClick={() => void resetTheChoices()} data-testid="fw-reset-choices">
                   Reset the family&apos;s choices
@@ -610,9 +629,9 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
               {adultsSaid ? <PaidLine words={adultsSaid} testId="fw-adults-said" /> : null}
               {draft.adultsMode === "own" ? (
                 <>
-                  <DishRows list="adults" lines={draft.adults} menuTime={draft.adultsTime} empty="No dishes yet. The adults' menu starts empty: nothing is copied from the kids'." {...rowsProps} />
-                  {adultsPreorderOf(draft.adults) ? <p className="br-foot" style={{ textAlign: "right" }} data-testid="fw-adults-preorder">{adultsPreorderOf(draft.adults)}</p> : null}
-                  {unpricedOf(draft.adults) ? <p className="br-fw-unpriced"><span className="br-dot" aria-hidden="true" />{unpricedOf(draft.adults)}</p> : null}
+                  <DishRows list="adults" lines={visible.adults} menuTime={draft.adultsTime} empty="No dishes yet. The adults' menu starts empty: nothing is copied from the kids'." {...rowsProps} />
+                  {adultsPreorderOf(visible.adults) ? <p className="br-foot" style={{ textAlign: "right" }} data-testid="fw-adults-preorder">{adultsPreorderOf(visible.adults)}</p> : null}
+                  {unpricedOf(visible.adults) ? <p className="br-fw-unpriced"><span className="br-dot" aria-hidden="true" />{unpricedOf(visible.adults)}</p> : null}
                   <AddDish list="adults" word="dish" where="the adults' food" menu={tillMenu} onAdd={(line) => addLine("adults", line)} />
                 </>
               ) : (

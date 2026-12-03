@@ -68,6 +68,7 @@ import { s3PresignedGet } from "./storage/s3Storage";
 import { onStaff } from "./lib/payOnlyAccess";
 import { resolveSetMenuLines, setMenuChoicesOfKitchenPlan } from "./lib/setMenuResolve";
 import { adultsDifferOf, adultsModeOf, adultsSetCopiesUncoded, adultsSetLinesTillCoded, adultsSetLineWantsCode, isAdultsMode } from "@shared/kitchenAdults";
+import { SET_MENU_LINK_STALE, heldSetMenuId, setMenuChanges, setMenuLinkIsStale, withoutSetMenuLines } from "@shared/setMenuChange";
 import { adultsModePartyOf, menusWithAdultsMode } from "./lib/beoAdultsMode";
 import { BEO_PARTS, EVENT_PART_COLUMNS, partVersionsOf, type BeoPart } from "./lib/beoPartVersions";
 import { beoClockNow, readBeoParts, recordBeoActivity, recordEditorSave, timelineRowWords } from "./lib/beoActivity";
@@ -242,7 +243,9 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
   // group id and, once every choice has one, the kitchen's names and portions (D14 C, R6). Only the
   // party's own park group's set menu is read.
   let pdfSetMenuItems: unknown[] | undefined;
-  const resolvedSetMenuTemplateId = pdfSetMenuSel?.templateId || kitchenPlan?.setMenuTemplateId;
+  // SCRUM-1138: the party's set menu is the kitchen plan's; the family's link (made for a set menu the
+  // party may since have changed) names it only for a plan of before that names none.
+  const resolvedSetMenuTemplateId = kitchenPlan?.setMenuTemplateId || pdfSetMenuSel?.templateId;
   if (resolvedSetMenuTemplateId) {
     const [tmpl] = await db.select({ name: beoSetMenuTemplates.name, items: beoSetMenuTemplates.items })
       .from(beoSetMenuTemplates)
@@ -510,7 +513,12 @@ export async function writeKitchenPlanRow(
       submittedAt: beoSetMenuSelections.submittedAt,
     }).from(beoSetMenuSelections)
       .where(eq(beoSetMenuSelections.eventId, eventId));
-    const preserveSubmittedItems = isStaleSetMenuSubmission(selection, setMenuSelectionSubmittedAt);
+    // SCRUM-1138 (fault 2): a Save that changes the set menu keeps no line of the old one, the family's included.
+    const setMenuChanged = setMenuChanges(
+      { enabled: existingKitchen.setMenuEnabled, templateId: existingKitchen.setMenuTemplateId },
+      { enabled: kitchenDbData.setMenuEnabled, templateId: kitchenDbData.setMenuTemplateId },
+    );
+    const preserveSubmittedItems = !setMenuChanged && isStaleSetMenuSubmission(selection, setMenuSelectionSubmittedAt);
     // SCRUM-978: and the adults' own set lines coded from the set menu (withAdultsSetCodes).
     // SCRUM-1093 (M5): and the adults' mode stored beside the switch, agreeing with it.
     const menus = await withAdultsSetCodes(
@@ -550,6 +558,42 @@ export async function keepPaidLinesOnSave(
   const [kitchen] = await tx.select({ menus: beoKitchenPlans.menus }).from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, eventId));
   const [bar] = await tx.select({ items: beoBarPlans.items }).from(beoBarPlans).where(eq(beoBarPlans.eventId, eventId));
   return keepPaidBeoLines({ menus: kitchen?.menus, barItems: bar?.items }, incoming, paid);
+}
+
+/**
+ * SCRUM-1138 (fault 2, shared/setMenuChange.ts): a Save that changes the party's set menu, or switches
+ * it off, takes the old set menu's lines (its choices and the dishes it always includes) out of the
+ * lists it writes, before the paid-line rule and the write; extras, the adults' own dishes and every
+ * other line stay. A Save that keeps the set menu, or a plan that held none, is answered as sent. The
+ * caller holds the plan's lock (`lockKitchenPlanMutation`). Each set menu is read in the party's own
+ * park group only.
+ */
+export async function withoutOldSetMenuLines<M extends Record<string, unknown> | null | undefined>(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  eventId: string,
+  next: { enabled: unknown; templateId: unknown },
+  lists: { menus: M; simplifiedMenus?: Record<string, unknown> | null },
+): Promise<{ menus: M; simplifiedMenus?: Record<string, unknown> | null; changed: boolean }> {
+  const [stored] = await tx.select({ enabled: beoKitchenPlans.setMenuEnabled, templateId: beoKitchenPlans.setMenuTemplateId })
+    .from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, eventId));
+  if (!stored || !setMenuChanges(stored, next)) return { ...lists, changed: false };
+  const wasId = heldSetMenuId(stored);
+  const keptId = heldSetMenuId(next);
+  const templates = await tx.select({ id: beoSetMenuTemplates.id, items: beoSetMenuTemplates.items })
+    .from(beoSetMenuTemplates)
+    .innerJoin(coreEvents, and(eq(coreEvents.id, eventId), eq(coreEvents.tenantId, beoSetMenuTemplates.tenantId)))
+    .where(inArray(beoSetMenuTemplates.id, [wasId, keptId].filter(Boolean)));
+  const itemsOf = (id: string) => templates.find((t) => t.id === id)?.items ?? [];
+  const strip = <C extends Record<string, unknown> | null | undefined>(menus: C): C => {
+    if (!menus) return menus;
+    const left = withoutSetMenuLines({ kids: asMenuItems(menus.kids), adults: asMenuItems(menus.adults) }, [itemsOf(wasId)], keptId ? itemsOf(keptId) : []);
+    return {
+      ...menus,
+      ...(Array.isArray(menus.kids) ? { kids: left.kids } : {}),
+      ...(Array.isArray(menus.adults) ? { adults: left.adults } : {}),
+    };
+  };
+  return { menus: strip(lists.menus), ...(lists.simplifiedMenus !== undefined ? { simplifiedMenus: strip(lists.simplifiedMenus) } : {}), changed: true };
 }
 
 /** The bar plan's columns as the BEO's Save maps the form's fields. */
@@ -1262,7 +1306,9 @@ export function registerBeoRoutes(app: Express) {
       }).from(beoSetMenuSelections)
         .where(eq(beoSetMenuSelections.eventId, eventId));
 
-      const resolvedSetMenuTemplateId = setMenuSel?.templateId || kitchenPlan?.setMenuTemplateId;
+      // SCRUM-1138: the party's set menu is the kitchen plan's (the set menu the POS reads); the family's
+      // link, made for a set menu the party may since have changed, names it only for a plan that names none.
+      const resolvedSetMenuTemplateId = kitchenPlan?.setMenuTemplateId || setMenuSel?.templateId;
       const [setMenuTemplate] = resolvedSetMenuTemplateId
         ? await db.select({
             id: beoSetMenuTemplates.id,
@@ -1552,6 +1598,21 @@ export function registerBeoRoutes(app: Express) {
 
         if (existing) {
           const { setMenuSelectionSubmittedAt, ...updates } = body;
+          // SCRUM-1138 (fault 2): a write that changes the set menu or switches it off (the Day-of view's
+          // switch and picker) takes the old set menu's lines out of the stored lists too.
+          const nextSetMenu = {
+            enabled: updates.setMenuEnabled !== undefined ? updates.setMenuEnabled : existing.setMenuEnabled,
+            templateId: updates.setMenuTemplateId !== undefined ? updates.setMenuTemplateId : existing.setMenuTemplateId,
+          };
+          const setMenuChanged = setMenuChanges({ enabled: existing.setMenuEnabled, templateId: existing.setMenuTemplateId }, nextSetMenu);
+          if (setMenuChanged) {
+            const fresh = await withoutOldSetMenuLines(tx, eventId, nextSetMenu, {
+              menus: asMenuCollection(updates.menus ?? existing.menus),
+              simplifiedMenus: (updates.simplifiedMenus ?? existing.simplifiedMenus ?? null) as Record<string, unknown> | null,
+            });
+            updates.menus = fresh.menus as typeof updates.menus;
+            if (fresh.simplifiedMenus) updates.simplifiedMenus = fresh.simplifiedMenus as typeof updates.simplifiedMenus;
+          }
           const held = await keepPaidLinesOnSave(tx, eventId, { menus: updates.menus }, paid);
           if (held.kept.length > 0) {
             paidLinesKept = held.kept;
@@ -1563,7 +1624,7 @@ export function registerBeoRoutes(app: Express) {
             submittedAt: beoSetMenuSelections.submittedAt,
           }).from(beoSetMenuSelections)
             .where(eq(beoSetMenuSelections.eventId, eventId));
-          const preserveSubmittedItems = isStaleSetMenuSubmission(selection, setMenuSelectionSubmittedAt);
+          const preserveSubmittedItems = !setMenuChanged && isStaleSetMenuSubmission(selection, setMenuSelectionSubmittedAt);
           // SCRUM-978: the adults' own set lines coded from the set menu, as the BEO's Save codes them.
           // SCRUM-1093 (M5): the adults' mode stored beside the switch, as the BEO's Save stores it.
           const menus = await withAdultsSetCodes(
@@ -2136,6 +2197,10 @@ export function registerBeoRoutes(app: Express) {
           if (kitchenPlan !== undefined) {
             const kp = kitchenPlan as Record<string, any>;
             const kitchenDbData = kitchenPlanDbDataOf(kp);
+            // SCRUM-1138 (fault 2): the set menu changed or switched off: the old set menu's lines go.
+            const fresh = await withoutOldSetMenuLines(tx, eventId, { enabled: kitchenDbData.setMenuEnabled, templateId: kitchenDbData.setMenuTemplateId }, { menus: kitchenDbData.menus, simplifiedMenus: kitchenDbData.simplifiedMenus });
+            kitchenDbData.menus = fresh.menus;
+            kitchenDbData.simplifiedMenus = fresh.simplifiedMenus;
             const held = await keepPaidLinesOnSave(tx, eventId, { menus: kitchenDbData.menus }, paid);
             if (held.kept.length > 0) {
               paidLinesKept.push(...held.kept);
@@ -3461,15 +3526,20 @@ export function registerBeoRoutes(app: Express) {
 
       const submission = await db.transaction(async (tx) => {
         await lockKitchenPlanMutation(tx, sel.eventId);
+        const [kitchenPlan] = await tx.select().from(beoKitchenPlans)
+          .where(eq(beoKitchenPlans.eventId, sel.eventId));
+        // SCRUM-1138 (fault 2): a set menu's choices belong to that set menu. A link made for a set menu
+        // the party no longer has (changed to another, or switched off, since the link was made) writes
+        // nothing: its dishes would print beside the party's own set menu's. Nothing is recorded.
+        if (kitchenPlan && setMenuLinkIsStale({ enabled: kitchenPlan.setMenuEnabled, templateId: kitchenPlan.setMenuTemplateId }, sel.templateId)) {
+          return { alreadySubmitted: false, linkForAnotherSetMenu: true };
+        }
         // Single-use update and kitchen-plan persistence must succeed together.
         const [atomicUpdate] = await tx.update(beoSetMenuSelections)
           .set({ isSubmitted: true, submittedAt: new Date(), selections, updatedAt: new Date() })
           .where(and(eq(beoSetMenuSelections.token, token), eq(beoSetMenuSelections.isSubmitted, false)))
           .returning({ id: beoSetMenuSelections.id, submittedAt: beoSetMenuSelections.submittedAt });
         if (!atomicUpdate) return { alreadySubmitted: true };
-
-        const [kitchenPlan] = await tx.select().from(beoKitchenPlans)
-          .where(eq(beoKitchenPlans.eventId, sel.eventId));
 
         if (kitchenPlan) {
           const bucket = resolveSetMenuBucket(kitchenPlan.menus);
@@ -3511,6 +3581,9 @@ export function registerBeoRoutes(app: Express) {
       });
       if (submission.alreadySubmitted) {
         return res.status(409).json({ error: "Selections already submitted" });
+      }
+      if ("linkForAnotherSetMenu" in submission && submission.linkForAnotherSetMenu) {
+        return res.status(409).json({ error: SET_MENU_LINK_STALE, code: "SET_MENU_LINK_FOR_ANOTHER_SET_MENU" });
       }
 
       res.json({ success: true, submittedAt: submission.submittedAt });

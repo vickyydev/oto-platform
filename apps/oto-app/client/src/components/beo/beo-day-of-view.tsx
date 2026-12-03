@@ -61,6 +61,7 @@ import type { BeoProgrammeRow } from "@shared/beoProgramme";
 import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, type AdultsMode } from "@shared/kitchenAdults";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
 import { alwaysIncludedListedOf } from "@shared/setMenuAlwaysIncluded";
+import { isLineOfSetMenu, setMenuChangeWords } from "@shared/setMenuChange";
 import { DayOfPosSection, type DayOfPartyDetails } from "./beo-day-of-pos";
 import { useTillBilling } from "./beo-till-billing";
 import { programmeAfterMomentOf, programmeMomentOf, programmeRowDone, programmeUntimedLines, tickPathsOf, useProgrammeList } from "./beo-programme-list";
@@ -1483,6 +1484,13 @@ export function BeoDayOfView({ eventId, onClose }: BeoDayOfViewProps) {
                                 <p className="text-xs text-muted-foreground">Attach a set menu template and send a link to parents/guests for their choices</p>
                               </div>
                             </div>
+                            {(() => {
+                              // SCRUM-1138 (fault 2): the switch and the picker write at once; changing the set menu or
+                              // switching it off takes its choices out, so the view says so before anyone does.
+                              const held = setMenuTemplates.find((t) => t.id === setMenuTemplateId);
+                              const holds = setMenuEnabled && held && [...localKidsMenu, ...localAdultsMenu].some((line) => isLineOfSetMenu(line, held.items));
+                              return holds && canEdit ? <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="text-set-menu-change">{setMenuChangeWords(held.name)}</p> : null;
+                            })()}
 
                             {setMenuEnabled && (
                               <>

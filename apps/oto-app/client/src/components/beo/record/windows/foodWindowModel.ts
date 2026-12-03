@@ -34,6 +34,7 @@ import { ADDITIONAL_BILL_LINKED, NOTHING_NEW_TO_BILL, mayBillAtSave } from "@sha
 import { BEO_PAID_LINE_REFUSAL, paidLinesKeptWords, paidLinesOf, paidQuantitiesOf, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { lineWithTillItem, type TillMenuItem } from "@shared/tillMenu";
 import { missingAlwaysIncludedOf } from "@shared/setMenuAlwaysIncluded";
+import { isLineOfSetMenu, setMenuChangeWords, setMenuChanges } from "@shared/setMenuChange";
 import type { TillBillingReading } from "@shared/tillBilling";
 import type { BeoAllergy } from "@shared/beoAllergy";
 import { sameValue, type PartVersions } from "../useWindowDraft";
@@ -360,6 +361,59 @@ export function isAlwaysIncluded(line: FoodLine, items: readonly SetMenuItemRead
  */
 export function alwaysIncludedOf(kids: readonly FoodLine[], items: readonly SetMenuItemRead[]): FoodLine[] {
   return [...kids.filter((line) => isAlwaysIncluded(line, items)), ...(missingAlwaysIncludedOf(items, kids) as FoodLine[])];
+}
+
+// ─── A set menu changed or switched off (SCRUM-1138, fault 2) ───────────────
+
+/** The set menus the window reads a change against: the one the part was opened with, the one the draft holds, the park's others. */
+export interface SetMenusAround {
+  /** The items of the set menu the part was opened with ([] for none). */
+  seed: readonly SetMenuItemRead[];
+  /** The items of the set menu the draft holds ([] for none, or switched off). */
+  current: readonly SetMenuItemRead[];
+  /** The items of each of the park's other set menus. */
+  others: ReadonlyArray<readonly SetMenuItemRead[]>;
+}
+
+/** Whether the draft holds another set menu than the part was opened with, or switched it off. */
+export const setMenuChangedIn = (draft: FoodDraft, seed: FoodDraft): boolean =>
+  setMenuChanges({ enabled: seed.setMenuOn, templateId: seed.setMenuId }, { enabled: draft.setMenuOn, templateId: draft.setMenuId });
+
+/**
+ * The ids of the lines the window takes out because the set menu changed (shared/setMenuChange.ts): with
+ * another set menu chosen, or none, the lines of the one the part was opened with; and a choice made in
+ * this window for a set menu since left. Never a line of the set menu the draft holds, never one the POS
+ * has taken money for (the paid-line rule decides: `held`), never an extra. Changed back to the set menu
+ * the part was opened with, its lines are all there again.
+ */
+export function linesOfOtherSetMenus(draft: FoodDraft, seed: FoodDraft, sets: SetMenusAround, held: ReadonlyMap<string, number>): Set<string> {
+  const seedIds = new Set([...seed.kids, ...seed.adults].map((line) => line.id));
+  const gone = [...(setMenuChangedIn(draft, seed) ? [sets.seed] : []), ...sets.others];
+  const out = new Set<string>();
+  for (const line of [...draft.kids, ...draft.adults]) {
+    if (held.has(line.id) || isLineOfSetMenu(line, sets.current)) continue;
+    const ofSeed = setMenuChangedIn(draft, seed) && isLineOfSetMenu(line, sets.seed);
+    // A line the part was opened with goes only as a line of the set menu left; one made in this window, as any other set menu's.
+    if (ofSeed || (!seedIds.has(line.id) && gone.some((items) => isLineOfSetMenu(line, items)))) out.add(line.id);
+  }
+  return out;
+}
+
+/** The draft without the lines `linesOfOtherSetMenus` names: what the window shows and what its Save sends. */
+export function withoutLines(draft: FoodDraft, ids: ReadonlySet<string>): FoodDraft {
+  if (ids.size === 0) return draft;
+  return { ...draft, kids: draft.kids.filter((line) => !ids.has(line.id)), adults: draft.adults.filter((line) => !ids.has(line.id)) };
+}
+
+/**
+ * The one plain line the window says before Save when the set menu changed or was switched off and the
+ * part holds lines of the set menu it was opened with: "Changing the set menu removes the choices made
+ * for <set menu>". Null otherwise.
+ */
+export function setMenuChangeWordsOf(draft: FoodDraft, seed: FoodDraft, seedItems: readonly SetMenuItemRead[], seedName: string | null): string | null {
+  if (!setMenuChangedIn(draft, seed)) return null;
+  const holds = [...seed.kids, ...seed.adults].some((line) => isLineOfSetMenu(line, seedItems));
+  return holds ? setMenuChangeWords(seedName?.trim() || "the set menu") : null;
 }
 
 // ─── Lines the POS has taken money for (SCRUM-1002) ─────────────────────────

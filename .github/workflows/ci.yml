@@ -1599,6 +1599,16 @@ jobs:
       - name: The app's BEO Food & Drinks window routes check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-food-window-routes.check.ts
+      # SCRUM-1138 (faults 1, 2 and 3) through the app's real routes on the
+      # migrated database: reminders saved in Notes leave the POS's reading of
+      # the party byte for byte the same; a set menu changed or switched off
+      # (the window, the older editor's Save, the Day-of view's write) takes
+      # the old set menu's lines out and the POS lists none of them; a paid
+      # extra stays; a family's link for the old set menu is refused and
+      # writes nothing; the read names the party's own set menu.
+      - name: The app's BEO papers routes check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-papers-routes.check.ts
       # SCRUM-1095 (C2): the Food & Drinks window's model: only what
       # changed, the adults' own menu, the paid-line refusals, the
       # additional-bill question, new lines from the POS menu. No database.
@@ -1629,6 +1639,25 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
         run: npx tsx tests/beo-time-field-ui.check.ts
+      # SCRUM-1138 (fault 2): a set menu's choices belong to that set menu:
+      # changed or switched off, the old set menu's lines go (its choices and
+      # the dishes it always includes), said before Save; changed back, they
+      # are all there; extras, a dish put in the set by hand, the adults' own
+      # dishes and a paid line stay; a family's link for another set menu is
+      # stale. No database.
+      - name: The app's set menu change check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-set-menu-change.check.ts
+      # SCRUM-1138 (faults 1 and 2): the Food & Drinks window under jsdom:
+      # "Always included" lists the set's dishes whoever chose; the set menu
+      # changed or switched off says "Changing the set menu removes the
+      # choices made for ..." in the footer, and its Save sends the lists
+      # without the old set menu's lines; changed back, nothing is said.
+      - name: The app's set menu window screen check
+        if: steps.changes.outputs.app == 'true'
+        env:
+          TSX_TSCONFIG_PATH: tests/tsconfig.jsx.json
+        run: npx tsx tests/beo-set-menu-window-ui.check.ts
       # SCRUM-1095 (C3): the Notes window's model: only the boxes that
       # changed, a reminder left as it was keeps its own, an amount in a
       # note waiting for the owner, Rename's rule. No database.
