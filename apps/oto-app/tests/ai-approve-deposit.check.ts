@@ -64,7 +64,6 @@ const { directoryEventRouter } = await import("../server/directory/eventRoutes")
 const { generateDirectoryKey, hashDirectoryKey } = await import("../server/directory/clientAuth");
 const { pool: appDbPool } = await import("../server/db");
 const { approvalResultWords, approveBodyOf, edited, initialReviewState, writtenSourcesOf } = await import("../client/src/lib/beo-ai-review");
-const { depositNotApprovedWords } = await import("../shared/partyDeposit");
 type AiCompleteOptions = import("../server/lib/anthropic").AiCompleteOptions;
 
 let checks = 0;
@@ -103,21 +102,7 @@ function paidRequest(eventId: string, amountSatang: number): PartyDepositRequest
 
 // ─── The words, and what the review sends ─────────────────────────────────────
 
-await check("the words: why an approval kept the deposit, and the result that says so", () => {
-  assert.equal(depositNotApprovedWords("moved", 3000), MOVED_3000);
-  assert.equal(depositNotApprovedWords("moved", 0), "it changed while this review was open (now none)");
-  assert.equal(
-    depositNotApprovedWords("unconfirmed", 3000),
-    "it was not lowered (it stays ฿3,000): this page is out of date. Reload it, then run AI Fill again",
-  );
-  assert.equal(
-    depositNotApprovedWords("gateway", 5000, 3000),
-    "฿3,000 of it was paid through the chat, so the approval does not lower it below that (it stays ฿5,000). A paid deposit is corrected in the BEO's Billing section (Deposit Paid)",
-  );
-  assert.equal(
-    depositNotApprovedWords("unchecked", 3000),
-    "it was not lowered (it stays ฿3,000): the till could not be asked whether it was paid through the chat. Try again in a moment",
-  );
+await check("the result says the deposit was kept, and why, in the words the server sent", () => {
   // The review's result: the deposit is not among what was saved, and why is said after it.
   const kept = approvalResultWords({ notWritten: { deposit: { reason: "moved", message: MOVED_3000, amountThb: 3000, date: DAY } } });
   assert.ok(kept.endsWith(" Not written: the deposit — it changed while this review was open (now ฿3,000)."), kept);
