@@ -1,0 +1,541 @@
+{
+  "unit": "SCRUM-1129",
+  "startedAt": "2026-12-03T01:31:24.782Z",
+  "mustContain": "2f03b1856dee573f3583492c51b0d3d407834509",
+  "phase": "p3-pos-party",
+  "images": [
+    {
+      "name": "attempt-01-events-december-totals.png",
+      "at": "2026-12-03T01:31:57.173Z",
+      "what": "the Events page, Central Floresta, December 2026: the month totals from the POS"
+    },
+    {
+      "name": "attempt-01-card-beside-pos.png",
+      "what": "ZZ TEST SCRUM-1100 typed: the Events card beside its POS party page"
+    },
+    {
+      "name": "attempt-01-pos-party-kitchen-card.png",
+      "at": "2026-12-03T01:33:14.988Z",
+      "what": "ZZ TEST SCRUM-1100 cards: the POS party page with its Kitchen plan card"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-03T01:31:28.498Z",
+      "on": "hr-app",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-03T01:32:43.135Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:32:44.187Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:32:44.396Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:32:45.753Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:32:45.842Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:32:47.878Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:32:47.966Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:32:51.675Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "p2-card-beside-pos"
+    },
+    {
+      "at": "2026-12-03T01:33:03.515Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "p3-pos-party"
+    },
+    {
+      "at": "2026-12-03T01:33:03.594Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "p3-pos-party"
+    },
+    {
+      "at": "2026-12-03T01:33:05.594Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "p3-pos-party"
+    },
+    {
+      "at": "2026-12-03T01:33:05.690Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/me/station/heartbeat",
+      "status": 200,
+      "step": "p3-pos-party"
+    },
+    {
+      "at": "2026-12-03T01:33:09.551Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "p3-pos-party"
+    }
+  ],
+  "reads": {},
+  "money": [],
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "2f03b1856dee573f3583492c51b0d3d407834509",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.107",
+  "timing": {
+    "at": "2026-12-03T01:31:44.409Z",
+    "parties": 13,
+    "runs": {
+      "alone": [
+        {
+          "ms": 471,
+          "status": 200,
+          "answered": {
+            "ok:quote": 3,
+            "ok:sale": 1,
+            "no_quote": 9
+          }
+        },
+        {
+          "ms": 371,
+          "status": 200,
+          "answered": {
+            "ok:quote": 3,
+            "ok:sale": 1,
+            "no_quote": 9
+          }
+        },
+        {
+          "ms": 416,
+          "status": 200,
+          "answered": {
+            "ok:quote": 3,
+            "ok:sale": 1,
+            "no_quote": 9
+          }
+        }
+      ],
+      "together": [
+        {
+          "ms": [
+            616,
+            746
+          ],
+          "status": [
+            200,
+            200
+          ],
+          "answered": [
+            {
+              "ok:quote": 3,
+              "ok:sale": 1,
+              "no_quote": 9
+            },
+            {
+              "ok:quote": 3,
+              "ok:sale": 1,
+              "no_quote": 9
+            }
+          ]
+        },
+        {
+          "ms": [
+            925,
+            719
+          ],
+          "status": [
+            200,
+            200
+          ],
+          "answered": [
+            {
+              "ok:quote": 3,
+              "ok:sale": 1,
+              "no_quote": 9
+            },
+            {
+              "ok:quote": 3,
+              "ok:sale": 1,
+              "no_quote": 9
+            }
+          ]
+        },
+        {
+          "ms": [
+            800,
+            680
+          ],
+          "status": [
+            200,
+            200
+          ],
+          "answered": [
+            {
+              "ok:quote": 3,
+              "ok:sale": 1,
+              "no_quote": 9
+            },
+            {
+              "ok:quote": 3,
+              "ok:sale": 1,
+              "no_quote": 9
+            }
+          ]
+        }
+      ],
+      "single": [
+        {
+          "ms": 114,
+          "reading": "ok"
+        },
+        {
+          "ms": 1341,
+          "reading": "ok"
+        },
+        {
+          "ms": 1462,
+          "reading": "ok"
+        }
+      ]
+    },
+    "everyRunAgrees": true
+  },
+  "cardPicks": [
+    {
+      "id": "755144b0-9ee6-4af4-8f7f-fa1157875d81",
+      "title": "ZZ TEST SCRUM-1100 typed",
+      "eventDate": "2026-12-02"
+    },
+    {
+      "id": "0b3e479c-cdf2-45a2-a46a-fef74d866492",
+      "title": "ZZ TEST SCRUM-1100 cards",
+      "eventDate": "2026-12-02"
+    },
+    {
+      "id": "46a7a00a-9e3a-4f4a-b655-0f540490d305",
+      "title": "ZZ TEST SCRUM-1100 refund",
+      "eventDate": "2026-12-01"
+    }
+  ],
+  "eventsPage": {
+    "figuresShownMs": 3330,
+    "askedAtMs": [
+      1384,
+      1947
+    ],
+    "batchReads": [
+      {
+        "status": 200,
+        "ids": 15,
+        "answeredAtMs": 1854
+      },
+      {
+        "status": 200,
+        "ids": 13,
+        "answeredAtMs": 2368
+      }
+    ],
+    "picks": [
+      "ZZ TEST SCRUM-1100 typed 2026-12-02",
+      "ZZ TEST SCRUM-1100 cards 2026-12-02",
+      "ZZ TEST SCRUM-1100 refund 2026-12-01"
+    ],
+    "month": "December 2026",
+    "shown": {
+      "events": "Total Events 14",
+      "revenue": "Total Revenue ฿70,400 app estimate",
+      "deposits": "Deposits Collected ฿9,501 app estimate",
+      "confirmed": "Confirmed Events 5"
+    },
+    "expected": {
+      "events": 14,
+      "revenue": "฿70,400",
+      "deposits": "฿9,501",
+      "confirmed": 5,
+      "estimateMarked": true
+    },
+    "check": {
+      "eventsEqual": true,
+      "revenueEqual": true,
+      "depositsEqual": true,
+      "confirmedEqual": true,
+      "everyBatchEqualsSingle": true
+    },
+    "parties": 14,
+    "tillParties": 13,
+    "posAnswered": 4,
+    "zzRows": [
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 deposit",
+        "type": "birthday",
+        "day": "2026-12-01",
+        "batch": {
+          "total": 1760000,
+          "deposit": 300000,
+          "still": 0,
+          "state": "sale"
+        },
+        "single": {
+          "state": "sale",
+          "totalSatang": 1760000,
+          "depositSatang": 300000,
+          "stillSatang": 0
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 refund",
+        "type": "birthday",
+        "day": "2026-12-01",
+        "batch": {
+          "total": 1760000,
+          "deposit": 50000,
+          "still": 1710000,
+          "state": "quote"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 50000,
+          "stillSatang": 1710000
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 typed",
+        "type": "birthday",
+        "day": "2026-12-02",
+        "batch": {
+          "total": 1760000,
+          "deposit": 200000,
+          "still": 1560000,
+          "state": "quote"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 200000,
+          "stillSatang": 1560000
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST SCRUM-1100 cards",
+        "type": "birthday",
+        "day": "2026-12-02",
+        "batch": {
+          "total": 1760000,
+          "deposit": 0,
+          "still": 1760000,
+          "state": "quote"
+        },
+        "single": {
+          "state": "quote",
+          "totalSatang": 1760000,
+          "depositSatang": 0,
+          "stillSatang": 1760000
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST Launch audit workshop",
+        "type": "workshop",
+        "day": "2026-12-02",
+        "own": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST 1028 Staff BEO",
+        "type": "birthday",
+        "day": "2026-12-10",
+        "batch": {
+          "status": "no_quote"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST 1050 Day-of first tick",
+        "type": "birthday",
+        "day": "2026-12-11",
+        "batch": {
+          "status": "no_quote"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      },
+      {
+        "zz": true,
+        "title": "ZZ TEST Mila turns 6",
+        "type": "birthday",
+        "day": "2026-12-12",
+        "batch": {
+          "status": "no_quote"
+        },
+        "single": {
+          "status": "ok"
+        },
+        "batchEqualsSingle": true
+      }
+    ]
+  },
+  "pageClock": [
+    {
+      "run": 1,
+      "pageLoadedMs": 1479,
+      "parkChosenMs": 1694,
+      "figuresShownMs": 2221,
+      "posReads": [
+        {
+          "ms": 1801,
+          "status": 200
+        },
+        {
+          "ms": 2177,
+          "status": 200
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "pageLoadedMs": 993,
+      "parkChosenMs": 1211,
+      "figuresShownMs": 1736,
+      "posReads": [
+        {
+          "ms": 1298,
+          "status": 200
+        },
+        {
+          "ms": 1693,
+          "status": 200
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "pageLoadedMs": 962,
+      "parkChosenMs": 1181,
+      "figuresShownMs": 1702,
+      "posReads": [
+        {
+          "ms": 1296,
+          "status": 200
+        },
+        {
+          "ms": 1698,
+          "status": 200
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "title": "ZZ TEST SCRUM-1100 typed",
+      "day": "2026-12-02",
+      "card": "฿17,600",
+      "pos": [
+        "Total ฿17600",
+        "Deposit paid −฿2000",
+        "Outstanding ฿15600"
+      ],
+      "equal": true
+    }
+  ],
+  "posParty": {
+    "party": "ZZ TEST SCRUM-1100 cards 2026-12-02",
+    "reads": 2,
+    "sha": "8015173d9c98cca9f8cf04fd7f23afd182207e4781c3666cdb7b45942010e923",
+    "kitchenCardChars": 503,
+    "rows": [
+      "Total ฿17600",
+      "Deposit paid −฿0",
+      "Outstanding ฿17600"
+    ],
+    "compared": {
+      "readEqual": true,
+      "kitchenCardEqual": true,
+      "moneyRowsEqual": true
+    }
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "till:rec": {
+      "signOut": 200
+    },
+    "at": "2026-12-03T01:33:24.261Z"
+  },
+  "browserClosedAt": "2026-12-03T01:33:24.499Z"
+}
