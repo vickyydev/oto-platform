@@ -600,6 +600,11 @@ export function RefundHistory({ refunds, fmt }: { refunds: readonly ApiRefund[];
               <div className="text-muted-foreground">
                 {r.reason} · {r.number}
               </div>
+              {r.lines.filter(line => line.stockUnitsAdded !== undefined).map(line =>
+                <div key={line.saleLineId} className="text-xs">
+                  {line.label} · {line.quantity} returned · Stock ledger +{line.stockUnitsAdded}
+                </div>
+              )}
               {r.note && <div className="text-xs text-muted-foreground italic">“{r.note}”</div>}
               <div className="mt-1 space-y-0.5">
                 {r.tenderAllocation.map((slice, i) => {
@@ -1082,18 +1087,16 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
       setFlash({ text: 'Refund request noted on this till — nothing has been refunded yet', tone: 'ok' });
       return;
     }
-    const lineIds =
-      mode === 'items'
-        ? refundOptions
-            .filter((option) => result.lineIds?.includes(option.id))
-            .flatMap((option) => option.lineIds)
-        : undefined;
+    const selected = mode === 'items' ? refundOptions.filter(option => result.lineIds?.includes(option.id)) : [];
+    const returnedUnits = selected.filter(option => option.units);
+    const quantities = Object.fromEntries(returnedUnits.map(option => [option.lineIds[0]!, result.quantities?.[option.id] ?? 1]));
     setRefundBusy(true);
     setRefundError(null);
     try {
       const answer = await refundSale(sale.id, {
         mode,
-        ...(lineIds ? { lineIds } : {}),
+        ...(mode === 'items' ? { lineIds: selected.flatMap(option => option.lineIds) } : {}),
+        ...(returnedUnits.length ? { quantities, amountSatang } : {}),
         ...(mode === 'custom' ? { amountSatang } : {}),
         reason,
         note: result.note ?? null,
@@ -1799,6 +1802,7 @@ export function SaleDetail(props: SaleDetailProps) {
           id: option.id,
           label: option.label,
           amount: baht(option.amountSatang),
+          units: option.units,
         }))}
         reasons={getDiscountReasons()}
         operatorName={operator?.name ?? 'this account'}

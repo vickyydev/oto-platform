@@ -422,6 +422,7 @@ const RefundBody = z
   .object({
     mode: z.enum(REFUND_MODES),
     lineIds: z.array(z.string().uuid()).min(1).max(200).optional(),
+    quantities: z.record(z.string().uuid(), z.number().int().positive()).optional(),
     amountSatang: z.number().int().min(1).max(10_000_000_000).optional(),
     /** Required, as a void's is. */
     reason: z.string().trim().min(1).max(120),
@@ -1242,6 +1243,7 @@ export async function saleRoutes(app: App): Promise<void> {
         refundSale(tx, actor, req.params.id, {
           mode: req.body.mode,
           lineIds: req.body.lineIds,
+          quantities: req.body.quantities,
           amountSatang: req.body.amountSatang,
           reason: req.body.reason,
           note: req.body.note ?? null,

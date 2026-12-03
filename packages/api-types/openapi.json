@@ -11995,6 +11995,14 @@
                     "minItems": 1,
                     "maxItems": 200
                   },
+                  "quantities": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "minimum": 0
+                    }
+                  },
                   "amountSatang": {
                     "type": "integer",
                     "minimum": 1,

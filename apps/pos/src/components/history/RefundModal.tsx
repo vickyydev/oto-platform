@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { TouchKeypad } from '@/components/shared/TouchKeypad';
 import type { RefundMode } from '@/lib/payments';
-import { refundAmountFor, type RefundItemOption } from '@/api/history';
+import { refundAmountFor, returnedUnitValue, type RefundItemOption } from '@/api/history';
 import { Undo2, Wallet, RefreshCw, HandCoins, WifiOff } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
 
@@ -18,6 +18,23 @@ export interface RefundLineOption {
   id: string;
   label: string;
   amount: number;
+  units?: RefundItemOption['units'];
+}
+
+export function ReturnUnitPicker({ line, count, onChange }: {
+  line: RefundLineOption; count: number; onChange: (count: number) => void;
+}) {
+  if (!line.units) return null;
+  const remaining = line.units.sold - line.units.returned;
+  return (
+    <label className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      Physical units returned
+      <input type="number" inputMode="numeric" min={1} max={remaining} step={1} value={count}
+        aria-label={`Units returned for ${line.label}`} className="w-20 rounded-md border px-2 py-1"
+        onChange={event => onChange(Math.min(remaining, Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1)))} />
+      of {remaining} remaining
+    </label>
+  );
 }
 
 export interface RefundResult {
@@ -29,6 +46,7 @@ export interface RefundResult {
   // The line ids this refund covers, so a merch refund can return exactly those
   // units to stock. Whole-sale covers every line; a custom ฿ amount covers none.
   lineIds?: string[];
+  quantities?: Record<string, number>;
   /**
    * S2-11 — which of the three the refund was, and its amount in satang, so the
    * platform is sent exactly what the dialog showed. Optional because the
@@ -107,6 +125,7 @@ export function RefundModal({
 }: RefundModalProps) {
   const [mode, setMode] = useState<Mode>('full');
   const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [customValue, setCustomValue] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -116,6 +135,7 @@ export function RefundModal({
     if (open) {
       setMode('full');
       setSelectedLineIds([]);
+      setQuantities({});
       setCustomValue('');
       setReason('');
       setNote('');
@@ -135,7 +155,7 @@ export function RefundModal({
       id: l.id,
       label: l.label,
       lineIds: [l.id],
-      amountSatang: toSatang(l.amount),
+      amountSatang: l.units ? returnedUnitValue(l.units, quantities[l.id] ?? 1) : toSatang(l.amount),
     }));
     return refundAmountFor({
       mode: mode === 'full' ? 'whole' : mode === 'item' ? 'items' : 'custom',
@@ -144,7 +164,7 @@ export function RefundModal({
       selected: selectedLineIds,
       customSatang: toSatang(Number(customValue) || 0),
     });
-  }, [mode, maxRefund, lines, selectedLineIds, customValue]);
+  }, [mode, maxRefund, lines, selectedLineIds, quantities, customValue]);
 
   const amountTHB = resolved.amountSatang / 100;
   const scope: 'full' | 'partial' = resolved.amountSatang >= toSatang(maxRefund) ? 'full' : 'partial';
@@ -171,6 +191,7 @@ export function RefundModal({
       reason,
       note: note.trim() || undefined,
       lineIds,
+      quantities: mode === 'item' ? quantities : undefined,
       mode,
       amountSatang: resolved.amountSatang,
     });
@@ -237,28 +258,32 @@ export function RefundModal({
                 {lines.map((l) => {
                   const checked = selectedLineIds.includes(l.id);
                   return (
-                    <button
-                      key={l.id}
-                      type="button"
-                      onClick={() => toggleLine(l.id)}
-                      className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
-                        checked
-                          ? 'border-primary ring-1 ring-primary bg-primary/5'
-                          : 'hover:bg-muted'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 text-xs ${
-                            checked ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground/40'
-                          }`}
-                        >
-                          {checked ? '✓' : ''}
+                    <div key={l.id}>
+                      <button
+                        type="button"
+                        aria-pressed={checked}
+                        onClick={() => toggleLine(l.id)}
+                        className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
+                          checked
+                            ? 'border-primary ring-1 ring-primary bg-primary/5'
+                            : 'hover:bg-muted'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 text-xs ${
+                              checked ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground/40'
+                            }`}
+                          >
+                            {checked ? '✓' : ''}
+                          </span>
+                          <span className="truncate">{l.label}</span>
                         </span>
-                        <span className="truncate">{l.label}</span>
-                      </span>
-                      <span className="font-bold tabular-nums shrink-0">฿{bahtText(l.amount)}</span>
-                    </button>
+                        <span className="font-bold tabular-nums shrink-0">฿{bahtText(checked && l.units ? returnedUnitValue(l.units, quantities[l.id] ?? 1) / 100 : l.amount)}</span>
+                      </button>
+                      {checked && l.units && <ReturnUnitPicker line={l} count={quantities[l.id] ?? 1}
+                        onChange={count => setQuantities(previous => ({ ...previous, [l.id]: count }))} />}
+                    </div>
                   );
                 })}
               </div>
@@ -272,6 +297,7 @@ export function RefundModal({
           {mode === 'custom' && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">Amount to refund (฿)</p>
+              <p className="text-xs text-muted-foreground">Use By item to record a physical merchandise return.</p>
               <div className="flex items-baseline justify-between rounded-lg border bg-muted/40 px-4 h-14">
                 <span className="text-3xl font-bold tabular-nums">฿{customValue || '0'}</span>
                 {resolved.clamped && resolved.requestedSatang > 0 && (

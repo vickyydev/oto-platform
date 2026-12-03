@@ -79,6 +79,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
           id: option.id,
           label: option.label,
           amount: baht(option.amountSatang),
+          units: option.units,
         }))}
         reasons={getDiscountReasons()}
         operatorName={operator?.name ?? 'this account'}

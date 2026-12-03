@@ -160,6 +160,7 @@ export interface MovementContext {
 
 export interface AppliedMovement {
   id: string;
+  saleLineId?: string;
   actionId: string;
   stockItemId: string;
   stockLocationId: string;
@@ -300,6 +301,7 @@ export async function applyMovements(
     levels.set(key, after);
     applied.push({
       id,
+      ...(d.kind === 'refund' && d.saleLineId ? { saleLineId: d.saleLineId } : {}),
       actionId: d.actionId,
       stockItemId: d.stockItemId,
       stockLocationId: d.stockLocationId,
@@ -1430,8 +1432,9 @@ export async function takeStockForPrize(
  * per-source movement identities come from the original sale, including
  * recorded shortfalls: the guest hands a real thing over the counter.
  *
- * Once per sale line, whichever refund carries it: the action id is
- * `restock:<sale line>:<stock item>:<location>`. A line sold before the ledger
+ * A whole line uses `restock:<sale line>:<stock item>:<location>`. A split
+ * return also includes the refund id for each separately returned share.
+ * A line sold before the ledger
  * existed has no movements and puts nothing back (OD-S5).
  */
 export async function restockForRefund(
@@ -1442,6 +1445,7 @@ export async function restockForRefund(
     saleId: string;
     refundId: string;
     saleLineIds: readonly string[];
+    partialUnits?: ReadonlyMap<string, { sold: number; previous: number; returning: number }>;
     businessDate: string;
     stationId: string | null;
     actorAccountId: string;
@@ -1466,7 +1470,16 @@ export async function restockForRefund(
         inArray(stockMovement.saleLineId, [...input.saleLineIds]),
         inArray(stockMovement.kind, ['sale', 'offline_sale']),
       ),
-    );
+    )
+    .orderBy(asc(stockMovement.saleLineId), asc(stockMovement.stockItemId), asc(stockMovement.stockLocationId), asc(stockMovement.id));
+  // A product can draw stock from several original movements. Allocate the returned
+  // fraction once per component in stable source order, keeping rounding across returns.
+  const componentTotals = new Map<string, number>();
+  const processed = new Map<string, number>();
+  for (const row of taken) {
+    const key = `${row.saleLineId}:${row.stockItemId}`;
+    componentTotals.set(key, (componentTotals.get(key) ?? 0) - row.quantity + row.shortfall);
+  }
   // FOR SHARE, in id order: a size removal in flight (`saveStockItem`, FOR NO
   // KEY UPDATE) finishes first and this reads what it left. A size the manager
   // has since removed is on no screen and no count, so a unit put back on it
@@ -1491,7 +1504,18 @@ export async function restockForRefund(
   const drafts: MovementDraft[] = [];
   const skipped: Array<{ saleLineId: string | null; stockItemId: string; stockLocationId: string; quantity: number; item: string }> = [];
   for (const row of taken) {
-    const back = -row.quantity + row.shortfall;
+    let back = -row.quantity + row.shortfall;
+    const units = row.saleLineId ? input.partialUnits?.get(row.saleLineId) : undefined;
+    if (units) {
+      const key = `${row.saleLineId}:${row.stockItemId}`;
+      const total = componentTotals.get(key)!;
+      const start = processed.get(key) ?? 0;
+      const end = start + back;
+      processed.set(key, end);
+      const from = Math.floor(total * units.previous / units.sold);
+      const to = Math.floor(total * (units.previous + units.returning) / units.sold);
+      back = Math.max(0, Math.min(end, to) - Math.max(start, from));
+    }
     if (back <= 0) continue;
     const removedName = archived.get(row.stockItemId);
     if (removedName !== undefined) {
@@ -1510,7 +1534,7 @@ export async function restockForRefund(
       stockLocationId: returnPlace.id,
       kind: 'refund',
       quantity: back,
-      actionId: `restock:${row.saleLineId}:${row.stockItemId}:${row.stockLocationId}`,
+      actionId: `restock:${row.saleLineId}:${row.stockItemId}:${row.stockLocationId}${units ? ':' + input.refundId : ''}`,
       saleId: input.saleId,
       saleLineId: row.saleLineId,
       refundId: input.refundId,

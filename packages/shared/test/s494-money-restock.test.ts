@@ -35,7 +35,7 @@ describe('s494 money — restock on the first full-scope refund', () => {
     ).toEqual(all);
   });
 
-  it('a custom shop refund of the full remainder returns every line not yet returned', () => {
+  it('a custom shop refund of the full remainder leaves all physical stock with the guest', () => {
     expect(
       restockLineIds({
         ...base,
@@ -45,7 +45,7 @@ describe('s494 money — restock on the first full-scope refund', () => {
         coveredLineIds: [],
         alreadyRestocked: new Set(['socks']),
       }),
-    ).toEqual(['kids', 'addon']);
+    ).toEqual([]);
   });
 
   it('a whole refund after a by-item ticket refund returns the lines the earlier one covered', () => {

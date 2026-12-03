@@ -5709,6 +5709,9 @@ export interface paths {
                         /** @enum {string} */
                         mode: "whole" | "items" | "custom";
                         lineIds?: string[];
+                        quantities?: {
+                            [key: string]: number;
+                        };
                         amountSatang?: number;
                         reason: string;
                         note?: string | null;

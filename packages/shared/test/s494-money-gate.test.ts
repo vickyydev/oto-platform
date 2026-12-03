@@ -22,7 +22,7 @@ describe('s494 money gate — shop by-item refund that empties the sale', () => 
     ).toEqual(['bottle']);
   });
 
-  it('a whole or custom full-scope shop refund still returns every line not yet returned', () => {
+  it('a whole shop return restores the remaining units and a goodwill amount restores none', () => {
     for (const mode of ['whole', 'custom'] as const) {
       expect(
         restockLineIds({
@@ -34,7 +34,7 @@ describe('s494 money gate — shop by-item refund that empties the sale', () => 
           alreadyRestocked: new Set(['cap']),
           earlierFullScope: false,
         }),
-      ).toEqual(['bottle']);
+      ).toEqual(mode === 'whole' ? ['bottle'] : []);
     }
   });
 });

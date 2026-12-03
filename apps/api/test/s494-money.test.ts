@@ -410,7 +410,7 @@ describe('s494 money — entry 3: restock on the full-scope rule', () => {
     expect(await held('AO-GRIPSOCKS', 's')).toBe(before);
   });
 
-  it('a shop sale: by-item returns its line, a custom full refund returns the rest, never twice', async () => {
+  it('a shop returns its by-item units and keeps the remaining physical stock unchanged on a goodwill refund', async () => {
     const cap = await held('MR-CAP');
     const bottle = await held('MR-BOTTLE');
     const saleId = newId();
@@ -436,8 +436,9 @@ describe('s494 money — entry 3: restock on the full-scope rule', () => {
       refundSale(tx, actor(), saleId, { mode: 'custom', amountSatang: 10_000_000, reason: 'Unhappy' }),
     );
     expect(rest.refundStatus).toBe('refunded');
+    expect(rest.refund.lines).toEqual([]);
     expect(await held('MR-CAP')).toBe(cap);
-    expect(await held('MR-BOTTLE')).toBe(bottle);
+    expect(await held('MR-BOTTLE')).toBe(bottle - 1);
   });
 
   it('a partial custom refund returns nothing', async () => {
