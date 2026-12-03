@@ -152,6 +152,10 @@ export function TaxVatReportView({
           </div>
         }
       >
+        <p className="text-xs text-muted-foreground">
+          Net base excludes service and both taxes. Category figures use the price on which tax was calculated.
+          The receipt export includes any discount applied after tax. Refunded sales show the original receipt amounts.
+        </p>
         <Table>
           <TableHeader>
             <TableRow>
