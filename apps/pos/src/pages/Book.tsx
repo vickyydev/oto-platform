@@ -1325,7 +1325,10 @@ export default function Book() {
           />
         )}
 
-        {stage === 'tickets' && (
+        {stage === 'tickets' && liveCatalog === 'loading' && (
+          <p role="status" className="m-5 text-center text-slate-700">{t('book.draft.loadingTickets')}</p>
+        )}
+        {stage === 'tickets' && liveCatalog !== 'loading' && (
           <BookTickets
             availableExtras={liveCatalog === 'ready' && extras?.park === park ? extras.items : []}
             tier={tier}
