@@ -1,0 +1,2283 @@
+{
+  "unit": "BEO-verification-B",
+  "startedAt": "2026-12-03T12:24:53.774Z",
+  "phase": "27-cleanup",
+  "images": [
+    {
+      "name": "x1-party-c-pos-fully-paid-beside-record.png",
+      "at": "2026-12-03T12:41:32.783Z",
+      "what": "BROKEN: party C on the POS (฿0, Fully paid) beside its record (No quote from the POS, the reason)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "x2-settled-pos-deposit-zero-beside-record.png",
+      "at": "2026-12-03T12:41:33.051Z",
+      "what": "BROKEN: settled party B, the POS party bill (฿0, deposit −฿0) beside the record (฿2,000 paid, ฿21,610 on the POS bill)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k01-pos-party-b-and-slips.png",
+      "at": "2026-12-03T12:41:33.290Z",
+      "what": "WORKS: POS party page B and the slip previews",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k02-deposit-pos-beside-record.png",
+      "at": "2026-12-03T12:41:33.539Z",
+      "what": "WORKS: the deposit on the POS and the record",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k03-edit-party-reception-read-only.png",
+      "at": "2026-12-03T12:41:33.544Z",
+      "what": "WORKS: Edit party as reception, base price and deposit read-only with the words",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k04-edit-party-manager-below-paid-refused.png",
+      "at": "2026-12-03T12:41:33.547Z",
+      "what": "WORKS: Edit party as the manager, fields open, a deposit below what was paid refused in words",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k06-settlement-receipt-and-refund.png",
+      "at": "2026-12-03T12:41:33.776Z",
+      "what": "WORKS: the settlement sale (deposit and cash), refunded whole, the deposit staying with the party",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k07-older-form-billing-read-only.png",
+      "at": "2026-12-03T12:41:33.781Z",
+      "what": "WORKS: the older BEO form, Billing: the deposit read-only",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k08-after-settlement-bill-question.png",
+      "at": "2026-12-03T12:41:33.787Z",
+      "what": "WORKS: a dish added after settlement asks the bill question (answered Cancel)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k09-lock-screen-reset-refused.png",
+      "at": "2026-12-03T12:41:33.792Z",
+      "what": "WORKS: the till lock screen refuses a reset for an invented number in words and stays on the phone step",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "k05-end-of-day.png",
+      "at": "2026-12-03T12:41:47.765Z",
+      "what": "WORKS: End of Day party prepayments and cash",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-03T12:24:56.781Z",
+      "on": "hr-app page",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-03T12:25:00.864Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "ready"
+    },
+    {
+      "at": "2026-12-03T12:25:01.921Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "ready"
+    },
+    {
+      "at": "2026-12-03T12:25:13.177Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "19-party-c"
+    },
+    {
+      "at": "2026-12-03T12:25:14.232Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "19-party-c"
+    },
+    {
+      "at": "2026-12-03T12:25:15.431Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "19-party-c"
+    },
+    {
+      "at": "2026-12-03T12:27:01.911Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "20-park-parties"
+    },
+    {
+      "at": "2026-12-03T12:27:11.704Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:28:24.755Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:29:34.579Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:29:49.788Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:29:57.241Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 409,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:31:51.180Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:33:00.774Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:33:01.610Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:33:11.420Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 409,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:35:04.401Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:36:14.457Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:36:15.862Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:37:36.049Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:37:40.065Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:37:48.325Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:37:51.908Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:38:01.913Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:38:05.970Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:38:14.900Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:38:18.694Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:38:27.138Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:38:30.976Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "22-park-pos-pages"
+    },
+    {
+      "at": "2026-12-03T12:40:03.715Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/beo/events/:id/entertainment-selections",
+      "status": 201,
+      "step": "24-paid-show"
+    },
+    {
+      "at": "2026-12-03T12:40:07.914Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "24-paid-show"
+    },
+    {
+      "at": "2026-12-03T12:40:11.842Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "24-paid-show"
+    },
+    {
+      "at": "2026-12-03T12:40:48.513Z",
+      "on": "hr-app page",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "25-typed-price-dish"
+    },
+    {
+      "at": "2026-12-03T12:40:54.757Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "25-typed-price-dish"
+    },
+    {
+      "at": "2026-12-03T12:41:01.404Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "25-typed-price-dish"
+    },
+    {
+      "at": "2026-12-03T12:42:02.664Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/admin/events/:id/archive",
+      "status": 200,
+      "step": "27-cleanup"
+    },
+    {
+      "at": "2026-12-03T12:42:02.829Z",
+      "on": "hr-app route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "27-cleanup"
+    },
+    {
+      "at": "2026-12-03T12:42:04.266Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "27-cleanup"
+    },
+    {
+      "at": "2026-12-03T12:42:05.224Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "27-cleanup"
+    },
+    {
+      "at": "2026-12-03T12:42:10.430Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "27-cleanup"
+    }
+  ],
+  "money": [
+    {
+      "at": "2026-12-03T11:56:31.242Z",
+      "party": "ZZ TEST VERIFY party B",
+      "what": "deposit taken at the POS (\"Take a deposit\")",
+      "tender": "cash",
+      "satang": 200000,
+      "station": "ZZ TEST SCRUM-718 path",
+      "by": "reception"
+    },
+    {
+      "at": "2026-12-03T12:02:22.759Z",
+      "party": "ZZ TEST VERIFY party B",
+      "what": "settlement Z718-000011: the rest taken",
+      "tender": "cash",
+      "satang": 1961000,
+      "station": "ZZ TEST SCRUM-718 path",
+      "by": "reception"
+    },
+    {
+      "at": "2026-12-03T12:08:06.321Z",
+      "party": "ZZ TEST VERIFY party B",
+      "what": "settlement Z718-000011 refunded whole, the same day (cash handed back)",
+      "tender": "cash",
+      "satang": -1961000,
+      "station": "ZZ TEST SCRUM-718 path",
+      "by": "branch manager"
+    }
+  ],
+  "items": {},
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "[number]ab4e3f3dcc13cbac606f5b2d3e553c67",
+  "browser": "158.0.8127.107",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "chalong": {
+    "id": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+    "name": "Oto Play Park, Robinson Chalong"
+  },
+  "packageUsed": {
+    "id": "391b269d-159a-4039-89a2-51ac132da747",
+    "name": "Birthday package, Central Floresta",
+    "kidsIncluded": 10,
+    "adultsIncluded": 4,
+    "socksIncluded": -1,
+    "priceWeekday": 1690000,
+    "priceWeekend": 2090000,
+    "extraChildWeekday": 130000,
+    "extraAdultWeekday": 35000,
+    "setMenuTemplateId": "0b1db99d-296a-4418-abb8-9d6071a367c4",
+    "slipsTime": "11:00:00",
+    "includedSummary": null
+  },
+  "partyDate": "2026-12-02",
+  "B": {
+    "id": "63c78451-7779-47bb-b059-96e66c366e0e",
+    "title": "ZZ TEST VERIFY party B",
+    "eventDate": "2026-12-02",
+    "location": "ZZ TEST Party Room V",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "snapshotItems": [
+      {
+        "id": "e45408f2-dac2-45cd-a9d4-133b427b93b4",
+        "label": "Kids' table reserved for 3 hours",
+        "kind": "setup",
+        "price": 0,
+        "billable": false
+      },
+      {
+        "id": "c69f127f-a5ee-43d8-91ef-88480a6c98a3",
+        "label": "Special birthday set menu",
+        "kind": "food",
+        "price": 0,
+        "billable": false
+      },
+      {
+        "id": "1902ffec-b0aa-42d5-a88f-36a63afded5d",
+        "label": "Interactive birthday animation program, 30 minutes",
+        "kind": "entertainment",
+        "price": 0,
+        "billable": false
+      },
+      {
+        "id": "211fd35f-675f-4016-a8b1-81f2db6b9230",
+        "label": "Ice-cream cake with candles and birthday song",
+        "kind": "cake",
+        "price": 0,
+        "billable": false
+      },
+      {
+        "id": "80bfcf4f-998f-4089-9480-7e999263877e",
+        "label": "Entry for 4 accompanying adults",
+        "kind": "play",
+        "price": 0,
+        "billable": false
+      },
+      {
+        "id": "d17ce71a-fc29-4d8f-bfd7-7e9b730b4b8e",
+        "label": "Socks for all children",
+        "kind": "other",
+        "price": 0,
+        "billable": false
+      },
+      {
+        "id": "b6ca59c1-0b96-4c80-8633-4580d237120f",
+        "label": "Reserved table for adults, up to 10 adults",
+        "kind": "setup",
+        "price": 500000,
+        "billable": true
+      },
+      {
+        "id": "cc9fd10c-082b-4290-b086-11ebac8d2c83",
+        "label": "Classic balloon decoration",
+        "kind": "setup",
+        "price": 400000,
+        "billable": true
+      },
+      {
+        "id": "782b51a6-7919-484c-bb96-11145ff450eb",
+        "label": "PRO photo zone with decorations",
+        "kind": "setup",
+        "price": 890000,
+        "billable": true
+      },
+      {
+        "id": "c06bd4c9-fb93-4185-8f74-52a3597cab4f",
+        "label": "Upgrade or customize your activity program",
+        "kind": "entertainment",
+        "price": 100000,
+        "billable": true
+      },
+      {
+        "id": "64a5fad5-965a-4ed5-b11c-564846003beb",
+        "label": "[name]",
+        "kind": "entertainment",
+        "price": 10000,
+        "billable": true
+      }
+    ],
+    "magicianId": "3cc9895d-1ee2-473b-be20-8e3bcc27fbc2",
+    "made": {
+      "adultsMode": "unset",
+      "kids": [],
+      "adults": [],
+      "setMenu": true,
+      "steps": "finished"
+    },
+    "addOn": {
+      "label": "[name]",
+      "qty": 10,
+      "unitSatang": 10000
+    },
+    "setMenuKids": [
+      "Margherita×1 (set)",
+      "Chicken schnitzel×1 (set)",
+      "French fries×1 (set)",
+      "Waffles×1 (set)",
+      "Veggie×1 (set)",
+      "Veggie sticks×1 (set)",
+      "Fruit skewers×1 (set)",
+      "Juice×1 (set)"
+    ],
+    "choices": {
+      "Pizza": "Margherita",
+      "Hot dish": "Chicken schnitzel",
+      "Waffles or pancakes": "Waffles",
+      "Fried rice": "Veggie",
+      "Drinks pitcher": "Juice"
+    },
+    "posFirst": {
+      "at": "2026-12-03T11:52:55.880Z",
+      "tag": "rec",
+      "days": -1,
+      "figuresMs": 4739,
+      "bill": "Party bill\nBirthday package, Central Floresta\n฿16900\nAdd-ons and extras\n฿4010\nTotal\n฿20910\nDeposit paid\n−฿0\nOutstanding\n฿20910",
+      "kitchen": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food\n15:30\nReady\n20 min before\nSlips print\n11:00\nPizza · Margherita · kids only\n×1\nHot dish · Chicken schnitzel · kids only\n×1\nFrench fries · kids only\n×1\nWaffles or pancakes · Waffles · kids only\n×1\nFried rice · Veggie · kids only\n×1\nVeggie sticks · kids only\n×1\nFruit skewers · kids only · not on the till menu\n×1\nDrinks pitcher · Juice · kids only · not on the till menu\n×1\nPad Thai · kids only\n×3\nPad Thai · adults\n×4\nFried rice · adults\n×2\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "eventInfo": "Event info\nDate\nWed, 02 Dec 2026\nTime\n14:00 – 17:00\nRoom\nZZ TEST Party Room V\nHeadcount\n10 kids · 4 adults\nPROGRAMME\n15:00\nZZ TEST Magician · Outside company",
+      "rows": {
+        "total": "Total ฿20910",
+        "depositPaid": "Deposit paid −฿0",
+        "outstanding": "Outstanding ฿20910"
+      },
+      "buttons": [
+        "Edit party",
+        "Settle party",
+        "Take a deposit",
+        "Take balance ฿20910"
+      ],
+      "planLines": [
+        "1× Pizza [kids] {CF-24}",
+        "1× Hot dish [kids] {CF-37}",
+        "1× French fries [kids] {CF-11}",
+        "1× Waffles or pancakes [kids] {CF-4}",
+        "1× Fried rice [kids] {CF-43}",
+        "1× Veggie sticks [kids] {CF-53}",
+        "1× Fruit skewers [kids]",
+        "1× Drinks pitcher [kids]",
+        "3× Pad Thai [kids] {CF-42}",
+        "4× Pad Thai [adults] {CF-42}",
+        "2× Fried rice [adults] {CF-43}"
+      ],
+      "barLines": [
+        "6× Coke {CF-65-1}"
+      ],
+      "adultsMode": "own",
+      "programme": [
+        {
+          "id": "3cc9895d-1ee2-473b-be20-8e3bcc27fbc2",
+          "time": "15:00",
+          "name": "ZZ TEST Magician",
+          "outsideCompany": true
+        }
+      ],
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room V",
+            "Children: 10"
+          ],
+          "readyBy": "14:25",
+          "lines": [
+            "1 × Pizza: Margherita · kids only",
+            "1 × Hot dish: Chicken schnitzel · kids only",
+            "1 × French fries · kids only",
+            "1 × Waffles or pancakes: Waffles · kids only",
+            "1 × Fried rice: Veggie · kids only",
+            "1 × Veggie sticks · kids only",
+            "1 × Fruit skewers · kids only · not on the till menu",
+            "1 × Drinks pitcher: Juice · kids only · not on the till menu",
+            "3 × Pad Thai · kids only",
+            "4 × Pad Thai · adults only",
+            "2 × Fried rice · adults only",
+            "1 × Own Cake · Cake time 16:00 · ZZ TEST own cake"
+          ]
+        },
+        "bar": {
+          "details": [
+            "Room: ZZ TEST Party Room V",
+            "Children: 10"
+          ],
+          "readyBy": "14:30",
+          "lines": [
+            "6 × Coke"
+          ]
+        },
+        "composer": 7
+      },
+      "billing": {
+        "status": 200,
+        "state": "quote",
+        "total": 2091000,
+        "deposit": 0,
+        "balance": 2091000,
+        "adultsPreorder": {
+          "lines": 2,
+          "portions": 6,
+          "totalSatang": 160000
+        },
+        "lines": [
+          {
+            "role": "package",
+            "label": "Birthday package, Central Floresta",
+            "qty": 1,
+            "unit": 1690000,
+            "total": 1690000,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "included",
+            "label": "Kids' table reserved for 3 hours",
+            "qty": 1,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "included",
+            "label": "Special birthday set menu",
+            "qty": 1,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "included",
+            "label": "Interactive birthday animation program, 30 minutes",
+            "qty": 1,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "included",
+            "label": "Ice-cream cake with candles and birthday song",
+            "qty": 1,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "included",
+            "label": "Entry for 4 accompanying adults",
+            "qty": 1,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "included",
+            "label": "Socks for all children",
+            "qty": 1,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "guests",
+            "label": "Children (in the package)",
+            "qty": 10,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "guests",
+            "label": "Adults (in the package)",
+            "qty": 4,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "socks",
+            "label": "Regular Socks (free)",
+            "qty": 10,
+            "unit": 0,
+            "total": 0,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "add_on",
+            "label": "[name]",
+            "qty": 10,
+            "unit": 10000,
+            "total": 100000,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "add_on",
+            "label": "Pad Thai",
+            "qty": 7,
+            "unit": 28000,
+            "total": 196000,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "add_on",
+            "label": "Fried rice",
+            "qty": 2,
+            "unit": 24000,
+            "total": 48000,
+            "source": null,
+            "beoLines": []
+          },
+          {
+            "role": "add_on",
+            "label": "Coke",
+            "qty": 6,
+            "unit": 9500,
+            "total": 57000,
+            "source": null,
+            "beoLines": []
+          }
+        ]
+      }
+    },
+    "before": {
+      "eod": {
+        "label": "before the deposit",
+        "at": "2026-12-03T11:55:48.157Z",
+        "date": "2026-12-03",
+        "status": "open",
+        "cashSatang": 114000,
+        "partyPrepaySatang": 0,
+        "totalExpectedSatang": 134000,
+        "channels": [
+          "cash:114000",
+          "promptpay:20000",
+          "card:SIMTID01:0",
+          "card:65703235:0",
+          "card:54355548:0",
+          "ewallet:0",
+          "bank_transfer:0",
+          "party_prepay:0",
+          "credit:0"
+        ]
+      },
+      "record": {
+        "at": "2026-12-03T11:55:53.315Z",
+        "figuresMs": 5151,
+        "deposit": "Deposit No deposit None taken yet",
+        "still": "Still to pay ฿20,910 From the POS at 18:55",
+        "moneyRows": "Deposit No deposit yet Still to pay POS figure at 18:55 ฿20,910",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No deposit yet Still to pay POS figure at 18:55 ฿20,910 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "quote",
+          "noQuote": null,
+          "quote": {
+            "total": 2091000,
+            "deposit": 0,
+            "balance": 2091000
+          },
+          "sale": null
+        }
+      },
+      "events": {
+        "at": "2026-12-03T11:56:03.636Z",
+        "card": "฿20,910",
+        "cardEstimate": 0,
+        "month": "December 2026",
+        "totals": {
+          "events": "Total Events 17",
+          "revenue": "Total Revenue ฿120,470 app estimate",
+          "deposits": "Deposits Collected ฿9,501 app estimate",
+          "confirmed": "Confirmed Events 5"
+        }
+      }
+    },
+    "deposit": {
+      "recorded": "Take a deposit ZZ TEST VERIFY party B · by [name]. Cash or bank transfer, before the party is settled. It is added to the party's deposit in the BEO and counted at End of Day today. Deposit recorded Taken now ฿2000 Deposit paid ฿2000 Done Close",
+      "sentKeys": [
+        "branchId",
+        "stationId",
+        "paymentId",
+        "actionId",
+        "amountSatang",
+        "tender",
+        "expectedDepositSatang"
+      ],
+      "answers": [
+        {
+          "via": "the till",
+          "status": 200,
+          "replay": null,
+          "depositId": "01a23bc3-5a2f-78a3-b867-33155fc2b93d",
+          "amountSatang": 200000,
+          "tender": {
+            "method": "cash",
+            "kind": "cash"
+          },
+          "syncState": "synced",
+          "error": null
+        },
+        {
+          "via": "the same request again",
+          "status": 200,
+          "replay": "true",
+          "depositId": "01a23bc3-5a2f-78a3-b867-33155fc2b93d",
+          "amountSatang": 200000,
+          "deposits": [
+            {
+              "amountSatang": 200000
+            }
+          ],
+          "partyDepositSatang": 200000,
+          "error": null
+        }
+      ],
+      "shownMs": 2,
+      "afterNoReload": {
+        "depositPaid": "Deposit paid −฿2000",
+        "outstanding": "Outstanding ฿18910",
+        "total": "Total ฿20910",
+        "buttons": [
+          "Take a deposit",
+          "Take balance ฿18910"
+        ]
+      },
+      "before": {
+        "total": "Total ฿20910",
+        "depositPaid": "Deposit paid −฿0",
+        "outstanding": "Outstanding ฿20910"
+      },
+      "eodMid": {
+        "label": "after the deposit, before the same request again",
+        "at": "2026-12-03T11:56:31.415Z",
+        "date": "2026-12-03",
+        "status": "open",
+        "cashSatang": 114000,
+        "partyPrepaySatang": 200000,
+        "totalExpectedSatang": 334000,
+        "channels": [
+          "cash:114000",
+          "promptpay:20000",
+          "card:SIMTID01:0",
+          "card:65703235:0",
+          "card:54355548:0",
+          "ewallet:0",
+          "bank_transfer:0",
+          "party_prepay:200000",
+          "credit:0"
+        ]
+      },
+      "eodAfter": {
+        "label": "after the same deposit request sent again",
+        "at": "2026-12-03T11:56:31.599Z",
+        "date": "2026-12-03",
+        "status": "open",
+        "cashSatang": 114000,
+        "partyPrepaySatang": 200000,
+        "totalExpectedSatang": 334000,
+        "channels": [
+          "cash:114000",
+          "promptpay:20000",
+          "card:SIMTID01:0",
+          "card:65703235:0",
+          "card:54355548:0",
+          "ewallet:0",
+          "bank_transfer:0",
+          "party_prepay:200000",
+          "credit:0"
+        ]
+      },
+      "eodDeltaFromBefore": {
+        "cash": 0,
+        "partyPrepay": 200000
+      },
+      "eodDeltaReplay": {
+        "cash": 0,
+        "partyPrepay": 0
+      }
+    },
+    "afterDeposit": {
+      "record": {
+        "at": "2026-12-03T11:57:45.037Z",
+        "figuresMs": 3838,
+        "deposit": "Deposit ฿2,000 paid 3 Dec · at the POS",
+        "still": "Still to pay ฿18,910 From the POS at 18:57",
+        "moneyRows": "Deposit Paid 3 Dec at the POS ฿2,000 Still to pay POS figure at 18:57 ฿18,910",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 3 Dec at the POS ฿2,000 Still to pay POS figure at 18:57 ฿18,910 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "quote",
+          "noQuote": null,
+          "quote": {
+            "total": 2091000,
+            "deposit": 200000,
+            "balance": 1891000
+          },
+          "sale": null
+        }
+      },
+      "olderForm": {
+        "atPosText": "Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
+        "prepay": "฿2,000",
+        "bill": {
+          "text": "Deposit Paid: ฿2,000 · 3 Dec 2026 Cash or bank deposit? Take it at the POS with “Take a deposit”. It shows here after.",
+          "inputsInside": 0
+        },
+        "depositInputs": 1,
+        "datePaidLabels": 1,
+        "writes": []
+      },
+      "editEvent": {
+        "found": false,
+        "cardButtons": []
+      },
+      "events": {
+        "at": "2026-12-03T11:58:08.301Z",
+        "card": "฿20,910",
+        "cardEstimate": 0,
+        "month": "December 2026",
+        "totals": {
+          "events": "Total Events 17",
+          "revenue": "Total Revenue ฿120,470 app estimate",
+          "deposits": "Deposits Collected ฿11,501 app estimate",
+          "confirmed": "Confirmed Events 6"
+        }
+      }
+    },
+    "olderInputs": {
+      "inputs": [
+        {
+          "testid": "input-deposit-request-amount",
+          "id": "deposit-request-amount",
+          "type": "number",
+          "disabled": true,
+          "readOnly": false,
+          "placeholder": "3000",
+          "near": "No deposit asked yet. The assistant posts the payment link in the family's chat and confirms when it is paid. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the "
+        }
+      ],
+      "labels": [
+        "Deposit Paid:"
+      ],
+      "editEvent": {
+        "found": true,
+        "dialog": {
+          "text": "Payment Details Total Value (THB) Prepayment Amount (THB) Prepayment Date Payment Method A party's price and deposit are the POS's. The deposit is paid by payment link or taken at the POS with “Take a deposit” on the party's page; the POS prices the party from its package.",
+          "totalEditable": false,
+          "prepaymentEditable": false
+        }
+      },
+      "writes": []
+    },
+    "manager": {
+      "logBefore": {
+        "status": 200,
+        "n": 5,
+        "kinds": [
+          "beo_part_saved|",
+          "beo_part_saved|",
+          "beo_steps_finished|",
+          "beo_programme_changed|",
+          "beo_part_saved|"
+        ]
+      },
+      "eventBefore": {
+        "prepaymentAmount": 2000,
+        "prepaymentDate": "2026-12-03",
+        "depositDate": null,
+        "depositPaidAmount": null
+      },
+      "fields": {
+        "Base price (฿)": {
+          "value": "0",
+          "disabled": false
+        },
+        "Deposit paid (฿)": {
+          "value": "2000",
+          "disabled": false
+        },
+        "Deposit date": {
+          "value": "2026-12-03",
+          "disabled": false
+        }
+      },
+      "wordsShown": 0,
+      "belowPaid": {
+        "patches": [
+          {
+            "status": 409,
+            "code": "PARTY_DEPOSIT_BELOW_PAID",
+            "message": "฿2,000 was paid at the POS, so the deposit cannot be lower than that. Nothing was changed.",
+            "sentKeys": [
+              "branchId",
+              "editId",
+              "actionId",
+              "stationId",
+              "depositSatang"
+            ]
+          }
+        ],
+        "shown": [
+          "4 out of stock Glow Band, Locker Rental, Refillable Drink Cup, Regular Socks"
+        ],
+        "formStillOpen": true
+      },
+      "afterRefusal": {
+        "rows": {
+          "depositPaid": "Deposit paid −฿2000",
+          "outstanding": "Outstanding ฿18910"
+        },
+        "event": {
+          "prepaymentAmount": 2000,
+          "prepaymentDate": "2026-12-03",
+          "depositDate": null,
+          "depositPaidAmount": null
+        }
+      },
+      "dateChange": {
+        "patches": [
+          {
+            "status": 200,
+            "code": null,
+            "message": null,
+            "syncState": "synced",
+            "ignored": [],
+            "sent": {
+              "branchId": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+              "editId": "01a23bc6-4d2c-7db0-9227-2253dfb3eae2",
+              "actionId": "01a23bc6-4d2c-7db0-9227-2254fc29920a",
+              "stationId": "01a19ba8-e19a-75c6-9f28-0bc5d6937610",
+              "depositDate": "2026-12-01"
+            }
+          }
+        ],
+        "shown": [
+          "4 out of stock Glow Band, Locker Rental, Refillable Drink Cup, Regular Socks"
+        ]
+      },
+      "eventAfterDate": {
+        "prepaymentAmount": 2000,
+        "prepaymentDate": "2026-12-01",
+        "depositDate": null,
+        "depositPaidAmount": null
+      },
+      "logAfterDate": {
+        "status": 200,
+        "n": 5,
+        "kinds": [
+          "beo_part_saved|",
+          "beo_part_saved|",
+          "beo_steps_finished|",
+          "beo_programme_changed|",
+          "beo_part_saved|"
+        ]
+      },
+      "sameAgain": {
+        "status": 200,
+        "replay": "true",
+        "syncState": "synced",
+        "error": null
+      },
+      "logAfterAgain": {
+        "status": 200,
+        "n": 5,
+        "kinds": [
+          "beo_part_saved|",
+          "beo_part_saved|",
+          "beo_steps_finished|",
+          "beo_programme_changed|",
+          "beo_part_saved|"
+        ]
+      },
+      "eventAfterAgain": {
+        "prepaymentAmount": 2000,
+        "prepaymentDate": "2026-12-01",
+        "depositDate": null,
+        "depositPaidAmount": null
+      },
+      "recordAfter": {
+        "at": "2026-12-03T11:59:52.994Z",
+        "figuresMs": 2629,
+        "deposit": "Deposit ฿2,000 paid 1 Dec · at the POS",
+        "still": "Still to pay ฿18,910 From the POS at 18:59",
+        "moneyRows": "Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 18:59 ฿18,910",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 18:59 ฿18,910 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "quote",
+          "noQuote": null,
+          "quote": {
+            "total": 2091000,
+            "deposit": 200000,
+            "balance": 1891000
+          },
+          "sale": null
+        }
+      }
+    },
+    "posAfterChange": {
+      "at": "2026-12-03T12:00:34.224Z",
+      "tag": "rec",
+      "days": -1,
+      "figuresMs": 8595,
+      "bill": "Party bill\nBirthday package, Central Floresta\n฿16900\nAdd-ons and extras\n฿4710\nTotal\n฿21610\nDeposit paid\n−฿2000\nOutstanding\n฿19610",
+      "kitchen": "Kitchen plan\nPackage\nBirthday package, Central Floresta\nKids' food\n14:45\nAdults' food\n15:30\nReady\n20 min before\nSlips print\n11:00\nPizza · Margherita · kids only\n×1\nHot dish · Chicken schnitzel · kids only\n×1\nFrench fries · kids only\n×1\nWaffles or pancakes · Waffles · kids only\n×1\nFried rice · Veggie · kids only\n×1\nVeggie sticks · kids only\n×1\nFruit skewers · kids only · not on the till menu\n×1\nDrinks pitcher · Juice · kids only · not on the till menu\n×1\nPad Thai · kids only\n×3\nHotdog · kids only\n×2\nPad Thai · adults\n×5\nFried rice · adults\n×2\nCustomer brings their own · 16:00\nZZ TEST own cake\nIncluded: Kids' table reserved for 3 hours · Special birthday set menu · Interactive birthday animation program, 30 minutes · Ice-cream cake with candles and birthday song · Entry for 4 accompanying adults · Socks for all children",
+      "eventInfo": "Event info\nDate\nWed, 02 Dec 2026\nTime\n14:00 – 17:00\nRoom\nZZ TEST Party Room V\nHeadcount\n10 kids · 4 adults\nPROGRAMME\n15:00\nZZ TEST Magician · Outside company",
+      "rows": {
+        "total": "Total ฿21610",
+        "depositPaid": "Deposit paid −฿2000",
+        "outstanding": "Outstanding ฿19610"
+      },
+      "buttons": [
+        "Edit party",
+        "Settle party",
+        "Take a deposit",
+        "Take balance ฿19610"
+      ],
+      "planLines": [
+        "1× Pizza [kids] {CF-24}",
+        "1× Hot dish [kids] {CF-37}",
+        "1× French fries [kids] {CF-11}",
+        "1× Waffles or pancakes [kids] {CF-4}",
+        "1× Fried rice [kids] {CF-43}",
+        "1× Veggie sticks [kids] {CF-53}",
+        "1× Fruit skewers [kids]",
+        "1× Drinks pitcher [kids]",
+        "3× Pad Thai [kids] {CF-42}",
+        "2× Hotdog [kids] {CF-55}",
+        "5× Pad Thai [adults] {CF-42}",
+        "2× Fried rice [adults] {CF-43}"
+      ],
+      "slips": {
+        "kitchen": [
+          "1 × Pizza: Margherita · kids only",
+          "1 × Hot dish: Chicken schnitzel · kids only",
+          "1 × French fries · kids only",
+          "1 × Waffles or pancakes: Waffles · kids only",
+          "1 × Fried rice: Veggie · kids only",
+          "1 × Veggie sticks · kids only",
+          "1 × Fruit skewers · kids only · not on the till menu",
+          "1 × Drinks pitcher: Juice · kids only · not on the till menu",
+          "3 × Pad Thai · kids only",
+          "2 × Hotdog · kids only",
+          "5 × Pad Thai · adults only",
+          "2 × Fried rice · adults only",
+          "1 × Own Cake · Cake time 16:00 · ZZ TEST own cake"
+        ],
+        "bar": [
+          "6 × Coke"
+        ]
+      },
+      "billing": {
+        "total": 2161000,
+        "deposit": 200000,
+        "balance": 1961000,
+        "adultsPreorder": {
+          "lines": 2,
+          "portions": 7,
+          "totalSatang": 188000
+        },
+        "lines": [
+          "[name]×10=100000",
+          "Pad Thai×8=224000",
+          "Hotdog×2=42000",
+          "Fried rice×2=48000",
+          "Coke×6=57000"
+        ]
+      }
+    },
+    "settle": {
+      "form": {
+        "confirm": "Confirm · ฿19,610 to pay",
+        "depositRow": "Deposit paid −฿2000",
+        "socksDown": 10,
+        "text": ""
+      },
+      "sales": [
+        {
+          "status": 200,
+          "saleId": "01a23bc8-2879-7dad-a566-2effea2292e8",
+          "error": null
+        }
+      ],
+      "finals": [
+        {
+          "path": "/api/sales/:id/finalise",
+          "status": 200,
+          "saleId": "01a23bc8-2879-7dad-a566-2effea2292e8",
+          "error": null
+        }
+      ],
+      "saleId": "01a23bc8-2879-7dad-a566-2effea2292e8",
+      "sale": {
+        "status": 200,
+        "saleStatus": "finalised",
+        "receipt": "Z718-000011",
+        "gross": 2161000,
+        "lines": [],
+        "tenders": [
+          {
+            "method": "other",
+            "label": null,
+            "amountSatang": 200000,
+            "status": "approved"
+          },
+          {
+            "method": "cash",
+            "label": null,
+            "amountSatang": 1961000,
+            "status": "approved"
+          }
+        ]
+      },
+      "done": "Settled, receipt Z718-000011",
+      "pane": "Amount Due ฿19610 Select Payment Method Cash Card PromptPay Recorded payments Party deposit · ฿2000.00 Balance due ฿19610.00 Partial payment Cash received Change ฿0.00 Back Confirm Payment Received",
+      "receiptText": "",
+      "eodBefore": {
+        "label": "before settling party B",
+        "at": "2026-12-03T12:01:01.700Z",
+        "date": "2026-12-03",
+        "status": "open",
+        "cashSatang": 114000,
+        "partyPrepaySatang": 200000,
+        "totalExpectedSatang": 334000,
+        "channels": [
+          "cash:114000",
+          "promptpay:20000",
+          "card:SIMTID01:0",
+          "card:65703235:0",
+          "card:54355548:0",
+          "ewallet:0",
+          "bank_transfer:0",
+          "party_prepay:200000",
+          "credit:0"
+        ]
+      },
+      "eodAfter": {
+        "label": "after settling party B",
+        "at": "2026-12-03T12:02:22.913Z",
+        "date": "2026-12-03",
+        "status": "open",
+        "cashSatang": 2075000,
+        "partyPrepaySatang": 200000,
+        "totalExpectedSatang": 2295000,
+        "channels": [
+          "cash:2075000",
+          "promptpay:20000",
+          "card:SIMTID01:0",
+          "card:65703235:0",
+          "card:54355548:0",
+          "ewallet:0",
+          "bank_transfer:0",
+          "party_prepay:200000",
+          "credit:0"
+        ]
+      },
+      "eodDelta": {
+        "cash": 1961000,
+        "partyPrepay": 0
+      }
+    },
+    "afterSettle": {
+      "record": {
+        "at": "2026-12-03T12:02:38.672Z",
+        "figuresMs": 2330,
+        "deposit": "Deposit ฿2,000 paid 1 Dec · recorded in the BEO",
+        "still": "Still to pay Paid From the POS at 19:02",
+        "moneyRows": "Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 19:02 Paid",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 19:02 Paid See the POS breakdown Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "sale",
+          "noQuote": null,
+          "quote": null,
+          "sale": {
+            "total": null,
+            "paid": 2161000,
+            "status": null
+          }
+        }
+      },
+      "breakdown": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 19:02 Paid Hide the POS breakdown Refresh Settled at the POS · receipt Z718-000011 · ZZ TEST SCRUM-718 path · 3 Dec, 19:01 Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Adults (in the package) × 4 Included [name] × 10 ฿1,000 Pad Thai × 8 ฿2,240 Hotdog × 2 ฿420 Fried rice × 2 ฿480 Coke × 6 ฿570 On the POS bill ฿21,610 Deposit paid in advance · deposit −฿2,000 Cash −฿19,610 Still to pay · POS figure at 19:02 ฿0 Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "pos": {
+        "bill": "Party bill\nParty settled\nReceipt Z718-000011\nTotal\n฿0\nDeposit paid\n−฿0\nOutstanding\n฿0",
+        "rows": {
+          "total": "Total ฿0",
+          "depositPaid": "Deposit paid −฿0",
+          "outstanding": "Outstanding ฿0"
+        },
+        "buttons": [
+          "Edit party",
+          "Settled, receipt Z718-000011"
+        ],
+        "figuresMs": 1697
+      },
+      "events": {
+        "at": "2026-12-03T12:02:59.257Z",
+        "card": "฿21,610",
+        "cardEstimate": 0,
+        "month": "December 2026",
+        "totals": {
+          "events": "Total Events 17",
+          "revenue": "Total Revenue ฿121,730 app estimate",
+          "deposits": "Deposits Collected ฿11,501 app estimate",
+          "confirmed": "Confirmed Events 6"
+        }
+      },
+      "eodScreen": {
+        "closeVisible": true,
+        "closePressed": false,
+        "text": ""
+      },
+      "historyRow": true,
+      "saleView": ""
+    },
+    "afterSettleFood": {
+      "before": {
+        "kids": "Margherita×1, Chicken schnitzel×1, French fries×1, Waffles×1, Veggie×1, Veggie sticks×1, Fruit skewers×1, Juice×1, Pad Thai×3, Hotdog×2",
+        "adults": "Pad Thai×5, Fried rice×2",
+        "state": "sale",
+        "additionalBills": 0
+      },
+      "a": {
+        "question": "Save the BEO and bill newly added priced items to this same party if its main receipt is already paid? Included/free items stay included. The original receipt stays unchanged. Save and bill Cancel",
+        "banner": null,
+        "windowWords": [
+          "Extra · ฿280 each on the POS · 3 paid at the POS",
+          "Extra · ฿210 each on the POS · 2 paid at the POS",
+          "Extra · ฿280 each on the POS · 5 paid at the POS",
+          "Extra · ฿240 each on the POS · 2 paid at the POS",
+          "Extra · ฿95 each on the POS · for everyone · 6 paid at the POS",
+          "The party is settled at the POS: a dish added or raised here is billed to the party on an additional bill when you save; a line already paid stays as billed."
+        ],
+        "answered": "Cancel",
+        "putsSoFar": 0,
+        "discarded": true,
+        "windowClosed": true
+      },
+      "mid": {
+        "kids": "Margherita×1, Chicken schnitzel×1, French fries×1, Waffles×1, Veggie×1, Veggie sticks×1, Fruit skewers×1, Juice×1, Pad Thai×3, Hotdog×2",
+        "adults": "Pad Thai×5, Fried rice×2",
+        "state": "sale",
+        "additionalBills": 0
+      },
+      "b": {
+        "countBefore": "5",
+        "countDisabled": false,
+        "lessDisabled": false,
+        "removeVisible": false,
+        "padText": "Pad Thai Extra · ฿280 each on the POS · 5 paid at the POS",
+        "typed": "5",
+        "padTextAfterTyping": "Pad Thai Extra · ฿280 each on the POS · 5 paid at the POS Already billed and paid: this item cannot be reduced or removed. Pad Thai: 5 billed and paid at the POS.",
+        "question": null,
+        "banner": null,
+        "windowWords": [],
+        "putsSoFar": 0,
+        "windowClosed": true
+      },
+      "after": {
+        "kids": "Margherita×1, Chicken schnitzel×1, French fries×1, Waffles×1, Veggie×1, Veggie sticks×1, Fruit skewers×1, Juice×1, Pad Thai×3, Hotdog×2",
+        "adults": "Pad Thai×5, Fried rice×2",
+        "state": "sale",
+        "additionalBills": 0
+      },
+      "puts": []
+    },
+    "refund": {
+      "detail": {
+        "button": "Refund (฿19610 left)",
+        "enabled": true,
+        "receiptShown": true,
+        "linesShown": [
+          "Birthday package, Central Floresta 1× ฿16900",
+          "Pad Thai 8× ฿280",
+          "Hotdog 2× ฿210",
+          "Fried rice 2× ฿240",
+          "Coke 6× ฿95"
+        ],
+        "deposit": [
+          "Party deposit · Approved"
+        ]
+      },
+      "reasons": [
+        "Whole sale",
+        "By item",
+        "Amount",
+        "Service recovery",
+        "Staff / family",
+        "Damaged item",
+        "Manager comp",
+        "Promotion",
+        "Loyalty",
+        "Other",
+        "Choose a reason to refund",
+        "Close"
+      ],
+      "summary": "Refund By [name] · up to ฿19610 refundable · logged for the refunds report. Refund Whole sale By item Amount Reason * Service recovery Staff / family Damaged item Manager comp Promotion Loyalty Other Note (optional) Refund amount Deposit stays with this party: THB 2000 −฿19610 Refund ฿19610 Close",
+      "confirmText": "Refund ฿19610",
+      "answers": [
+        {
+          "status": 200,
+          "amountSatang": 1961000,
+          "retainedPartyDepositSatang": 200000,
+          "allocation": [
+            {
+              "amountSatang": 1961000,
+              "route": "cash",
+              "status": "done"
+            }
+          ],
+          "error": null
+        }
+      ],
+      "afterWords": [
+        "Refunded",
+        "Refunded",
+        "REFUND HISTORY",
+        "“ZZ TEST VERIFY refund (staging verification)”",
+        "Deposit stays with the party: THB 2000",
+        "Refund recorded · Z718-R-000002 · −฿19610",
+        "Deposit stays with the party: THB 2000"
+      ],
+      "eodBefore": {
+        "label": "before the refund of party B",
+        "at": "2026-12-03T12:07:52.711Z",
+        "date": "2026-12-03",
+        "status": "open",
+        "cashSatang": 2075000,
+        "partyPrepaySatang": 200000,
+        "totalExpectedSatang": 2295000,
+        "channels": [
+          "cash:2075000",
+          "promptpay:20000",
+          "card:SIMTID01:0",
+          "card:65703235:0",
+          "card:54355548:0",
+          "ewallet:0",
+          "bank_transfer:0",
+          "party_prepay:200000",
+          "credit:0"
+        ]
+      },
+      "eodAfter": {
+        "label": "after the refund of party B",
+        "at": "2026-12-03T12:08:06.415Z",
+        "date": "2026-12-03",
+        "status": "open",
+        "cashSatang": 114000,
+        "partyPrepaySatang": 200000,
+        "totalExpectedSatang": 334000,
+        "channels": [
+          "cash:114000",
+          "promptpay:20000",
+          "card:SIMTID01:0",
+          "card:65703235:0",
+          "card:54355548:0",
+          "ewallet:0",
+          "bank_transfer:0",
+          "party_prepay:200000",
+          "credit:0"
+        ]
+      },
+      "eodDelta": {
+        "cash": -1961000,
+        "partyPrepay": 0
+      }
+    },
+    "afterRefund": {
+      "pos": {
+        "bill": "Party bill\nBirthday package, Central Floresta\n฿16900\nAdd-ons and extras\n฿4710\nTotal\n฿21610\nDeposit paid\n−฿2000\nOutstanding\n฿19610",
+        "rows": {
+          "total": "Total ฿21610",
+          "depositPaid": "Deposit paid −฿2000",
+          "outstanding": "Outstanding ฿19610"
+        },
+        "buttons": [
+          "Edit party",
+          "Settle party",
+          "Take a deposit",
+          "Take balance ฿19610"
+        ],
+        "figuresMs": 7098
+      },
+      "record": {
+        "at": "2026-12-03T12:08:25.155Z",
+        "figuresMs": 2743,
+        "deposit": "Deposit ฿2,000 paid 1 Dec · at the POS",
+        "still": "Still to pay ฿19,610 From the POS at 19:08",
+        "moneyRows": "Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 19:08 ฿19,610",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 19:08 ฿19,610 See the POS breakdown Refresh Quote PDF Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "quote",
+          "noQuote": null,
+          "quote": {
+            "total": 2161000,
+            "deposit": 200000,
+            "balance": 1961000
+          },
+          "sale": null
+        }
+      },
+      "breakdown": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 1 Dec at the POS ฿2,000 Still to pay POS figure at 19:08 ฿19,610 Hide the POS breakdown Refresh Quote PDF Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Adults (in the package) × 4 Included Regular Socks (free) × 10 Included [name] × 10 ฿1,000 Pad Thai × 8 ฿2,240 Hotdog × 2 ฿420 Fried rice × 2 ฿480 Coke × 6 ฿570 On the POS bill ฿21,610 Deposit, paid 1 Dec −฿2,000 Still to pay · POS figure at 19:08 ฿19,610 Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "events": {
+        "at": "2026-12-03T12:08:38.309Z",
+        "card": "฿21,610",
+        "cardEstimate": 0,
+        "month": "December 2026",
+        "totals": {
+          "events": "Total Events 17",
+          "revenue": "Total Revenue ฿121,730 app estimate",
+          "deposits": "Deposits Collected ฿11,501 app estimate",
+          "confirmed": "Confirmed Events 6"
+        }
+      },
+      "eodScreen": {
+        "closeVisible": true,
+        "closePressed": false,
+        "text": ""
+      }
+    },
+    "recordFoodProgramme": {
+      "preorderLine": "Adults' preorder · 2 dishes, 7 portions · ฿1,880 (POS prices)",
+      "posPreorder": {
+        "lines": 2,
+        "portions": 7,
+        "totalSatang": 188000
+      },
+      "programmeRows": [
+        "14:00 Guests arrive The party's start, in Event",
+        "14:30 Drinks Bar time, in Food & Drinks",
+        "14:45 Kids' menu served Kids' menu time, in Food & Drinks",
+        "15:00 ZZ TEST Magician ZZ TEST outside company show Not on the POS bill Outside company",
+        "15:30 Adults' menu served Adults' menu time, in Food & Drinks",
+        "16:00 Cake moment Own cake: ZZ TEST own cake Cake time, in Food & Drinks",
+        "17:00 Party ends The party's end, in Event"
+      ],
+      "billedShows": []
+    },
+    "showSelectionId": "bf56d372-fc91-4c6d-a52f-621a163216af",
+    "paidShow": {
+      "before": {
+        "total": 2161000,
+        "lines": [
+          "add_on:[name]×10=100000",
+          "add_on:Pad Thai×8=224000",
+          "add_on:Hotdog×2=42000",
+          "add_on:Fried rice×2=48000",
+          "add_on:Coke×6=57000"
+        ]
+      },
+      "after": {
+        "total": 2711000,
+        "lines": [
+          "add_on:[name]×10=100000",
+          "entertainment:[name]×1=550000",
+          "add_on:Pad Thai×8=224000",
+          "add_on:Hotdog×2=42000",
+          "add_on:Fried rice×2=48000",
+          "add_on:Coke×6=57000"
+        ]
+      },
+      "pos": {
+        "bill": "Party bill\nBirthday package, Central Floresta\n฿16900\nAdd-ons and extras\n฿10210\nTotal\n฿27110\nDeposit paid\n−฿2000\nOutstanding\n฿25110",
+        "rows": {
+          "total": "Total ฿27110",
+          "depositPaid": "Deposit paid −฿2000",
+          "outstanding": "Outstanding ฿25110"
+        }
+      },
+      "programmeRows": [
+        "14:00 Guests arrive The party's start, in Event",
+        "14:30 Drinks Bar time, in Food & Drinks",
+        "14:45 Kids' menu served Kids' menu time, in Food & Drinks",
+        "15:00 ZZ TEST Magician ZZ TEST outside company show Not on the POS bill Outside company",
+        "15:30 Adults' menu served Adults' menu time, in Food & Drinks",
+        "16:00 Cake moment Own cake: ZZ TEST own cake Cake time, in Food & Drinks",
+        "17:00 Party ends The party's end, in Event",
+        "– [name] On the POS bill ฿5,500"
+      ],
+      "bubbleLines": [
+        "[name]"
+      ]
+    },
+    "typedDish": {
+      "rowText": "ZZ TEST cupcake Extra · ฿50 each on the POS",
+      "question": null,
+      "answer": {
+        "status": 200,
+        "body": "{\"part\":\"food\",\"allergiesNotes\":\"ZZ TEST peanuts (one child)\",\"decoration\":null,\"kitchenPlan\":{\"id\":\"96be5189-c200-4cb7-bcde-0073c1a26678\",\"eventId\":\"63c78451-7779-47bb-b059-96e66c366e0e\",\"foodRequired\":true,\"foodPackageId\":null,\"foodPackageName\":null,\"dietaryTags\":null,\"dietaryNotes\":null,\"cakeMode"
+      },
+      "billingState": "quote",
+      "cup": [
+        {
+          "role": "add_on",
+          "label": "ZZ TEST cupcake",
+          "qty": 10,
+          "unit": 5000,
+          "total": 50000
+        }
+      ],
+      "total": 2761000,
+      "pos": {
+        "bill": "Party bill\nBirthday package, Central Floresta\n฿16900\nAdd-ons and extras\n฿10710\nTotal\n฿27610\nDeposit paid\n−฿2000\nOutstanding\n฿25610",
+        "kitchenLine": "ZZ TEST cupcake · kids only · not on the till menu ×10"
+      }
+    }
+  },
+  "C": {
+    "id": "87f7ec95-ab8d-4039-b1c9-021576c94ce2",
+    "title": "ZZ TEST VERIFY party C",
+    "eventDate": "2026-12-02",
+    "location": "ZZ TEST Party Room V",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "food": {
+      "status": 200,
+      "body": null
+    },
+    "made": {
+      "adultsMode": "unset",
+      "kids": [
+        "Mac & cheese×5"
+      ],
+      "adults": [],
+      "setMenu": false,
+      "steps": "finished"
+    },
+    "money": {
+      "record": {
+        "at": "2026-12-03T12:25:07.907Z",
+        "figuresMs": 2975,
+        "deposit": "Deposit No quote from the POS Why: see Money",
+        "still": "Still to pay No quote from the POS Why: see Money",
+        "moneyRows": "Deposit No quote from the POS Still to pay No quote from the POS",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "no_quote",
+          "noQuote": {
+            "code": "PARTY_NO_PACKAGE",
+            "message": "This party has no package in the OTO App, so it cannot be settled here"
+          },
+          "quote": null,
+          "sale": null
+        }
+      },
+      "cells": {
+        "depositHasBaht": false,
+        "stillHasBaht": false,
+        "saysPaid": false
+      },
+      "pos": {
+        "bill": "Party bill\nBase package\n฿0\nTotal\n฿0\nDeposit paid\n−฿0\nOutstanding\n฿0",
+        "kitchen": "Kitchen plan\nKids' food\n14:45\nAdults' food not chosen yet: ask the birthday manager\nReady\n20 min before\nSlips print\n11:00\nMac & cheese\n×5",
+        "rows": {
+          "total": "Total ฿0",
+          "depositPaid": "Deposit paid −฿0",
+          "outstanding": "Outstanding ฿0"
+        },
+        "buttons": [
+          "Edit party",
+          "Take a deposit"
+        ],
+        "figuresMs": 3675,
+        "adultsMode": "unset",
+        "quoteWords": []
+      },
+      "slips": {
+        "kitchen": {
+          "details": [
+            "Room: ZZ TEST Party Room V",
+            "Children: 10",
+            "Adults' food not chosen yet: ask the birthday manager"
+          ],
+          "readyBy": "14:25",
+          "lines": [
+            "5 × Mac & cheese"
+          ]
+        },
+        "bar": null
+      },
+      "events": {
+        "at": "2026-12-03T12:26:15.585Z",
+        "card": "(no money line) ZZ TEST VERIFY party C 2 Dec Birthday Last updated: 3 Dec #ce2",
+        "cardEstimate": 0,
+        "month": "December 2026",
+        "totals": {
+          "events": "Total Events 17",
+          "revenue": "Total Revenue ฿123,170 app estimate",
+          "deposits": "Deposits Collected ฿11,501 app estimate",
+          "confirmed": "Confirmed Events 6"
+        }
+      }
+    }
+  },
+  "created": [
+    {
+      "id": "63c78451-7779-47bb-b059-96e66c366e0e",
+      "title": "ZZ TEST VERIFY party B",
+      "at": "2026-12-03T11:50:18.360Z"
+    },
+    {
+      "id": "87f7ec95-ab8d-4039-b1c9-021576c94ce2",
+      "title": "ZZ TEST VERIFY party C",
+      "at": "2026-12-03T11:50:20.160Z"
+    }
+  ],
+  "eodReads": [
+    {
+      "label": "before the deposit",
+      "at": "2026-12-03T11:55:48.157Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 114000,
+      "partyPrepaySatang": 0,
+      "totalExpectedSatang": 134000,
+      "channels": [
+        "cash:114000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:0",
+        "credit:0"
+      ]
+    },
+    {
+      "label": "after the deposit, before the same request again",
+      "at": "2026-12-03T11:56:31.415Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 114000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 334000,
+      "channels": [
+        "cash:114000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    },
+    {
+      "label": "after the same deposit request sent again",
+      "at": "2026-12-03T11:56:31.599Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 114000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 334000,
+      "channels": [
+        "cash:114000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    },
+    {
+      "label": "before settling party B",
+      "at": "2026-12-03T12:01:01.700Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 114000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 334000,
+      "channels": [
+        "cash:114000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    },
+    {
+      "label": "after settling party B",
+      "at": "2026-12-03T12:02:22.913Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 2075000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 2295000,
+      "channels": [
+        "cash:2075000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    },
+    {
+      "label": "before the refund of party B",
+      "at": "2026-12-03T12:07:52.711Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 2075000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 2295000,
+      "channels": [
+        "cash:2075000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    },
+    {
+      "label": "after the refund of party B",
+      "at": "2026-12-03T12:08:06.415Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 114000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 334000,
+      "channels": [
+        "cash:114000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    },
+    {
+      "label": "final, after the clean-up",
+      "at": "2026-12-03T12:42:06.288Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 114000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 334000,
+      "channels": [
+        "cash:114000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    }
+  ],
+  "recordViewBefore": {
+    "parks": [
+      "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+    ]
+  },
+  "editForms": {
+    "rec": {
+      "Base price (฿)": {
+        "found": true,
+        "value": "0",
+        "disabled": true,
+        "readOnly": ""
+      },
+      "Deposit paid (฿)": {
+        "found": true,
+        "value": "0",
+        "disabled": true,
+        "readOnly": ""
+      },
+      "Deposit date": {
+        "found": true,
+        "value": "",
+        "disabled": true,
+        "readOnly": ""
+      },
+      "activitiesBox": 0,
+      "activitiesWord": false,
+      "words": [
+        "A manager changes the base price and the deposit. Take a deposit on the party page.",
+        "A manager changes the kitchen plan.",
+        "A manager changes the kitchen plan."
+      ],
+      "formText": "0\nin park\nOto Play Park, Central Floresta\nTickets\nF&B\nShop\nEvents\nCheck-in\nHistory\nToday\nMessages\nCash\nWeekday pricing\n[name]\n4 out of stock\nGlow Band, Locker Rental, Refillable Drink Cup, Regular Socks\nEdit party\n\nEditing all booking details. Changes save to the party tab and are stamped with you.\n\nCancel\nSave changes\nEvent info\nParty title\nChild name\nChild age\n7 yrs\nStatus\nUpcoming\nDate\nStart time\nEnd time\nRoom / area\nExpected kids\nExpected adults\nDecoration\nParty host\nEntertainment host\nParent contact\nParent name\nWhatsApp\n🇹🇭\n+66\nPOS notes\nStaff note (final message)\nParty bill\nPackage name\nBase price (฿)\nDeposit paid (฿)\nDeposit date\n\nA manager changes the base price and the deposit. Take a deposit on the party page.\n\nAdd-on line items\nAdd line item\nKitchen plan\n\nA manager changes the kitchen plan.\n\nKitchen service needed\nFood service time\nSet menu\nFood items\nPizza · Margherita\n×1\nIncluded in package\nkids only\nHot dish · Chicken schnitzel\n×1\nIncluded in package\nkids only\nFrench fries\n×1\nIncluded in package\nkids only\nWaffles or pancakes · Waffles\n×1\nIncluded in package\nkids only\nFried rice · Veggie\n×1\nIncluded in package\nkids only\nVeggie sticks\n×1\nIncluded in package\nkids only\nFruit skewers\n×1\nIncluded in package\nkids only · not on the till menu\nDrinks pitcher · Juice\n×1\nIncluded in package\nkids only · not on the till menu\nPad Thai\n×3\nTHB 280 each - Qty 3 - THB 840 before existing tax/service adjustments\nkids only\nPad Thai\n×4\nTHB 280 each - Qty 4 - THB 1,120 before existing tax/service adjustments\nadults\nFried rice\n×2\nTHB 240 each - Qty 2 - THB 480 before existing tax/service adjustments\nadults\nCake\nCake type\nCustomer brings own\nCake time\nCake note\nBar plan\n\nA manager changes the kitchen plan.\n\nBar service time\nBar items\nCoke\n×6\nTHB 95 each - Qty 6 - THB 570 before existing tax/service adjustments\nRun of show\nAdd timeline entry"
+    }
+  },
+  "foodWindows": [
+    {
+      "tag": "b-first",
+      "at": "2026-12-03T11:51:15.808Z",
+      "added": [
+        {
+          "list": "kids",
+          "code": "CF-42",
+          "text": "Pad Thai ฿280"
+        },
+        {
+          "list": "adults",
+          "code": "CF-42",
+          "text": "Pad Thai ฿280"
+        },
+        {
+          "list": "adults",
+          "code": "CF-43",
+          "text": "Fried rice ฿240"
+        },
+        {
+          "list": "bar",
+          "code": "CF-65-1",
+          "text": "Coke ฿95"
+        }
+      ],
+      "answer": {
+        "status": 200,
+        "changed": [
+          "kitchenPlan",
+          "barPlan"
+        ],
+        "paidLinesKept": [],
+        "error": null
+      },
+      "stillOpen": false,
+      "dialogText": [
+        "BEO for ZZ TEST VERIFY party B ZZ TEST VERIFY party B Wed 2 Dec 2026, 14:00–17:00 Birthday party Upcoming · Added 3 Dec · Saved 18:51 Print When Wed 2 Dec, 14:00–17:00 ZZ TEST Party Room V · 3 h Guests 10 kids · 4 adults Birthday package, Central Floresta Allergy ZZ TEST peanuts (one child) See Food & Drinks Deposit No deposit None taken yet Still to pay ฿20,910 From the POS at 18:51 Event 1 open Food & Drinks 1 open Programme Notes Money Family links Food & Drinks Edit Kitchen slips print at 11:00 Allergy · ZZ TEST peanuts (one child) Kids' set menu , served 14:45 Set menu: Birthday set menu,"
+      ],
+      "windowText": {
+        "kids": "Kids' set menu Served Set menu: Birthday set menu, Central Floresta · the family's choices are in, 3 Dec Send the menu link Margherita In the set · Pizza Chicken schnitzel In the set · Hot dish Waffles In the set · Waffles or pancakes Veggie In the set · Fried rice Juice In the set · Drinks pitcher Pad Thai Extra · ฿280 each on the POS Always included French fries Included × 1 Veggie sticks Included × 1 Fruit skewers Included × 1 + Add a dish",
+        "adults": "Adults' food Served Own menu Same as kids No adults' food Pad Thai Extra · ฿280 each on the POS Fried rice Extra · ฿240 each on the POS Adults' preorder: 2 dishes, 6 portions · priced at the POS + Add a dish",
+        "bar": "Bar Served Coke Extra · ฿95 each on the POS · for everyone 6 drinks + Add a drink"
+      },
+      "stored": {
+        "adultsMode": "own",
+        "kids": [
+          "Margherita×1 (set)",
+          "Chicken schnitzel×1 (set)",
+          "French fries×1 (set)",
+          "Waffles×1 (set)",
+          "Veggie×1 (set)",
+          "Veggie sticks×1 (set)",
+          "Fruit skewers×1 (set)",
+          "Juice×1 (set)",
+          "Pad Thai×3 [CF-42]"
+        ],
+        "adults": [
+          "Pad Thai×4 [CF-42]",
+          "Fried rice×2 [CF-43]"
+        ],
+        "bar": [
+          "Coke×6 [CF-65-1]"
+        ],
+        "adultsFoodTime": null
+      }
+    },
+    {
+      "tag": "b-change",
+      "at": "2026-12-03T12:00:16.921Z",
+      "added": [
+        {
+          "list": "kids",
+          "code": "CF-55",
+          "text": "Hotdog ฿210"
+        }
+      ],
+      "answer": {
+        "status": 200,
+        "changed": [
+          "kitchenPlan"
+        ],
+        "paidLinesKept": [],
+        "error": null
+      },
+      "stillOpen": false,
+      "dialogText": [
+        "BEO for ZZ TEST VERIFY party B ZZ TEST VERIFY party B Wed 2 Dec 2026, 14:00–17:00 Birthday party Upcoming · Added 3 Dec · Saved 19:00 Print When Wed 2 Dec, 14:00–17:00 ZZ TEST Party Room V · 3 h Guests 10 kids · 4 adults Birthday package, Central Floresta Allergy ZZ TEST peanuts (one child) See Food & Drinks Deposit ฿2,000 paid 1 Dec · at the POS Still to pay ฿19,610 From the POS at 19:00 Event 1 open Food & Drinks 1 open Programme Notes Money Family links Food & Drinks Edit Kitchen slips print at 11:00 Allergy · ZZ TEST peanuts (one child) Kids' set menu , served 14:45 Set menu: Birthday set "
+      ],
+      "windowText": {
+        "kids": "Kids' set menu Served Set menu: Birthday set menu, Central Floresta · the family's choices are in, 3 Dec Send the menu link Margherita In the set · Pizza Chicken schnitzel In the set · Hot dish Waffles In the set · Waffles or pancakes Veggie In the set · Fried rice Juice In the set · Drinks pitcher Pad Thai Extra · ฿280 each on the POS Hotdog Extra · ฿210 each on the POS Always included French fries Included × 1 Veggie sticks Included × 1 Fruit skewers Included × 1 + Add a dish",
+        "adults": "Adults' food Served Own menu Same as kids No adults' food Pad Thai Extra · ฿280 each on the POS Fried rice Extra · ฿240 each on the POS Adults' preorder: 2 dishes, 7 portions · priced at the POS + Add a dish",
+        "bar": "Bar Served Coke Extra · ฿95 each on the POS · for everyone 6 drinks + Add a drink"
+      },
+      "stored": {
+        "adultsMode": "own",
+        "kids": [
+          "Margherita×1 (set)",
+          "Chicken schnitzel×1 (set)",
+          "French fries×1 (set)",
+          "Waffles×1 (set)",
+          "Veggie×1 (set)",
+          "Veggie sticks×1 (set)",
+          "Fruit skewers×1 (set)",
+          "Juice×1 (set)",
+          "Pad Thai×3 [CF-42]",
+          "Hotdog×2 [CF-55]"
+        ],
+        "adults": [
+          "Pad Thai×5 [CF-42]",
+          "Fried rice×2 [CF-43]"
+        ],
+        "bar": [
+          "Coke×6 [CF-65-1]"
+        ],
+        "adultsFoodTime": null
+      }
+    }
+  ],
+  "resumedFrom": "attempt-01",
+  "tillSessions": {
+    "adm": {
+      "picked": true,
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "at": "2026-12-03T12:25:02.255Z"
+    },
+    "rec": {
+      "picked": true,
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "at": "2026-12-03T12:25:14.546Z"
+    }
+  },
+  "parkParties": {
+    "today": "2026-12-03",
+    "upcoming": 8,
+    "byPark": [
+      {
+        "park": "Oto Play Park, Central Floresta ",
+        "n": 6
+      },
+      {
+        "park": "Oto Play Park, Robinson Chalong",
+        "n": 2
+      }
+    ],
+    "states": {
+      "no_quote": 8
+    },
+    "compared": 8,
+    "same": 8,
+    "differ": [],
+    "eventsRoute": {
+      "parties": 15,
+      "runs": [
+        {
+          "ms": 375,
+          "status": 200,
+          "answered": 15
+        },
+        {
+          "ms": 520,
+          "status": 200,
+          "answered": 15
+        },
+        {
+          "ms": 416,
+          "status": 200,
+          "answered": 15
+        }
+      ]
+    }
+  },
+  "parkPages": {
+    "parties": 6,
+    "posSaysFullyPaid": 0,
+    "posOutstandingZero": 3,
+    "recordNoQuote": 6,
+    "posMs": [
+      4906,
+      1497,
+      7351,
+      null,
+      null,
+      13512
+    ],
+    "recordMs": [
+      2834,
+      3117,
+      3363,
+      2973,
+      3319,
+      3117
+    ],
+    "timingB": {
+      "pos": [
+        {
+          "ms": 5374,
+          "outstanding": "Outstanding ฿19610"
+        },
+        {
+          "ms": 4624,
+          "outstanding": "Outstanding ฿19610"
+        },
+        {
+          "ms": 5151,
+          "outstanding": "Outstanding ฿19610"
+        },
+        {
+          "ms": 4852,
+          "outstanding": "Outstanding ฿19610"
+        },
+        {
+          "ms": 4795,
+          "outstanding": "Outstanding ฿19610"
+        }
+      ],
+      "record": [
+        {
+          "ms": 2743,
+          "still": "Still to pay ฿19,610 From the POS at 19:37"
+        },
+        {
+          "ms": 4376,
+          "still": "Still to pay ฿19,610 From the POS at 19:37"
+        },
+        {
+          "ms": 3155,
+          "still": "Still to pay ฿19,610 From the POS at 19:38"
+        },
+        {
+          "ms": 2908,
+          "still": "Still to pay ฿19,610 From the POS at 19:38"
+        },
+        {
+          "ms": 2978,
+          "still": "Still to pay ฿19,610 From the POS at 19:38"
+        }
+      ]
+    }
+  },
+  "lockScreen": {
+    "phone": "the invented [number]",
+    "status": 404,
+    "code": "AUTH_NO_ACCOUNT",
+    "apiWords": "We can't find an account for this number. Check the number, or ask your manager to add you.",
+    "shown": [
+      "We can't find an account for this number. Check the number, or ask your manager to add you."
+    ],
+    "codeBox": 0,
+    "codeSent": 0,
+    "received": 0,
+    "sendStillThere": 1,
+    "pass": true,
+    "blocked": []
+  },
+  "cleanup": {
+    "at": "2026-12-03T12:42:02.483Z",
+    "B": {
+      "archive": 200,
+      "readBack": 200,
+      "isArchived": true
+    },
+    "C": {
+      "delete": 204,
+      "readBack": 404
+    },
+    "leftNamedVerify": [],
+    "switch": {
+      "parks": [
+        "6427e84d-723f-4dbd-be58-8ef89cf7dc99"
+      ],
+      "sameAsFound": true
+    },
+    "eodFinal": {
+      "label": "final, after the clean-up",
+      "at": "2026-12-03T12:42:06.288Z",
+      "date": "2026-12-03",
+      "status": "open",
+      "cashSatang": 114000,
+      "partyPrepaySatang": 200000,
+      "totalExpectedSatang": 334000,
+      "channels": [
+        "cash:114000",
+        "promptpay:20000",
+        "card:SIMTID01:0",
+        "card:65703235:0",
+        "card:54355548:0",
+        "ewallet:0",
+        "bank_transfer:0",
+        "party_prepay:200000",
+        "credit:0"
+      ]
+    }
+  },
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "till:adm": {
+      "signOut": 200
+    },
+    "till:rec": {
+      "signOut": 200
+    },
+    "at": "2026-12-03T12:42:11.510Z"
+  },
+  "browserClosedAt": "2026-12-03T12:42:11.855Z"
+}

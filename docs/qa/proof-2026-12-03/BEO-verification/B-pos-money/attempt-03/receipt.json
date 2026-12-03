@@ -1,0 +1,350 @@
+{
+  "unit": "BEO-verification-B",
+  "startedAt": "2026-12-03T12:43:16.425Z",
+  "phase": "29-party-d",
+  "images": [],
+  "writes": [
+    {
+      "at": "2026-12-03T12:43:19.774Z",
+      "on": "hr-app page",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-03T12:43:27.371Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:43:28.468Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:43:30.549Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:43:31.596Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:43:32.758Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:44:44.522Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:45:28.404Z",
+      "on": "till:adm",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:45:53.978Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:46:08.813Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:46:15.910Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 409,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:48:10.073Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:49:19.394Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:49:20.320Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:49:29.842Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 409,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:51:22.960Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:52:32.958Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/auth/unlock",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:52:34.045Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:53:54.329Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "28-recheck-end-commit"
+    },
+    {
+      "at": "2026-12-03T12:54:36.667Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:36.763Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "status": 201,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:36.991Z",
+      "on": "hr-app route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/event",
+      "status": 200,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:37.084Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:39.477Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:43.339Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:46.079Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:49.052Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:54:49.372Z",
+      "on": "till:rec",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:55:23.584Z",
+      "on": "hr-app route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "29-party-d"
+    },
+    {
+      "at": "2026-12-03T12:55:29.078Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/logout",
+      "status": 200,
+      "step": "29-party-d"
+    }
+  ],
+  "money": [],
+  "items": {},
+  "failures": [],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "[number]ab4e3f3dcc13cbac606f5b2d3e553c67",
+  "browser": "158.0.8127.107",
+  "tillSessions": {
+    "adm": {
+      "picked": true,
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "at": "2026-12-03T12:43:28.839Z"
+    },
+    "rec": {
+      "picked": true,
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "at": "2026-12-03T12:43:31.869Z"
+    }
+  },
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "recheck": {
+    "parties": 6,
+    "loaded": 4,
+    "posOutstandingZero": 3,
+    "fullyPaid": 3,
+    "takeBalance": 1,
+    "recordNoQuote": 6,
+    "settled": {
+      "pos": {
+        "bill": "Party bill\nParty settled\nReceipt Z718-000009\nTotal\n฿0\nDeposit paid\n−฿0\nOutstanding\n฿0",
+        "buttons": [
+          "Edit party",
+          "Settled, receipt Z718-000009"
+        ]
+      },
+      "record": {
+        "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+        "still": "Still to pay Paid From the POS at 19:54"
+      }
+    }
+  },
+  "D": {
+    "id": "d084950e-6335-44c4-ac8e-78157ba7716b",
+    "title": "ZZ TEST VERIFY party D",
+    "eventDate": "2026-12-02",
+    "location": "ZZ TEST Party Room V",
+    "result": {
+      "event": {
+        "status": 200,
+        "error": null
+      },
+      "finish": 200,
+      "quote": {
+        "total": 1690000,
+        "lines": [
+          "package:Birthday package, Central Floresta×1=1690000",
+          "included:Socks for all children×1=0",
+          "socks:Regular Socks (free)×10=0"
+        ]
+      },
+      "pos": {
+        "bill": "Party bill\nBirthday package, Central Floresta\n฿16900\nTotal\n฿16900\nDeposit paid\n−฿0\nOutstanding\n฿16900",
+        "rows": {
+          "total": "Total ฿16900",
+          "depositPaid": "Deposit paid −฿0",
+          "outstanding": "Outstanding ฿16900"
+        }
+      },
+      "formBefore": "Confirm · ฿16,900 to pay",
+      "formWith12": "Confirm · ฿19,500 to pay",
+      "formText": [],
+      "settleWrites": 0,
+      "cleanup": {
+        "delete": 204,
+        "readBack": 404
+      }
+    }
+  },
+  "created": [
+    {
+      "id": "d084950e-6335-44c4-ac8e-78157ba7716b",
+      "title": "ZZ TEST VERIFY party D",
+      "at": "2026-12-03T12:54:36.667Z"
+    }
+  ],
+  "signout": {
+    "app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "till:adm": {
+      "signOut": 200
+    },
+    "till:rec": {
+      "signOut": 200
+    },
+    "at": "2026-12-03T12:55:30.559Z"
+  },
+  "browserClosedAt": "2026-12-03T12:55:31.014Z"
+}
