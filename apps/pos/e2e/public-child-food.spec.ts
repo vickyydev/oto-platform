@@ -40,6 +40,21 @@ test('a family chooses a nonalcoholic prepaid item for a supervised child and re
   for (const agreement of await page.getByRole('checkbox').all()) {
     if (!await agreement.isChecked() && await agreement.isEnabled()) await agreement.check();
   }
+  const next = page.getByRole('button', { name: /continue to payment/i });
+  const back = page.getByRole('button', { name: 'Back', exact: true }).last();
+  for (const width of [320, 360, 390, 414]) {
+    await page.setViewportSize({ width, height: 800 });
+    await next.scrollIntoViewIfNeeded();
+    for (const button of [back, next]) {
+      const box = await button.boundingBox();
+      expect(box).toBeTruthy();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    if (proof) await next.locator('..').screenshot({ path: join(proof, 'care-footer-' + width + '.png') });
+  }
   await page.getByRole('button', { name: /continue to payment/i }).click();
   await page.getByRole('button', { name: /credit.+debit card/i }).click();
   if (proof) await page.getByRole('button', { name: /^Pay /i }).screenshot({ path: join(proof, 'child-menu-payment-total.png') });

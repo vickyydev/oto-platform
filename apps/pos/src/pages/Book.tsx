@@ -1351,7 +1351,7 @@ export default function Book() {
               />
             </div>
             <div className="shrink-0 border-t border-slate-200 bg-white/90 px-5 py-4 space-y-3">
-              <div className="flex gap-3">
+              <div className="grid gap-3 min-[414px]:grid-cols-[auto_minmax(0,1fr)]">
                 <Button
                   variant="outline"
                   size="lg"
@@ -1365,7 +1365,7 @@ export default function Book() {
                 <Button
                   size="lg"
                   disabled={!consentOk || savingFamily}
-                  className="h-14 flex-1 rounded-2xl text-lg font-bold gap-2"
+                  className="min-h-14 h-auto min-w-0 whitespace-normal rounded-2xl py-3 text-lg font-bold gap-2"
                   // SCRUM-1011 — the parent's confirm: a returning family's
                   // changes are saved to their record here, paid or not.
                   onClick={() => saveFamilyThen(() => { setPaymentError(null); setStage('pay'); })}
