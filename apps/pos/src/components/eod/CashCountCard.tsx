@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 import { Banknote } from 'lucide-react';
 import { AmountInput } from './AmountInput';
-import { RECON_TOLERANCE_THB } from '@/lib/endOfDay';
+import { differenceFlag, drawerDifference, drawerDifferenceLabel } from '@/lib/endOfDay';
 import { cn } from '@/lib/utils';
 import { EndOfDay } from '@/types';
 import { groupedBahtText } from '@/lib/bahtText';
@@ -31,8 +31,8 @@ export function CashCountCard({
   children?: ReactNode;
 }) {
   const income = cashCount.cashIncomeTHB;
-  const diff = income === null ? null : income - expectedCashTHB;
-  const flag = diff === null ? 'pending' : Math.abs(diff) <= RECON_TOLERANCE_THB ? 'ok' : 'off';
+  const diff = drawerDifference(income, expectedCashTHB);
+  const flag = differenceFlag(diff);
 
   return (
     <Card className="p-5 bg-card/50">
@@ -92,7 +92,7 @@ export function CashCountCard({
               : `${diff > 0 ? '+' : diff < 0 ? '-' : ''}฿${groupedBahtText(Math.abs(diff))}`}
           </div>
           <div className="text-xs text-muted-foreground">
-            {flag === 'ok' ? 'balanced' : flag === 'off' ? 'over / short' : 'awaiting count'}
+            {drawerDifferenceLabel(diff)}
           </div>
         </div>
       </div>

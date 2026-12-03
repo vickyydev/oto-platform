@@ -22,7 +22,7 @@ import {
   withNotes,
   withVouchers,
 } from '@/api/endOfDay';
-import { channelLabel, lineFlag, RECON_TOLERANCE_THB } from '@/lib/endOfDay';
+import { channelLabel, differenceFlag, drawerDifference, drawerDifferenceLabel, lineFlag } from '@/lib/endOfDay';
 import { useOperator } from '@/auth/OperatorContext';
 import { Lock, Vault, Banknote } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -242,13 +242,8 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
           <div className="grid grid-cols-3 gap-2 text-xs">
             {(() => {
               const income = record.cashCount.cashIncomeTHB;
-              const diff = income === null ? null : income - expectedCash;
-              const cashFlag =
-                diff === null
-                  ? 'pending'
-                  : Math.abs(diff) <= RECON_TOLERANCE_THB
-                    ? 'ok'
-                    : 'off';
+              const diff = drawerDifference(income, expectedCash);
+              const cashFlag = differenceFlag(diff);
               return (
                 <>
                   <div className="rounded-xl bg-muted/50 px-3 py-2">
@@ -280,7 +275,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
                         : `${diff > 0 ? '+' : diff < 0 ? '-' : ''}฿${groupedBahtText(Math.abs(diff))}`}
                     </div>
                     <div className="text-[10px] text-muted-foreground">
-                      {cashFlag === 'ok' ? 'balanced' : cashFlag === 'off' ? 'over/short' : '—'}
+                      {drawerDifferenceLabel(diff)}
                     </div>
                   </div>
                 </>
@@ -299,7 +294,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
           <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
             Handed out
             <AmountInput
-              prefix=""
+              unit="count"
               ariaLabel="Vouchers handed out"
               value={record.vouchers.handedOut}
               disabled={readOnly}
@@ -309,7 +304,7 @@ export function MobileEndOfDayTab({ date, branch }: { date: string; branch: stri
           <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
             Redeemed
             <AmountInput
-              prefix=""
+              unit="count"
               ariaLabel="Vouchers redeemed"
               value={record.vouchers.redeemed}
               disabled={readOnly}

@@ -20,6 +20,7 @@ import { CashCountCard } from '@/components/eod/CashCountCard';
 import { CashMovementList } from '@/components/eod/CashMovementList';
 import { ReconSummary } from '@/components/eod/ReconSummary';
 import { ReconTable } from '@/components/eod/ReconTable';
+import { differenceFlag, drawerDifference, drawerDifferenceLabel } from '@/lib/endOfDay';
 
 /**
  * S2-15a round 1 — the End of Day screens on the platform's record.
@@ -174,6 +175,30 @@ describe('the platform’s record on the prototype’s components', () => {
 });
 
 describe('what staff type is recomputed as the platform will', () => {
+  it('stores the entered satang and distinguishes exact balance from an accepted variance', () => {
+    let rec = openDay();
+    for (const line of rec.lines) {
+      if (line.channel !== 'cash') rec = withActual(rec, line.channel, line.expectedSatang / 100);
+    }
+    rec = withFloatLeft(withCounted(rec, 7_000.50), 6_000.25);
+    const summary = (record: EndOfDayRecord) =>
+      markup(React.createElement(ReconSummary, { record: screenEndOfDay(record) }));
+    expect(summary(rec)).toContain('Balanced');
+    expect(closeBodyOf(rec)).toMatchObject({ countedSatang: 700_050, floatLeftSatang: 600_025 });
+    expect(closeBodyOf(rec).actuals).toContainEqual({ channel: 'card:NO-TERMINAL', actualSatang: 9_999 });
+
+    rec = withCounted(rec, 7_000.25);
+    const signed = applyEndOfDayEntries(openDay(), closeBodyOf(rec));
+    expect(signed.totalDifferenceSatang).toBe(-25);
+    expect(summary({ ...signed, status: 'closed' })).toContain('-฿0.25');
+    expect(summary(signed)).toContain('Within ฿1 per channel');
+    // Even offsetting discrepancies must not look exactly balanced.
+    expect(summary(withActual(rec, 'promptpay', 450.25))).toContain('Within ฿1 per channel');
+    expect(drawerDifferenceLabel(drawerDifference(55.83, 56.08))).toBe('Within ฿1 tolerance');
+    expect(differenceFlag(drawerDifference(55.83, 56.83))).toBe('ok');
+    expect(differenceFlag(drawerDifference(55.82, 56.83))).toBe('off');
+  });
+
   it('the screen’s figures equal the server applying the close body to the same day', () => {
     let rec = openDay();
     rec = withActual(rec, 'promptpay', 450);

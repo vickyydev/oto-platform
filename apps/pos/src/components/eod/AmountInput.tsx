@@ -4,35 +4,35 @@ import { cn } from '@/lib/utils';
 /**
  * Touch-sized numeric field used everywhere staff enter a counted figure on the
  * End-of-Day screen (terminal actuals, cash counted/float, voucher counts). Empty
- * means "not entered yet" → null; otherwise a non-negative whole number. Reused so
- * every input behaves and looks identical (no per-field markup duplication).
+ * means an outstanding count. Money accepts satang and vouchers are whole units.
  */
 export function AmountInput({
   value,
   onChange,
   disabled,
-  prefix = '฿',
+  unit = 'baht',
   className,
   ariaLabel,
 }: {
   value: number | null;
   onChange: (v: number | null) => void;
   disabled?: boolean;
-  /** Leading glyph (e.g. ฿). Pass '' for plain counts. */
-  prefix?: string;
+  unit?: 'baht' | 'count';
   className?: string;
   ariaLabel?: string;
 }) {
+  const money = unit === 'baht';
   return (
     <div className={cn('relative', className)}>
-      {prefix && (
+      {money && (
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-          {prefix}
+          ฿
         </span>
       )}
       <Input
         type="number"
-        inputMode="numeric"
+        inputMode={money ? 'decimal' : 'numeric'}
+        step={money ? 0.01 : 1}
         min={0}
         aria-label={ariaLabel}
         disabled={disabled}
@@ -40,10 +40,10 @@ export function AmountInput({
         onChange={(e) => {
           const raw = e.target.value;
           if (raw === '') return onChange(null);
-          const n = Math.max(0, Math.floor(Number(raw)));
-          onChange(Number.isFinite(n) ? n : null);
+          if (e.target.validity.stepMismatch || !Number.isFinite(e.target.valueAsNumber)) return;
+          onChange(Math.max(0, e.target.valueAsNumber));
         }}
-        className={cn('h-11 text-right text-base tabular-nums [color-scheme:dark]', prefix && 'pl-8')}
+        className={cn('h-11 text-right text-base tabular-nums [color-scheme:dark]', money && 'pl-8')}
       />
     </div>
   );

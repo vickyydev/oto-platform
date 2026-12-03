@@ -1,9 +1,25 @@
+import { bahtFromSatang, satangFromBaht } from '@oto/shared';
 import { EdcTerminal, EndOfDay, ReconLine } from '@/types';
 import { paymentMethodLabel } from '@/lib/payments';
 
 // A channel is "matched" when actual is within this band of expected. The branch's
 // cash-up tolerates rounding/odd-satang noise; anything bigger is a real discrepancy.
 export const RECON_TOLERANCE_THB = 1;
+
+export function drawerDifference(income: number | null, expected: number): number | null {
+  return income === null ? null : bahtFromSatang(satangFromBaht(income) - satangFromBaht(expected));
+}
+
+export function differenceFlag(diff: number | null): ReconFlag {
+  if (diff === null) return 'pending';
+  return Math.abs(diff) <= RECON_TOLERANCE_THB ? 'ok' : 'off';
+}
+
+export function drawerDifferenceLabel(diff: number | null): string {
+  if (diff === null) return 'Awaiting count';
+  if (diff === 0) return 'Balanced';
+  return differenceFlag(diff) === 'ok' ? `Within ฿${RECON_TOLERANCE_THB} tolerance` : 'Over / short';
+}
 
 // Standard opening float a branch keeps in the drawer. Used as the start-of-day
 // float only when there's no prior close to carry one over from (e.g. the very
@@ -14,8 +30,7 @@ export type ReconFlag = 'pending' | 'ok' | 'off';
 
 /** Per-line state: not-yet-counted, matched (green), or off (red). */
 export function lineFlag(line: ReconLine): ReconFlag {
-  if (line.actualTHB === null) return 'pending';
-  return Math.abs(line.differenceTHB) <= RECON_TOLERANCE_THB ? 'ok' : 'off';
+  return differenceFlag(line.actualTHB === null ? null : line.differenceTHB);
 }
 
 /** Whole-day verdict: red if anything is off, amber while counts are outstanding,

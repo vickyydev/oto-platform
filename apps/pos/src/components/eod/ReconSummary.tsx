@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { CheckCircle2, AlertTriangle, Hourglass } from 'lucide-react';
 import { EndOfDay } from '@/types';
-import { reconVerdict } from '@/lib/endOfDay';
+import { reconVerdict, RECON_TOLERANCE_THB } from '@/lib/endOfDay';
 import { cn } from '@/lib/utils';
 import { groupedBahtText } from '@/lib/bahtText';
 
@@ -17,8 +17,9 @@ export function ReconSummary({ record }: { record: EndOfDay }) {
   const hasCount = countedLines > 0;
   const partialCount = hasCount && countedLines < record.lines.length;
 
+  const hasVariance = record.lines.some((line) => line.actualTHB !== null && line.differenceTHB !== 0);
   const styles = {
-    ok: { ring: 'border-emerald-500/40 bg-emerald-500/10', text: 'text-emerald-400', Icon: CheckCircle2, label: 'Balanced' },
+    ok: { ring: 'border-emerald-500/40 bg-emerald-500/10', text: 'text-emerald-400', Icon: CheckCircle2, label: hasVariance ? `Within ฿${RECON_TOLERANCE_THB} per channel` : 'Balanced' },
     off: { ring: 'border-rose-500/40 bg-rose-500/10', text: 'text-rose-400', Icon: AlertTriangle, label: 'Out of balance' },
     pending: { ring: 'border-amber-500/40 bg-amber-500/10', text: 'text-amber-400', Icon: Hourglass, label: 'Counts outstanding' },
   }[verdict];

@@ -180,7 +180,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
           <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
             Handed out
             <AmountInput
-              prefix=""
+              unit="count"
               ariaLabel="Vouchers handed out"
               value={record.vouchers.handedOut}
               disabled={readOnly}
@@ -190,7 +190,7 @@ export function EndOfDayTab({ date, branch }: { date: string; branch: string }) 
           <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
             Redeemed
             <AmountInput
-              prefix=""
+              unit="count"
               ariaLabel="Vouchers redeemed"
               value={record.vouchers.redeemed}
               disabled={readOnly}
