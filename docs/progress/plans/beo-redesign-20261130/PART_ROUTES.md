@@ -2985,7 +2985,7 @@ deposit exactly as before; it switches over when the POS goes live there.
 | Stored | as `beo_record_view` is: one row of the park group's `settings`, key `beo_pos_deposits`, `{"parks":["<branch id>", …]}` (`shared/beoPosDeposits.ts`). No row, an empty list or an unreadable value is off |
 | Default | **off for every park**, existing and new: a release changes nothing for a park until an administrator turns it on |
 | Where | Event Settings → BEO record, the card "Deposits at the POS" beside the record switch (`record/PosDepositsSettings.tsx`), with one line saying what each state means |
-| Who | administrators, as for the record switch (`PUT /api/beo/pos-deposits`, `requireAdmin`); everyone of the park group reads it (`GET`) |
+| Who | administrators, as for the record switch (`PUT /api/beo/pos-deposits`, `requireAdmin`); everyone of the park group reads it (`GET`). The general settings form (`POST /api/settings`) refuses the key in words and saves nothing, so no change escapes the Activity Logbook |
 | Recorded | each change is one Activity Logbook row in the same transaction (`beo_pos_deposits_switched`: the park, on or off, who); a change to the same state records nothing |
 | Read by | every door on the server for the party's own park (`posTakesDepositsAt`, `server/beo-pos-deposits-routes.ts`): the BEO's Save, its Billing write, the Events page's Save (the park after the Save: a party moved follows its new park) and New Event (the park it is made at); every screen through one hook for the party's park (`client/src/lib/beo-pos-deposits.ts`) |
 | The rule | `partyMoneyClosed(eventType, posTakesDeposits)` (`shared/beoDepositManager.ts`): a birthday or a private event AND a park that is on. A school group, a camp or a workshop is never closed |
@@ -2994,7 +2994,7 @@ The two states, for a birthday or a private event:
 
 | | Off (the default) | On |
 |---|---|---|
-| The record's Money part | "Change the deposit paid" / "Record a deposit paid" for a manager (the party's one deposit in total and its day, `PUT …/beo/billing` with the deposit it read), never below what was paid by link and at the POS together (`typedDepositProblem`); staff read "Only a manager can type or change the deposit."; a phone says it is recorded on a tablet or computer; the new party's steps show neither | the board's words naming “Take a deposit” |
+| The record's Money part | "Change the deposit paid" / "Record a deposit paid" for a manager (the party's one deposit in total and its day, `PUT …/beo/billing` with the deposit it read), never below what was paid by link and at the POS together (`typedDepositProblem`; at a park the POS is not linked to, or on a deployment without it, nothing was paid by link, so the floor is 0 as the server's is, `linkFloorSatangOf`); staff read "Only a manager can type or change the deposit."; a phone says it is recorded on a tablet or computer; the new party's steps show neither | the board's words naming “Take a deposit” |
 | The older form, Party Details | the Deposit box and its date for a manager; anyone else reads it with "Only a manager can type or change the deposit." | read-only, the short words |
 | The older form, Billing section | Deposit Paid and Date Paid for a manager (SCRUM-822, one write per figure); staff read the figure | `Deposit Paid: ฿3,000 · 1 Nov 2026`, read-only, the short words |
 | Edit Event | Payment Details typed: Total Value, Prepayment Amount, Prepayment Date, Payment Method; the Save sends the four with the deposit it was opened with | read-only with the words; the Save sends none |
@@ -3003,6 +3003,10 @@ The two states, for a birthday or a private event:
 | `PUT /api/events/:id/beo/billing` | written under SCRUM-840's whole rule (it took `moved` only before part 2), so the floor holds here too | kept, `pos`; the deposit columns never written |
 | `PATCH /api/admin/events/:id` | the Prepayment written to the event and the BEO, Total Value and the payment method written | kept and said |
 | `POST /api/admin/events` | the four written | dropped and said |
+
+A school group, a camp or a workshop keeps its rules in both states: the Events page types its
+money, and its Billing section's Deposit Paid keeps the rule it always had there (a figure over a
+deposit that moved is kept and said; any other is written, and the platform is not asked).
 
 While a screen has not read the setting yet it shows the deposit with neither a field nor the
 words. A read that fails reads as off everywhere (the default); the server reads the setting itself
