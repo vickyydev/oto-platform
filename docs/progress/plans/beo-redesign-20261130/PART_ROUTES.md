@@ -1068,7 +1068,7 @@ specific it records a decision taken while building (15.5, 15.8).
 | The Staff BEO, printed from the builder and the one list | `server/pdf.ts` (`beoPdfHtml`, `beoPdfProgrammeLinesOf`, `beoPdfFooterTemplate`, `BEO_PRINT_TINTS`); the route `GET /api/events/:eventId/beo/pdf` (15.6) |
 | The Kitchen sheet | `server/pdf.ts` (`beoKitchenSheetHtml`, `beoKitchenSheetFooterTemplate`, `generateBeoKitchenPdf`); the route `GET /api/events/:eventId/beo/kitchen-pdf` (15.7) |
 | What both papers read, once | `server/beo-routes.ts` (`beoPrintDataOf`, after each route's access check) |
-| The checks | `tests/beo-kitchen-lines.check.ts` (pure, 19), `tests/set-menu-kitchen-names-ui.check.ts` (jsdom, 5), `tests/beo-staff-print.check.ts` (27), `tests/beo-kitchen-sheet.check.ts` (12), and the checks that changed with them (5.3): `beo-print-fields`, `beo-activities-times`, `beo-timeline`, `beo-extra-price`, `beo-left-978`, `kitchen-adults`, `beo-fill-read-shapes`, `beo-guests-socks`, `beo-guests-socks-db`, `till-billing`, `documents`; the house review `apps/api/test/s1098-beo-kitchen-lines-review.test.ts` |
+| The checks | `tests/beo-kitchen-lines.check.ts` (pure, 19), `tests/set-menu-kitchen-names-ui.check.ts` (jsdom, 5), `tests/beo-staff-print.check.ts` (27), `tests/beo-kitchen-sheet.check.ts` (12), and the checks that changed with them (5.3): `beo-print-fields`, `beo-activities-times`, `beo-timeline`, `beo-extra-price`, `beo-left-978`, `kitchen-adults`, `beo-fill-read-shapes`, `beo-guests-socks`, `beo-guests-socks-db`, `till-billing`, `documents`; the house review `apps/api/test/s1098-beo-kitchen-lines-review.test.ts`; SCRUM-1138's `tests/beo-set-menu-always-included.check.ts` (pure, 14), `tests/beo-reminders-print.check.ts` (5), `tests/beo-set-menu-change.check.ts` (11), `tests/beo-set-menu-window-ui.check.ts` (jsdom, 4), `tests/beo-papers-routes.check.ts` (the routes on a database, 9) |
 | The ZZ TEST Mila party of the boards, with its set menu named and unnamed | `tests/fixtures/beo-staff-print.ts` (`milaParty`, `milaSetMenu`, `milaSetMenuUnnamed`, `milaKids`, `chosenLine`, `alwaysLine`) |
 
 No migration: the kitchen names are JSON keys on `beo_set_menu_templates.items` (M6).
@@ -1121,6 +1121,17 @@ all of the line.
   and nothing of it stored, "Set menu: not chosen yet, ask the birthday manager".
 - "Adult Waffles" (D20) last, over a kitchen name too; drinks never renamed. A line with no name is
   not printed. The stored lines are never changed.
+- **The dishes every set includes** (SCRUM-1138, fault 1): with the set menu on, each item always
+  included that no stored set-menu line answers (by its group id, or by its name) is listed once, as
+  the family's link writes it: its label, the set's portions rule (its `qty`, else 1), not charged;
+  whoever made the choices (the window, the family's link, AI Fill, the POS's choose) and before any
+  is made. One reading, `shared/setMenuAlwaysIncluded.ts` (`menusWithAlwaysIncluded`), for the
+  builder (both papers), the record's Food & Drinks part (and the phone), the window's "Always
+  included" and the Day-of view's "Included". Nothing is stored: a party saved through the window
+  reads right without being opened again, a party the link or AI Fill answered holds the dishes and
+  reads exactly as stored, and the adults' food is read from the stored lists. Kitchen names and
+  portions (story F) apply to them as to any line. The POS's view lists them the same way (app
+  migration 0068: a set-menu item no line answers is the set menu's own line).
 
 ### 15.3 The Kitchen block's shape (F1), which both papers keep
 
@@ -1192,14 +1203,23 @@ each part a bordered block with a tinted band (D21 B):
 | Block | What it prints |
 |---|---|
 | Header | "Staff BEO · <status>", the party's name, "Sat 12 Dec 2026 · 14:00–17:00 · <room>"; the park, its address, "Printed 12 Dec 2026, 09:00" on the park's clock |
-| Party (`data-part="party"`) | Birthday child ("ZZ TEST Mila, turns 6"), Party host (or Host role), Guests planned ("12 kids · 10 adults"), Second host, Booking name, Parent, WhatsApp; Package ("<name> · Included: <SCRUM-1029's words>, <Party Details' included lines>"); SCRUM-1031's two facts on one line in their own labels ("Expected extra (add to POS on arrival): +2 children · +3 adults · Socks arrangement: Guests Pay Individually"); "Extras on the bill: <Party Details' extra lines, the shows on the POS bill> · deposit and bill on the POS, no money on this sheet"; the host's notes; then **the allergy band** (always: the text, or "No allergy recorded. Ask the family." dashed and grey) |
+| Party (`data-part="party"`) | Birthday child ("ZZ TEST Mila, turns 6"), Party host (or Host role), Guests planned ("12 kids · 10 adults"), Second host, Booking name, Parent, WhatsApp; Package ("<name> · Included: <SCRUM-1029's words>, <Party Details' included lines>"); SCRUM-1031's two facts on one line in their own labels ("Expected extra (add to POS on arrival): +2 children · +3 adults · Socks arrangement: Guests Pay Individually"); "Extras on the bill: <the shows on the POS bill> · deposit and bill on the POS, no money on this sheet" (SCRUM-1138: only what the POS bills; Party Details' lines are never billed by the POS, SCRUM-822); the host's notes; then **the allergy band** (always: the text, or "No allergy recorded. Ask the family." dashed and grey) |
 | Programme (`data-part="programme"`) | The one list's `rows` (section 13): Time · Moment · Who · Note, one row per moment; Who is an activity's people ("Outside company" first, D28), the party host on Guests arrive and the setup's person on Setup ready, else "Not set" in grey; Note is the row's detail, its words and "On the POS bill" (a billable show) or "Not on the POS bill" (an outside company's show with none). Hidden rows are not printed; an untimed row whose home is the timeline is listed "No time set: …". The band and the columns' heads are the table's head, so they open every page |
 | Kitchen (left) | 15.3, from the builder |
 | Setup | "ready by 13:30" on the band; Who sets up (or "Not set"); Decoration; Tasks with their notes ("Balloon arch · Table cloths"); the setup notes |
 | Bar | "served 14:30" on the band; the builder's `bar` in the Kitchen's rows: "Lemonade × 6", a drink of its own time under "At 15:00", its note under it |
 | Entertainment | Every activity of the one list (a row hidden from the timeline too: it still happens) and every show on the POS bill with no activity, in time order, those with no time last ("No time set"): time, name with "Outside company" or "On the POS bill", its note under it, its people in a column when any activity names someone; then Program and Activities as typed |
 | Cake | Its time on the band; "Own cake · × 2 · candles"; the event's cake notes. No price, INCL or EXTRA (D12) |
-| Notes | Special Requests as typed (a note the family agreed an amount in stays as typed), POS notes. The allergy is not repeated here: it is the band |
+| Notes | Special Requests as typed (a note the family agreed an amount in stays as typed); **Reminders (not billed)** (SCRUM-1138: every Party Details line but one kept as "included", one a line in the record's words, "Photo frame · bring tape", `beoPdfRemindersOf`); POS notes. The allergy is not repeated here: it is the band |
+
+**Reminders are not extras** (SCRUM-1138, fault 3; the finding of 16.15): the Notes window keeps a
+reminder as an old POS line item of kind "extra" (section 6), and the Staff BEO printed every such line
+under "Extras on the bill". It prints them under "Reminders (not billed)" in Notes, read as stored, so a
+reminder saved before prints right without being saved again; "Extras on the bill" holds only what the
+POS bills. Nothing the POS reads or charges changed: its plan and its bill come from the app's view,
+which reads nothing of Party Details (`tests/beo-papers-routes.check.ts`: the view's row is byte for byte
+the same with reminders as without). **A set menu changed** (SCRUM-1138, fault 2): no Save leaves the old
+set menu's lines beside the new set's, so neither paper prints them (16.7).
 
 The colours are `BEO_PRINT_TINTS` in `server/pdf.ts`, the one place both papers take them from
 (placeholders until Q1; story L2 changes them there only); every page's foot names the party, its day
@@ -1440,14 +1460,32 @@ section 5's, `version` and only what changed.
 |---|---|---|
 | Allergy | `allergies` | the box's own words: seeded from the read's `allergy.sources` (the `allergies` place), never from `allergiesNotes`; the older places the one value reads (the Day-of view's Dietary Notes, an "Allergy:" line of the requests) are named under the box, never copied into it (story K1 moves them) |
 | Kitchen notes | `kitchenNotes` | "Printed at the top of the kitchen block" |
-| Kids' (set) menu, Served | `kids.lines`, `kids.foodTime` | the whole list as held, each line with every key it stores (billing marks, POS code, own time); a set menu's open choice ("Pizza 2: not chosen yet", red) chosen here as the family's link writes the line (`choiceLineOf`, `server/lib/setMenuResolve.ts`); "Always included" read-only |
+| Kids' (set) menu, Served | `kids.lines`, `kids.foodTime` | the whole list as held, each line with every key it stores (billing marks, POS code, own time); a set menu's open choice ("Pizza 2: not chosen yet", red) chosen here as the family's link writes a choice (`choiceLineOf`, `server/lib/setMenuResolve.ts`: the choice only); "Always included" read-only, every dish the set always includes whether stored or not (SCRUM-1138, 15.2: listed, never sent) |
 | A dish's row | the list | typed count with − and + (1 to 999,999; a count that is no number is marked and holds the Save); details one tap deeper: the choice of its group, "Serve at" (`withLineServing`, a group's dishes together), a note for the kitchen or the bar, In the set or Extra, a price only for a dish with no POS code, Remove |
 | + Add a dish / a drink | the list | a search of the POS menu (`useTillMenu`, the kitchen's dishes or the bar's drinks, `tillMenuSearch`), every match a tap; Enter never picks; the dish takes the POS's name, code and price (`lineWithTillItem`, as today's pick); "Not on the menu? Add it with its price" adds one with its typed price (charged at the POS as today's entered price) |
 | Adults' food | `adults: { mode, lines?, foodTime? }` | Own menu · Same as kids · No adults' food (D6); a new party reads "not chosen yet" (marked, never a block); Own starts with the adults' own dishes only (a stored copy of the kids' list of before is never shown as theirs); the mode goes with every adults' change; dishes only with Own |
 | Bar, Served | `bar.items`, `bar.serviceTime` | drinks as dishes; "Who drinks it" (B20) below |
 | Setup & table | `setup` | ready by, who sets up (staff or a department, or the words kept), decoration, tasks, setup notes |
 | Cake | `cake` | No cake · Our cake · Own cake, its time, how many (our cake), a note; no price (D12): "Not charged from here. A cake to charge is added as a dish with its price." |
-| ⋯ | `foodRequired`, `setMenu`, `slipsTime` | No food for this party (the menus and the cake kept, hidden); the set menu and which; the slips time (a party with a package) |
+| ⋯ | `foodRequired`, `setMenu`, `slipsTime` | No food for this party (the menus and the cake kept, hidden); the set menu and which (SCRUM-1138: a change takes the old set menu's lines out, below); the slips time (a party with a package) |
+
+**A set menu changed or switched off (SCRUM-1138, fault 2; `shared/setMenuChange.ts`).** A line that
+exists only as a choice of a set menu (a choice of one of its groups, or a dish it always includes) belongs
+to that set menu. When the party's set menu is changed to another or switched off, the old set menu's
+lines go, in the kids' list and the adults': the window shows the draft without them and says so in its
+footer before Save, in one plain line, "Changing the set menu removes the choices made for <set menu>"
+(`setMenuChangeWordsOf`); changed back to the first set menu, its lines are all there again and nothing is
+said; a choice made in the window for a set menu since left goes too. Extras the team added, a dish put
+"in the set" by hand that no group names, the adults' own dishes and the bar stay. A paid line is never
+taken (the paid-line rule decides; a set-menu dish is never held as paid). The older editor says the same
+line beside its set menu and its Save sends the lists without them (its "keep the items" question went);
+the Day-of view, whose switch and picker write at once, says it beside the switch. Every server writer
+takes them out again (`withoutOldSetMenuLines` before the paid-line rule: the part route, the older
+editor's Save, `PUT …/beo/kitchen-plan`), and a family's answer kept over a stale form is not kept when the
+set menu changed. A family's link made for a set menu the party no longer has is refused at submit, 409
+`SET_MENU_LINK_FOR_ANOTHER_SET_MENU`, nothing written; the record's "Send a new menu link?" stays as it
+is. The read (`GET …/beo`, both papers) names the kitchen plan's set menu first, the link's only for a
+plan that names none.
 
 **Money, as today (SCRUM-1001, SCRUM-1002):**
 
@@ -1648,9 +1686,9 @@ More's "Edit in the older BEO form" until K4); `windowOpensOn` keeps it off a ph
 ### 16.15 What stands after C3, C4 and More (findings in s1095)
 
 - **MEDIUM, story D4:** the Programme has no window yet (16.14).
-- **LOW, the papers (story F or L):** a reminder typed in Notes is stored as the older POS line items'
-  "extra" kind, and the Staff BEO prints those under "Extras on the bill", which contradicts "Nothing here
-  goes on the POS bill".
+- **Closed by SCRUM-1138 (fault 3), was LOW, the papers:** a reminder typed in Notes is still stored as
+  the older POS line items' "extra" kind, and the Staff BEO prints the reminders under "Reminders (not
+  billed)" in Notes, never under "Extras on the bill" (15.6); the s1095 pin passes.
 - **LOW, owner (B27/R-10):** an amount in the notes for the team prints as typed while D16 says the Staff
   BEO prints no money; the window says it waits for him.
 - Carried from C1 and C2: B20 "Who drinks it" waits for the owner; the server does not keep a paid line's
