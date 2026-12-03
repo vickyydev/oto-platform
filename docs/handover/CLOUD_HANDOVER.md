@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**4 December 2026, SCRUM-1138 (the BEO papers' three fixes from the 3 December verification).** The Kitchen sheet, the Staff BEO, the record and the window list a set menu's always-included dishes once each, before any choice and whoever made the choices (read from the set menu, `shared/setMenuAlwaysIncluded.ts`; nothing stored, so parties saved through the window read right). A Save that changes or switches off the set menu takes the old set's choices out, said first in the window and the older editor (`shared/setMenuChange.ts`); a family's link for a set menu the party no longer has is refused with 409 `SET_MENU_LINK_FOR_ANOTHER_SET_MENU`. Reminders print under "Reminders (not billed)", never "Extras on the bill". The POS's plan and bill are unchanged (72 of 72 staging parties compared). On main `a223d001b` to `45966743f`, proof `ce5eb60cc`; oto-app-staging at `45966743f`; Jira Deployed. Scripts that drive the Food & Drinks window: Escape closes the whole window, not its options menu (close the menu with `fw-options`). Resume from the newest block of [STATUS.md](../progress/STATUS.md). [Proof](../qa/proof-2026-12-04/SCRUM-1138/staging/README.md)
+
 **3 December 2026, SCRUM-1137 (a park where the POS does not take deposits yet keeps the typed deposit).** Each park has the setting "The POS takes deposits here" (`beo_pos_deposits`, Event Settings → BEO record, administrators only, each change in the Activity Logbook), and every park starts off.
 - Off: managers type a party's deposit in the BEO and on the Events page as before story H part 2, never below what was paid at the POS or by link.
 - On: story H as built.

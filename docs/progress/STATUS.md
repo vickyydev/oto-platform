@@ -1,3 +1,23 @@
+## 4 December 2026, 00:40 Bangkok, the BEO papers' three fixes on staging (SCRUM-1138)
+
+The BEO verification of 3 December confirmed three faults in the papers (F1, F2, F5 in [its record](../qa/proof-2026-12-03/BEO-verification/README.md)); F1 held the live release. All three are fixed on main and on staging. Contract: PART_ROUTES 15 and 16 (15.2, 15.6, 16.7, 16.15 closed).
+
+- **The set's always-included dishes** (French fries, Veggie sticks, Fruit skewers on the park's birthday set) are listed once each, with the set's portions rule, on the Kitchen sheet, the Staff BEO, the record's Food & Drinks part, the window and the Day-of view: before any choice, and whoever made the choices. Read from the set menu (`shared/setMenuAlwaysIncluded.ts`), nothing stored: parties saved through the window read right without being opened again.
+- **A changed set menu** (or one switched off) takes the old set's choices and dishes out at Save; the window and the older editor say first "Changing the set menu removes the choices made for <set>". Extras, the adults' own dishes, the bar and paid lines stay. A family's link for a set menu the party no longer has is refused at submit (409 `SET_MENU_LINK_FOR_ANOTHER_SET_MENU`). Parties already saved with an old set's dish beside the new set's are not cleaned automatically (none on staging: 0 counted).
+- **Reminders** print under "Reminders (not billed)" in the Staff BEO's Notes, never under "Extras on the bill". The POS's plan and bill are unchanged.
+- **Landed.** On main `a223d001b` to `45966743f` (9 commits: the build's 5, the review's 3 (two fixes and their docs), and the landing's re-pin of `party-menu-item-ui.check.ts` for the older editor's Save), with the staging proof `ce5eb60cc`. No migration.
+- **Gates on the rebased tree, unpiped:**
+  - HR app ratchet: 406/409, exit 0. Optional tightening it suggests: `server/pdf.ts` TS2339 2 to 0, `checklist-run.tsx` TS2551 13 to 12 (not done).
+  - eslint `--max-warnings=0` on the 23 changed TypeScript files: 19 clean; the 4 inherited files (`beo-day-of-view.tsx` 15, `beo-event-editor.tsx` 47, `beo-routes.ts` 82, `pdf.ts` 2) have exactly the problems they have on origin/main, by rule and severity.
+  - 110 checks of ci.yml's oto-app job (every beo-*, kitchen*, set-menu*, party*, till*, birthday* and steps check, and the 13 others that read a changed file), each with its own env, TZ=UTC, on an embedded Postgres (UTF8, C locale, UTC) migrated twice (67 of 67): 110 of 110 exit 0.
+  - apps/api: the 67 files that read the HR app (every `*review*` among them and `s217b-r6.test.ts`), 1166 of 1166 (vitest `--pool=forks`); the s1095 `it.fails` on reminders is now a passing pin.
+- **Staging.** oto-app-staging `dep-dc8q97rrjlhs73f897r0` live at `45966743f` (17:22 UTC). oto-api-staging not deployed (no `apps/api/src` or package change), at `8b133a3c`.
+- **Proved** (`docs/qa/proof-2026-12-04/SCRUM-1138/staging/`, 10 pictures, an invented party made and deleted, nothing paid, sent or printed):
+  - Read only, every party of today or later: the POS's plan, slips and bill 72 compared, 0 different. The papers' kitchen block 74 compared, 69 the same; the 5 others only gained the always-included dishes and were exactly the parties counted before as lacking them. The park's 57: 54 the same (26 with no set menu, 28 the family's link or AI Fill answered), 3 gained French fries, Veggie sticks and Fruit skewers (1 upcoming, 2 archived). 0 parties held another set's choice.
+  - In the browser: before any choice and with the choices made in the window, both papers and the record list the three once each, as the POS slip does; the set menu changed to Set Central, the window's warning, and no old choice on either paper after Save; two reminders under their own heading, no "Extras on the bill", the POS's plan byte for byte and its bill figures the same.
+- **Jira.** SCRUM-1138 Deployed with the 10 pictures; SCRUM-1086 told.
+- **Open.** Production (gate G3, with the rest of the BEO). The older editor and the view-only page still mark an always-included dish not stored "not yet resolved" when choices exist (the dish is listed, and every paper prints it). The family's public page shows the old set until submit.
+
 ## 3 December 2026, 23:40 Bangkok, a park where the POS does not take deposits yet keeps the typed deposit, on staging (SCRUM-1137)
 
 On the owner's decision of 3 December ("Keep typing for now", given while preparing the BEO's production release), each park has the setting **"The POS takes deposits here"** (key `beo_pos_deposits`, stored and read as `beo_record_view`). It sits in Event Settings → BEO record, in the card "Deposits at the POS". Only administrators change it, and each change is one Activity Logbook row. Contract: PART_ROUTES 24.2.
@@ -268,6 +288,7 @@ All 326 POS unit suites passed (4,452 tests passed and 14 skipped). The workspac
 | The same dish for kids and adults in each section with its own count, both charged | SCRUM-1132 | Deployed |
 | A time picker on every time box of the windows and steps | SCRUM-1136 | Deployed |
 | A park where the POS does not take deposits yet keeps the typed deposit (switch `beo_pos_deposits`, on at Central Floresta) | SCRUM-1137 | Deployed |
+| The papers: a set's always-included dishes, a changed set menu's old choices, reminders under their own label | SCRUM-1138 | Deployed |
 
 Parked, not built: SCRUM-1102 (story J: AI values ticked in their fields, needs its own demo approval), SCRUM-1104 (story L: waits on the operations lead's answers), SCRUM-1105 (story M: the Inbox reads Russian, waits on a Russian chat); K3 and K4 of story K.
 

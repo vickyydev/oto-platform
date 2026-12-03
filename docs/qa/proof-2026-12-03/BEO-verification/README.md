@@ -50,6 +50,19 @@ Notes on the table:
 | **F4** | **A settled party's POS page reads Total ฿0 and Deposit paid −฿0.** Party 1 took a ฿500 cash deposit, then was settled in cash (Z718-000012, ฿20,410). Its POS page then read "Party settled · Receipt Z718-000012 · Total ฿0 · Deposit paid −฿0 · Outstanding ฿0". The record read "Deposit ฿500 paid · at the POS · Still to pay Paid", and its POS breakdown showed ฿20,410, the deposit −฿500 and cash −฿19,910. BUILD_PLAN row B says "the two money cells equal the POS party page's figures". (B26) | `partySettlementBill.ts:104-115`: once a settlement is settled, the page reads the tab's own bill, which has been zeroed since SCRUM-804 because the sale carries the package and the deposit (the comment at 22-27). `PartyDetail.tsx:593-594` adds the receipt line and 629-634 prints the zeros. | **Fix before the release.** "Deposit paid −฿0" where ฿500 was paid is a wrong figure a person could act on, for example by asking the family for the deposit again. The fault is already on the tills (SCRUM-916), not made by the redesign; the receipt line and the record are right. |
 | **F5** | **The Staff BEO prints the reminders under "Extras on the bill".** Party 1's two reminders, typed under "Reminders (not billed)" ("For the team. Nothing here goes on the POS bill"), print as "Extras on the bill: ZZ TEST give the family the goodie bags at the end (invented) · ZZ TEST ask for a review card (invented) · deposit and bill on the POS…". They are missing from the Notes block, which shows "Special Requests" only. The POS does not charge them: party 1's bill, its settlement and its breakdown have no such line (C-U4). (A43) | `apps/oto-app/server/beo-part-routes.ts:529-537` stores each reminder as an old POS line item of type `"extra"`, price 0. `apps/oto-app/server/pdf.ts:906-913` prints every `"extra"` item under "Extras on the bill:". This is already a known finding: PART_ROUTES 16.15 (LOW, "story F or L"), and `apps/api/test/s1095-beo-windows-review.test.ts:362` (`it.fails`). | **Fix before the release.** The label is wrong on the staff paper, and reception could add a reminder ("goodie bags") to the family's bill. No money moves by itself. |
 
+Fixed since:
+
+- **F1, 4 December 2026:** fixed by SCRUM-1138 (`a223d001b`, `f0b9389f8`; on main `a223d001b` to
+  `45966743f`), on oto-app-staging at `45966743f`. Both papers and the record list the set's
+  always-included dishes once each before any choice and with choices made in the window. Proof:
+  `docs/qa/proof-2026-12-04/SCRUM-1138/staging/` (p02, p05).
+- **F2, 4 December 2026:** fixed by SCRUM-1138 (`ed11a915d`, `c65f6558a`), on oto-app-staging at
+  `45966743f`. A Save that changes or switches off the set menu takes the old set's choices out, and
+  the window says so first. Proof: `docs/qa/proof-2026-12-04/SCRUM-1138/staging/` (p07, p08).
+- **F5, 4 December 2026:** fixed by SCRUM-1138 (`d11222ac5`, `8370fa0e8`), on oto-app-staging at
+  `45966743f`. Reminders print under "Reminders (not billed)", never "Extras on the bill"; the POS's
+  plan and bill are unchanged. Proof: `docs/qa/proof-2026-12-04/SCRUM-1138/staging/` (p10).
+
 ### Not a fault, or not repeated
 
 - **A's O2, the socks wording.** Not a fault. A records that the print keeps the operations
