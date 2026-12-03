@@ -29,7 +29,11 @@ describe('SCRUM-1067 staff phone recovery review', () => {
     const known = await sendReset(ADMIN.phone);
     const unknown = await sendReset('+12025550149');
     expect(known.statusCode).toBe(200);
-    expect(unknown.json()).toEqual(known.json());
+    expect(known.json()).toEqual({ ok: true });
+    // SCRUM-1061: a number with no account is told so rather than answered
+    // `{ ok: true }` like the administrator's, and it texts nothing.
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json().error.code).toBe('AUTH_NO_ACCOUNT');
     expect(ctx.smsLog).toHaveLength(before + 1);
     const first = lastCode(ctx.smsLog);
     expect((await complete(first === '000000' ? '000001' : '000000')).statusCode).toBe(400);

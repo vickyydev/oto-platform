@@ -8,6 +8,9 @@ import { clearSessionCookie, setSessionCookie, SESSION_COOKIE } from '../plugins
 import { runWithAuditContext } from '../services/audit-context';
 import {
   codeRefusalForUnknownPhone,
+  codeRequestRefusal,
+  setupCodeRefusal,
+  type CodeRequestRefusal,
   consumeCode,
   mintCode,
   deliverCode,
@@ -78,15 +81,31 @@ const HandoffExchangeResponseSchema = z.union([
   HandoffExchangeBaseSchema.extend({ audience: z.enum(HANDOFF_APPS).exclude(['booth', 'oto_app']) }),
 ]);
 
-/** Public recovery must resolve a single assigned login number across operators. */
-async function recoveryAccount(db: Exec, raw: string, lock = false) {
+/**
+ * Public recovery must resolve a single assigned login number across operators.
+ *
+ * `eligible` is the account a reset code may go to; when there is none, `why`
+ * names the case in `CodeRequestRefusal`'s terms, for the request route's
+ * answer (SCRUM-1061). The decision itself — who is eligible — is SCRUM-1067's
+ * and the registered administrator recovery's, unchanged.
+ */
+type RecoveryLookup =
+  | { phone: string; eligible: typeof account.$inferSelect; why?: undefined }
+  | { phone: string; eligible: undefined; why: CodeRequestRefusal };
+
+async function recoveryAccount(db: Exec, raw: string, lock = false): Promise<RecoveryLookup> {
   const phone = normalizePhone(raw);
   if (!phone) throw errors.badRequest('Invalid phone number');
   const lookup = db.select().from(account).where(eq(account.phone, phone)).limit(2);
   const rows = await (lock ? lookup.for('update') : lookup);
+  if (rows.length === 0) return { phone, eligible: undefined, why: 'no_account' };
   const candidate = rows.length === 1 ? rows[0] : undefined;
-  if (candidate?.status !== 'active') return { phone, eligible: undefined };
+  if (!candidate) return { phone, eligible: undefined, why: 'recovery_unavailable' };
+  if (candidate.status === 'invited') return { phone, eligible: undefined, why: 'not_set_up' };
+  if (candidate.status !== 'active') return { phone, eligible: undefined, why: 'switched_off' };
   if (candidate.phoneVerifiedAt) return { phone, eligible: candidate };
+  // From here on the phone was never confirmed: every refusal below is that.
+  const unconfirmed = { phone, eligible: undefined, why: 'not_confirmed' } as const;
 
   const grants = await db.select({
     name: role.name, system: role.isSystem, roleOperatorId: role.operatorId, scope: roleAssignment.scopeType,
@@ -105,18 +124,18 @@ async function recoveryAccount(db: Exec, raw: string, lock = false) {
   const [identity] = await db.select({ id: appIdentity.externalUserId }).from(appIdentity)
     .where(and(eq(appIdentity.accountId, candidate.id), eq(appIdentity.app, 'oto_app'))).limit(1);
   if (identity) {
-    if (!(await isActiveRecoveryStaff(db, identity.id, candidate.id))) return { phone, eligible: undefined };
+    if (!(await isActiveRecoveryStaff(db, identity.id, candidate.id))) return unconfirmed;
   } else {
-    if (!candidate.employeeId) return { phone, eligible: undefined };
+    if (!candidate.employeeId) return unconfirmed;
     const [activeEmployee] = await db.select({ id: employee.id }).from(employee)
       .where(and(eq(employee.id, candidate.employeeId), eq(employee.operatorId, candidate.operatorId), isNull(employee.archivedAt)));
-    if (!activeEmployee) return { phone, eligible: undefined };
+    if (!activeEmployee) return unconfirmed;
   }
   const staff = grants.length > 0 && grants.every(grant =>
     !(grant.scope === 'operator' && grant.scopeId === null) &&
     ((grant.system && (grant.name === 'staff' || grant.name === 'branch_manager')) ||
       /^app:[a-z_]+:access$/.test(grant.permission)));
-  return { phone, eligible: staff ? candidate : undefined };
+  return staff ? { phone, eligible: candidate } : unconfirmed;
 }
 
 export async function authRoutes(app: App): Promise<void> {
@@ -422,25 +441,30 @@ export async function authRoutes(app: App): Promise<void> {
     '/setup/start',
     {
       config: { ...ipLimited, public: true },
-      schema: { description: 'Send the setup code to an invited account', body: z.object({ phone: PhoneSchema }) },
+      schema: {
+        description:
+          'Send the setup code to an invited account. Answers `{ ok: true }` only when a code was sent; otherwise a refusal in the words the page shows (SCRUM-1061): 404 `AUTH_NO_ACCOUNT`, 403 `AUTH_ACCOUNT_OFF`, 409 `AUTH_ALREADY_SET_UP`, 502 `SMS_DELIVERY_FAILED`, or 429 at the attempt limit.',
+        body: z.object({ phone: PhoneSchema }),
+      },
     },
     async (req) => {
       const { account: acc, phone } = await findAccountByPhone(app.db, req.body.phone);
-      // Counted for every phone, existing or not: an SMS costs money and a
-      // differing response would itself tell an attacker which phones exist.
+      // Counted for every phone, existing or not, and BEFORE the answer: an
+      // SMS costs money, and the limit is what bounds how fast the answers
+      // below can be read off a list of numbers.
       await limitPrincipal(
         app.db,
         `setup:${phone}`,
         app.env.RATE_LIMIT_CODE_MAX,
         app.env.RATE_LIMIT_CODE_WINDOW_SECONDS,
       );
-      if (!acc || acc.status !== 'invited') {
-        // Do not leak which phones exist — same response either way.
-        return { ok: true };
-      }
+      // SCRUM-1061 — a phone that gets no code is told why, on the same step
+      // (owner's ruling of 21 November 2026); see `CodeRequestRefusal`. The
+      // condition is the one that always decided whether a code goes out.
+      if (!acc || acc.status !== 'invited') throw codeRequestRefusal(setupCodeRefusal(acc));
       // No transaction is open here, so the wait on the provider costs an
       // HTTP request and nothing else — see `issueCode`.
-      await issueCode(app.db, app.sms, acc.id, phone, 'setup');
+      await issueCode(app.db, app.sms, acc.id, phone, 'setup', req.log);
       return { ok: true };
     },
   );
@@ -543,20 +567,27 @@ export async function authRoutes(app: App): Promise<void> {
     '/password-reset/request',
     {
       config: { ...ipLimited, public: true },
-      schema: { description: 'Send a reset code to the registered recovery phone', body: z.object({ phone: PhoneSchema }) },
+      schema: {
+        description:
+          'Send a reset code to the registered recovery phone. Answers `{ ok: true }` only when a code was sent; otherwise a refusal in the words the page shows (SCRUM-1061): 404 `AUTH_NO_ACCOUNT`, 403 `AUTH_ACCOUNT_OFF`, 409 `AUTH_NOT_SET_UP`, 409 `AUTH_PHONE_NOT_CONFIRMED`, 409 `AUTH_RESET_UNAVAILABLE`, 502 `SMS_DELIVERY_FAILED`, or 429 at the attempt limit.',
+        body: z.object({ phone: PhoneSchema }),
+      },
     },
     async (req) => {
-      const { eligible: acc, phone } = await recoveryAccount(app.db, req.body.phone);
+      const recovery = await recoveryAccount(app.db, req.body.phone);
+      const { phone } = recovery;
+      // Counted for every phone and before the answer, as on `/setup/start`.
       await limitPrincipal(
         app.db,
         `reset:${phone}`,
         app.env.RATE_LIMIT_CODE_MAX,
         app.env.RATE_LIMIT_CODE_WINDOW_SECONDS,
       );
-      if (acc) {
-        await issueCode(app.db, app.sms, acc.id, phone, 'password_reset');
-      }
-      return { ok: true }; // never leak account existence
+      // SCRUM-1061 — a phone that gets no code is told why, on the same step
+      // (owner's ruling of 21 November 2026); see `CodeRequestRefusal`.
+      if (!recovery.eligible) throw codeRequestRefusal(recovery.why);
+      await issueCode(app.db, app.sms, recovery.eligible.id, phone, 'password_reset', req.log);
+      return { ok: true };
     },
   );
 

@@ -380,7 +380,13 @@ describe('SCRUM-795: the first sign-in adopts the OTO App password', () => {
     expect(res.statusCode).toBe(401);
     const before = ctx.smsLog.length;
     const reset = await ctx.app.inject({ method: 'POST', url: '/auth/password-reset/request', payload: { phone: PEOPLE.off.phone } });
-    expect(reset.statusCode).toBe(200);
+    // Until SCRUM-1061 this was a silent `{ ok: true }`. The owner ruled on
+    // 21 November 2026 that the page says why no code is coming. The rule is
+    // unchanged — no code for a person the app has switched off — and the
+    // answer is the unconfirmed phone's, which is true of this account and
+    // says nothing about the app.
+    expect(reset.statusCode).toBe(409);
+    expect(reset.json()).toEqual({ error: { code: 'AUTH_PHONE_NOT_CONFIRMED', message: expect.stringContaining("hasn't been confirmed") } });
     expect(ctx.smsLog).toHaveLength(before);
     expect(await storedHash('off')).toBeNull();
     expect(await adoptions('off')).toHaveLength(0);
