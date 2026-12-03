@@ -1,3 +1,33 @@
+## 3 December 2026, 23:40 Bangkok, a park where the POS does not take deposits yet keeps the typed deposit, on staging (SCRUM-1137)
+
+On the owner's decision of 3 December ("Keep typing for now", given while preparing the BEO's production release), each park has the setting **"The POS takes deposits here"** (key `beo_pos_deposits`, stored and read as `beo_record_view`). It sits in Event Settings → BEO record, in the card "Deposits at the POS". Only administrators change it, and each change is one Activity Logbook row. Contract: PART_ROUTES 24.2.
+
+- **Off, every park's default, production included:** a manager types a birthday's or a private event's deposit and its day in the BEO (the record's Money part, the older form's Party Details and Billing section) and the Total Value, prepayment and payment method on the Events page, as before story H part 2. The five server doors write them under SCRUM-840's rule and SCRUM-1034's. A typed figure never goes below what was paid at the POS or by link.
+- **On:** story H as built (no screen types it; each door keeps a typed figure and says so).
+- Every door reads the party's own park on the server, and a party moved follows its new park. A school group, camp or workshop keeps its rules in both states.
+- **Landed.** On main `d1c187ee7` to `8b133a3c7` (11 commits: the build, the review's three fixes and one formatting commit, and `till-billing.check.ts` read in both states at landing), with the proof `afd9e1e87`. No migration.
+- **Gates on the rebased tree, unpiped (exit codes read):**
+  - HR app ratchet: 406/409, exit 0 (as main).
+  - eslint `--max-warnings=0`: 0 problems on the 27 small changed files and the harness. The 7 inherited files that have problems on origin/main too (`beo-routes.ts`, `routes.ts`, `storage.ts`, `events.tsx`, `beo-event-editor.tsx`, `event-settings.tsx`, `beo-billing-module.tsx`) have none more than origin/main's versions, and `beo-billing-module.tsx` one fewer.
+  - 103 steps of ci.yml's oto-app job that name the BEO, a party, a deposit, billing, the till, events, birthdays, settings, access or the route fences: 103 of 103 exit 0. Each ran with its own env and TZ=UTC on an embedded Postgres (UTF8, C locale, UTC) migrated twice (67 of 67).
+    - One failed first and was ours: `till-billing.check.ts` expected the ON state with no setting. It is fixed in `8b133a3c7` (the ON check sets the park on, and an OFF check from before part 2 sits beside it) and now passes 23 of 23.
+    - The battery restarted once at step 160 on a fresh database (a shell timeout stopped both background jobs).
+    - Not run: 188 and 191, which matched only on `accessSync`.
+  - apps/api: the 66 review files that read the HR app, 1,130 tests, `vitest --pool=forks`, all passing.
+    - In the first all-in-one run, `s217b-r6-review` timed out on one test under load and a fork's channel closed. Run alone it passed 65 of 65, and the other 62 files passed in four batches.
+  - No platform route changed, so there was no api-types or seam check.
+- **Staging.** oto-app-staging `dep-dc8pcnt9fdbs738j0e5g` went live at `8b133a3c7` (16:22 UTC), after the BEO verification pass's README was on main. The switch was turned on at Central Floresta in Event Settings at 16:22:59 UTC and left off at Robinson Chalong; both were read back. No other service changed.
+- **Proved** (`docs/qa/proof-2026-12-03/SCRUM-1137/staging/`, 7 pictures, two invented parties dated 1 Dec, both deleted):
+  - **ON:** nothing to type in the record, the older form or Edit Event. Two requests typing ฿2,000 were kept and said, and the POS page still reads Deposit paid −฿0 of ฿16,900.
+  - **OFF:** ฿2,000 typed in the older form's Billing with its day, and Party Details reads it. It was changed to ฿2,500 in Edit Event. Every home then held ฿2,500 · 1 Dec, the till's own party read included.
+  - Not shown on staging: the invented till is at Central Floresta's park, so it cannot open a Robinson Chalong party's POS page or take ฿500 cash on one. The checks hold both.
+  - The administrator typed, because no HR app manager login can see Robinson Chalong.
+  - No money taken, nothing sent or printed.
+- **Jira.** SCRUM-1137 Deployed with the 7 pictures (comment 15673). SCRUM-1086 and SCRUM-1100 told.
+- **Open.** Production (gate G3, with the rest of the BEO): the setting stays off there until the POS is live. Two of the review's notes are not changed:
+  - `beo_record_view` can still be saved through the general settings form (from before this ticket);
+  - the "gateway" refusal still says "paid through the chat" when part of the floor was taken at the POS (as on main).
+
 ## 3 December 2026, 22:35 Bangkok, two-hour park-day rehearsal complete (SCRUM-1117)
 
 Hold the POS go-live. The [owner report](../qa/proof-2026-12-03/operating-day/README.md) and [fix order](../qa/proof-2026-12-03/operating-day/release-review.md) cover the 20:34–22:34 staging rehearsal. All 430 dedicated-park receipts reconciled to ฿463,224 gross. Three separately scoped Forms receipts added ฿3,435. The two main tills served 279 admission families. In the busiest five minutes the branch issued 44 receipts. A stopped sale after close recorded no money. A manager's temporary exception was restored and the next trading day inherited ฿6,000.
@@ -237,6 +267,7 @@ All 326 POS unit suites passed (4,452 tests passed and 14 skipped). The workspac
 | AI Fill's short names start with a capital | SCRUM-1131 | Deployed |
 | The same dish for kids and adults in each section with its own count, both charged | SCRUM-1132 | Deployed |
 | A time picker on every time box of the windows and steps | SCRUM-1136 | Deployed |
+| A park where the POS does not take deposits yet keeps the typed deposit (switch `beo_pos_deposits`, on at Central Floresta) | SCRUM-1137 | Deployed |
 
 Parked, not built: SCRUM-1102 (story J: AI values ticked in their fields, needs its own demo approval), SCRUM-1104 (story L: waits on the operations lead's answers), SCRUM-1105 (story M: the Inbox reads Russian, waits on a Russian chat); K3 and K4 of story K.
 

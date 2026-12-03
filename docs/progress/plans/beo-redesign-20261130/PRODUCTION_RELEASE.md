@@ -79,7 +79,8 @@ settings to look at:
 
 ## What blocks it
 
-**Settled by SCRUM-1137 (3 December).** The owner chose D2 (a): keep typing for now. Each park has
+**Settled by SCRUM-1137 (3 December; on main `8b133a3c7`, on staging and Deployed).** The owner
+chose D2 (a): keep typing for now. Each park has
 the setting "The POS takes deposits here" (Event Settings, beside "BEO record"; PART_ROUTES 24.2).
 Its default is **off for every park, existing and new**: off, a manager types a party's deposit, its
 date, the Total Value and the payment method in the BEO and on the Events page as before story H
@@ -158,9 +159,10 @@ states. That is one lane, about a day including its staging proof.
 ## Steps
 
 Before the night:
-1. Build D2's switch (SCRUM-1137, built: off by default), land it on main and prove it on staging,
-   where it is turned on at Central Floresta only. Then put staging's HR app and platform on the cut
-   commit and go through the BEO once on staging.
+1. D2's switch (SCRUM-1137) is done: on main to `8b133a3c7`, off by default, proved on staging
+   (`afd9e1e87`, `docs/qa/proof-2026-12-03/SCRUM-1137/staging/`), where it is on at Central Floresta
+   only. Then put staging's HR app and platform on the cut commit and go through the BEO once on
+   staging.
 2. Read on production, read-only:
    - parties tonight and tomorrow at both parks;
    - whether a party quotes (one billing read);

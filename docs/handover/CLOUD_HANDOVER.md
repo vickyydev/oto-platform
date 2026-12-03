@@ -33,6 +33,15 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, SCRUM-1137 (a park where the POS does not take deposits yet keeps the typed deposit).** Each park has the setting "The POS takes deposits here" (`beo_pos_deposits`, Event Settings → BEO record, administrators only, each change in the Activity Logbook), and every park starts off.
+- Off: managers type a party's deposit in the BEO and on the Events page as before story H part 2, never below what was paid at the POS or by link.
+- On: story H as built.
+- On main `d1c187ee7` to `8b133a3c7`, proof `afd9e1e87`; oto-app-staging at `8b133a3c7`; Jira Deployed.
+- Staging: on at Central Floresta, off at Robinson Chalong. Production keeps it off until the POS is live there, which settles the release blocker in PRODUCTION_RELEASE.md.
+- Scripts that type a party's deposit on staging must first read the park's setting.
+
+Resume from the newest block of [STATUS.md](../progress/STATUS.md). [Proof](../qa/proof-2026-12-03/SCRUM-1137/staging/README.md)
+
 **3 December 2026, 22:35 Bangkok, park-day closeout.** The [owner report](../qa/proof-2026-12-03/operating-day/README.md) covers 433 receipts and ฿466,659 gross across the dedicated park and the separate Forms station. SCRUM-1117 remains in Testing, with screenshots and an open fix register. Start with child-care booking, interrupted card approval, last-unit overselling, kitchen visibility and signed cash/tax accuracy. The rehearsal park is archived and its signed close is preserved.
 
 

@@ -1,3 +1,12 @@
+**3 December 2026, SCRUM-1137 (a park where the POS does not take deposits yet keeps the typed deposit).** Each park has the setting "The POS takes deposits here" (`beo_pos_deposits`, Event Settings → BEO record, administrators only, each change in the Activity Logbook), and every park starts off.
+- Off: managers type a party's deposit in the BEO and on the Events page as before story H part 2, never below what was paid at the POS or by link.
+- On: story H as built.
+- On main `d1c187ee7` to `8b133a3c7`, proof `afd9e1e87`; oto-app-staging at `8b133a3c7`; Jira Deployed.
+- Staging: on at Central Floresta, off at Robinson Chalong. Production keeps it off until the POS is live there.
+- A check that expects story H's "kept and said" must set the park on first, as `till-billing.check.ts` now does.
+
+Resume from the newest block of [STATUS.md](../progress/STATUS.md). [Proof](../qa/proof-2026-12-03/SCRUM-1137/staging/README.md)
+
 **3 December 2026, 22:35 Bangkok, park-day closeout.** The [owner report](../qa/proof-2026-12-03/operating-day/README.md) covers 433 receipts and ฿466,659 gross across the dedicated park and the separate Forms station. SCRUM-1117 remains in Testing, with screenshots and an open fix register. Start with child-care booking, interrupted card approval, last-unit overselling, kitchen visibility and signed cash/tax accuracy. The rehearsal park is archived and its signed close is preserved.
 
 **3 December 2026, 22:13 Bangkok, independent guest-display tests.** The [paired staff and customer matrix](../qa/proof-2026-12-03/operating-day/forms/FORM-MATRIX.md) records 32 staging scenarios and three separate Central Forms receipts totalling ฿3,435. The receptionist, administrator and guest roles were independently verified. All four synthetic children were checked out. The six virtual Forms devices, box and till were archived. SCRUM-1161 and SCRUM-1162 record public form draft loss and clipping of the payment action on narrow phones. The rehearsal money counters remain open and continue trading.
