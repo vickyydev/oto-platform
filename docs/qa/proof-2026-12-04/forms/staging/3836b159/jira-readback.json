@@ -1,0 +1,176 @@
+{
+  "source": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "readAt": "2026-12-03T21:43:36.610Z",
+  "items": [
+    {
+      "key": "SCRUM-1141",
+      "status": "Deployed",
+      "commentId": "15734",
+      "attachments": [
+        {
+          "id": "14482",
+          "name": "staging-3836b159-cashier-reload-restored-field.png"
+        },
+        {
+          "id": "14483",
+          "name": "staging-3836b159-guest-reload-restored-field.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1142",
+      "status": "Deployed",
+      "commentId": "15735",
+      "attachments": [
+        {
+          "id": "14486",
+          "name": "staging-3836b159-cashier-help-after-cashier-reload.png"
+        },
+        {
+          "id": "14484",
+          "name": "staging-3836b159-guest-help-after-guest-reload.png"
+        },
+        {
+          "id": "14485",
+          "name": "staging-3836b159-guest-help-disabled-after-guest-reload.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1144",
+      "status": "Deployed",
+      "commentId": "15753",
+      "attachments": [
+        {
+          "id": "14517",
+          "name": "staging-3836b159-guest-held-care-fee.png"
+        },
+        {
+          "id": "14518",
+          "name": "staging-3836b159-guest-held-order-total.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1145",
+      "status": "Deployed",
+      "commentId": "15755",
+      "attachments": [
+        {
+          "id": "14520",
+          "name": "staging-3836b159-guest-held-care-fee.png"
+        },
+        {
+          "id": "14519",
+          "name": "staging-3836b159-paid-door-choices.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1146",
+      "status": "Deployed",
+      "commentId": "15729",
+      "attachments": [
+        {
+          "id": "14481",
+          "name": "staging-3836b159-cashier-identification-coach.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1152",
+      "status": "Deployed",
+      "commentId": "15757",
+      "attachments": [
+        {
+          "id": "14524",
+          "name": "staging-3836b159-child-band-menu-water.png"
+        },
+        {
+          "id": "14523",
+          "name": "staging-3836b159-child-menu-no-beer.png"
+        },
+        {
+          "id": "14521",
+          "name": "staging-3836b159-child-menu-water.png"
+        },
+        {
+          "id": "14522",
+          "name": "staging-3836b159-regular-menu-beer.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1154",
+      "status": "Deployed",
+      "commentId": "15726",
+      "attachments": [
+        {
+          "id": "14474",
+          "name": "staging-3836b159-admin-booking-payment-not-started.png"
+        },
+        {
+          "id": "14473",
+          "name": "staging-3836b159-child-booking-amount-due.png"
+        },
+        {
+          "id": "14472",
+          "name": "staging-3836b159-child-menu-water.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1161",
+      "status": "Deployed",
+      "commentId": "15727",
+      "attachments": [
+        {
+          "id": "14475",
+          "name": "staging-3836b159-public-restore-choices.png"
+        },
+        {
+          "id": "14476",
+          "name": "staging-3836b159-public-restore-private-blank.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1162",
+      "status": "Deployed",
+      "commentId": "15728",
+      "attachments": [
+        {
+          "id": "14477",
+          "name": "staging-3836b159-care-footer-320.png"
+        },
+        {
+          "id": "14478",
+          "name": "staging-3836b159-care-footer-360.png"
+        },
+        {
+          "id": "14479",
+          "name": "staging-3836b159-care-footer-390.png"
+        },
+        {
+          "id": "14480",
+          "name": "staging-3836b159-care-footer-414.png"
+        }
+      ]
+    },
+    {
+      "key": "SCRUM-1168",
+      "status": "To Do",
+      "commentId": "15736",
+      "attachments": [
+        {
+          "id": "14488",
+          "name": "staging-3836b159-new-park-seven-year-old.png"
+        },
+        {
+          "id": "14487",
+          "name": "staging-3836b159-new-park-staff-no-supervision.png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "park": "zz-forms-repair-1204",
+  "marker": "mx82b3ps",
+  "status": "pending",
+  "bookingHttp": 200,
+  "bookingFingerprint": "f63c78a2b5b52c54",
+  "kids": 1,
+  "adults": 0,
+  "selectedFood": "ZZ TEST December Forms 04 Bottled Water",
+  "visibleDueSatang": 94000,
+  "totalSatang": 94000,
+  "selectedFoodQty": 1,
+  "foodSatang": 2500,
+  "checkoutRequestsStoppedBeforeNetwork": 1,
+  "ledgerReadback": {
+    "status": "expired",
+    "paidAtPresent": false,
+    "qrIssued": false,
+    "nativeAdminFound": true,
+    "ledgerTotalSatang": 94000,
+    "asOf": "2026-12-03T21:44:37.319Z"
+  }
+}

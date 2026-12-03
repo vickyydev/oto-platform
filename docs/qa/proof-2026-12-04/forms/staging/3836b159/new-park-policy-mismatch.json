@@ -1,0 +1,28 @@
+{
+  "serviceSource": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "parkName": "ZZ TEST December Forms 04",
+  "cashierRole": "reception on this park",
+  "age": 7,
+  "configuredBands": [
+    {
+      "from": 0,
+      "to": 4,
+      "required": "nanny"
+    },
+    {
+      "from": 5,
+      "to": 8,
+      "required": "drop_off"
+    },
+    {
+      "from": 9,
+      "to": null,
+      "required": "none"
+    }
+  ],
+  "configuredWeekdayFeeSatang": 22500,
+  "staffWording": "No supervision needed",
+  "registrationStatus": 409,
+  "registrationCode": "SERVICE_MISMATCH",
+  "paymentStarted": false
+}

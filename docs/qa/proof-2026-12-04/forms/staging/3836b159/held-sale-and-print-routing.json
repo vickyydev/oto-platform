@@ -1,0 +1,40 @@
+{
+  "environment": "staging",
+  "sha": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "park": "ZZ TEST December Forms 04",
+  "station": "ZZ TEST December Forms 04 Forms cashier",
+  "box": "ZZ TEST December Forms 04 Forms virtual box",
+  "boxRole": "virtual",
+  "simulatedDevices": 7,
+  "receipt": "ZFR-000001",
+  "status": "finalised",
+  "grossSatang": 91500,
+  "refundedSatang": 0,
+  "attempts": [
+    {
+      "method": "cash",
+      "status": "approved",
+      "amountSatang": 91500
+    }
+  ],
+  "bands": 1,
+  "refunds": 0,
+  "printJobs": [
+    {
+      "kind": "kids_wristband",
+      "status": "printed",
+      "ownStation": true,
+      "simulated": true,
+      "isReprint": false
+    },
+    {
+      "kind": "receipt",
+      "status": "printed",
+      "ownStation": true,
+      "simulated": true,
+      "isReprint": false
+    }
+  ],
+  "additionalFoodOrders": 0,
+  "rail": "Cash recorded electronically on the staging test counter"
+}
