@@ -1,3 +1,7 @@
+## 3 December 2026, retrying the unpaid food order after a manager exception (SCRUM-1134)
+
+Live staging recorded a failure after a manager allowed further payments. The cashier returned to the original order after the closed-day refusal. That action correctly voided the unpaid sale, but the pickup reservation still referenced it. The API now permits the same cashier on the same till to recheck its number after the earlier sale was voided. A live or paid order keeps its reservation. The signed cash close and the original void remain in History.
+
 ## 3 December 2026, start Close Day with a known upload queue (SCRUM-513)
 
 A reported queue used to disable Close Day before the manager could send the stop to connected tills. Both POS layouts can now start the stop while an upload is pending. A clock warning, a part-paid sale and the existing people-still-inside checks retain their close rules. The server check starts with a counter already reporting a queued record and still requires its upload and acknowledgement. All 17 day-close API checks and the 39 affected POS checks passed locally.

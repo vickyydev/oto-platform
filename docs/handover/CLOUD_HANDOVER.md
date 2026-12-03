@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, live counter close.** The closed day balanced at THB 190 after the missing THB 95 arrived. See [the manager and till screenshots](https://oto-suite-dev.atlassian.net/browse/SCRUM-513?focusedCommentId=15579). The same cashier's retry of the voided kitchen order still needs its staging check.
+
 **3 December 2026, last sale before signing.** If a last upload changes the expected drawer before signing, the server asks for review. The till reloads the totals and keeps the manager's counted cash and notes. PostgreSQL and cashier-screen regression tests exercised the second sign attempt. The separate staging rehearsal uses two registered counters on a dedicated test branch.
 
 **3 December 2026, two-counter day close.** Local verification on 3 December used two registered tills on one branch. A disconnected till took cash. Receiving the stop blocked a new sale, and replay returned the original receipt. The box acknowledged after the upload, survived restart and resumed on a newer manager release. The cashier could not sign while either box had an old acknowledgement, an upload backlog or an unresolved sale in Admin. A rebuilt drawer included the offline cash. The manager can cancel a pending close or grant a dated exception after signing. Both actions require a reason. Staging is the next gate.

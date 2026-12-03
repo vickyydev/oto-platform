@@ -26,8 +26,16 @@ export async function claimFoodNumber(tx: Tx, counter: Counter, staffId: string,
   const kitchen = await kitchenOf(tx, counter);
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`pickup:${counter.branchId}:${kitchen}:${claim.code}`}))`);
   const [own] = await tx.select().from(foodPickup).where(eq(foodPickup.id, claim.id)).for('update');
-  if (own && (own.stationId !== counter.id || own.claimedBy !== staffId || own.saleId)) {
+  if (own && (own.stationId !== counter.id || own.claimedBy !== staffId)) {
     throw errors.conflict('PICKUP_ALREADY_USED', 'Start a new pickup for this order.');
+  }
+  if (own?.saleId) {
+    // Back to the order voids an unpaid sale. Its cashier may confirm the number again.
+    const [previous] = await tx.select({ status: sale.status }).from(sale)
+      .where(and(eq(sale.id, own.saleId), eq(sale.operatorId, counter.operatorId)));
+    if (previous?.status !== 'voided') {
+      throw errors.conflict('PICKUP_ALREADY_USED', 'Start a new pickup for this order.');
+    }
   }
   const [other] = await tx.select({ station: station.name, receipt: sale.receiptNumber })
     .from(foodPickup).innerJoin(station, eq(station.id, foodPickup.stationId))
@@ -40,7 +48,7 @@ export async function claimFoodNumber(tx: Tx, counter: Counter, staffId: string,
       ))).limit(1);
   if (other && !useAnyway) return { reserved: false, other };
   const values = { kitchenScope: kitchen, code: claim.code, expiresAt: new Date(Date.now() + 20 * 60_000) };
-  if (own) await tx.update(foodPickup).set(values).where(eq(foodPickup.id, own.id));
+  if (own) await tx.update(foodPickup).set({ ...values, saleId: null }).where(eq(foodPickup.id, own.id));
   else await tx.insert(foodPickup).values({ ...values, id: claim.id, stationId: counter.id,
     operatorId: counter.operatorId, branchId: counter.branchId, claimedBy: staffId });
   return { reserved: true, other: null };

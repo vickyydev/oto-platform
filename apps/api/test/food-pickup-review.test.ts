@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
-import { account, box, device, foodPickup, station, stationDevice } from '@oto/db';
+import { account, box, device, foodPickup, sale, station, stationDevice } from '@oto/db';
 import { newId } from '@oto/shared';
-import { claimFoodNumber } from '../src/services/food-pickup';
+import { bindFoodNumber, claimFoodNumber } from '../src/services/food-pickup';
 import { CENTRAL_BRANCH_CODE, CHALONG_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, teardownAll, type TestContext } from './helpers';
 
 let ctx: TestContext;
@@ -68,4 +68,31 @@ it('matches two boxes routing to the same network kitchen while another printer 
   expect((await use(a)).reserved).toBe(true);
   expect((await use(b)).reserved).toBe(false);
   expect((await use(separate)).reserved).toBe(true);
+});
+
+it('lets the same cashier retry after Back voided an unpaid sale, keeping live and paid orders protected', async () => {
+  const till = { ...counters[0]!, boxId: null };
+  const claim = newId();
+  async function draft() {
+    const id = newId();
+    await ctx.db.insert(sale).values({ id, operatorId: till.operatorId, stationId: till.id, branchId: till.branchId,
+      createdByAccountId: staff, businessDate: '2026-12-03', businessDayStart: '00:00', timezone: 'Asia/Bangkok',
+      occurredAt: new Date(), pricingMode: 'weekday', pricingModeReason: 'Weekday pricing', customerTier: 'tourist',
+      engineVersion: 'pickup-review', taxConfig: {}, taxBreakdown: {}, status: 'tendering' });
+    return id;
+  }
+  const first = await draft();
+  await reserve(till, claim, '71');
+  const bind = (id: string) => ctx.db.transaction(tx => bindFoodNumber(tx, till, staff, id, '71', claim));
+  await bind(first);
+  await expect(reserve(till, claim, '71')).rejects.toMatchObject({ code: 'PICKUP_ALREADY_USED' });
+  await ctx.db.update(sale).set({ status: 'voided', voidedAt: new Date(), voidedByAccountId: staff, voidReason: 'Cancelled at the till' }).where(eq(sale.id, first));
+  await expect(reserve(counters[1]!, claim, '71')).rejects.toMatchObject({ code: 'PICKUP_ALREADY_USED' });
+  expect((await reserve(till, claim, '71')).reserved).toBe(true);
+  const next = await draft();
+  await bind(next);
+  await ctx.db.update(sale).set({ status: 'finalised', finalisedAt: new Date(), receiptSeries: 'ZKP', receiptSeq: 1, receiptNumber: 'ZKP-000001' }).where(eq(sale.id, next));
+  await expect(reserve(till, claim, '72')).rejects.toMatchObject({ code: 'PICKUP_ALREADY_USED' });
+  const [row] = await ctx.db.select().from(foodPickup).where(eq(foodPickup.id, claim));
+  expect(row?.saleId).toBe(next);
 });
