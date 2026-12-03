@@ -1,0 +1,16 @@
+{
+  "source": "265bdd9c24e223957827485d3fae1ccc1287d8d9",
+  "fixture": "205 signed synthetic receipts seeded locally; no payments in the UI exercise",
+  "role": "ordinary reception",
+  "oldestAbsentFromRecent200": true,
+  "pickup": 638,
+  "initialReceipts": [
+    "ZKQ-000001",
+    "ZKQ-000205"
+  ],
+  "collectedByUser": "ZKQ-000001",
+  "remaining": [
+    "ZKQ-000205"
+  ],
+  "readback": true
+}
