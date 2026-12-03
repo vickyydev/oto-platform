@@ -1,0 +1,122 @@
+{
+  "label": "after-1131",
+  "runtime": "ada0979fca739133fa90519972c82c74bfa052af",
+  "at": "2026-12-03T07:46:30.196Z",
+  "results": [
+    {
+      "id": "C04",
+      "lang": "RU",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:30",
+      "barQuote": "Напитки в 14:30",
+      "kidsFood": "15:00",
+      "kidsQuote": "Детское меню в 15:00",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Аниматор",
+          "said": "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15",
+          "time": "15:30",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15",
+          "quote": "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "cake",
+          "time": "16:30",
+          "words": "brought out",
+          "quote": "Торт свой, выносим в 16:30."
+        }
+      ],
+      "activities": [
+        {
+          "name": "Animator finishes",
+          "time": "16:15",
+          "note": null,
+          "quote": "Аниматор от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15."
+        }
+      ],
+      "adultsMode": null,
+      "requests": [
+        "allergy: У одного ребёнка аллергия на орехи",
+        "activity: Animator from the outside company \"ZZ TEST Весёлые Друзья\" (Funny Friends) from 15:30 to 16:15"
+      ],
+      "allergies": 1,
+      "cake": {
+        "mode": "EXTERNAL",
+        "time": "16:30",
+        "quote": "Торт свой",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    },
+    {
+      "id": "C10",
+      "lang": "EN",
+      "status": 200,
+      "proposal": true,
+      "bar": "14:00",
+      "barQuote": "Bar for the adults from 14:00",
+      "kidsFood": "14:45",
+      "kidsQuote": "Kids' menu at 14:45",
+      "adultsFood": null,
+      "adultsQuote": null,
+      "start": "14:00",
+      "end": "17:00",
+      "shows": [
+        {
+          "name": "Face painting",
+          "said": "Face painting 15:00-16:00 by an outside company (ZZ TEST Paint Studio)",
+          "time": "15:00",
+          "outside": true,
+          "outsideCompany": true,
+          "note": "15:00-16:00 by an outside company (ZZ TEST Paint Studio)",
+          "quote": "Face painting 15:00-16:00 by an outside company (ZZ TEST Paint Studio)",
+          "timeQuote": null
+        }
+      ],
+      "steps": [],
+      "stepWords": [
+        {
+          "key": "guests_arrive",
+          "time": "14:00",
+          "words": "14:00, welcome drinks for the kids right away",
+          "quote": "Guests arrive 14:00, welcome drinks for the kids right away"
+        }
+      ],
+      "activities": [
+        {
+          "name": "Treasure hunt",
+          "time": "16:15",
+          "note": null,
+          "quote": "Treasure hunt"
+        }
+      ],
+      "adultsMode": null,
+      "requests": [
+        "allergy: please no nuts in anything: one boy has a severe nut allergy",
+        "special_request: Welcome drinks for the kids right away on arrival at 14:00",
+        "activity: Face painting 15:00-16:00 by outside company (ZZ TEST Paint Studio); treasure hunt at 16:15"
+      ],
+      "allergies": 1,
+      "cake": {
+        "mode": "INTERNAL",
+        "time": "16:30",
+        "quote": "Park cake",
+        "timeQuote": null
+      },
+      "kids": [],
+      "adults": []
+    }
+  ]
+}

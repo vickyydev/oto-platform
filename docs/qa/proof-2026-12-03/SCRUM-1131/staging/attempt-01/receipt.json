@@ -1,0 +1,1859 @@
+{
+  "units": [
+    "SCRUM-1128",
+    "SCRUM-1131"
+  ],
+  "startedAt": "2026-12-03T07:41:48.876Z",
+  "mustContain": "ada0979fca739133fa90519972c82c74bfa052af",
+  "phase": "06-cleanup",
+  "images": [
+    {
+      "ticket": "SCRUM-1128",
+      "name": "p01-admin-payroll-hub-and-menu.png",
+      "at": "2026-12-03T07:42:01.143Z",
+      "what": "The administrator's payroll as before: the Payroll section of the menu with every payroll page and My Payslips, and the payroll hub; the month cards and every figure masked"
+    },
+    {
+      "ticket": "SCRUM-1128",
+      "name": "p02-manager-hr-app-not-linked.png",
+      "at": "2026-12-03T07:42:11.501Z",
+      "what": "The staging manager sign-in through the launcher: the HR app refuses it because no HR app user is linked to that platform account, so no manager's view can be shown on staging"
+    },
+    {
+      "ticket": "SCRUM-1131",
+      "name": "p01-c01-review-magician.png",
+      "at": "2026-12-03T07:48:08.203Z",
+      "what": "AI Fill's review of the invented chat C01 on the proof's own party: the outside company's show named \"Magician\", a capital first letter, the rest of the chat's words in its note; not approved"
+    },
+    {
+      "ticket": "SCRUM-1131",
+      "name": "p02-c05-review-family-line.png",
+      "at": "2026-12-03T07:48:36.329Z",
+      "what": "AI Fill's review of the invented chat C05: the family's own line \"goody bags and goodbye\" kept as typed (lower case), the show the park's list's \"Bubble show\"; not approved"
+    },
+    {
+      "ticket": "SCRUM-1131",
+      "name": "p02-c05-review-family-line.png",
+      "at": "2026-12-03T07:49:10.524Z",
+      "what": "AI Fill's review of the invented chat C05: the family's own line \"goody bags and goodbye\" kept as typed (lower case), the show the park's list's \"Bubble show\"; not approved"
+    },
+    {
+      "ticket": "SCRUM-1131",
+      "name": "p03-c08-review-russian.png",
+      "at": "2026-12-03T07:49:45.661Z",
+      "what": "AI Fill's review of the invented Russian chat C08: the outside company's show named \"Фокусник\" with a capital first letter, the piñata the park's list's; not approved"
+    }
+  ],
+  "requests": [
+    {
+      "at": "2026-12-03T07:41:52.438Z",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:52.766Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:52.934Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:52.937Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:52.937Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:52.937Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:52.948Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:52.948Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "auth",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.772Z",
+      "method": "GET",
+      "path": "/api/announcements/active",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.773Z",
+      "method": "GET",
+      "path": "/api/birthdays",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.773Z",
+      "method": "GET",
+      "path": "/api/checklists/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.773Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.773Z",
+      "method": "GET",
+      "path": "/api/tasks/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.774Z",
+      "method": "GET",
+      "path": "/api/studio-tasks/today",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.774Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:53.774Z",
+      "method": "GET",
+      "path": "/api/fix-reports/my-queue-info",
+      "step": "ready",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.241Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.337Z",
+      "method": "GET",
+      "path": "/api/me/sidebar-sections",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.337Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.337Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.337Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.338Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.338Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.339Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.500Z",
+      "method": "GET",
+      "path": "/api/payroll/setup",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.536Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.623Z",
+      "method": "GET",
+      "path": "/api/payroll/month-end/:id/2026-12",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:41:58.624Z",
+      "method": "GET",
+      "path": "/api/payroll/month-end/:id/2026-12/preview",
+      "step": "01-admin-payroll",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:42:13.641Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "02-manager-sign-in",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:42:28.526Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:42:28.836Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:42:43.939Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:42:58.665Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:42:59.112Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:43:14.221Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:43:28.876Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:43:29.376Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:43:44.519Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:43:59.116Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:43:59.675Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:44:14.778Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:44:29.261Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:44:30.014Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:44:45.215Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:44:59.449Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:45:00.514Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:45:15.607Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:45:29.598Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:45:30.771Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:45:45.865Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:45:59.727Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:46:01.073Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:46:16.192Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:46:29.877Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:46:31.376Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:46:46.486Z",
+      "method": "GET",
+      "path": "/api/sidebar/badges",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:00.081Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "01-make-party",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:01.908Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.037Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.037Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.037Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.038Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.937Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.939Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.939Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.940Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.940Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.940Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.941Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.941Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:02.942Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.048Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.439Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.440Z",
+      "method": "GET",
+      "path": "/api/till-billing/parties",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.565Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/steps",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.566Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.566Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.566Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.668Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.669Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.669Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:03.670Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:33.045Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:48.336Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:48.493Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:48.493Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:48.494Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:48.494Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.305Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.308Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.309Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.310Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.310Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.311Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.316Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.316Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.317Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.430Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.567Z",
+      "method": "GET",
+      "path": "/api/till-billing/parties",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.856Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.970Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.971Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:49.971Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.108Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.109Z",
+      "method": "GET",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.109Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.110Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.110Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.111Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.113Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-templates",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:52.114Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:47:53.973Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:09.468Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:09.471Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:09.471Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:09.472Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:09.472Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:09.474Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C01",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:17.209Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:17.330Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:17.330Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:17.331Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:17.331Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.767Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.769Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.769Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.769Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.769Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.769Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.770Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.770Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.771Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:18.868Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:19.021Z",
+      "method": "GET",
+      "path": "/api/till-billing/parties",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:19.331Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:19.446Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:19.447Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:19.447Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.348Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.349Z",
+      "method": "GET",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.349Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.353Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.353Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.354Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.354Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-templates",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:21.357Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:23.282Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:37.567Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:37.567Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:37.568Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:37.568Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:37.569Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:37.569Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:48.878Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:50.476Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:50.611Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:50.611Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:50.611Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:50.611Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.723Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.726Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.726Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.726Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.726Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.727Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.727Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.729Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.729Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.849Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:51.978Z",
+      "method": "GET",
+      "path": "/api/till-billing/parties",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:52.197Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:52.306Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:52.306Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:52.306Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.974Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.974Z",
+      "method": "GET",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.974Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.974Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.974Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.975Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.975Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-templates",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:53.975Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:48:55.792Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:11.755Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:11.756Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:11.756Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:11.757Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:11.757Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:11.757Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C05",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:17.809Z",
+      "method": "GET",
+      "path": "/api/user",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:17.932Z",
+      "method": "GET",
+      "path": "/api/qa-reports/config",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:17.933Z",
+      "method": "GET",
+      "path": "/api/permissions/me",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:17.933Z",
+      "method": "GET",
+      "path": "/api/branches",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:17.933Z",
+      "method": "GET",
+      "path": "/api/operators",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.771Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.771Z",
+      "method": "GET",
+      "path": "/api/auth/sign-in-options",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.772Z",
+      "method": "GET",
+      "path": "/api/employees",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.773Z",
+      "method": "GET",
+      "path": "/api/beo/record-view",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.773Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.773Z",
+      "method": "GET",
+      "path": "/api/departments",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.774Z",
+      "method": "GET",
+      "path": "/api/admin/event-statuses",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.776Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.776Z",
+      "method": "GET",
+      "path": "/api/events/activities/recent",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:18.893Z",
+      "method": "GET",
+      "path": "/api/admin/events/:id",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:19.005Z",
+      "method": "GET",
+      "path": "/api/till-billing/parties",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:19.210Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:19.318Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:19.318Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:19.318Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.350Z",
+      "method": "GET",
+      "path": "/api/beo/birthday-packages",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.351Z",
+      "method": "GET",
+      "path": "/api/beo/events/:id/package-snapshot",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.351Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.351Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.352Z",
+      "method": "GET",
+      "path": "/api/beo/locations",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.352Z",
+      "method": "GET",
+      "path": "/api/beo/party-hosts",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.352Z",
+      "method": "GET",
+      "path": "/api/beo/set-menu-templates",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:21.352Z",
+      "method": "GET",
+      "path": "/api/beo/roles",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:23.203Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:46.905Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:46.905Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/till-billing",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:46.905Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/deposit-request",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:46.906Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/entertainment-items",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:46.906Z",
+      "method": "GET",
+      "path": "/api/events/:id/beo/billing",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:46.907Z",
+      "method": "GET",
+      "path": "/api/admin/events",
+      "step": "02-review-C08",
+      "status": 200
+    },
+    {
+      "at": "2026-12-03T07:49:48.877Z",
+      "method": "GET",
+      "path": "/api/notifications/unread-count",
+      "step": "02-review-C08",
+      "status": 200
+    }
+  ],
+  "sendAttempts": [],
+  "payslipFileAttempts": [],
+  "blockedWrites": [],
+  "allowedWrites": [
+    {
+      "at": "2026-12-03T07:47:53.973Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C01"
+    },
+    {
+      "at": "2026-12-03T07:48:23.282Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C05"
+    },
+    {
+      "at": "2026-12-03T07:48:55.792Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C05"
+    },
+    {
+      "at": "2026-12-03T07:49:23.203Z",
+      "method": "POST",
+      "path": "/api/ai/parse-beo",
+      "step": "02-review-C08"
+    }
+  ],
+  "harnessWrites": [
+    {
+      "at": "2026-12-03T07:42:18.670Z",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "01-make-party"
+    },
+    {
+      "at": "2026-12-03T07:47:44.702Z",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "01b-finish-steps"
+    },
+    {
+      "at": "2026-12-03T07:49:57.545Z",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "06-cleanup"
+    }
+  ],
+  "failures": [
+    {
+      "name": "TimeoutError",
+      "message": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('beo-record-more-older-form')\u001b[22m\n",
+      "phase": "02-review-C01",
+      "at": "2026-12-03T07:47:35.536Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "runtimeAtAuth": "ada0979fca739133fa90519972c82c74bfa052af",
+  "runtimeContainsSha": true,
+  "browser": "158.0.8127.107",
+  "admin": {
+    "role": "global_admin",
+    "ownPayslips": {
+      "status": 200,
+      "linked": false,
+      "count": 0
+    },
+    "history": {
+      "status": 200
+    },
+    "permissionsMe": 200,
+    "payrollMenu": [
+      "nav-payroll",
+      "nav-run-payroll",
+      "nav-payroll-profiles",
+      "nav-history-&-payslips",
+      "nav-statutory-documents",
+      "nav-payroll-setup",
+      "nav-my-payslips"
+    ]
+  },
+  "manager": {
+    "launcherSignIn": 200,
+    "launcherHandoff": 200,
+    "appHandoff": 403,
+    "appHandoffMessage": "Your account may open the OTO App, but nobody has said which OTO App user you are. An administrator has to link your platform account to your user here — Login Users, Apps, then link OTO App with the id of your OTO App user — after which th",
+    "picture": "C:/oto-lanes/rulings-payslips-names-20261203/docs/qa/proof-2026-12-03/SCRUM-1128/staging/attempt-01/p02-manager-hr-app-not-linked.png"
+  },
+  "leftOver": [],
+  "mine": {
+    "id": "7cac7024-ca68-42ad-bd50-50e71b92e3c5",
+    "title": "ZZ TEST SCRUM-1131 names",
+    "childName": "ZZ TEST Finn",
+    "branchId": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "at": "2026-12-03T07:42:18.671Z",
+    "made": {
+      "partVersions": {
+        "event": "414b6ffc591c6afc460092b3ec68f7d4c0585b4d52c5cd1f022d88ebecf575e7",
+        "food": "faca71736b4145282977b09593e90735dc40d72705cc1222b3c00beab3509e50",
+        "notes": "a81a9ccf23acb668f8596898483662fc5a5cfa453fe35ca373d3ea81f1a316d0",
+        "programme": "036d44f02683ea6e131544f762068e0790e5eaf43ea03e7f147e334f08cdbdca"
+      },
+      "phone": null,
+      "chat": null
+    },
+    "stepsDoneAt": "2026-12-03T07:47:44.940Z"
+  },
+  "reviews": {
+    "C01": {
+      "chatId": "C01",
+      "proposal": {
+        "shows": [
+          {
+            "name": "Magician",
+            "said": "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00",
+            "time": "15:00",
+            "notInCatalogue": true,
+            "outsideCompany": true,
+            "note": "from an outside company (ZZ TEST Magic Co, the family booked him themselves)"
+          }
+        ],
+        "activities": []
+      },
+      "reviewRows": {
+        "shows": [
+          "Magician"
+        ],
+        "listed": [],
+        "activities": []
+      },
+      "picture": "C:/oto-lanes/rulings-payslips-names-20261203/docs/qa/proof-2026-12-03/SCRUM-1131/staging/attempt-01/p01-c01-review-magician.png"
+    },
+    "C05": {
+      "chatId": "C05",
+      "proposal": {
+        "shows": [
+          {
+            "name": "Bubble show",
+            "said": "bubble show",
+            "time": "15:45",
+            "notInCatalogue": false,
+            "outsideCompany": null,
+            "note": null
+          }
+        ],
+        "activities": [
+          {
+            "name": "goody bags and goodbye",
+            "time": "16:45",
+            "note": null
+          }
+        ]
+      },
+      "reviewRows": {
+        "shows": [],
+        "listed": [
+          "Bubble show"
+        ],
+        "activities": [
+          "goody bags and goodbye"
+        ]
+      },
+      "picture": "C:/oto-lanes/rulings-payslips-names-20261203/docs/qa/proof-2026-12-03/SCRUM-1131/staging/attempt-01/p02-c05-review-family-line.png"
+    },
+    "C08": {
+      "chatId": "C08",
+      "proposal": {
+        "shows": [
+          {
+            "name": "Фокусник",
+            "said": "Фокусник от внешней компании",
+            "time": "16:00",
+            "notInCatalogue": true,
+            "outsideCompany": true,
+            "note": null
+          },
+          {
+            "name": "Pinata",
+            "said": "Пиньята",
+            "time": "16:30",
+            "notInCatalogue": false,
+            "outsideCompany": null,
+            "note": null
+          }
+        ],
+        "activities": []
+      },
+      "reviewRows": {
+        "shows": [
+          "Фокусник"
+        ],
+        "listed": [
+          "Pinata"
+        ],
+        "activities": []
+      },
+      "picture": "C:/oto-lanes/rulings-payslips-names-20261203/docs/qa/proof-2026-12-03/SCRUM-1131/staging/attempt-01/p03-c08-review-russian.png"
+    }
+  },
+  "cleanup": {
+    "at": "2026-12-03T07:49:57.388Z",
+    "mine": {
+      "delete": 204,
+      "readBack": 404,
+      "inList": false,
+      "leftWithTitle": 0
+    },
+    "sendAttempts": 0,
+    "payslipFileAttempts": 0,
+    "blockedWrites": [],
+    "allowedWrites": [
+      "POST /api/ai/parse-beo (02-review-C01)",
+      "POST /api/ai/parse-beo (02-review-C05)",
+      "POST /api/ai/parse-beo (02-review-C05)",
+      "POST /api/ai/parse-beo (02-review-C08)"
+    ],
+    "harnessWrites": [
+      "POST /api/admin/events 201 (01-make-party)",
+      "POST /api/events/:id/beo/steps/finish 200 (01b-finish-steps)",
+      "DELETE /api/admin/events/:id 204 (06-cleanup)"
+    ]
+  },
+  "signout": {
+    "A": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-03T07:50:02.020Z"
+  },
+  "browserClosedAt": "2026-12-03T07:50:02.451Z"
+}
