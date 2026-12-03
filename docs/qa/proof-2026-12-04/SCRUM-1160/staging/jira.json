@@ -1,0 +1,21 @@
+{
+  "key": "SCRUM-1160",
+  "release": "3836b159b177290f4bada5fdf9af8798308ea11c",
+  "after": "Deployed",
+  "comment": "15739",
+  "attachments": [
+    {
+      "id": "14491",
+      "name": "staging-dec4-1160-employee-inbox.png"
+    },
+    {
+      "id": "14490",
+      "name": "staging-dec4-1160-overnight-delivered.png"
+    },
+    {
+      "id": "14489",
+      "name": "staging-dec4-1160-two-assigned-shifts.png"
+    }
+  ],
+  "verifiedAt": "2026-12-03T21:35:29.453Z"
+}
