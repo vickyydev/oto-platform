@@ -1,3 +1,7 @@
+## 3 December 2026, the staging shift manager reached My payslips
+
+A new Central Floresta test manager created and provisioned through HR could change the temporary password, enter HR and open My payslips on the deployed HR source `ada0979fc`. The menu showed Daily Operations, My Payslips and Branches. The new account had no employee payroll record and showed the corresponding empty state. The earlier staging manager in the [two-counter rehearsal](../qa/proof-2026-12-03/park-shift/shift-rehearsal.md) was a different account whose HR identity was missing. [Inspected staging screenshot](https://oto-suite-dev.atlassian.net/browse/SCRUM-1128?focusedCommentId=15540)
+
 ## 3 December 2026, POS audit fixes prepared for the staging counter
 
 The eight fixes from SCRUM-1118 through SCRUM-1125 have been rebased onto the manager's own-payslip correction. The rebased source passed 73 booking, workshop, wristband, Shop and reports checks and the HR workshop booking check. The inherited HR failure was reproduced on `f289bbe73`. After the owner's SCRUM-1128 ruling, the unmodified tests on `ada0979fc` passed all 27 payroll lifecycle and six manager payslip checks. Hosted CI is tracked separately. [Owner ruling](https://oto-suite-dev.atlassian.net/browse/SCRUM-1128?focusedCommentId=15520)
