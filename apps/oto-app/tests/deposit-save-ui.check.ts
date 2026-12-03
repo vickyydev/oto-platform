@@ -119,7 +119,7 @@ const asked: Asked[] = [];
 /** SCRUM-1137: the parks where the POS takes deposits (ON at the party's park until the OFF checks). */
 let posParks: string[] = [PARK];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const same =(a: Deposit, b: Deposit) => a.amountThb === b.amountThb && (a.date ?? null) === (b.date ?? null);
+const same = (a: Deposit, b: Deposit) => a.amountThb === b.amountThb && (a.date ?? null) === (b.date ?? null);
 const baht = (n: number) => `฿${n.toLocaleString("en-GB")}`;
 
 /** A party as the stand-in server stores it: its one deposit, Party Details' other keys, and what the till last read. */
