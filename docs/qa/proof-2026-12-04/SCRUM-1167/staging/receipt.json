@@ -1,0 +1,829 @@
+{
+  "unit": "SCRUM-1167 staging proof",
+  "startedAt": "2026-12-03T20:39:57.524Z",
+  "phase": "09-cleanup",
+  "images": [
+    {
+      "name": "p01-chalong-before-no-deposit-no-quote.png",
+      "at": "2026-12-03T20:45:54.193Z",
+      "what": "before: no deposit, no quote; month totals No quote from the POS",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-chalong-typed-2000-record-1440.png",
+      "at": "2026-12-03T20:45:54.200Z",
+      "what": "฿2,000 typed in the record: Deposit fact and Money row green, Still to pay keeps No quote",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-chalong-typed-2000-tablet-820.png",
+      "at": "2026-12-03T20:45:54.205Z",
+      "what": "upright tablet 820: 3 Dec · in the BEO, No POS quote, nothing cut",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-chalong-typed-2000-phone-390.png",
+      "at": "2026-12-03T20:45:54.414Z",
+      "what": "phone overview and Money page",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-chalong-edit-event-2500-record.png",
+      "at": "2026-12-03T20:45:54.617Z",
+      "what": "Edit Event 2500 then the record",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-chalong-december-totals.png",
+      "at": "2026-12-03T20:45:54.789Z",
+      "what": "month totals before, 2000, 2500",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p07-staff-beo-extras-line-both-parks.png",
+      "at": "2026-12-03T20:45:55.014Z",
+      "what": "paper extras line both parks",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p08-floresta-on-money-words-unchanged.png",
+      "at": "2026-12-03T20:45:55.249Z",
+      "what": "Floresta ON unchanged",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-03T20:40:01.299Z",
+      "on": "hr-app page",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-03T20:40:17.014Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "01-make"
+    },
+    {
+      "at": "2026-12-03T20:40:17.225Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/beo/events/:id/entertainment-selections",
+      "status": 201,
+      "step": "01-make"
+    },
+    {
+      "at": "2026-12-03T20:40:17.342Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "01-make"
+    },
+    {
+      "at": "2026-12-03T20:41:07.783Z",
+      "on": "hr-app page",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/billing",
+      "status": 201,
+      "step": "04-type-2000"
+    },
+    {
+      "at": "2026-12-03T20:43:04.491Z",
+      "on": "hr-app page",
+      "method": "PATCH",
+      "path": "/api/admin/events/:id",
+      "status": 200,
+      "step": "05-edit-2500"
+    },
+    {
+      "at": "2026-12-03T20:45:10.044Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "07b-floresta-paper"
+    },
+    {
+      "at": "2026-12-03T20:45:10.126Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/beo/events/:id/entertainment-selections",
+      "status": 201,
+      "step": "07b-floresta-paper"
+    },
+    {
+      "at": "2026-12-03T20:46:06.764Z",
+      "on": "hr-app route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "09-cleanup"
+    },
+    {
+      "at": "2026-12-03T20:46:07.086Z",
+      "on": "hr-app route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "09-cleanup"
+    }
+  ],
+  "blocked": [],
+  "created": [
+    {
+      "id": "ee02d941-429a-4cdf-a3c8-9322f58e3831",
+      "title": "ZZ TEST SCRUM-1167 no quote",
+      "kind": "party",
+      "at": "2026-12-03T20:40:17.014Z",
+      "by": "route"
+    },
+    {
+      "id": "a4e9c759-ac5f-489b-8168-c7805edac1d6",
+      "title": "ZZ TEST SCRUM-1167 on",
+      "kind": "party",
+      "at": "2026-12-03T20:45:10.045Z",
+      "by": "route"
+    }
+  ],
+  "items": {},
+  "words": [],
+  "failures": [],
+  "odd": [],
+  "freeGbAtStart": 3.81751251220703,
+  "role": "global_admin",
+  "runtimeAtAuth": "846c027e93abd032aa82b6c708b7f413f1a5b9d0",
+  "browser": "153.0.8010.12",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "chalong": {
+    "id": "f0034cfa-9fe8-45dd-a870-15d3b89c8421",
+    "name": "Oto Play Park, Robinson Chalong"
+  },
+  "settingsBefore": {
+    "recordView": {
+      "floresta": true,
+      "chalong": true
+    },
+    "posDeposits": {
+      "floresta": true,
+      "chalong": false
+    }
+  },
+  "oursBefore": [],
+  "florestaZz": [
+    {
+      "id": "01a1ca2f-2ee7-7e10-9853-423b65326894",
+      "title": "ZZ Test Child's 7th Birthday",
+      "date": "2026-11-28",
+      "status": "tentative",
+      "billedShows": [],
+      "prepayment": null
+    },
+    {
+      "id": "46a7a00a-9e3a-4f4a-b655-0f540490d305",
+      "title": "ZZ TEST SCRUM-1100 refund",
+      "date": "2026-12-01",
+      "status": "upcoming",
+      "billedShows": [],
+      "prepayment": 500
+    },
+    {
+      "id": "a86b33d7-1599-4c9e-abec-7e8771b6f6b6",
+      "title": "ZZ TEST SCRUM-1100 deposit",
+      "date": "2026-12-01",
+      "status": "upcoming",
+      "billedShows": [],
+      "prepayment": 3000
+    },
+    {
+      "id": "755144b0-9ee6-4af4-8f7f-fa1157875d81",
+      "title": "ZZ TEST SCRUM-1100 typed",
+      "date": "2026-12-02",
+      "status": "upcoming",
+      "billedShows": [],
+      "prepayment": 2000
+    },
+    {
+      "id": "0b3e479c-cdf2-45a2-a46a-fef74d866492",
+      "title": "ZZ TEST SCRUM-1100 cards",
+      "date": "2026-12-02",
+      "status": "upcoming",
+      "billedShows": [],
+      "prepayment": null
+    },
+    {
+      "id": "6f9d8d71-1d0e-4cb3-adb5-87947c89a52f",
+      "title": "ZZ TEST 1028 Staff BEO",
+      "date": "2026-12-10",
+      "status": "upcoming",
+      "billedShows": [],
+      "prepayment": null
+    },
+    {
+      "id": "9efec6ba-d70f-49b6-8c73-8d61fef09cc9",
+      "title": "ZZ TEST 1050 Day-of first tick",
+      "date": "2026-12-11",
+      "status": "upcoming",
+      "billedShows": [],
+      "prepayment": null
+    },
+    {
+      "id": "5745ae2d-031a-4465-bfa4-696e271f3ace",
+      "title": "ZZ TEST Mila turns 6",
+      "date": "2026-12-12",
+      "status": "upcoming",
+      "billedShows": [],
+      "prepayment": null
+    }
+  ],
+  "counts": {
+    "all": 235,
+    "chalongDecember": 4,
+    "chalongDecemberWithPrepayment": 0
+  },
+  "runtimeAtFind": "846c027e93abd032aa82b6c708b7f413f1a5b9d0",
+  "p": {
+    "id": "ee02d941-429a-4cdf-a3c8-9322f58e3831",
+    "title": "ZZ TEST SCRUM-1167 no quote",
+    "eventDate": "2026-12-02",
+    "createdAt": "2026-12-03T20:40:17.970Z",
+    "show": {
+      "id": "8abbf9f1-b2b1-422c-ac26-03e1007a4ac0",
+      "name": "ZZ TEST Bubble Show",
+      "billable": true
+    },
+    "stepsFinish": 200,
+    "homesMade": {
+      "event": {
+        "status": 200,
+        "totalValue": null,
+        "prepaymentAmount": null,
+        "prepaymentDate": null,
+        "park": "chalong"
+      },
+      "oneDeposit": {
+        "amountThb": 0,
+        "date": null
+      },
+      "pos": {
+        "status": 200,
+        "readStatus": "ok",
+        "state": "no_quote",
+        "noQuote": {
+          "code": "PARTY_NO_PACKAGE",
+          "message": "This party has no package in the OTO App, so it cannot be settled here"
+        },
+        "quote": null
+      }
+    }
+  },
+  "reads": {
+    "before-1440": {
+      "tag": "before",
+      "width": 1440,
+      "at": "2026-12-03T20:40:23.518Z",
+      "scroll": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "cells": {
+        "deposit": {
+          "text": "Deposit No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        },
+        "still": {
+          "text": "Still to pay No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        }
+      },
+      "money": "Money price from the POS The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO. Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Record a deposit paid",
+      "intro": "The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO.",
+      "rows": [
+        "beo-record-money-deposit:grey:DepositNo quote from the POS",
+        "beo-record-money-still:grey:Still to payNo quote from the POS",
+        "beo-record-money-problem:grey:This party has no package in the OTO App, so it cannot be settled here"
+      ],
+      "typedOpen": "Record a deposit paid",
+      "scrollAfter": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "pics": {
+        "record": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-before-record-1440.png",
+        "pane": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-before-pane-1440.png",
+        "summary": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-before-summary-1440.png"
+      },
+      "blocked": []
+    },
+    "typed-2000-1440": {
+      "tag": "typed-2000",
+      "width": 1440,
+      "at": "2026-12-03T20:41:42.519Z",
+      "scroll": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "cells": {
+        "deposit": {
+          "text": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+          "tone": "green",
+          "cut": false
+        },
+        "still": {
+          "text": "Still to pay No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        }
+      },
+      "money": "Money price from the POS The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "intro": "The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO.",
+      "rows": [
+        "beo-record-money-deposit:green:DepositPaid 3 Dec, recorded in the BEO฿2,000",
+        "beo-record-money-still:grey:Still to payNo quote from the POS",
+        "beo-record-money-problem:grey:This party has no package in the OTO App, so it cannot be settled here"
+      ],
+      "typedOpen": "Change the deposit paid",
+      "scrollAfter": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "pics": {
+        "record": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-record-1440.png",
+        "pane": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-pane-1440.png",
+        "summary": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-summary-1440.png"
+      },
+      "blocked": []
+    },
+    "typed-2000-820": {
+      "tag": "typed-2000",
+      "width": 820,
+      "at": "2026-12-03T20:42:00.967Z",
+      "scroll": {
+        "doc": 820,
+        "win": 820
+      },
+      "cells": {
+        "deposit": {
+          "text": "Deposit ฿2,000 paid 3 Dec · in the BEO",
+          "tone": "green",
+          "cut": false
+        },
+        "still": {
+          "text": "Still to pay No POS quote Why: see Money",
+          "tone": "grey",
+          "cut": false
+        }
+      },
+      "money": "Money price from the POS The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "intro": "The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO.",
+      "rows": [
+        "beo-record-money-deposit:green:DepositPaid 3 Dec, recorded in the BEO฿2,000",
+        "beo-record-money-still:grey:Still to payNo quote from the POS",
+        "beo-record-money-problem:grey:This party has no package in the OTO App, so it cannot be settled here"
+      ],
+      "typedOpen": "Change the deposit paid",
+      "scrollAfter": {
+        "doc": 820,
+        "win": 820
+      },
+      "pics": {
+        "record": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-record-820.png",
+        "pane": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-pane-820.png",
+        "summary": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-summary-820.png"
+      },
+      "blocked": []
+    },
+    "typed-2000-390": {
+      "tag": "typed-2000",
+      "width": 390,
+      "at": "2026-12-03T20:42:21.932Z",
+      "scroll": {
+        "doc": 390,
+        "win": 390
+      },
+      "cells": {
+        "deposit": {
+          "text": "Deposit ฿2,000 paid 3 Dec · in the BEO",
+          "tone": "green",
+          "cut": false
+        },
+        "still": {
+          "text": "Still to pay No POS quote Why: see Money",
+          "tone": "grey",
+          "cut": false
+        }
+      },
+      "phoneHome": "BEO for ZZ TEST SCRUM-1167 no quote ZZ TEST SCRUM-1167 no quote Wed 2 Dec 2026, 14:00–17:00 Upcoming Added 4 Dec · Saved 03:41 When 14:00–17:00 Wed 2 Dec · ZZ TEST Party Room D Guests 10 kids · 4 adults No package Deposit ฿2,000 paid 3 Dec · in the BEO Still to pay No POS quote Why: see Money No allergy recorded. Ask the family. On a phone you can change the notes and the allergy. Menus and money are changed on a tablet or computer. Event 1 open Food & Drinks 2 open Programme Notes Money Family links",
+      "pics": {
+        "home": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-phone-home.png",
+        "money": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-2000-phone-money.png"
+      },
+      "money": "BEO for ZZ TEST SCRUM-1167 no quote Money Price from the POS Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer A deposit paid in cash or by bank transfer is recorded on a tablet or computer.",
+      "intro": "Price from the POS",
+      "moneyScroll": {
+        "doc": 390,
+        "win": 390
+      },
+      "rows": [
+        "beo-record-money-deposit:green:DepositPaid 3 Dec, recorded in the BEO฿2,000",
+        "beo-record-money-still:grey:Still to payNo quote from the POS",
+        "beo-record-money-problem:grey:This party has no package in the OTO App, so it cannot be settled here"
+      ],
+      "blocked": []
+    },
+    "edited-2500-1440": {
+      "tag": "edited-2500",
+      "width": 1440,
+      "at": "2026-12-03T20:43:08.579Z",
+      "scroll": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "cells": {
+        "deposit": {
+          "text": "Deposit ฿2,500 paid 3 Dec · recorded in the BEO",
+          "tone": "green",
+          "cut": false
+        },
+        "still": {
+          "text": "Still to pay No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        }
+      },
+      "money": "Money price from the POS The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,500 Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Until the POS takes a party's deposit, a manager records a deposit paid in cash or by bank transfer here. It is the party's one deposit: the POS reads it as paid in advance. Change the deposit paid",
+      "intro": "The price is the POS's quote of the party's package and extras. A manager records the deposit in the BEO.",
+      "rows": [
+        "beo-record-money-deposit:green:DepositPaid 3 Dec, recorded in the BEO฿2,500",
+        "beo-record-money-still:grey:Still to payNo quote from the POS",
+        "beo-record-money-problem:grey:This party has no package in the OTO App, so it cannot be settled here"
+      ],
+      "typedOpen": "Change the deposit paid",
+      "scrollAfter": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "pics": {
+        "record": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-edited-2500-record-1440.png",
+        "pane": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-edited-2500-pane-1440.png",
+        "summary": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-edited-2500-summary-1440.png"
+      },
+      "blocked": []
+    },
+    "floresta-1440": {
+      "tag": "floresta",
+      "width": 1440,
+      "at": "2026-12-03T20:44:06.620Z",
+      "scroll": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "cells": {
+        "deposit": {
+          "text": "Deposit No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        },
+        "still": {
+          "text": "Still to pay No quote from the POS Why: see Money",
+          "tone": "grey",
+          "cut": false
+        }
+      },
+      "money": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+      "intro": "The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.",
+      "rows": [
+        "beo-record-money-deposit:grey:DepositNo quote from the POS",
+        "beo-record-money-still:grey:Still to payNo quote from the POS",
+        "beo-record-money-problem:grey:This party has no package in the OTO App, so it cannot be settled here"
+      ],
+      "typedOpen": null,
+      "scrollAfter": {
+        "doc": 1440,
+        "win": 1440
+      },
+      "pics": {
+        "record": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-floresta-record-1440.png",
+        "pane": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-floresta-pane-1440.png",
+        "summary": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-floresta-summary-1440.png"
+      },
+      "blocked": []
+    }
+  },
+  "totals": {
+    "chalong-before": {
+      "tag": "chalong-before",
+      "park": "Oto Play Park, Robinson Chalong",
+      "at": "2026-12-03T20:40:43.159Z",
+      "filter": "Oto Play Park, Robinson Chalong",
+      "month": "December 2026",
+      "events": "Total Events 5",
+      "revenue": "Total Revenue No quote from the POS",
+      "deposits": "Deposits Collected No quote from the POS",
+      "confirmed": "Confirmed Events 0",
+      "pic": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-chalong-before-totals.png",
+      "picWide": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-chalong-before-calendar.png",
+      "blocked": []
+    },
+    "chalong-2000": {
+      "tag": "chalong-2000",
+      "park": "Oto Play Park, Robinson Chalong",
+      "at": "2026-12-03T20:42:38.566Z",
+      "filter": "Oto Play Park, Robinson Chalong",
+      "month": "December 2026",
+      "events": "Total Events 5",
+      "revenue": "Total Revenue No quote from the POS",
+      "deposits": "Deposits Collected ฿2,000 app estimate",
+      "confirmed": "Confirmed Events 1",
+      "pic": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-chalong-2000-totals.png",
+      "picWide": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-chalong-2000-calendar.png",
+      "blocked": []
+    },
+    "chalong-2500": {
+      "tag": "chalong-2500",
+      "park": "Oto Play Park, Robinson Chalong",
+      "at": "2026-12-03T20:43:29.600Z",
+      "filter": "Oto Play Park, Robinson Chalong",
+      "month": "December 2026",
+      "events": "Total Events 5",
+      "revenue": "Total Revenue No quote from the POS",
+      "deposits": "Deposits Collected ฿2,500 app estimate",
+      "confirmed": "Confirmed Events 1",
+      "pic": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-chalong-2500-totals.png",
+      "picWide": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-chalong-2500-calendar.png",
+      "blocked": []
+    }
+  },
+  "typed2000": {
+    "at": "2026-12-03T20:40:55.740Z",
+    "dialogPic": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-typed-dialog-2000.png",
+    "save": {
+      "status": 201,
+      "depositSave": null
+    },
+    "refused": null,
+    "sent": [
+      "PUT /api/events/:id/beo/billing 201"
+    ],
+    "homes": {
+      "event": {
+        "status": 200,
+        "totalValue": null,
+        "prepaymentAmount": 2000,
+        "prepaymentDate": "2026-12-03",
+        "park": "chalong"
+      },
+      "oneDeposit": {
+        "amountThb": 2000,
+        "date": "2026-12-03"
+      },
+      "pos": {
+        "status": 200,
+        "readStatus": "ok",
+        "state": "no_quote",
+        "noQuote": {
+          "code": "PARTY_NO_PACKAGE",
+          "message": "This party has no package in the OTO App, so it cannot be settled here"
+        },
+        "quote": null
+      }
+    }
+  },
+  "edit2500": {
+    "at": "2026-12-03T20:42:53.091Z",
+    "before": {
+      "prepayment": "2000",
+      "day": "December 3rd, 2026"
+    },
+    "pic": "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/r-edit-event-2500.png",
+    "save": {
+      "status": 200,
+      "sentMoney": {
+        "prepaymentAmount": 2500,
+        "prepaymentDate": "2026-12-03"
+      },
+      "depositSave": null,
+      "moneyKept": null
+    },
+    "homes": {
+      "event": {
+        "status": 200,
+        "totalValue": null,
+        "prepaymentAmount": 2500,
+        "prepaymentDate": "2026-12-03",
+        "park": "chalong"
+      },
+      "oneDeposit": {
+        "amountThb": 2500,
+        "date": "2026-12-03"
+      },
+      "pos": {
+        "status": 200,
+        "readStatus": "ok",
+        "state": "no_quote",
+        "noQuote": {
+          "code": "PARTY_NO_PACKAGE",
+          "message": "This party has no package in the OTO App, so it cannot be settled here"
+        },
+        "quote": null
+      }
+    }
+  },
+  "paperChalong": {
+    "status": 200,
+    "pdf": true,
+    "bytes": 58253,
+    "extrasLines": [
+      "Extras on the bill: ZZ TEST Bubble Show � no money on this sheet"
+    ],
+    "extrasFlat": "Extras on the bill: ZZ TEST Bubble Show � no money on this sheet Allergy No allergy recorded. Ask the family. Programme in time order Time Moment Who Note 14:00",
+    "saysDepositOnPos": false,
+    "saysNoMoney": true,
+    "posLines": [
+      "No time set ZZ TEST Bubble Show � On the POS bill"
+    ],
+    "pictures": {
+      "pages": [
+        "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/paper-chalong-p1.png"
+      ],
+      "hits": [
+        0
+      ]
+    }
+  },
+  "fl": {
+    "id": "6f9d8d71-1d0e-4cb3-adb5-87947c89a52f",
+    "title": "ZZ TEST 1028 Staff BEO",
+    "date": "2026-12-10",
+    "status": "upcoming",
+    "billedShows": [],
+    "prepayment": null
+  },
+  "florestaRead": {
+    "party": {
+      "title": "ZZ TEST 1028 Staff BEO",
+      "date": "2026-12-10",
+      "billedShows": []
+    },
+    "cells": {
+      "deposit": {
+        "text": "Deposit No quote from the POS Why: see Money",
+        "tone": "grey",
+        "cut": false
+      },
+      "still": {
+        "text": "Still to pay No quote from the POS Why: see Money",
+        "tone": "grey",
+        "cut": false
+      }
+    },
+    "intro": "The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO.",
+    "rows": [
+      "beo-record-money-deposit:grey:DepositNo quote from the POS",
+      "beo-record-money-still:grey:Still to payNo quote from the POS",
+      "beo-record-money-problem:grey:This party has no package in the OTO App, so it cannot be settled here"
+    ],
+    "money": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+    "typedOpen": null,
+    "paper": {
+      "status": 200,
+      "pdf": true,
+      "extrasFlat": null,
+      "saysDepositOnPos": false,
+      "pictures": {
+        "pages": [
+          "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/paper-floresta-p1.png",
+          "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/paper-floresta-p2.png"
+        ],
+        "hits": [
+          2,
+          0
+        ]
+      }
+    },
+    "sameBeforeAfter": true,
+    "homes": {
+      "event": {
+        "status": 200,
+        "totalValue": null,
+        "prepaymentAmount": null,
+        "prepaymentDate": null,
+        "park": "floresta"
+      },
+      "oneDeposit": {
+        "amountThb": 0,
+        "date": null
+      },
+      "pos": {
+        "status": 200,
+        "readStatus": "ok",
+        "state": "no_quote",
+        "noQuote": {
+          "code": "PARTY_NO_PACKAGE",
+          "message": "This party has no package in the OTO App, so it cannot be settled here"
+        },
+        "quote": null
+      }
+    },
+    "blocked": [],
+    "writes": []
+  },
+  "pOn": {
+    "id": "a4e9c759-ac5f-489b-8168-c7805edac1d6",
+    "title": "ZZ TEST SCRUM-1167 on",
+    "createdAt": "2026-12-03T20:45:11.005Z",
+    "show": {
+      "id": "184f1bce-1167-467a-b31f-bcb9b8074d36",
+      "name": "ZZ TEST Bubble Show",
+      "billable": true
+    }
+  },
+  "florestaPaper": {
+    "party": {
+      "id": "a4e9c759-ac5f-489b-8168-c7805edac1d6",
+      "title": "ZZ TEST SCRUM-1167 on",
+      "createdAt": "2026-12-03T20:45:11.005Z",
+      "show": {
+        "id": "184f1bce-1167-467a-b31f-bcb9b8074d36",
+        "name": "ZZ TEST Bubble Show",
+        "billable": true
+      }
+    },
+    "status": 200,
+    "pdf": true,
+    "extrasFlat": "Extras on the bill: ZZ TEST Bubble Show � deposit and bill on the POS, no money on this sheet Allergy No allergy recorde",
+    "saysDepositOnPos": true,
+    "pictures": {
+      "pages": [
+        "C:/Users/waqar/AppData/Local/Temp/claude/9d4c56906b777e8e/317fcfce-2754-44c9-bec5-9a762ab18d03/scratchpad/proof1167/work/paper-floresta-on-p1.png"
+      ],
+      "hits": [
+        0
+      ]
+    }
+  },
+  "cleanup": {
+    "at": "2026-12-03T20:46:06.587Z",
+    "deleted": [
+      {
+        "id": "ee02d941-429a-4cdf-a3c8-9322f58e3831",
+        "delete": 204,
+        "readBack": 404,
+        "showsReadBack": 404,
+        "showsLeft": null,
+        "said": null
+      },
+      {
+        "id": "a4e9c759-ac5f-489b-8168-c7805edac1d6",
+        "delete": 204,
+        "readBack": 404,
+        "showsReadBack": 404,
+        "showsLeft": null,
+        "said": null
+      }
+    ],
+    "left": [],
+    "settingsAfter": {
+      "recordView": {
+        "floresta": true,
+        "chalong": true
+      },
+      "posDeposits": {
+        "floresta": true,
+        "chalong": false
+      }
+    },
+    "asFound": true,
+    "writes": [
+      "hr-app page POST /api/auth/handoff 200 (auth)",
+      "hr-app route POST /api/admin/events 201 (01-make)",
+      "hr-app route POST /api/beo/events/:id/entertainment-selections 201 (01-make)",
+      "hr-app route POST /api/events/:id/beo/steps/finish 200 (01-make)",
+      "hr-app page PUT /api/events/:id/beo/billing 201 (04-type-2000)",
+      "hr-app page PATCH /api/admin/events/:id 200 (05-edit-2500)",
+      "hr-app route POST /api/admin/events 201 (07b-floresta-paper)",
+      "hr-app route POST /api/beo/events/:id/entertainment-selections 201 (07b-floresta-paper)",
+      "hr-app route DELETE /api/admin/events/:id 204 (09-cleanup)",
+      "hr-app route DELETE /api/admin/events/:id 204 (09-cleanup)"
+    ],
+    "blocked": 0
+  },
+  "signout": {
+    "hr-app": {
+      "app": 200,
+      "launcher": 200
+    },
+    "at": "2026-12-03T20:46:08.355Z"
+  },
+  "browserClosedAt": "2026-12-03T20:46:08.518Z"
+}
