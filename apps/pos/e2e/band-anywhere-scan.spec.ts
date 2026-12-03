@@ -146,9 +146,18 @@ async function childInPark(page: Page): Promise<string> {
 
 /** The scanner: the code at its pace, then its Enter. Typed into whatever has focus. */
 async function scan(page: Page, code: string, { enter = true } = {}) {
-  // A scanner types a code in a burst (each key within 80 ms of the one before). 5 ms leaves CI's slower keystrokes well inside that pace; 15 ms once stretched past it under load.
-  await page.keyboard.type(code, { delay: 5 });
-  if (enter) await page.keyboard.press('Enter');
+  // The cradle supplies the pace. Node and Chromium can be scheduled apart
+  // on the runner, so drive the browser clock between real keyboard events.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  try {
+    for (const key of code) {
+      await page.keyboard.type(key);
+      await page.clock.runFor(5);
+    }
+    if (enter) await page.keyboard.press('Enter');
+  } finally {
+    await page.clock.resume();
+  }
 }
 
 /** Nothing selected: what a tap on the screen's empty space leaves. */
@@ -183,6 +192,7 @@ test('a wristband scanned with no box selected opens on F&B, the shop, History a
     await page.screenshot({ path: resolve(PROOF, `${name}.png`) });
   };
 
+  await page.clock.install();
   await signIn(page);
   const bandCode = await childInPark(page);
   const short = bandShortCode(bandCode)!;
@@ -242,8 +252,10 @@ test('a wristband scanned with no box selected opens on F&B, the shop, History a
   await page.goto('/order-station');
   await expect(page.getByRole('heading', { name: 'Scan Wristband' })).toBeVisible({ timeout: 20_000 });
   await selectNothing(page);
+  lookups.wallet = 0;
   await scan(page, bandCode, { enter: false });
   await theTabIsOpen(page);
+  expect(lookups.wallet, 'one look-up after the scanner goes quiet').toBe(1);
 
   // --- The shop, nothing selected: the sale on the child's tab. ---
   await page.goto('/merch-station');
