@@ -113,10 +113,12 @@ export function SignInPanel() {
       if (answer?.ok !== true) throw new Error('Could not send the code');
       setStep('requested');
     } catch (err) {
-      // A refusal names its own reason, in the api's words: back on the phone
-      // step, in place of the general list — also when it answers "Request
-      // another code" after an earlier code was sent.
-      setStep('phone');
+      // A refusal names its own reason, in the api's words, on the error line.
+      // A first request stays on the phone step. A refused "Request another
+      // code" keeps "I received my code" and shows the words in place of the
+      // general list: the code already sent still works (the api checks the
+      // account's recent codes, and a request refused at the limit mints
+      // none), so the person holding it is not sent back to wait out the limit.
       setError(err instanceof Error ? err.message : 'Could not send the code');
     } finally {
       setBusy(false);
@@ -209,14 +211,16 @@ export function SignInPanel() {
               </Button>
               <details className="text-sm text-foreground/70">
                 <summary className="cursor-pointer font-semibold">No code?</summary>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
+                {/* The general list is for a code the api sent; a refused
+                    "Request another code" shows the api's words instead. */}
+                {!error && <ul className="mt-2 list-disc space-y-1 pl-5">
                   <li>Text messages can take a minute or two to arrive.</li>
                   <li>Check the number above. If it is missing from your staff account, ask your manager to add it.</li>
                   {mode === 'setup'
                     ? <li>If you already set up your account, sign in or use Forgot password.</li>
                     : <li>If your number needs confirmation, ask your manager for help confirming it.</li>}
                   <li>If your account is switched off, ask your manager to restore access.</li>
-                </ul>
+                </ul>}
                 <button type="button" disabled={busy} onClick={sendCode} className="mt-3 underline">
                   Request another code
                 </button>

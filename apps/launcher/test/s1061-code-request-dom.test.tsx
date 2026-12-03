@@ -111,23 +111,48 @@ it.each([
   expect(button('I received my code').disabled).toBe(false);
 });
 
+/**
+ * A refused "Request another code" says why in the api's words, in place of
+ * the general list, and keeps "I received my code": the code already sent
+ * still works (the api checks the account's recent codes, and a request
+ * refused at the limit mints none), so the person who has it in hand can
+ * still enter it rather than wait out the limit on the phone step.
+ */
 it.each([
-  ['First shift? Set up account', 'setupStart'],
-  ['Forgot password?', 'resetRequest'],
-] as const)('a refused %s "Request another code" goes back to the phone step with the words, not the list', async (entry, start) => {
-  const words = "We couldn't send the text message. Try again in a minute.";
+  ['First shift? Set up account', 'setupStart', "We couldn't send the text message. Try again in a minute."],
+  ['Forgot password?', 'resetRequest', "We couldn't send the text message. Try again in a minute."],
+  ['First shift? Set up account', 'setupStart', 'Too many requests. Try again in 840s.'],
+  ['Forgot password?', 'resetRequest', 'Too many requests. Try again in 840s.'],
+] as const)('a refused %s "Request another code" shows the words, not the list, and keeps the code already sent (%s)', async (entry, start, words) => {
   calls[start].mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error(words));
   await click(entry);
   typeIn('input[type=tel]', 'test-handset');
   await click('Send code');
-  expect(container.querySelector('details')).not.toBeNull();
+  expect(container.querySelector('details li')).not.toBeNull();
   await click('Request another code');
   expect(calls[start]).toHaveBeenCalledTimes(2);
   expect(container.querySelector('[role=alert]')?.textContent).toBe(words);
-  expect(container.querySelector('details')).toBeNull();
-  expect(container.querySelector('[role=status]')).toBeNull();
-  expect(button('Send code').disabled).toBe(false);
+  // The words, not the general list of reasons.
+  expect(container.querySelector('details li')).toBeNull();
   expect(container.querySelector('[autocomplete=one-time-code]')).toBeNull();
+  // The code sent by the first request can still be entered.
+  await click('I received my code');
+  expect(container.querySelector('[role=alert]')).toBeNull();
+  expect(container.querySelector('[autocomplete=one-time-code]')).not.toBeNull();
+});
+
+it('a sent "Request another code" after a refused one brings the general list back', async () => {
+  const words = "We couldn't send the text message. Try again in a minute.";
+  calls.resetRequest.mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error(words)).mockResolvedValueOnce({ ok: true });
+  await click('Forgot password?');
+  typeIn('input[type=tel]', 'test-handset');
+  await click('Send code');
+  await click('Request another code');
+  expect(container.querySelector('details li')).toBeNull();
+  await click('Request another code');
+  expect(calls.resetRequest).toHaveBeenCalledTimes(3);
+  expect(container.querySelector('[role=alert]')).toBeNull();
+  expect(container.querySelector('details li')?.textContent).toContain('can take a minute or two');
 });
 
 it.each([
