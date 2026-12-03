@@ -54,6 +54,8 @@ it.each([
   expect(container.querySelector('[autocomplete=one-time-code]')).toBeNull();
   expect(container.querySelector('[autocomplete=new-password]')).toBeNull();
   expect(container.querySelector('details')?.textContent).toContain(help);
+  // A code was sent: the first reason in the list is that it is late.
+  expect(container.querySelector('details li')?.textContent).toContain('can take a minute or two');
   expect(container.querySelector('details')?.textContent).toContain('missing from your staff account');
   expect(container.querySelector('details')?.textContent).toContain('switched off');
   expect(container.querySelector('[role=status]')?.textContent).toContain('if you have a code');
@@ -73,6 +75,8 @@ it.each([
 });
 
 it('returns to the phone step for an edited number and clears entries when switching flows', async () => {
+  // Only a real `{ ok: true }` is a sent code (SCRUM-1061), so the fixture says so.
+  calls.resetRequest.mockResolvedValue({ ok: true });
   await click('Forgot password?');
   typeIn('input[type=tel]', 'first-test-handset');
   await click('Send code');
@@ -90,16 +94,52 @@ it('returns to the phone step for an edited number and clears entries when switc
   expect(container.querySelector('[autocomplete=one-time-code]')).toBeNull();
 });
 
-it('keeps a failed or limited request on the phone step and allows a deliberate retry', async () => {
-  calls.resetRequest.mockRejectedValueOnce(new Error('Try again later')).mockResolvedValue({ ok: true });
-  await click('Forgot password?');
+it.each([
+  ['First shift? Set up account', 'setupStart'],
+  ['Forgot password?', 'resetRequest'],
+] as const)('keeps a failed %s request on the phone step and allows a deliberate retry', async (entry, start) => {
+  calls[start].mockRejectedValueOnce(new Error('Try again later')).mockResolvedValue({ ok: true });
+  await click(entry);
   typeIn('input[type=tel]', 'test-handset');
   await click('Send code');
   expect(container.querySelector('[role=alert]')?.textContent).toBe('Try again later');
   expect(container.querySelector('[role=status]')).toBeNull();
   expect(container.querySelector('[autocomplete=one-time-code]')).toBeNull();
   await click('Send code');
-  expect(calls.resetRequest).toHaveBeenCalledTimes(2);
+  expect(calls[start]).toHaveBeenCalledTimes(2);
   expect(container.querySelector('[role=alert]')).toBeNull();
   expect(button('I received my code').disabled).toBe(false);
+});
+
+it.each([
+  ['First shift? Set up account', 'setupStart'],
+  ['Forgot password?', 'resetRequest'],
+] as const)('a refused %s "Request another code" goes back to the phone step with the words, not the list', async (entry, start) => {
+  const words = "We couldn't send the text message. Try again in a minute.";
+  calls[start].mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error(words));
+  await click(entry);
+  typeIn('input[type=tel]', 'test-handset');
+  await click('Send code');
+  expect(container.querySelector('details')).not.toBeNull();
+  await click('Request another code');
+  expect(calls[start]).toHaveBeenCalledTimes(2);
+  expect(container.querySelector('[role=alert]')?.textContent).toBe(words);
+  expect(container.querySelector('details')).toBeNull();
+  expect(container.querySelector('[role=status]')).toBeNull();
+  expect(button('Send code').disabled).toBe(false);
+  expect(container.querySelector('[autocomplete=one-time-code]')).toBeNull();
+});
+
+it.each([
+  ['an empty answer', null],
+  ['an answer without ok', {}],
+])('%s is not a sent code', async (_label, answer) => {
+  calls.setupStart.mockResolvedValueOnce(answer);
+  await click('First shift? Set up account');
+  typeIn('input[type=tel]', 'test-handset');
+  await click('Send code');
+  expect(container.querySelector('[role=alert]')?.textContent).toBe('Could not send the code');
+  expect(container.querySelector('[role=status]')).toBeNull();
+  expect(container.querySelector('details')).toBeNull();
+  expect(button('Send code').disabled).toBe(false);
 });

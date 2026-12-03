@@ -106,11 +106,17 @@ export function SignInPanel() {
     setBusy(true);
     setError(null);
     try {
-      if (mode === 'setup') await authApi.setupStart(phone.trim());
-      else await authApi.resetRequest(phone.trim());
-      // The public acknowledgement also covers requests that send no SMS.
+      // SCRUM-1061 — the api answers `{ ok: true }` only when the code went to
+      // the SMS provider. The person still chooses when to enter it (a text
+      // can be late), and anything but a real `{ ok: true }` is not a sent code.
+      const answer = mode === 'setup' ? await authApi.setupStart(phone.trim()) : await authApi.resetRequest(phone.trim());
+      if (answer?.ok !== true) throw new Error('Could not send the code');
       setStep('requested');
     } catch (err) {
+      // A refusal names its own reason, in the api's words: back on the phone
+      // step, in place of the general list — also when it answers "Request
+      // another code" after an earlier code was sent.
+      setStep('phone');
       setError(err instanceof Error ? err.message : 'Could not send the code');
     } finally {
       setBusy(false);
@@ -204,6 +210,7 @@ export function SignInPanel() {
               <details className="text-sm text-foreground/70">
                 <summary className="cursor-pointer font-semibold">No code?</summary>
                 <ul className="mt-2 list-disc space-y-1 pl-5">
+                  <li>Text messages can take a minute or two to arrive.</li>
                   <li>Check the number above. If it is missing from your staff account, ask your manager to add it.</li>
                   {mode === 'setup'
                     ? <li>If you already set up your account, sign in or use Forgot password.</li>
