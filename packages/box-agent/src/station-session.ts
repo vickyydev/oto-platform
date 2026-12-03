@@ -36,7 +36,7 @@ import {
   ConsentPromptSchema,
   consentActionAllowed,
   DisplayCartSchema,
-  IdentifyProgressSchema,
+  IDENTIFY_PROGRESS_INTENT, IdentifyProgressSchema,
   DisplayMemberSchema,
   DisplayPaymentSchema,
   DisplayPhotoActionSchema,
@@ -1318,7 +1318,7 @@ export const BUILT_IN_INTENTS: Record<string, IntentSpec> = {
   },
   // A field hint never takes the answer slot or advances its sequence. The
   // guest can submit immediately even while a hint is still in flight.
-  'display.identify_progress': {
+  [IDENTIFY_PROGRESS_INTENT]: {
     sources: ['display'], stages: ['identify'], requiresLease: false,
     apply: ({ document, intent }) => {
       const data = IdentifyProgressSchema.safeParse(intent.payload.progress);

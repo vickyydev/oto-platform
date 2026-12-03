@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Monitor } from 'lucide-react';
 import {
   DisplayPaymentSchema, DisplayPhotoDocumentPromptSchema, DisplayTotalsSchema, StationSessionDocumentSchema,
-  type IdentifyProgress, validateMessagingPhone, readDisplayFnbCart, readDisplayMerchCart, readDisplayTenderCart, type DisplayPhotoAction, type StationIntent,
+  IDENTIFY_PROGRESS_INTENT, type IdentifyProgress, validateMessagingPhone, readDisplayFnbCart, readDisplayMerchCart, readDisplayTenderCart, type DisplayPhotoAction, type StationIntent,
 } from '@oto/shared';
 import { TenderCustomerDisplay } from '@/components/shared/TenderCustomerDisplay';
 import { displayApi, DisplayError, newDisplayCredential, newerDisplaySession, readDisplayCredential, rememberDisplayCredential, type DisplaySession } from '@/api/display';
@@ -628,7 +628,7 @@ export default function Display() {
           || held.document.prompt.answer || pending.current || inFlight.current) return;
       // This optional hint never takes the form's input lock or its offline retry.
       const progress: IdentifyProgress = { field: identifyField, phoneState, nicknameEntered };
-      void displayBridgeApi.intent(held.station.id, bearerRef.current, { type: 'display.identify_progress',
+      void displayBridgeApi.intent(held.station.id, bearerRef.current, { type: IDENTIFY_PROGRESS_INTENT,
         actionId: crypto.randomUUID(), lastSeenSequence: held.document.sequence, payload: { requestId, progress } }).catch(() => {});
     };
     const timer = setTimeout(publish, 180);

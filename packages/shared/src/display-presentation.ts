@@ -13,6 +13,7 @@ const taxMode = z.enum(['none', 'inclusive', 'exclusive']);
 
 // Safe live coaching before the guest submits contact details. Free text and
 // digits cannot enter this message or be retained in a station event.
+export const IDENTIFY_PROGRESS_INTENT = 'display.identify_progress';
 export const IdentifyProgressSchema = z.object({
   field: z.enum(['language', 'phone', 'nickname', 'channel']),
   phoneState: z.enum(['empty', 'incomplete', 'ready']),

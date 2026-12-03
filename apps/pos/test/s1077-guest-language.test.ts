@@ -103,7 +103,7 @@ describe('a paired display’s first-screen answer carries the station’s langu
 describe('both tills save it with the sale, and only there', () => {
   it('the counter till: from its own customer half’s press and from a paired display’s first answer', () => {
     const till = source('pages/Till.tsx');
-    expect(till).toContain('const [guestLanguage, setGuestLanguage] = useState<GuestLanguageChoice | null>(null);');
+    expect(till).toContain('const [guestLanguage, setGuestLanguage] = useState<GuestLanguageChoice | null>(recovered?.guestLanguage ?? null);');
     expect(till).toContain('setGuestLanguage(guestLanguageChoice(saleKeyRef.current, lang));');
     expect(till).toMatch(/answer\.type === 'identify' && step === 1 && answer\.phone\?\.trim\(\)\) \{\s+\/\/ SCRUM-1077[^\n]*\n\s+const chosen = guestLanguageChoice\(saleKeyRef\.current, answer\.language\);\s+if \(chosen\) setGuestLanguage\(chosen\);/);
     expect(till).toContain('return withGuestLanguage(payload, guestLanguageFor(guestLanguage, saleKeyRef.current));');
