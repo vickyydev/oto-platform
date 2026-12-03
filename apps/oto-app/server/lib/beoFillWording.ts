@@ -17,7 +17,9 @@ import { chatClocksIn } from "@shared/beoClock";
  *       first break (a bracket, a comma or a dash, a time, or a joining word such as "from", "by",
  *       "จาก", "от"), at most four, a leading "A", "An" or "The" aside; the rest of it leads the
  *       note. Nothing is dropped: a show the read named in short itself keeps in its note what the
- *       chat's words for it ("said") say beyond that name and the note.
+ *       chat's words for it ("said") say beyond that name and the note. A name made here or by the
+ *       read starts with a capital letter (SCRUM-1131, `capitalisedName`); a line kept as the
+ *       family typed it does not change.
  *   (b) A note says only what its field does not. A part of a note (the parts are what "; " joins)
  *       that, with case, spacing, punctuation and joining words set aside, says nothing beyond its
  *       field's value is left out: the show's or activity's name and time (and "outside company" on a
@@ -205,9 +207,30 @@ const BREAKS = [
 ];
 
 /**
+ * SCRUM-1131: a name AI Fill makes for a show or an activity (the short name the guard produces, or
+ * the read's own short name) starts with a capital letter. The first letter only, by Unicode's case
+ * rules ("фокусник" is "Фокусник"), leading digits, quotes and brackets skipped to it ("«фокусник»"
+ * is "«Фокусник»"); a script without case (Thai) is untouched, and so is a name whose first word
+ * holds a capital already ("Magician", "DJ set", "iPad games") or a letter with no single capital
+ * ("ß"). A line kept as the family typed it never comes here.
+ */
+export function capitalisedName(name: string): string {
+  const first = /\p{L}/u.exec(name);
+  if (!first) return name;
+  const at = first.index;
+  const word = /^[\p{L}\p{M}]+/u.exec(name.slice(at))?.[0] ?? "";
+  if (/[\p{Lu}\p{Lt}]/u.test(word)) return name;
+  const letter = String.fromCodePoint(name.codePointAt(at)!);
+  if (!/^\p{Ll}$/u.test(letter)) return name;
+  const capital = letter.toUpperCase();
+  if ([...capital].length !== 1) return name;
+  return `${name.slice(0, at)}${capital}${name.slice(at + letter.length)}`;
+}
+
+/**
  * (a) The name a host would say, and the rest of it for the note: a name within four words and
  * 24 characters is as it was (`rest` null); a longer one keeps its leading words up to the first
- * break, at most four, a leading article aside, its first letter a capital where the name's was.
+ * break, at most four, a leading article aside, its first letter a capital (SCRUM-1131).
  */
 export function shortNameOf(name: string): { name: string; rest: string | null } {
   const said = name.replace(/\s+/g, " ").trim();
@@ -240,8 +263,7 @@ export function shortNameOf(name: string): { name: string; rest: string | null }
   }
   rest = rest.replace(/^[\s,;:\-–—/]+/u, "").trim();
   if (!/\p{L}/u.test(head) || head === said) return { name, rest: null };
-  if (/^\p{Lu}/u.test(said)) head = head.charAt(0).toUpperCase() + head.slice(1);
-  return { name: head, rest: rest || null };
+  return { name: capitalisedName(head), rest: rest || null };
 }
 
 const clipNote = (text: string): string => (text.length <= ACTIVITY_NOTE_MAX ? text : `${text.slice(0, ACTIVITY_NOTE_MAX - 1).trimEnd()}…`);

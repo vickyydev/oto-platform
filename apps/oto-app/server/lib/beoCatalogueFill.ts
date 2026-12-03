@@ -41,7 +41,7 @@ import { momentWordsIn } from "@shared/beoSameMoment";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX } from "@shared/beoGuestsSocks";
 import { isTillPartyEventType } from "@shared/tillBilling";
 import { BeoFillSchema, parkClockAt, type BeoFill } from "./aiFill";
-import { withProgrammeWording } from "./beoFillWording";
+import { capitalisedName, withProgrammeWording } from "./beoFillWording";
 import type { InboxTranscriptLine } from "./inboxConfirmation";
 import type { DbExecutor } from "./packageSnapshot";
 
@@ -1183,7 +1183,10 @@ export function resolveCatalogueAnswer(
     const outside = e.outsideCompany === true;
     const t = e.templateId && !outside ? catalogue.entertainment.find((x) => x.id === e.templateId) : undefined;
     // SCRUM-1127: a show the list lacks is named as the read names it in short, else in the chat's words.
-    const name = t?.name ?? e.name ?? e.said;
+    // SCRUM-1131: the read's short name starts with a capital; the chat's own words (a name that only
+    // repeats them, or none) stay as the family typed them.
+    const made = e.name && e.name.trim() !== e.said?.trim() ? capitalisedName(e.name) : e.name;
+    const name = t?.name ?? made ?? e.said;
     if (!name) continue;
     // SCRUM-904: the show's time, when the chat gives one: the Entertainment Act's time.
     const time = e.time;
@@ -3250,8 +3253,9 @@ export function placedFromFill(fill: BeoFill, existingData: unknown): BeoFillPla
   const kp = fill.kitchenPlan;
   const cakeMode = kp?.cakeMode && (BEO_AI_CAKE_MODES as readonly string[]).includes(kp.cakeMode) ? (kp.cakeMode as NonNullable<BeoAiProposal["cake"]>["mode"]) : null;
   if (kp?.cakeTime || cakeMode) p.cake = { mode: cakeMode, notes: null, time: kp?.cakeTime ?? null, from };
+  // SCRUM-1131: the form read's short name is the model's own: it starts with a capital.
   p.entertainment = (fill.shows ?? []).map((s) => ({
-    templateId: null, name: s.name, said: s.name, quantity: 1, chatPrice: null, notInCatalogue: true,
+    templateId: null, name: capitalisedName(s.name), said: s.name, quantity: 1, chatPrice: null, notInCatalogue: true,
     ...(s.time ? { time: s.time } : {}),
     ...(s.outsideCompany ? { outsideCompany: true as const } : {}),
     ...(s.note ? { note: s.note } : {}),

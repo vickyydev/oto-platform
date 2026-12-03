@@ -9,6 +9,10 @@
 //   (b) a note (and words on a moment) says only what its field does not;
 //   (c) the "chat says" quote is the line the value was read from, or none: never another topic.
 //
+// SCRUM-1131 (the owner's ruling of 3 December 2026): a name AI Fill makes for a show or an
+// activity, the short name the guard produces or the read's own, starts with a capital letter;
+// a line kept as the family typed it is not changed.
+//
 // The examples are the ten invented ZZ TEST chats of AI_FILL_TEN_CHATS.md (English, Thai and
 // Russian, as the park's chats are) and what staging gave for them on 2 December 2026
 // (docs/qa/proof-2026-12-02/SCRUM-1099/ten-chats/after-summary.json). Nothing about where a value
@@ -33,6 +37,7 @@ import {
 import {
   SHORT_NAME_CHARS,
   SHORT_NAME_WORDS,
+  capitalisedName,
   chatSentencesOf,
   mainWordOf,
   momentField,
@@ -111,6 +116,68 @@ await check("the clock reads every time a chat writes, in the forms the reader a
 
 // --- (a) A short name --------------------------------------------------------------------------------
 
+await check("(a) SCRUM-1131: the capital first letter: the first letter only, by Unicode case rules; no case, a capital already or a mixed word as it was (EN, TH, RU)", () => {
+  for (const [name, want] of [
+    // English: the first letter only.
+    ["magician", "Magician"], ["face painting", "Face painting"], ["bubble show by ZZ TEST", "Bubble show by ZZ TEST"],
+    // Russian: by Unicode's case rules.
+    ["фокусник", "Фокусник"], ["аниматор", "Аниматор"], ["мыльное шоу", "Мыльное шоу"], ["ёлка", "Ёлка"],
+    // Leading digits, quotes and brackets are skipped to the first letter.
+    ["2 clowns", "2 Clowns"], ['"bubble magic" show', '"Bubble magic" show'], ["(magic) show", "(Magic) show"], ["«фокусник»", "«Фокусник»"],
+    ["éclair tower", "Éclair tower"], ["éclair tower", "Éclair tower"], ["\u{10428}\u{10437}", "\u{10400}\u{10437}"],
+    // Thai and other scripts without case are untouched.
+    ["มายากล", "มายากล"], ["โชว์มายากล", "โชว์มายากล"], ["ระบายสีหน้า 15.30 น.", "ระบายสีหน้า 15.30 น."], ["マジック", "マジック"],
+    // A name already capitalised, all capitals or mixed is left exactly as it is.
+    ["Magician", "Magician"], ["Фокусник", "Фокусник"], ["DJ set", "DJ set"], ["BUBBLE SHOW", "BUBBLE SHOW"], ["iPad games", "iPad games"], ["eBike tour", "eBike tour"],
+    // No letter: nothing to capitalise; no single capital for the letter: as it was.
+    ["", ""], ["15:00", "15:00"], ["ßpiel", "ßpiel"],
+  ] as const) assert.equal(capitalisedName(name), want, name);
+});
+
+await check("(a) SCRUM-1131: a short name AI Fill makes starts with a capital; a line kept as the family typed it does not change (EN, TH, RU)", () => {
+  // The guard's own short name, from words in lower case.
+  assert.deepEqual(shortNameOf("a magician from an outside company (ZZ TEST Magic Co) performs at 15:00"), { name: "Magician", rest: "from an outside company (ZZ TEST Magic Co) performs at 15:00" });
+  assert.deepEqual(shortNameOf("фокусник от внешней компании"), { name: "Фокусник", rest: "от внешней компании" });
+  assert.deepEqual(shortNameOf("กิจกรรมระบายสีหน้าสำหรับเด็กทุกคน"), { name: "กิจกรรมระบายสีหน้า", rest: "สำหรับเด็กทุกคน" }, "Thai has no capital");
+  assert.deepEqual(namedWording({ name: "fun run for every child at the end of the party", time: "16:00", note: null }), { name: "Fun run", note: "for every child at the end of the party" });
+  // The conversation's read: its short name starts with a capital; the chat's words for a show it
+  // gave no name are the family's line as typed (SCRUM-903), and so is a name that only repeats them.
+  const catalogue: BeoCatalogue = { packages: [], setMenus: [], entertainment: [], food: [] };
+  const text = "And could we book a magic show? A magician from ZZ TEST Magic Co at 15:00. Фокусник в 16:00. iPad games at 16:30.";
+  const p = resolveCatalogueAnswer(
+    {
+      entertainment: [
+        { templateId: null, said: "a magic show", line: 1 },
+        { templateId: null, name: "magician", said: "A magician from ZZ TEST Magic Co", outsideCompany: true, time: "15:00", line: 1 },
+        { templateId: null, name: "фокусник", said: "Фокусник", outsideCompany: true, time: "16:00", line: 1 },
+        { templateId: null, name: "iPad games", said: "iPad games at 16:30", time: "16:30", line: 1 },
+        { templateId: null, name: "bubble show", said: "bubble show", line: 1 },
+      ],
+    },
+    catalogue,
+    pasted(text),
+  );
+  withProgrammeWording(p, lineOf(text));
+  assert.deepEqual(p.entertainment.map((e) => [e.name, e.said]), [
+    ["a magic show", "a magic show"],
+    ["Magician", "A magician from ZZ TEST Magic Co"],
+    ["Фокусник", "Фокусник"],
+    ["iPad games", "iPad games at 16:30"],
+    ["bubble show", "bubble show"],
+  ]);
+  // The form read's short names (Load into Editor): the model's own, so they start with a capital.
+  const fill: BeoFill = { shows: [
+    { name: "magician", time: "15:00", outsideCompany: true },
+    { name: "โชว์มายากล", time: "15:30", outsideCompany: true },
+    { name: "аниматор", time: "16:00" },
+    { name: "DJ set", time: "16:30" },
+  ] };
+  const placed = placedFromFill(fill, {});
+  assert.deepEqual(placed.shows.map((s) => s.name), ["Magician", "โชว์มายากล", "Аниматор", "DJ set"]);
+  // An activity of the chat's own keeps the chat's words as typed when they are short already.
+  assert.deepEqual(namedWording({ name: "goody bags and goodbye", time: "16:45", note: null }), { name: "goody bags and goodbye", note: null });
+});
+
 await check("(a) the staging proof's magician: the chat's whole sentence becomes \"Magician\", the rest its note's lead (EN)", () => {
   // The model's name on staging (README step 03b) and in the ten chats' run (C01).
   for (const [name, rest] of [
@@ -179,7 +246,7 @@ await check("(a) a show the read named in short keeps the chat's other words for
   ], "the company the chat names is in the note: never only in the quote");
 });
 
-await check("(a, b) the staging run of 3 December: a note that ends on its show's time said again loses it; a range's end stays; the read's short name is as it gave it (EN, TH, RU)", () => {
+await check("(a, b) the staging run of 3 December: a note that ends on its show's time said again loses it; a range's end stays; the read's short name starts with a capital (EN, TH, RU)", () => {
   const catalogue: BeoCatalogue = { packages: [], setMenus: [], entertainment: [], food: [] };
   const text = [
     "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves) performs at 15:00.",
@@ -200,10 +267,11 @@ await check("(a, b) the staging run of 3 December: a note that ends on its show'
     pasted(text),
   );
   withProgrammeWording(p, lineOf(text));
+  // SCRUM-1131: the read's "magician" is "Magician" (it kept the model's lower case before); Thai has no capital.
   assert.deepEqual(p.entertainment.map((e) => [e.name, e.time ?? null, e.note ?? null]), [
-    ["magician", "15:00", "from an outside company (ZZ TEST Magic Co, the family booked him themselves)"],
-    ["аниматор", "15:30", "от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15"],
-    ["фокусник", "16:00", null],
+    ["Magician", "15:00", "from an outside company (ZZ TEST Magic Co, the family booked him themselves)"],
+    ["Аниматор", "15:30", "от сторонней компании «ZZ TEST Весёлые Друзья» с 15:30 до 16:15"],
+    ["Фокусник", "16:00", null],
     ["มายากล", "16:30", "โชว์มายากล (ZZ TEST เมจิกโชว์)"],
   ]);
   assert.ok(p.entertainment.every((e) => e.notInCatalogue && e.outsideCompany), "each stays an outside company's show");
@@ -223,8 +291,8 @@ await check("(a, b) the staging run of 3 December: a note that ends on its show'
     ["Bring a table near the stage at 15:00 (ZZ TEST)", ["15:00"], "Bring a table near the stage at 15:00 (ZZ TEST)"],
     ["until 17:00", ["15:00"], "until 17:00"],
   ] as const) assert.equal(withoutRestatedTime(note, times), want, note);
-  // A short name is the chat's or the read's words as given: its case is not changed (a free line
-  // keeps the family's words, SCRUM-903).
+  // A short line of the chat's own is its words as typed: its case is not changed (a free line keeps
+  // the family's words, SCRUM-903); only a name AI Fill makes starts with a capital (SCRUM-1131).
   assert.deepEqual(namedWording({ name: "goody bags and goodbye", time: "16:45", note: null }), { name: "goody bags and goodbye", note: null });
 });
 
