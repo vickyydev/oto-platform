@@ -23,15 +23,17 @@
    "right": 776
   },
   "layer": {
-   "x": 608,
-   "y": 498,
-   "w": 168,
-   "h": 305,
-   "bottom": 803,
-   "right": 776
+   "x": 176,
+   "y": 16,
+   "w": 1088,
+   "h": 868,
+   "bottom": 884,
+   "right": 1264
   },
+  "layerIs": "beo-window-food",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "14",
   "markedShown": true,
@@ -64,15 +66,17 @@
    "right": 1256
   },
   "layer": {
-   "x": 1088,
-   "y": 443,
-   "w": 168,
-   "h": 305,
-   "bottom": 748,
-   "right": 1256
+   "x": 176,
+   "y": 16,
+   "w": 1088,
+   "h": 868,
+   "bottom": 884,
+   "right": 1264
   },
+  "layerIs": "beo-window-food",
   "flipped": true,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "16",
   "markedShown": true,
@@ -105,15 +109,17 @@
    "right": 672
   },
   "layer": {
-   "x": 504,
-   "y": 288,
-   "w": 168,
-   "h": 252,
-   "bottom": 540,
-   "right": 672
+   "x": 176,
+   "y": 16,
+   "w": 1088,
+   "h": 868,
+   "bottom": 884,
+   "right": 1264
   },
+  "layerIs": "beo-window-event",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "14",
   "markedShown": true,
@@ -146,15 +152,17 @@
    "right": 376
   },
   "layer": {
-   "x": 208,
-   "y": 495,
-   "w": 168,
-   "h": 252,
-   "bottom": 747,
-   "right": 376
+   "x": 176,
+   "y": 16,
+   "w": 1088,
+   "h": 868,
+   "bottom": 884,
+   "right": 1264
   },
+  "layerIs": "beo-window-programme",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "16",
   "markedShown": true,
@@ -189,15 +197,17 @@
    "right": 376
   },
   "layer": {
-   "x": 208,
-   "y": 386,
-   "w": 168,
-   "h": 252,
-   "bottom": 638,
-   "right": 376
+   "x": 176,
+   "y": 16,
+   "w": 1088,
+   "h": 868,
+   "bottom": 884,
+   "right": 1264
   },
+  "layerIs": "beo-window-programme",
   "flipped": true,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "14",
   "markedShown": true,
@@ -232,15 +242,17 @@
    "right": 1116
   },
   "layer": {
-   "x": 948,
-   "y": 440,
-   "w": 168,
-   "h": 305,
-   "bottom": 745,
-   "right": 1116
+   "x": 16,
+   "y": 16,
+   "w": 1408,
+   "h": 968,
+   "bottom": 984,
+   "right": 1424
   },
+  "layerIs": "beo-record",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "17",
   "markedShown": true,
@@ -273,15 +285,17 @@
    "right": 704
   },
   "layer": {
-   "x": 536,
-   "y": 311,
-   "w": 168,
-   "h": 305,
-   "bottom": 616,
-   "right": 704
+   "x": 24,
+   "y": 24,
+   "w": 976,
+   "h": 720,
+   "bottom": 744,
+   "right": 1000
   },
+  "layerIs": "beo-window-food",
   "flipped": true,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "13",
   "markedShown": true,
@@ -314,15 +328,17 @@
    "right": 736
   },
   "layer": {
-   "x": 568,
-   "y": 400,
-   "w": 168,
-   "h": 252,
-   "bottom": 652,
-   "right": 736
+   "x": 0,
+   "y": 0,
+   "w": 1024,
+   "h": 768,
+   "bottom": 768,
+   "right": 1024
   },
+  "layerIs": "beo-record",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "14",
   "markedShown": true,
@@ -355,15 +371,17 @@
    "right": 796
   },
   "layer": {
-   "x": 628,
-   "y": 706,
-   "w": 168,
-   "h": 305,
-   "bottom": 1011,
-   "right": 796
+   "x": 16,
+   "y": 16,
+   "w": 788,
+   "h": 1148,
+   "bottom": 1164,
+   "right": 804
   },
+  "layerIs": "beo-window-food",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "15",
   "markedShown": true,
@@ -396,15 +414,17 @@
    "right": 796
   },
   "layer": {
-   "x": 628,
-   "y": 272,
-   "w": 168,
-   "h": 305,
-   "bottom": 577,
-   "right": 796
+   "x": 16,
+   "y": 16,
+   "w": 788,
+   "h": 1148,
+   "bottom": 1164,
+   "right": 804
   },
+  "layerIs": "beo-window-event",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "17",
   "markedShown": true,
@@ -437,15 +457,17 @@
    "right": 208
   },
   "layer": {
-   "x": 40,
-   "y": 529,
-   "w": 168,
-   "h": 305,
-   "bottom": 834,
-   "right": 208
+   "x": 16,
+   "y": 16,
+   "w": 788,
+   "h": 1148,
+   "bottom": 1164,
+   "right": 804
   },
+  "layerIs": "beo-window-programme",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "16",
   "markedShown": true,
@@ -480,15 +502,17 @@
    "right": 706
   },
   "layer": {
-   "x": 538,
-   "y": 580,
-   "w": 168,
-   "h": 252,
-   "bottom": 832,
-   "right": 706
+   "x": 0,
+   "y": 0,
+   "w": 820,
+   "h": 1180,
+   "bottom": 1180,
+   "right": 820
   },
+  "layerIs": "beo-record",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "14",
   "markedShown": true,
@@ -521,15 +545,17 @@
    "right": 672
   },
   "layer": {
-   "x": 504,
-   "y": 288,
-   "w": 168,
-   "h": 252,
-   "bottom": 540,
-   "right": 672
+   "x": 176,
+   "y": 16,
+   "w": 1088,
+   "h": 868,
+   "bottom": 884,
+   "right": 1264
   },
+  "layerIs": "beo-window-event",
   "flipped": false,
   "insideLayer": true,
+  "onTop": true,
   "insideScreen": true,
   "markedHour": "14",
   "markedShown": true,
@@ -547,5 +573,122 @@
   "shot": "390-phone-food-sheet",
   "errors": [],
   "boxes": 0
+ },
+ {
+  "replays": [
+   {
+    "from": "SCRUM-1095 06-d-move-all",
+    "box": "ew-start",
+    "attrs": {
+     "tag": "INPUT",
+     "id": "ew-start",
+     "aria": null,
+     "placeholder": null,
+     "inputmode": "numeric",
+     "cls": "br-in br-tm"
+    },
+    "question": "The start moved from 14:00 to 15:00. Move the whole plan by +60 min? Setup, both menus, the bar, the cake, the shows and the end move with it. Move all Only the start",
+    "questions": 1,
+    "panelOpen": false
+   },
+   {
+    "from": "SCRUM-1101 03-event-and-allergy",
+    "box": "ew-end",
+    "attrs": {
+     "tag": "INPUT",
+     "id": "ew-end",
+     "aria": null,
+     "placeholder": null,
+     "inputmode": "numeric",
+     "cls": "br-in br-tm"
+    },
+    "value": "17:30",
+    "panelOpen": false
+   },
+   {
+    "from": "typed 1745 then Tab",
+    "box": "ew-end",
+    "value": "17:45",
+    "focusAfterTab": "ew-end-pick",
+    "panelOpen": false
+   },
+   {
+    "from": "SCRUM-1101 05c-change-setup",
+    "box": "fw-ready-by",
+    "attrs": {
+     "tag": "INPUT",
+     "id": "fw-ready-by",
+     "aria": "Setup ready by",
+     "placeholder": "–",
+     "inputmode": "numeric",
+     "cls": "br-in br-tm"
+    },
+    "value": "14:30",
+    "focusAfterTab": "fw-ready-by-pick",
+    "panelOpen": false
+   },
+   {
+    "from": "SCRUM-1132 04-food-window",
+    "box": "fw-adults-time",
+    "attrs": {
+     "tag": "INPUT",
+     "id": null,
+     "aria": "Adults' menu served at",
+     "placeholder": "–",
+     "inputmode": "numeric",
+     "cls": "br-in br-tm"
+    },
+    "value": "15:45",
+    "changed": "Food & Drinks\nChanged",
+    "panelOpen": false
+   },
+   {
+    "from": "the body scrolled with the panel open",
+    "box": "fw-kids-time",
+    "followedWhileShown": {
+     "scrolledBy": 40,
+     "y0": 498,
+     "y1": 458,
+     "open": true
+    },
+    "openAfterBoxLeft": false,
+    "value": "14:45"
+   },
+   {
+    "from": "SCRUM-1096 03-window",
+    "box": "pw-add-time",
+    "attrs": {
+     "tag": "INPUT",
+     "id": null,
+     "aria": "Time of the new moment",
+     "placeholder": "15:00",
+     "inputmode": "numeric",
+     "cls": "br-in br-tm"
+    },
+    "offer": "This is already “Cake moment” at 16:00. Add your words to it? Add these words to “Cake moment” Keep as its own activity",
+    "panelOpen": false
+   },
+   {
+    "errors": []
+   },
+   {
+    "from": "touch at 820",
+    "box": "fw-adults-time",
+    "opened": {
+     "open": true,
+     "focus": "tp-hour"
+    },
+    "chosen": {
+     "value": "16:10",
+     "open": false,
+     "focus": "fw-adults-time-pick"
+    },
+    "typing": {
+     "open": false,
+     "focus": "fw-adults-time"
+    },
+    "errors": []
+   }
+  ]
  }
 ]

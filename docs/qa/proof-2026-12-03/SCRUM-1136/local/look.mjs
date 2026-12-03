@@ -2,7 +2,7 @@
 // ZZ TEST Mila party), serves it, opens each edit window and a new party's step, opens the time
 // picker on a box and takes a picture of it at the given widths, with the boxes measured. Usage:
 //   node look.mjs <worktree> <outdir>
-/* global process, URL, console, document -- a Node script; `document` is read inside the page Playwright drives */
+/* global process, URL, console, document, innerWidth, innerHeight, getComputedStyle -- a Node script; the page's globals are read inside the page Playwright drives */
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -183,15 +183,21 @@ for (const [name, width, height, query, open] of shots) {
       const input = document.querySelector(sel);
       const field = input.parentElement;
       const panel = document.querySelector(".br-tp");
-      const layer = panel.closest('[role="dialog"]');
+      // The window (or, in a step, the record) the panel is drawn in: the dialog holding the panel's wrapper.
+      // (The panel itself is a dialog too, so it is looked for from the wrapper's parent.)
+      const layer = panel.closest("[data-radix-popper-content-wrapper]").parentElement.closest('[role="dialog"]');
       const marked = panel.querySelector('[data-testid="tp-hour"][aria-selected="true"]');
       const hours = panel.querySelector('[data-testid="tp-hours"]');
       const f = r(field), p = r(panel), l = r(layer), m = r(marked), h = r(hours);
       const rows = [...document.querySelectorAll(".br-pw-row")].map((x) => Math.round(x.getBoundingClientRect().height));
+      // Drawn on top: the point near each of the panel's corners shows the panel, not the body, footer or scrim.
+      const onTop = [[p.x + 6, p.y + 6], [p.right - 6, p.y + 6], [p.x + 6, p.bottom - 6], [p.right - 6, p.bottom - 6]].every(([x, y]) => panel.contains(document.elementFromPoint(x, y)));
       return {
         fieldBefore: before, field: f, panel: p, layer: l,
+        layerIs: layer.getAttribute("data-testid"),
         flipped: p.bottom <= f.y,
         insideLayer: p.x >= l.x && p.right <= l.right && p.y >= l.y && p.bottom <= l.bottom,
+        onTop,
         insideScreen: p.x >= 0 && p.right <= innerWidth && p.y >= 0 && p.bottom <= innerHeight,
         markedHour: marked?.getAttribute("data-value") ?? null,
         markedShown: !!m && m.y >= h.y && m.bottom <= h.bottom,
@@ -206,6 +212,102 @@ for (const [name, width, height, query, open] of shots) {
   report.push({ shot: name, errors, ...measured });
   await page.close();
 }
+
+// The earlier proofs' window steps, as they type into these boxes on staging (fill, blur, Tab), run here on
+// this build: the box answers as it did, and no picker opens.
+const replays = [];
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(`${origin}/`);
+  await page.waitForTimeout(1200);
+  const panelOpen = () => page.evaluate(() => !!document.querySelector(".br-tp"));
+  const attrs = (id) => page.evaluate((sel) => { const el = document.querySelector(sel); return el && { tag: el.tagName, id: el.id || null, aria: el.getAttribute("aria-label"), placeholder: el.getAttribute("placeholder"), inputmode: el.getAttribute("inputmode"), cls: el.className }; }, tid(id));
+  // SCRUM-1095 (06-d-move-all): the start filled and left asks D25's question.
+  await openWindow(page, "event");
+  const startAttrs = await attrs("ew-start");
+  await page.getByTestId("ew-start").fill("15:00");
+  await page.getByTestId("ew-start").blur();
+  await page.getByTestId("ew-move-question").waitFor({ timeout: 10000 });
+  replays.push({ from: "SCRUM-1095 06-d-move-all", box: "ew-start", attrs: startAttrs, question: (await page.getByTestId("ew-move-question").innerText()).replace(/\s+/g, " ").trim(), questions: await page.getByTestId("ew-move-question").count(), panelOpen: await panelOpen() });
+  // SCRUM-1101 (03-event-and-allergy): the end filled.
+  await page.getByTestId("ew-end").fill("17:30");
+  replays.push({ from: "SCRUM-1101 03-event-and-allergy", box: "ew-end", attrs: await attrs("ew-end"), value: await page.getByTestId("ew-end").inputValue(), panelOpen: await panelOpen() });
+  // Typed as a person types (1445, then Tab): written as 14:45 on leaving.
+  await page.getByTestId("ew-end").fill("");
+  await page.getByTestId("ew-end").pressSequentially("1745");
+  await page.keyboard.press("Tab");
+  replays.push({ from: "typed 1745 then Tab", box: "ew-end", value: await page.getByTestId("ew-end").inputValue(), focusAfterTab: await page.evaluate(() => document.activeElement?.getAttribute("data-testid")), panelOpen: await panelOpen() });
+  await page.getByTestId("beo-window-cancel").click();
+  await page.waitForTimeout(400);
+  if (await page.getByTestId("beo-record-leave-discard").count()) await page.getByTestId("beo-record-leave-discard").click();
+  await page.waitForTimeout(400);
+  // SCRUM-1101 (05c-change-setup) and SCRUM-1132 (04-food-window): Ready by filled then Tab; the adults' time filled and left.
+  await openWindow(page, "food");
+  const readyAttrs = await attrs("fw-ready-by");
+  await page.getByTestId("fw-ready-by").fill("14:30");
+  await page.getByTestId("fw-ready-by").press("Tab");
+  replays.push({ from: "SCRUM-1101 05c-change-setup", box: "fw-ready-by", attrs: readyAttrs, value: await page.getByTestId("fw-ready-by").inputValue(), focusAfterTab: await page.evaluate(() => document.activeElement?.getAttribute("data-testid")), panelOpen: await panelOpen() });
+  const adultsAttrs = await attrs("fw-adults-time");
+  await page.getByTestId("fw-adults-time").fill("15:45");
+  await page.getByTestId("fw-adults-time").blur();
+  replays.push({ from: "SCRUM-1132 04-food-window", box: "fw-adults-time", attrs: adultsAttrs, value: await page.getByTestId("fw-adults-time").inputValue(), changed: await page.getByTestId("beo-record-part-food").innerText(), panelOpen: await panelOpen() });
+  // The panel open, then the window's body scrolled until the box has left its view: it closes with no change.
+  await page.click(`${tid("fw-kids-time")} ~ button`);
+  await page.waitForSelector(".br-tp");
+  const panelY = () => page.evaluate(() => { const p = document.querySelector(".br-tp"); return p ? Math.round(p.getBoundingClientRect().y) : null; });
+  const scrollBody = (to) => page.evaluate((at) => { const body = document.querySelector('[data-testid="beo-window-food"] .br-win-body'); body.scrollTop = at === "end" ? body.scrollHeight : body.scrollTop + at; }, to);
+  const y0 = await panelY();
+  await scrollBody(40);
+  await page.waitForTimeout(300);
+  const followed = { scrolledBy: 40, y0, y1: await panelY(), open: await panelOpen() };
+  await scrollBody("end");
+  await page.waitForTimeout(300);
+  replays.push({ from: "the body scrolled with the panel open", box: "fw-kids-time", followedWhileShown: followed, openAfterBoxLeft: await panelOpen(), value: await page.getByTestId("fw-kids-time").inputValue() });
+  await page.screenshot({ path: join(outDir, "1440-food-scrolled-away.png") });
+  await page.getByTestId("beo-window-cancel").click();
+  await page.waitForTimeout(400);
+  if (await page.getByTestId("beo-record-leave-discard").count()) await page.getByTestId("beo-record-leave-discard").click();
+  await page.waitForTimeout(400);
+  // SCRUM-1096 (03-window): the new moment's time filled, a name, Add.
+  await openWindow(page, "programme");
+  const addAttrs = await attrs("pw-add-time");
+  await page.getByTestId("pw-add-time").fill("16:00");
+  await page.getByTestId("pw-add-name").fill("Birthday cake");
+  await page.getByTestId("pw-add").click();
+  await page.getByTestId("pw-add-same").waitFor({ timeout: 10000 });
+  replays.push({ from: "SCRUM-1096 03-window", box: "pw-add-time", attrs: addAttrs, offer: (await page.getByTestId("pw-add-same").innerText()).replace(/\s+/g, " ").trim(), panelOpen: await panelOpen() });
+  replays.push({ errors });
+  await page.close();
+}
+// An upright tablet with a touch screen (820 × 1180, touch): a tap on the box opens the picker and the box
+// takes no focus (so no keypad); a choice by touch leaves the focus on the clock button; a tap while it is open types.
+{
+  const context = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(`${origin}/`);
+  await page.waitForTimeout(1200);
+  await openWindow(page, "food");
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.getAttribute("data-value") ?? document.activeElement?.tagName);
+  await page.getByTestId("fw-adults-time").tap();
+  await page.waitForTimeout(300);
+  const opened = { open: await page.evaluate(() => !!document.querySelector(".br-tp")), focus: await focused() };
+  await page.locator('.br-tp [data-testid="tp-hour"][data-value="16"]').tap();
+  await page.locator('.br-tp [data-testid="tp-minute"][data-value="10"]').tap();
+  await page.waitForTimeout(300);
+  const chosen = { value: await page.getByTestId("fw-adults-time").inputValue(), open: await page.evaluate(() => !!document.querySelector(".br-tp")), focus: await focused() };
+  await page.getByTestId("fw-adults-time").tap();
+  await page.waitForTimeout(300);
+  await page.getByTestId("fw-adults-time").tap();
+  await page.waitForTimeout(300);
+  const typing = { open: await page.evaluate(() => !!document.querySelector(".br-tp")), focus: await focused() };
+  replays.push({ from: "touch at 820", box: "fw-adults-time", opened, chosen, typing, errors });
+  await context.close();
+}
+report.push({ replays });
 await browser.close();
 server.close();
 writeFileSync(join(outDir, "boxes.json"), JSON.stringify(report, null, 1));
