@@ -1,4 +1,4 @@
-import { expect, request, test, type Locator, type Page } from '@playwright/test';
+import { expect, request, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { bahtText } from '../src/lib/bahtText';
@@ -106,6 +106,18 @@ async function signIn(page: Page): Promise<void> {
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 30_000 });
   // The screen itself must display a gateway QR until the visitor pays or the cashier cancels.
   // The default simulated EDC can settle without ever presenting a QR on this device.
+  await withFixtureAdmin(page, async admin => {
+    const link = await (await page.request.get('/api/me/station/link')).json();
+    const assigned = await admin.patch('/api/stations/' + link.stationId, {
+      data: { paymentRouting: { card: 'manual', qr: 'gateway' } }, headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(assigned.status()).toBe(200);
+  });
+  await page.reload();
+  await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
+}
+
+async function withFixtureAdmin(page: Page, run: (admin: APIRequestContext) => Promise<void>) {
   const origin = new URL(page.url());
   if (!process.env.POS_E2E_DATABASE_URL || !['127.0.0.1', 'localhost'].includes(origin.hostname)) {
     throw new Error('Configure the QR route only on the disposable local fixture');
@@ -114,16 +126,30 @@ async function signIn(page: Page): Promise<void> {
   try {
     const signed = await admin.post('/api/auth/sign-in', { data: { phone: process.env.POS_E2E_ADMIN_PHONE, password: process.env.POS_E2E_ADMIN_PASSWORD } });
     expect(signed.status()).toBe(200);
-    const link = await (await page.request.get('/api/me/station/link')).json();
-    const assigned = await admin.patch('/api/stations/' + link.stationId, {
-      data: { paymentRouting: { card: 'manual', qr: 'gateway' } }, headers: { 'Idempotency-Key': crypto.randomUUID() },
-    });
-    expect(assigned.status()).toBe(200);
+    await run(admin);
   } finally {
     await admin.dispose();
   }
-  await page.reload();
-  await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
+}
+
+async function showGatewayQr(page: Page) {
+  const opened = page.waitForResponse(response => new URL(response.url()).pathname === '/api/payments/attempts' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Show payment QR', exact: true }).first().click();
+  const response = await opened;
+  expect(response.status()).toBe(200);
+  const { attempt } = await response.json();
+  expect(typeof attempt?.id).toBe('string');
+  return attempt.id as string;
+}
+
+async function approveShownQr(page: Page, attemptId: string, done: Locator) {
+  await withFixtureAdmin(page, async admin => {
+    const approved = await admin.post('/api/webhooks/2c2p/simulator', {
+      data: { attemptId, event: 'paid' }, headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(approved.status()).toBe(200);
+  });
+  await expect(done).toBeVisible({ timeout: 30_000 });
 }
 
 /**
@@ -431,18 +457,14 @@ async function ticketSaleToQr(page: Page, attempt: number): Promise<Frame | null
 
   // QR: the code, the order still beside it, read in one frame.
   await page.getByRole('heading', { name: /QR|PromptPay/ }).first().click();
-  await page.getByRole('button', { name: 'Show payment QR', exact: true }).click();
+  const qrAttemptId = await showGatewayQr(page);
   const frame = await qrFrame(page, figure, 'split-ticket-qr-1440x900', 'Payment Successful');
   if (frame) {
     expectQrFrame(frame, 'split', '1 Hour Play', total, figure);
     expect(frame.lines).toMatch(/Kids/);
   }
 
-  // The terminal settles the QR by itself, or it is cancelled and the sale closed with cash.
-  await closeAfterQr(page, page.getByRole('heading', { name: 'Payment Successful' }), async () => {
-    await page.getByRole('heading', { name: 'Cash', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm Payment Received' }).click();
-  });
+  await approveShownQr(page, qrAttemptId, page.getByRole('heading', { name: 'Payment Successful' }));
   await page.getByRole('button', { name: 'Start New Sale', exact: true }).click();
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 15_000 });
   return frame;
@@ -546,7 +568,7 @@ async function phoneSaleToQr(page: Page, attempt: number): Promise<Frame | null>
 
   // PromptPay: the till asks for the code and hands the phone over once it is drawn.
   await page.getByRole('heading', { name: 'PromptPay', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Show payment QR', exact: true }).first().click();
+  const qrAttemptId = await showGatewayQr(page);
   const ready = page.getByRole('button', { name: 'Customer is ready', exact: true });
   const settled = page.getByRole('heading', { name: 'Payment Successful' });
   // The simulated gateway settles the code within seconds: hand the phone over the moment it is drawn.
@@ -568,11 +590,7 @@ async function phoneSaleToQr(page: Page, attempt: number): Promise<Frame | null>
     if (await handBack.isVisible()) await handBack.click();
   }
 
-  // The terminal settles the QR by itself, or it is cancelled and the sale closed with cash.
-  await closeAfterQr(page, settled, async () => {
-    await page.getByRole('heading', { name: 'Cash', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Confirm Payment Received' }).click();
-  });
+  await approveShownQr(page, qrAttemptId, settled);
   return frame;
 }
 
