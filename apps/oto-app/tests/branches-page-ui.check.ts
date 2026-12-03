@@ -19,6 +19,9 @@
 //   4. A manager with no branch, or whose list fails, is told so and offered
 //      nothing to add.
 //   5. An administrator's page is unchanged: every column and control.
+//   6. The page decides by the roles the server's requireAdmin admits: an
+//      advisor with the manager role gets the manager's view, an operator
+//      administrator the administrator's.
 //
 // Run from apps/oto-app:
 //   TSX_TSCONFIG_PATH=tests/tsconfig.jsx.json npx tsx tests/branches-page-ui.check.ts
@@ -135,7 +138,9 @@ const text = () => doc.body.textContent ?? "";
 
 let root: any; // eslint-disable-line @typescript-eslint/no-explicit-any -- React's root, from the compiled module
 let host: HTMLDivElement | null = null;
-async function mount(role: "manager" | "admin", list: { status: number; body: unknown }) {
+/** "advisor manager": an advisor whose access policy resolves to the manager role (shared/manager-hr-access.ts). */
+type Role = "manager" | "admin" | "operator_admin" | "advisor manager";
+async function mount(role: Role, list: { status: number; body: unknown }) {
   branchList = list;
   requests = [];
   clipboard = [];
@@ -144,7 +149,8 @@ async function mount(role: "manager" | "admin", list: { status: number; body: un
   host = doc.createElement("div");
   doc.body.appendChild(host);
   root = createRoot(host);
-  const user = { id: "44444444-4444-4444-8444-444444444444", role, hasAllBranchesAccess: false, allowedBranchIds: [X], branchAccess: [] };
+  const user = { id: "44444444-4444-4444-8444-444444444444", hasAllBranchesAccess: false, allowedBranchIds: [X], branchAccess: [],
+    ...(role === "advisor manager" ? { role: "manager", advisorAccount: true } : { role }) };
   const auth = { user, isLoading: false, error: null, loginMutation: {}, logoutMutation: {}, registerMutation: {} };
   await act(async () => root.render(
     React.createElement(QueryClientProvider, { client: queryClient },
@@ -166,7 +172,7 @@ async function unmount() {
 /** The administrator's controls, none of which a manager may use (requireAdmin on the server). */
 const adminOnly = (id: string) => [`button-logo-branch-${id}`, `button-edit-branch-${id}`, `button-delete-branch-${id}`];
 
-const cases: Array<[string, "manager" | "admin", { status: number; body: unknown }, () => Promise<void>]> = [
+const cases: Array<[string, Role, { status: number; body: unknown }, () => Promise<void>]> = [
   ["a manager sees each assigned branch with its Kiosk URL and Check-in Tools, and no administrator's control", "manager",
     { status: 200, body: [managerBranch(X, "ZZ TEST Park X")] }, async () => {
       assert.ok(required(`row-branch-${X}`).textContent!.includes("ZZ TEST Park X"));
@@ -237,6 +243,28 @@ const cases: Array<[string, "manager" | "admin", { status: number; body: unknown
     button("Add Your First Branch");
     required("button-add-branch");
   }],
+  // The server's requireAdmin admits global_admin, operator_admin and admin. An
+  // advisor whose access resolves to the manager role opens Branches too (the
+  // route admits the manager role) and is outside the manager fence, so the
+  // page decides by role: the check-in tools, none of the administrator's controls.
+  ["an advisor with the manager role has the check-in tools and none of the administrator's controls", "advisor manager",
+    { status: 200, body: [adminBranch(X, "ZZ TEST Park X")] }, async () => {
+      assert.deepEqual(headers(), ["Logo", "Name", "Address", "Kiosk URL", "Check-in Tools"]);
+      for (const id of [`button-copy-kiosk-${X}`, `button-qr-${X}`, `button-reception-kiosk-${X}`]) required(id);
+      for (const id of ["button-add-branch", ...adminOnly(X)]) assert.equal(byTestId(id), null, id);
+      assert.equal(hasButton("Set up time clock"), false);
+    }],
+  ["an advisor with the manager role and no branch is offered nothing to add", "advisor manager", { status: 200, body: [] }, async () => {
+    assert.ok(text().includes("No assigned branches."));
+    assert.equal(hasButton("Add Your First Branch"), false);
+    assert.equal(byTestId("button-add-branch"), null);
+  }],
+  ["an operator administrator keeps every control (requireAdmin admits the role)", "operator_admin",
+    { status: 200, body: [adminBranch(X, "ZZ TEST Park X")] }, async () => {
+      assert.deepEqual(headers(), ["Logo", "Name", "Address", "Kiosk URL", "Check-in Tools", "Created", "Actions"]);
+      for (const id of ["button-add-branch", `button-copy-kiosk-${X}`, `button-qr-${X}`, `button-reception-kiosk-${X}`, ...adminOnly(X)]) required(id);
+      button("Set up time clock");
+    }],
 ];
 
 let passed = 0;

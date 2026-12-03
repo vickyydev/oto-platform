@@ -1,4 +1,4 @@
-import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { isAdminRole } from "@shared/permissions";
 import { useAuth } from "@/hooks/use-auth";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -102,9 +102,12 @@ function BranchLogo({ logoUrl, name, className = "h-10 w-10", iconClassName = "h
   );
 }
 
+// The administrator's controls go by the roles requireAdmin admits, so an
+// advisor whose access resolves to the manager role (outside the manager
+// fence, and admitted to this page by its route) is not shown them either.
 export default function BranchesPage() {
   const { user } = useAuth();
-  return <BranchesTable manager={hasManagerHrRestrictions(user)} />;
+  return <BranchesTable manager={!isAdminRole(user?.role)} />;
 }
 
 // SCRUM-1133: a manager has the page's kiosk link and check-in tools for the
