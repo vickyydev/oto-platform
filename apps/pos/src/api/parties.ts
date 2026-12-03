@@ -51,6 +51,7 @@ import { currentLane } from '@/lib/lane';
 import { apiBranchIdForSlug } from './catalogBridge';
 import { api, ApiError, NetworkError } from './client';
 import { EVENTS_NOT_LINKED, toOtoEvent } from './events';
+import { getSale } from './history';
 import type { PaymentStartResult } from './payments';
 import { salesApi } from './sales';
 
@@ -830,7 +831,8 @@ export function partySettlementSaleOf(saleId: string, answer: unknown): PartySet
 /** `GET /sales/:id` for a party's settlement sale: what it took and what was refunded. */
 export async function readSettlementSaleOnPlatform(saleId: string): Promise<PartySettlementSaleRead | null> {
   try {
-    return partySettlementSaleOf(saleId, await api.get<unknown>(`/sales/${encodeURIComponent(saleId)}`));
+    // History's own read of the sale (`getSale`), read defensively: no second call site for one route.
+    return partySettlementSaleOf(saleId, await getSale(saleId));
   } catch {
     return null;
   }
