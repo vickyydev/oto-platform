@@ -1,3 +1,11 @@
+## 3 December 2026, local proof on all eight POS audit tickets
+
+The POS audit branch is based on `723038ce7`. Local code `84cb4c49b` checks the cashier, branch, station and original sale again when Shop resumes a payment. The overnight platform run reported two Shop source-review assertions and a Windows database teardown failure. After the update, both affected review suites passed all 17 tests. The workspace typecheck passed all 16 tasks.
+
+The four booking, wristband, workshop roster and Sales suites passed all 62 tests. The three Till reporting suites passed 23 tests. The HR manager booking route also passed for free entry, deposit, full payment and arrival. The six tickets SCRUM-1118, 1119, 1120, 1121, 1122 and 1124 now each have a labelled local test-run card on Jira. SCRUM-1123 and 1125 have local cashier screenshots. The original audit screenshots remain available for comparison. Live staging and production are pending. Main's most recent code CI run, `47018207954`, failed in the HR payroll lifecycle check.
+
+The combined five-case local F&B and Shop payment rehearsal passed after the Shop test waited for the QR button to become enabled before starting its response timer. The earlier combined runs timed out. The three Shop cases each asserted one QR attempt and one receipt. Two fresh attempts at the full POS unit suite lost a worker process; a single-worker rerun follows the browser confirmation. The previous full POS run passed 4,452 checks with 14 skips. See the audit's Jira comment 15527 and the Shop comment 15528.
+
 ## 3 December 2026, eight POS opening-week audit fixes under test (SCRUM-1118–1125)
 
 Local branch `lane/pos-audit-fixes-20261203`. The Till Today drop-off figure follows the prototype's whole supervised receipt. The Sales category follows the supervision fee. The local changes identify both figures and preserve the price and calculation.

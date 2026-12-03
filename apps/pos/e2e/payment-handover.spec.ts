@@ -122,9 +122,14 @@ for (const ending of ['paid', 'cancelled', 'terminal timeout'] as const) {
       await page.getByRole('dialog', { name: /Choose size.*Grip Socks/ }).getByRole('button').filter({ has: page.getByText('M', { exact: true }) }).click();
       await page.getByRole('button', { name: /^Charge / }).click();
       await page.getByRole('button', { name: /^(PromptPay|QR)/ }).click();
-      const response = page.waitForResponse(r => r.url().endsWith('/api/payments/attempts') && r.request().method() === 'POST');
-      await page.getByRole('button', { name: 'Show payment QR', exact: true }).click();
-      const { attempt } = await (await response).json();
+      const showQr = page.getByRole('button', { name: 'Show payment QR', exact: true });
+      await expect(showQr).toBeEnabled();
+      const [response] = await Promise.all([
+        page.waitForResponse(r => r.url().endsWith('/api/payments/attempts') && r.request().method() === 'POST'),
+        showQr.click(),
+      ]);
+      expect(response.status()).toBe(200);
+      const { attempt } = await response.json();
       await page.reload();
       if (terminalTimeout) {
         await expect(page.getByTestId('payment-stage')).toBeVisible();
