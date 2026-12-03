@@ -1,0 +1,925 @@
+{
+  "unit": "SCRUM-1139",
+  "startedAt": "2026-12-03T19:10:40.016Z",
+  "phase": "09-cleanup",
+  "images": [
+    {
+      "name": "p01-no-package-pos-beside-record.png",
+      "at": "2026-12-03T19:19:58.350Z",
+      "what": "(a) no package: POS page at 1440 (No price yet, a dash, the reason, Cannot be settled yet) beside the BEO record (No quote from the POS, the same reason)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p02-no-package-pos-1024.png",
+      "at": "2026-12-03T19:19:58.571Z",
+      "what": "(a) no package: POS page at 1024 wide, the reason under the wrapped action row and in the bill",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p03-settled-pos-beside-breakdown.png",
+      "at": "2026-12-03T19:19:58.578Z",
+      "what": "(b) settled: POS page (Receipt Z718-000009, Total ฿17600, Deposit paid −฿3000, Cash −฿14600) beside the record POS breakdown",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p04-refunded-pos-beside-breakdown.png",
+      "at": "2026-12-03T19:19:58.585Z",
+      "what": "(c) settled then refunded the same day: POS page (Settlement refunded, refund note, the ฿500 deposit stays) beside the record POS breakdown",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p05-priced-not-settled-pos.png",
+      "at": "2026-12-03T19:19:58.592Z",
+      "what": "(d) priced, not settled: POS page as before (Total ฿17600, Deposit paid −฿2000, Outstanding ฿15600, Take balance)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    },
+    {
+      "name": "p06-phone-no-package-and-settled.png",
+      "at": "2026-12-03T19:19:58.599Z",
+      "what": "(e) the phone till party page for (a) and (b)",
+      "masked": "every staff, account or guest name met, phone-shaped and email-shaped text, the account corner; the events list behind is hidden"
+    }
+  ],
+  "writes": [
+    {
+      "at": "2026-12-03T19:10:47.651Z",
+      "on": "hr-app page",
+      "method": "POST",
+      "path": "/api/auth/handoff",
+      "status": 200,
+      "step": "auth"
+    },
+    {
+      "at": "2026-12-03T19:10:57.464Z",
+      "on": "till:adm page",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:12:21.320Z",
+      "on": "till:adm page",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:12:22.541Z",
+      "on": "till:adm page",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:12:25.834Z",
+      "on": "till:adm page",
+      "method": "POST",
+      "path": "/api/box/v1/station/:id/lease",
+      "status": 200,
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:12:28.051Z",
+      "on": "till:adm page",
+      "method": "POST",
+      "path": "/api/box/v1/station/:id/intents",
+      "status": 200,
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:12:30.430Z",
+      "on": "till:rec page",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:12:31.683Z",
+      "on": "till:rec page",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:13:41.850Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/admin/events",
+      "status": 201,
+      "step": "03a-make-no-package"
+    },
+    {
+      "at": "2026-12-03T19:13:43.177Z",
+      "on": "hr-app route",
+      "method": "PUT",
+      "path": "/api/events/:id/beo/parts/food",
+      "status": 200,
+      "step": "03a-make-no-package"
+    },
+    {
+      "at": "2026-12-03T19:13:43.264Z",
+      "on": "hr-app route",
+      "method": "POST",
+      "path": "/api/events/:id/beo/steps/finish",
+      "status": 200,
+      "step": "03a-make-no-package"
+    },
+    {
+      "at": "2026-12-03T19:14:22.435Z",
+      "on": "till:adm page",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "04-a-no-package"
+    },
+    {
+      "at": "2026-12-03T19:15:18.735Z",
+      "on": "till:rec page",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-c"
+    },
+    {
+      "at": "2026-12-03T19:15:46.491Z",
+      "on": "till:rec page",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-c2"
+    },
+    {
+      "at": "2026-12-03T19:15:46.603Z",
+      "on": "till:rec page",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-c2"
+    },
+    {
+      "at": "2026-12-03T19:16:47.570Z",
+      "on": "till:rec page",
+      "method": "POST",
+      "path": "/api/parties/:id/settle/preview",
+      "status": 200,
+      "step": "05-d"
+    },
+    {
+      "at": "2026-12-03T19:18:21.176Z",
+      "on": "till:phone page",
+      "method": "POST",
+      "path": "/api/auth/sign-in",
+      "status": 200,
+      "step": "05b-c"
+    },
+    {
+      "at": "2026-12-03T19:18:22.223Z",
+      "on": "till:phone page",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "status": 200,
+      "step": "05b-c"
+    },
+    {
+      "at": "2026-12-03T19:18:43.641Z",
+      "on": "till:rec page",
+      "method": "POST",
+      "path": "/api/auth/lock",
+      "status": 200,
+      "step": "06-e-phone-b"
+    },
+    {
+      "at": "2026-12-03T19:20:04.337Z",
+      "on": "hr-app route",
+      "method": "DELETE",
+      "path": "/api/admin/events/:id",
+      "status": 204,
+      "step": "09-cleanup"
+    }
+  ],
+  "blocked": [
+    {
+      "at": "2026-12-03T19:10:58.459Z",
+      "on": "till:adm",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "01-find"
+    },
+    {
+      "at": "2026-12-03T19:13:48.029Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "04-a-no-package"
+    },
+    {
+      "at": "2026-12-03T19:14:01.926Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "04-a-no-package"
+    },
+    {
+      "at": "2026-12-03T19:14:49.292Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "05-b"
+    },
+    {
+      "at": "2026-12-03T19:15:10.785Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "05-c"
+    },
+    {
+      "at": "2026-12-03T19:15:41.117Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "05-c2"
+    },
+    {
+      "at": "2026-12-03T19:16:43.053Z",
+      "on": "till:rec",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "05-d"
+    },
+    {
+      "at": "2026-12-03T19:18:23.390Z",
+      "on": "till:phone",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "06-e-phone-a"
+    },
+    {
+      "at": "2026-12-03T19:18:37.820Z",
+      "on": "till:phone",
+      "method": "PUT",
+      "path": "/api/me/session/station",
+      "why": "read-only step",
+      "step": "06-e-phone-b"
+    }
+  ],
+  "money": [],
+  "created": [
+    {
+      "id": "0b9560f8-668b-433f-a6e7-cb531b292ecc",
+      "title": "ZZ TEST SCRUM-1139 no package",
+      "date": "2026-12-18",
+      "at": "2026-12-03T19:13:41.850Z"
+    }
+  ],
+  "items": {
+    "a": {
+      "pos1440": {
+        "at": "2026-12-03T19:13:59.568Z",
+        "tag": "rec",
+        "days": 14,
+        "figuresMs": 11361,
+        "bill": "Party bill\nBase package\n—\nTotal\nNo price yet\nDeposit paid\n−฿0\nOutstanding\n—\n\nThis party has no package in the OTO App, so it cannot be settled here\n\nTake a deposit opens once the party has a price.",
+        "rows": {
+          "total": "Total No price yet",
+          "depositPaid": "Deposit paid −฿0",
+          "outstanding": "Outstanding —"
+        },
+        "outstandingClass": "text-3xl font-black tabular-nums text-muted-foreground",
+        "buttons": [
+          {
+            "text": "Take a deposit",
+            "disabled": true,
+            "title": "Take a deposit opens once the party has a price."
+          },
+          {
+            "text": "Cannot be settled yet",
+            "disabled": true,
+            "title": "This party has no package in the OTO App, so it cannot be settled here"
+          }
+        ],
+        "read": {
+          "status": 200,
+          "planStatus": "no_package",
+          "settlement": null,
+          "basePrice": null
+        }
+      },
+      "actionRow1440": "Edit party Add tickets Add F&B to party Take a deposit Cannot be settled yet This party has no package in the OTO App, so it cannot be settled here",
+      "pos1024": {
+        "at": "2026-12-03T19:14:14.644Z",
+        "tag": "rec",
+        "days": 14,
+        "figuresMs": 12236,
+        "bill": "Party bill\nBase package\n—\nTotal\nNo price yet\nDeposit paid\n−฿0\nOutstanding\n—\n\nThis party has no package in the OTO App, so it cannot be settled here\n\nTake a deposit opens once the party has a price.",
+        "rows": {
+          "total": "Total No price yet",
+          "depositPaid": "Deposit paid −฿0",
+          "outstanding": "Outstanding —"
+        },
+        "outstandingClass": "text-3xl font-black tabular-nums text-muted-foreground",
+        "buttons": [
+          {
+            "text": "Take a deposit",
+            "disabled": true,
+            "title": "Take a deposit opens once the party has a price."
+          },
+          {
+            "text": "Cannot be settled yet",
+            "disabled": true,
+            "title": "This party has no package in the OTO App, so it cannot be settled here"
+          }
+        ],
+        "read": {
+          "status": 200,
+          "planStatus": "no_package",
+          "settlement": null,
+          "basePrice": null
+        }
+      },
+      "actionRow1024": "Edit party Add tickets Add F&B to party Take a deposit Cannot be settled yet This party has no package in the OTO App, so it cannot be settled here",
+      "record": {
+        "at": "2026-12-03T19:14:19.455Z",
+        "deposit": "Deposit No quote from the POS Why: see Money",
+        "still": "Still to pay No quote from the POS Why: see Money",
+        "moneyRows": "Deposit No quote from the POS Still to pay No quote from the POS",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit No quote from the POS Still to pay No quote from the POS This party has no package in the OTO App, so it cannot be settled here Refresh Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for the deposit by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "no_quote",
+          "noQuote": {
+            "code": "PARTY_NO_PACKAGE",
+            "message": "This party has no package in the OTO App, so it cannot be settled here"
+          },
+          "quote": null,
+          "sale": null
+        }
+      }
+    },
+    "b": {
+      "party": {
+        "title": "ZZ TEST SCRUM-1100 deposit",
+        "date": "2026-12-01"
+      },
+      "pos": {
+        "at": "2026-12-03T19:14:52.440Z",
+        "tag": "rec",
+        "days": -3,
+        "figuresMs": 2618,
+        "bill": "Party bill\nParty settled\nReceipt Z718-000009\nTotal\n฿17600\nDeposit paid\n−฿3000\nCash\n−฿14600\nOutstanding\n฿0",
+        "rows": {
+          "total": "Total ฿17600",
+          "depositPaid": "Deposit paid −฿3000",
+          "outstanding": "Outstanding ฿0"
+        },
+        "outstandingClass": "text-3xl font-black tabular-nums text-emerald-400",
+        "buttons": [
+          {
+            "text": "Fully paid",
+            "disabled": true,
+            "title": null
+          }
+        ],
+        "read": null
+      },
+      "record": {
+        "at": "2026-12-03T19:14:58.427Z",
+        "deposit": "Deposit ฿3,000 paid 2 Dec · at the POS",
+        "still": "Still to pay Paid From the POS at 02:14",
+        "breakdownOpened": true,
+        "moneyRows": "Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 02:14 Paid",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 2 Dec at the POS ฿3,000 Still to pay POS figure at 02:14 Paid Hide the POS breakdown Refresh Settled at the POS · receipt Z718-000009 · ZZ TEST SCRUM-718 path · 2 Dec, 21:24 Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Extra adult × 2 ฿700 Adults (in the package) × 4 Included On the POS bill ฿17,600 Deposit paid in advance · deposit −฿3,000 Cash −฿14,600 Still to pay · POS figure at 02:14 ฿0 Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "sale",
+          "noQuote": null,
+          "quote": null,
+          "sale": {
+            "saleId": "01a23724-9ace-7ec9-a43f-92c346217d97",
+            "settlementId": "01a23724-9acd-7019-b3c8-08146d92af11",
+            "state": "settled",
+            "receiptNumber": "Z718-000009",
+            "lines": [
+              {
+                "role": "package",
+                "label": "Birthday package, Central Floresta",
+                "quantity": 1,
+                "unitSatang": 1690000,
+                "totalSatang": 1690000
+              },
+              {
+                "role": "included",
+                "label": "Kids' table reserved for 3 hours",
+                "quantity": 1,
+                "unitSatang": 0,
+                "totalSatang": 0
+              },
+              {
+                "role": "included",
+                "label": "Special birthday set menu",
+                "quantity": 1,
+                "unitSatang": 0,
+                "totalSatang": 0
+              },
+              {
+                "role": "included",
+                "label": "Interactive birthday animation program, 30 minutes",
+                "quantity": 1,
+                "unitSatang": 0,
+                "totalSatang": 0
+              },
+              {
+                "role": "included",
+                "label": "Ice-cream cake with candles and birthday song",
+                "quantity": 1,
+                "unitSatang": 0,
+                "totalSatang": 0
+              },
+              {
+                "role": "included",
+                "label": "Entry for 4 accompanying adults",
+                "quantity": 1,
+                "unitSatang": 0,
+                "totalSatang": 0
+              },
+              {
+                "role": "included",
+                "label": "Socks for all children",
+                "quantity": 1,
+                "unitSatang": 0,
+                "totalSatang": 0
+              },
+              {
+                "role": "guests",
+                "label": "Children (in the package)",
+                "quantity": 10,
+                "unitSatang": 0,
+                "totalSatang": 0
+              },
+              {
+                "role": "extra_adults",
+                "label": "Extra adult",
+                "quantity": 2,
+                "unitSatang": 35000,
+                "totalSatang": 70000
+              },
+              {
+                "role": "guests",
+                "label": "Adults (in the package)",
+                "quantity": 4,
+                "unitSatang": 0,
+                "totalSatang": 0
+              }
+            ],
+            "payments": [
+              {
+                "id": "01a23724-a4d5-757b-a37f-56a488f2fc41",
+                "label": "Deposit paid in advance",
+                "methodCode": "deposit_paid_in_advance",
+                "amountSatang": 300000,
+                "deposit": true,
+                "paidAt": "2026-12-02T14:24:36.277Z"
+              },
+              {
+                "id": "01a23724-d320-7625-bd04-6ee0aa34109a",
+                "label": "Cash",
+                "methodCode": "cash",
+                "amountSatang": 1460000,
+                "deposit": false,
+                "paidAt": "2026-12-02T14:24:49.938Z"
+              }
+            ],
+            "grossSatang": 1760000,
+            "paidSatang": 1760000,
+            "depositSatang": 300000,
+            "outstandingSatang": 0,
+            "kids": 10,
+            "adults": 6,
+            "createdAt": "2026-12-02T14:24:36.277Z",
+            "settledAt": "2026-12-02T14:24:49.938Z",
+            "stationName": "ZZ TEST SCRUM-718 path"
+          }
+        }
+      }
+    },
+    "c": {
+      "party": {
+        "title": "ZZ TEST SCRUM-1100 refund",
+        "date": "2026-12-01"
+      },
+      "pos": {
+        "at": "2026-12-03T19:15:20.330Z",
+        "tag": "rec",
+        "days": -3,
+        "figuresMs": 8926,
+        "bill": "Party bill\nSettlement refunded\nReceipt Z718-000010\nBirthday package, Central Floresta\n฿16900\nAdd-ons and extras\n฿700\nTotal\n฿17600\nDeposit paid\n−฿500\nOutstanding\n฿17100\n\nRefund Z718-R-000001: ฿17100 given back. The deposit of ฿500 stays with the party.",
+        "rows": {
+          "total": "Total ฿17600",
+          "depositPaid": "Deposit paid −฿500",
+          "outstanding": "Outstanding ฿17100"
+        },
+        "outstandingClass": "text-3xl font-black tabular-nums text-amber-400",
+        "buttons": [
+          {
+            "text": "Settle party",
+            "disabled": false,
+            "title": null
+          },
+          {
+            "text": "Take a deposit",
+            "disabled": false,
+            "title": null
+          },
+          {
+            "text": "Take balance ฿17100",
+            "disabled": false,
+            "title": null
+          }
+        ],
+        "read": {
+          "status": 200,
+          "planStatus": "ready",
+          "settlement": null,
+          "basePrice": null
+        }
+      },
+      "record": {
+        "at": "2026-12-03T19:15:24.197Z",
+        "deposit": "Deposit ฿500 paid 2 Dec · at the POS",
+        "still": "Still to pay ฿17,100 From the POS at 02:15",
+        "breakdownOpened": true,
+        "moneyRows": "Deposit Paid 2 Dec at the POS ฿500 Still to pay POS figure at 02:15 ฿17,100",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 2 Dec at the POS ฿500 Still to pay POS figure at 02:15 ฿17,100 Hide the POS breakdown Refresh Quote PDF Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Extra adult × 2 ฿700 Adults (in the package) × 4 Included Regular Socks (free) × 10 Included On the POS bill ฿17,600 Deposit, paid 2 Dec −฿500 Still to pay · POS figure at 02:15 ฿17,100 Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "quote",
+          "noQuote": null,
+          "quote": {
+            "total": 1760000,
+            "deposit": 50000,
+            "balance": 1710000
+          },
+          "sale": null
+        }
+      }
+    },
+    "d": {
+      "party": {
+        "title": "ZZ TEST SCRUM-1100 typed",
+        "date": "2026-12-02"
+      },
+      "pos": {
+        "at": "2026-12-03T19:16:49.098Z",
+        "tag": "rec",
+        "days": -2,
+        "figuresMs": 5630,
+        "bill": "Party bill\nBirthday package, Central Floresta\n฿16900\nAdd-ons and extras\n฿700\nTotal\n฿17600\nDeposit paid\n−฿2000\nOutstanding\n฿15600",
+        "rows": {
+          "total": "Total ฿17600",
+          "depositPaid": "Deposit paid −฿2000",
+          "outstanding": "Outstanding ฿15600"
+        },
+        "outstandingClass": "text-3xl font-black tabular-nums text-amber-400",
+        "buttons": [
+          {
+            "text": "Settle party",
+            "disabled": false,
+            "title": null
+          },
+          {
+            "text": "Take a deposit",
+            "disabled": false,
+            "title": null
+          },
+          {
+            "text": "Take balance ฿15600",
+            "disabled": false,
+            "title": null
+          }
+        ],
+        "read": {
+          "status": 200,
+          "planStatus": "ready",
+          "settlement": null,
+          "basePrice": null
+        }
+      },
+      "record": {
+        "at": "2026-12-03T19:16:54.918Z",
+        "deposit": "Deposit ฿2,000 paid 3 Dec · recorded in the BEO",
+        "still": "Still to pay ฿15,600 From the POS at 02:16",
+        "breakdownOpened": true,
+        "moneyRows": "Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay POS figure at 02:16 ฿15,600",
+        "moneyPane": "Money from the POS · read-only The POS holds the bill. These are its figures: nothing here is typed in or added up in the BEO. Deposit Paid 3 Dec, recorded in the BEO ฿2,000 Still to pay POS figure at 02:16 ฿15,600 Hide the POS breakdown Refresh Quote PDF Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Extra adult × 2 ฿700 Adults (in the package) × 4 Included Regular Socks (free) × 10 Included On the POS bill ฿17,600 Deposit, paid 3 Dec −฿2,000 Still to pay · POS figure at 02:16 ฿15,600 Payment by link No payment link asked for yet. This party is not linked to an inbox chat, so the assistant has nowhere to post. Book the date from the family's chat, or link the chat first. Ask for another payment by link Managers only. The assistant posts the link in the family's chat. Deposit in cash or by bank transfer Take it at the POS with “Take a deposit” on the party's page. It goes into the cash drawer and End of Day, and shows here once it is taken.",
+        "read": {
+          "status": 200,
+          "reading": "ok",
+          "state": "quote",
+          "noQuote": null,
+          "quote": {
+            "total": 1760000,
+            "deposit": 200000,
+            "balance": 1560000
+          },
+          "sale": null
+        }
+      }
+    },
+    "breakdowns": {
+      "b": "Settled at the POS · receipt Z718-000009 · ZZ TEST SCRUM-718 path · 2 Dec, 21:24 Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Extra adult × 2 ฿700 Adults (in the package) × 4 Included On the POS bill ฿17,600 Deposit paid in advance · deposit −฿3,000 Cash −฿14,600 Still to pay · POS figure at 02:1",
+      "c": "Birthday package, Central Floresta ฿16,900 Kids' table reserved for 3 hours Included Special birthday set menu Included Interactive birthday animation program, 30 minutes Included Ice-cream cake with candles and birthday song Included Entry for 4 accompanying adults Included Socks for all children Included Children (in the package) × 10 Included Extra adult × 2 ฿700 Adults (in the package) × 4 Included Regular Socks (free) × 10 Included On the POS bill ฿17,600 Deposit, paid 2 Dec −฿500 Still to pay · POS figure at 02:17 ฿17,100"
+    },
+    "e-a": {
+      "at": "2026-12-03T19:18:36.211Z",
+      "tag": "phone",
+      "days": 14,
+      "figuresMs": 12218,
+      "bill": "Party bill\nBase package\n—\nTotal\nNo price yet\nDeposit paid\n−฿0\nOutstanding\n—\n\nThis party has no package in the OTO App, so it cannot be settled here",
+      "rows": {
+        "total": "Total No price yet",
+        "depositPaid": "Deposit paid −฿0",
+        "outstanding": "Outstanding —"
+      },
+      "outstandingClass": "text-2xl font-black tabular-nums text-muted-foreground",
+      "buttons": [
+        {
+          "text": "Cannot be settled yet",
+          "disabled": true,
+          "title": null
+        }
+      ],
+      "due": "DUE —",
+      "mainButton": {
+        "text": "Cannot be settled yet",
+        "disabled": true
+      },
+      "underButton": "This party has no package in the OTO App, so it cannot be settled here"
+    },
+    "e-b": {
+      "at": "2026-12-03T19:18:40.647Z",
+      "tag": "phone",
+      "days": -3,
+      "figuresMs": 2210,
+      "bill": "Party bill\nParty settled\nReceipt Z718-000009\nTotal\n฿17600\nDeposit paid\n−฿3000\nCash\n−฿14600\nOutstanding\n฿0",
+      "rows": {
+        "total": "Total ฿17600",
+        "depositPaid": "Deposit paid −฿3000",
+        "outstanding": "Outstanding ฿0"
+      },
+      "outstandingClass": "text-2xl font-black tabular-nums text-emerald-400",
+      "buttons": [
+        {
+          "text": "Fully paid",
+          "disabled": true,
+          "title": null
+        }
+      ],
+      "due": "",
+      "mainButton": {
+        "text": "Fully paid",
+        "disabled": true
+      },
+      "underButton": ""
+    }
+  },
+  "failures": [
+    {
+      "name": "TimeoutError",
+      "message": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('a[href=\"/parties\"]').first() to be visible\u001b[22m\n",
+      "phase": "01-find",
+      "at": "2026-12-03T19:11:59.198Z"
+    }
+  ],
+  "odd": [],
+  "role": "global_admin",
+  "browser": "158.0.8127.107",
+  "floresta": {
+    "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+    "name": "Oto Play Park, Central Floresta "
+  },
+  "orphanSignOut": [
+    {
+      "url": "/",
+      "signOut": 200
+    }
+  ],
+  "tillSessions": {
+    "adm": {
+      "picked": true,
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "at": "2026-12-03T19:12:23.225Z"
+    },
+    "rec": {
+      "picked": true,
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "at": "2026-12-03T19:12:32.243Z"
+    },
+    "phone": {
+      "picked": true,
+      "stationName": "ZZ TEST SCRUM-718 path",
+      "at": "2026-12-03T19:18:22.484Z"
+    }
+  },
+  "tillBranch": {
+    "adm": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+    "rec": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+  },
+  "found": {
+    "floresta": {
+      "id": "6427e84d-723f-4dbd-be58-8ef89cf7dc99",
+      "name": "Oto Play Park, Central Floresta "
+    },
+    "tillBranch": {
+      "adm": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33",
+      "rec": "01a0bbdc-8c42-7753-b7e3-5ae19fb66d33"
+    },
+    "parties": [
+      {
+        "id": "a86b33d7-1599-4c9e-abec-7e8771b6f6b6",
+        "title": "ZZ TEST SCRUM-1100 deposit",
+        "date": "2026-12-01",
+        "park": "Oto Play Park, Central Floresta ",
+        "archived": false,
+        "status": "upcoming",
+        "till": {
+          "status": 200,
+          "error": null,
+          "planStatus": "ready",
+          "package": "Birthday package, Central Floresta",
+          "basePrice": null,
+          "deposit": null,
+          "depositPaid": null,
+          "settlement": null
+        }
+      },
+      {
+        "id": "46a7a00a-9e3a-4f4a-b655-0f540490d305",
+        "title": "ZZ TEST SCRUM-1100 refund",
+        "date": "2026-12-01",
+        "park": "Oto Play Park, Central Floresta ",
+        "archived": false,
+        "status": "upcoming",
+        "till": {
+          "status": 200,
+          "error": null,
+          "planStatus": "ready",
+          "package": "Birthday package, Central Floresta",
+          "basePrice": null,
+          "deposit": null,
+          "depositPaid": null,
+          "settlement": null
+        }
+      },
+      {
+        "id": "755144b0-9ee6-4af4-8f7f-fa1157875d81",
+        "title": "ZZ TEST SCRUM-1100 typed",
+        "date": "2026-12-02",
+        "park": "Oto Play Park, Central Floresta ",
+        "archived": false,
+        "status": "upcoming",
+        "till": {
+          "status": 200,
+          "error": null,
+          "planStatus": "ready",
+          "package": "Birthday package, Central Floresta",
+          "basePrice": null,
+          "deposit": null,
+          "depositPaid": null,
+          "settlement": null
+        }
+      },
+      {
+        "id": "0b3e479c-cdf2-45a2-a46a-fef74d866492",
+        "title": "ZZ TEST SCRUM-1100 cards",
+        "date": "2026-12-02",
+        "park": "Oto Play Park, Central Floresta ",
+        "archived": false,
+        "status": "upcoming",
+        "till": {
+          "status": 200,
+          "error": null,
+          "planStatus": "ready",
+          "package": "Birthday package, Central Floresta",
+          "basePrice": null,
+          "deposit": null,
+          "depositPaid": null,
+          "settlement": null
+        }
+      },
+      {
+        "id": "3228fb3a-5ecc-4be4-b8a0-cf44ca704e8c",
+        "title": "ZZ TEST VERIFY C party 1",
+        "date": "2026-12-02",
+        "park": "Oto Play Park, Central Floresta ",
+        "archived": true,
+        "status": "upcoming",
+        "till": {
+          "status": 200,
+          "error": null,
+          "planStatus": "ready",
+          "package": "Birthday package, Central Floresta",
+          "basePrice": null,
+          "deposit": null,
+          "depositPaid": null,
+          "settlement": null
+        }
+      },
+      {
+        "id": "63c78451-7779-47bb-b059-96e66c366e0e",
+        "title": "ZZ TEST VERIFY party B",
+        "date": "2026-12-02",
+        "park": "Oto Play Park, Central Floresta ",
+        "archived": true,
+        "status": "upcoming",
+        "till": {
+          "status": 200,
+          "error": null,
+          "planStatus": "ready",
+          "package": "Birthday package, Central Floresta",
+          "basePrice": null,
+          "deposit": null,
+          "depositPaid": null,
+          "settlement": null
+        }
+      }
+    ]
+  },
+  "B": {
+    "id": "a86b33d7-1599-4c9e-abec-7e8771b6f6b6",
+    "title": "ZZ TEST SCRUM-1100 deposit",
+    "date": "2026-12-01",
+    "archived": false
+  },
+  "C": {
+    "id": "46a7a00a-9e3a-4f4a-b655-0f540490d305",
+    "title": "ZZ TEST SCRUM-1100 refund",
+    "date": "2026-12-01",
+    "archived": false
+  },
+  "C2": {
+    "id": "3228fb3a-5ecc-4be4-b8a0-cf44ca704e8c",
+    "title": "ZZ TEST VERIFY C party 1",
+    "date": "2026-12-02",
+    "archived": true
+  },
+  "D": {
+    "id": "755144b0-9ee6-4af4-8f7f-fa1157875d81",
+    "title": "ZZ TEST SCRUM-1100 typed",
+    "date": "2026-12-02",
+    "archived": false
+  },
+  "NP": {
+    "id": "0b9560f8-668b-433f-a6e7-cb531b292ecc",
+    "title": "ZZ TEST SCRUM-1139 no package",
+    "date": "2026-12-18",
+    "till": {
+      "status": 400,
+      "planStatus": null,
+      "basePrice": null,
+      "settlement": null
+    }
+  },
+  "cleanup": {
+    "at": "2026-12-03T19:20:04.207Z",
+    "deleted": [
+      {
+        "title": "ZZ TEST SCRUM-1139 no package",
+        "delete": 204,
+        "readBack": 404
+      }
+    ],
+    "leftNamed1139": []
+  },
+  "signout": {
+    "app": {
+      "error": "POST /logout refused: a read-only step"
+    },
+    "till:adm": {
+      "signOut": 200
+    },
+    "till:rec": {
+      "signOut": 200
+    },
+    "till:phone": {
+      "signOut": 200
+    },
+    "at": "2026-12-03T19:20:09.922Z"
+  },
+  "browserClosedAt": "2026-12-03T19:20:10.454Z"
+}
