@@ -162,8 +162,11 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
     expect(model).toContain('export const POS_NOT_REACHABLE = "POS not reachable";');
     // SCRUM-1167 (B1 of the check at Robinson Chalong): with no figures, the deposit the party holds (the BEO's
     // one deposit, or link and POS together when more) fills the Deposit cell in a quote's words; Still to pay
-    // keeps the no-figure words; before the POS answers, as before. Never the app's total, prepayment or rows.
-    expect(money).toContain('const held = till ? heldDepositSatangOf(beo, reads.deposit) : 0;');
+    // keeps the no-figure words; before the POS answers, and when it could not be reached ("POS not reachable", never
+    // a figure of the app's own in its place), as before. Never the app's total, prepayment or rows. The Money part
+    // reads the deposit by the same rule.
+    expect(money).toContain('const held = till && till.status !== "not_reachable" ? heldDepositSatangOf(beo, reads.deposit) : 0;');
+    expect(paneModel).toContain('const held = !figures && till && till.status !== "not_reachable" ? heldDepositSatangOf(beo, deposit) : 0;');
     expect(money).toContain('held > 0\n        ? depositCellOf(reads, held)\n        : { id: "deposit", label: "Deposit", value, sub, part: "money", aria: aria("Deposit"), tone: "grey", noFigure: true, ...narrow },');
     expect(money).toContain('{ id: "still", label: "Still to pay", value, sub, part: "money", aria: aria("Still to pay"), tone: "grey", noFigure: true, ...narrow },');
     const held = between(model, 'export function heldDepositSatangOf(', '\n}\n');

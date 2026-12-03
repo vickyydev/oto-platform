@@ -381,8 +381,9 @@ function depositRequestsOf(reading: PartyDepositReading | null | undefined): Par
 }
 
 /**
- * SCRUM-1167 (B1 of the check at Robinson Chalong, 4 Dec): the deposit the party holds when the POS
- * gives no figures (no quote, not reachable, an event it never settles), in satang: the BEO's one
+ * SCRUM-1167 (B1 of the check at Robinson Chalong, 4 Dec): the deposit the party holds when the
+ * platform answers with no figures (no quote, a park not linked, an event it never settles; a
+ * platform not reached says "POS not reachable" instead, as before), in satang: the BEO's one
  * deposit (typed by a manager, or written back by the platform for a link paid or a deposit taken at
  * the POS), or what was paid by link and at the POS together when that is more (a write-back still
  * on its way: the platform's own figure reads the same, `depositWithFacts`). 0 with none.
@@ -477,8 +478,9 @@ function moneyCellsOf(reads: RecordReads): [SummaryCell, SummaryCell] {
     const narrow = short ? { upright: short, phone: short } : {};
     const aria = (label: string) => `${label}: ${value}. ${noQuote && till?.status === "ok" ? (till.billing.noQuote?.message ?? "The POS cannot price this party yet") : sub}. Open Money`;
     // SCRUM-1167 (B1): a deposit the party holds is shown with no figures too, in the words it has
-    // with a quote; only what is still to pay cannot be known. Before the POS answers, as before.
-    const held = till ? heldDepositSatangOf(beo, reads.deposit) : 0;
+    // with a quote; only what is still to pay cannot be known. Before the POS answers, and when it
+    // could not be reached (D31: never a figure of the app's own in its place), as before.
+    const held = till && till.status !== "not_reachable" ? heldDepositSatangOf(beo, reads.deposit) : 0;
     return [
       held > 0
         ? depositCellOf(reads, held)

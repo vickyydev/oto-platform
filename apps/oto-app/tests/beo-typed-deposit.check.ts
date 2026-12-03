@@ -15,9 +15,10 @@
 //      the same;
 //   2. Still to pay cannot be known without a quote: it keeps "No quote from the POS" with its
 //      reason (whole in Money's note, in the steps' summary), never ฿0 and never "Paid";
-//   3. the same in every state the POS gives no figures (not reachable, a park not linked, an event
-//      it never settles), at every width (the upright and narrow lines), in the steps' summary;
-//      only "Reading the POS…" (a moment, before the POS answers) is left as it was;
+//   3. the same in every state the platform answers with no figures (a park not linked, no POS set
+//      up, an event it never settles), at every width (the upright and narrow lines), in the steps'
+//      summary; "Reading the POS…" (a moment, before the POS answers) and a platform not reached
+//      ("POS not reachable", D31: never a figure of the app's own in its place) are left as they were;
 //   4. with no deposit and no quote nothing changes;
 //   5. the deposit the party holds is the BEO's one deposit, or what was paid by link and at the POS
 //      together when that is more (a write-back still on its way, as the platform reads it);
@@ -167,10 +168,9 @@ check("B1: the Money part's Deposit row shows it as with a quote (the shares whe
 
 // ─── 3. Every state with no figures, every width, the steps' summary ──────────
 
-check("the same in every state the POS gives no figures (not reachable, a park not linked, an event it never settles); only 'Reading the POS…' is left as it was", () => {
+check("the same in every state the platform answers with no figures (a park not linked, no POS set up, an event it never settles); a platform not reached and 'Reading the POS…' are left as they were", () => {
   const typed = HELD[0];
   for (const [till, still] of [
-    [{ status: "not_reachable", message: "ZZ TEST: the POS did not answer" }, "POS not reachable"],
     [{ status: "not_linked", message: "ZZ TEST: not linked" }, "POS not reachable"],
     [{ status: "unconfigured", message: "ZZ TEST: no POS" }, "POS not reachable"],
     [{ status: "not_a_party", message: "ZZ TEST: not billed at the POS" }, "Not settled at the POS"],
@@ -189,6 +189,21 @@ check("the same in every state the POS gives no figures (not reachable, a park n
   assert.deepEqual([reading.still.value, reading.still.sub, reading.still.tone], ["Reading the POS…", "From the POS", "grey"]);
   const readingPane = moneyPaneOf(typed.beo, null, typed.deposit, NOW);
   assert.deepEqual(readingPane.rows.map((row) => [row.words, row.amount, row.tone]), [["Reading the POS…", null, "grey"], ["Reading the POS…", null, "grey"]]);
+  // A platform not reached says so, as before (D31, 2.6: never a figure of the app's own in its place): its
+  // deposit reading is down with it as a rule, so where a deposit came from could not be said ("recorded in
+  // the BEO" for one taken at the POS). Whatever the party holds, and whether or not its deposit reading answered.
+  const down = { status: "not_reachable", message: "ZZ TEST: the POS did not answer" } as TillBillingReading;
+  for (const h of HELD) {
+    for (const deposit of [h.deposit, { status: "not_reachable", message: "ZZ TEST" } as const, null]) {
+      const cells = cellsOf(reads(h.beo, down, deposit));
+      for (const cell of [cells.deposit, cells.still]) {
+        assert.deepEqual([cell.value, cell.sub, cell.tone, cell.noFigure], ["POS not reachable", "Try again from Money", "grey", true], `${h.how}: ${cell.id}`);
+      }
+      const pane = moneyPaneOf(h.beo, down, deposit, NOW);
+      assert.deepEqual(pane.rows.map((row) => [row.words, row.amount, row.tone]), [["POS not reachable", null, "grey"], ["POS not reachable", null, "grey"]], h.how);
+      assert.deepEqual(pane.problem, { headline: "POS not reachable", detail: "ZZ TEST: the POS did not answer" }, h.how);
+    }
+  }
 });
 
 check("the new party's steps: the summary's money shows the deposit, green, and Still to pay says the POS's reason itself", () => {

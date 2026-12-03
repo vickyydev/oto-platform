@@ -243,7 +243,7 @@ check("no quote from the POS: both money cells grey, 'No quote from the POS' wit
   assert.equal(money.problem?.detail, reason, "Money says the reason whole (in its note)");
   assert.deepEqual(money.rows.map((row) => [row.tone, row.amount, row.state]), [["grey", null, null], ["grey", null, null]]);
   for (const till of [{ status: "not_reachable", message: "down" }, null] as const) {
-    for (const c of summaryOf(reads({ till: till as TillBillingReading | null, deposit: depositReading() }, { oneDeposit: null }))) if (c.id === "deposit" || c.id === "still") assert.equal(c.tone, "grey");
+    for (const c of summaryOf(reads({ till: till as TillBillingReading | null }))) if (c.id === "deposit" || c.id === "still") assert.equal(c.tone, "grey");
   }
 });
 

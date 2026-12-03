@@ -726,8 +726,9 @@ export function moneyPaneOf(beo: PaneRead, till: TillBillingReading | null | und
     return `Paid${day ? ` ${day}` : ""}${depositSourceWordsOf(depositSatang, paidByLink ? paidByLinkSatang ?? 0 : 0, paidAtPosSatang ?? 0)}`;
   };
   // SCRUM-1167 (B1): with no figures from the POS, the deposit the party holds is still shown (before
-  // the POS answers, as before); only what is still to pay cannot be known without a quote.
-  const held = !figures && till ? heldDepositSatangOf(beo, deposit) : 0;
+  // the POS answers, and when it could not be reached, as before); only what is still to pay cannot
+  // be known without a quote.
+  const held = !figures && till && till.status !== "not_reachable" ? heldDepositSatangOf(beo, deposit) : 0;
 
   let rows: [MoneyRow, MoneyRow];
   let problem: MoneyPane["problem"] = null;
