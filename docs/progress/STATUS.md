@@ -1,3 +1,33 @@
+## 3 December 2026, a time picker on every time box of the BEO windows and steps, on staging (SCRUM-1136)
+
+On the owner's remark of 3 December ("a time pick component instead of integer input" on the BEO form's time fields), every time box of the new BEO record's windows (Event, Food & Drinks, Programme) and of a new party's steps is one component, `apps/oto-app/client/src/components/beo/record/windows/TimeField.tsx`.
+
+- **What it does.** Each box has a clock button inside it. The button opens a panel of hours 00 to 23 and minutes in 5-minute steps, always 24-hour.
+  - Choosing an hour keeps the panel open; choosing a minute sets the time.
+  - Clear appears only where the field may stay empty.
+  - Esc or a press outside closes the panel with no change.
+  - On a touch screen a tap on the box opens it in place of the keypad.
+  - A choice is the same event as typing that time and leaving the box.
+- **What stays.** Typing, ids, test ids and what each Save sends are unchanged. The older BEO form and the phone layout are unchanged; the phone has no time box. Contract: PART_ROUTES 16.17.
+- **Landed.** On main `0666d3a38` to `7dd9ae893` (6 commits: the build, the review's scroll fix and the local look), with the staging proof `3ce49c0d6`. No migration.
+- **Gates on the rebased tree, unpiped:**
+  - HR app ratchet: 406/409, exit 0. No diagnostic in a touched file.
+  - eslint `--max-warnings=0`: 0 problems on the 5 new files and the harness. The 4 touched older files have 0 problems, as on origin/main.
+  - All 79 BEO, kitchen, set-menu and steps checks of ci.yml's oto-app job, each with its own env, TZ=UTC, on an embedded Postgres (UTF8, C locale, UTC) migrated twice (67 of 67): 79 of 79 exit 0. The time field checks passed 6 and 10.
+  - apps/api: the 21 files that read the HR app's BEO files or ci.yml, 516 of 516 (vitest `--pool=forks`).
+- **Staging.** oto-app-staging `dep-dc8nr6vavr4c73c9snn0` live at `7dd9ae893` (14:36 UTC), deployed after the BEO verification pass had pushed its README.
+- **Proved** (`docs/qa/proof-2026-12-03/SCRUM-1136/staging/`, 8 pictures, an invented party made and deleted, nothing paid, sent or printed):
+  - A new party's Event step: the end picked and saved by Next.
+  - Food & Drinks: the kids' served time and Ready by picked, the bar's time cleared, Escape on the slips time (which has no Clear), the cake typed "1600". One Save sent the body typing gives.
+  - The record and the POS's Kitchen plan card read back 14:45 and 16:00.
+  - Programme: a moment added at a picked time and its row moved by picking.
+  - Event: a picked start asked "Move the whole plan by +60 min?" once, and Move all moved every time.
+  - A touch tablet at 820: a tap opened the picker without the keypad.
+  - A phone at 390: 0 time boxes.
+- **Jira.** SCRUM-1136 Deployed with the 8 pictures; SCRUM-1086 told.
+- **Notes for scripts.** Tab from a time box now reaches its clock button before the next field. A Playwright `tap()` on a box opens the picker. `fill`, `click` and `press` work as before.
+- **Open.** Production (gate G3, with the rest of the BEO).
+
 ## 3 December 2026, 22:02 Bangkok, operator controls and independent screen checks (SCRUM-1117)
 
 Both till sessions resumed trading after an idle lock. The rehearsal counted 312 finalised receipts before the next wave. A same-time attempt to resume one held family produced one receipt. A split ฿95 payment kept its ฿40 cash and ฿55 card allocations. The owner recorded a witnessed ฿200 safe drop and the Admin audit matched it. A revoked staff benefit was refused on the original scan. HR delivered a direct reminder to the intended employee, but failed to list a missing employee on two later shifts that had already started (SCRUM-1160).
@@ -196,6 +226,7 @@ All 326 POS unit suites passed (4,452 tests passed and 14 skipped). The workspac
 | The Events page's money read in seconds | SCRUM-1129 | Deployed |
 | AI Fill's short names start with a capital | SCRUM-1131 | Deployed |
 | The same dish for kids and adults in each section with its own count, both charged | SCRUM-1132 | Deployed |
+| A time picker on every time box of the windows and steps | SCRUM-1136 | Deployed |
 
 Parked, not built: SCRUM-1102 (story J: AI values ticked in their fields, needs its own demo approval), SCRUM-1104 (story L: waits on the operations lead's answers), SCRUM-1105 (story M: the Inbox reads Russian, waits on a Russian chat); K3 and K4 of story K.
 
