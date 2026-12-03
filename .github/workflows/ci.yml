@@ -1528,6 +1528,15 @@ jobs:
       - name: The app's BEO kitchen lines check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-kitchen-lines.check.ts
+      # SCRUM-1138 (fault 1): the dishes a set menu always includes are
+      # listed once on the Kitchen sheet, the Staff BEO's Kitchen, the
+      # record's Food & Drinks part, the window and the Day-of view, whoever
+      # made the choices (the window, the family's link, AI Fill) and before
+      # any is made; a party answered by the link or AI Fill, or with no set
+      # menu, reads exactly as stored. No database.
+      - name: The app's set menu always-included dishes check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-set-menu-always-included.check.ts
       # SCRUM-1098 (F4): Settings > Set menu templates under jsdom: a kitchen
       # name and portions beside each choice, "Kitchen names missing" until
       # each has one, Save sending them (blank ones left out, an option's

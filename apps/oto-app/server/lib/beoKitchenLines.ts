@@ -32,6 +32,9 @@
  *     count, never a person's.
  *   - **A choice not made** prints as its own line, never dropped: "Pizza 2: not chosen yet,
  *     ask the birthday manager".
+ *   - **The dishes every set includes** (SCRUM-1138) print once each with the set menu on,
+ *     whoever made the choices and before any is made, as the family's link stores them (its
+ *     label, the set's portions rule): read through `menusWithAlwaysIncluded`, never stored here.
  *   - **The adults** (D6, `adultsModeOf`): their own list; or "Adults eat the kids' menu: the
  *     quantities above are for 12 kids and 10 adults" (wording to confirm, Q14); or "No adults'
  *     food"; or, in bold, "Adults' food not chosen yet: ask the birthday manager".
@@ -49,6 +52,7 @@ import { beoClockOf } from "@shared/beoClock";
 import { beoQuantityOf } from "@shared/beoQuantity";
 import { lineServingOf, sameServingGroup } from "@shared/beoServingTimes";
 import { adultsModeOf, foldDishName, kitchenLinesOf, type AdultsMode, type KitchenLineLike } from "@shared/kitchenAdults";
+import { menusWithAlwaysIncluded } from "@shared/setMenuAlwaysIncluded";
 import {
   foldOptionText,
   kitchenNameOf,
@@ -460,6 +464,10 @@ export function beoKitchenBlockOf(source: BeoKitchenSource): BeoKitchenBlock {
   const adultsLines = kitchenLinesOf(menus.adults);
   const setMenuEnabled = kp?.setMenuEnabled === true;
   const templateItems = Array.isArray(source.setMenuItems) ? source.setMenuItems : [];
+  // SCRUM-1138 (fault 1): every dish the party's set menu always includes is listed once, whoever
+  // made the choices and before any is made; a line the family's link or AI Fill stored stands as
+  // stored (shared/setMenuAlwaysIncluded.ts). The adults' food is read from the stored lists.
+  const listed = menusWithAlwaysIncluded({ kids: kidsLines, adults: adultsLines }, templateItems, setMenuEnabled);
   const template = templateIndexOf(templateItems);
   const inPlay = setMenuEnabled || kidsLines.some((l) => l.source === "set_menu");
   const names = setMenuKitchenNamesOf(templateItems);
@@ -477,9 +485,9 @@ export function beoKitchenBlockOf(source: BeoKitchenSource): BeoKitchenBlock {
   const adultsTime = beoClockOf(menus.adultsFoodTime)?.time ?? null;
 
   let kids: KitchenMenu | null = null;
-  if (needed && (kidsLines.length > 0 || setMenuEnabled)) {
-    const list = kitchenListOf(kidsLines, listCtx("food", kidsTime));
-    list.openChoices = openChoicesOf(template, kidsLines, setMenuEnabled);
+  if (needed && (listed.kids.length > 0 || setMenuEnabled)) {
+    const list = kitchenListOf(listed.kids, listCtx("food", kidsTime));
+    list.openChoices = openChoicesOf(template, listed.kids, setMenuEnabled);
     const facts = [guestsWords(source.numChildren, source.expectedExtraKids, "kid", "kids"), kidsTime ? `served ${kidsTime}` : null].filter((f): f is string => !!f);
     kids = { ...list, audience: "kids", title: "Kids' menu", facts, servedAt: kidsTime, emptyWords: null };
   }
@@ -489,7 +497,7 @@ export function beoKitchenBlockOf(source: BeoKitchenSource): BeoKitchenBlock {
     const party = "beoStepsDoneAt" in source ? { beoStepsDoneAt: source.beoStepsDoneAt } : undefined;
     const mode = adultsModeOf({ ...menus, kids: kidsLines, adults: adultsLines }, party);
     if (mode === "own") {
-      const list = kitchenListOf(adultsLines, listCtx("food", adultsTime));
+      const list = kitchenListOf(listed.adults, listCtx("food", adultsTime));
       const facts = ["own menu", guestsWords(source.numAdults, source.expectedExtraAdults, "adult", "adults"), adultsTime ? `served ${adultsTime}` : null].filter((f): f is string => !!f);
       adults = { mode, menu: { ...list, audience: "adults", title: "Adults' menu", facts, servedAt: adultsTime, emptyWords: hasLines(list) ? null : ADULTS_NO_DISHES } };
     } else if (mode === "same") {

@@ -26,6 +26,7 @@ import {
   adultsModeRefusal,
   adultsPreorderOf,
   allergyBodyOf,
+  alwaysIncludedOf,
   bahtOfTyped,
   bodyBillsAtSave,
   choiceLineOf,
@@ -446,7 +447,8 @@ function FoodPlanWindow({ onClose }: { onClose: () => void }) {
   const setMenuTone = setMenuBannerToneOf({ chosen: !!draft.setMenuId, choicesIn: draft.setMenuId === seed.setMenuId && !!status?.isSubmitted });
 
   const kidsRows = draft.kids.filter((l) => !isAlwaysIncluded(l, items));
-  const included = draft.kids.filter((l) => isAlwaysIncluded(l, items));
+  // SCRUM-1138: every dish the set always includes, stored or not (listed only, never sent).
+  const included = alwaysIncludedOf(draft.kids, items);
   const open = draft.food ? openChoicesOf(items, draft.kids) : [];
   const unpricedOf = (lines: readonly FoodLine[]) => unpricedWords(lines.filter(isUnpriced).length);
   const rowsProps = { items, charge, held, paidSaid, changeLine, serveAt, setInvalid };

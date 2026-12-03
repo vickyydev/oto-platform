@@ -33,6 +33,7 @@ import { beoExtraChargeOf, type BeoExtraContext } from "@shared/beoExtras";
 import { ADDITIONAL_BILL_LINKED, NOTHING_NEW_TO_BILL, mayBillAtSave } from "@shared/beoBillingSource";
 import { BEO_PAID_LINE_REFUSAL, paidLinesKeptWords, paidLinesOf, paidQuantitiesOf, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { lineWithTillItem, type TillMenuItem } from "@shared/tillMenu";
+import { missingAlwaysIncludedOf } from "@shared/setMenuAlwaysIncluded";
 import type { TillBillingReading } from "@shared/tillBilling";
 import type { BeoAllergy } from "@shared/beoAllergy";
 import { sameValue, type PartVersions } from "../useWindowDraft";
@@ -301,7 +302,11 @@ export function lineWithItsPrice(name: string, priceBaht: number, list: FoodList
   return { id: freshId(list === "bar" ? "bar" : "menu"), itemName: name.trim(), quantity: 1, notes: "", included: false, chargeApproved: true, price: priceBaht, ...(list === "bar" ? {} : { source: "additional" }) };
 }
 
-/** A set-menu choice made in the window for a group with none, as the family's link writes it (server/lib/setMenuResolve.ts). */
+/**
+ * A set-menu choice made in the window for a group with none, as the family's link writes a choice
+ * (server/lib/setMenuResolve.ts). Only the choice: the dishes the set always includes are not stored
+ * by the window; every reader lists them from the set menu (SCRUM-1138, shared/setMenuAlwaysIncluded.ts).
+ */
 export function choiceLineOf(group: SetMenuItemRead, option: string): FoodLine {
   const portions = typeof group.qty === "number" && Number.isInteger(group.qty) && group.qty > 0 ? group.qty : 1;
   return { id: freshId("menu"), itemName: option, quantity: portions, notes: `(${trimmed(group.label)})`, included: true, price: 0, source: "set_menu", groupId: String(group.id) };
@@ -345,6 +350,16 @@ export const optionsOf = (group: SetMenuItemRead | null): string[] => (Array.isA
 export function isAlwaysIncluded(line: FoodLine, items: readonly SetMenuItemRead[]): boolean {
   const group = groupOfLine(line, items);
   return !!group && group.type === "always_included";
+}
+
+/**
+ * SCRUM-1138 (fault 1): "Always included" as the window lists it: the stored lines of those dishes,
+ * then each one no stored line answers, as the family's link would write it (a line of before that
+ * names the dish stays among the dishes, as it was, and answers it). Listed only: the window's Save
+ * never sends a dish it did not store (every reader lists them the same way).
+ */
+export function alwaysIncludedOf(kids: readonly FoodLine[], items: readonly SetMenuItemRead[]): FoodLine[] {
+  return [...kids.filter((line) => isAlwaysIncluded(line, items)), ...(missingAlwaysIncludedOf(items, kids) as FoodLine[])];
 }
 
 // ─── Lines the POS has taken money for (SCRUM-1002) ─────────────────────────

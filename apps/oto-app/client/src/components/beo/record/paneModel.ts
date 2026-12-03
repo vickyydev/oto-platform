@@ -23,6 +23,7 @@
  * grey; a payment link paid green, asked or expired amber, not made red, cancelled grey.
  */
 import { adultsModeOf, kitchenLinesOf, type AdultsMode, type KitchenLineLike } from "@shared/kitchenAdults";
+import { menusWithAlwaysIncluded } from "@shared/setMenuAlwaysIncluded";
 import { NO_ALLERGY_RECORDED, type BeoAllergy, type BeoAllergySource } from "@shared/beoAllergy";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
 import { beoQuantityOf } from "@shared/beoQuantity";
@@ -441,9 +442,14 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
   const food = kp?.foodRequired !== false;
   const menus = asObject(kp?.menus);
   const older = asObject(kp?.simplifiedMenus);
-  const kidsLines = kitchenLinesOf(Array.isArray(menus.kids) ? menus.kids : older.kids) as PaneLine[];
-  const adultsLines = kitchenLinesOf(Array.isArray(menus.adults) ? menus.adults : older.adults) as PaneLine[];
+  const storedKids = kitchenLinesOf(Array.isArray(menus.kids) ? menus.kids : older.kids) as PaneLine[];
+  const storedAdults = kitchenLinesOf(Array.isArray(menus.adults) ? menus.adults : older.adults) as PaneLine[];
   const items = (Array.isArray(kp?.setMenuTemplate?.items) ? (kp!.setMenuTemplate!.items as SetMenuItem[]) : []).map(asObject);
+  // SCRUM-1138 (fault 1): every dish the party's set menu always includes is listed once under "Always
+  // included", whoever made the choices and before any is made, as the papers list it; nothing is stored.
+  const lists = menusWithAlwaysIncluded({ kids: storedKids, adults: storedAdults }, items, kp?.setMenuEnabled === true);
+  const kidsLines = lists.kids as PaneLine[];
+  const adultsLines = lists.adults as PaneLine[];
   const always = new Set(items.filter((i) => i.type === "always_included" && typeof i.id === "string").map((i) => String(i.id)));
   const partyDate = typeof beo.eventDate === "string" ? beo.eventDate : null;
   const tz = timeZoneOf(beo);
@@ -468,7 +474,7 @@ export function foodPaneOf(beo: PaneRead, attention: readonly AttentionItem[], n
 
   // The lists as every reader reads them (the older copy only where `menus` lacks a list), so an
   // older plan's adults' own list reads Own as it always has (BUILD_PLAN.md 1.2).
-  const mode = adultsModeOf({ ...menus, kids: kidsLines, adults: adultsLines }, "beoStepsDoneAt" in beo ? { beoStepsDoneAt: beo.beoStepsDoneAt } : undefined);
+  const mode = adultsModeOf({ ...menus, kids: storedKids, adults: storedAdults }, "beoStepsDoneAt" in beo ? { beoStepsDoneAt: beo.beoStepsDoneAt } : undefined);
   const adultsServed = clockOf(menus.adultsFoodTime);
   const adultsRows = mode === "own" ? dishRowsOf(adultsLines, "food", menus.adultsFoodTime, partyDate, "adults", false) : [];
   const portions = adultsLines.filter((l) => text(l.itemName)).reduce((sum, l) => sum + beoQuantityOf(l.quantity), 0);

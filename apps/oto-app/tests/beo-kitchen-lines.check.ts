@@ -84,6 +84,8 @@ const mila = (over: Partial<Source> & { kids?: unknown[]; adults?: unknown[]; me
 };
 
 const board = K.beoKitchenBlockOf(milaParty);
+/** SCRUM-1138: the Mila set menu's three always-included dishes as the kitchen reads them, listed whoever made the choices. */
+const ALWAYS_NAMED = ["French Fries × 3", "Fruit Skewers × 2", "Vegetable Sticks × 2"];
 
 // ── 1. The boards' Kitchen: one line per dish, kitchen names, portions ───────
 
@@ -166,10 +168,11 @@ await check("D17: the same dish adds up in one line, a set dish and an extra of 
     "Fruit Skewers × 2", "Vegetable Sticks × 2",
   ]);
   // A note on every one of them is said once, with no count.
-  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids: [dish("Nuggets", 3, { notes: "no sauce" }), dish("nuggets ", 2, { notes: "No sauce" })] })).kids).filter((l) => !l.startsWith("!")), ["Nuggets × 5", "  · no sauce"]);
+  // SCRUM-1138: with the set menu on, the dishes it always includes are listed too, the set's lines first.
+  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids: [dish("Nuggets", 3, { notes: "no sauce" }), dish("nuggets ", 2, { notes: "No sauce" })] })).kids).filter((l) => !l.startsWith("!")), [...ALWAYS_NAMED, "Nuggets × 5", "  · no sauce"]);
   // Two names of one till code stay two lines: a word typed into a dish's name is never lost.
   const byCode = [chosenLine("zz_mila_rice", "Chicken", "Fried Rice"), dish("Fried rice (Chicken)", 1, { productCode: "ZZ-CFR", price: 160 }), dish("Margherita", 1, { productCode: "ZZ-MAR" }), dish("Margherita no cheese", 1, { productCode: "ZZ-MAR" })];
-  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids: byCode })).kids).filter((l) => !l.startsWith("!")), ["Chicken Fried Rice × 3", "Fried rice (Chicken) × 1", "Margherita × 1", "Margherita no cheese × 1"]);
+  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids: byCode })).kids).filter((l) => !l.startsWith("!")), ["Chicken Fried Rice × 3", ...ALWAYS_NAMED, "Fried rice (Chicken) × 1", "Margherita × 1", "Margherita no cheese × 1"]);
 });
 
 await check("a dish with a time of its own prints under 'At 16:00' (with its group), after the menu's own; the same dish at two times is two lines", () => {
@@ -218,17 +221,17 @@ await check("labels by group id: a line of before with no group id is matched by
     { ...alwaysLine("zz_mila_fries", "French fries x3"), groupId: undefined },
   ];
   assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids })).kids).filter((l) => !l.startsWith("!")), [
-    "Margherita × 1", "Hawaiian × 1", "Pepperoni × 1", "  · cut in eight", "French Fries × 3",
+    "Margherita × 1", "Hawaiian × 1", "Pepperoni × 1", "  · cut in eight", "French Fries × 3", "Fruit Skewers × 2", "Vegetable Sticks × 2",
   ]);
   // As before (names missing): the stored label prints, the real note under the dish.
   assert.deepEqual(read(K.beoKitchenBlockOf({ ...mila({ kids }), setMenuItems: milaSetMenuUnnamed }).kids).filter((l) => !l.startsWith("!")), [
-    "Margherita (Pizza 1) × 1", "Hawaiian (Old pizza slot) × 1", "Pepperoni (Pizza 3) × 1", "  · cut in eight", "French fries × 3",
+    "Margherita (Pizza 1) × 1", "Hawaiian (Old pizza slot) × 1", "Pepperoni (Pizza 3) × 1", "  · cut in eight", "French fries × 3", "Fruit skewers × 2", "Vegetable sticks × 2",
   ]);
 });
 
 await check("a choice whose option has no kitchen name (an option since removed) prints as before, never a half name", () => {
   const kids = [chosenLine("zz_mila_rice", "Duck", "Fried Rice")];
-  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids })).kids).filter((l) => !l.startsWith("!")), ["Duck (Fried Rice) × 1"]);
+  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids })).kids).filter((l) => !l.startsWith("!")), ["Duck (Fried Rice) × 1", ...ALWAYS_NAMED]);
 });
 
 await check("portions: the option's portions replace the set menu's own count; a count a person raised or lowered stands as typed", () => {
@@ -237,11 +240,11 @@ await check("portions: the option's portions replace the set menu's own count; a
     chosenLine("zz_mila_rice", "Chicken", "Fried Rice"),
     alwaysLine("zz_mila_fries", "French fries x3", { quantity: 5 }),
   ];
-  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids })).kids).filter((l) => !l.startsWith("!")), ["Margherita × 2", "Chicken Fried Rice × 3", "French Fries × 5"]);
+  assert.deepEqual(read(K.beoKitchenBlockOf(mila({ kids })).kids).filter((l) => !l.startsWith("!")), ["Margherita × 2", "Chicken Fried Rice × 3", "French Fries × 5", "Fruit Skewers × 2", "Vegetable Sticks × 2"]);
   // The set menu's own count (its qty, as resolveSetMenuLines writes it) is the set menu's, not a person's.
   const withQty = milaSetMenu.map((item) => (item.id === "zz_mila_rice" ? { ...item, qty: 2 } : item));
   const block = K.beoKitchenBlockOf({ ...mila({ kids: [chosenLine("zz_mila_rice", "Chicken", "Fried Rice", { quantity: 2 })] }), setMenuItems: withQty });
-  assert.deepEqual(read(block.kids).filter((l) => !l.startsWith("!")), ["Chicken Fried Rice × 3"]);
+  assert.deepEqual(read(block.kids).filter((l) => !l.startsWith("!")), ["Chicken Fried Rice × 3", ...ALWAYS_NAMED]);
   // A count below the set menu's own is a person's too (a smaller order, or one choice of a group
   // left after the other was taken out): it stands as typed, the count the POS's slip prints, and
   // the portions never raise it back.
@@ -250,14 +253,14 @@ await check("portions: the option's portions replace the set menu's own count; a
     ...mila({ kids: [alwaysLine("zz_mila_fries", "French fries x3", { quantity: 2 }), chosenLine("zz_mila_rice", "Chicken", "Fried Rice", { quantity: 1 })] }),
     setMenuItems: fewer,
   });
-  assert.deepEqual(read(lowered.kids).filter((l) => !l.startsWith("!")), ["French Fries × 2", "Chicken Fried Rice × 1"]);
+  assert.deepEqual(read(lowered.kids).filter((l) => !l.startsWith("!")), ["French Fries × 2", "Chicken Fried Rice × 1", "Fruit Skewers × 2", "Vegetable Sticks × 2"]);
   // No portions named: the count in the words, else the line's own.
   const noPortions = milaSetMenu.map((item) => {
     const { optionPortions: _p, portions: _q, ...rest } = item;
     return rest;
   });
   const words = K.beoKitchenBlockOf({ ...mila({ kids: [chosenLine("zz_mila_sweets", "Mini Pancakes", "Sweets x2"), alwaysLine("zz_mila_fries", "French fries x3"), chosenLine("zz_mila_pizza1", "Hawaiian", "Pizza 1")] }), setMenuItems: noPortions });
-  assert.deepEqual(read(words.kids).filter((l) => !l.startsWith("!")), ["Mini Pancakes × 2", "French Fries × 3", "Hawaiian × 1"]);
+  assert.deepEqual(read(words.kids).filter((l) => !l.startsWith("!")), ["Mini Pancakes × 2", "French Fries × 3", "Hawaiian × 1", "Fruit Skewers × 2", "Vegetable Sticks × 2"]);
 });
 
 // ── 4. Counts in words; choices not made ─────────────────────────────────────
@@ -282,7 +285,7 @@ await check("a count written in a set line's name is its count when it holds non
 await check("a label's count is read for its group's one choice only: two choices of 'Sweets x2' share it as the set menu does", () => {
   const two = [chosenLine("zz_mila_sweets", "Mini Pancakes", "Sweets x2"), chosenLine("zz_mila_sweets", "Mini Waffles", "Sweets x2")];
   assert.deepEqual(read(K.beoKitchenBlockOf({ ...mila({ kids: two }), setMenuItems: milaSetMenuUnnamed }).kids).filter((l) => !l.startsWith("!")), [
-    "Mini Pancakes (Sweets x2) × 1", "Adult Waffles (Sweets x2) × 1",
+    "Mini Pancakes (Sweets x2) × 1", "Adult Waffles (Sweets x2) × 1", "French fries × 3", "Fruit skewers × 2", "Vegetable sticks × 2",
   ]);
 });
 
@@ -291,8 +294,10 @@ await check("a choice not made prints as its own line, never dropped; the set me
   const block = K.beoKitchenBlockOf(mila({ kids }));
   assert.deepEqual(block.kids!.openChoices, [`Pizza 2: ${K.CHOICE_NOT_MADE}`, `Mains 2: ${K.CHOICE_NOT_MADE}`]);
   assert.equal(K.CHOICE_NOT_MADE, "not chosen yet, ask the birthday manager");
-  // Nothing chosen yet: every group, and the always-included dishes only once resolved (nothing invented).
-  assert.equal(K.beoKitchenBlockOf(mila({ kids: [] })).kids!.openChoices.length, 7);
+  // Nothing chosen yet: every group open, and (SCRUM-1138) the dishes the set always includes listed already.
+  const nothingYet = K.beoKitchenBlockOf(mila({ kids: [] })).kids!;
+  assert.equal(nothingYet.openChoices.length, 7);
+  assert.deepEqual(read(nothingYet).filter((l) => !l.startsWith("!")), ALWAYS_NAMED);
   // No set menu to read and nothing of it stored: one line.
   assert.deepEqual(K.beoKitchenBlockOf({ ...mila({ kids: [] }), setMenuItems: null }).kids!.openChoices, [K.SET_MENU_NOT_CHOSEN]);
   // The set menu switched off: no choice is asked for.
@@ -325,7 +330,7 @@ await check("D6: a plan from before the mode reads as it always has; a party mad
 await check("D20: the package's waffles read Adult Waffles, applied last over a kitchen name; a typed dish and a drink keep their names", () => {
   const kids = [chosenLine("zz_mila_sweets", "Mini Waffles", "Sweets x2"), dish("Mini waffles", 2)];
   const block = K.beoKitchenBlockOf({ ...mila({ kids }), barPlan: { serviceTime: "14:30", items: [{ itemName: "Mini Waffles", quantity: 1, source: "set_menu" }] } });
-  assert.deepEqual(read(block.kids).filter((l) => !l.startsWith("!")), ["Adult Waffles × 2", "Mini waffles × 2"]);
+  assert.deepEqual(read(block.kids).filter((l) => !l.startsWith("!")), ["Adult Waffles × 2", ...ALWAYS_NAMED, "Mini waffles × 2"]);
   assert.deepEqual(read(block.bar), ["Mini Waffles × 1"]);
 });
 

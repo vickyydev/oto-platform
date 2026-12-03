@@ -60,6 +60,7 @@ import { beoClockOf } from "@shared/beoTimeline";
 import type { BeoProgrammeRow } from "@shared/beoProgramme";
 import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, type AdultsMode } from "@shared/kitchenAdults";
 import { beoDishNameOf } from "@shared/beoAdultWaffles";
+import { alwaysIncludedListedOf } from "@shared/setMenuAlwaysIncluded";
 import { DayOfPosSection, type DayOfPartyDetails } from "./beo-day-of-pos";
 import { useTillBilling } from "./beo-till-billing";
 import { programmeAfterMomentOf, programmeMomentOf, programmeRowDone, programmeUntimedLines, tickPathsOf, useProgrammeList } from "./beo-programme-list";
@@ -153,15 +154,10 @@ function DayOfSetMenuChoices({ template, menuItems }: {
   menuItems: KitchenMenuLine[];
 }) {
   const setItems = menuItems.filter((item) => item.source === "set_menu");
-  if (setItems.length === 0) return null;
-
-  const fixedItems = template.items
-    .filter((item): item is Extract<SetMenuTemplateItem, { type: "always_included" }> => item.type === "always_included")
-    .map((item) => setItems.find((menuItem) =>
-      menuItem.groupId === item.id ||
-      (!menuItem.groupId && menuItem.itemName === item.label && (!menuItem.notes || !menuItem.notes.trim())),
-    ))
-    .filter(Boolean) as KitchenMenuLine[];
+  // SCRUM-1138: each dish the set always includes, once: its stored line, else the set's own, so the
+  // Day-of view lists them whoever made the choices and before any is made, as the papers do.
+  const fixedItems = alwaysIncludedListedOf(template.items, setItems);
+  if (setItems.length === 0 && fixedItems.length === 0) return null;
   const choiceGroups = template.items.filter((item): item is Extract<SetMenuTemplateItem, { type: "choice_group" }> => item.type === "choice_group");
 
   return (
