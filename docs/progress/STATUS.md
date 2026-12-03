@@ -1,3 +1,9 @@
+## 3 December 2026, 22:02 Bangkok, operator controls and independent screen checks (SCRUM-1117)
+
+Both till sessions resumed trading after an idle lock. The rehearsal counted 312 finalised receipts before the next wave. A same-time attempt to resume one held family produced one receipt. A split ฿95 payment kept its ฿40 cash and ฿55 card allocations. The owner recorded a witnessed ฿200 safe drop and the Admin audit matched it. A revoked staff benefit was refused on the original scan. HR delivered a direct reminder to the intended employee, but failed to list a missing employee on two later shifts that had already started (SCRUM-1160).
+
+The [go-live review](../qa/proof-2026-12-03/operating-day/release-review.md) prioritises child safety, approved card recovery, drawer and tax accuracy, and uncollected orders. The cashier/guest layout [local checks](../qa/proof-2026-12-03/operating-day/local-screen-checks.md) include a test-only currency expectation defect (SCRUM-1159). The shift is still open. The finance and Forms totals are counted under their respective park branches.
+
 ## 3 December 2026, 21:45 Bangkok, operating-day volume and money findings (SCRUM-1117)
 
 The three counter series reconciled to 244 finalised receipts at 21:32 with no missing sequence number. Both tills continue trading until 22:24. The signed drawer is still pending. The [coverage table](../qa/proof-2026-12-03/operating-day/coverage.md) links the roles, journeys and evidence.

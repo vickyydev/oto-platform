@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**3 December 2026, operating-day rehearsal, 22:02 Bangkok.** Over 300 staging receipts have been issued. The native Forms cashier recorded three additional sales under its separate configured park. The rehearsal park is still trading. The [go-live review](../qa/proof-2026-12-03/operating-day/release-review.md) lists the critical child, payment, kitchen and reporting findings. Use the [latest status](../progress/STATUS.md) for the signed-close and cleanup checkpoint.
+
+
 **3 December 2026, 21:45 Bangkok.** The [operating-day coverage table](../qa/proof-2026-12-03/operating-day/coverage.md) contains the first-hour evidence and links to blocking issues. The duty manager has reconciled the birthday cash, the over-delivered stock and two adjacent trading dates in the disposable run. The final staging drawer and late-sale gate are due after trading stops.
 
 

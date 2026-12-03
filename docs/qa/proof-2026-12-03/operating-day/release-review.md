@@ -1,0 +1,19 @@
+# Go-live review
+
+The staging rehearsal exposed defects that can affect a child, a guest payment, the kitchen or the closing manager. Opening the tills to the public should wait for these journeys to pass on the release candidate.
+
+| Order | What could happen on a busy day | Required before sign-off |
+| --- | --- | --- |
+| 1 | A guardian booking for one named seven-year-old could select beer or wine for that child. Two ordinary drop-off bookings with water stopped without an explanation or usable booking. | Make the child menu apply the park's existing product eligibility, preserve the ticket and food selection through a recoverable checkout, and repeat with the original two controls. [SCRUM-1152](https://oto-suite-dev.atlassian.net/browse/SCRUM-1152) · [SCRUM-1154](https://oto-suite-dev.atlassian.net/browse/SCRUM-1154) |
+| 2 | A terminal approved ฿135 while the cashier refreshed. History showed an unfinished sale with zero due, no receipt and no fulfilment. Reloading also changed the active till branch. | Recover the original sale, receipt and fulfilment once, keep the operator in the assigned branch, and show the same result on both screens. Repeat with terminal approval arriving just before and just after reload. [SCRUM-1153](https://oto-suite-dev.atlassian.net/browse/SCRUM-1153) · [SCRUM-1140](https://oto-suite-dev.atlassian.net/browse/SCRUM-1140) |
+| 3 | Recording every banknote from a birthday would tell the closing manager the drawer was ฿2,995 over. The VAT export also treated gross as the tax-exclusive net subtotal. | Match counted notes to the correct means of payment, reconcile deposits and final balances once, and verify that net plus tax equals the amount charged on both the VAT screen and downloaded file. [SCRUM-1150](https://oto-suite-dev.atlassian.net/browse/SCRUM-1150) · [SCRUM-1155](https://oto-suite-dev.atlassian.net/browse/SCRUM-1155) |
+| 4 | With over 200 sales, a cashier could no longer retrieve an older still-waiting food order even using its exact receipt. A missing bar route could silently skip a specific drink slip. | Keep active food calls visible until collected and give staff a receipt-level route to recover a missing kitchen or bar slip. Rehearse two tills at peak volume with one deliberately old order. [SCRUM-1156](https://oto-suite-dev.atlassian.net/browse/SCRUM-1156) · [SCRUM-1151](https://oto-suite-dev.atlassian.net/browse/SCRUM-1151) |
+| 5 | A first-day cashier could lose a guest's unfinished care form on refresh, miss their request for help, or ask for ฿915 while the resumed order showed the guest only ฿690 of lines. | Repeat opening, Hold, resume, reload and assistance with a family and siblings. Both screens must explain the whole amount, preserve agreed data, and show where staff can reissue a band. Preserve prototype pricing and supervision rules. [Forms matrix](forms/FORM-MATRIX.md) |
+
+## Supervisor and stock controls
+
+Retest per-unit returns and restocking, stock creation and overdelivery, saved drawer drafts, protected device removal, staff arrival alerts, an interrupted Inbox draft and the status of unpriced parties. Assign an operator and a verified workaround before accepting an exception. The [coverage register](coverage.md) records the actual recovery attempted and the receiving application that confirmed it.
+
+## Park equipment
+
+At both installed counters, repeat a family sale, a drop-off with pickup, simultaneous food calls, a controller disconnection and a signed close. Verify the guest can read the entire order at normal distance. Trace the correct wristband and receipt to their physical printers and verify actual gate operation. Use an authorised controlled bank transaction and reversal before signing off real acquiring. The browser run cannot measure customer comprehension, HDMI stability, thermal feed, SSD performance or the bank settlement cycle.

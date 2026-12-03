@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-03T14:48:25.859Z",
+  "amountSatang": 20000,
+  "status": 200,
+  "type": "safe_drop",
+  "witness": "ZZ TEST Handoff",
+  "reference": "01a23c60-c731-7f30-ba9f-786c35a45cb6",
+  "viewFields": [
+    "businessDate",
+    "movements",
+    "people"
+  ],
+  "postFields": [
+    "movement",
+    "replayed"
+  ],
+  "detailKeys": [
+    "id",
+    "kind",
+    "amountSatang",
+    "reason",
+    "businessDate",
+    "actor",
+    "approver",
+    "witness",
+    "createdAt"
+  ],
+  "inBranchClose": true
+}

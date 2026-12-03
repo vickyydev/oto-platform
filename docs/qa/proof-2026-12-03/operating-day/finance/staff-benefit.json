@@ -1,0 +1,13 @@
+{
+  "issueStatus": 200,
+  "saveStatus": 200,
+  "nativeCashReceipt": "ZDM-000005",
+  "shelfPriceSatang": 13500,
+  "staffBenefitSatang": 4100,
+  "paidCashSatang": 9400,
+  "recordedReason": "Staff benefit",
+  "revokedStatus": 200,
+  "previousSettingRestoredStatus": 200,
+  "withdrawnBenefitRejectedStatus": 409,
+  "repeatCartGrossSatang": 13500
+}

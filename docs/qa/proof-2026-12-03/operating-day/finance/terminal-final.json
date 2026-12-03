@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-03T14:57:58.460Z",
+  "nativeCounters": [
+    "1 matched · 0 unmatched · 0 differ",
+    "2 matched · 0 unmatched · 0 differ",
+    "0 matched · 0 unmatched · 0 differ",
+    "0 matched · 0 unmatched · 0 differ",
+    "Batch lines (3)",
+    "Payments without a matched settlement (1)"
+  ],
+  "csv": [
+    {
+      "businessDate": "2026-12-03",
+      "method": "qr",
+      "amountSatang": 13500,
+      "status": "approved"
+    },
+    {
+      "businessDate": "2026-12-03",
+      "method": "card",
+      "amountSatang": 9500,
+      "status": "approved"
+    },
+    {
+      "businessDate": "2026-12-03",
+      "method": "card",
+      "amountSatang": 13500,
+      "status": "approved"
+    },
+    {
+      "businessDate": "2026-12-03",
+      "method": "card",
+      "amountSatang": 5500,
+      "status": "approved"
+    }
+  ]
+}
