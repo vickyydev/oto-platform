@@ -26,7 +26,7 @@ import { momentOfKey, sameMomentOf, SAME_MOMENT_KEYS } from "@shared/beoSameMome
 import { programmeSourceOf } from "./beoProgrammeRead";
 import { adultsCopiesOf, adultsModeOf, adultsSetCopiesUncoded, foldDishName } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
-import type { DepositSaveReason } from "@shared/partyDeposit";
+import { depositWordsOf, type DepositSaveReason } from "@shared/partyDeposit";
 import { isTillPartyEventType } from "@shared/tillBilling";
 import type { db as appDb } from "../db";
 import { normalizeThaiPhone, validatePhoneInput } from "../phone-utils";
@@ -35,8 +35,8 @@ import { loadBeoCatalogue, type BeoCatalogue } from "./beoCatalogueFill";
 import { tillItemsForFill } from "./beoFillTillMenu";
 import type { TillMenuItem } from "@shared/tillMenu";
 import { applyPackageSnapshot, type DbExecutor } from "./packageSnapshot";
-import { noDepositDay, type GatewayFloor } from "./depositSaveGuard";
-import { currentDeposit, type PartyDeposit } from "./partyDeposit";
+import { decideDepositSave, expectedDepositOf, lowersDeliberately, noDepositDay, type GatewayFloor } from "./depositSaveGuard";
+import { currentDeposit, writePartyDeposit, type PartyDeposit } from "./partyDeposit";
 import { resolveSetMenuLines, type SetMenuChoice } from "./setMenuResolve";
 import { menusWithAdultsMode } from "./beoAdultsMode";
 
@@ -105,6 +105,30 @@ import { menusWithAdultsMode } from "./beoAdultsMode";
  */
 export function catalogueNameOf(names: string[], line: { itemName: string; option?: string }): string | null {
   return foodOptionNamed(names, line.option) ?? foodNameFor(names, line.itemName) ?? sharedFoodLabel(names);
+}
+
+/**
+ * SCRUM-1170 (SCRUM-843's words, back with the typed deposit): why "Approve and create" left
+ * the party's deposit as it was stored, in the words its result reads after "Not written: the
+ * deposit — ". The approval follows the Save's rule (server/lib/depositSaveGuard.ts): a deposit
+ * that moved since the review was read stays; so does one the approval would lower below what
+ * was paid by payment link or at the POS, or lower with nobody to ask; and at a park where the
+ * POS takes deposits nothing typed changes it.
+ */
+export function depositNotApprovedWords(reason: DepositSaveReason, staysThb: number, paidThb = 0): string {
+  const stays = depositWordsOf(staysThb);
+  switch (reason) {
+    case "moved":
+      return `it changed while this review was open (now ${stays})`;
+    case "unconfirmed":
+      return `it was not lowered (it stays ${stays}): this page is out of date. Reload it, then run AI Fill again`;
+    case "gateway":
+      return `${depositWordsOf(paidThb)} of it was paid by payment link or at the POS, so the approval does not lower it below that (it stays ${stays})`;
+    case "pos":
+      return `this park's POS takes deposits, so nothing is typed here (it stays ${stays}): take the deposit at the POS`;
+    default:
+      return `it was not lowered (it stays ${stays}): the till could not be asked what was paid. Try again in a moment`;
+  }
 }
 
 export interface ApproveEvent {
@@ -442,7 +466,7 @@ interface ProgrammeEntry {
   outsideCompany: boolean;
   moveTime: boolean;
   /** A show of the park's list; a show it does not have (an outside company's); a moment of the chat's own. */
-  kind: "show" | "outside" | "moment";
+  kind: "show" | "outside" | "typed" | "moment";
 }
 
 /**
@@ -488,7 +512,10 @@ async function writeProgramme(
       entries.push({ name, time: e.time ?? null, note: null, outsideCompany: false, moveTime, kind: "show" });
     } else {
       const note = e.notes?.trim() ? (e.notes.trim().length <= ACTIVITY_NOTE_MAX ? e.notes.trim() : `${e.notes.trim().slice(0, ACTIVITY_NOTE_MAX - 1).trimEnd()}…`) : null;
-      entries.push({ name: e.name, time: e.time ?? null, note, outsideCompany: true, moveTime, kind: "outside" });
+      // SCRUM-1170: a show the park's list lacks is an activity typed on the party; it is marked
+      // "Outside company" only when the review says an outside company runs it (the text said so).
+      // A review of before sends the mark for every such show, so it writes what it always wrote.
+      entries.push({ name: e.name, time: e.time ?? null, note, outsideCompany: e.outsideCompany === true, moveTime, kind: e.outsideCompany === true ? "outside" : "typed" });
     }
   }
   // SCRUM-1127: an activity's note (the rest of a long name the chat gave) is its activity's note.
@@ -502,10 +529,11 @@ async function writeProgramme(
   const list = buildBeoProgramme(await programmeSourceOf(tx, event.id));
   const moments = programmeMomentRows(list);
   const wordKeys = programmeWordKeys(list);
-  const counts = { shows: 0, outside: 0, moments: 0, asWords: 0, moved: 0 };
+  const counts = { shows: 0, outside: 0, typed: 0, moments: 0, asWords: 0, moved: 0 };
   const bump = (kind: ProgrammeEntry["kind"]) => {
     if (kind === "show") counts.shows += 1;
     else if (kind === "outside") counts.outside += 1;
+    else if (kind === "typed") counts.typed += 1;
     else counts.moments += 1;
   };
   const acts = await tx
@@ -572,6 +600,7 @@ async function writeProgramme(
   }
   if (counts.shows > 0) written.entertainmentActs = counts.shows;
   if (counts.outside > 0) written.outsideShows = counts.outside;
+  if (counts.typed > 0) written.typedShows = counts.typed;
   if (counts.moments > 0) written.activities = counts.moments;
   if (counts.asWords > 0) written.activitiesAsWords = counts.asWords;
   if (counts.moved > 0) written.timesMoved = counts.moved;
@@ -610,8 +639,18 @@ export async function approveBeoAiFill(
     body: BeoAiApproveBody;
     now: Date;
     recordActivity: (entry: ActivityLogInput, executor: DbExecutor) => Promise<unknown>;
-    /** Retained caller compatibility. Paid AI claims never write receipts or call this floor. */
+    /**
+     * SCRUM-843, for a typed deposit (SCRUM-1170): what the family paid by payment link or at the
+     * POS for this party, as the platform holds it. Asked only when the approval would lower the
+     * stored deposit, and before the event's row is held; with nobody to ask, it is not lowered.
+     */
     gatewayFloor?: () => Promise<GatewayFloor>;
+    /**
+     * SCRUM-1170: whether "The POS takes deposits here" is on at the party's park (SCRUM-1137).
+     * Off (every park's default): a deposit the reviewed text says was paid is written as the
+     * party's typed deposit. On: nothing is typed, and the answer says the POS takes it.
+     */
+    posTakesDeposits?: () => Promise<boolean>;
     /**
      * SCRUM-944: the party's park's till menu (held a minute), or null when it cannot be read:
      * asked only when a line carries a till code, to check it and to name the line by the till.
@@ -645,7 +684,17 @@ export async function approveBeoAiFill(
   const teamRefused = await checkTeam(db, event.tenantId, body.details?.team);
   if (teamRefused) return { ok: false, status: 400, message: teamRefused };
 
-  // D1: chat payment claims are informational. Only the payment workflow records receipts.
+  // D1: a chat's payment claim (`body.deposit.paid`) is informational and writes no receipt.
+  // SCRUM-1170: a deposit the reviewer approved as TYPED (`body.typedDeposit`) is a manager's
+  // typed deposit, written where the park types its deposits and decided as a Save's is. What
+  // was paid by link or at the POS is asked only for a deliberate lowering, before the row is held.
+  const typedSaid = body.typedDeposit ? noDepositDay({ amountThb: body.typedDeposit.amountThb, date: body.typedDeposit.date }) : null;
+  const typedHere = typedSaid ? !(input.posTakesDeposits ? await input.posTakesDeposits() : false) : false;
+  const depositExpected = expectedDepositOf(body.expectedDeposit);
+  const depositFloor: GatewayFloor | undefined =
+    typedSaid && typedHere && input.gatewayFloor && lowersDeliberately(await depositHeld(db, event.id), typedSaid, depositExpected)
+      ? await input.gatewayFloor()
+      : undefined;
   const food = new Map(catalogue.food.map((f) => [f.code.toUpperCase(), f]));
   /**
    * SCRUM-944: a line's till code and the name it is written by. A code the set menus have: the
@@ -1200,7 +1249,29 @@ export async function approveBeoAiFill(
 
     // A requested amount is separate from received money. A crafted paid claim
     // cannot create, increase, lower, redate or normalize any stored receipt.
-    if (body.deposit) {
+    if (typedSaid) {
+      const [billing] = await tx
+        .select({ depositPaid: beoEventBilling.depositPaid, depositPaidAmount: beoEventBilling.depositPaidAmount, depositPaidAt: beoEventBilling.depositPaidAt, addOns: beoEventBilling.addOns })
+        .from(beoEventBilling).where(eq(beoEventBilling.eventId, event.id));
+      const was = noDepositDay(currentDeposit(billing, ev));
+      // The stored amount with no day of the text's own is the stored deposit, day and all.
+      const said = typedSaid.date === null && typedSaid.amountThb === was.amountThb ? was : typedSaid;
+      // Where the POS takes deposits (`closed`) nothing typed changes the party's deposit.
+      const decision = decideDepositSave({ was, said, expected: depositExpected, floor: depositFloor, closed: !typedHere });
+      if (decision.note) {
+        const kept = decision.note;
+        notWritten.deposit = {
+          reason: kept.reason,
+          message: depositNotApprovedWords(kept.reason, kept.amountThb, depositFloor?.known ? depositFloor.amountThb : 0),
+          amountThb: kept.amountThb,
+          date: kept.date,
+        };
+      } else if (decision.write) {
+        await writePartyDeposit(tx, { eventId: event.id, deposit: decision.write, now: input.now, userId: input.userId });
+        written.deposit = true;
+        written.typedDeposit = true;
+      }
+    } else if (body.deposit) {
       const d = body.deposit;
       if (d.paid) {
         const [billing] = await tx.select({ depositPaid: beoEventBilling.depositPaid,
