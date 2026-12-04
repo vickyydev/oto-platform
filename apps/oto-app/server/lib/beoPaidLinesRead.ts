@@ -1,18 +1,16 @@
-import { and, eq } from "drizzle-orm";
 import { paidQuantitiesOf } from "@shared/beoPaidLines";
-import { settings } from "@shared/schema";
-import { db } from "../db";
+import { storage } from "../storage";
 import { readingFor } from "../party-billing-routes";
 
 /** This release predates the settings screen. Read the same park group's own switch. */
 async function posTakesDepositsAt(event: { tenantId: string; branchId: string | null }): Promise<boolean> {
   if (!event.branchId || !event.tenantId) return false;
-  const [row] = await db.select({ value: settings.value }).from(settings)
-    .where(and(eq(settings.tenantId, event.tenantId), eq(settings.key, "beo_pos_deposits"))).limit(1);
-  if (!row) return false;
+  const setting = await storage.getSetting("beo_pos_deposits", event.tenantId);
+  // This release's reader can fall back to a shared row. Only the party's own row applies.
+  if (!setting || setting.tenantId !== event.tenantId) return false;
   let value: unknown;
   try {
-    value = JSON.parse(row.value);
+    value = JSON.parse(setting.value);
   } catch {
     return false;
   }
