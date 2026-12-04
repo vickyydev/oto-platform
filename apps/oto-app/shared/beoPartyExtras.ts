@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * A PARTY'S OWN EXTRAS (SCRUM-1170): the charges of a party that are no dish, no drink, no show
  * and no add-on of a package: entry tickets, a ticket promotion, an extra guest, a table
@@ -20,9 +18,7 @@ import { z } from "zod";
  */
 
 export const PARTY_EXTRAS_MAX = 100;
-export const PARTY_EXTRA_NAME_MAX = 200;
-export const PARTY_EXTRA_NOTE_MAX = 500;
-const MONEY_MAX = 10_000_000_000;
+export const PARTY_EXTRA_MONEY_MAX = 10_000_000_000;
 
 export interface BeoPartyExtra {
   id: string;
@@ -48,32 +44,15 @@ export function partyExtrasOf(addOns: unknown): BeoPartyExtra[] {
     const line = recordOf(raw);
     const id = typeof line.id === "string" ? line.id : "";
     const label = typeof line.label === "string" ? line.label.trim() : "";
-    const total = wholeFrom(line.total, 0, MONEY_MAX);
+    const total = wholeFrom(line.total, 0, PARTY_EXTRA_MONEY_MAX);
     if (!id || !label || total === null) return [];
     const notes = typeof line.notes === "string" && line.notes.trim() ? line.notes.trim() : null;
-    return [{ id, label, qty: wholeFrom(line.qty, 1, 9999) ?? 1, unitPrice: wholeFrom(line.unitPrice, 0, MONEY_MAX), total, ...(notes ? { notes } : {}) }];
+    return [{ id, label, qty: wholeFrom(line.qty, 1, 9999) ?? 1, unitPrice: wholeFrom(line.unitPrice, 0, PARTY_EXTRA_MONEY_MAX), total, ...(notes ? { notes } : {}) }];
   });
 }
 
 /** The sum of the extras' totals, satang. */
 export const partyExtrasTotal = (extras: readonly Pick<BeoPartyExtra, "total">[]): number => extras.reduce((sum, e) => sum + e.total, 0);
-
-/** One extra as a part's Save or an approval sends it (satang). */
-export const partyExtraSchema = z
-  .object(
-    {
-      id: z.string({ invalid_type_error: "an extra is not an extra" }).min(1, "an extra is not an extra").max(100, "an extra is not an extra"),
-      label: z.string({ invalid_type_error: "the extra's name is text" }).trim().min(1, "the extra's name is empty").max(PARTY_EXTRA_NAME_MAX, `the extra's name is at most ${PARTY_EXTRA_NAME_MAX} characters`),
-      qty: z.number({ invalid_type_error: "the extra's count is a whole number" }).int("the extra's count is a whole number").min(1, "the extra's count is 1 or more").max(9999, "the extra's count is at most 9,999"),
-      unitPrice: z.number({ invalid_type_error: "the extra's price is an amount" }).int("the extra's price is an amount").min(0, "the extra's price is 0 or more").max(MONEY_MAX, "the extra's price is too large").nullable(),
-      total: z.number({ invalid_type_error: "the extra's total is an amount" }).int("the extra's total is an amount").min(0, "the extra's total is 0 or more").max(MONEY_MAX, "the extra's total is too large"),
-      notes: z.string({ invalid_type_error: "the extra's note is text" }).max(PARTY_EXTRA_NOTE_MAX, `the extra's note is at most ${PARTY_EXTRA_NOTE_MAX} characters`).optional(),
-    },
-    { invalid_type_error: "an extra is not an extra" },
-  )
-  .strict();
-
-export const partyExtrasSchema = z.array(partyExtraSchema, { invalid_type_error: "the extras are a list" }).max(PARTY_EXTRAS_MAX, `the extras are at most ${PARTY_EXTRAS_MAX}`);
 
 const fold = (text: string): string => text.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
 

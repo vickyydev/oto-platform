@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ADULTS_MODES } from "@shared/kitchenAdults";
 import { kitchenPlanLineSchema } from "./kitchenPlanBody";
 import { MOVE_PLAN_MAX_MINUTES } from "./beoMovePlan";
-import { partyExtrasSchema } from "@shared/beoPartyExtras";
+import { PARTY_EXTRA_MONEY_MAX, PARTY_EXTRAS_MAX } from "@shared/beoPartyExtras";
 
 /**
  * SCRUM-1093 (BEO redesign story A, BUILD_PLAN.md 2.1): WHAT EACH PART'S SAVE
@@ -84,6 +84,26 @@ const addOnSchema = z
   )
   .strict()
   .refine((a) => !!a.id || !!a.templateLineId, "an add-on names its line");
+
+const PARTY_EXTRA_NAME_MAX = 200;
+const PARTY_EXTRA_NOTE_MAX = 500;
+
+/** One extra as a part's Save or an approval sends it (satang). */
+const partyExtraSchema = z
+  .object(
+    {
+      id: z.string({ invalid_type_error: "an extra is not an extra" }).min(1, "an extra is not an extra").max(100, "an extra is not an extra"),
+      label: z.string({ invalid_type_error: "the extra's name is text" }).trim().min(1, "the extra's name is empty").max(PARTY_EXTRA_NAME_MAX, `the extra's name is at most ${PARTY_EXTRA_NAME_MAX} characters`),
+      qty: z.number({ invalid_type_error: "the extra's count is a whole number" }).int("the extra's count is a whole number").min(1, "the extra's count is 1 or more").max(9999, "the extra's count is at most 9,999"),
+      unitPrice: z.number({ invalid_type_error: "the extra's price is an amount" }).int("the extra's price is an amount").min(0, "the extra's price is 0 or more").max(PARTY_EXTRA_MONEY_MAX, "the extra's price is too large").nullable(),
+      total: z.number({ invalid_type_error: "the extra's total is an amount" }).int("the extra's total is an amount").min(0, "the extra's total is 0 or more").max(PARTY_EXTRA_MONEY_MAX, "the extra's total is too large"),
+      notes: z.string({ invalid_type_error: "the extra's note is text" }).max(PARTY_EXTRA_NOTE_MAX, `the extra's note is at most ${PARTY_EXTRA_NOTE_MAX} characters`).optional(),
+    },
+    { invalid_type_error: "an extra is not an extra" },
+  )
+  .strict();
+
+const partyExtrasSchema = z.array(partyExtraSchema, { invalid_type_error: "the extras are a list" }).max(PARTY_EXTRAS_MAX, `the extras are at most ${PARTY_EXTRAS_MAX}`);
 
 export const eventPartBodySchema = z
   .object(

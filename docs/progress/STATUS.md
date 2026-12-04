@@ -1,3 +1,7 @@
+## 4 December, SCRUM-1170 hosted build repair
+
+The first hosted typecheck failed because the API test imported the HR app's separate validator. The failure reproduced at `57ff27f74c7cd73c21edb41284941777aeb5cb68` with the HR dependency absent. The request validator now lives beside the Event route's request schema. The platform can read and compare party charges using its own installation. The isolated API typecheck passed with zero output. Jira is in Testing pending the new CI run and staging proof.
+
 ## 4 December, SCRUM-1170 local checks complete
 
 AI Fill now shows what it placed before approval. A party without a package can keep separate priced lines for entry, the table and cake service. A group workshop keeps its quoted total. Review found and fixed mixed tables, repeated package approval overwriting manual edits, and a quoted dish price being lost on a weekend. All nine recorded confirmations passed through the review and approval validator. The 93 HR check groups passed, including the corrected chat check on rerun. All 1,132 checks across 67 API review files passed. Lint passed and the HR typecheck counted 404 against the ceiling of 409.

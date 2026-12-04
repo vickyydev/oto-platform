@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+4 December. SCRUM-1170 hit a dependency error in the hosted platform typecheck. The repair passed the same check locally with the HR dependency absent. Jira remains in Testing.
+
 4 December. SCRUM-1170 has passed its local build and review checks. Both the paste and inbox paths use the same reader. The remaining release evidence is the main CI run, the HR staging deployment, nine pasted texts and two invented chats. [AI Fill work order](CODEX_WORK_ORDER_AI_FILL_2026-12-04.md).
 
 4 December. Staging POS and Radar reconciled 13 cash sales, a partial refund and a void. The 1,420 baht signed close balanced. Admin recovery and concurrent POS to Inbox passed. [Rehearsal](../qa/proof-2026-12-04/remote-readiness/radar-reconciliation/README.md).
