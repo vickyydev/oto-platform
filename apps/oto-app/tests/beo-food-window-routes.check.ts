@@ -85,6 +85,7 @@ const tenant = randomUUID();
 const branch = randomUUID();
 await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [tenant, `ZZ TEST 1095 food ${run}`, `zz-1095-f-${run}`]);
 await q("insert into branches (id, tenant_id, name, address, core_branch_id) values ($1, $2, $3, 'ZZ TEST', $4)", [branch, tenant, `ZZ TEST 1095 food park ${run}`, randomUUID()]);
+await q("insert into settings (tenant_id, key, value) values ($1, 'beo_pos_deposits', $2)", [tenant, JSON.stringify({ parks: [branch] })]);
 const passwordHash = () => {
   const salt = randomBytes(16).toString("hex");
   return `${scryptSync(PASSWORD, salt, 64).toString("hex")}.${salt}`;
