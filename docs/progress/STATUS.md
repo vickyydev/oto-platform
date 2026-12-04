@@ -1,3 +1,7 @@
+## 4 December, customer messaging staging checks and full build passed
+
+Staging API `753352af5dab8707d9e94ca770fa6a651d50d9e8` passed all 80 hosted checks using simulated Twilio traffic. All six [source CI jobs](https://github.com/vickyydev/oto-platform/actions/runs/47279476885/attempts/2) passed. The first run reported two database shutdown errors in the historical events test. Its 28 active checks passed locally with four optional Express checks skipped, and the failed CI job passed on retry at the same revision. SCRUM-733 has nine staging proof images. SCRUM-908 remains in Testing for sender registration, template approval and an authorized handset test. [Staging test receipt](../qa/proof-2026-12-04/SCRUM-733/hosted-ci-review.json).
+
 ## 4 December 2026, 14:30: work paused on purpose; where to resume
 
 **Nothing is running.** Two pieces of work are open, both saved.
