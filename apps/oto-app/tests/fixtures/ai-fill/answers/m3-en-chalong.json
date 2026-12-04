@@ -1,0 +1,300 @@
+{
+ "fields": {
+  "childName": "ZZ TEST Sasha",
+  "childAge": 7,
+  "eventDate": "2026-09-13",
+  "startTime": "17:00",
+  "endTime": "",
+  "room": "",
+  "park": "Oto Play Park – Robinson Chalong",
+  "kids": 6,
+  "adults": 5,
+  "extraKids": -1,
+  "extraAdults": -1,
+  "socks": "not_said",
+  "socksNote": "",
+  "bookingName": "",
+  "whatsapp": "",
+  "partyHost": "",
+  "secondHost": "",
+  "kidsFoodTime": "",
+  "adultsFood": "not_said",
+  "adultsFoodTime": "",
+  "drinksTime": "",
+  "setupReadyBy": "",
+  "setupBy": "",
+  "cake": "family",
+  "cakeCount": -1,
+  "cakeTime": "",
+  "cakeInPackage": "not_said",
+  "depositAmount": -1,
+  "depositDate": "",
+  "depositState": "not_said"
+ },
+ "at": [
+  {
+   "key": "childName",
+   "line": 5
+  },
+  {
+   "key": "childAge",
+   "line": 5
+  },
+  {
+   "key": "eventDate",
+   "line": 2
+  },
+  {
+   "key": "startTime",
+   "line": 3
+  },
+  {
+   "key": "park",
+   "line": 4
+  },
+  {
+   "key": "kids",
+   "line": 9
+  },
+  {
+   "key": "adults",
+   "line": 9
+  },
+  {
+   "key": "cake",
+   "line": 14
+  }
+ ],
+ "lines": [
+  {
+   "section": "charge",
+   "id": "",
+   "name": "Tickets (promotion)",
+   "qty": 5,
+   "price": 432,
+   "total": 2160,
+   "time": "",
+   "option": "",
+   "note": "432 THB per ticket, including 1 adult + 1 child",
+   "line": 10
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "+1 child",
+   "qty": 1,
+   "price": 550,
+   "total": 550,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 11
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "Table reservation",
+   "qty": 1,
+   "price": 3000,
+   "total": 3000,
+   "time": "",
+   "option": "",
+   "note": "fully credited toward food & drinks",
+   "line": 13
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "Cake service fee for your own cake",
+   "qty": 1,
+   "price": 500,
+   "total": 500,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 14
+  },
+  {
+   "section": "show",
+   "id": "E2",
+   "name": "Zombie Game",
+   "qty": 1,
+   "price": 4000,
+   "total": 4000,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 15
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-23",
+   "name": "Margherita Pizza",
+   "qty": 1,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 17
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-29",
+   "name": "Sausage, Brie & Onion Pizza",
+   "qty": 1,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 18
+  },
+  {
+   "section": "kids_food",
+   "id": "",
+   "name": "Chicken Satay",
+   "qty": 6,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 19
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-10",
+   "name": "French Fries",
+   "qty": 6,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 20
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-12",
+   "name": "Hummus",
+   "qty": 1,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 21
+  },
+  {
+   "section": "kids_food",
+   "id": "",
+   "name": "Fruit Plate",
+   "qty": 2,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 22
+  },
+  {
+   "section": "kids_drink",
+   "id": "",
+   "name": "Apple Juice — decanter (1 liter each)",
+   "qty": 2,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 23
+  }
+ ],
+ "notes": [
+  {
+   "box": "team",
+   "text": "As your celebration starts after 5:00 PM, the special promotion applies:",
+   "line": 6
+  },
+  {
+   "box": "team",
+   "text": "The full ticket amount is credited toward food & drinks",
+   "line": 8
+  },
+  {
+   "box": "team",
+   "text": "The total includes 5,160 THB credit toward food & drinks from the tickets and table reservation.",
+   "line": 31
+  }
+ ],
+ "totals": [
+  {
+   "of": "final",
+   "amount": 10210,
+   "line": 30
+  }
+ ],
+ "rest": [
+  {
+   "line": 1,
+   "kind": "greeting",
+   "of": 0
+  },
+  {
+   "line": 7,
+   "kind": "repeat",
+   "of": 10
+  },
+  {
+   "line": 9,
+   "kind": "repeat",
+   "of": 10
+  },
+  {
+   "line": 12,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 16,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 24,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 25,
+   "kind": "repeat",
+   "of": 10
+  },
+  {
+   "line": 26,
+   "kind": "repeat",
+   "of": 13
+  },
+  {
+   "line": 27,
+   "kind": "repeat",
+   "of": 14
+  },
+  {
+   "line": 28,
+   "kind": "repeat",
+   "of": 15
+  },
+  {
+   "line": 29,
+   "kind": "repeat",
+   "of": 11
+  },
+  {
+   "line": 32,
+   "kind": "greeting",
+   "of": 0
+  }
+ ]
+}

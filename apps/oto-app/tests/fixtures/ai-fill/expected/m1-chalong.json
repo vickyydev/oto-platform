@@ -1,0 +1,205 @@
+{
+ "event": {
+  "childName": "ZZ TEST Misha",
+  "childAge": 6,
+  "eventDate": "2026-09-08",
+  "startTime": "17:00",
+  "endTime": null,
+  "kids": 14,
+  "adults": 11,
+  "kidsFoodTime": null,
+  "adultsFoodTime": null,
+  "barTime": null,
+  "title": "ZZ TEST Misha's 6th Birthday"
+ },
+ "adultsFood": "own",
+ "package": null,
+ "packageNotOffered": null,
+ "setMenu": null,
+ "setChoices": 0,
+ "kids": [
+  [
+   "RC-23",
+   2,
+   400
+  ],
+  [
+   "RC-47",
+   2,
+   180
+  ],
+  [
+   "typed",
+   1,
+   280
+  ],
+  [
+   "RC-10",
+   3,
+   175
+  ],
+  [
+   "RC-46",
+   2,
+   220
+  ]
+ ],
+ "adults": [
+  [
+   "RC-25",
+   1,
+   515
+  ],
+  [
+   "RC-27",
+   1,
+   560
+  ],
+  [
+   "typed",
+   1,
+   280
+  ],
+  [
+   "RC-11",
+   2,
+   175
+  ],
+  [
+   "RC-15-2",
+   1,
+   425
+  ],
+  [
+   "RC-36",
+   1,
+   425
+  ],
+  [
+   "RC-32",
+   1,
+   580
+  ]
+ ],
+ "bar": [
+  [
+   "typed",
+   1,
+   302,
+   "kids"
+  ],
+  [
+   "typed",
+   1,
+   302,
+   "kids"
+  ],
+  [
+   "typed",
+   1,
+   302,
+   "kids"
+  ],
+  [
+   "typed",
+   1,
+   378,
+   "adults"
+  ],
+  [
+   "RC-62-4",
+   2,
+   155,
+   "adults"
+  ]
+ ],
+ "shows": [
+  [
+   "Make & Take Workshop",
+   14,
+   null,
+   1400,
+   "18:00",
+   "park"
+  ]
+ ],
+ "extras": [
+  [
+   11,
+   null,
+   2750
+  ],
+  [
+   14,
+   null,
+   7700
+  ],
+  [
+   1,
+   3000,
+   3000
+  ],
+  [
+   1,
+   500,
+   500
+  ]
+ ],
+ "otherLines": 0,
+ "cake": {
+  "mode": "EXTERNAL",
+  "time": "19:20",
+  "included": null,
+  "notes": false
+ },
+ "deposit": {
+  "amount": 3000,
+  "date": "2026-08-31",
+  "paid": true,
+  "at": "typed",
+  "typed": true,
+  "notice": null
+ },
+ "notes": {
+  "allergy": 0,
+  "decoration": 0,
+  "team": 3,
+  "kitchen": true,
+  "setup": false
+ },
+ "activities": [],
+ "stepWords": [],
+ "totals": [
+  [
+   "kids_table",
+   3311,
+   3311,
+   "same"
+  ],
+  [
+   "adults_table",
+   3823,
+   3823,
+   "same"
+  ],
+  [
+   "menu",
+   7134,
+   7134,
+   "same"
+  ],
+  [
+   "charges",
+   15350,
+   15350,
+   "same"
+  ],
+  [
+   "final",
+   16734,
+   null,
+   "same"
+  ]
+ ],
+ "notPlaced": []
+}

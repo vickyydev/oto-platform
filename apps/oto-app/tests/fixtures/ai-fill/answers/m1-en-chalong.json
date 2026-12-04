@@ -1,0 +1,430 @@
+{
+ "fields": {
+  "childName": "ZZ TEST Misha",
+  "childAge": 6,
+  "eventDate": "2026-09-08",
+  "startTime": "17:00",
+  "endTime": "",
+  "room": "",
+  "park": "Oto Play Park, Robinson Chalong",
+  "kids": 14,
+  "adults": 11,
+  "extraKids": -1,
+  "extraAdults": -1,
+  "socks": "not_said",
+  "socksNote": "",
+  "bookingName": "",
+  "whatsapp": "",
+  "partyHost": "",
+  "secondHost": "",
+  "kidsFoodTime": "",
+  "adultsFood": "own",
+  "adultsFoodTime": "",
+  "drinksTime": "",
+  "setupReadyBy": "",
+  "setupBy": "",
+  "cake": "family",
+  "cakeCount": -1,
+  "cakeTime": "19:20",
+  "cakeInPackage": "not_said",
+  "depositAmount": 3000,
+  "depositDate": "2026-08-31",
+  "depositState": "paid"
+ },
+ "at": [
+  {
+   "key": "childName",
+   "line": 3
+  },
+  {
+   "key": "childAge",
+   "line": 3
+  },
+  {
+   "key": "eventDate",
+   "line": 1
+  },
+  {
+   "key": "startTime",
+   "line": 6
+  },
+  {
+   "key": "park",
+   "line": 2
+  },
+  {
+   "key": "kids",
+   "line": 4
+  },
+  {
+   "key": "adults",
+   "line": 4
+  },
+  {
+   "key": "adultsFood",
+   "line": 19
+  },
+  {
+   "key": "cake",
+   "line": 38
+  },
+  {
+   "key": "cakeTime",
+   "line": 8
+  },
+  {
+   "key": "depositAmount",
+   "line": 42
+  },
+  {
+   "key": "depositDate",
+   "line": 42
+  },
+  {
+   "key": "depositState",
+   "line": 42
+  }
+ ],
+ "lines": [
+  {
+   "section": "kids_food",
+   "id": "RC-23",
+   "name": "Margherita pizza",
+   "qty": 2,
+   "price": 400,
+   "total": 800,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 10
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-47",
+   "name": "Mini waffles",
+   "qty": 2,
+   "price": 180,
+   "total": 360,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 11
+  },
+  {
+   "section": "kids_food",
+   "id": "",
+   "name": "Fruit skewers",
+   "qty": 1,
+   "price": 280,
+   "total": 280,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 12
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-10",
+   "name": "French fries",
+   "qty": 3,
+   "price": 175,
+   "total": 525,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 13
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-46",
+   "name": "Mac and cheese",
+   "qty": 2,
+   "price": 220,
+   "total": 440,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 14
+  },
+  {
+   "section": "kids_drink",
+   "id": "",
+   "name": "Apple juice, decanter",
+   "qty": 1,
+   "price": 302,
+   "total": 302,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 15
+  },
+  {
+   "section": "kids_drink",
+   "id": "",
+   "name": "Orange juice, decanter",
+   "qty": 1,
+   "price": 302,
+   "total": 302,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 16
+  },
+  {
+   "section": "kids_drink",
+   "id": "",
+   "name": "Homemade berry mors, decanter",
+   "qty": 1,
+   "price": 302,
+   "total": 302,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 17
+  },
+  {
+   "section": "adults_food",
+   "id": "RC-25",
+   "name": "Four cheese pizza",
+   "qty": 1,
+   "price": 515,
+   "total": 515,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 20
+  },
+  {
+   "section": "adults_food",
+   "id": "RC-27",
+   "name": "Salmon pizza",
+   "qty": 1,
+   "price": 560,
+   "total": 560,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 21
+  },
+  {
+   "section": "adults_food",
+   "id": "",
+   "name": "Fruit skewers",
+   "qty": 1,
+   "price": 280,
+   "total": 280,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 22
+  },
+  {
+   "section": "adults_food",
+   "id": "RC-11",
+   "name": "Sweet potato fries",
+   "qty": 2,
+   "price": 175,
+   "total": 350,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 23
+  },
+  {
+   "section": "adults_food",
+   "id": "RC-15-2",
+   "name": "Caesar salad with shrimp",
+   "qty": 1,
+   "price": 425,
+   "total": 425,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 24
+  },
+  {
+   "section": "adults_food",
+   "id": "RC-36",
+   "name": "Chicken schnitzel",
+   "qty": 1,
+   "price": 425,
+   "total": 425,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 25
+  },
+  {
+   "section": "adults_food",
+   "id": "RC-32",
+   "name": "Sea bass with chimichurri",
+   "qty": 1,
+   "price": 580,
+   "total": 580,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 26
+  },
+  {
+   "section": "adults_drink",
+   "id": "",
+   "name": "Homemade classic lemonade, decanter",
+   "qty": 1,
+   "price": 378,
+   "total": 378,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 27
+  },
+  {
+   "section": "adults_drink",
+   "id": "RC-62-4",
+   "name": "San Pellegrino 750 ml",
+   "qty": 2,
+   "price": 155,
+   "total": 310,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 28
+  },
+  {
+   "section": "show",
+   "id": "E15",
+   "name": "Make & Take workshop",
+   "qty": 14,
+   "price": -1,
+   "total": 1400,
+   "time": "18:00",
+   "option": "",
+   "note": "for 14 children",
+   "line": 36
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "Entry for 11 adults",
+   "qty": 11,
+   "price": -1,
+   "total": 2750,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 34
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "Entry for 14 children",
+   "qty": 14,
+   "price": -1,
+   "total": 7700,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 35
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "Table deposit",
+   "qty": 1,
+   "price": 3000,
+   "total": 3000,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 37
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "Corkage fee for the cake",
+   "qty": 1,
+   "price": 500,
+   "total": 500,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 38
+  }
+ ],
+ "notes": [
+  {
+   "box": "kitchen",
+   "text": "Tea is better ordered on the day — the team can work out how much is needed, and the guests can choose the kind of tea.",
+   "line": 31
+  },
+  {
+   "box": "team",
+   "text": "Drinking water is provided free of charge and without limit during the party.",
+   "line": 32
+  },
+  {
+   "box": "team",
+   "text": "Cost of the chosen menu: 7,134-5750=1,384 left to pay",
+   "line": 40
+  },
+  {
+   "box": "team",
+   "text": "The deposit for food in the restaurant is 5,750 THB",
+   "line": 43
+  }
+ ],
+ "totals": [
+  {
+   "of": "kids_table",
+   "amount": 3311,
+   "line": 18
+  },
+  {
+   "of": "adults_table",
+   "amount": 3823,
+   "line": 29
+  },
+  {
+   "of": "menu",
+   "amount": 7134,
+   "line": 30
+  },
+  {
+   "of": "charges",
+   "amount": 15350,
+   "line": 39
+  },
+  {
+   "of": "final",
+   "amount": 16734,
+   "line": 41
+  }
+ ],
+ "rest": [
+  {
+   "line": 5,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 7,
+   "kind": "repeat",
+   "of": 36
+  },
+  {
+   "line": 9,
+   "kind": "repeat",
+   "of": 4
+  },
+  {
+   "line": 19,
+   "kind": "repeat",
+   "of": 4
+  },
+  {
+   "line": 33,
+   "kind": "heading",
+   "of": 0
+  }
+ ]
+}

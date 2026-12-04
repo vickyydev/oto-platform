@@ -1178,6 +1178,16 @@ jobs:
       - name: The app's AI fill wording check
         if: steps.changes.outputs.app == 'true'
         run: npx tsx tests/beo-fill-wording.check.ts
+      # SCRUM-1170, the one read of AI Fill: the answer structure generated from
+      # the field map and kept within the API's limits; a pasted confirmation
+      # told from a chat; ids checked against the park's lists and a line the
+      # lists lack kept as typed; the deposit by the park's setting; one retry
+      # and never half a fill; the three real confirmations (names replaced) in
+      # Russian, English and Thai against their expected fills, with no line
+      # left unplaced. Recorded answers: no model, no key, no database.
+      - name: The app's AI fill engine check
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/beo-fill-engine.check.ts
       # SCRUM-1099 (story G, its approval and review): Approve and create
       # puts each value in its place on the migrated database: an unlisted
       # show as an activity marked Outside company, the chat's own moments
