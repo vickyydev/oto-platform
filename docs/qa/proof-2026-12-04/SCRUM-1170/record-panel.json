@@ -1,0 +1,60 @@
+{
+  "source": "7cebcc507c027a21f5fd0936661fc7b4b6098e34",
+  "service": "oto-app-staging",
+  "deployment": "dep-dc9bdk6c6qcc73dvvn5g",
+  "liveAtUTC": "2026-12-04T12:53:22.849317Z",
+  "ci": "https://github.com/vickyydev/oto-platform/actions/runs/47330980150",
+  "paste": {
+    "key": "m1-ru-1",
+    "right": 73,
+    "wrong": 0,
+    "seconds": 8.5,
+    "lineCount": 43,
+    "headline": "Everything in the message was placed",
+    "backPreservedText": true,
+    "beforeApplyUnchanged": true,
+    "approveHttp": 200,
+    "billingStatus": "plan_only",
+    "blockedWrites": 0,
+    "cleanup": [
+      204,
+      404
+    ]
+  },
+  "linkedChat": {
+    "http": 200,
+    "approveHttp": 200,
+    "seconds": 3.3,
+    "checks": {
+      "linked": true,
+      "transcript": true,
+      "children": true,
+      "adults": true,
+      "start": true,
+      "end": true,
+      "kidsFood": true,
+      "drinks": true,
+      "show": true,
+      "cake": true,
+      "noExtraOrder": true,
+      "savedGuests": true,
+      "savedFood": true,
+      "savedDrinks": true,
+      "savedCake": true,
+      "savedShow": true
+    },
+    "blockedWrites": 0
+  },
+  "linkedPartyCleanup": [
+    [
+      "C09",
+      204,
+      404
+    ]
+  ],
+  "simulatorCleanup": {
+    "state": "succeeded",
+    "mode": "remove",
+    "rows": 1
+  }
+}

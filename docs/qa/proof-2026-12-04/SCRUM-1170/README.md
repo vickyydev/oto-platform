@@ -2,6 +2,16 @@
 
 On 4 December 2026 all nine confirmations placed every source line. Managers could approve each review, and the saved BEOs passed all 450 checks. Two English originals varied the wording of one saved line each over three runs. SCRUM-1170 stays in **Testing** for those two labels.
 
+## AI Fill directly on the BEO record
+
+The new panel went live on staging at 19:53 Bangkok on 4 December. The source revision was `7cebcc507c027a21f5fd0936661fc7b4b6098e34`. All six CI jobs passed. The manager used **More → AI Fill** on two invented parties. In each case the empty text box opened immediately, the older editor stayed closed and there was no AI request until the manager chose an action. [Source CI](https://github.com/vickyydev/oto-platform/actions/runs/47330980150) · [Staging receipt](record-panel.json)
+
+- **Pasted confirmation.** On an unlinked workshop party the manager pasted the Russian confirmation and chose **Review fill**. **Back** returned to the complete original text in the same panel. The saved party versions were identical before and after Back. The second review placed all 43 lines in 8.5 seconds. **Apply to this BEO** updated the open party, and the saved record passed 73/73 checks.
+- **Linked chat.** The same blank input also offered **Read linked chat**. The manager chose it explicitly. The C09 simulated conversation opened for review in 3.3 seconds. Apply saved the agreed 15:00 bubble show and kept the unanswered drinks time empty.
+- **Cleanup.** Both invented parties were deleted and each returned 404 on readback. The simulated conversation and its history were removed. SCRUM-1170 stays in Testing for the two previously recorded wording differences.
+
+[Paste box](../../jira-comments/attachments/SCRUM-1170/1170-record-paste.png) · [Linked chat choice](../../jira-comments/attachments/SCRUM-1170/1170-record-linked-chat.png) · [Back and Apply](../../jira-comments/attachments/SCRUM-1170/1170-record-apply.png)
+
 ## Confirmations
 
 Seconds are measured from pressing AI Fill until the review opened. Right/expected counts cover the proposed and saved values, including fields the fixture requires to stay empty. Every review opened with “Everything in the message was placed.” Each approval succeeded with every proposed section applied.
