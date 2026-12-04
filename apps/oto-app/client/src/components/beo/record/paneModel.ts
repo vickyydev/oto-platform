@@ -30,6 +30,7 @@ import { beoQuantityOf } from "@shared/beoQuantity";
 import { lineServingTagOf } from "@shared/beoServingTimes";
 import { beoExtraChargeOf } from "@shared/beoExtras";
 import { beoPackageAllowanceOf } from "@shared/beoPackageLine";
+import { partyExtrasOf, partyExtraWords } from "@shared/beoPartyExtras";
 import { addOnsBoughtOf } from "@shared/partyPackageTotal";
 import { expectedExtraWordsOf, socksWordsOf } from "@shared/beoGuestsSocks";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, tillProblemOf, type TillBillingReading } from "@shared/tillBilling";
@@ -303,9 +304,10 @@ export function eventPaneOf(beo: PaneRead, attention: readonly AttentionItem[]):
   const bought = addOnsBoughtOf(
     (pkg?.items ?? []).map((i) => ({ label: text(i.label), included: !!i.included, billable: i.billable !== false, qty: Number(i.qty) || 0, unitPrice: Number(i.unitPrice) || 0 })),
   );
-  facts.push(row("addons", "Add-ons and extras", bought.map((a) => `${a.label}${a.qty > 1 ? ` × ${a.qty}` : ""}${a.unitPrice > 0 ? ` · ${bahtOfSatang(a.unitPrice)}${a.qty > 1 ? " each" : ""}` : ""}`).join(", "), {
+  const extras = partyExtrasOf(beo.billing?.addOns);
+  facts.push(row("addons", "Add-ons and extras", [...bought.map((a) => `${a.label}${a.qty > 1 ? ` × ${a.qty}` : ""}${a.unitPrice > 0 ? ` · ${bahtOfSatang(a.unitPrice)}${a.qty > 1 ? " each" : ""}` : ""}`), ...extras.map(line => partyExtraWords(line, bahtOfSatang))].join(", "), {
     empty: pkgName ? "None in this package" : "None",
-    sub: bought.length ? "Charged at the POS at these prices" : null,
+    sub: extras.length ? "Party extras are recorded on the BEO." : bought.length ? "Charged at the POS at these prices" : null,
   }));
 
   const people: ReadRow[] = [];

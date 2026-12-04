@@ -89,3 +89,12 @@ export function beoClockOf(value: unknown): { time: string; minute: number } | n
   if (h > 23 || min > 59) return null;
   return { time: clockAtMinute(h * 60 + min), minute: h * 60 + min };
 }
+
+/** A real calendar day, YYYY-MM-DD. */
+export function isCalendarDay(day: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+}

@@ -44,7 +44,6 @@ import {
   Settings,
   UtensilsCrossed,
   Wine,
-  Clock,
   Check,
   Circle,
   AlertCircle,
@@ -63,13 +62,11 @@ import {
   Gift,
   Archive,
   ArchiveRestore,
-  MapPin,
   Building2,
   DollarSign,
   Search,
   CheckCircle2,
   Sparkles,
-  ClipboardPaste,
   Phone,
   Link2,
   ListChecks,
@@ -83,19 +80,14 @@ import { programmeReadKey } from "./record/RecordContext";
 import { BeoAiReviewDialog, SourceMark, type BeoAiPending } from "./beo-ai-review";
 import { BeoFetchFromChatDialog } from "./beo-fetch-from-chat";
 import { NO_DECLINED, fetchedMarksOf, type DeclinedChanges, type FetchAnswer, type FetchChange, type FetchFormValues, type FetchHeldCatalogue } from "@/lib/beo-fetch-from-chat";
-import { aiFillCakeApply, aiFillCakeLine, aiFillCakeNotSaidNote, aiFillPartyDetailsShown } from "@/lib/beo-ai-preview";
-import { legacyDepositFieldsOf } from "@shared/beoLegacyDeposit";
 import { CakeUnderNoCake } from "./beo-cake-under-no-cake";
 import {
-  REVIEW_TEAM_FIELDS,
   approvedSectionsOf,
-  reviewTeamUnmatchedText,
   type ApprovedMarks,
   type ReviewHeld,
-  type ReviewTeamField,
-  type ReviewTeamProposal,
 } from "@/lib/beo-ai-review";
-import { BEO_AI_FROM_THE_CHAT, SET_MENU_CHOSEN_FROM_CHAT, allergiesMerged, choicesFromChatOnly } from "@shared/beoAiFill";
+import { BEO_AI_FROM_THE_CHAT, SET_MENU_CHOSEN_FROM_CHAT, choicesFromChatOnly } from "@shared/beoAiFill";
+import { partyExtrasOf, partyExtraWords } from "@shared/beoPartyExtras";
 import { BeoPackageInfo, BeoSlipsTime } from "./beo-package-module";
 import { BEO_DEPOSIT_AT_THE_POS_SHORT, BEO_DEPOSIT_MANAGERS_ONLY, mayChangeBeoDeposit } from "@shared/beoDepositManager";
 import { useBeoPosDeposits } from "@/lib/beo-pos-deposits";
@@ -119,21 +111,17 @@ import type { PartyMenuLine } from "@shared/partyMenuItem";
 import { isTemplateSetMenuLine, lineWithTillItem, lineWithoutTillItem } from "@shared/tillMenu";
 import { TillCodeMark, TillMenuContext, TillMenuPick, tillCodeTitle, useTillMenu, useTillMenuIndex, tillMenuQueryKey } from "./till-menu-picker";
 import { isStartTime, needsStartTimeLine } from "@shared/eventStartTime";
-import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, sameKitchenDishNames, type AdultsMode } from "@shared/kitchenAdults";
+import { ADULTS_NO_FOOD, ADULTS_NOT_CHOSEN, ADULTS_SAME_AS_KIDS, adultsModeOf, kitchenListsEqual, type AdultsMode } from "@shared/kitchenAdults";
 import { isLineOfSetMenu, setMenuChangeWords, setMenuChanges, withoutSetMenuLines } from "@shared/setMenuChange";
 import { BEO_PAID_LINE_REFUSAL, paidLinesKeptWords, paidLinesOf, paidQuantitiesOf, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { beoExtraChargeOf, beoKitchenChargesOf, type BeoExtraCharge } from "@shared/beoExtras";
 import { BeoExtrasTotal, BeoPartyDateContext, ExtraPriceBox } from "./beo-extra-price";
 import { ONE_OFF_EVENT_COLOR_OPTIONS } from "@/lib/event-types";
-import { aiFillDateLine, dayLabel } from "@/lib/beo-ai-date";
-import { placedForSaveWords, placedTogether, writeLoadedProgramme, type FillPlaced } from "@/lib/beo-load-programme";
 import AssignmentSearchBar, { type AssignmentValue } from "@/components/core/AssignmentSearchBar";
 import type { 
   Event, 
   BeoEventWithDetails, 
   BeoPartyHostAssignment,
-  BeoSetupPlan,
-  BeoKitchenPlan,
   BeoEventBilling,
 } from "@shared/schema";
 
@@ -155,14 +143,6 @@ interface BeoEventEditorProps {
   onAutoFillTaken?: () => void;
 }
 
-/** What AI Fill proposes for a BEO field that assigns somebody (server/lib/beoTeamProposals.ts); the shapes live with the review (SCRUM-827). */
-type AiTeamMatch = NonNullable<ReviewTeamProposal["match"]>;
-type AiTeamProposal = ReviewTeamProposal;
-type AiTeamField = ReviewTeamField;
-type AiTeamProposals = Record<AiTeamField, AiTeamProposal | null>;
-const AI_TEAM_FIELDS = REVIEW_TEAM_FIELDS;
-const aiTeamUnmatchedText = reviewTeamUnmatchedText;
-
 /** SCRUM-827: the chip a section wears once the chat filled it. */
 function FromTheChat({ section }: { section: string }) {
   return (
@@ -174,18 +154,6 @@ function FromTheChat({ section }: { section: string }) {
     </span>
   );
 }
-
-/** The inbox message an AI Fill read (Create BEO), shown above its preview so a person can check it. */
-type AiFillInboxSource = {
-  conversationId: string;
-  messageId: string;
-  body: string;
-  authorName: string | null;
-  sentAt: string | null;
-  createdAt: string;
-  /** Load into Editor also puts this message, as read, in Final Message to Parent (it was empty). */
-  fillsFinalMessage?: boolean;
-};
 
 /**
  * SCRUM-1029: the BEO editor's four sections, in the operations brief's order and words. Under
@@ -269,6 +237,7 @@ type MenuLine = {
   groupId?: string;
   /** SCRUM-828: the till product a new item was made as; what the till's plan and slips find it by. */
   productCode?: string;
+  audience?: "kids" | "adults";
   chargeApproved?: boolean;
   billingSync?: string;
   /** SCRUM-1033: the dish's own serving time and the group it is served under (shared/beoServingTimes.ts). */
@@ -277,6 +246,31 @@ type MenuLine = {
 };
 
 /** `qty` and `note` are the set menu's own (SCRUM-803); an older item has neither. */
+type EditorMenus = {
+  kids?: MenuLine[];
+  adults?: MenuLine[];
+  kidsFoodTime?: string;
+  adultsFoodTime?: string;
+  cakePrice?: number;
+  cakeIncluded?: boolean;
+};
+
+type EditorSetup = {
+  readyBy?: string;
+  responsible?: string;
+  responsibleId?: string;
+  responsibleType?: string;
+  simplifiedTasks?: SetupTask[];
+};
+
+type EditorBeo = BeoEventWithDetails & {
+  branch?: { name: string } | null;
+  barPlan?: { serviceTime?: string; items?: MenuLine[] };
+  setupPlan?: EditorSetup & { setupTasks?: EditorSetup | SetupTask[] };
+  kitchenPlan?: { menus?: EditorMenus; simplifiedMenus?: EditorMenus; cakePrice?: number; cakeIncluded?: boolean };
+  partyDetails?: { packageName?: string; packageBasePrice?: number; prepaymentReceived?: number; depositDate?: string };
+};
+
 type SetMenuTemplateItem =
   | { id: string; type: "always_included"; label: string; qty?: number | null; note?: string | null }
   | { id: string; type: "choice_group"; label: string; options: string[]; allowMultiple: boolean; qty?: number | null; note?: string | null };
@@ -387,28 +381,6 @@ function SetMenuChoiceGroups({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function AiFillSection({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="border rounded-lg p-3 space-y-1.5">
-      <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-        {icon}
-        {title}
-      </div>
-      <div className="space-y-1">{children}</div>
-    </div>
-  );
-}
-
-function AiFillRow({ label, value }: { label: string; value: any }) {
-  if (value == null || value === "" || value === 0) return null;
-  return (
-    <div className="flex gap-2 text-sm">
-      <span className="text-muted-foreground w-28 shrink-0">{label}:</span>
-      <span className="font-medium">{String(value)}</span>
     </div>
   );
 }
@@ -825,21 +797,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   const [setupResponsibleSearch, setSetupResponsibleSearch] = useState("");
   const [showResponsibleDropdown, setShowResponsibleDropdown] = useState(false);
   const [showAiFill, setShowAiFill] = useState(false);
-  const [aiFillStep, setAiFillStep] = useState<"paste" | "preview">("paste");
   const [aiFillText, setAiFillText] = useState("");
-  const [aiFillParsed, setAiFillParsed] = useState<any>(null);
   const [aiFillLoading, setAiFillLoading] = useState(false);
   const [aiFillError, setAiFillError] = useState<string | null>(null);
-  // SCRUM-660: the team AI Fill proposes is only assigned where a person ticks it.
-  const [aiFillAccepted, setAiFillAccepted] = useState<Set<AiTeamField>>(new Set());
-  // SCRUM-814: the date the message names replaces the booked one only where a person ticks it.
-  const [aiFillUseDate, setAiFillUseDate] = useState(false);
-  // SCRUM-1099 (the review's finding; BUILD_PLAN 2.5 retires Load into Editor's direct posting): the
-  // read's shows, own moments and words Load into Editor put in their place, held until the form's
-  // Save writes them through the programme's one Save; closed without Save, nothing is written.
-  const loadedProgrammeToSave = useRef<FillPlaced | null>(null);
-  // SCRUM-660: Create BEO's AI Fill — the inbox message it read, and why it did not run.
-  const [aiFillSource, setAiFillSource] = useState<AiFillInboxSource | null>(null);
   const [aiFillNotice, setAiFillNotice] = useState<string | null>(null);
   const [aiFillInboxRunning, setAiFillInboxRunning] = useState(false);
   const [autoFillReady, setAutoFillReady] = useState(false);
@@ -929,7 +889,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
 
   const wasAwaitingParentSelection = useRef(false);
 
-  const { data: beoData, isLoading, error: beoError } = useQuery<BeoEventWithDetails>({
+  const { data: beoData, isLoading, error: beoError } = useQuery<EditorBeo>({
     queryKey: ["/api/events", eventId, "beo"],
     queryFn: async () => {
       const res = await fetch(`/api/events/${eventId}/beo`, { credentials: "include" });
@@ -1088,18 +1048,6 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     queryKey: ["/api/branches"],
   });
 
-  const { data: locations } = useQuery<{ id: string; name: string; capacity?: number | null }[]>({
-    queryKey: ["/api/beo/locations", { branchId: beoData?.branchId }],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (beoData?.branchId) params.append("branchId", beoData.branchId);
-      const res = await fetch(`/api/beo/locations?${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch locations");
-      return res.json();
-    },
-    enabled: !!beoData?.branchId,
-  });
-
   // SCRUM-905: the till's menu at the party's park, for the kitchen and bar plan pickers and
   // their "No longer on the till" marks; asked once either section is open.
   const tillMenu = useTillMenu(beoData?.branchId, {
@@ -1117,7 +1065,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     queryKey: ["/api/departments"],
   });
 
-  type SetMenuSelectionRecord = { id: string; eventId: string; templateId: string; token: string; isSubmitted: boolean; submittedAt: string | null; selections: any };
+  type SetMenuSelectionRecord = { id: string; eventId: string; templateId: string; token: string; isSubmitted: boolean; submittedAt: string | null; selections: unknown };
 
   const { data: setMenuTemplates = [] } = useQuery<SetMenuTemplate[]>({
     queryKey: ["/api/beo/set-menu-templates"],
@@ -1202,20 +1150,20 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         childName: beoData.childName,
         bookingName: beoData.bookingName || beoData.parentName,
         whatsappPhoneRaw: beoData.whatsappPhoneRaw || beoData.whatsappPhoneE164,
-        kidTurningAge: (beoData as any).kidTurningAge ?? undefined,
-        eventType: (beoData as any).eventType,
-        color: (beoData as any).color,
+        kidTurningAge: beoData.kidTurningAge ?? undefined,
+        eventType: beoData.eventType,
+        color: beoData.color,
         // SCRUM-1031: the expected extra guests and the socks arrangement, held only when the party
         // stores them, so a party saved before them saves exactly what it did.
         ...(beoData.expectedExtraKids != null ? { expectedExtraKids: beoData.expectedExtraKids } : {}),
         ...(beoData.expectedExtraAdults != null ? { expectedExtraAdults: beoData.expectedExtraAdults } : {}),
         ...(beoData.socksArrangement != null ? { socksArrangement: beoData.socksArrangement } : {}),
         ...(beoData.socksNote != null ? { socksNote: beoData.socksNote } : {}),
-      } as any);
-      setLocationText((beoData as any).locationText || "");
+      });
+      setLocationText(beoData.locationText || "");
       if (beoData.partyHost) setPartyHost(beoData.partyHost);
 
-      const sp = beoData.setupPlan as any;
+      const sp = beoData.setupPlan;
       if (sp) {
         const spTasks = sp.setupTasks;
         if (spTasks && typeof spTasks === "object" && !Array.isArray(spTasks)) {
@@ -1224,14 +1172,14 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
           setSetupResponsibleId(spTasks.responsibleId || null);
           setSetupResponsibleType(spTasks.responsibleType || null);
           if (Array.isArray(spTasks.simplifiedTasks)) {
-            setSetupTasks(spTasks.simplifiedTasks.map((t: any) => ({
+            setSetupTasks(spTasks.simplifiedTasks.map((t: SetupTask) => ({
               id: t.id,
               itemLabel: t.itemLabel || "",
               notes: t.notes || "",
             })));
           }
         } else if (Array.isArray(spTasks)) {
-          setSetupTasks(spTasks.map((t: any) => ({
+          setSetupTasks(spTasks.map((t: SetupTask) => ({
             id: t.id,
             itemLabel: t.itemLabel || "",
             notes: t.notes || "",
@@ -1240,7 +1188,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         if (sp.readyBy) setSetupReadyBy(sp.readyBy);
         if (sp.responsible) setSetupResponsible(sp.responsible);
         if (sp.simplifiedTasks && Array.isArray(sp.simplifiedTasks)) {
-          setSetupTasks(sp.simplifiedTasks.map((t: any) => ({
+          setSetupTasks(sp.simplifiedTasks.map((t: SetupTask) => ({
             id: t.id,
             itemLabel: t.itemLabel || "",
             notes: t.notes || "",
@@ -1249,7 +1197,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         setSetupNotes(sp.setupNotes || "");
       }
 
-      const kp = beoData.kitchenPlan as any;
+      const kp = beoData.kitchenPlan;
       // SCRUM-1097 (D6): the adults' food as the BEO holds it (`adultsModeOf`, on the lists every
       // reader reads: the plan's own, else its older copy), with or without a kitchen plan.
       const readMenus = kp?.menus && typeof kp.menus === "object" ? kp.menus : {};
@@ -1279,7 +1227,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
           setCakeIncluded(menus.cakeIncluded !== false);
           setKidsFoodTime(menus.kidsFoodTime || "");
           setAdultsFoodTime(menus.adultsFoodTime || "");
-          const mapMenu = (m: any) => ({
+          const mapMenu = (m: MenuLine & { includedInPackage?: boolean }) => ({
             id: m.id,
             itemName: m.itemName || "",
             quantity: beoQuantityOf(m.quantity),
@@ -1313,10 +1261,10 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         setAdultsDiffer(adultsRead === "own");
       }
 
-      const bp = (beoData as any).barPlan;
+      const bp = beoData.barPlan;
       if (bp) {
         setBarServiceTime(bp.serviceTime || "");
-        const mapBarItem = (m: any) => ({
+        const mapBarItem = (m: MenuLine) => ({
           id: m.id || `bar_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           itemName: m.itemName || "",
           quantity: beoQuantityOf(m.quantity),
@@ -1325,6 +1273,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
           price: m.price || 0,
           source: m.source,
           ...(m.chargeApproved === true ? { chargeApproved: true, billingSync: m.billingSync } : {}),
+          ...(m.audience ? { audience: m.audience } : {}),
           // SCRUM-905: a drink picked from the till's menu keeps its till code through every Save.
           ...(typeof m.productCode === "string" && m.productCode.trim() ? { productCode: m.productCode.trim() } : {}),
           // SCRUM-1033: the drink's own serving time and group, only when it stores them.
@@ -1333,7 +1282,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         if (Array.isArray(bp.items)) setBarItems(bp.items.map(mapBarItem));
       }
 
-      const pd = (beoData as any).partyDetails;
+      const pd = beoData.partyDetails;
       if (pd) {
         setPackageName(pd.packageName || "");
         setPackageBasePrice(pd.packageBasePrice || 0);
@@ -1427,25 +1376,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       const res = await apiRequest("PUT", `/api/events/${eventId}/beo`, payload);
       if (!res.ok) throw new Error("Failed to save BEO data");
       const saved = await res.json();
-      // SCRUM-1099: what Load into Editor put in the programme, written with this Save, after the
-      // BEO's own fields (its times stand when the programme is read). A failure is said, and the
-      // programme waits for the next Save.
-      const held = loadedProgrammeToSave.current;
-      if (!held) return saved;
-      let programmeNotice: string | null;
-      try {
-        programmeNotice = await writeLoadedProgramme(eventId, held);
-        loadedProgrammeToSave.current = null;
-        await Promise.all(
-          [["/api/events", eventId, "beo", "programme"], ["/api/events", eventId, "beo", "entertainment-items"], ["/api/events", eventId, "beo", "timeline"]].map((queryKey) =>
-            queryClient.invalidateQueries({ queryKey }),
-          ),
-        );
-      } catch (err: unknown) {
-        const said = err instanceof Error && err.message ? err.message : "the server could not be reached just now";
-        programmeNotice = `The programme was not changed: ${said.replace(/[.\s]+$/, "")}. Save again to add it.`;
-      }
-      return saved && typeof saved === "object" && !Array.isArray(saved) ? { ...saved, programmeNotice } : { programmeNotice };
+      return saved;
     },
     onSuccess: (saved: { additionalBilling?: AdditionalBillingResult; oneDeposit?: OneDeposit; depositSave?: DepositSaveNote; paidLinesKept?: BeoPaidLineKept[]; programmeNotice?: string | null } | null) => {
       // The deposit as it stands after the Save: the field shows it at once, and the read that
@@ -1457,16 +1388,14 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       }
       queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "beo"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
-      // SCRUM-1099: what the programme took from Load into Editor (or why not), said in the Save's own toast.
-      const programme = saved?.programmeNotice ? ` ${saved.programmeNotice}` : "";
       // SCRUM-1002 ruling 3: a paid line the Save lowered or deleted was kept as billed; the BEO's read shows it.
-      if (saved?.paidLinesKept?.length) toast({ title: BEO_PAID_LINE_REFUSAL, description: `${paidLinesKeptWords(saved.paidLinesKept)}${programme}`, variant: "destructive" });
-      else if (saved?.additionalBilling?.status === "pending") toast({ title: "Plan saved; additional bill needs resolution", description: `${saved.additionalBilling.message}${programme}`, variant: "destructive" });
-      else if (saved?.depositSave) toast({ title: "BEO saved. The deposit was not changed", description: `${saved.depositSave.message}${programme}` });
+      if (saved?.paidLinesKept?.length) toast({ title: BEO_PAID_LINE_REFUSAL, description: `${paidLinesKeptWords(saved.paidLinesKept)}`, variant: "destructive" });
+      else if (saved?.additionalBilling?.status === "pending") toast({ title: "Plan saved; additional bill needs resolution", description: `${saved.additionalBilling.message}`, variant: "destructive" });
+      else if (saved?.depositSave) toast({ title: "BEO saved. The deposit was not changed", description: `${saved.depositSave.message}` });
       // SCRUM-1001: "linked to the additional bill" only when the till made a charge; else "nothing new to bill".
       else {
         const done = additionalBillingToastOf(saved?.additionalBilling) ?? { title: "BEO data saved successfully" };
-        toast(programme ? { ...done, description: `${"description" in done && done.description ? done.description : ""}${programme}`.trim() } : done);
+        toast(done);
       }
       onSave?.();
     },
@@ -1616,15 +1545,6 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     toast({ title: BEO_PAID_LINE_REFUSAL, description: `${line.itemName.trim() || "This item"}: ${paidLines.get(line.id) ?? 0} billed and paid at the till.`, variant: "destructive" });
   };
 
-  const kitchenTotal = useMemo(() => {
-    // SCRUM-829: the adults' list counts only while it is the adults' own.
-    const allMenuItems = [...kidsMenu, ...(adultsDiffer ? adultsMenu : [])];
-    const extrasTotal = allMenuItems
-      .filter(i => i.source !== 'set_menu')
-      .reduce((sum, i) => sum + (i.price || 0), 0);
-    const cakeExtra = cakeMode !== "NONE" && !cakeIncluded ? (cakePrice || 0) : 0;
-    return extrasTotal + cakeExtra;
-  }, [kidsMenu, adultsMenu, adultsDiffer, cakeMode, cakeIncluded, cakePrice]);
 
   // SCRUM-822: the party's total and what is outstanding are the till's
   // (tillFigures above), never Party Details' base price and extras added up here.
@@ -1708,7 +1628,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         const hasLocation = !!locationText;
         const hasKids = (eventData.numChildren || 0) > 0;
         const hasAdults = (eventData.numAdults || 0) > 0;
-        const hasKidAge = !!((eventData as any).kidTurningAge);
+        const hasKidAge = !!(eventData.kidTurningAge);
         return hasDate && hasTime && hasChildName && hasParentName && hasLocation && hasKids && hasAdults && hasKidAge ? "complete" : "incomplete";
       }
       case "party-host":
@@ -1922,17 +1842,6 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
   };
 
   /** AI Fill's review step on an answer the server validated: from a pasted message, or (with `source`) the inbox. */
-  const openAiFillPreview = (fill: any, source: AiFillInboxSource | null) => {
-    setAiFillParsed(fill);
-    setAiFillAccepted(new Set());
-    setAiFillUseDate(false);
-    setAiFillSource(source);
-    if (source) setAiFillText(source.body);
-    setAiFillError(null);
-    setAiFillStep("preview");
-    setShowAiFill(true);
-  };
-
   /**
    * SCRUM-660: Create BEO's AI Fill. The server reads the inbox conversation's
    * confirmation message as this person and answers the same preview a pasted
@@ -1944,13 +1853,10 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     try {
       const res = await apiRequest("POST", `/api/events/${eventId}/beo/ai-fill/inbox`, { existingData: buildAiFillExistingData() });
       const body = await res.json();
-      if (!body?.fill) throw new Error("AI Fill did not run: the answer could not be read.");
-      // SCRUM-815: with the park's catalogue, the proposed BEO opens in the review's edit mode;
-      // without one, the preview of before.
-      if (body.review) setAiReview({ review: body.review, fill: body.fill, source: body.source ?? null });
-      else openAiFillPreview(body.fill, body.source ?? null);
-    } catch (err: any) {
-      setAiFillNotice(err?.message || "AI Fill did not run: the server could not be reached just now.");
+      if (!body.review) throw new Error("AI Fill could not read the conversation.");
+      setAiReview({ review: body.review, fill: body.fill, source: body.source ?? null });
+    } catch (err) {
+      setAiFillNotice(err instanceof Error ? err.message : "AI Fill did not run: the server could not be reached just now.");
     } finally {
       setAiFillInboxRunning(false);
     }
@@ -1958,7 +1864,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
 
   /**
    * SCRUM-1099 (D8): the party's one Allergies box. It is no field of this form: the form holds it
-   * only once Fetch from chat or Load into Editor added the chat's allergies to it (saved with Save);
+   * only once Fetch from chat added the chat's allergies to it (saved with Save);
    * else it is the saved one.
    */
   const heldAllergies = (): string => {
@@ -1993,7 +1899,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     packageNotes,
     // SCRUM-904: the fields the conversation's read gives since Phase B.
     whatsappPhoneRaw: eventData.whatsappPhoneRaw ?? "",
-    kidTurningAge: typeof (eventData as any).kidTurningAge === "number" ? (eventData as any).kidTurningAge : null,
+    kidTurningAge: typeof eventData.kidTurningAge === "number" ? eventData.kidTurningAge : null,
     setupNotes,
     cakeQuantity,
     cakeIncluded: cakeIncluded ? "included" : "extra",
@@ -2095,12 +2001,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     autoFillTaken.current = true;
     onAutoFillTaken?.();
     if (autoFill === "paste") {
-      setAiFillStep("paste");
       setAiFillText("");
-      setAiFillParsed(null);
       setAiFillError(null);
-      setAiFillAccepted(new Set());
-      setAiFillSource(null);
       setShowAiFill(true);
       return;
     }
@@ -2112,7 +2014,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     setAutoFillReady(false);
     void runInboxAiFill();
     // Runs on the render after the form state was filled from the event, with that state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [autoFillReady]);
 
   if (isLoading) {
@@ -2147,209 +2049,16 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         const err = await res.json();
         throw new Error(err.message || "Failed to parse BEO text");
       }
-      const { review, ...parsed } = await res.json();
-      // A pasted message: whatever the inbox gave before, this is what was read now.
-      // SCRUM-818: matched to the park's catalogue, it opens the same review in edit
-      // mode as Create BEO's conversation; without a park or a catalogue, the preview of before.
-      if (review) {
-        setShowAiFill(false);
-        setAiFillSource(null);
-        setAiReview({ review, fill: parsed, source: null });
-      } else {
-        openAiFillPreview(parsed, null);
-      }
-    } catch (err: any) {
-      setAiFillError(err.message || "Failed to parse BEO text");
+      const { review, proposals } = await res.json();
+      if (!review) throw new Error("AI Fill could not read the message.");
+      setShowAiFill(false);
+      setAiReview({ review, fill: { proposals }, source: null });
+    } catch (err) {
+      setAiFillError(err instanceof Error ? err.message : "Failed to parse BEO text");
     } finally {
       setAiFillLoading(false);
     }
   };
-
-  const handleAiFillApply = async () => {
-    // SCRUM-1099: Load into Editor writes nothing itself (a second press only fills the form again).
-    if (!aiFillParsed) return;
-    const p = aiFillParsed;
-
-    if (p.event) {
-      const e = p.event;
-      setEventData((prev) => ({
-        ...prev,
-        ...(e.title && { title: e.title }),
-        ...(e.childName && { childName: e.childName }),
-        ...(e.bookingName && { bookingName: e.bookingName }),
-        ...(e.numChildren != null && { numChildren: e.numChildren }),
-        ...(e.numAdults != null && { numAdults: e.numAdults }),
-        ...(e.startTime && { startTime: e.startTime }),
-        ...(e.endTime && { endTime: e.endTime }),
-        ...(e.specialRequests && { specialRequests: e.specialRequests }),
-        ...(e.internalStaffNotes && { internalStaffNotes: e.internalStaffNotes }),
-        ...(e.activities && { activities: e.activities }),
-        ...(e.decoration && { decoration: e.decoration }),
-        // SCRUM-1099 (D8): the allergies added under what the party's Allergies box holds (saved with Save), never Special requests.
-        ...(e.allergies && { allergiesNotes: allergiesMerged(heldAllergies(), e.allergies) }),
-      }));
-      if (e.locationText) setLocationText(e.locationText);
-      // SCRUM-1099 (D29): the food and drinks times have fields of their own in the read now.
-      if (e.kidsFoodTime) setKidsFoodTime(e.kidsFoodTime);
-      if (e.adultsFoodTime) setAdultsFoodTime(e.adultsFoodTime);
-      if (e.barServiceTime) setBarServiceTime(e.barServiceTime);
-    }
-    // SCRUM-1099 (D29): a time one of the read's steps gives an empty field (put in its place on the
-    // server, `placedFromFill`): the drinks at 15:00, the cake's time, the setup's ready-by.
-    const placed: FillPlaced | null = p.placed && typeof p.placed === "object" ? (p.placed as FillPlaced) : null;
-    const placedTimes = placed?.times ?? {};
-    if (placedTimes.kidsFoodTime && !p.event?.kidsFoodTime) setKidsFoodTime(placedTimes.kidsFoodTime);
-    if (placedTimes.adultsFoodTime && !p.event?.adultsFoodTime) setAdultsFoodTime(placedTimes.adultsFoodTime);
-    if (placedTimes.barServiceTime && !p.event?.barServiceTime) setBarServiceTime(placedTimes.barServiceTime);
-    if (placedTimes.setupReadyBy && !p.setupPlan?.readyBy) setSetupReadyBy(placedTimes.setupReadyBy);
-    if (placedTimes.cakeTime && !p.kitchenPlan?.cakeTime) setCakeTime(placedTimes.cakeTime);
-
-    // SCRUM-814: the message's date is never applied silently: only when it differs from the
-    // booked date and the reviewer ticked it.
-    const dateLine = aiFillDateLine(p, eventData.eventDate);
-    if (dateLine?.differs && aiFillUseDate) {
-      setEventData((prev) => ({ ...prev, eventDate: dateLine.read }));
-    }
-
-    if (p.setupPlan) {
-      const sp = p.setupPlan;
-      if (sp.readyBy) setSetupReadyBy(sp.readyBy);
-      if (sp.responsible) {
-        setSetupResponsible(sp.responsible);
-        setSetupResponsibleId(null);
-        setSetupResponsibleType(null);
-      }
-      if (sp.simplifiedTasks?.length > 0) {
-        setSetupTasks(sp.simplifiedTasks.map((t: any) => ({
-          id: `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          itemLabel: t.itemLabel || "",
-          notes: t.notes || "",
-        })));
-      }
-    }
-
-    // SCRUM-660: a person the message named, matched to one real person (or
-    // department) of this park, is assigned only where the reviewer ticked it.
-    const proposals: AiTeamProposals | undefined = p.proposals;
-    const accepted = (field: AiTeamField): AiTeamMatch | null => {
-      const proposal = proposals?.[field];
-      return proposal?.match && aiFillAccepted.has(field) ? proposal.match : null;
-    };
-    const host = accepted("partyHost");
-    if (host && host.kind === "employee") {
-      setPartyHost(prev => partyHostSource === "user"
-        ? prev
-        : { ...prev, assignedEmployeeId: host.id, assignedUserId: undefined, assignedRoleId: undefined, assignmentMode: "INDIVIDUAL" });
-    }
-    const entertainer = accepted("entertainmentHost");
-    if (entertainer && entertainer.kind === "employee" && partyHostSource !== "user") {
-      setPartyHost(prev => ({ ...prev, backupEmployeeId: entertainer.id, backupUserId: undefined }));
-    }
-    const who = accepted("setupResponsible");
-    if (who) {
-      setSetupResponsible(who.label);
-      setSetupResponsibleId(who.id);
-      setSetupResponsibleType(who.kind);
-    }
-
-    if (p.kitchenPlan) {
-      const kp = p.kitchenPlan;
-      setKitchenRequired(true);
-      // SCRUM-829: the adults eat the kids' menu unless the message says otherwise. The server's
-      // read already folds an adults' list that only names the kids' dishes again (the model's
-      // "adults eat the same as the kids" in their headcount); the same rule holds here for an
-      // answer that still carries one (shared/kitchenAdults.ts). The adults' own list is only
-      // one naming a dish of theirs, or leaving one of the kids' out.
-      const adultsOwn = kp.adultsMenu?.length > 0 && !sameKitchenDishNames(kp.kidsMenu, kp.adultsMenu);
-      if (kp.kidsMenu?.length > 0) {
-        setKidsMenu(kp.kidsMenu.map((m: any) => ({
-          id: `menu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          itemName: m.itemName || "",
-          quantity: beoQuantityOf(m.quantity),
-          notes: m.notes || "",
-          included: m.included === true || m.source === "set_menu",
-          price: m.price || 0,
-          source: m.source === "set_menu" ? "set_menu" : "additional",
-        })));
-        if (!adultsOwn) {
-          // The message's food, with nothing of the adults' own: the adults eat it too, the switch off.
-          setAdultsMenu([]);
-          setAdultsDiffer(false);
-        }
-      }
-      if (adultsOwn) {
-        // The message said the adults eat something different: their own list, the switch on.
-        setAdultsMenu(kp.adultsMenu.map((m: any) => ({
-          id: `menu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          itemName: m.itemName || "",
-          quantity: beoQuantityOf(m.quantity),
-          notes: m.notes || "",
-          included: m.included === true || m.source === "set_menu",
-          price: m.price || 0,
-          source: m.source === "set_menu" ? "set_menu" : "additional",
-        })));
-        setAdultsDiffer(true);
-      }
-      // SCRUM-787: the cake's time and notes as the message gives them; its type only when the
-      // message says whose cake it is, so a type it does not say leaves the form's as it was.
-      const cake = aiFillCakeApply(kp);
-      if (cake.mode) setCakeMode(cake.mode);
-      if (cake.notes) setCakeNotes(cake.notes);
-      if (cake.time) setCakeTime(cake.time);
-      if (cake.included !== undefined) setCakeIncluded(cake.included);
-      if (cake.price !== undefined) setCakePrice(cake.price);
-      if (cake.quantity !== undefined) setCakeQuantity(cake.quantity);
-    }
-
-    if (p.partyDetails) {
-      const pd = p.partyDetails;
-      if (pd.packageName) setPackageName(pd.packageName);
-      if (pd.packageBasePrice) setPackageBasePrice(pd.packageBasePrice);
-      // D1: AI claims never populate received money or its receipt date.
-      if (pd.notes) setPackageNotes(pd.notes);
-      if (pd.items?.length > 0) {
-        setPackageItems(pd.items.map((item: any) => ({
-          id: `pi_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          description: item.description || "",
-          type: item.type === "extra" ? "extra" as const : "included" as const,
-          price: item.price || 0,
-          notes: item.notes || "",
-        })));
-      }
-    }
-
-    // SCRUM-1099 (D22, D23, D28; BUILD_PLAN 2.5 retires Load into Editor's direct posting): the read's
-    // steps are no longer posted as typed timeline rows (the SCRUM-1092 stopgap's path retires with
-    // them), and nothing is written here. Its shows (an outside company's marked), its own moments and
-    // its words on a moment the BEO makes wait for the form's Save, which writes them through the
-    // programme's one Save, ids minted on the device: a second press or a second Load adds nothing the
-    // plan holds, and closing without Save writes nothing.
-    let programmeNotice: string | null = null;
-    if (placed && (placed.shows.length > 0 || placed.activities.length > 0 || placed.stepWords.length > 0)) {
-      loadedProgrammeToSave.current = placedTogether(loadedProgrammeToSave.current, placed);
-      programmeNotice = placedForSaveWords(loadedProgrammeToSave.current);
-    }
-
-    setShowAiFill(false);
-    setAiFillStep("paste");
-    setAiFillText("");
-    setAiFillParsed(null);
-    setAiFillAccepted(new Set());
-    setAiFillUseDate(false);
-    setAiFillSource(null);
-    setAiFillNotice(null);
-    // SCRUM-1099 (D8): the Allergies box is no field of this form: what was added to it is said, and Save writes it.
-    const allergiesNotice = p.event?.allergies ? ` Allergies added to the party's Allergies box (saved with Save): ${String(p.event.allergies).trim()}.` : "";
-    toast({ title: "BEO data loaded", description: `AI-parsed data has been filled in. Review and save when ready.${allergiesNotice}${programmeNotice ? ` ${programmeNotice}` : ""}` });
-  };
-
-  // SCRUM-814: the date the AI Fill read, beside the date the form holds.
-  const aiFillDate = aiFillDateLine(aiFillParsed, eventData.eventDate);
-  // SCRUM-787: the cake as the AI Fill read it, its type "not said" when the message does not say whose cake.
-  const aiFillCake = aiFillCakeLine(aiFillParsed?.kitchenPlan);
-  const aiFillDeposit = legacyDepositFieldsOf(aiFillParsed?.partyDetails ?? {}, aiFillText);
-  // SCRUM-787: beside it, the form's own type that stays, and what to choose when that type is No Cake.
-  const aiFillCakeNote = aiFillCakeNotSaidNote(aiFillCake, cakeMode);
 
   return (
     <div className="flex flex-col h-full">
@@ -2377,10 +2086,10 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                     ))}
                   </SelectContent>
                 </Select>
-              ) : (beoData as any).branch?.name ? (
+              ) : beoData.branch?.name ? (
                 <Badge variant="outline" className="text-xs" data-testid="badge-branch-name">
                   <Building2 className="h-3 w-3 mr-1" />
-                  {(beoData as any).branch.name}
+                  {beoData.branch.name}
                 </Badge>
               ) : null}
               {/* SCRUM-775: a birthday booked from the platform inbox's Book Date. */}
@@ -2433,12 +2142,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                 size="sm"
                 onClick={() => {
                   setShowAiFill(true);
-                  setAiFillStep("paste");
                   setAiFillText("");
-                  setAiFillParsed(null);
                   setAiFillError(null);
-                  setAiFillAccepted(new Set());
-                  setAiFillSource(null);
                 }}
                 disabled={aiFillInboxRunning}
                 data-testid="button-ai-fill-beo"
@@ -2624,8 +2329,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                         {/* SCRUM-1029 (look): typed as the fields around it are; stored as before (empty is none). */}
                         <EditableText
                           type="number"
-                          value={(eventData as any).kidTurningAge == null ? "" : String((eventData as any).kidTurningAge)}
-                          onChange={(v) => setEventData({ ...eventData, kidTurningAge: v === "" ? undefined : parseInt(v, 10) } as any)}
+                          value={eventData.kidTurningAge == null ? "" : String(eventData.kidTurningAge)}
+                          onChange={(v) => setEventData({ ...eventData, kidTurningAge: v === "" ? undefined : parseInt(v, 10) })}
                           placeholder="e.g., 5"
                           disabled={readOnly}
                           data-testid="input-kid-turning-age"
@@ -2696,7 +2401,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                         </div>
                       </div>
                     </div>
-                    {(eventData as any).eventType === "studio_event" && (
+                    {eventData.eventType === "studio_event" && (
                       <div className="space-y-2">
                         <Label className="text-xs text-muted-foreground flex items-center gap-1">Calendar Color</Label>
                         <div className="flex flex-wrap gap-2" data-testid="picker-event-color">
@@ -2706,9 +2411,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                               type="button"
                               title={c.label}
                               aria-label={c.label}
-                              onClick={() => setEventData({ ...eventData, color: c.value } as any)}
+                              onClick={() => setEventData({ ...eventData, color: c.value })}
                               className={`h-7 w-7 rounded-full border-2 transition-transform ${
-                                (eventData as any).color === c.value ? "border-foreground scale-110" : "border-transparent"
+                                eventData.color === c.value ? "border-foreground scale-110" : "border-transparent"
                               }`}
                               style={{ backgroundColor: c.value }}
                               data-testid={`button-event-color-${c.label.toLowerCase()}`}
@@ -2759,6 +2464,12 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                         }
                       }}
                     />
+                  </SectionPart>
+                )}
+
+                {partyExtrasOf(beoData.billing?.addOns).length > 0 && (
+                  <SectionPart title="Add-ons and extras" icon={<Gift className="h-4 w-4" />} testId="part-party-extras">
+                    {partyExtrasOf(beoData.billing?.addOns).map(line => <p key={line.id}>{partyExtraWords(line, bahtOfSatang)}</p>)}
                   </SectionPart>
                 )}
 
@@ -3398,18 +3109,6 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                               const additionalItems = setMenuEnabled
                                 ? currentMenu.filter(m => m.source !== "set_menu")
                                 : currentMenu;
-                              const setAdditionalItems = (updater: (prev: MenuLine[]) => MenuLine[]) => {
-                                if (setMenuEnabled) {
-                                  setKidsMenu(prev => {
-                                    const setMenuItems = prev.filter(m => m.source === "set_menu");
-                                    const additional = prev.filter(m => m.source !== "set_menu");
-                                    const updatedAdditional = updater(additional);
-                                    return [...setMenuItems, ...updatedAdditional];
-                                  });
-                                } else {
-                                  setKidsMenu(updater);
-                                }
-                              };
                               return (
                                 <>
                                   {additionalItems.length === 0 && !setMenuEnabled ? (
@@ -4202,24 +3901,18 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       <Dialog open={showAiFill} onOpenChange={(open) => {
         setShowAiFill(open);
         if (!open) {
-          setAiFillStep("paste");
           setAiFillText("");
-          setAiFillParsed(null);
           setAiFillError(null);
-          setAiFillAccepted(new Set());
-          setAiFillUseDate(false);
-          setAiFillSource(null);
         }
       }}>
         <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              {aiFillStep === "paste" ? "AI Fill — Paste BEO Text" : "AI Fill — Review & Confirm"}
+              AI Fill — Paste BEO Text
             </DialogTitle>
           </DialogHeader>
 
-          {aiFillStep === "paste" ? (
             <div className="flex-1 flex flex-col gap-3 min-h-0">
               <p className="text-sm text-muted-foreground">
                 Paste the BEO confirmation text below. The AI will extract event details, menu items, setup plan, timeline, and billing information.
@@ -4255,263 +3948,10 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                 </Button>
               </DialogFooter>
             </div>
-          ) : (
-            <div className="flex-1 flex flex-col gap-3 min-h-0 overflow-hidden">
-              {aiFillParsed?.summary && (
-                <div className="bg-muted/50 rounded-lg p-3 border">
-                  <p className="text-sm font-medium">{aiFillParsed.summary}</p>
-                </div>
-              )}
-              <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-                {/* SCRUM-660: the inbox message Create BEO's AI Fill read, to check before loading it. */}
-                {aiFillSource && (
-                  <div className="border rounded-lg p-3 space-y-1.5" data-testid="ai-fill-inbox-source">
-                    <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                      <MessageSquare className="h-4 w-4" />
-                      Read from the inbox
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {`The team's confirmation message${aiFillSource.authorName ? ` from ${aiFillSource.authorName}` : ""}, ${format(parseISO(aiFillSource.sentAt ?? aiFillSource.createdAt), "d MMM yyyy, HH:mm")}. Check it is the right message before loading it.`}
-                    </p>
-                    <div
-                      className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-2 text-sm"
-                      data-testid="text-ai-fill-inbox-message"
-                    >
-                      {aiFillSource.body}
-                    </div>
-                    {aiFillSource.fillsFinalMessage && (
-                      <p className="text-xs text-muted-foreground" data-testid="text-ai-fill-final-message">
-                        Load into Editor also puts this message, word for word, in Final Message to Parent.
-                      </p>
-                    )}
-                  </div>
-                )}
-                {aiFillParsed?.event && (
-                  <AiFillSection title="Event Info" icon={<CalendarDays className="h-4 w-4" />}>
-                    <AiFillRow label="Title" value={aiFillParsed.event.title} />
-                    <AiFillRow label="Child" value={aiFillParsed.event.childName} />
-                    <AiFillRow label="Booking Name" value={aiFillParsed.event.bookingName} />
-                    {/* SCRUM-814: the message's date beside the booked one; marked when they differ, applied only when ticked. */}
-                    {aiFillDate && (
-                      <div
-                        className={cn(
-                          "flex gap-2 text-sm rounded-md",
-                          aiFillDate.differs && "bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-1.5 -mx-1.5",
-                        )}
-                        data-testid="ai-fill-event-date"
-                      >
-                        <span className="text-muted-foreground w-28 shrink-0">Date:</span>
-                        <div className="space-y-1 min-w-0">
-                          <div>
-                            <span className="font-medium">{dayLabel(aiFillDate.read)}</span>
-                            {aiFillDate.readText && (
-                              <span className="text-xs text-muted-foreground">{` — the message says "${aiFillDate.readText}"`}</span>
-                            )}
-                          </div>
-                          {aiFillDate.differs ? (
-                            <>
-                              <div className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300" data-testid="text-ai-fill-date-differs">
-                                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                {aiFillDate.booked
-                                  ? `The event is booked for ${dayLabel(aiFillDate.booked)}: not the same day.`
-                                  : "The event has no date yet."}
-                              </div>
-                              <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={aiFillUseDate}
-                                  onChange={(e) => setAiFillUseDate(e.target.checked)}
-                                  data-testid="checkbox-ai-fill-event-date"
-                                />
-                                {`Tick to make ${dayLabel(aiFillDate.read)} the event's date.`}
-                              </label>
-                            </>
-                          ) : (
-                            <div className="text-xs text-muted-foreground" data-testid="text-ai-fill-date-same">
-                              The same day the event is booked for.
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    <AiFillRow label="Children" value={aiFillParsed.event.numChildren} />
-                    <AiFillRow label="Adults" value={aiFillParsed.event.numAdults} />
-                    <AiFillRow label="Time" value={aiFillParsed.event.startTime && aiFillParsed.event.endTime ? `${aiFillParsed.event.startTime} – ${aiFillParsed.event.endTime}` : aiFillParsed.event.startTime} />
-                    <AiFillRow label="Location" value={aiFillParsed.event.locationText} />
-                    <AiFillRow label="Special Requests" value={aiFillParsed.event.specialRequests} />
-                    <AiFillRow label="Activities" value={aiFillParsed.event.activities} />
-                    <AiFillRow label="Decoration" value={aiFillParsed.event.decoration} />
-                  </AiFillSection>
-                )}
-
-                {aiFillParsed?.setupPlan && (
-                  <AiFillSection title="Setup Plan" icon={<ListTodo className="h-4 w-4" />}>
-                    <AiFillRow label="Ready By" value={aiFillParsed.setupPlan.readyBy} />
-                    <AiFillRow label="Responsible" value={aiFillParsed.setupPlan.responsible} />
-                    {aiFillParsed.setupPlan.simplifiedTasks?.length > 0 && (
-                      <div className="mt-1">
-                        <span className="text-xs text-muted-foreground">Tasks:</span>
-                        <ul className="list-disc list-inside text-sm ml-2">
-                          {aiFillParsed.setupPlan.simplifiedTasks.map((t: any, i: number) => (
-                            <li key={i}>{t.itemLabel}{t.notes ? ` — ${t.notes}` : ""}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </AiFillSection>
-                )}
-
-                {aiFillParsed?.kitchenPlan && (
-                  <AiFillSection title="Kitchen Plan" icon={<Cake className="h-4 w-4" />}>
-                    {aiFillParsed.kitchenPlan.kidsMenu?.length > 0 && (
-                      <div className="mt-1">
-                        <span className="text-xs text-muted-foreground font-medium">Kids Menu:</span>
-                        <ul className="list-disc list-inside text-sm ml-2">
-                          {aiFillParsed.kitchenPlan.kidsMenu.map((m: any, i: number) => (
-                            <li key={i}>{m.quantity}x {m.itemName}{m.included === false ? ` (+${m.price ?? 0}฿)` : ""}{m.notes ? ` — ${m.notes}` : ""}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {aiFillParsed.kitchenPlan.adultsMenu?.length > 0 && (
-                      <div className="mt-1">
-                        <span className="text-xs text-muted-foreground font-medium">Adults Menu:</span>
-                        <ul className="list-disc list-inside text-sm ml-2">
-                          {aiFillParsed.kitchenPlan.adultsMenu.map((m: any, i: number) => (
-                            <li key={i}>{m.quantity}x {m.itemName}{m.included === false ? ` (+${m.price ?? 0}฿)` : ""}{m.notes ? ` — ${m.notes}` : ""}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {/* SCRUM-787: the cake type always shows beside a cake time, "not said" when the message does not say whose cake it is. */}
-                    {aiFillCake && (
-                      <div className="flex gap-2 text-sm" data-testid="ai-fill-cake-type">
-                        <span className="text-muted-foreground w-28 shrink-0">Cake type:</span>
-                        {aiFillCake.notSaid ? (
-                          <span className="text-amber-700 dark:text-amber-300" data-testid="text-ai-fill-cake-not-said">
-                            {aiFillCakeNote}
-                          </span>
-                        ) : (
-                          <span className="font-medium">{aiFillCake.type}</span>
-                        )}
-                      </div>
-                    )}
-                    <AiFillRow label="Cake notes" value={aiFillCake?.notes ?? null} />
-                    <AiFillRow label="Cake Time" value={aiFillCake?.time ?? null} />
-                  </AiFillSection>
-                )}
-
-                {/* SCRUM-787: no empty Party Details box. */}
-                {aiFillPartyDetailsShown(aiFillParsed?.partyDetails) && (
-                  <AiFillSection title="Party Details" icon={<Gift className="h-4 w-4" />}>
-                    <AiFillRow label="POS" value={aiFillParsed.partyDetails.packageName} />
-                    <AiFillRow label="Base Price" value={aiFillParsed.partyDetails.packageBasePrice ? `${aiFillParsed.partyDetails.packageBasePrice.toLocaleString()}฿` : null} />
-                    {aiFillParsed.partyDetails.items?.length > 0 && (
-                      <div className="mt-1">
-                        <span className="text-xs text-muted-foreground">Items:</span>
-                        <ul className="list-disc list-inside text-sm ml-2">
-                          {aiFillParsed.partyDetails.items.map((item: any, i: number) => (
-                            <li key={i} className={item.type === "extra" ? "text-orange-600 dark:text-orange-400" : ""}>
-                              {item.description}{item.type === "extra" ? ` (+${item.price ?? 0}฿)` : " (incl.)"}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    <AiFillRow label="Deposit requested / not confirmed received" value={aiFillDeposit.depositRequested ? `${aiFillDeposit.depositRequested.toLocaleString()}฿` : null} />
-                    {aiFillDeposit.prepaymentReceived && (
-                      <div className="space-y-1" data-testid="ai-fill-deposit-review">
-                        <AiFillRow label="Payment claimed in chat" value={`${aiFillDeposit.prepaymentReceived.toLocaleString()}฿`} />
-                        <p className="text-xs text-muted-foreground" data-testid="ai-fill-deposit-words">{aiFillParsed.partyDetails.depositWords}</p>
-                        <AiFillRow label="Claimed payment date" value={aiFillDeposit.depositDate} />
-                        <p className="text-xs text-muted-foreground" data-testid="text-ai-fill-deposit-claim">Chat payment claims do not record received money. Confirm payment through the gateway.</p>
-                      </div>
-                    )}
-                    <AiFillRow label="Notes" value={aiFillParsed.partyDetails.notes} />
-                  </AiFillSection>
-                )}
-
-                {/* SCRUM-660: whom the message names, matched to this park's people; assigned only when ticked. */}
-                {AI_TEAM_FIELDS.some(({ field }) => aiFillParsed?.proposals?.[field]) && (
-                  <AiFillSection title="Team" icon={<Users className="h-4 w-4" />}>
-                    {AI_TEAM_FIELDS.map(({ field, label }) => {
-                      const proposal: AiTeamProposal | null | undefined = aiFillParsed?.proposals?.[field];
-                      if (!proposal) return null;
-                      if (proposal.match) {
-                        return (
-                          <label key={field} className="flex items-start gap-2 text-sm cursor-pointer" data-testid={`ai-fill-team-${field}`}>
-                            <span className="text-muted-foreground w-28 shrink-0">{label}:</span>
-                            <input
-                              type="checkbox"
-                              className="mt-1 shrink-0"
-                              checked={aiFillAccepted.has(field)}
-                              onChange={(e) => {
-                                const checked = e.target.checked;
-                                setAiFillAccepted(prev => {
-                                  const next = new Set(prev);
-                                  if (checked) next.add(field);
-                                  else next.delete(field);
-                                  return next;
-                                });
-                              }}
-                              data-testid={`checkbox-ai-fill-team-${field}`}
-                            />
-                            <span>
-                              <span className="font-medium">{proposal.match.label}</span>
-                              <span className="text-xs text-muted-foreground">{` — the message says "${proposal.asked}". Tick to assign.`}</span>
-                            </span>
-                          </label>
-                        );
-                      }
-                      return (
-                        <div key={field} className="flex items-start gap-2 text-sm" data-testid={`ai-fill-team-${field}`}>
-                          <span className="text-muted-foreground w-28 shrink-0">{label}:</span>
-                          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-amber-500" />
-                          <span>
-                            <span className="font-medium">{`"${proposal.asked}"`}</span>
-                            <span className="text-xs text-amber-700 dark:text-amber-300">{` ${aiTeamUnmatchedText(field, proposal.why)}`}</span>
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </AiFillSection>
-                )}
-
-                {aiFillParsed?.timeline?.length > 0 && (
-                  <AiFillSection title="Timeline" icon={<Clock className="h-4 w-4" />}>
-                    <div className="space-y-1">
-                      {aiFillParsed.timeline.map((t: any, i: number) => (
-                        <div key={i} className="flex gap-2 text-sm">
-                          <span className="font-mono text-muted-foreground w-12 shrink-0">{t.time}</span>
-                          <span>{t.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </AiFillSection>
-                )}
-              </div>
-
-              <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
-                <p className="text-sm text-amber-800 dark:text-amber-200">
-                  This will replace existing data in the editor. Review the parsed data above, then click "Load into Editor" to fill the form.
-                </p>
-              </div>
-
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setAiFillStep("paste")} data-testid="button-ai-fill-back">
-                  Back
-                </Button>
-                <Button onClick={handleAiFillApply} data-testid="button-ai-fill-confirm">
-                  <ClipboardPaste className="h-4 w-4 mr-2" />
-                  Load into Editor
-                </Button>
-              </DialogFooter>
-            </div>
-          )}
         </DialogContent>
       </Dialog>
 
-      {/* SCRUM-815: the BEO proposed from the conversation, in edit mode; Load into Editor stays the fallback. */}
+      {/* Review and approve the proposed changes together. */}
       <BeoAiReviewDialog
         eventId={eventId}
         pending={aiReview}
@@ -4520,10 +3960,6 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         held={reviewHeld()}
         saved={reviewSaved()}
         onClose={() => setAiReview(null)}
-        onFallback={(pending) => {
-          setAiReview(null);
-          openAiFillPreview(pending.fill, pending.source);
-        }}
         onApproved={(marks) => {
           // SCRUM-827: the one pass wrote everything; the form reads it back, wears each
           // field's mark, and opens the sections the chat filled. Nothing opens after this.

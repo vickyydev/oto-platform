@@ -35,7 +35,7 @@ import {
   type BeoAiSourced,
   type BeoAiStepKey,
 } from "@shared/beoAiFill";
-import { chatClockOf } from "@shared/beoClock";
+import { chatClockOf, isCalendarDay } from "@shared/beoClock";
 import { momentWordsIn } from "@shared/beoSameMoment";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX } from "@shared/beoGuestsSocks";
 import { isTillPartyEventType } from "@shared/tillBilling";
@@ -542,11 +542,15 @@ const dishNotes = optStr(1000).describe("the conversation's own note on that dis
 // strip the dish's note and the show's time before the resolver sees them.
 const ChoiceWithNotes = ChoiceAnswer.extend({ notes: dishNotes });
 // SCRUM-926: the option of a dish whose code several options share, as the catalogue's "food" names it.
+const quotedTotal = z.object({ amount: z.number().nonnegative(), quantity: z.number().int().positive() }).optional();
 const MenuLineWithNotes = MenuLineAnswer.extend({
   notes: dishNotes,
+  quotedTotal,
+  audience: z.enum(["kids", "adults", "everyone"]).optional(),
   option: optStr(300).describe('one of that food code\'s "names", exactly as listed, when it carries several; left out when the conversation does not say which'),
 });
 const EntertainmentWithTime = EntertainmentAnswer.extend({
+  quotedTotal,
   // SCRUM-1127: what a host would call it; `said` stays the chat's own words (its quote).
   name: optStr(200).describe("the show's short name, what a host would call it (\"magician\", \"face painting\"), at most four words, in the conversation's own language"),
   time: optTime,
@@ -805,7 +809,8 @@ export function resolveCatalogueAnswer(
       matchedName,
       notInMenu: !code,
       chatPrice: m.chatPrice !== undefined && !total ? m.chatPrice : null,
-      ...(total ? { chatTotal: total } : {}),
+      ...(total ? { chatTotal: total } : m.chatPrice === undefined && m.quotedTotal && m.quotedTotal.quantity > 1 ? { chatTotal: m.quotedTotal } : {}),
+      ...(menu === "bar" && m.audience ? { audience: m.audience } : {}),
       // SCRUM-904: the chat's note on the dish ("no cheese") rides on its line.
       ...(m.notes ? { notes: m.notes } : {}),
       from: fromOf(m, m.itemName),
@@ -814,11 +819,11 @@ export function resolveCatalogueAnswer(
     // line whose option is not said, by its words); one it lacks stays as the conversation said it.
     if (code) {
       merge(proposal.menuLines, line, (x) =>
-        x.productCode === code && x.menu === menu && (matchedName ? x.matchedName === matchedName : x.matchedName === null && fold(x.itemName) === fold(itemName)),
+        x.productCode === code && x.menu === menu && (x.audience ?? "everyone") === (line.audience ?? "everyone") && (matchedName ? x.matchedName === matchedName : x.matchedName === null && fold(x.itemName) === fold(itemName)),
       );
     }
     // SCRUM-904: the same dish the menu lacks named twice is one line too, the later line's.
-    else merge(proposal.menuLines, line, (x) => x.productCode === null && x.menu === menu && fold(x.itemName) === fold(itemName));
+    else merge(proposal.menuLines, line, (x) => x.productCode === null && x.menu === menu && (x.audience ?? "everyone") === (line.audience ?? "everyone") && fold(x.itemName) === fold(itemName));
   }
   // SCRUM-958: each choice said only for the adults, as the adults' line of that set-menu dish
   // with its option, written as a SET line on their own menu (one line per group and option; an
@@ -871,6 +876,7 @@ export function resolveCatalogueAnswer(
       said: e.said ?? null,
       quantity: e.quantity ?? 1,
       chatPrice: e.chatPrice ?? null,
+      ...(e.quotedTotal ? { chatTotal: e.quotedTotal } : {}),
       notInCatalogue: !t,
       ...(time ? { time } : {}),
       ...(outside ? { outsideCompany: true as const } : {}),
@@ -2202,15 +2208,6 @@ function saysOnlyFood(label: string, proposal: Partial<Pick<BeoAiProposal, "menu
   return parts.length > 0 && parts.every((w) => /^\d+$/.test(w) || FOOD_WORDS.has(w) || dishWords.has(w));
 }
 
-/** A real calendar day, YYYY-MM-DD. */
-function isCalendarDay(day: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
-  if (!m) return false;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const t = new Date(Date.UTC(y, mo - 1, d));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
-}
-
 /**
  * SCRUM-904: a phone number the chat writes out, as the line holds it: 6 to
  * 15 digits, every one of them written in that line in that order (spaces,
@@ -2219,7 +2216,7 @@ function isCalendarDay(day: string): boolean {
  */
 export function phoneInLine(value: string, lineText: string | null): boolean {
   const digits = value.replace(/\D/g, "");
-  if (digits.length < 6 || digits.length > 15 || !/^\+?[\d\s().\-]+$/.test(value.trim())) return false;
+  if (digits.length < 6 || digits.length > 15 || !/^\+?[\d\s().-]+$/.test(value.trim())) return false;
   return !!lineText && lineText.replace(/\D/g, "").includes(digits);
 }
 

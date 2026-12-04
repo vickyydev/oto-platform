@@ -1,5 +1,5 @@
 import { adultsModeOf } from "@shared/kitchenAdults";
-import { Express, Request, Response, NextFunction } from "express";
+import { Express, Request, Response, NextFunction, RequestHandler } from "express";
 import { z } from "zod";
 import { db } from "./db";
 import { branches, coreEvents, beoKitchenPlans } from "../shared/schema";
@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { storage, type ActivityLogInput } from "./storage";
 import { canUserAccessBranch, requireManager } from "./auth-middleware";
 import { log } from "./lib/logger";
-import { aiComplete, aiConfigured, aiStructured, getAnthropic } from "./lib/anthropic";
+import { aiComplete, aiConfigured, aiStructured } from "./lib/anthropic";
 import {
   AI_TEXT_MAX,
   DEFAULT_PARK_TIME_ZONE,
@@ -41,7 +41,7 @@ import {
   type BeoCatalogue,
   type TranscriptRef,
 } from "./lib/beoCatalogueFill";
-import { engineFillReader, fillModeOf, proposalOfFill, readLinesOf, renderConfirmation, type FillReader, type FillReaderResult } from "./lib/beoFillEngine";
+import { engineFillReader, fillModeOf, pastedTurns, proposalOfFill, readLinesOf, renderConfirmation, type FillReader, type FillReaderResult } from "./lib/beoFillEngine";
 import { posTakesDepositsAt } from "./beo-pos-deposits-routes";
 import { syncApprovedBeoAdditions } from "./lib/beoAdditionalBilling";
 import { paidBeoQuantitiesOf } from "./lib/beoPaidLinesRead";
@@ -341,7 +341,7 @@ export interface BeoFillText {
 export function pastedFillText(text: string, at: string, timeZone: string): BeoFillText {
   const mode = fillModeOf(text);
   if (mode === "confirmation") return { mode, ...renderConfirmation(text, at), cut: false, chars: text.length };
-  const rendered = renderTranscript([], { id: "pasted", body: text, at }, timeZone);
+  const rendered = renderTranscript(pastedTurns(text, at), null, timeZone);
   return { mode, text: rendered.text, refs: rendered.refs, cut: rendered.cut, chars: text.length };
 }
 
@@ -398,7 +398,7 @@ export async function runBeoFill(
     });
     // SCRUM-1035, for the Inbox's face only: no value from a question nobody answered. A pasted
     // confirmation is what the team already agreed with the family: all of it is filled.
-    if (conversation) {
+    if (conversation || text.refs.some(ref => /[?？]/u.test(ref.text ?? ""))) {
       unanswered += withoutUnansweredQuestions(proposal, text.refs, undefined);
       if (proposal.extras) proposal.extras = proposal.extras.filter((e) => !unansweredQuestion(e.from, text.refs, undefined, [e.name, e.total, e.unitPrice]));
       if (proposal.depositRead && unansweredQuestion(proposal.depositRead.from, text.refs, undefined, [proposal.depositRead.amount])) delete proposal.depositRead;
@@ -496,37 +496,8 @@ async function savedAdultsDifferOf(eventId: string): Promise<boolean> {
   return adultsModeOf(plan?.menus) === "own";
 }
 
-export function registerAIRoutes(app: Express, requireAuth: any, overrides: Partial<AiRouteDeps> = {}) {
+export function registerAIRoutes(app: Express, requireAuth: RequestHandler, overrides: Partial<AiRouteDeps> = {}) {
   const deps: AiRouteDeps = { ...defaultAiRouteDeps, ...overrides };
-
-  app.get("/api/ai/available-models", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      if (!aiConfigured()) {
-        return res.status(503).json({
-          message: "AI is not available on this server. Ask the system administrator.",
-        });
-      }
-      const modelsList = await getAnthropic().models.list();
-
-      const claudeModels = modelsList.data
-        .filter(m => m.id.startsWith("claude"))
-        .map(m => ({
-          id: m.id,
-          label: m.display_name || m.id,
-        }))
-        .sort((a, b) => a.id.localeCompare(b.id));
-
-      res.json({ models: claudeModels });
-    } catch (error: any) {
-      log().warn({ status: error?.status ?? null }, "the AI model list could not be read");
-      if (error.status === 401 || error.message?.includes("API key")) {
-        return res.status(503).json({
-          message: "AI is not available on this server. Ask the system administrator."
-        });
-      }
-      next(error);
-    }
-  });
 
   app.post("/api/ai/extract-event", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -595,8 +566,8 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
       const { suggested_branch_id, ...rest } = run.value;
       const suggested = suggested_branch_id && tenantBranches.some((b) => b.id === suggested_branch_id) ? suggested_branch_id : undefined;
       res.json({ ...rest, ...(suggested ? { suggested_branch_id: suggested } : {}) });
-    } catch (error: any) {
-      log().warn({ err: error?.message ?? String(error) }, "the AI event extraction failed");
+    } catch (error) {
+      log().warn({ err: error instanceof Error ? error.message : String(error) }, "the AI event extraction failed");
       next(error);
     }
   });
@@ -634,7 +605,7 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
       // SCRUM-1170: a confirmation (everything in it a fact) or a pasted chat (only what was agreed),
       // told from the text itself.
       const read = pastedFillText(text, pastedAt, place.timeZone);
-      const rulingFrom: BeoAiFrom = { source: "team", at: pastedAt, line: 1, ...quoted(text) };
+      const rulingFrom: BeoAiFrom | undefined = read.mode === "confirmation" ? { source: "team", at: pastedAt, line: 1, ...quoted(text) } : undefined;
       const filled = await runBeoFill(deps, req, { read, existingData, event, source: { kind: "pasted" }, catalogue, rulingFrom, place });
       if (!filled.run.ok) return res.status(filled.run.status).json({ message: filled.run.message, reason: filled.run.reason });
       // The same review the inbox's conversation opens; Final Message to Parent is the
@@ -644,12 +615,13 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         proposal: filled.proposal!,
         catalogue,
         finalMessage: null,
-        ruling: rulingFrom,
+        ruling: rulingFrom ?? null,
         timeZone: place.timeZone,
         ...(catalogueUnread ? { catalogueUnread: true } : {}),
         tillMenu: { status: till.status, message: till.message },
-        transcript: { lines: read.refs.length, cut: false },
+        transcript: { lines: read.refs.length, cut: read.cut },
         read: filled.read!,
+        park: place.name,
         replaces: await sectionsHeld(db, event.id),
         currentState: await beoReviewState(db, event.id),
         parentSelection: await parentSelectionOf(db, event.id),
@@ -663,8 +635,8 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
       // SCRUM-1170: there is one read and one way out. The answer is the review; nothing loads
       // into the form beside it (the free-text fill that "Load into Editor" took is gone).
       res.json({ proposals: filled.proposals, review });
-    } catch (error: any) {
-      log().warn({ err: error?.message ?? String(error) }, "the AI BEO parse failed");
+    } catch (error) {
+      log().warn({ err: error instanceof Error ? error.message : String(error) }, "the AI BEO parse failed");
       next(error);
     }
   });
@@ -784,6 +756,7 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         tillMenu: { status: till.status, message: till.message },
         transcript: { lines: chat.refs.length, cut: chat.cut },
         read: filled.read!,
+        park: place.name,
         replaces: await sectionsHeld(db, event.id),
         currentState: await beoReviewState(db, event.id),
         parentSelection: await parentSelectionOf(db, event.id),
@@ -816,8 +789,8 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         fill: { ...(message && fillsFinalMessage ? { event: { internalStaffNotes: message.body } } : {}), proposals: filled.proposals },
         review,
       });
-    } catch (error: any) {
-      log().warn({ err: error?.message ?? String(error) }, "the AI fill from the inbox failed");
+    } catch (error) {
+      log().warn({ err: error instanceof Error ? error.message : String(error) }, "the AI fill from the inbox failed");
       next(error);
     }
   });
@@ -884,8 +857,8 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         // SCRUM-1002 ruling 3: the paid lines kept as stored, named as the BEO's Save names them.
         ...(outcome.paidLinesKept.length > 0 ? { paidLinesKept: outcome.paidLinesKept } : {}),
       });
-    } catch (error: any) {
-      log().warn({ err: error?.message ?? String(error) }, "the AI fill approval failed");
+    } catch (error) {
+      log().warn({ err: error instanceof Error ? error.message : String(error) }, "the AI fill approval failed");
       next(error);
     }
   });

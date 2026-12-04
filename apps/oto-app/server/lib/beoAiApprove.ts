@@ -8,6 +8,7 @@ import {
   beoEventBilling,
   beoKitchenPlans,
   beoPackageSnapshots,
+  beoPackageSnapshotItems,
   beoPartyHostAssignments,
   beoSetMenuSelections,
   beoSetupPlans,
@@ -27,6 +28,7 @@ import { programmeSourceOf } from "./beoProgrammeRead";
 import { adultsCopiesOf, adultsModeOf, adultsSetCopiesUncoded, foldDishName } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { depositWordsOf, type DepositSaveReason } from "@shared/partyDeposit";
+import { extrasAdded, partyExtrasOf, PARTY_EXTRAS_MAX, type BeoPartyExtra } from "@shared/beoPartyExtras";
 import { isTillPartyEventType } from "@shared/tillBilling";
 import type { db as appDb } from "../db";
 import { normalizeThaiPhone, validatePhoneInput } from "../phone-utils";
@@ -180,7 +182,7 @@ const asLines = (v: unknown): KitchenLine[] => (Array.isArray(v) ? (v as Kitchen
 function mergeReviewedLines(current: KitchenLine[], proposed: KitchenLine[]): KitchenLine[] {
   const rest = [...current];
   for (const line of proposed) {
-    const at = rest.findIndex((held) => held.source !== "set_menu" && fold(held.itemName) === fold(line.itemName) && fold(held.productCode) === fold(line.productCode));
+    const at = rest.findIndex((held) => held.source !== "set_menu" && fold(held.itemName) === fold(line.itemName) && fold(held.productCode) === fold(line.productCode) && (held.audience ?? "everyone") === (line.audience ?? "everyone"));
     if (at < 0) rest.push({ ...line, chargeApproved: true });
     else rest[at] = { ...rest[at], ...line, id: rest[at]!.id, chargeApproved: rest[at]!.chargeApproved === true };
   }
@@ -724,6 +726,15 @@ export async function approveBeoAiFill(
   const notWritten: NotWritten = {};
   const matches: Array<Record<string, unknown>> = [];
 
+  const incomingExtras: BeoPartyExtra[] = (body.extras ?? []).map((x) => ({
+      id: `px_${randomUUID()}`,
+      label: x.name,
+      qty: x.quantity,
+      unitPrice: x.unitPrice === null ? null : Math.round(x.unitPrice * 100),
+      total: Math.round(x.total * 100),
+      ...(x.note ? { notes: x.note } : {}),
+    }));
+
   const accepted = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${event.id}))`);
     // SCRUM-843: the event's row is held from here to the commit, as the platform's gateway fact
@@ -731,6 +742,12 @@ export async function approveBeoAiFill(
     const [ev] = await tx.select().from(coreEvents).where(and(eq(coreEvents.id, event.id), eq(coreEvents.tenantId, event.tenantId))).for("update");
     const savedState = await beoReviewState(tx, event.id, true);
     if (body.expectedState ? savedState.version !== body.expectedState : savedState.lines.length > 0) return false;
+
+    if (incomingExtras.length) {
+      const [billing] = await tx.select({ addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, event.id));
+      const held = partyExtrasOf(billing?.addOns);
+      if (held.length + extrasAdded(held, incomingExtras).length > PARTY_EXTRAS_MAX) return "tooManyExtras" as const;
+    }
 
     // The event's own fields. SCRUM-904: the age the child turns and the family's WhatsApp number
     // too, the number as the BEO's own Save writes it (the raw text the form shows).
@@ -799,7 +816,16 @@ export async function approveBeoAiFill(
       const [template] = await tx.select().from(birthdayPackageTemplates)
         .where(and(eq(birthdayPackageTemplates.id, body.package.templateId), eq(birthdayPackageTemplates.tenantId, event.tenantId)));
       const quantities = new Map(body.package.addOns.map((a) => [a.lineId, a.quantity]));
-      await applyPackageSnapshot(tx, { eventId: event.id, template: template!, quantities });
+      const [held] = await tx.select().from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, event.id));
+      if (held?.templateId === template!.id) {
+        for (const [lineId, qty] of quantities) {
+          await tx.update(beoPackageSnapshotItems).set({ qty }).where(and(
+            eq(beoPackageSnapshotItems.snapshotId, held.id), eq(beoPackageSnapshotItems.sourceTemplateLineItemId, lineId),
+          ));
+        }
+      } else {
+        await applyPackageSnapshot(tx, { eventId: event.id, template: template!, quantities });
+      }
       written.package = true;
       written.addOns = body.package.addOns.filter((a) => a.quantity > 0).length;
       matches.push({ kind: "package", id: template!.id, name: template!.name });
@@ -1113,6 +1139,8 @@ export async function approveBeoAiFill(
           included: false,
           price: priceOf(l),
           ...(coded.code ? { productCode: coded.code } : {}),
+          // SCRUM-1170: whose table the drink is for, as the text's heading says it (absent: for everyone).
+          ...(l.audience === "kids" || l.audience === "adults" ? { audience: l.audience } : {}),
         };
       });
       const [bar] = await tx.select().from(beoBarPlans).where(eq(beoBarPlans.eventId, event.id));
@@ -1143,6 +1171,7 @@ export async function approveBeoAiFill(
         if (e.templateId) {
           const [t] = await tx.select().from(entertainmentPackageTemplates)
             .where(and(eq(entertainmentPackageTemplates.id, e.templateId), eq(entertainmentPackageTemplates.tenantId, event.tenantId)));
+          const held = heldShows.find(row => row.templateId === t!.id);
           const values = {
             eventId: event.id,
             templateId: t!.id,
@@ -1151,12 +1180,13 @@ export async function approveBeoAiFill(
             name: t!.name,
             description: t!.description,
             durationMinutes: t!.durationMinutes,
-            price: t!.defaultPrice,
+            // SCRUM-1170: what the show costs on this party in all, when the review gives it (a
+            // workshop priced by the child: 14 at 100 is 1,400), else the list's price for one.
+            price: e.total !== undefined ? Math.round(e.total * 100) : held?.price ?? t!.defaultPrice,
             billable: t!.billableByDefault,
             notes: [quantityNote, e.notes?.trim() || null].filter(Boolean).join(" · ") || null,
             sortOrder: sortOrder++,
           };
-          const held = heldShows.find((row) => row.templateId === t!.id);
           if (held) await tx.update(beoEntertainmentSelections).set({ ...values, updatedAt: input.now }).where(eq(beoEntertainmentSelections.id, held.id));
           else await tx.insert(beoEntertainmentSelections).values(values);
           matches.push({ kind: "entertainment", id: t!.id, name: t!.name, quantity: e.quantity });
@@ -1241,6 +1271,23 @@ export async function approveBeoAiFill(
       written.posItems = addedItems.length;
     }
 
+    // SCRUM-1170: the charges that are no dish, drink or show (entry tickets, a ticket promotion,
+    // an extra guest, a table reservation, a cake service fee): the party's own extras, each with
+    // its name, count and price, added to those it holds (shared/beoPartyExtras.ts). One the
+    // party holds already by the same name and total is not added again.
+    if ((body.extras?.length ?? 0) > 0) {
+      const [billing] = await tx.select({ id: beoEventBilling.id, addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, event.id));
+      const addOns = asCollection(billing?.addOns);
+      const held = partyExtrasOf(addOns);
+      const added = extrasAdded(held, incomingExtras);
+      if (added.length > 0) {
+        const values = { addOns: { ...addOns, extras: [...held, ...added] }, updatedAt: input.now };
+        if (billing) await tx.update(beoEventBilling).set(values).where(eq(beoEventBilling.id, billing.id));
+        else await tx.insert(beoEventBilling).values({ eventId: event.id, ...values });
+        written.extras = added.length;
+      }
+    }
+
     // SCRUM-1099 (BEO redesign story G, G3; BUILD_PLAN 2.5 and 2.2; D22, D23, D28): the programme,
     // after every field this approval writes, so the moments the BEO makes stand at their new times.
     // No typed timeline row is written any more (D22): the shows and the chat's own moments are
@@ -1323,6 +1370,7 @@ export async function approveBeoAiFill(
     return true;
   });
 
+  if (accepted === "tooManyExtras") return { ok: false, status: 400, message: `A party can hold up to ${PARTY_EXTRAS_MAX} extra charges. Nothing was written.` };
   if (!accepted) return { ok: false, status: 409, message: "This BEO changed after the review opened. Read the chat again to compare the latest saved plan. Nothing was written." };
   return { ok: true, written, notWritten, paidLinesKept };
 }

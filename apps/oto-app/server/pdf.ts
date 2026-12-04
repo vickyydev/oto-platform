@@ -393,7 +393,7 @@ export async function generateSignedPdf(
   };
   
   // Remove existing signature section from template
-  let cleanHtml = removeExistingSignatureSection(html);
+  const cleanHtml = removeExistingSignatureSection(html);
   
   // Create the signature block HTML
   const signatureBlockHtml = createSignatureBlockHtml(signatureData);
@@ -464,7 +464,7 @@ export async function generateSignedLetterPdf(
   `;
   
   // Remove any existing signature placeholders
-  let cleanHtml = removeExistingSignatureSection(html);
+  const cleanHtml = removeExistingSignatureSection(html);
   
   // Insert signature block
   const contentWithSignature = cleanHtml.includes("</body>") 
@@ -593,6 +593,7 @@ export interface BeoPdfData {
    * The package's lines and notes as Party Details stores them (SCRUM-1098, D16: their names
    * only, never an amount; the money is the POS's and lives in the Money part and the Quote PDF).
    */
+  partyExtras?: Array<{ label: string; qty: number }>;
   partyDetails?: {
     packageName?: string;
     items?: { id?: string; label: string; type: string; notes?: string }[];
@@ -950,6 +951,7 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
     wideFact('Package', packageWords, ' data-fact="package"'),
     arrivalHtml,
     extrasHtml,
+    wideFact("Party extras", (data.partyExtras ?? []).map(x => x.qty > 1 ? `${x.label} × ${x.qty}` : x.label).join(" · ")),
   ].filter(Boolean);
   const hostNotesHtml = host?.notes ? `<p class="notes">${s(host.notes)}</p>` : '';
   // The party's one allergy closes the Party block, always: recorded in full, or "No allergy recorded.

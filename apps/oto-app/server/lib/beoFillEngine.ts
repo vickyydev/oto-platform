@@ -1,3 +1,5 @@
+import { chatClockOf, isCalendarDay } from "@shared/beoClock";
+import { EXPECTED_EXTRA_MAX } from "@shared/beoGuestsSocks";
 import {
   BEO_FILL_FIELDS,
   BEO_FILL_NOTE_BOXES,
@@ -63,7 +65,24 @@ export function fillModeOf(text: string): BeoAiFillMode {
   const turns = [...speakers.values()].sort((a, b) => b - a);
   const named = turns.reduce((a, b) => a + b, 0);
   const twoMost = (turns[0] ?? 0) + (turns[1] ?? 0);
-  return turns.length >= 1 && turns.length <= 3 && twoMost * 5 >= named * 4 && named * 2 >= lines.length ? "conversation" : "confirmation";
+  const dialogue = [...speakers.keys()].some(name => /^(team|staff|park|family|parent|mum|mom|dad|команда|семья|мама|папа|парк|ทีมงาน|ผู้ปกครอง)$/iu.test(name)) || (turns.length >= 2 && turns[0]! >= 2);
+  return dialogue && turns.length >= 1 && turns.length <= 3 && twoMost * 5 >= named * 4 && named * 2 >= lines.length ? "conversation" : "confirmation";
+}
+
+/** Split pasted speakers before attributing agreement or receipt of money. An unidentified sender cannot confirm receipt for the park. */
+export function pastedTurns(text: string, at: string) {
+  const turns: Array<{ id: string; author: "staff" | "customer"; at: string; text: string }> = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const stamp = EXPORT_STAMP.exec(raw)?.[0];
+    const start = stamp ? stamp.replace(/^.*(?:\]|\s[-–])\s*/u, "") : NAMED_START.exec(raw)?.[0];
+    if (start || !turns.length) {
+      const staff = /^(?:team|staff|park|manager|команда|парк|менеджер|ทีมงาน|พนักงาน)\s*:$/iu.test(start?.trim() ?? "");
+      turns.push({ id: `pasted-${turns.length + 1}`, author: staff ? "staff" : "customer", at, text: raw });
+    } else {
+      turns[turns.length - 1]!.text += "\n" + raw;
+    }
+  }
+  return turns;
 }
 
 /** A confirmation's lines, numbered from 1: every line that holds a letter or a digit. */
@@ -413,7 +432,7 @@ export const engineFillReader =
 
 /** Nothing beyond the resolver's shape: what a reading holds when its answer gave none of it. */
 export const emptyFillBeyond = (): FillBeyond => ({
-  extras: [], totals: [], audiences: new Map(), lineTotals: new Map(), park: null, packageNotOffered: null, deposit: null, usedLines: new Set(), timed: [], rest: [],
+  extras: [], totals: [], park: null, packageNotOffered: null, deposit: null, usedLines: new Set(), timed: [], rest: [],
 });
 
 // --- The answer, checked against the park's lists ----------------------------------------------
@@ -426,15 +445,11 @@ const CAKE_MODES: Record<string, string> = { park: "INTERNAL", family: "EXTERNAL
 export interface FillBeyond {
   extras: NonNullable<BeoAiProposal["extras"]>;
   totals: NonNullable<BeoAiProposal["totals"]>;
-  /** A bar line's table, by the text's line of the drink. */
-  audiences: Map<number, "kids" | "adults" | "everyone">;
-  /** A line's own total, by the text's line of the item, for a show or a dish the text totals. */
-  lineTotals: Map<number, { amount: number; quantity: number }>;
   park: { value: string; line: number } | null;
   /** A package the text names that the park does not offer. */
   packageNotOffered: { name: string; price: number | null; line: number } | null;
   /** The deposit as the text says it, an amount or none. */
-  deposit: { amount: number | null; date: string | null; paid: boolean; line: number } | null;
+  deposit: { amount: number | null; date: string | null; paid: boolean; line: number; receiptLine: number } | null;
   /** Every line of the text a value, a note or a total came from. */
   usedLines: Set<number>;
   /** Each time an item of the read carries, with the item's own line: the schedule's line that wrote the time is the item's too. */
@@ -470,7 +485,7 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
   // The one-value fields, each to the place the map names.
   const cake: Record<string, unknown> = {};
   let cakeLine = 0;
-  const deposit: { amount?: number; date?: string; paid?: boolean; line: number } = { line: 0 };
+  const deposit: { amount?: number; date?: string; paid?: boolean; paidLine?: number; line: number } = { line: 0 };
   let socksNote: string | null = null;
   for (const f of BEO_FILL_FIELDS) {
     const given = answer.fields[f.key];
@@ -479,6 +494,13 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
     const said = f.kind === "count" || f.kind === "baht" ? typeof v === "number" && v >= 0 : typeof v === "string" && v !== "" && v !== FILL_NOT_SAID;
     if (!said) continue;
     const text = typeof v === "string" ? (f.max ? v.slice(0, f.max) : v) : "";
+    if (f.kind === "day" && !isCalendarDay(text)) continue;
+    if (f.kind === "time" && !chatClockOf(text, { twelveHour: true })) continue;
+    if (f.kind === "count" && (typeof v !== "number" || !Number.isInteger(v) || v > 100_000)) continue;
+    if (f.key === "childAge" && Number(v) > 120) continue;
+    if ((f.key === "extraKids" || f.key === "extraAdults") && (Number(v) < 1 || Number(v) > EXPECTED_EXTRA_MAX)) continue;
+    if (f.key === "socksNote" && answer.fields.socks?.v !== "other") continue;
+    if (f.key === "cakeInPackage" && ["family", "none"].includes(String(answer.fields.cake?.v))) continue;
     if (f.key === "park") beyond.park = { value: text, line: given.line };
     else if (f.key === "socksNote") socksNote = text;
     else if (f.to.startsWith("cake.")) {
@@ -487,9 +509,12 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
     } else if (f.to.startsWith("deposit.")) {
       if (f.key === "depositAmount") deposit.amount = v as number;
       else if (f.key === "depositDate") deposit.date = text;
-      else deposit.paid = text === "paid";
+      else {
+        deposit.paid = text === "paid";
+        deposit.paidLine = given.line;
+      }
       deposit.line ||= given.line;
-    } else setPath(raw, f.to, { value: v, ...use(given.line) });
+    } else setPath(raw, f.to, { value: typeof v === "string" ? text : v, ...use(given.line) });
     use(given.line);
   }
   if (socksNote && isRecord(raw.event) && isRecord(raw.event.socks)) raw.event.socks.note = socksNote;
@@ -526,7 +551,7 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
   if (Object.keys(cake).length > 0) raw.cake = { ...cake, ...(cake.mode ? {} : { mode: "NOT_SAID" }), ...use(cakeLine) };
   if (deposit.amount !== undefined || deposit.date || deposit.paid !== undefined) {
     const amount = deposit.amount !== undefined && deposit.amount > 0 ? Math.round(deposit.amount) : null;
-    beyond.deposit = { amount, date: deposit.date && /^\d{4}-\d{2}-\d{2}$/.test(deposit.date) ? deposit.date : null, paid: deposit.paid === true, line: deposit.line };
+    beyond.deposit = { amount, date: deposit.date && /^\d{4}-\d{2}-\d{2}$/.test(deposit.date) ? deposit.date : null, paid: deposit.paid === true, line: deposit.paidLine || deposit.line, receiptLine: deposit.paidLine ?? 0 };
     if (amount !== null) raw.deposit = { amount, paid: deposit.paid === true, ...(beyond.deposit.date ? { date: beyond.deposit.date } : {}), ...use(deposit.line) };
   }
 
@@ -546,25 +571,25 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
   const tasks: Array<Record<string, unknown>> = [];
   const reminders: Array<Record<string, unknown>> = [];
   for (const l of answer.lines) {
-    use(l.line);
     const price = priceOf(l);
     const priced = price !== undefined ? { chatPrice: price } : {};
-    if (l.total >= 0 && l.line > 0) beyond.lineTotals.set(l.line, { amount: l.total, quantity: l.qty });
+    const quotedTotal = l.total >= 0 ? { quotedTotal: { amount: l.total, quantity: l.qty } } : {};
     if (l.time && l.line > 0) beyond.timed.push({ line: l.line, time: l.time });
     switch (l.section) {
       case "package":
         if (l !== packageLine) break;
         if (pkg) raw.package = { templateId: pkg.id, said: l.name, ...priced, ...use(l.line) };
-        else beyond.packageNotOffered = { name: l.name, price: price ?? null, line: l.line };
+        else { beyond.packageNotOffered = { name: l.name, price: price ?? null, line: l.line }; use(l.line); }
         break;
       case "add_on": {
         const known = lists.addOns.get(l.id.toUpperCase());
         // An add-on is the chosen package's own line; any other is a charge in the text's words.
         if (known && pkg && known.packageId === pkg.id) addOns.push({ lineId: known.lineId, said: l.name, quantity: l.qty, ...priced, ...use(l.line) });
-        else beyond.extras.push(extraOf(l));
+        else { beyond.extras.push(extraOf(l)); use(l.line); }
         break;
       }
       case "charge":
+        use(l.line);
         beyond.extras.push(extraOf(l));
         break;
       case "set_menu":
@@ -589,12 +614,13 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
           menu: MENU_OF[l.section],
           quantity: l.qty,
           notInMenu: !code,
+          ...quotedTotal,
+          ...(DRINK_SECTIONS[l.section] ? { audience: DRINK_SECTIONS[l.section] } : {}),
           ...priced,
           ...(l.note ? { notes: l.note.slice(0, 1000) } : {}),
           ...(l.option ? { option: l.option } : {}),
           ...use(l.line),
         });
-        if (DRINK_SECTIONS[l.section] && l.line > 0) beyond.audiences.set(l.line, DRINK_SECTIONS[l.section]!);
         break;
       }
       case "show":
@@ -602,7 +628,7 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
         const outside = l.section === "outside_show";
         const templateId = outside ? null : lists.entertainment.get(l.id.toUpperCase()) ?? null;
         // The read's short name for a show the list lacks; the text's own words are its line.
-        entertainment.push({ templateId, name: l.name, quantity: l.qty, ...priced, ...(l.time ? { time: l.time } : {}), ...(outside ? { outsideCompany: true } : {}), ...(l.note ? { note: l.note.slice(0, 500) } : {}), ...use(l.line) });
+        entertainment.push({ templateId, name: l.name, quantity: l.qty, ...priced, ...quotedTotal, ...(l.time ? { time: l.time } : {}), ...(outside ? { outsideCompany: true } : {}), ...(l.note ? { note: l.note.slice(0, 500) } : {}), ...use(l.line) });
         break;
       }
       case "moment":
@@ -692,7 +718,14 @@ export function readLinesOf(refs: readonly TranscriptRef[], beyond: Pick<FillBey
     const rest = beyond.rest.find((x) => x.line === r.line);
     const placed = used.has(r.line);
     // A repeat stands only when the line it repeats was placed or is itself accounted for.
-    const restStands = !!rest && (rest.kind !== "repeat" || used.has(rest.of) || beyond.rest.some((x) => x.line === rest.of && x.line !== rest.line));
+    const seen = new Set<number>();
+    let target = rest;
+    while (target?.kind === "repeat" && !used.has(target.of) && !seen.has(target.line)) {
+      seen.add(target.line);
+      const next = target.of;
+      target = beyond.rest.find(x => x.line === next);
+    }
+    const restStands = !!target && (target.kind !== "repeat" || used.has(target.of));
     return { n: r.line, text: r.text ?? "", placed, ...(!placed && rest && restStands ? { rest: rest.kind as BeoAiReadLine["rest"], ...(rest.kind === "repeat" ? { of: rest.of } : {}) } : {}) };
   });
 }
@@ -753,18 +786,6 @@ export function proposalOfFill(input: {
   if (beyond.extras.length > 0) proposal.extras = beyond.extras.map((e) => ({ ...e, from: from(e.line) }));
   if (beyond.totals.length > 0) proposal.totals = beyond.totals.map((t) => ({ ...t, from: from(t.line) }));
   if (beyond.park) proposal.parkNamed = { value: beyond.park.value, from: from(beyond.park.line) };
-  for (const l of proposal.menuLines) {
-    if (l.from.line === null) continue;
-    const audience = l.menu === "bar" ? beyond.audiences.get(l.from.line) : undefined;
-    if (audience) l.audience = audience;
-    // The text's own total for several of a dish it gives no price each for, kept beside the line.
-    const total = beyond.lineTotals.get(l.from.line);
-    if (total && l.chatPrice === null && !l.chatTotal && total.quantity > 1) l.chatTotal = total;
-  }
-  for (const e of proposal.entertainment) {
-    const total = e.from.line !== null ? beyond.lineTotals.get(e.from.line) : undefined;
-    if (total) e.chatTotal = total;
-  }
   if (beyond.packageNotOffered) {
     const { name, price, line } = beyond.packageNotOffered;
     const words = packageNotOfferedWords(name, price);
@@ -782,7 +803,7 @@ export function proposalOfFill(input: {
       paid,
       at,
       // A family's own word that it paid is a claim; the team's (a pasted confirmation is the team's) is the park's record.
-      typed: at === "typed" && paid && amount !== null && depositFrom.source === "team",
+      typed: at === "typed" && paid && amount !== null && depositFrom.source === "team" && input.refs.some(ref => ref.line === beyond.deposit?.receiptLine && ref.source === "team"),
       notice: depositNoticeOf(beyond.deposit, at),
       from: depositFrom,
     };

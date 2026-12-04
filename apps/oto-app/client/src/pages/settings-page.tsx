@@ -18,16 +18,14 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Save, Loader2, PenLine, Eraser, UserCog, AlertCircle, Check, DatabaseZap, RefreshCw, Wrench } from "lucide-react";
+import { Save, Loader2, PenLine, Eraser, UserCog, AlertCircle, Check, DatabaseZap, RefreshCw } from "lucide-react";
 import SignatureCanvas from "react-signature-canvas";
 import { useBranchContext } from "@/hooks/use-branch-context";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { FixDepartmentSection } from "@/components/fix-department-section";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { useAuth } from "@/hooks/use-auth";
 
 const signatoryFormSchema = z.object({
   mdSignatoryName: z.string().min(1, "Signatory name is required"),
@@ -35,186 +33,6 @@ const signatoryFormSchema = z.object({
 });
 
 type SignatoryFormData = z.infer<typeof signatoryFormSchema>;
-
-function AISettingsSection({ settings }: { settings: Setting[] }) {
-  const { toast } = useToast();
-  const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [editingValue, setEditingValue] = useState<string>("");
-  const [availableModels, setAvailableModels] = useState<{ id: string; label: string }[]>([]);
-  const [loadingModels, setLoadingModels] = useState(false);
-
-  const KEY_ORDER = [
-    "ai_event_extraction_model",
-    "ai_event_extraction_advice",
-    "ai_event_extraction_output_format",
-    "ai_beo_parsing_advice",
-    "ai_beo_parsing_output_format",
-  ];
-  // SCRUM-816: a saved output format words the answer; the keys the app's code reads are added when it runs.
-  const FIELD_NOTES: Record<string, string> = {
-    ai_beo_parsing_output_format:
-      "The app adds the fields its own code needs (the party date, the catalogue matches) to this format when it runs.",
-    ai_event_extraction_output_format: "The app adds the fields its own code needs to this format when it runs.",
-  };
-  const aiSettings = settings
-    .filter((s) => s.key.startsWith("ai_"))
-    .sort((a, b) => {
-      const ai = KEY_ORDER.indexOf(a.key);
-      const bi = KEY_ORDER.indexOf(b.key);
-      const aOrder = ai === -1 ? KEY_ORDER.length : ai;
-      const bOrder = bi === -1 ? KEY_ORDER.length : bi;
-      return aOrder - bOrder;
-    });
-
-  useEffect(() => {
-    const loadModels = async () => {
-      try {
-        setLoadingModels(true);
-        const res = await apiRequest("GET", "/api/ai/available-models");
-        const data = await res.json();
-        setAvailableModels(data.models || []);
-      } catch (error) {
-        console.error("Failed to load AI models", error);
-      } finally {
-        setLoadingModels(false);
-      }
-    };
-    loadModels();
-  }, []);
-
-  const saveSettingMutation = useMutation({
-    mutationFn: async (data: { key: string; value: string }) => {
-      await apiRequest("POST", "/api/settings", [data]);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
-      setEditingKey(null);
-      setEditingValue("");
-      toast({
-        title: "Setting saved",
-        description: "AI setting has been updated.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSave = (key: string, value: string) => {
-    saveSettingMutation.mutate({ key, value });
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>AI Settings</CardTitle>
-        <CardDescription>Configure AI models and prompts for event extraction</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {aiSettings.map((setting) => {
-          const isModel = setting.key.includes("model");
-          const isEditing = editingKey === setting.key;
-          const currentValue = isEditing ? editingValue : setting.value;
-
-          return (
-            <div key={setting.key} className="border rounded-lg p-4">
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-medium text-muted-foreground capitalize">
-                  {setting.key.replace(/_/g, " ")}
-                </label>
-                {!isEditing && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setEditingKey(setting.key);
-                      setEditingValue(setting.value);
-                    }}
-                  >
-                    <PenLine className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-              {isEditing ? (
-                <div className="space-y-2">
-                  {isModel ? (
-                    <select
-                      value={editingValue}
-                      onChange={(e) => setEditingValue(e.target.value)}
-                      className="w-full px-3 py-2 border rounded-md bg-background"
-                      disabled={loadingModels}
-                    >
-                      {availableModels.map((model) => (
-                        <option key={model.id} value={model.id}>
-                          {model.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <textarea
-                      value={editingValue}
-                      onChange={(e) => setEditingValue(e.target.value)}
-                      className="w-full px-3 py-2 border rounded-md bg-background font-mono text-xs min-h-[200px]"
-                    />
-                  )}
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => handleSave(setting.key, editingValue)}
-                      disabled={saveSettingMutation.isPending}
-                    >
-                      {saveSettingMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="h-4 w-4 mr-2" />
-                          Save
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setEditingKey(null);
-                        setEditingValue("");
-                      }}
-                      disabled={saveSettingMutation.isPending}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-muted/50 p-3 rounded text-sm">
-                  {isModel ? (
-                    <Badge variant="secondary">{currentValue}</Badge>
-                  ) : (
-                    <pre className="text-xs overflow-auto max-h-[150px] whitespace-pre-wrap break-words font-mono">
-                      {currentValue}
-                    </pre>
-                  )}
-                </div>
-              )}
-              {FIELD_NOTES[setting.key] && (
-                <p className="mt-2 text-xs text-muted-foreground" data-testid={`note-${setting.key}`}>
-                  {FIELD_NOTES[setting.key]}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </CardContent>
-    </Card>
-  );
-}
 
 function ProductionSyncSection() {
   const { toast } = useToast();
@@ -649,10 +467,6 @@ export default function SettingsPage() {
             </p>
           </CardContent>
         </Card>
-      )}
-
-      {settings && settings.some(s => s.key.startsWith("ai_")) && (
-        <AISettingsSection settings={settings} />
       )}
 
       <FixDepartmentSection />

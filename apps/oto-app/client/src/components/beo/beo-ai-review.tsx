@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
-import { AlertCircle, CalendarDays, CheckCircle2, ClipboardPaste, Gift, ListTodo, Loader2, MessageSquare, Music, Settings, Sparkles, Trash2, Users, Utensils, Wallet } from "lucide-react";
+import { AlertCircle, CalendarDays, CheckCircle2, Gift, ListTodo, Loader2, MessageSquare, Music, Settings, Sparkles, Trash2, Users, Utensils, Wallet } from "lucide-react";
 import { BEO_AI_ADULTS_MODES, BEO_AI_MENUS, adultsSetMenuLineWords, beoAiMatchLabel, beoAiSourceLabel, chatTotalWords, type BeoAiAdultsMode, type BeoAiApproveBody, type BeoAiCakeMode, type BeoAiFrom, type BeoAiMenu, type BeoAiReview } from "@shared/beoAiFill";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_ARRANGEMENT_LABELS, SOCKS_NOTE_MAX, isSocksArrangement } from "@shared/beoGuestsSocks";
 import { dayLabel } from "@/lib/beo-ai-date";
@@ -41,6 +41,7 @@ import {
   packageOf,
   tillMatchOf,
   tillMenuUnreadWords,
+  readHeadlineOf, notPlacedLinesOf, withLineInNotes, reviewTotalsOf, reviewTotalWords,
   packagePrices,
   priceBeside,
   requestFromsOf,
@@ -693,6 +694,8 @@ function ReviewSections({
       </Section>
 
       <Section title="Package" icon={<Gift className="h-4 w-4" />}>
+        {review.proposal.parkNamed && <p>Park in message: {review.proposal.parkNamed.value}. This party: {review.park}.</p>}
+        {review.proposal.packageNotOffered && <p role="status">{review.proposal.packageNotOffered.words}</p>}
         <Row
           label="Package"
           field={state.packageId.value ? state.packageId : null}
@@ -795,6 +798,28 @@ function ReviewSections({
       </Section>
 
       {/* SCRUM-827: the POS box (Party Details) and the setup plan, from the team's confirmation. */}
+      {Boolean(state.extras?.length) && <Section title="Add-ons and extras" icon={<Gift className="h-4 w-4" />}>
+        {state.extras?.map((line, index) => {
+          const update = (patch: Partial<typeof line>) => set({
+            extras: state.extras?.map((row, i) => i === index ? { ...row, ...patch, changed: true } : row),
+          });
+          return <div key={line.key} className="space-y-1">
+            <div className="flex flex-wrap items-end gap-2">
+              <label>Extra<Input value={line.name} maxLength={200} onChange={e => update({ name: e.target.value })} /></label>
+              <label>Count<Input className="w-20" type="number" min={1} max={9999} value={line.quantity}
+                onChange={e => update({ quantity: Math.max(1, Math.min(9999, Number.parseInt(e.target.value, 10) || 1)) })} /></label>
+              <label>Total (฿)<Input className="w-28" type="number" min={0} step="0.01" value={line.total ?? ""}
+                onChange={e => update({ total: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })} /></label>
+              <Button type="button" variant="ghost" size="icon" aria-label="Remove extra"
+                onClick={() => set({ extras: state.extras?.filter((_, i) => i !== index) })}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+            {line.unitPrice !== null && <p>{thb(line.unitPrice)} each in the message</p>}
+            {line.total === null && <p>Price unstated · kept in team notes</p>}
+            {line.note && <p>{line.note}</p>}
+            <ChatSays from={line.from} />
+          </div>;
+        })}
+      </Section>}
       <Section title="POS" icon={<Gift className="h-4 w-4" />}>
         {textRow("posName", "POS name")}
         {d.posItems.length === 0 && !d.posName.value && !d.posNotes.value && (
@@ -1003,6 +1028,7 @@ function ReviewSections({
                     onChange={(e) => update({ quantity: Math.max(1, parseInt(e.target.value, 10) || 1) })}
                   />
                 )}
+                {l.audience && <span>{l.audience} table</span>}
                 {l.notInMenu ? (
                   <Input className="h-8 flex-1 min-w-[8rem]" value={l.itemName} onChange={(e) => update({ itemName: e.target.value })} />
                 ) : (
@@ -1220,6 +1246,7 @@ function ReviewSections({
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
+              {e.total != null && <p>Total for {e.quantity}: {thb(e.total)}</p>}
               <ChatSays from={e.from} indent={false} />
               {/* Matched shows become Entertainment Acts. SCRUM-1099 (D28): a show the list lacks is an activity marked Outside company. */}
               {!e.notInCatalogue && <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap" data-testid="ai-review-entertainment-act">
@@ -1234,7 +1261,7 @@ function ReviewSections({
               {e.notInCatalogue && (
                 <div className="space-y-1" data-testid="ai-review-outside-activity">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                    <span className="inline-flex items-center rounded-full border px-1.5 text-[10px] font-medium" data-testid="text-ai-review-outside-company">Outside company</span>
+                    <span className="inline-flex items-center rounded-full border px-1.5 text-[10px] font-medium" data-testid="text-ai-review-outside-company">{e.outsideCompany ? "Outside company" : "Typed activity"}</span>
                     <span>Activity at</span>
                     <Input type="time" className="h-8 w-28" value={e.time ?? ""} onChange={(ev) => update({ time: ev.target.value })} data-testid="input-ai-review-outside-time" />
                     <span>{e.time ? "— on the programme at this time." : "— on the programme with no time: the chat gives none."}</span>
@@ -1254,7 +1281,7 @@ function ReviewSections({
               )}
               {/* SCRUM-1099 (D27, D29): a chat time for an activity held at another time is offered, never applied silently. */}
               {e.heldTime && e.time && <TimeOffer chat={e.time} held={e.heldTime} taken={e.moveTime === true} onTake={(moveTime) => update({ moveTime })} />}
-              {!e.notInCatalogue && <PriceBeside chat={e.chatPrice} catalogue={t ? [t.price] : []} />}
+              {!e.notInCatalogue && e.total == null && <PriceBeside chat={e.chatPrice} catalogue={t ? [t.price] : []} />}
               {e.notInCatalogue && (
                 <div className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200 flex-wrap">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -1327,7 +1354,13 @@ function ReviewSections({
         </p>
       </Section>
 
-      {state.deposit && (
+      {review.proposal.depositRead?.paid && <Section title="Deposit" icon={<Wallet className="h-4 w-4" />}>
+        {state.typedDeposit ? <p>Typed deposit: {thb(state.typedDeposit.value.amount)} {state.typedDeposit.value.date}</p> : <p>{review.proposal.depositRead.notice}</p>}
+      </Section>}
+      {review.proposal.totals?.length ? <Section title="Message totals" icon={<Wallet className="h-4 w-4" />}>
+        {reviewTotalsOf(review, state).map(t => <p className={t.differs ? "text-amber-700" : ""} key={t.of}>{t.label}: {thb(t.amount)} · {reviewTotalWords(t)}</p>)}
+      </Section> : null}
+      {state.deposit && !review.proposal.depositRead?.paid && (
         <Section title="Deposit" icon={<Wallet className="h-4 w-4" />}>
           <Row label={review.proposal.deposit?.paid ? "Payment claimed in chat" : "Deposit asked"} field={state.deposit} says={state.deposit.from}>
             <Input
@@ -1370,7 +1403,6 @@ export function BeoAiReviewDialog({
   held,
   saved,
   onClose,
-  onFallback,
   onApproved,
 }: {
   eventId: string;
@@ -1384,7 +1416,6 @@ export function BeoAiReviewDialog({
   /** What the saved BEO holds of it: the approval writes what differs from this, unsaved typed text included. */
   saved?: ReviewHeld;
   onClose: () => void;
-  onFallback: (pending: BeoAiPending) => void;
   /**
    * SCRUM-827: after Approve and create is saved and the BEO read again — the
    * sources the approval recorded, by field, for the marks the form wears.
@@ -1405,6 +1436,7 @@ export function BeoAiReviewDialog({
   }
   if (!pending || !state) return null;
   const { review, source } = pending;
+  const headline = readHeadlineOf(review, state);
   const undecided = undecidedLines(state);
   // SCRUM-926: dishes whose option nobody chose (their till code several options share).
   const optionsOpen = undecidedOptions(state);
@@ -1422,8 +1454,8 @@ export function BeoAiReviewDialog({
       body = approveBodyOf(review, state, { conversationId: source?.conversationId ?? review.conversationId ?? null, messageId: source?.messageId ?? null });
       const res = await apiRequest("POST", `/api/events/${eventId}/beo/ai-fill/approve`, body);
       answer = ((await res.json().catch(() => ({}))) ?? {}) as ApproveAnswer;
-    } catch (err: any) {
-      setError(err?.message || "The BEO was not saved: the server could not be reached just now.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The BEO was not saved: the server could not be reached just now.");
       setApproving(false);
       return;
     }
@@ -1468,6 +1500,13 @@ export function BeoAiReviewDialog({
           <DialogDescription className="sr-only">What the chat says for the party's BEO, to check, change and approve.</DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+          {headline && <section aria-live="polite" data-testid="ai-review-placement">
+            <h3 className="font-medium">{headline.words}</h3>
+            <p className="text-sm">{headline.detail}</p>
+            {notPlacedLinesOf(review, state).map(line => <div key={line.n} className="flex items-center gap-2">
+              <span>{line.text}</span><Button variant="outline" size="sm" onClick={() => setState(withLineInNotes(review, state, line.n))}>Put in notes</Button>
+            </div>)}
+          </section>}
           <div className="border rounded-lg p-3 space-y-1 text-xs text-muted-foreground" data-testid="ai-review-conversation">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               <MessageSquare className="h-4 w-4" />
@@ -1475,7 +1514,7 @@ export function BeoAiReviewDialog({
             </div>
             {pasted ? (
               <p data-testid="text-ai-review-pasted">
-                The pasted message is read as the team's confirmation and matched to the park's catalogue.
+                {review.read?.mode === "conversation" ? "Pasted conversation matched to this park's catalogue." : "Pasted confirmation matched to this park's catalogue."}
               </p>
             ) : (
               <p>
@@ -1549,13 +1588,6 @@ export function BeoAiReviewDialog({
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter className="gap-2">
-          {/* SCRUM-903: with no ruling message there is no free-text fill to load. */}
-          {!unconfirmed && (
-            <Button variant="outline" onClick={() => onFallback(pending)} disabled={approving} data-testid="button-ai-review-fallback">
-              <ClipboardPaste className="h-4 w-4 mr-2" />
-              Load into Editor instead
-            </Button>
-          )}
           <Button onClick={approve} disabled={approving || undecided > 0 || optionsOpen > 0} data-testid="button-ai-review-approve">
             {approving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
             Approve and create

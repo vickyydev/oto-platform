@@ -321,6 +321,16 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
       }
     }
 
+    // SCRUM-1170: the party's own extras, the whole list as the window leaves it, on the party's
+    // billing row beside the reminders (shared/beoPartyExtras.ts). Nothing else of that row is touched.
+    if (body.extras !== undefined) {
+      const [billing] = await tx.select({ id: beoEventBilling.id, addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, party.id));
+      const addOns = recordOf(billing?.addOns);
+      const next = { ...addOns, extras: body.extras };
+      if (billing) await tx.update(beoEventBilling).set({ addOns: next, updatedAt: new Date() }).where(eq(beoEventBilling.id, billing.id));
+      else if (body.extras.length > 0) await tx.insert(beoEventBilling).values({ eventId: party.id, addOns: next });
+    }
+
     // D25: every other time of the plan, moved by as much as the start (server/lib/beoMovePlan.ts).
     let plan: Awaited<ReturnType<typeof movePlanIn>> | null = null;
     const foodTimesBefore = body.movePlan ? await readFoodPart(tx, party.id) : null;

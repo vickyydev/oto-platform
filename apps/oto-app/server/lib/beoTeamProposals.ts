@@ -82,8 +82,8 @@ export function normaliseName(raw: string): string {
   let name = raw
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[\s ]+/g, " ")
-    .replace(/^[\s"'“”«»@(\[\-:.,]+|[\s"'“”«»)\]\-:.,!]+$/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s"'“”«»@([\-:.,]+|[\s"'“”«»)\]\-:.,!]+$/g, "")
     .replace(/\s+(team|department|dept|команда|отдел|ทีม|แผนก)$/u, "")
     .trim();
   // "the host Nok", "พิธีกร พี่นก": each word before the name, one at a time.

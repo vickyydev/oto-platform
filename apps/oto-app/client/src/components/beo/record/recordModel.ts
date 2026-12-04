@@ -111,7 +111,7 @@ export interface BeoRead {
     setupTasks?: unknown;
     updatedAt?: string | null;
   } | null;
-  billing?: { updatedAt?: string | null; depositRequired?: boolean | null; depositAmount?: number | null; depositPaid?: boolean | null } | null;
+  billing?: { addOns?: unknown; updatedAt?: string | null; depositRequired?: boolean | null; depositAmount?: number | null; depositPaid?: boolean | null } | null;
   packageSnapshot?: { packageName?: string | null } | null;
   oneDeposit?: { amountThb?: number | null; date?: string | null } | null;
   allergy?: BeoAllergy | null;

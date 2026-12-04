@@ -1,3 +1,6 @@
+import type { DbExecutor } from "./lib/packageSnapshot";
+import type { BeoAiSetMenuItem } from "@shared/beoAiFill";
+import { partyExtrasOf } from "@shared/beoPartyExtras";
 import { Express, type NextFunction, type Request, type Response } from "express";
 import { requireAuth } from "./auth";
 import { canUserAccessBranch, requireManager } from "./auth-middleware";
@@ -8,7 +11,7 @@ import {
   beoEntertainmentAssignments, insertBeoEntertainmentAssignmentSchema,
   beoSetupPlans, insertBeoSetupPlanSchema,
   beoKitchenPlans, insertBeoKitchenPlanSchema,
-  beoBarPlans, insertBeoBarPlanSchema,
+  beoBarPlans,
   beoEventBilling, insertBeoEventBillingSchema,
   beoTimelineItems, insertBeoTimelineItemSchema,
   beoEntertainmentOptions, insertBeoEntertainmentOptionSchema,
@@ -79,6 +82,17 @@ import { refuseStartTime } from "@shared/eventStartTime";
 import { cakeCountOf, kitchenPlanBodyRefusal, kitchenPlanPutBodySchema } from "./lib/kitchenPlanBody";
 
 type KitchenMenuBucket = "kids" | "adults";
+type BillingDetails = {
+  partyDetails?: { packageName?: string; notes: string; items: { id?: string; label?: string; description?: string; type?: string; notes?: string }[] };
+};
+type KitchenPlanInput = Partial<typeof beoKitchenPlans.$inferInsert> & {
+  menus?: KitchenMenuCollection;
+  simplifiedMenus?: KitchenMenuCollection;
+  cakePrice?: number;
+  cakeIncluded?: boolean;
+  setMenuSelectionSubmittedAt?: unknown;
+};
+type KitchenPlanWrite = Partial<typeof beoKitchenPlans.$inferInsert> & { menus?: KitchenMenuCollection; simplifiedMenus?: KitchenMenuCollection | null };
 type KitchenMenuLine = { source?: string; [key: string]: unknown };
 type KitchenMenuCollection = Record<string, unknown>;
 
@@ -195,7 +209,7 @@ function withAdultsDiffer(value: unknown): KitchenMenuCollection {
  * the till names it and never lists it "not on the till menu". The set menu is read only when such a
  * line is there, from the party's own park group, and only while the set menu is on (as the view).
  */
-async function withAdultsSetCodes(tx: any, eventId: string, setMenu: { enabled: unknown; templateId: unknown }, menus: KitchenMenuCollection): Promise<KitchenMenuCollection> {
+async function withAdultsSetCodes(tx: DbExecutor, eventId: string, setMenu: { enabled: unknown; templateId: unknown }, menus: KitchenMenuCollection): Promise<KitchenMenuCollection> {
   const kids = asMenuItems(menus.kids);
   const adults = asMenuItems(menus.adults);
   const templateId = typeof setMenu.templateId === "string" ? setMenu.templateId : "";
@@ -304,14 +318,14 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
   const [pdfPkgSnapshot] = await db.select().from(beoPackageSnapshots)
     .where(eq(beoPackageSnapshots.eventId, eventId));
 
-  const billingAddOns = (billing as any)?.addOns;
+  const billingAddOns = billing?.addOns as BillingDetails | null;
   const partyDetails = billingAddOns?.partyDetails || null;
   // D16: Party Details' lines by name and kind only; their prices, the base price and the deposit stay unread.
   const partyDetailsLines = Array.isArray(partyDetails?.items)
-    ? (partyDetails.items as any[]).map((i) => ({ id: i?.id, label: String(i?.label || i?.description || ""), type: String(i?.type || ""), notes: i?.notes || undefined }))
+    ? partyDetails.items.map((i) => ({ id: i?.id, label: String(i?.label || i?.description || ""), type: String(i?.type || ""), notes: i?.notes || undefined }))
     : undefined;
 
-  const setupTasksData = setupPlan?.setupTasks as any;
+  const setupTasksData = setupPlan?.setupTasks as { readyBy?: string; responsible?: string; simplifiedTasks?: { itemLabel?: string; label?: string; notes?: string }[] } | null;
   const simplifiedTasks = setupTasksData?.simplifiedTasks || [];
   const setupResponsible = setupTasksData?.responsible || setupUserName || "";
 
@@ -323,7 +337,7 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
     status: event.status,
     childName: event.childName || undefined,
     parentName: event.parentName || undefined,
-    bookingName: (event as any).bookingName || undefined,
+    bookingName: event.bookingName || undefined,
     whatsappPhone: event.whatsappPhoneRaw || undefined,
     kidTurningAge: event.kidTurningAge ?? undefined,
     numChildren: event.numChildren || undefined,
@@ -338,7 +352,7 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
     activities: event.activities || undefined,
     decoration: event.decoration || undefined,
     location: location?.name || undefined,
-    locationText: (event as any).locationText || location?.name || undefined,
+    locationText: event.locationText || location?.name || undefined,
     allergiesNotes: event.allergiesNotes || undefined,
     cakeNotes: event.cakeNotes || undefined,
     specialRequests: event.specialRequests || undefined,
@@ -354,7 +368,7 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
       readyBy: setupTasksData?.readyBy || undefined,
       responsible: setupResponsible || undefined,
       tasks: simplifiedTasks.length > 0
-        ? simplifiedTasks.map((t: any) => ({
+        ? simplifiedTasks.map((t) => ({
             itemLabel: t.itemLabel || t.label || "",
             notes: t.notes || undefined,
           }))
@@ -363,7 +377,7 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
     } : undefined,
     kitchenPlan: kitchenPlan ? {
       required: kitchenPlan.foodRequired ?? true,
-      menus: kitchenPlan.menus as any || undefined,
+      menus: kitchenPlan.menus as NonNullable<BeoPdfData["kitchenPlan"]>["menus"] || undefined,
       setMenuEnabled: kitchenPlan.setMenuEnabled,
       setMenuTemplateName: pdfSetMenuTemplateName,
       // SCRUM-970: the moment as such (ISO), printed on the park's clock.
@@ -384,8 +398,9 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
     beoStepsDoneAt: event.beoStepsDoneAt ?? null,
     barPlan: pdfBarPlan ? {
       serviceTime: pdfBarPlan.serviceTime || undefined,
-      items: (pdfBarPlan.items as any[]) || [],
+      items: (pdfBarPlan.items as NonNullable<BeoPdfData["barPlan"]>["items"]) || [],
     } : undefined,
+    partyExtras: partyExtrasOf(billingAddOns).map(({ label, qty }) => ({ label, qty })),
     partyDetails: partyDetails ? {
       packageName: partyDetails.packageName || undefined,
       items: partyDetailsLines,
@@ -441,7 +456,7 @@ export function wholeBahtFromSatang(satang: number | null | undefined): number {
   return Math.round((satang ?? 0) / 100);
 }
 
-export async function lockKitchenPlanMutation(tx: any, eventId: string): Promise<void> {
+export async function lockKitchenPlanMutation(tx: DbExecutor, eventId: string): Promise<void> {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`);
 }
 
@@ -454,7 +469,7 @@ export async function lockKitchenPlanMutation(tx: any, eventId: string): Promise
  * parent submitted kept over a stale form, the adults' list and its switch
  * recorded as their readers resolve them (SCRUM-829).
  */
-export function kitchenPlanDbDataOf(kp: Record<string, any>): Record<string, any> {
+export function kitchenPlanDbDataOf(kp: KitchenPlanInput): KitchenPlanWrite {
   const cakes = cakeCountOf(kp.cakeQuantity);
   return {
     foodRequired: kp.foodRequired ?? true,
@@ -499,9 +514,9 @@ export function kitchenPlanDbDataOf(kp: Record<string, any>): Record<string, any
 
 /** The kitchen plan's row written from those columns. The caller holds the plan's lock (`lockKitchenPlanMutation`). */
 export async function writeKitchenPlanRow(
-  tx: any,
+  tx: DbExecutor,
   eventId: string,
-  kitchenDbData: Record<string, any>,
+  kitchenDbData: KitchenPlanWrite,
   setMenuSelectionSubmittedAt: unknown,
 ): Promise<void> {
   const [existingKitchen] = await tx.select().from(beoKitchenPlans)
@@ -549,7 +564,7 @@ export async function writeKitchenPlanRow(
 
 /** A Save's lists with every billed and paid line kept, against the plan as stored now (SCRUM-1002 ruling 3; the till's counts: server/lib/beoPaidLinesRead.ts). */
 export async function keepPaidLinesOnSave(
-  tx: any,
+  tx: DbExecutor,
   eventId: string,
   incoming: { menus?: Record<string, unknown>; barItems?: unknown },
   paid: ReadonlyMap<string, number> | null,
@@ -597,7 +612,7 @@ export async function withoutOldSetMenuLines<M extends Record<string, unknown> |
 }
 
 /** The bar plan's columns as the BEO's Save maps the form's fields. */
-export function barPlanDbDataOf(bp: Record<string, any>): Record<string, any> {
+export function barPlanDbDataOf(bp: Partial<typeof beoBarPlans.$inferInsert>): Partial<typeof beoBarPlans.$inferInsert> {
   return {
     serviceTime: bp.serviceTime || null,
     items: bp.items || [],
@@ -605,7 +620,7 @@ export function barPlanDbDataOf(bp: Record<string, any>): Record<string, any> {
 }
 
 /** The bar plan's row written from those columns. */
-export async function writeBarPlanRow(tx: any, eventId: string, barDbData: Record<string, any>): Promise<void> {
+export async function writeBarPlanRow(tx: DbExecutor, eventId: string, barDbData: Partial<typeof beoBarPlans.$inferInsert>): Promise<void> {
   const [existingBar] = await tx.select().from(beoBarPlans)
     .where(eq(beoBarPlans.eventId, eventId));
   if (existingBar) {
@@ -691,7 +706,7 @@ export async function generateTimelineFromBeo(eventId: string): Promise<void> {
         eventId,
         label,
         offsetFromStartMinutes: offsetMinutes,
-        assignedToType: assignedToType as any,
+        assignedToType: assignedToType as typeof beoTimelineItems.$inferInsert.assignedToType,
         isSystemGenerated: true,
         sourceKey,
         sortOrder: 0,
@@ -801,9 +816,6 @@ export function registerBeoRoutes(app: Express) {
     try {
       const user = req.user!;
       const activeOnly = req.query.activeOnly === "true";
-      
-      let query = db.select().from(beoEntertainmentOptions)
-        .where(eq(beoEntertainmentOptions.tenantId, user.tenantId));
       
       if (activeOnly) {
         const options = await db.select().from(beoEntertainmentOptions)
@@ -989,7 +1001,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/setup-items", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -1028,7 +1039,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.put("/api/events/:eventId/beo/setup-items/:id", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId, id } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -1048,7 +1058,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.delete("/api/events/:eventId/beo/setup-items/:id", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId, id } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -1069,7 +1078,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/entertainment-items", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -1134,7 +1142,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.put("/api/events/:eventId/beo/entertainment-items/:id", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId, id } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -1154,7 +1161,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.delete("/api/events/:eventId/beo/entertainment-items/:id", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId, id } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -1252,7 +1258,7 @@ export function registerBeoRoutes(app: Express) {
       }
 
       // Resolve party host names
-      let partyHostWithNames = partyHost ? { ...partyHost } as any : null;
+      const partyHostWithNames: (typeof partyHost & { assignedEmployeeName?: string; resolvedUserName?: string; backupEmployeeName?: string; assignedRoleName?: string }) | null = partyHost ? { ...partyHost } : null;
       if (partyHost?.assignedEmployeeId) {
         const [employee] = await db.select().from(employees).where(eq(employees.id, partyHost.assignedEmployeeId));
         if (partyHostWithNames) {
@@ -1278,7 +1284,7 @@ export function registerBeoRoutes(app: Express) {
         }
       }
       
-      const billingAddOns = (billing as any)?.addOns;
+      const billingAddOns = billing?.addOns as BillingDetails | null;
       const storedPartyDetails = billingAddOns?.partyDetails || null;
       // SCRUM-813: Party Details shows the party's one deposit, wherever it was
       // entered (the billing's deposit paid, Party Details, the event's own
@@ -1321,7 +1327,12 @@ export function registerBeoRoutes(app: Express) {
             ))
         : [undefined];
 
-      const result: BeoEventWithDetails = {
+      const result: Omit<BeoEventWithDetails, "partyDetails"> & {
+        partyDetails: typeof partyDetails;
+        barPlan: typeof barPlan | null;
+        branch: typeof branchData;
+        beoTasks: typeof beoTasks;
+      } = {
         ...event,
         partyHost: partyHostWithNames || null,
         entertainment: entertainment || null,
@@ -1363,7 +1374,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/party-host", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1380,7 +1390,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.put("/api/events/:eventId/beo/party-host", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1408,7 +1417,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.post("/api/events/:eventId/beo/party-host/resolve", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       const { resolvedUserId } = req.body;
       
@@ -1434,7 +1442,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/entertainment", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1451,7 +1458,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.put("/api/events/:eventId/beo/entertainment", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1483,7 +1489,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/setup-plan", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1500,7 +1505,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.put("/api/events/:eventId/beo/setup-plan", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1528,7 +1532,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.post("/api/events/:eventId/beo/setup-plan/resolve", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       const { resolvedUserId } = req.body;
       
@@ -1554,7 +1557,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/kitchen-plan", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1571,7 +1573,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.put("/api/events/:eventId/beo/kitchen-plan", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1668,7 +1669,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.post("/api/events/:eventId/beo/kitchen-plan/resolve", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       const { resolvedUserId } = req.body;
       
@@ -1694,7 +1694,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/billing", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1835,7 +1834,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/beo/timeline", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1871,7 +1869,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.post("/api/events/:eventId/beo/timeline", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -1917,7 +1914,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.delete("/api/events/:eventId/beo/timeline/:id", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId, id } = req.params;
       
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
@@ -2086,7 +2082,7 @@ export function registerBeoRoutes(app: Express) {
   // Helper to strip timestamp and id fields from incoming data
   const sanitizeBeoData = <T extends Record<string, unknown>>(data: T | undefined): Partial<T> | undefined => {
     if (!data) return undefined;
-    const { id, eventId, createdAt, updatedAt, ...rest } = data as Record<string, unknown>;
+    const { id: _id, eventId: _eventId, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = data as Record<string, unknown>;
     return rest as Partial<T>;
   };
 
@@ -2195,7 +2191,7 @@ export function registerBeoRoutes(app: Express) {
         await db.transaction(async (tx) => {
           await lockKitchenPlanMutation(tx, eventId);
           if (kitchenPlan !== undefined) {
-            const kp = kitchenPlan as Record<string, any>;
+            const kp = kitchenPlan as KitchenPlanInput;
             const kitchenDbData = kitchenPlanDbDataOf(kp);
             // SCRUM-1138 (fault 2): the set menu changed or switched off: the old set menu's lines go.
             const fresh = await withoutOldSetMenuLines(tx, eventId, { enabled: kitchenDbData.setMenuEnabled, templateId: kitchenDbData.setMenuTemplateId }, { menus: kitchenDbData.menus, simplifiedMenus: kitchenDbData.simplifiedMenus });
@@ -2210,7 +2206,7 @@ export function registerBeoRoutes(app: Express) {
             await writeKitchenPlanRow(tx, eventId, kitchenDbData, kp.setMenuSelectionSubmittedAt);
           }
           if (barPlan !== undefined) {
-            const barDbData = barPlanDbDataOf(barPlan as Record<string, any>);
+            const barDbData = barPlanDbDataOf(barPlan as Partial<typeof beoBarPlans.$inferInsert>);
             const held = await keepPaidLinesOnSave(tx, eventId, { barItems: barDbData.items }, paid);
             if (held.kept.length > 0) {
               paidLinesKept.push(...held.kept);
@@ -2260,8 +2256,8 @@ export function registerBeoRoutes(app: Express) {
       
       // Upsert setup plan - map frontend fields to valid DB columns
       if (setupPlan !== undefined) {
-        const sp = setupPlan as Record<string, any>;
-        const setupDbData: Record<string, any> = {
+        const sp = setupPlan as Partial<typeof beoSetupPlans.$inferInsert> & {readyBy?: string; responsible?: string; responsibleId?: string; responsibleType?: string; simplifiedTasks?: unknown[] };
+        const setupDbData: Partial<typeof beoSetupPlans.$inferInsert> = {
           setupRequired: sp.setupRequired ?? true,
           setupNotes: sp.setupNotes || null,
           setupTasks: {
@@ -2357,7 +2353,7 @@ export function registerBeoRoutes(app: Express) {
               .where(eq(beoEventBilling.eventId, eventId));
           } else if (Object.keys(billingData).length > 0) {
             await tx.insert(beoEventBilling)
-              .values({ ...billingData, eventId } as any);
+              .values({ ...billingData, eventId } as typeof beoEventBilling.$inferInsert);
             madeRow = true;
           }
           if (decision.write && !sameDeposit(decision.write, was)) {
@@ -2430,7 +2426,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/beo/staff", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       
       // Get all active users
       const staffList = await db.select({
@@ -2510,7 +2505,7 @@ export function registerBeoRoutes(app: Express) {
       const includeInactive = req.query.includeInactive === "true";
       const category = req.query.category as string | undefined;
       
-      let query = db.select().from(eventLineItemTemplates)
+      const query = db.select().from(eventLineItemTemplates)
         .where(eq(eventLineItemTemplates.tenantId, user.tenantId));
       
       const templates = await query.orderBy(asc(eventLineItemTemplates.name));
@@ -2564,7 +2559,7 @@ export function registerBeoRoutes(app: Express) {
         return res.status(404).json({ error: "Template not found" });
       }
       
-      const { tenantId, createdByUserId, createdAt, ...updateData } = req.body;
+      const { tenantId: _tenant, createdByUserId: _creator, createdAt: _created, ...updateData } = req.body;
       
       const [updated] = await db.update(eventLineItemTemplates)
         .set({ ...updateData, updatedByUserId: user.id, updatedAt: new Date() })
@@ -2610,7 +2605,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.get("/api/events/:eventId/line-items", requireAuth, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -2680,7 +2674,7 @@ export function registerBeoRoutes(app: Express) {
         return res.status(404).json({ error: "Line item not found" });
       }
       
-      const { eventId: _, createdByUserId, createdAt, id, ...updateData } = req.body;
+      const { eventId: _eventId, createdByUserId: _creator, createdAt: _created, id: _id, ...updateData } = req.body;
       
       const [updated] = await db.update(eventLineItems)
         .set({ ...updateData, updatedByUserId: user.id, updatedAt: new Date() })
@@ -2695,7 +2689,6 @@ export function registerBeoRoutes(app: Express) {
 
   app.delete("/api/events/:eventId/line-items/:itemId", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId, itemId } = req.params;
       
       if (!await verifyEventAccess(eventId, req.userWithAccess)) {
@@ -2788,12 +2781,11 @@ export function registerBeoRoutes(app: Express) {
 
       const [setupPlan] = await db.select().from(beoSetupPlans).where(eq(beoSetupPlans.eventId, eventId));
       const setupItemsList = await db.select().from(beoSetupItems).where(eq(beoSetupItems.eventId, eventId)).orderBy(asc(beoSetupItems.sortOrder));
-      const [entAssignment] = await db.select().from(beoEntertainmentAssignments).where(eq(beoEntertainmentAssignments.eventId, eventId));
       const entItems = await db.select().from(beoEntertainmentItems).where(eq(beoEntertainmentItems.eventId, eventId)).orderBy(asc(beoEntertainmentItems.sortOrder));
       const [kitchenPlan] = await db.select().from(beoKitchenPlans).where(eq(beoKitchenPlans.eventId, eventId));
 
       const [packageSnapshot] = await db.select().from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, eventId));
-      let pkgSnapshotItems: any[] = [];
+      let pkgSnapshotItems: (typeof beoPackageSnapshotItems.$inferSelect)[] = [];
       if (packageSnapshot) {
         pkgSnapshotItems = await db.select().from(beoPackageSnapshotItems)
           .where(eq(beoPackageSnapshotItems.snapshotId, packageSnapshot.id))
@@ -2818,7 +2810,7 @@ export function registerBeoRoutes(app: Express) {
       let sortOrder = existing.length > 0 ? existing[0].sortOrder + 1 : 0;
 
       const existingSourceIds = new Set(existing.map(e => e.sourceId).filter(Boolean));
-      const created: any[] = [];
+      const created: (typeof eventLineItems.$inferSelect)[] = [];
 
       const chargeMode = setupPlan?.setupChargeMode || "included";
 
@@ -2843,7 +2835,7 @@ export function registerBeoRoutes(app: Express) {
           created.push(item);
         }
       } else if (chargeMode === "per_item") {
-        const setupTasks = (setupPlan?.setupTasks as any[]) || [];
+        const setupTasks = (setupPlan?.setupTasks as { id: string; itemLabel?: string; itemKey?: string; priceAmount?: number }[]) || [];
         if (setupTasks.length > 0) {
           for (const task of setupTasks) {
             if (task.priceAmount && task.priceAmount > 0) {
@@ -3023,7 +3015,7 @@ export function registerBeoRoutes(app: Express) {
       }
 
       if (kitchenPlan) {
-        const menus = kitchenPlan.menus as any;
+        const menus = asMenuCollection(kitchenPlan.menus);
         const allMenuItems: { itemName: string; quantity: number; notes?: string; unitPrice: number; includedInPackage?: boolean; category: string }[] = [];
 
         if (menus?.kids && Array.isArray(menus.kids)) {
@@ -3037,7 +3029,7 @@ export function registerBeoRoutes(app: Express) {
           }
         }
 
-        const schedule = kitchenPlan.serviceSchedule as any[];
+        const schedule = kitchenPlan.serviceSchedule as { items?: Omit<(typeof allMenuItems)[number], "category">[] }[];
         if (Array.isArray(schedule)) {
           for (const block of schedule) {
             if (block.items && Array.isArray(block.items)) {
@@ -3087,7 +3079,7 @@ export function registerBeoRoutes(app: Express) {
               autoGenerated: true,
               sourceType: "food",
               sourceId: sourceKey,
-              notes: (kitchenPlan as any).kitchenNotes || undefined,
+              notes: kitchenPlan.kitchenNotes || undefined,
               sortOrder: sortOrder++,
               createdByUserId: user.id,
               updatedByUserId: user.id,
@@ -3102,7 +3094,7 @@ export function registerBeoRoutes(app: Express) {
           const sourceKey = `food_cake`;
           if (mode === "replace" || !existingSourceIds.has(sourceKey)) {
             const cakeLabel = cakeMode === "EXTERNAL" ? "Cake (Own)" : "Cake (Provided)";
-            const cakeNotes = (kitchenPlan as any).cakeNotes || undefined;
+            const cakeNotes = kitchenPlan.cakeNotes || undefined;
             const [item] = await db.insert(eventLineItems).values({
               eventId,
               name: cakeLabel,
@@ -3255,7 +3247,7 @@ export function registerBeoRoutes(app: Express) {
       if (items !== undefined && !setMenuTemplateItemsSchema.safeParse(items).success) {
         return res.status(400).json({ error: "Invalid set menu items" });
       }
-      const updates: Record<string, any> = { updatedAt: new Date() };
+      const updates: Record<string, unknown> = { updatedAt: new Date() };
       if (name !== undefined) updates.name = name;
       if (items !== undefined) updates.items = items;
       if (isActive !== undefined) updates.isActive = isActive;
@@ -3290,7 +3282,6 @@ export function registerBeoRoutes(app: Express) {
   // Manager: generate / get selection state for an event
   app.get("/api/beo/set-menu-selections/:eventId", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       const ok = await verifyEventAccess(eventId, req.userWithAccess);
       if (!ok) return res.status(404).json({ error: "Event not found" });
@@ -3355,7 +3346,6 @@ export function registerBeoRoutes(app: Express) {
   // Manager: reset selections (unlock the link, clear resolved set_menu items from kitchen plan)
   app.post("/api/beo/set-menu-selections/:eventId/reset", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const user = req.user!;
       const { eventId } = req.params;
       const ok = await verifyEventAccess(eventId, req.userWithAccess);
       if (!ok) return res.status(404).json({ error: "Event not found" });
@@ -3468,14 +3458,14 @@ export function registerBeoRoutes(app: Express) {
         .where(eq(beoSetMenuTemplates.id, sel.templateId));
       if (!tmpl) return res.status(404).json({ error: "Template not found" });
 
-      const templateItems = (tmpl.items as any[]) || [];
+      const templateItems = (tmpl.items as BeoAiSetMenuItem[]) || [];
 
       // Server-side validation: verify selections against template constraints
       if (!Array.isArray(selections)) {
         return res.status(400).json({ error: "selections must be an array" });
       }
-      const choiceGroups = templateItems.filter((i: any) => i.type === "choice_group");
-      const validGroupIds = new Set(choiceGroups.map((g: any) => g.id));
+      const choiceGroups = templateItems.filter((i) => i.type === "choice_group");
+      const validGroupIds = new Set(choiceGroups.map((g) => g.id));
 
       // Reject duplicate groupId entries
       const seenGroupIds = new Set<string>();
@@ -3495,7 +3485,7 @@ export function registerBeoRoutes(app: Express) {
         if (!validGroupIds.has(s.groupId)) {
           return res.status(400).json({ error: `Unknown group id: ${s.groupId}` });
         }
-        const group = choiceGroups.find((g: any) => g.id === s.groupId);
+        const group = choiceGroups.find((g) => g.id === s.groupId)!;
         const validOptions = new Set<string>(group.options || []);
         if (!Array.isArray(s.chosenOptions)) {
           return res.status(400).json({ error: `chosenOptions must be an array for group ${s.groupId}` });
@@ -3515,7 +3505,7 @@ export function registerBeoRoutes(app: Express) {
 
       // Ensure every choice group has a corresponding selection entry
       for (const group of choiceGroups) {
-        const found = selections.find((s: any) => s.groupId === group.id);
+        const found = selections.find((s) => s.groupId === group.id);
         if (!found || !found.chosenOptions || found.chosenOptions.length === 0) {
           return res.status(400).json({ error: `Group "${group.label}" requires at least one selection` });
         }

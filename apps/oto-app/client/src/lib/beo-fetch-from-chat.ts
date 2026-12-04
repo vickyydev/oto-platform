@@ -336,7 +336,7 @@ export function fetchChangesOf(answer: Pick<FetchAnswer, "fill" | "review">, for
     ["decoration", "decoration"],
   ] as const) {
     // SCRUM-904: the conversation's lines beside what is typed, never over it.
-    if (answer.review && !ruling) beside(field, requests(kind));
+    if (answer.review && (!ruling || answer.review.read)) beside(field, requests(kind));
     else text(field, event[field]);
   }
   // SCRUM-904: the age the child turns.

@@ -1,3 +1,4 @@
+import { partyExtrasOf, partyExtraWords } from "@shared/beoPartyExtras";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, CircleAlert, Pencil, X } from "lucide-react";
@@ -84,6 +85,7 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
   // A party settled at the POS: its add-ons are on its sale already (D11's note, as today's editor kept them editable).
   const settled = tillFiguresOf(reads.till)?.kind === "sale";
   const read = beo as unknown as EventRead & { branchId?: string | null; partyHost?: Record<string, unknown> | null };
+  const extras = partyExtrasOf(beo.billing?.addOns);
   const eventType = read.eventType ?? "birthday";
   const birthday = eventType === "birthday";
 
@@ -401,8 +403,9 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
           </div>
           <div className="br-fld" data-testid="ew-addons">
             <span className="br-lb">Add-ons and extras</span>
+            {extras.map(line => <span className="br-val" key={line.id}>{partyExtraWords(line, bahtOfSatang)}</span>)}
             {!draft.pkg ? (
-              <span className="br-val br-empty">No package, so no add-ons. An extra with its price is added to a package&apos;s &quot;Other extra&quot; line.</span>
+              <span className="br-val br-empty">No package add-ons.</span>
             ) : shownRows.length === 0 && !typedFree ? (
               <span className="br-val br-empty">None in this package. When a package has add-ons, their number and price are changed here and charged at the POS.</span>
             ) : null}

@@ -20,6 +20,7 @@ import {
 } from "@shared/schema";
 import { getLocalTimeString } from "../timezone-utils";
 import type { DbExecutor } from "./packageSnapshot";
+import { partyExtrasOf } from "@shared/beoPartyExtras";
 
 /**
  * SCRUM-1093 (BEO redesign story A, BUILD_PLAN.md 2.1): THE BEO'S PARTS AND
@@ -150,7 +151,7 @@ export function changedFieldsOf(part: BeoPart, before: unknown, after: unknown):
   if (part !== "event") return keysChanged(was, now);
   return [
     ...keysChanged(recordOf(was.event), recordOf(now.event)),
-    ...keysChanged({ partyHost: was.partyHost, package: was.packageSnapshot }, { partyHost: now.partyHost, package: now.packageSnapshot }),
+    ...keysChanged({ partyHost: was.partyHost, package: was.packageSnapshot, extras: was.extras }, { partyHost: now.partyHost, package: now.packageSnapshot, extras: now.extras }),
   ];
 }
 
@@ -166,7 +167,12 @@ export async function readEventPart(ex: DbExecutor, eventId: string) {
     ? await ex.select().from(beoPackageSnapshotItems).where(eq(beoPackageSnapshotItems.snapshotId, snapshot.id)).orderBy(asc(beoPackageSnapshotItems.sortOrder), asc(beoPackageSnapshotItems.id))
     : [];
   const packageSnapshot = snapshot ? (({ slipsTime: _slips, ...rest }) => ({ ...rest, items }))(snapshot) : null;
+  // SCRUM-1170: the party's own extras (shared/beoPartyExtras.ts), in the part only when it holds
+  // some, so a party with none reads, and is versioned, exactly as before.
+  const [billing] = await ex.select({ addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, eventId));
+  const extras = partyExtrasOf(billing?.addOns);
   return {
+    ...(extras.length > 0 ? { extras } : {}),
     event: fields,
     partyHost: partyHost
       ? {

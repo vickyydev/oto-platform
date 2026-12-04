@@ -828,6 +828,8 @@ export interface BeoAiReview {
    * lines that were not. Absent from a server before this rule.
    */
   read?: BeoAiRead;
+  /** SCRUM-1170: the party's own park, by name, beside the park the text names (`proposal.parkNamed`). */
+  park?: string | null;
   /** Sections the BEO already holds that approving replaces. */
   replaces: string[];
   /**
@@ -994,6 +996,8 @@ export const BeoAiApproveBodySchema = z
              * `option`), never an EXTRA. Checked against the set menu again.
              */
             setMenuItemId: z.string().trim().min(1).max(100).optional(),
+            /** SCRUM-1170: a bar line's table (the record's "who it is for"); absent: for everyone. */
+            audience: z.enum(["kids", "adults", "everyone"]).optional(),
           })
           .strict(),
       )
@@ -1025,10 +1029,32 @@ export const BeoAiApproveBodySchema = z
              * another time ("AI suggests 16:00, now 15:00"). Without it the held time stays.
              */
             moveTime: z.literal(true).optional(),
+            /**
+             * SCRUM-1170: what the show costs on this party in all, in baht, as the review shows it
+             * (the text's own total for it: "Make & Take for 14 children: 1,400"). Written as the
+             * show's price on the party; absent: the list's price for one, as before.
+             */
+            total: z.number().min(0).max(100_000_000).optional(),
           })
           .strict(),
       )
       .max(30),
+    /**
+     * SCRUM-1170: the charges that are no dish, drink or show, as the reviewer left them (entry
+     * tickets, a ticket promotion, an extra guest, a table reservation, a cake service fee):
+     * written as the party's own extras under the Event's "Add-ons and extras"
+     * (shared/beoPartyExtras.ts), added to those it holds; one it holds already by the same name
+     * and total is not added again. Baht: `total` the line's own, `unitPrice` the price of one
+     * when the text writes it.
+     */
+    extras: z
+      .array(
+        z
+          .object({ name: text(200), quantity: z.number().int().min(1).max(9999), unitPrice: z.number().min(0).max(100_000_000).nullable(), total: z.number().min(0).max(100_000_000), note: z.string().trim().max(500).optional() })
+          .strict(),
+      )
+      .max(50)
+      .optional(),
     /**
      * SCRUM-1099 (D6): the adults' food as the chat says it (or the reviewer chose): their own
      * menu, the same as the kids', or no food. Absent: the BEO's stored mode stays (a new party's
