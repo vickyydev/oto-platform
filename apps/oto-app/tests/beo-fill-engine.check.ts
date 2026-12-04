@@ -467,6 +467,65 @@ await check("6. alternate citations keep the same custom show name and extra adm
   }
 });
 
+await check("6. a quoted group workshop retains its group size and total on each read", async () => {
+  const text = renderConfirmation("15:00 — ZZ craft workshop\nZZ craft for 8 children — 800 THB", AT).text;
+  for (const note of ["", "for 8 children", "8 children"]) {
+    const r = await readFill(async () => ({ stopReason: "end_turn", model: "zz", text: answerOf({ lines: [
+      { section: "show", name: "ZZ craft", id: "E1", time: "15:00", qty: 8, total: 800, line: 1, note },
+    ], rest: [{ line: 2, kind: "repeat", of: 1 }] }) }), { ...readInput, text });
+    assert.ok(r.ok);
+    assert.deepEqual(r.answer.lines.map(l => [l.qty, l.total, l.note]), [[8, 800, "for 8 children"]]);
+  }
+});
+
+await check("6. a named included activity keeps its real programme row across all three languages", async () => {
+  const phrases = [
+    ["Entertainment: River character entertainment, included in the package.", "River entertainment", "River character entertainment"],
+    ["Анимация: шоу с персонажем River, входит в пакет.", "Шоу River", "Шоу с персонажем River"],
+    ["กิจกรรมบันเทิง: โชว์ตัวการ์ตูน River รวมอยู่ในแพ็กเกจ", "โชว์ River", "โชว์ตัวการ์ตูน River"],
+  ];
+  for (const [header, short, full] of phrases) {
+    const raw = header + "\n12:30 — " + short;
+    for (const section of ["show", "outside_show", "only_note"]) {
+      const model = answerOf(section === "only_note" ? { notes: [{ box: "team", line: 1, text: header! }] } : {
+        lines: [{ section, id: "E1", name: "Bubble show", price: 5500, note: "invented outside supplier", time: "12:30", line: 2 }],
+      });
+      const result = await engineFillReader(async () => ({ stopReason: "end_turn", text: model, model: "zz" }))({
+        ...readInput, text: renderConfirmation(raw, AT).text, catalogue: PARK,
+      });
+      assert.ok(result.ok);
+      const { entertainment } = proposalOfFill({ reading: result, catalogue: PARK, refs: refsOf(raw), posTakesDeposits: false, resolve: resolveCatalogueAnswer });
+      assert.ok(!JSON.stringify(entertainment).includes("invented outside supplier"));
+      assert.deepEqual(entertainment.map(x => [x.name, x.time, x.templateId, !!x.outsideCompany, x.chatPrice]), [[full, "12:30", null, false, null]]);
+    }
+  }
+  const header = "Entertainment: River character show, included in the package.";
+  for (const schedule of ["12:30 — River show cancelled", "12:30 — River parade", "12:30 — River show?"]) {
+    const text = header + "\n" + schedule;
+    const r = await engineFillReader(async () => ({ stopReason: "end_turn", text: answerOf({}), model: "zz" }))({ ...readInput, text: renderConfirmation(text, AT).text, catalogue: PARK });
+    assert.ok(r.ok);
+    assert.equal(proposalOfFill({ reading: r, catalogue: PARK, refs: refsOf(text), posTakesDeposits: false, resolve: resolveCatalogueAnswer }).entertainment.length, 0);
+  }
+  const instruction = "River show uses the blue costume.";
+  const withCostume = header + "\n12:30 — River show\n" + instruction;
+  const costume = await engineFillReader(async () => ({ stopReason: "end_turn", text: answerOf({ lines: [
+    { section: "outside_show", name: "River show", note: instruction, time: "12:30", line: 2 },
+  ] }), model: "zz" }))({ ...readInput, text: renderConfirmation(withCostume, AT).text, catalogue: PARK });
+  assert.ok(costume.ok);
+  assert.ok(JSON.stringify(costume.raw.entertainment).includes(instruction), "the activity keeps the additional instruction from the confirmation");
+  const two = header + "\n12:30 — River show\nCloud act runs at the same time.";
+  const separate = await engineFillReader(async () => ({ stopReason: "end_turn", text: answerOf({ lines: [
+    { section: "show", name: "Cloud act", time: "12:30", line: 3 },
+  ] }), model: "zz" }))({ ...readInput, text: renderConfirmation(two, AT).text, catalogue: PARK });
+  assert.ok(separate.ok);
+  assert.deepEqual(proposalOfFill({ reading: separate, catalogue: PARK, refs: refsOf(two), posTakesDeposits: false, resolve: resolveCatalogueAnswer }).entertainment.map(x => x.name), ["Cloud act", "River character show"]);
+  const raw = "Entertainment: River show, included in the package.\n12:30 — River show\nRiver show is supplied by an outside company.";
+  const model = answerOf({ lines: [{ section: "outside_show", name: "River show", time: "12:30", line: 1 }] });
+  const result = await engineFillReader(async () => ({ stopReason: "end_turn", text: model, model: "zz" }))({ ...readInput, text: renderConfirmation(raw, AT).text, catalogue: PARK });
+  assert.ok(result.ok);
+  assert.equal(proposalOfFill({ reading: result, catalogue: PARK, refs: refsOf(raw), posTakesDeposits: false, resolve: resolveCatalogueAnswer }).entertainment[0]?.outsideCompany, true);
+});
+
 await check("6. replay keeps a single ticket charge and measured drink when the model paraphrases them", async () => {
   const text = renderConfirmation(["432 THB per ticket, including one adult and one child", "5 × 432 THB = 2,160 THB",
     "Tickets: 2,160 THB", "Apple Juice — 2 decanters (1 liter each)"].join("\n"), AT).text;

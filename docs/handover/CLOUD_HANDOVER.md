@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**4 December, SCRUM-1170 included activity repair.** The first staging run saved the workshop and Zombie game as branch selections. Reapplying the same two confirmations preserved their food, extras and programme. The English package read once substituted a generic show for T-Rex. Thai once marked it as an outside act. The repair matches the named package activity to its own timetable entry and also keeps the workshop group wording consistent. All invented parties and both simulator chats were removed. [First staging receipts](../qa/proof-2026-12-04/SCRUM-1170/native-first-pass.json).
+
+
 **4 December, SCRUM-1170 programme and menu entries.** On staging the 12:30 T-Rex activity opened in Programme and in its editor. The workshop and Zombie game saved as branch catalogue selections. This revision recovers a missing option ID from an exact quoted name and price in the right section and stabilises the two English labels that varied. Six live model reads reproduced the full T-Rex name and extra-child label. A second approval on one staging party also exposed a duplicate ticket and bar order. Typed food, drinks and extra charges now keep a reference to their confirmation line across approvals. The saved-record staging rerun is pending.
 
 

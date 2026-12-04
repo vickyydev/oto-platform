@@ -308,6 +308,21 @@ function keepConfirmationWording(answer: BeoFillAnswer, numbered: string): void 
   for (const item of answer.lines) {
     const line = source.get(item.line);
     if (!line || counts.get(item.line) !== 1) continue;
+    if (item.section === "show" && item.qty > 1 && item.total > 0) {
+      const cited = [item.line, ...answer.rest.filter(r => r.kind === "repeat" && r.of === item.line).map(r => r.line)];
+      const groups = cited.map(n => /\s((?:for\s+(\d+)\s+(?:children|kids|guests)|для\s+(\d+)\s+(?:детей|гостей)|สำหรับเด็ก\s+(\d+)\s+คน))\s+[–—-]\s*([\d,.]+)\s*(?:THB|บาท|бат|฿)$/iu.exec(source.get(n) ?? ""))
+        .filter(m => m && Number(m[2] ?? m[3] ?? m[4]) === item.qty && Number(m[5]!.replace(/,/g, "")) === item.total);
+      if (groups.length === 1) {
+        const group = groups[0]![1]!;
+        // The roster size and total are structured fields; keep their source wording
+        // when the note merely repeats them, retaining any separate staff instruction.
+        const extra = item.note.trim();
+        const numbers = (extra.match(/\d+(?:,\d{3})*(?:\.\d+)?/gu) ?? []).map(x => Number(x.replace(/,/g, "")));
+        const groupWords = (extra.match(/[\p{L}\p{M}]+/gu) ?? []).every(w =>
+          /^(?:for|of|per|each|children|kids|guests|thb|total|для|на|за|детей|ребёнка|ребенка|гостей|бат|всего|итого|คน|บาท|สำหรับเด็ก)$/iu.test(w));
+        if (!extra || nameKey(group).includes(nameKey(extra)) || (groupWords && numbers.includes(item.qty) && numbers.every(n => n === item.qty || n === item.total || n === item.price))) item.note = group;
+      }
+    }
     if (item.section === "charge") {
       const price = /^(.+?)(?:\s+[–—]\s*|:\s*)[\d,.]+\s*(?:THB|บาท|бат|฿)(?:\s*[–—]\s*(.+))?$/iu.exec(line);
       if (price && price[1]!.length <= 200 && item.total >= 0) {
@@ -520,12 +535,66 @@ export type FillReaderResult = ({ ok: true; facts: FillReadFacts } & FillReading
 export type FillReader = (input: FillReaderInput) => Promise<FillReaderResult>;
 
 /**
+ * The confirmation can name an included activity twice: its full name in the package
+ * details and a shorter one in the timetable. Together they identify an actual
+ * Programme row even if the model chose a generic paid show or only wrote a note.
+ */
+function placeIncludedActivities(answer: BeoFillAnswer, source: Map<number, string>, catalogue: BeoAiCatalogueView): void {
+  const schedule = [...source].flatMap(([line, text]) => {
+    const m = /^(\d{1,2}:\d{2})\s*[–—-]\s*(.+)$/u.exec(text);
+    const time = m && chatClockOf(m[1]!)?.time;
+    return m && time ? [{ line, time, name: m[2]! }] : [];
+  });
+  const outside = /outside|external|third.party|family.{0,25}(?:book|bring|hire)|сторонн|подрядчик|приглаш[её]н|ภายนอก|จ้างเอง/iu;
+  const uncertain = /\b(?:if|maybe|not|optional|or|cancelled|canceled|declined|proposed)\b|возможно|отмен|на выбор|или |ไม่รวม|อาจจะ|ยกเลิก|[?]/iu;
+  const namesOf = (text: string): string[] => (nameKey(text).match(/[\p{L}\p{M}\d]+(?:[-’'][\p{L}\p{M}\d]+)*/gu) ?? [])
+    .filter(t => !/^(?:show|entertainment|character|party|birthday|program(?:me)?|шоу|анимация|с|персонажем|โชว์|โชว์ตัวการ์ตูน)$/iu.test(t));
+  for (const [line, text] of source) {
+    const h = /^(?:entertainment|show|анимация|шоу|กิจกรรมบันเทิง|การแสดง)\s*:\s*([^,;.!?]{1,120}?)(?:,\s*|\s+)(included in (?:the |our )?package|входит в пакет|รวมอยู่ในแพ็กเกจ)[.!]?$/iu.exec(text);
+    if (!h || uncertain.test(text) || outside.test(text)) continue;
+    const name = h[1]!.trim();
+    const terms = namesOf(name);
+    if (!terms.length) continue;
+    const slots = schedule.filter(row => !uncertain.test(row.name) && namesOf(row.name).join(" ") === terms.join(" "));
+    if (slots.length !== 1) continue;
+    const slot = slots[0]!;
+    if (schedule.filter(row => row.time === slot.time).length !== 1) continue;
+    const related = new Set([line, slot.line]);
+    for (const n of related) {
+      for (const r of answer.rest) if (r.kind === "repeat" && r.of > 0) {
+        if (r.line === n) related.add(r.of);
+        if (r.of === n) related.add(r.line);
+      }
+    }
+    const mentionsAct = (v: string) => terms.every(t => namesOf(v).includes(t));
+    const cited = [...source].filter(([n, v]) => related.has(n) || mentionsAct(v)).map(([, v]) => v);
+    if (cited.some(v => outside.test(v) || uncertain.test(v) || /[\d,.]+\s*(?:THB|บาท|бат|฿)|฿\s*\d/iu.test(v))) continue;
+    const candidates = answer.lines.filter(l => (l.section === "show" || l.section === "outside_show")
+      && (related.has(l.line) || (l.time === slot.time && namesOf(l.name).join(" ") === terms.join(" "))));
+    if (candidates.length > 1) continue;
+    const held = candidates[0];
+    const free = catalogue.entertainment.filter(e => nameKey(e.name) === nameKey(name) && e.price === 0);
+    const id = free.length === 1 ? "E" + (catalogue.entertainment.indexOf(free[0]!) + 1) : "";
+    const detail = held?.note?.trim();
+    const hasDetail = detail && !nameKey(text).includes(nameKey(detail)) && cited.some(v => nameKey(v).includes(nameKey(detail)));
+    const note = hasDetail ? h[2] + ". " + detail : h[2]!;
+    const activity: BeoFillAnswerLine = { section: "show", id, name, time: slot.time, line, qty: held?.qty ?? 1, price: -1, total: -1, option: "", note };
+    if (held) Object.assign(held, activity);
+    else answer.lines.push(activity);
+    answer.notes = answer.notes.filter(n => !(n.box === "team" && n.line === line && nameKey(n.text) === nameKey(text)));
+    if (!answer.rest.some(r => r.line === slot.line && r.kind === "repeat" && r.of === line))
+      answer.rest.push({ line: slot.line, kind: "repeat", of: line });
+  }
+}
+
+/**
  * A single fully priced confirmation line can identify a native option even if
  * the model omitted its ID. Never infer a paid option from a similar name,
  * another branch, an outside provider, a bare note, or a package inclusion.
  */
 function matchQuotedOptions(answer: BeoFillAnswer, numbered: string, catalogue: BeoAiCatalogueView, lists: FillLists): void {
   const source = numberedSourceLines(numbered);
+  placeIncludedActivities(answer, source, catalogue);
   const pkgLine = answer.lines.find(l => l.section === "package");
   const packageId = pkgLine && lists.packages.get(pkgLine.id.toUpperCase());
   const pkg = catalogue.packages.find(p => p.id === packageId);
