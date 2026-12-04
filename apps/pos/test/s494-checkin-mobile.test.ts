@@ -214,7 +214,6 @@ describe('s494-checkin: the phone check-in shell writes nothing to the in-memory
       'boardApi.contactTest(',
       'boardApi.contactStatus(',
       'checkinApi.uploadPhoto(',
-      'releaseApi.promoteFromChat(',
     ]) {
       const [owner, method] = call.split('.');
       // A chained call may break the line before its dot.
@@ -224,6 +223,15 @@ describe('s494-checkin: the phone check-in shell writes nothing to the in-memory
     // read from the platform, and since E3 the events tab's check-in,
     // check-out and reprint are written there too.
     expect(mockImportsOf(src).sort()).toEqual([]);
+  });
+
+  it('the phone board uses the shared conversation panel to add a real pickup', () => {
+    const board = readFileSync(fileURLToPath(new URL('../src/components/mobile/dropoff/MobileDropOffBoard.tsx', import.meta.url)), 'utf8');
+    const panel = readFileSync(fileURLToPath(new URL('../src/components/shared/MessagingPanel.tsx', import.meta.url)), 'utf8');
+    expect(board).toContain('<MessagingPanel');
+    expect(board).toContain('recordId: c.registrationId');
+    expect(panel).toContain('releaseApi.promoteFromChat(context.recordId');
+    expect(mockImportsOf(panel)).toEqual([]);
   });
 
   it('the phone release view releases through the platform', () => {

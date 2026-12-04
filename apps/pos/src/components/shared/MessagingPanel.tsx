@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { fullScreenTill, inboxFailure, openInbox } from '@/lib/openInbox';
+import { toast } from '@/hooks/use-toast';
 
 export interface MessagingContext {
   kind: PosInboxContext['kind'];
@@ -97,9 +98,10 @@ function PickupPhotos({ conversationId, context, saving, setSaving, onSaved }: {
       if (current !== conversationId) throw new Error('The linked conversation changed. Close this window and open the parent again.');
       const fresh = (await inboxApi.photos(current, before)).photos.find(p => p.id === selected.id);
       if (!fresh) throw new Error('This photo is no longer available in the conversation.');
-      await releaseApi.promoteFromChat(context.recordId, {
+      const pickup = await releaseApi.promoteFromChat(context.recordId, {
         name: name.trim(), relationship: relationship.trim() || undefined, phone: phone.trim() || undefined, imageUrl: fresh.url,
       });
+      toast({ title: 'Pickup added', description: pickup.name + ' has been added to the authorized pickup list.' });
       onSaved();
     } catch (error) {
       setProblem(inboxFailure(error));
