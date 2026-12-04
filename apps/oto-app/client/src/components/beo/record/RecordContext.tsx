@@ -80,7 +80,7 @@ export interface RecordQuestion {
 }
 
 /** What is about to leave the saved BEO: a print (the Staff BEO, the kitchen sheet, the PDF), or something sent ("The menu link"). */
-export type OutsideAction = { kind: "print" } | { kind: "send"; what: string };
+export type OutsideAction = { kind: "fill" } | { kind: "print" } | { kind: "send"; what: string };
 
 export const RecordContext = createContext<RecordContextValue | null>(null);
 

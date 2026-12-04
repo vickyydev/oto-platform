@@ -243,7 +243,7 @@ export function BeoSteps({ paused, generation, startAt = null, onFinished, heldD
 
         <div className="br-steps-main">
           {paused ? (
-            <p className="br-message br-mu" role="status" data-testid="beo-steps-paused">AI Fill is reading the chat. The steps go on with its values when its review closes.</p>
+            <p className="br-message br-mu" role="status" data-testid="beo-steps-paused">The steps resume when you return to the party.</p>
           ) : step === null ? (
             <p className="br-message br-mu" role="status" data-testid="beo-steps-loading">Opening the steps…</p>
           ) : step === "review" ? (

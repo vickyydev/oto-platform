@@ -72,12 +72,12 @@ describe('SCRUM-1095 review: the window frame', () => {
   it('pin: Edit opens the part\'s window when it has one, today\'s side sheet otherwise (R9); a phone opens only the notes\' and the allergy\'s (D3)', () => {
     const edit = between(code(frame), 'const edit = useCallback(', '\n  );\n');
     expect(edit).toContain('if (windowOpensOn(part, layout)) {\n        setOpenWindow(part);');
-    expect(edit).toContain('setOlderForm({ autoFill: null });');
+    expect(edit).toContain('setOlderForm(true);');
     expect(between(windows, 'export const RECORD_WINDOWS', '};')).toContain('event: EventWindow,');
     expect(between(windows, 'export function windowOpensOn(', '\n}\n')).toContain('return layout !== "phone" || part === "notes" || part === "food";');
     // More keeps the older form until K4; the record's read is held still only under that form.
     expect(code(frame)).toContain('{ id: "older-form", label: "Edit in the older BEO form"');
-    expect(code(frame)).toContain('const { beoRead, reads, activitiesSettled } = useRecordReads(eventId, { live: olderForm === null });');
+    expect(code(frame)).toContain('const { beoRead, reads, activitiesSettled } = useRecordReads(eventId, { live: !olderForm });');
   });
 
   it('pin: a window is seeded once, from the read of the moment it opens, never again while it is open (PART_ROUTES 14.3)', () => {

@@ -431,6 +431,51 @@ const asRecord = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 const sameText = (a: string, b: string) => a.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ") === b.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
 
+export function savedReviewFieldsOf(data: unknown): ReviewHeld {
+  const s = (v: unknown) => (typeof v === "string" ? v : "");
+  const saved = asRecord(data);
+  const sp = asRecord(saved?.setupPlan);
+  const tasks = asRecord(sp?.setupTasks);
+  const pd = asRecord(saved?.partyDetails);
+  return {
+    title: s(saved?.title),
+    bookingName: s(saved?.bookingName) || s(saved?.parentName),
+    locationText: s(saved?.locationText),
+    specialRequests: s(saved?.specialRequests),
+    activities: s(saved?.activities),
+    decoration: s(saved?.decoration),
+    setupReadyBy: s(sp?.readyBy) || s(tasks?.readyBy),
+    setupResponsible: s(sp?.responsible) || s(tasks?.responsible),
+    posName: s(pd?.packageName),
+    posNotes: s(pd?.notes),
+    whatsapp: s(saved?.whatsappPhoneRaw) || s(saved?.whatsappPhoneE164),
+    setupNotes: s(sp?.setupNotes),
+    kitchenNotes: s(asRecord(saved?.kitchenPlan)?.kitchenNotes),
+  };
+}
+
+/** The saved fields used to place a programme step, keep a held final message and skip duplicate lines. */
+export function recordFillBaseline(data: Record<string, unknown>) {
+  const kitchen = asRecord(data.kitchenPlan);
+  const menus = asRecord(kitchen?.menus);
+  const setup = asRecord(data.setupPlan);
+  const tasks = asRecord(setup?.setupTasks);
+  return {
+    event: {
+      childName: data.childName, eventType: data.eventType, internalStaffNotes: data.internalStaffNotes,
+      startTime: data.startTime, endTime: data.endTime, kidsFoodTime: menus?.kidsFoodTime,
+      adultsFoodTime: menus?.adultsFoodTime, barServiceTime: asRecord(data.barPlan)?.serviceTime,
+    },
+    setupPlan: {
+      readyBy: setup?.readyBy || tasks?.readyBy,
+      simplifiedTasks: setup?.simplifiedTasks ?? tasks?.simplifiedTasks ?? setup?.setupTasks,
+    },
+    kitchenPlan: { cakeTime: kitchen?.cakeTime, cakeMode: kitchen?.cakeMode },
+    partyDetails: { items: asRecord(data.partyDetails)?.items },
+  };
+}
+
+
 /** SCRUM-827: a text field of the rest: the held value stands, else the chat's. */
 function reviewText(
   held: string | undefined,

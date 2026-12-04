@@ -183,7 +183,7 @@ describe('SCRUM-1094 review: what the record says (B1 to B3)', () => {
   it('pin: a party that cannot be read says "This party is not available to you" with Back (the server\'s 404, and 403 read the same)', () => {
     // The one read of the record (B1) and of the Party Details page (B7): useRecordReads.ts.
     expect(record('useRecordReads.ts')).toContain('if (!res.ok) throw new BeoReadError(res.status === 403 ? 404 : res.status);');
-    expect(code(record('BeoRecord.tsx'))).toContain('const { beoRead, reads, activitiesSettled } = useRecordReads(eventId, { live: olderForm === null });');
+    expect(code(record('BeoRecord.tsx'))).toContain('const { beoRead, reads, activitiesSettled } = useRecordReads(eventId, { live: !olderForm });');
     expect(record('BeoRecord.tsx')).toContain('<h2 className="br-h2">This party is not available to you</h2>');
   });
 
@@ -361,10 +361,10 @@ describe('SCRUM-1094 review: the independent read of the whole story (one pass)'
     expect(beo).toContain('staleTime: live ? 0 : Infinity,');
     expect(beo).toContain('refetchOnWindowFocus: live,');
     const frame = code(record('BeoRecord.tsx'));
-    expect(frame.indexOf('const [olderForm, setOlderForm] = useState')).toBeLessThan(frame.indexOf('useRecordReads(eventId, { live: olderForm === null })'));
-    expect(between(frame, 'const closeOlderForm = useCallback(() => {', '}, [refresh]);')).toContain('void refresh();');
-    expect(frame).toContain('<Sheet open={olderForm !== null} onOpenChange={(open) => { if (!open) closeOlderForm(); }}>');
-    expect(frame).toContain('onClose={closeOlderForm}');
+    expect(frame.indexOf('const [olderForm, setOlderForm] = useState')).toBeLessThan(frame.indexOf('useRecordReads(eventId, { live: !olderForm })'));
+    expect(between(frame, 'const closeEditor = useCallback(() => {', '}, [refresh]);')).toContain('void refresh();');
+    expect(frame).toContain('<Sheet open={olderForm} onOpenChange={(open) => { if (!open) closeEditor(); }}>');
+    expect(frame).toContain('onClose={closeEditor}');
     // The Party Details page holds no editor: its read stays live.
     expect(code(record('BeoRecordReadOnly.tsx'))).toContain('const { beoRead, reads } = useRecordReads(eventId);');
   });

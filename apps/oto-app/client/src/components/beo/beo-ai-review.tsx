@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -1402,6 +1402,9 @@ export function BeoAiReviewDialog({
   bookedCakeMode,
   held,
   saved,
+  input,
+  onBack,
+  onApplyingChange,
   onClose,
   onApproved,
 }: {
@@ -1415,6 +1418,9 @@ export function BeoAiReviewDialog({
   held?: ReviewHeld;
   /** What the saved BEO holds of it: the approval writes what differs from this, unsaved typed text included. */
   saved?: ReviewHeld;
+  input?: ReactNode;
+  onApplyingChange?: (busy: boolean) => void;
+  onBack?: () => void;
   onClose: () => void;
   /**
    * SCRUM-827: after Approve and create is saved and the BEO read again — the
@@ -1434,7 +1440,21 @@ export function BeoAiReviewDialog({
     setState(pending ? initialReviewState(pending.review, { fill: pending.fill, bookedDate, held, saved }) : null);
     setError(null);
   }
-  if (!pending || !state) return null;
+  if (!pending || !state) {
+    if (!input) return null;
+    return (
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>AI Fill</DialogTitle>
+            <DialogDescription>Paste the party confirmation to review its details.</DialogDescription>
+          </DialogHeader>
+          {input}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  const action = onBack ? "Apply to this BEO" : "Approve and create";
   const { review, source } = pending;
   const headline = readHeadlineOf(review, state);
   const undecided = undecidedLines(state);
@@ -1447,6 +1467,7 @@ export function BeoAiReviewDialog({
 
   const approve = async () => {
     setApproving(true);
+    onApplyingChange?.(true);
     setError(null);
     let body: BeoAiApproveBody;
     let answer: ApproveAnswer = {};
@@ -1456,6 +1477,7 @@ export function BeoAiReviewDialog({
       answer = ((await res.json().catch(() => ({}))) ?? {}) as ApproveAnswer;
     } catch (err) {
       setError(err instanceof Error ? err.message : "The BEO was not saved: the server could not be reached just now.");
+      onApplyingChange?.(false);
       setApproving(false);
       return;
     }
@@ -1482,8 +1504,9 @@ export function BeoAiReviewDialog({
     // SCRUM-827 review: the chat's timed steps have no place on a party with no start time yet
     // (the timeline holds a step as minutes from the start); the answer says so, and so does this.
     // SCRUM-843: and a deposit that changed while the review was open stays as stored, and is said.
-    toast({ title: `BEO created from the ${pasted ? "pasted message" : "conversation"}`, description: approvalResultWords(answer) });
+    toast({ title: onBack ? "BEO updated" : `BEO created from the ${pasted ? "pasted message" : "conversation"}`, description: approvalResultWords(answer) });
     setApproving(false);
+    onApplyingChange?.(false);
     // SCRUM-827: one pass — nothing opens after this; the form wears the sources' marks (not a step's, nor the deposit's, that was not written).
     onApproved(approvedMarksOf(writtenSourcesOf(body.sources, answer)), pending);
   };
@@ -1494,7 +1517,7 @@ export function BeoAiReviewDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
-            AI Fill — Review, edit and approve
+            {onBack ? "Review fill" : "AI Fill — Review, edit and approve"}
           </DialogTitle>
           {/* SCRUM-978: the description the console asked for, for screen readers; nothing visible changes. */}
           <DialogDescription className="sr-only">What the chat says for the party's BEO, to check, change and approve.</DialogDescription>
@@ -1564,11 +1587,11 @@ export function BeoAiReviewDialog({
           <BeoAiReviewBody review={review} state={state} onChange={setState} bookedCakeMode={bookedCakeMode} />
           {review.finalMessage && (
             <p className="text-xs text-muted-foreground" data-testid="text-ai-review-final-message">
-              Approve and create also puts the team's confirmation, word for word, in Final Message to Parent.
+              {action} also puts the team's confirmation, word for word, in Final Message to Parent.
             </p>
           )}
           <p className="text-xs text-muted-foreground" data-testid="text-ai-review-writes">
-            {`Approve and create writes ${APPROVAL_WRITES} — everything above, in one go. Nothing opens after it; a field the BEO already holds keeps its value unless you take the chat's.`}
+            {`${action} writes ${APPROVAL_WRITES} — everything above, in one go. Nothing opens after it; a field the BEO already holds keeps its value unless you take the chat's.`}
           </p>
         </div>
         {review.replaces.length > 0 && (
@@ -1588,9 +1611,10 @@ export function BeoAiReviewDialog({
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter className="gap-2">
+          {onBack && <Button variant="outline" onClick={onBack} disabled={approving}>Back</Button>}
           <Button onClick={approve} disabled={approving || undecided > 0 || optionsOpen > 0} data-testid="button-ai-review-approve">
             {approving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
-            Approve and create
+            {action}
           </Button>
         </DialogFooter>
       </DialogContent>

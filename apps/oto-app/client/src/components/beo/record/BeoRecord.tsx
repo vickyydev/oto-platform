@@ -9,6 +9,7 @@ import { BEO_RECORD_CSS } from "./recordStyles";
 import { RECORD_TONES_CSS } from "./recordTones";
 import { RecordHeader, type MoreItem } from "./RecordHeader";
 import { SummaryBar } from "./SummaryBar";
+import { RecordAiFill } from "./RecordAiFill";
 import { PartList } from "./PartList";
 import { LeaveQuestion } from "./LeaveQuestion";
 import { RecordQuestionDialog } from "./RecordQuestionDialog";
@@ -61,7 +62,7 @@ export interface BeoRecordProps {
   onClose: () => void;
   /** The page's route guard for the browser's Back (useRecordRoute.setGuard). */
   setGuard: (guard: (() => boolean) | null) => void;
-  /** The inbox's Create BEO asked for AI Fill (`fill=inbox`): today's editor opens over the record and runs it. */
+  /** The inbox's Create BEO asked for AI Fill (`fill=inbox`): open the record’s AI Fill input. */
   autoFill?: "inbox" | null;
   onAutoFillTaken?: () => void;
   /** Panes in place of the record's own for some parts (panes/index.tsx); the checks use it. */
@@ -81,14 +82,16 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
 
   // ─── Today's side-sheet editor and Day-of view, over the record (R9) ───
   // The inbox's AI Fill is asked once: taken here as the record opens, so a later record never runs it again.
-  const [olderForm, setOlderForm] = useState<{ autoFill: "inbox" | "paste" | null } | null>(autoFill ? { autoFill } : null);
+  const [olderForm, setOlderForm] = useState(false);
+  const [fillOpen, setFillOpen] = useState(autoFill === "inbox");
+  const fillApplying = useRef(false);
   const [dayOf, setDayOf] = useState(false);
 
   const layout = useRecordLayout();
   // While today's editor is open over the record, the record's read of the BEO is held still: the
   // editor reads the BEO under the same key and fills its whole form again from every new read, so
   // a read taken when the window comes back would wipe what was typed there (useRecordReads `live`).
-  const { beoRead, reads, activitiesSettled } = useRecordReads(eventId, { live: olderForm === null });
+  const { beoRead, reads, activitiesSettled } = useRecordReads(eventId, { live: !olderForm });
   const beo = beoRead.data ?? null;
 
   // ─── Drafts of the edit windows (story C), the leave question ───
@@ -119,14 +122,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     onClose();
   }, [onClose]);
 
-  useEffect(() => {
-    setGuard(() => {
-      if (Object.keys(draftsRef.current).length === 0) return true;
-      setAsking(true);
-      return false;
-    });
-    return () => setGuard(null);
-  }, [setGuard]);
+
 
   const discardAndClose = () => {
     setAsking(false);
@@ -180,7 +176,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
             }
           : {
               title: "Save first?",
-              words: `${action.what} works from the saved BEO, so the family never gets an old plan. Your changes to ${parts} are not saved yet.`,
+              words: action.kind === "fill" ? `Save your changes to ${parts} before reviewing a fill?` : `${action.what} works from the saved BEO, so the family never gets an old plan. Your changes to ${parts} are not saved yet.`,
               answers: [
                 { id: "cancel", label: "Cancel" },
                 { id: "save", label: "Save and continue", primary: true },
@@ -263,12 +259,25 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
   const heldSince = useRef(0);
 
   /** Today's editor closes: the record reads the party afresh (what it saved, what changed elsewhere meanwhile). */
-  const closeOlderForm = useCallback(() => {
-    setOlderForm(null);
+  const closeEditor = useCallback(() => {
+    setOlderForm(false);
+    setFillOpen(false);
     heldSince.current = Date.now();
     setStepsHeld(true);
     void refresh();
   }, [refresh]);
+  useEffect(() => {
+    setGuard(() => {
+      if (fillOpen) {
+        if (!fillApplying.current) closeEditor();
+        return false;
+      }
+      if (Object.keys(draftsRef.current).length === 0) return true;
+      setAsking(true);
+      return false;
+    });
+    return () => setGuard(null);
+  }, [setGuard, fillOpen, closeEditor]);
   // The steps go on once that read is in (or could not be made): the step shown is drawn afresh from it.
   useEffect(() => {
     if (!stepsHeld || beoRead.isFetching) return;
@@ -292,20 +301,20 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
       // there, and today's whole form neither (it changes menus and money).
       if (layout === "phone") return;
       // A part with no window yet: today's editor, over the record (R9).
-      setOlderForm({ autoFill: null });
+      setOlderForm(true);
     },
     [canEdit, layout],
   );
   // A reload in the middle of an edit: the window whose draft this device kept opens again and offers it back.
   const reopened = useRef(false);
   useEffect(() => {
-    if (reopened.current || !beo || !canEdit || olderForm !== null) return;
+    if (reopened.current || !beo || !canEdit || olderForm || fillOpen) return;
     reopened.current = true;
     // In a new party's steps the step itself offers the draft back (its window is the step).
     if (!recordOnly && opensInSteps(beo, canEdit) && layout !== "phone") return;
     const kept = (Object.keys(RECORD_WINDOWS) as RecordPart[]).find((part) => windowOpensOn(part, layout) && hasStoredDraft(user?.id, eventId, part));
     if (kept) setOpenWindow(kept);
-  }, [beo, canEdit, olderForm, layout, user?.id, eventId, recordOnly]);
+  }, [beo, canEdit, olderForm, fillOpen, layout, user?.id, eventId, recordOnly]);
   const OpenWindow = openWindow ? RECORD_WINDOWS[openWindow] ?? null : null;
   const closeWindow = useCallback(() => setOpenWindow(null), []);
 
@@ -392,13 +401,8 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
-  // The More menu (MINIMAL_BRIEF.md 2.7, boards/C-Overview): AI Fill (story G, SCRUM-1099; PART_ROUTES
-  // 19.7) opens today's editor with AI Fill: on a party booked from the inbox it reads the chat as the
-  // inbox's Create BEO does, else the editor's paste box opens; "Open the chat" waits; the kitchen sheet is
-  // F's (SCRUM-1098), first of its group as the brief orders it; Rename,
-  // Change park and Archive… are story C's (managers), last. "Open in POS" is left out (D35). A
-  // phone's More (boards/C-Phone) holds the Day-of view and the PDF: the older form changes menus
-  // and money, which a phone does not (D3).
+  // AI Fill opens the same blank input on a linked or unlinked BEO.
+  const openFill = () => outside({ kind: "fill" }, () => setFillOpen(true));
   const parkName = typeof beo?.branch?.name === "string" && beo.branch.name.trim() ? beo.branch.name.trim() : null;
   const moreItems: MoreItem[] = !beo
     ? []
@@ -407,7 +411,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
           // A new party's steps (boards/B-NewParty's More: AI Fill, then the park; nothing to print yet). "Open
           // as a record" skips the rest (BUILD_PLAN.md 4.7). "Discard this new party…" is not built: it would
           // delete a party, which waits for the owner.
-          { id: "ai-fill", label: "AI Fill", group: 1, onSelect: () => setOlderForm({ autoFill: beo.inboxConversationId ? "inbox" : "paste" }) },
+          { id: "ai-fill", label: "AI Fill", group: 1, onSelect: openFill },
           { id: "open-as-record", label: "Open as a record", group: 2, onSelect: () => void openAsRecord() },
           { id: "change-park", label: parkName ? `Change park · ${parkName}` : "Change park", group: 3, onSelect: () => setChangingPark(true) },
         ]
@@ -419,8 +423,8 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
       : [
           ...(canEdit
             ? [
-                { id: "ai-fill", label: "AI Fill", group: 1, onSelect: () => setOlderForm({ autoFill: beo.inboxConversationId ? "inbox" : "paste" }) },
-                { id: "older-form", label: "Edit in the older BEO form", group: 1, onSelect: () => setOlderForm({ autoFill: null }) },
+                { id: "ai-fill", label: "AI Fill", group: 1, onSelect: openFill },
+                { id: "older-form", label: "Edit in the older BEO form", group: 1, onSelect: () => setOlderForm(true) },
               ]
             : []),
           { id: "kitchen-sheet", label: "Print the kitchen sheet", group: 2, onSelect: printKitchen },
@@ -500,7 +504,7 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
                   <>
                     <RecordHeader words={words} dirty={dirty} moreItems={moreItems} onPrint={null} onClose={requestClose} />
                     <BeoSteps
-                      paused={olderForm !== null || stepsHeld}
+                      paused={olderForm || fillOpen || stepsHeld}
                       generation={stepsGeneration}
                       startAt={stepsStartAt.current}
                       onFinished={() => setPart(null)}
@@ -549,17 +553,17 @@ export function BeoRecord({ eventId, onClose, setGuard, autoFill = null, onAutoF
       <LeaveQuestion open={asking} saving={saving} onStay={() => setAsking(false)} onDiscard={discardAndClose} onSave={() => void saveAndClose()} />
       <RecordQuestionDialog question={question} onAnswer={answerQuestion} />
 
+      {canEdit && beo && fillOpen && <RecordAiFill key={eventId} eventId={eventId} beo={beo} onClose={closeEditor} onApplyingChange={(busy) => { fillApplying.current = busy; }} />}
+
       {/* R9: today's side-sheet editor, reachable from the record until story C replaces it. */}
-      <Sheet open={olderForm !== null} onOpenChange={(open) => { if (!open) closeOlderForm(); }}>
+      <Sheet open={olderForm} onOpenChange={(open) => { if (!open) closeEditor(); }}>
         <SheetContent side="right" className="w-full sm:max-w-2xl p-0 overflow-hidden" data-testid="beo-record-older-form">
           <SheetTitle className="sr-only">BEO editor</SheetTitle>
           <SheetDescription className="sr-only">The party's Banquet Event Order, to read and change.</SheetDescription>
           {olderForm ? (
             <BeoEventEditor
               eventId={eventId}
-              autoFill={olderForm.autoFill}
-              onAutoFillTaken={() => setOlderForm((was) => (was ? { autoFill: null } : was))}
-              onClose={closeOlderForm}
+              onClose={closeEditor}
               onSave={() => {
                 void queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
               }}

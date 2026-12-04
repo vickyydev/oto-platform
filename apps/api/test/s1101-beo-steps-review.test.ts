@@ -172,8 +172,8 @@ describe('SCRUM-1101 review: New Event (I1, D37) and the inbox\'s party (I3)', (
 
   it('pin: a party booked from the inbox opens on Event once today\'s review closes; no step is drawn under the review', () => {
     expect(frame).toContain('const stepsStartAt = useRef<"event" | null>(autoFill === "inbox" ? "event" : null);');
-    expect(frame).toContain('paused={olderForm !== null || stepsHeld}');
-    const close = between(frame, 'const closeOlderForm = useCallback(() => {', '\n  }, [refresh]);');
+    expect(frame).toContain('paused={olderForm || fillOpen || stepsHeld}');
+    const close = between(frame, 'const closeEditor = useCallback(() => {', '\n  }, [refresh]);');
     expect(close).toContain('setStepsHeld(true);');
     expect(close).toContain('void refresh();');
     // Drawn afresh only once the party's read after the review is in.
@@ -239,7 +239,7 @@ it.skipIf(!existsSync(runner))(
       cwd: APP(''), env: { ...process.env, TZ: 'UTC', TSX_TSCONFIG_PATH: 'tests/tsconfig.jsx.json' }, encoding: 'utf8', timeout: 240_000,
     });
     expect(ui.status, `${ui.stdout}\n${ui.stderr}`.slice(-4000)).toBe(0);
-    expect(ui.stdout).toContain('beo-steps-ui.check: 11 checks passed');
+    expect(ui.stdout).toContain('beo-steps-ui.check: 12 checks passed');
   },
   300_000,
 );

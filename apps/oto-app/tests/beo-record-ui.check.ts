@@ -365,14 +365,14 @@ await check("a reload's address opens the right party's record and keeps ?beo; f
   assert.equal(addressNow(), "/studio/events/kanban");
   assert.equal(dom.window.history.length, before, "taken off in place: Back never reopens it");
   // The inbox's Create BEO (`fill=inbox`): fill is taken off at once, the record opens with
-  // today's editor over it to run its AI Fill (story G moves AI Fill into the record).
+  // the same input as More, awaiting a choice.
   await mount(`/studio/events/kanban?beo=${MILA}&fill=inbox`, [PARK]);
   await waitFor("the record from the inbox's link", recordRead);
   assert.equal(addressNow(), `/studio/events/kanban?beo=${MILA}`);
-  await waitFor("today's editor over the record", () => !!byTestId("beo-record-older-form"));
+  await waitFor("the record AI Fill input", () => !!byTestId("textarea-ai-fill-beo"));
   await act(async () => { doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   await settle();
-  await waitFor("the editor closed", () => !byTestId("beo-record-older-form"));
+  await waitFor("the editor closed", () => !byTestId("textarea-ai-fill-beo"));
   assert.ok(record(), "the record stays");
   await act(async () => { byTestId("beo-record-close")!.click(); });
   await settle();
@@ -449,7 +449,7 @@ await check("today's side-sheet editor opens over the record from More (R9), eve
   assert.equal(record(), null);
 });
 
-await check("More's AI Fill (story G; PART_ROUTES 19.7): a party booked from the inbox opens today's editor over the record and reads the chat; any other opens the editor's paste box; nothing is saved", async () => {
+await check("More opens AI Fill on the record without a read, with an explicit chat choice only for a linked party", async () => {
   const pressAiFill = async () => {
     const trigger = byTestId("beo-record-more")!;
     await act(async () => {
@@ -460,7 +460,7 @@ await check("More's AI Fill (story G; PART_ROUTES 19.7): a party booked from the
     await waitFor("More's AI Fill", () => !!byTestId("beo-record-more-ai-fill"));
     await act(async () => { byTestId("beo-record-more-ai-fill")!.click(); });
     await settle();
-    await waitFor("today's editor over the record", () => !!byTestId("beo-record-older-form"));
+    await waitFor("the paste box", () => !!byTestId("textarea-ai-fill-beo"));
   };
   const writes = () => asked.filter((a) => a.method !== "GET").map((a) => `${a.method} ${a.path}`);
   const closeAll = async () => {
@@ -477,6 +477,10 @@ await check("More's AI Fill (story G; PART_ROUTES 19.7): a party booked from the
   await waitFor("the record", recordRead);
   asked.length = 0;
   await pressAiFill();
+  assert.equal(byTestId("beo-record-older-form"), null);
+  assert.deepEqual(writes(), []);
+  assert.equal((byTestId("button-ai-parse-beo") as HTMLButtonElement).disabled, true);
+  await act(async () => { byTestId("button-ai-read-chat")!.click(); });
   await waitFor("AI Fill reading the chat", () => writes().includes(`POST /api/events/${MILA}/beo/ai-fill/inbox`));
   assert.ok(record(), "the record stays underneath");
   assert.deepEqual(writes(), [`POST /api/events/${MILA}/beo/ai-fill/inbox`], "only the chat's reading; nothing saved");
@@ -489,6 +493,7 @@ await check("More's AI Fill (story G; PART_ROUTES 19.7): a party booked from the
     asked.length = 0;
     await pressAiFill();
     await waitFor("AI Fill's paste box", () => !!byTestId("textarea-ai-fill-beo"));
+    assert.equal(byTestId("button-ai-read-chat"), null);
     assert.deepEqual(writes(), [], "no chat to read; nothing saved");
     await closeAll();
   } finally {

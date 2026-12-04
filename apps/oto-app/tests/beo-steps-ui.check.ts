@@ -250,7 +250,7 @@ const stepNow = () => steps()?.getAttribute("data-step") ?? null;
 const atStep = (step: string) => waitFor(`the step ${step}`, () => stepNow() === step && !!byTestId("beo-steps-next") && !(byTestId("beo-steps-next") as HTMLButtonElement).disabled);
 const writes = () => asked.filter((a) => a.method !== "GET");
 const addressNow = () => `${dom.window.location.pathname}${dom.window.location.search}`;
-const sideSheetOpen = () => !!byTestId("beo-record-older-form");
+const fillOpen = () => !!byTestId("textarea-ai-fill-beo");
 const Passthrough = ({ children }: { children: unknown }) => React.createElement("div", null, children);
 
 let checks = 0;
@@ -496,12 +496,12 @@ await check("7. an older party and a person who does not change BEOs open the re
 
 // ─── 8. From the inbox ──────────────────────────────────────────────────────
 
-await check("8. booked from the inbox (fill=inbox): today's AI Fill review runs over the steps first; closed, the steps open on Event with the values it stored", async () => {
+await check("8. booked from the inbox (fill=inbox): AI Fill opens above the steps; on return, Event shows the saved values", async () => {
   newParty(BOOKED, { title: "ZZ TEST booked", childName: null, inboxConversationId: "conv-1101" });
   // This device had passed Event and Food & Drinks' first part before: the inbox still starts on Event.
   dom.window.localStorage.setItem(`beo-steps:v1:${MANAGER.id}:${BOOKED}`, JSON.stringify({ v: 1, passed: ["event", "food.allergy"], at: new Date().toISOString() }));
   await mount(`/studio/events/kanban?beo=${BOOKED}&fill=inbox`, [PARK], { keepDevice: true });
-  await waitFor("today's editor over the steps", sideSheetOpen);
+  await waitFor("AI Fill input over the steps", fillOpen);
   await waitFor("the steps waiting", () => !!byTestId("beo-steps-paused"));
   assert.equal(addressNow(), `/studio/events/kanban?beo=${BOOKED}`, "fill taken off at once");
   assert.equal(byTestId("ew-child"), null, "no step is drawn under the review");
@@ -514,7 +514,7 @@ await check("8. booked from the inbox (fill=inbox): today's AI Fill review runs 
   const approvedEvent = p.partVersions.event;
   await act(async () => { doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   await settle();
-  await waitFor("the editor closed", () => !sideSheetOpen());
+  await waitFor("the editor closed", () => !fillOpen());
   await atStep("event");
   assert.equal((byTestId("ew-child") as HTMLInputElement).value, "ZZ TEST Lina", "the step holds the chat's values");
   assert.match(textOf(byTestId("beo-steps-fact-allergy"))!, /ZZ TEST sesame/);
@@ -527,6 +527,34 @@ await check("8. booked from the inbox (fill=inbox): today's AI Fill review runs 
 });
 
 // ─── 9 to 11. The review of the lane (one pass) ─────────────────────────────
+
+await check("AI Fill keeps dirty step edits until the manager chooses to save them", async () => {
+  const id = NEW_ID(94);
+  newParty(id, { title: "ZZ TEST pending edit" });
+  await mount(`/studio/events/kanban?beo=${id}`, [PARK]);
+  await atStep("event");
+  await type("ew-booking", "ZZ TEST unsaved");
+  const openFill = async () => {
+    const trigger = byTestId("beo-record-more")!;
+    await act(async () => {
+      trigger.dispatchEvent(new PointerEventStub("pointerdown", { bubbles: true, button: 0 }));
+      trigger.click();
+    });
+    await waitFor("AI Fill on More", () => !!byTestId("beo-record-more-ai-fill"));
+    await press("beo-record-more-ai-fill");
+  };
+  asked.length = 0;
+  await openFill();
+  await press("beo-record-question-cancel");
+  assert.equal(fillOpen(), false);
+  assert.equal((byTestId("ew-booking") as HTMLInputElement).value, "ZZ TEST unsaved");
+  assert.deepEqual(writes(), []);
+  await openFill();
+  await press("beo-record-question-save");
+  await waitFor("the blank AI Fill panel", fillOpen);
+  assert.deepEqual(writes().map(w => w.path), [`/api/events/${id}/beo/parts/event`]);
+  assert.equal(parties.get(id)?.bookingName, "ZZ TEST unsaved");
+});
 
 await check("9. review: leaving a step through the stepper saves what it holds first, as Next does; a refusal keeps the typing and the step", async () => {
   const id = NEW_ID(91);
@@ -622,4 +650,4 @@ await check("11. review: New Event with no park chosen (all parks) asks the star
 
 await act(async () => { root?.unmount(); });
 console.log(`beo-steps-ui.check: ${checks} checks passed`);
-process.exit(checks === 11 ? 0 : 1);
+process.exit(checks === 12 ? 0 : 1);

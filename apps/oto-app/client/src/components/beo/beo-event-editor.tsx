@@ -84,6 +84,7 @@ import { CakeUnderNoCake } from "./beo-cake-under-no-cake";
 import {
   approvedSectionsOf,
   type ApprovedMarks,
+  savedReviewFieldsOf,
   type ReviewHeld,
 } from "@/lib/beo-ai-review";
 import { BEO_AI_FROM_THE_CHAT, SET_MENU_CHOSEN_FROM_CHAT, choicesFromChatOnly } from "@shared/beoAiFill";
@@ -1811,35 +1812,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
     kitchenNotes,
   });
 
-  /**
-   * SCRUM-827: what the SAVED BEO holds of the rest. The approval writes a field
-   * that differs from this — text typed before the review and not yet saved
-   * among them, so the read-back after the approval does not lose it — and
-   * never a saved value over itself.
-   */
-  const reviewSaved = (): ReviewHeld => {
-    const rec = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
-    const s = (v: unknown) => (typeof v === "string" ? v : "");
-    const saved = rec(beoData);
-    const sp = rec(saved?.setupPlan);
-    const tasks = rec(sp?.setupTasks);
-    const pd = rec(saved?.partyDetails);
-    return {
-      title: s(saved?.title),
-      bookingName: s(saved?.bookingName) || s(saved?.parentName),
-      locationText: s(saved?.locationText),
-      specialRequests: s(saved?.specialRequests),
-      activities: s(saved?.activities),
-      decoration: s(saved?.decoration),
-      setupReadyBy: s(sp?.readyBy) || s(tasks?.readyBy),
-      setupResponsible: s(sp?.responsible) || s(tasks?.responsible),
-      posName: s(pd?.packageName),
-      posNotes: s(pd?.notes),
-      whatsapp: s(saved?.whatsappPhoneRaw) || s(saved?.whatsappPhoneE164),
-      setupNotes: s(sp?.setupNotes),
-      kitchenNotes: s(rec(saved?.kitchenPlan)?.kitchenNotes),
-    };
-  };
+
 
   /** AI Fill's review step on an answer the server validated: from a pasted message, or (with `source`) the inbox. */
   /**
@@ -3958,7 +3931,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
         bookedDate={eventData.eventDate || null}
         bookedCakeMode={cakeMode}
         held={reviewHeld()}
-        saved={reviewSaved()}
+        saved={savedReviewFieldsOf(beoData)}
         onClose={() => setAiReview(null)}
         onApproved={(marks) => {
           // SCRUM-827: the one pass wrote everything; the form reads it back, wears each

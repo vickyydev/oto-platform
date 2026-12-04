@@ -2235,13 +2235,7 @@ and words for a moment not on the programme yet, are named in the Save's toast.
 
 ### 19.7 What the client lane connects
 
-Nothing of G is needed by the new record page to work: AI Fill runs from today's editor (the
-side sheet over the record, More → "Edit in the older BEO form", and the inbox's `fill=inbox`).
-**The one thing to add:** the record's More menu item "AI Fill" (R8, MINIMAL_BRIEF 2.7; the
-comment in `record/BeoRecord.tsx` says it comes with story G) opening today's editor with AI Fill,
-as `fill=inbox` does now (`setOlderForm({ autoFill: "inbox" })` for a party booked from the Inbox,
-else the editor's AI Fill paste box). On close, the record's own `refresh` already reads the party
-again (programme, allergy, food times).
+The 4 December owner decision for SCRUM-1170 places AI Fill on the record. More → AI Fill opens a blank confirmation box. An inbox-linked party also offers Read linked chat. Neither opening the record via the inbox link nor opening AI Fill starts a read. Review fill or Read linked chat shows the proposal in the same panel. Back returns to the original paste. Apply to this BEO saves through the existing approval route and refreshes the record. Edit in the older BEO form remains a separate menu action.
 
 ### 19.8 The wording guards (SCRUM-1127)
 
