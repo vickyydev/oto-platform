@@ -182,7 +182,9 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 // The BEO's own routes take the session the app's passport would give; the directory door takes its key.
 app.use((req, res, next) => (req.get("x-test-as") ? fakeAuth(req, res, next) : next()));
-registerAIRoutes(app, fakeAuth, { ai, fill: scriptedFillReader(ai.complete) });
+/** SCRUM-1170: whether "The POS takes deposits here" is on at the check's park (off: its deposits are typed). */
+let posTakes = false;
+registerAIRoutes(app, fakeAuth, { ai, fill: scriptedFillReader(ai.complete), posTakesDeposits: async () => posTakes });
 registerBeoRoutes(app);
 app.use(directoryEventRouter(appDbPool));
 const server = createServer(app);
@@ -414,6 +416,52 @@ try {
       assert.equal((await homes(id)).numChildren, 9);
     }
   });
+
+  // --- SCRUM-1170: a deposit the reviewed text says was paid, typed by the park's own rule ---------
+  await check("SCRUM-1170: where the park types its deposits, an approved typed deposit is the party's deposit in every place, by the Save's rule", async () => {
+    posTakes = false;
+    const id = await party("typed-writes");
+    const read = await readReview(id, "Confirmed. ZZ843 PAID 3000 2099-03-01");
+    const res = await approve(id, { ...bodyOf(read), deposit: null, typedDeposit: { amountThb: 3000, date: "2099-03-01" } });
+    assert.equal(res.status, 200, show(res));
+    assert.deepEqual([res.body.written.deposit, res.body.written.typedDeposit, res.body.notWritten?.deposit], [true, true, undefined]);
+    stands((await homes(id)).deposit, 3000, "2099-03-01", "typed: the event's own, the billing's two places, the till's view and the BEO's read");
+    const row = await approvedRow(id);
+    assert.equal(row.meta.written.typedDeposit, true);
+    assert.ok(!row.raw.includes("3000"), "the row says a deposit was typed, never its amount");
+    // A deposit that moved while the review was open stays as stored, and the answer says so.
+    const moved = await party("typed-moved");
+    const stale = await readReview(moved, "Confirmed. ZZ843 PAID 1000 2099-03-01");
+    assert.equal((await gatewayFact(moved, 3000)).status, 200);
+    const kept = await approve(moved, { ...bodyOf(stale), deposit: null, typedDeposit: { amountThb: 1000, date: "2099-03-01" } });
+    assert.equal(kept.status, 200, show(kept));
+    assert.equal(kept.body.written.deposit, undefined);
+    assert.equal(kept.body.notWritten.deposit.reason, "moved");
+    assert.match(kept.body.notWritten.deposit.message, /it changed while this review was open \(now ฿3,000/);
+    stands((await homes(moved)).deposit, 3000, DAY, "what was paid by link stays");
+    // The body's shape is held: an amount of nothing, or a day that is none, is refused whole.
+    for (const typedDeposit of [{ amountThb: 0, date: null }, { amountThb: 100, date: "tomorrow" }, { amountThb: 100 }]) {
+      assert.equal((await approve(id, { ...bodyOf(await readReview(id, "Confirmed. ZZ843 PAID 3000 2099-03-01")), deposit: null, typedDeposit })).status, 400);
+    }
+  });
+
+  await check("SCRUM-1170: where the POS takes deposits nothing is typed: the rest is written and the answer says to take it at the POS", async () => {
+    posTakes = true;
+    try {
+      const id = await party("typed-pos");
+      const read = await readReview(id, "Confirmed. ZZ843 PAID 3000 2099-03-01");
+      const res = await approve(id, { ...bodyOf(read), deposit: null, typedDeposit: { amountThb: 3000, date: "2099-03-01" }, event: { numChildren: 9 } });
+      assert.equal(res.status, 200, show(res));
+      assert.equal(res.body.written.deposit, undefined);
+      assert.equal(res.body.written.event, true, "the rest of the approval is written");
+      assert.equal(res.body.notWritten.deposit.reason, "pos");
+      assert.equal(res.body.notWritten.deposit.message, "this park's POS takes deposits, so nothing is typed here (it stays none): take the deposit at the POS");
+      const after = await homes(id);
+      assert.deepEqual([after.deposit.event, after.deposit.till, after.numChildren], [[null, null], null, 9]);
+    } finally {
+      posTakes = false;
+    }
+  });
 } finally {
   await Promise.all(servers.map((s) => new Promise<void>((resolve) => s.close(() => resolve()))));
   await q("delete from activity_log where tenant_id = $1", [tenant]).catch(() => undefined);
@@ -430,4 +478,4 @@ try {
 }
 
 console.log(`ai-approve-deposit.check: ${checks} checks passed`);
-process.exit(checks === 7 ? 0 : 1);
+process.exit(checks === 9 ? 0 : 1);
