@@ -236,8 +236,8 @@ try {
     assert.equal(state.details.allergies?.value, "One child is allergic to peanuts", "the allergy in the Allergies box");
     assert.equal(state.details.specialRequests.value, "", "never Special requests");
     assert.equal(state.adultsMode?.value, null, "the chat does not say: not chosen");
-    assert.deepEqual(state.entertainment.map((e) => [e.outsideCompany, e.note, e.decision]), [[true, "we book him ourselves", null]]);
-    assert.equal(undecidedLines(state), 1, "the outside show waits for a decision");
+    assert.deepEqual(state.entertainment.map((e) => [e.outsideCompany, e.note, e.decision]), [[true, "we book him ourselves", "keep"]]);
+    assert.equal(undecidedLines(state), 0, "the outside show is kept as an activity");
     const html = render(review, state);
     for (const id of ["input-ai-review-kidsFoodTime", "input-ai-review-adultsFoodTime", "input-ai-review-barServiceTime"]) {
       assert.ok(html.includes(`data-testid="${id}"`), `the time row ${id}, always`);

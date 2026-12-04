@@ -85,7 +85,7 @@ type TillMenuItem = import("../shared/tillMenu").TillMenuItem;
 type FillTillMenu = import("../server/lib/beoFillTillMenu").FillTillMenu;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 const results: Record<string, boolean> = {};
 const failures: Record<string, string> = {};
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -193,9 +193,9 @@ const inbox = new Map<string, InboxRead>(
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (req.get("x-test-as") !== "manager") return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: manager, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: manager, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
 
@@ -218,7 +218,7 @@ const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 serveUnpaidPartyBilling(app, base, Object.values(ev));
 async function post(path: string, body: unknown) {
   const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-test-as": "manager" }, body: JSON.stringify(body) });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const fill = (eventId: string) => post(`/api/events/${eventId}/beo/ai-fill/inbox`, { existingData: { event: { title: "ZZ TEST" } } });
 const approve = async (eventId: string, body: unknown) => post(`/api/events/${eventId}/beo/ai-fill/approve`, { expectedState: (await beoReviewState(db, eventId)).version, ...(body as Record<string, unknown>) });
@@ -232,7 +232,7 @@ async function beoRows(eventId: string) {
   };
 }
 const viewOf = async (eventId: string) =>
-  (await q<{ kitchen_plan: { lines: Array<Record<string, any>>; bar_lines: Array<Record<string, any>> } }>("select kitchen_plan from otoapp_v.event_packages where event_id = $1", [eventId]))[0]?.kitchen_plan ?? null;
+  (await q<{ kitchen_plan: { lines: Array<Record<string, unknown>>; bar_lines: Array<Record<string, unknown>> } }>("select kitchen_plan from otoapp_v.event_packages where event_id = $1", [eventId]))[0]?.kitchen_plan ?? null;
 const CHAT_WORDS = ["Calamari for the adults", "10 Cokes for the kids", "One more Margherita pizza", "extra veggie sticks", "a dragon roll", "the party juice", "Fried rice for the adults", "transferred", ...TEXTS];
 
 let tillReview: BeoAiReview | null = null;
@@ -318,7 +318,7 @@ try {
     assert.ok(html.includes("Till ฿260") && html.includes("Till ฿60"), "and the till's price");
     assert.ok(html.includes("— the till&#x27;s price."), "the price as it will be written");
     assert.ok(html.includes("The chat says “Calamari for the adults”"), "with the reason line");
-    assert.equal(undecidedLines(state), 1, "the unknown dragon roll still waits for a decision; reusable juice is matched");
+    assert.equal(undecidedLines(state), 0, "a dish outside the list is kept with its name");
     assert.equal(undecidedOptions(state), 1, "the fried rice's option waits for staff");
     assert.equal(tillMenuUnreadWords(review), null);
     // Fetch from chat lists the same match.
@@ -344,9 +344,9 @@ try {
     const res = await approve(ev.till, body);
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const rows = await beoRows(ev.till);
-    const line = (list: any[], code: string | null, name?: string) => list.find((l) => (l.productCode ?? null) === code && (name === undefined || l.itemName === name));
-    const kids = rows.kitchen.menus.kids as any[];
-    const adults = rows.kitchen.menus.adults as any[];
+    const line = (list: Record<string, unknown>[], code: string | null, name?: string) => list.find((l) => (l.productCode ?? null) === code && (name === undefined || l.itemName === name));
+    const kids = rows.kitchen.menus.kids as Record<string, unknown>[];
+    const adults = rows.kitchen.menus.adults as Record<string, unknown>[];
     assert.deepEqual(
       [line(adults, "CF-14")?.itemName, line(adults, "CF-14")?.quantity, line(adults, "CF-14")?.price, line(adults, "CF-14")?.notes],
       ["Calamari", 3, 260, ""],
@@ -365,7 +365,7 @@ try {
     assert.deepEqual([dragon?.productCode, dragon?.notes, dragon?.price], [undefined, "Not in the menu", 0], "a dish the till does not sell: by name, as today");
     assert.equal(kids.some((l) => l.itemName === "the party juice"), false, "left out");
     // The Coke is the bar plan's, with its code and the till's price.
-    const coke = (rows.bar.items as any[]).find((l) => l.productCode === "CF-65-1");
+    const coke = (rows.bar.items as Record<string, unknown>[]).find((l) => l.productCode === "CF-65-1");
     assert.deepEqual([coke?.itemName, coke?.quantity, coke?.price, coke?.notes], ["Coke", 10, 60, ""]);
     // The till's plan reads the codes: the kitchen lines and the bar line, at the prices written.
     const view = await viewOf(ev.till);
@@ -375,8 +375,8 @@ try {
     assert.deepEqual(view!.bar_lines.map((l) => [l.product_code, l.qty, l.unit_price_satang]), [["CF-65-1", 10, 6000], ["PARTY-ZZ944A1", 1, 5000]]);
     // No till product was made, and the activity row names codes, never the chat's words.
     const meta = rows.activity.map((r) => JSON.parse(r.metadata_json)).find((m) => m.step === "approved");
-    assert.ok(meta.matches.some((m: any) => m.kind === "menu" && m.code === "CF-14" && m.name === "Calamari"));
-    assert.ok(meta.matches.some((m: any) => m.kind === "bar" && m.code === "CF-65-1"));
+    assert.ok(meta.matches.some((m: Record<string, unknown>) => m.kind === "menu" && m.code === "CF-14" && m.name === "Calamari"));
+    assert.ok(meta.matches.some((m: Record<string, unknown>) => m.kind === "bar" && m.code === "CF-65-1"));
     // SCRUM-958: the approval's row counts every line it wrote with a till code: the kids' Margherita and
     // Vegetable sticks (codes a set menu names too), the adults' Calamari and the Coke at the bar.
     assert.deepEqual([res.body.written.tillLines, meta.written.tillLines], [5, 5]);
@@ -385,8 +385,8 @@ try {
 
   await check("theTillsMarksReadTheLinesTheFillWrites", async () => {
     const rows = await beoRows(ev.till);
-    const written = (rows.kitchen.menus.adults as any[]).find((l) => l.productCode === "CF-14");
-    const coke = (rows.bar.items as any[]).find((l) => l.productCode === "CF-65-1");
+    const written = (rows.kitchen.menus.adults as Record<string, unknown>[]).find((l) => l.productCode === "CF-14");
+    const coke = (rows.bar.items as Record<string, unknown>[]).find((l) => l.productCode === "CF-65-1");
     assert.equal(isTemplateSetMenuLine(written), false, "the picker is offered on it");
     // The picker writes the same name and code on a line it picks: the fill's line is that line.
     const picked = lineWithTillItem({ ...written, itemName: "anything", productCode: undefined }, TILL[1]!);
@@ -433,7 +433,7 @@ try {
       });
       assert.equal(refused.status, 400);
       assert.match(refused.body.message, /could not be read just now/);
-      const kids = ((await beoRows(ev.unread)).kitchen.menus.kids as any[]).map((l) => [l.itemName, l.productCode]);
+      const kids = ((await beoRows(ev.unread)).kitchen.menus.kids as Record<string, unknown>[]).map((l) => [l.itemName, l.productCode]);
       assert.deepEqual(kids, [["Veggie sticks", "CF-53"]], "the set menu's name with the till not read; nothing of the refused approval");
     } finally {
       tillState = "ok";
@@ -467,7 +467,7 @@ try {
     const state = initialReviewState(review, { fill: res.body.fill, held, saved: held });
     assert.equal(state.details.specialRequests.value, "ZZ typed by staff: a seat for grandma", "typed text is never replaced");
     assert.equal(state.deposit?.value.paid, false, "a deposit the family only claims opens as asked");
-    assert.equal(undecidedLines(state), 1, "the unknown line still must be decided");
+    assert.equal(undecidedLines(state), 0, "a dish outside the list is kept with its name");
     assert.equal(undecidedOptions(state), 1, "an option nobody named waits for staff");
     const decided = { ...state, menuLines: state.menuLines.filter((l) => !l.notInMenu && l.productCode !== "CF-43") };
     const body = approveBodyOf(review, decided, { conversationId: review.conversationId ?? null, messageId: null });
@@ -507,7 +507,7 @@ try {
     assert.equal(own.status, 200, JSON.stringify(own.body));
     rows = await beoRows(ev.tillOwn);
     assert.equal(rows.kitchen.menus.adultsDiffer, true);
-    assert.deepEqual((rows.kitchen.menus.adults as any[]).map((l) => [l.itemName, l.quantity, l.price, l.productCode]), [["Calamari", 10, 300, "CF-14"]]);
+    assert.deepEqual((rows.kitchen.menus.adults as Record<string, unknown>[]).map((l) => [l.itemName, l.quantity, l.price, l.productCode]), [["Calamari", 10, 300, "CF-14"]]);
   });
   await check("staleReviewCannotOverwriteManualKitchenAndFreshReviewRetainsIt", async () => {
     const state = await beoReviewState(db, ev.guards);

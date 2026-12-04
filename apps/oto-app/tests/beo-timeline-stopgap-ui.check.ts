@@ -121,7 +121,7 @@ const beo = {
  * with its steps put in their place as the server answers them (SCRUM-1099, `placed`).
  */
 type Placed = { times: Record<string, string>; shows: unknown[]; activities: Array<{ name: string; time: string }>; stepWords: Array<{ key: string; words: string }> };
-let answer: { summary: string; timeline: Array<{ time: string; label: string }>; placed?: Placed } = { summary: "ZZ 1092", timeline: [] };
+const answer: { summary: string; timeline: Array<{ time: string; label: string }>; placed?: Placed } = { summary: "ZZ 1092", timeline: [] };
 /** SCRUM-1099: the programme of the party Load into Editor fills, as `GET …/beo/programme` answers it. */
 const programme: { version: number; acts: Array<{ id: string; name: string; time: string }>; words: Record<string, string> } = { version: 1, acts: [], words: {} };
 const programmeRead = () => ({
@@ -280,85 +280,20 @@ await check("the blur that can follow Enter as the box closes stores nothing mor
   assert.equal(labels().filter((l) => l === "ZZ TEST Bubbles").length, 1, `the step shows once: ${JSON.stringify(labels())}`);
 });
 
-// ─── 0.2: Load into Editor ───────────────────────────────────────────────────
-
-const loadIntoEditor = async (message: string, presses = 1) => {
+// A retired preview answer cannot post rows or populate the editor.
+await check("a missing review leaves the paste box open and the programme untouched", async () => {
+  await mount(React.createElement(BeoEventEditor, { key: E_LOAD, eventId: E_LOAD, onClose: () => undefined }));
+  asked.length = 0;
   await click(required("button-ai-fill-beo"));
-  await setValue(required("textarea-ai-fill-beo") as HTMLTextAreaElement, message);
-  await settle();
+  await setValue(required("textarea-ai-fill-beo") as HTMLTextAreaElement, "ZZ TEST games at 15:00");
   await click(required("button-ai-parse-beo"));
   await settle(8);
-  const confirm = required("button-ai-fill-confirm");
-  await act(async () => { for (let i = 0; i < presses; i += 1) confirm.click(); });
-  await settle(12);
-  assert.equal(byTestId("button-ai-fill-confirm"), null, "Load into Editor closed the dialog");
-};
-const saves = () => asked.filter((a) => a.method === "PUT" && a.path === `/api/events/${E_LOAD}/beo/programme`);
-const beoSaves = () => asked.filter((a) => a.method === "PUT" && a.path === `/api/events/${E_LOAD}/beo`);
-/** The side sheet's own Save: the BEO first, then the programme Load into Editor held for it. */
-const saveBeo = async () => {
-  await click(required("button-save-beo"));
-  await settle(12);
-};
-
-await check("Load into Editor posts no typed step: the read's own moments go to the programme's one Save", async () => {
-  await mount(React.createElement(BeoEventEditor, { key: E_LOAD, eventId: E_LOAD, onClose: () => undefined }));
-  answer = {
-    summary: "ZZ 1092",
-    timeline: [
-      { time: "14:00", label: "Guests arrive, photos at the photo zone" },
-      { time: "15:00", label: "ZZ TEST Games" },
-      { time: "16:00", label: "ZZ TEST Cake" },
-    ],
-    // As the server places them (`placedFromFill`): the start's words on Guests arrive, the rest activities.
-    placed: {
-      times: {},
-      shows: [],
-      activities: [{ name: "ZZ TEST Games", time: "15:00" }, { name: "ZZ TEST Cake", time: "16:00" }],
-      stepWords: [{ key: "guests_arrive", words: "photos at the photo zone" }],
-    },
-  };
-  asked.length = 0;
-  await loadIntoEditor("ZZ TEST Mila turns 6: games at 15:00, cake at 16:00. NO-CATALOGUE");
-  assert.deepEqual(posts(E_LOAD), [], "no typed step posted");
-  // SCRUM-1099 review: nothing is written before the person saves (the plan retires Load into Editor's
-  // direct posting); the read's programme waits for the form's Save, as every other field does.
-  assert.equal(saves().length, 0, "nothing written by Load into Editor itself");
-  assert.equal(programme.acts.length, 0, "the programme as it was until Save");
-  await saveBeo();
-  assert.equal(beoSaves().length, 1, "the form's Save");
-  assert.equal(saves().length, 1, "one Save of the Programme, with the form's");
-  const sent = saves()[0]!.body as { activities: Array<{ id: string; name: string; time: string; keepAsActivity: boolean }>; words: unknown };
-  assert.deepEqual(sent.activities.map((a) => [a.time, a.name, a.keepAsActivity]), [["15:00", "ZZ TEST Games", true], ["16:00", "ZZ TEST Cake", true]]);
-  assert.ok(sent.activities.every((a) => typeof a.id === "string" && a.id.length > 8), "each with an id minted on the device");
-  assert.deepEqual(sent.words, [{ key: "guests_arrive", words: "photos at the photo zone" }], "words on a moment with none");
-  assert.deepEqual(rows.get(E_LOAD)!.map((r) => r.label), ["Guests arrive", "ZZ TEST Treasure hunt"], "the stored rows as they were");
-});
-
-await check("Load into Editor a second time with the same answer sends nothing the plan holds", async () => {
-  asked.length = 0;
-  await loadIntoEditor("ZZ TEST Mila turns 6: games at 15:00, cake at 16:00. NO-CATALOGUE");
-  await saveBeo();
-  assert.equal(saves().length, 0, "nothing new: no Save");
-  assert.deepEqual(posts(E_LOAD), []);
-  assert.equal(programme.acts.length, 2, "the activities as they were");
-});
-
-await check("a double press on Load into Editor stores each new activity once", async () => {
-  answer = {
-    ...answer,
-    timeline: [...answer.timeline, { time: "17:00", label: "ZZ TEST Goodbye song" }],
-    placed: { ...answer.placed!, activities: [...answer.placed!.activities, { name: "ZZ TEST Goodbye song", time: "17:00" }] },
-  };
-  asked.length = 0;
-  await loadIntoEditor("ZZ TEST Mila turns 6: and a goodbye song at 17:00. NO-CATALOGUE", 2);
-  assert.equal(saves().length, 0, "nothing before Save");
-  await saveBeo();
-  assert.equal(saves().length, 1, "one Save");
-  assert.deepEqual(programme.acts.map((a) => a.name), ["ZZ TEST Games", "ZZ TEST Cake", "ZZ TEST Goodbye song"], "the one new activity, once");
+  assert.ok(document.body.textContent?.includes("AI Fill could not read the message"));
+  assert.equal(byTestId("button-ai-fill-confirm"), null);
+  assert.ok(!asked.some(r => r.method === "PUT"));
   assert.deepEqual(posts(E_LOAD), []);
 });
 
 await act(async () => { root.unmount(); });
 console.log(`beo-timeline-stopgap-ui.check: ${checks} checks passed`);
-process.exit(checks === 6 ? 0 : 1);
+process.exit(checks === 4 ? 0 : 1);

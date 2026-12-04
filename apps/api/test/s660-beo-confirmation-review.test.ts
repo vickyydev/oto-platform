@@ -22,7 +22,7 @@ const aiFill = readFileSync(APP('server/lib/aiFill.ts'), 'utf8');
 function handlerBody(source: string, name: string): string {
   const start = source.indexOf(`const ${name} = async`);
   expect(start, name).toBeGreaterThan(-1);
-  const next = source.indexOf('\n  const ', start + 10);
+  const next = source.indexOf('\n  };', start + 10);
   return source.slice(start, next < 0 ? undefined : next);
 }
 
@@ -82,44 +82,22 @@ describe('SCRUM-660 review: nothing is saved until Save', () => {
     expect(run).toContain('/beo/ai-fill/inbox');
     expect(run).not.toMatch(/apiRequest\("(PUT|PATCH|DELETE)"/);
     expect(run).not.toContain('/beo/timeline');
-    expect(run).toContain('openAiFillPreview(');
+    expect(run).toContain('setAiReview({ review: body.review');
   });
 
   it("pin: a team member is assigned only when the reviewer ticked them", () => {
-    const apply = handlerBody(editor, 'handleAiFillApply');
-    expect(apply).toContain('aiFillAccepted.has(field)');
+    const review = readFileSync(APP('client/src/lib/beo-ai-review.ts'), 'utf8');
+    expect(review).toContain('team: { proposals: teamProposals, accepted: [] }');
+    expect(review).toContain('if (!proposal?.match || !d.team.accepted.includes(field)) continue;');
   });
 
-  /**
-   * Was a FINDING (medium): Load into Editor created the answer's timeline
-   * lines on the server at once (`POST …/beo/timeline`) as typed rows.
-   * SCRUM-1099 (BEO redesign story G, D22; BUILD_PLAN 2.5) retires that path:
-   * no typed timeline row is posted at all. The read's own moments are put in
-   * their place on the server and written as activities of the programme
-   * (finding below).
-   */
-  it('pin: Load into Editor posts no typed timeline row (SCRUM-1099, D22)', () => {
-    const apply = handlerBody(editor, 'handleAiFillApply');
-    expect(apply).not.toContain('/beo/timeline');
-    expect(apply).not.toContain('timelineStepsToPost');
-    expect(apply).toContain('loadedProgrammeToSave.current = placedTogether(loadedProgrammeToSave.current, placed);');
-  });
-
-  /**
-   * Was a FINDING (medium): Load into Editor wrote the read's shows, own
-   * moments and words to the programme at once (`PUT …/beo/programme`),
-   * before the form's Save. BUILD_PLAN 2.5, approved by the owner on
-   * 1 December 2026, retires Load into Editor's direct posting; the SCRUM-1099
-   * review held them in the form: the form's Save writes them, after the BEO's
-   * own fields, and closing without Save writes nothing.
-   */
-  it('pin: Load into Editor writes nothing itself; the programme it read waits for the form\'s Save (SCRUM-1099)', () => {
-    const apply = handlerBody(editor, 'handleAiFillApply');
-    expect(apply).not.toContain('writeLoadedProgramme(');
-    expect(apply).not.toMatch(/apiRequest\("(POST|PUT|PATCH|DELETE)"/);
-    const save = editor.slice(editor.indexOf('const saveMutation = useMutation({'), editor.indexOf('const handleSave = async () => {'));
-    expect(save).toContain('const held = loadedProgrammeToSave.current;');
-    expect(save).toContain('programmeNotice = await writeLoadedProgramme(eventId, held);');
-    expect(save.indexOf('apiRequest("PUT", `/api/events/${eventId}/beo`, payload)')).toBeLessThan(save.indexOf('writeLoadedProgramme(eventId, held)'));
+  it('pin: a pasted read opens a review and cannot write programme rows or change the editor', () => {
+    const parse = handlerBody(editor, 'handleAiFillParse');
+    expect(parse).toContain('/api/ai/parse-beo');
+    expect(parse).toContain('setAiReview(');
+    expect(parse).not.toMatch(/apiRequest\("(PUT|PATCH|DELETE)"/);
+    expect(parse).not.toContain('/beo/timeline');
+    expect(editor).not.toContain('handleAiFillApply');
+    expect(editor).not.toContain('writeLoadedProgramme(');
   });
 });

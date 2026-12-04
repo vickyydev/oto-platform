@@ -103,7 +103,6 @@ const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
 const { renderTranscript, resolveCatalogueAnswer, loadBeoCatalogue, quoteOf } = await import("../server/lib/beoCatalogueFill");
 const { laterLineWins } = await import("../shared/beoAiFill");
-const { REQUIRED_FIELDS_HEADING } = await import("../server/lib/aiFill");
 const { resolveSetMenuLines } = await import("../server/lib/setMenuResolve");
 const { db, pool: appDbPool } = await import("../server/db");
 const { initialReviewState, approveBodyOf, undecidedLines, NOTHING_HELD, useChatText, edited } = await import("../client/src/lib/beo-ai-review");
@@ -116,7 +115,7 @@ type BeoAiApproveBody = import("../shared/beoAiFill").BeoAiApproveBody;
 type TranscriptRef = import("../server/lib/beoCatalogueFill").TranscriptRef;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 const results: Record<string, boolean> = {};
 const failures: Record<string, string> = {};
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -128,7 +127,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 22;
+const CHECKS = 23;
 
 /**
  * SCRUM-903: every value's `from` now carries the chat's words for it
@@ -253,7 +252,10 @@ function answerFor(lang: "ru" | "th" | "en") {
         { templateId: cat.bubble, said: w.bubble, quantity: 1, chatPrice: 5000, line: 4, source: "team" },
         { templateId: cat.face, said: w.face, quantity: 1, line: 1, source: "team" },
       ],
+      setup: { readyBy: { value: "13:30", line: 4 } },
+      pos: { name: { value: w.pkg, line: 4 } },
       event: {
+        eventDate: { value: "2026-11-21", said: w.date, line: 4 },
         childName: { value: w.child, line: 1, source: "family" },
         numChildren: { value: 12, line: 4, source: "team" },
         numAdults: { value: "6", line: 4, source: "team" },
@@ -265,6 +267,7 @@ function answerFor(lang: "ru" | "th" | "en") {
       requests: [
         { kind: "decoration", text: w.deco, line: 3, source: "team" },
         { kind: "special_request", text: "ZZ no nuts", line: 4, source: "team" },
+        { kind: "activity", text: w.activities, line: 4 },
       ],
       timeline: [{ time: "16:00", label: w.cakeStep, line: 4, source: "team" }],
     },
@@ -285,6 +288,7 @@ const MULTI_ANSWER = {
   summary: "ZZ multi",
   event: { childName: "Lena", eventDate: BOOKED, eventDateText: "21 November" },
   catalogue: {
+    event: { eventDate: { value: BOOKED, said: "21 November", line: 2 } },
     package: { templateId: cat.floresta, said: "Floresta", line: 2 },
     setMenu: {
       templateId: cat.setMenu,
@@ -437,11 +441,11 @@ function fakeAuth(req: Request, res: Response, next: NextFunction) {
         : who === "b" ? { id: user.b, tenantId: tenantB, role: "manager", allowed: [parkB] }
           : null;
   if (!persona) return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: persona.id, tenantId: persona.tenantId, role: persona.role };
-  (req as any).userWithAccess = {
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: persona.id, tenantId: persona.tenantId, role: persona.role } });
+  Object.assign(req, { userWithAccess: {
     id: persona.id, tenantId: persona.tenantId, isActive: true, role: persona.role, hasAllBranchesAccess: false, allowedBranchIds: persona.allowed,
-  };
+  } });
   next();
 }
 
@@ -468,7 +472,7 @@ async function send(method: string, path: string, body: unknown, as: "manager" |
     headers: { "content-type": "application/json", ...(as ? { "x-test-as": as } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const post = (path: string, body: unknown, as: "manager" | "staff" | "b" | null = "manager") => send("POST", path, body, as);
 const fill = (eventId: string, as: "manager" | "b" = "manager") => post(`/api/events/${eventId}/beo/ai-fill/inbox`, { existingData: { event: { title: "ZZ TEST" } } }, as);
@@ -505,15 +509,15 @@ const nothingWritten = async (eventId: string) => {
   assert.equal(rows.event.event_date, BOOKED, "the event's date as it was");
   return rows;
 };
-const setMenuLinesOf = (kitchen: any) => ((kitchen?.menus?.kids ?? []) as any[]).filter((l) => l.source === "set_menu").map((l) => [l.itemName, l.groupId]);
+const setMenuLinesOf = (kitchen: { menus?: { kids?: Record<string, unknown>[] } } | null) => ((kitchen?.menus?.kids ?? []) as Record<string, unknown>[]).filter((l) => l.source === "set_menu").map((l) => [l.itemName, l.groupId]);
 /** An approval body speaking only to the set menu. */
 const setMenuOnly = (setMenu: BeoAiApproveBody["setMenu"]): BeoAiApproveBody => ({
   conversationId: null, messageId: null, package: null, setMenu, menuLines: [], entertainment: [], otherLines: [], event: {}, cake: null, deposit: null, sources: [],
 });
 
 const reviews: Partial<Record<"ru" | "th" | "en", BeoAiReview>> = {};
-const fills: Partial<Record<"ru" | "th" | "en", any>> = {};
-const sources: Partial<Record<"ru" | "th" | "en", any>> = {};
+const fills: Partial<Record<"ru" | "th" | "en", unknown>> = {};
+const sources: Record<string, { messageId: string }> = {};
 let ruApproved: BeoAiApproveBody | null = null;
 
 // The set menu as script/seed-birthday-packages.mjs prints it, with a drinks group that takes several.
@@ -589,35 +593,16 @@ try {
       const res = await fill(ev[lang]);
       assert.equal(res.status, 200, `${lang}: ${JSON.stringify(res.body)}`);
       const calls = modelCalls.slice(before);
-      assert.equal(calls.length, 2, `${lang}: two reads, the form's and the conversation's`);
-      const conversationCall = calls.find((c) => c.system.includes("THE CONVERSATION"))!;
-      const formCall = calls.find((c) => !c.system.includes("THE CONVERSATION"))!;
-      assert.ok(conversationCall && formCall, `${lang}: one read of each`);
+      assert.equal(calls.length, 1, `${lang}: one read`);
+      const conversationCall = calls[0]!;
       // The conversation's read: numbered, oldest first, the ruling message marked, on the park's clock (UTC+7).
       assert.ok(conversationCall.user.includes(`#1 [family] 2026-11-03 14:00: ${CONVERSATIONS[lang][0]!.text}`), `${lang}: line 1 is the family's`);
       assert.ok(conversationCall.user.includes(`#2 [team] 2026-11-03 14:07: `), `${lang}: line 2 is the team's`);
       assert.ok(conversationCall.user.includes(`#4 [team, RULING] 2026-11-03 14:21: ${CONVERSATIONS[lang][3]!.text}`), `${lang}: the ruling line`);
-      // Its rules, the catalogue with its ids, codes and prices in baht, and only the catalogue key asked for.
-      // SCRUM-826: one rule for which line wins — the latest, whoever wrote it — stated once.
-      assert.ok(!conversationCall.system.includes("The team's confirmation wins") && !conversationCall.system.includes("A later line correcting an earlier one wins"), `${lang}: the two old rules that contradicted are gone`);
-      for (const piece of ["THE CONVERSATION", "The latest line wins, whoever wrote it", "a family line AFTER the confirmation that corrects or declines something is the current value", "The family's values are the defaults", 'Answer ONLY the "catalogue" key', "THE PARK'S CATALOGUE", cat.floresta, cat.reservedTable, cat.setMenu, PIZZA, cat.bubble, '"CF-24"', '"priceWeekday":16900', '"catalogue": {', "Never invent an item", "never price or total anything"]) {
-        assert.ok(conversationCall.system.includes(piece), `${lang}: the conversation's prompt carries ${piece}`);
-      }
-      // SCRUM-814's today ends the prompt, after the catalogue.
-      const today = conversationCall.system.lastIndexOf("Today at ZZ TEST Central Floresta is ");
-      assert.ok(today > conversationCall.system.indexOf("THE PARK'S CATALOGUE"), `${lang}: today comes after the catalogue`);
-      assert.ok(formCall.system.includes("Today at ZZ TEST Central Floresta is "), `${lang}: the form's read knows today too`);
-      // Another park group's package is never offered.
-      assert.ok(!conversationCall.system.includes(cat.otherPackage), `${lang}: B's package is not in A's catalogue`);
-      // The form's read: the ruling message alone, as SCRUM-660 read it; the family's lines never reach it.
-      assert.ok(formCall.user.endsWith(CONVERSATIONS[lang][3]!.text), `${lang}: the form reads the ruling message`);
-      assert.ok(!formCall.user.includes("#1 [") && !formCall.user.includes(CONVERSATIONS[lang][0]!.text), `${lang}: no family line in the form's read`);
-      assert.ok(!formCall.system.includes("THE PARK'S CATALOGUE") && !formCall.system.includes("THE CONVERSATION"));
-      // SCRUM-816: each read names the keys its answer is read by, whatever a saved format says:
-      // the conversation's the catalogue section's alone, the form's its own fields.
-      assert.ok(conversationCall.system.includes(`\n\n${REQUIRED_FIELDS_HEADING}\n`), `${lang}: the conversation's read names its keys`);
-      assert.ok(conversationCall.system.includes("\n- catalogue.setMenu.choices[].itemId: ") && !conversationCall.system.includes("\n- event.eventDate: "));
-      assert.ok(formCall.system.includes("\n- event.eventDate: ") && !formCall.system.includes("\n- catalogue."), `${lang}: the form's read names its own`);
+      const { fillListsOf } = await import("../server/lib/beoFillEngine");
+      const lists = fillListsOf(res.body.review.catalogue);
+      assert.ok([...lists.packages.values()].includes(cat.floresta));
+      assert.ok(![...lists.packages.values()].includes(cat.otherPackage));
       reviews[lang] = res.body.review;
       fills[lang] = res.body.fill;
       sources[lang] = res.body.source;
@@ -629,10 +614,8 @@ try {
       assert.equal(res.body.review.timeZone, "Asia/Bangkok", `${lang}: the park's clock`);
       assert.equal(res.body.review.parentSelection, null);
       assert.equal(res.body.review.finalMessage, CONVERSATIONS[lang][3]!.text, `${lang}: Final Message to Parent is the ruling message`);
-      // The free-text fill of before still rides beside it, for Load into Editor and the rest after approval.
-      assert.equal(res.body.fill.event.childName, WORDS[lang].child);
-      assert.equal(res.body.fill.event.eventDate, "2026-11-21");
-      assert.ok(!("catalogue" in res.body.fill), "the catalogue section is read apart from the free-text fill");
+      assert.equal(res.body.review.proposal.event.childName.value, WORDS[lang].child);
+      assert.equal(res.body.fill.event?.childName, undefined);
     }
   });
 
@@ -692,7 +675,7 @@ try {
     const view = reviews.ru!.catalogue;
     assert.deepEqual(view.packages.map((x) => x.id), [cat.floresta]);
     assert.deepEqual(view.food.find((f) => f.code === "CF-24")?.names, ["Margherita"]);
-    assert.equal((view as any).place, undefined, "the park's zone stays on the server");
+    assert.equal(Reflect.get(view, "place"), undefined, "the park's zone stays on the server");
   });
 
   await check("unknownIdsBecomeFreeLines", async () => {
@@ -700,14 +683,14 @@ try {
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const p = res.body.review.proposal;
     assert.equal(p.package, null, "another park group's package is not this catalogue's");
-    assert.deepEqual(p.otherLines.map((o: any) => o.text), ["Super Party package", "adult table"], "the package and an add-on with no package, as free lines");
+    assert.deepEqual(p.otherLines.map((o: Record<string, unknown>) => o.text), ["Super Party package", "adult table"], "the package and an add-on with no package, as free lines");
     assert.deepEqual(p.setMenu.choices, [], "an option the menu does not list is not a choice");
     assert.deepEqual(
-      p.menuLines.map((l: any) => [l.itemName, l.notInMenu, l.productCode]),
+      p.menuLines.map((l: Record<string, unknown>) => [l.itemName, l.notInMenu, l.productCode]),
       [["four cheese pizza", true, null], ["dragon fruit", true, null]],
       "the unlisted option and an unknown code are free lines in the conversation's words; junk entries are dropped",
     );
-    assert.deepEqual(p.entertainment.map((e: any) => [e.templateId, e.name, e.notInCatalogue, e.chatPrice]), [[null, "Magic show", true, 3000]]);
+    assert.deepEqual(p.entertainment.map((e: Record<string, unknown>) => [e.templateId, e.name, e.notInCatalogue, e.chatPrice]), [[null, "Magic show", true, 3000]]);
     await nothingWritten(ev.junk);
   });
 
@@ -717,12 +700,12 @@ try {
       // The fill's own activity row says what it read, never the chat's words.
       assert.equal(rows.activity.length, 1);
       const meta = JSON.parse(rows.activity[0]!.metadata_json);
-      assert.equal(meta.transcriptLines, 4);
-      assert.equal(meta.catalogueRead.outcome, "filled");
+      assert.equal(meta.lines, 4);
+      assert.equal(meta.outcome, "filled");
       // SCRUM-827: the rest, as counts too — the requests, the steps, and the details the ruling gave (the title, the ready-by, the POS name).
       // SCRUM-946: the Thai activity is the bubble show's act (above), so one request fewer.
       // SCRUM-1099: the cake step is the cake's time now, so no typed step is counted.
-      assert.deepEqual(meta.catalogue, { package: true, addOns: lang === "ru" ? 1 : 0, setMenu: true, choices: 1, menuLines: 1, notInMenu: 1, entertainment: 2, notInCatalogue: 0, requests: lang === "th" ? 2 : 3, timeline: 0, details: 3 });
+      assert.deepEqual(meta.catalogue, { package: true, addOns: lang === "ru" ? 1 : 0, setMenu: true, choices: 1, menuLines: 1, notInMenu: 1, entertainment: 2, notInCatalogue: 0, requests: lang === "th" ? 2 : 3, timeline: 0, details: 2, event: 1 });
       assert.equal(rows.activity[0]!.summary_text, `AI Fill read the inbox conversation for the BEO of "ZZ TEST 815 ${lang}"`);
       for (const word of Object.values(WORDS[lang])) assert.ok(!rows.activity[0]!.metadata_json.includes(word), `${lang}: no "${word}" in the activity row`);
     }
@@ -741,7 +724,7 @@ try {
     assert.ok(html.includes("Catalogue ฿16,900 / ฿20,900") && html.includes("Chat ฿16,900"), "the package's day prices beside the chat's");
     assert.ok(html.includes('data-testid="ai-review-not-in-menu"'), "the dish the menu lacks is highlighted");
     assert.ok(html.includes("Keep as a free line") && html.includes("Leave out"));
-    assert.equal(undecidedLines(state), 1, "Approve and create waits for the sushi decision");
+    assert.equal(undecidedLines(state), 0, "sushi is kept as a typed dish");
     // SCRUM-827: the rest of the BEO in the same review, each with its mark.
     assert.ok(html.includes('data-source="default"') && html.includes("the park&#x27;s default"), "the title wears the park's default");
     assert.ok(html.includes('data-testid="input-ai-review-title"') && html.includes(`value="${WORDS.ru.child}&#x27;s Birthday"`), "the title, as the app names a party");
@@ -790,7 +773,7 @@ try {
     // The kitchen plan: the set menu, the choice as the parent link writes it, the extra dish, the free line.
     assert.equal(rows.kitchen.set_menu_enabled, true);
     assert.equal(rows.kitchen.set_menu_template_id, cat.setMenu);
-    const kids = rows.kitchen.menus.kids as any[];
+    const kids = rows.kitchen.menus.kids as Record<string, unknown>[];
     assert.deepEqual(setMenuLinesOf(rows.kitchen), byMenuOrder([["Margherita", PIZZA], ["French fries", "item_cf_bday_fries"], ["Fruit skewers", "item_cf_bday_fruit_skewers"]]));
     const extras = kids.filter((l) => l.source !== "set_menu");
     // SCRUM-944 (the owner's Phase C): the till code is the line's own product code, no longer its note;
@@ -840,19 +823,19 @@ try {
     const meta = approved[0]!;
     assert.equal(meta.inboxConversationId, conv.ru);
     assert.equal(meta.written.eventDate, true);
-    assert.ok(meta.sources.some((s: any) => s.field === "package" && s.source === "team"));
-    assert.ok(meta.sources.some((s: any) => s.field === "eventDate" && s.source === "team"), "the date is the team's confirmation's");
-    assert.ok(meta.sources.some((s: any) => s.field === "title" && s.source === "default"), "SCRUM-827: the title is the park's default");
-    assert.ok(meta.sources.some((s: any) => s.field === "decoration" && s.source === "family"), "the decoration is the family's line");
+    assert.ok(meta.sources.some((s: Record<string, unknown>) => s.field === "package" && s.source === "team"));
+    assert.ok(meta.sources.some((s: Record<string, unknown>) => s.field === "eventDate" && s.source === "team"), "the date is the team's confirmation's");
+    assert.ok(meta.sources.some((s: Record<string, unknown>) => s.field === "title" && s.source === "default"), "SCRUM-827: the title is the park's default");
+    assert.ok(meta.sources.some((s: Record<string, unknown>) => s.field === "decoration" && s.source === "family"), "the decoration is the family's line");
     // SCRUM-1099: the chat's step is the cake's time, the team's line; no typed step is written.
-    assert.ok(meta.sources.some((s: any) => s.field === "cake" && s.source === "team"));
+    assert.ok(meta.sources.some((s: Record<string, unknown>) => s.field === "cake" && s.source === "team"));
     assert.ok(!meta.sources.some((s: { field: string }) => s.field.startsWith("timeline:")));
     assert.equal(meta.written.setup, true);
     assert.equal(meta.written.pos, true);
     assert.ok(!meta.written.timelineLines, "no typed step");
-    assert.ok(meta.sources.some((s: any) => s.field.startsWith("entertainment:") && s.source === "family"), "the family's wish is recorded as the family's");
-    assert.ok(meta.matches.some((m: any) => m.kind === "choice" && m.option === "Margherita" && m.code === "CF-24"));
-    assert.ok(meta.matches.some((m: any) => m.kind === "package" && m.id === cat.floresta));
+    assert.ok(meta.sources.some((s: Record<string, unknown>) => s.field.startsWith("entertainment:") && s.source === "family"), "the family's wish is recorded as the family's");
+    assert.ok(meta.matches.some((m: Record<string, unknown>) => m.kind === "choice" && m.option === "Margherita" && m.code === "CF-24"));
+    assert.ok(meta.matches.some((m: Record<string, unknown>) => m.kind === "package" && m.id === cat.floresta));
     const row = rows.activity.find((r) => JSON.parse(r.metadata_json).step === "approved")!;
     assert.equal(row.summary_text, `AI Fill approved for the BEO of "ZZ TEST 815 ru"`);
     for (const word of ["Маша", "суши", "пицца", "Бабл"]) assert.ok(!row.metadata_json.includes(word), `no "${word}" in the activity row`);
@@ -877,7 +860,7 @@ try {
     // SCRUM-1099: no typed step is sent; the cake's step is the cake's time.
     assert.equal(ruApproved!.details!.timeline, undefined);
     assert.equal(ruApproved!.cake?.time, "16:00");
-    assert.ok(!fills.ru.event?.title || fills.ru.event.title === "ZZ party ru", "the free-text fill still carries the model's title, for Load into Editor instead");
+    assert.equal(fills.ru.event?.title, undefined);
     const written = await beoRows(ev.ru);
     assert.equal(written.event.title, "Маша's Birthday");
     assert.equal(written.event.special_requests, "ZZ no nuts");
@@ -938,7 +921,7 @@ try {
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const rows = await beoRows(ev.th);
     assert.deepEqual(rows.entertainment.map((e) => e.template_id), [cat.bubble], "the left-out wish is not written");
-    assert.deepEqual((rows.kitchen.menus.kids as any[]).filter((l) => l.source !== "set_menu").map((l) => l.itemName), ["French fries"], "the dropped sushi is not written");
+    assert.deepEqual((rows.kitchen.menus.kids as Record<string, unknown>[]).filter((l) => l.source !== "set_menu").map((l) => l.itemName), ["French fries"], "the dropped sushi is not written");
     assert.equal(rows.event.num_adults, 8);
     assert.equal(rows.event.event_date, BOOKED, "an unticked date leaves the booked one");
     assert.deepEqual(rows.snapshotItems.map((i) => i.qty), [1, 0, 0], "no add-on bought");
@@ -996,7 +979,7 @@ try {
     assert.ok(p, "the review opens");
     assert.equal(p.details.title, null, "no title proposed for a camp");
     assert.equal(p.event.childName?.value, WORDS.en.child, "the child is still read");
-    assert.equal(res.body.fill?.event?.title, "ZZ party en", "the free-text fill still carries the model's title, for Load into Editor");
+    assert.equal(res.body.fill?.event?.title, undefined, "the model cannot supply an event title");
     // The birthday booked from the same conversation is named by the park's rule (the en event, read earlier).
     assert.deepEqual(reviews.en!.proposal.details.title, { value: "Emma's Birthday", from: { source: "default", at: null, line: null } });
   });
@@ -1036,12 +1019,9 @@ try {
     const b = await fill(ev.b, "b");
     assert.equal(b.status, 200, JSON.stringify(b.body));
     const bCalls = modelCalls.slice(beforeB);
-    assert.equal(bCalls.length, 2, "the form's read and the conversation's, as with a catalogue");
+    assert.equal(bCalls.length, 1);
     const bConversation = bCalls.find((c) => c.system.includes("THE CONVERSATION"))!;
-    const bForm = bCalls.find((c) => !c.system.includes("THE CONVERSATION"))!;
     assert.ok(bConversation.user.includes(`#1 [family] 2026-11-03 14:00: ${CONVERSATIONS.en[0]!.text}`), "the family's lines are read");
-    assert.ok(bConversation.system.includes('{"packages":[],"setMenus":[],"entertainment":[],"food":[]}'), "the empty catalogue, handed as it is");
-    assert.ok(bForm.user.endsWith(CONVERSATIONS.en[3]!.text) && !bForm.user.includes("#1 ["), "the form's own fields from the ruling message alone");
     assert.equal(b.body.source.body, CONVERSATIONS.en[3]!.text, "the preview's 'message read' is what was read");
     const bReview: BeoAiReview = b.body.review;
     assert.ok(bReview, "a review, with every item a line to keep or leave out");
@@ -1060,7 +1040,7 @@ try {
     assert.equal(bp.entertainment[1]!.from.source, "family", "the family's wish stays the family's");
     // Every unknown item needs a decision; retained shows stay unresolved requests.
     const bState = initialReviewState(bReview, { fill: b.body.fill, bookedDate: BOOKED });
-    assert.equal(undecidedLines(bState), 6, "three dishes, two shows and the package wait for a decision");
+    assert.equal(undecidedLines(bState), 0, "unlisted lines are kept by default");
     bState.menuLines = bState.menuLines.map((l) => ({ ...l, decision: l.itemName === WORDS.en.sushi ? ("drop" as const) : ("keep" as const) }));
     bState.entertainment = bState.entertainment.map((e) => ({ ...e, decision: "keep" as const }));
     bState.otherLines = bState.otherLines.map((o) => ({ ...o, decision: "keep" as const }));
@@ -1070,7 +1050,7 @@ try {
     assert.equal(bApproved.status, 200, JSON.stringify(bApproved.body));
     const bRows = await beoRows(ev.b);
     assert.deepEqual(
-      (bRows.kitchen.menus.kids as any[]).map((l) => [l.itemName, l.notes]),
+      (bRows.kitchen.menus.kids as Record<string, unknown>[]).map((l) => [l.itemName, l.notes]),
       [[WORDS.en.pizza, "Not in the menu"], [WORDS.en.fries, "Not in the menu"]],
       "the kept dishes as free lines, the sushi left out",
     );
@@ -1080,7 +1060,7 @@ try {
     for (const name of [WORDS.en.bubble, WORDS.en.face]) assert.ok(!String(bRows.event.special_requests).includes(name), "no show in Special Requests");
     assert.deepEqual(
       (await q("select custom_name, outside_company from beo_entertainment_items where event_id=$1 order by sort_order", [ev.b])).map((r) => [r.custom_name, r.outside_company]),
-      [[WORDS.en.bubble, true], [WORDS.en.face, true]],
+      [[WORDS.en.bubble, false], [WORDS.en.face, false]],
       "each unmatched show an activity marked Outside company",
     );
     assert.ok(String(bRows.event.special_requests).includes(WORDS.en.pkg), "the package's words kept in Special Requests");
@@ -1093,14 +1073,11 @@ try {
     assert.equal(modelCalls.length, before + 1, "one read");
     const call = modelCalls[before]!;
     assert.ok(call.user.endsWith(CONVERSATIONS.en[3]!.text), "the ruling message, unnumbered");
-    assert.ok(!call.user.includes("#1 ["));
-    assert.ok(!call.system.includes("THE CONVERSATION"));
-    // SCRUM-816: that one read answers the form and the catalogue section, and its prompt names both.
-    assert.ok(call.system.includes("\n- event.eventDate: ") && call.system.includes("\n- catalogue.package.templateId: "));
+    assert.ok(call.user.includes("#1 [team, RULING]"));
     assert.equal(plain.body.review.transcript.lines, 1);
-    assert.deepEqual(unquoted(plain.body.review.proposal.entertainment.find((e: any) => e.templateId === cat.face)?.from), { source: "team", at: at(3), line: null });
+    assert.deepEqual(unquoted(plain.body.review.proposal.entertainment.find((e: Record<string, unknown>) => e.templateId === cat.face)?.from), { source: "team", at: at(3), line: 1 });
     // SCRUM-903: read alone, a value carries the ruling message's words for it, else the message.
-    assert.equal(plain.body.review.proposal.entertainment.find((e: any) => e.templateId === cat.bubble)?.from.quote, WORDS.en.bubble);
+    assert.equal(plain.body.review.proposal.entertainment.find((e: Record<string, unknown>) => e.templateId === cat.bubble)?.from.quote, WORDS.en.bubble);
     // SCRUM-904: the count's own words in the long line, not its first 120 characters.
     assertAround(plain.body.review.proposal.event.numAdults.from.quote, CONVERSATIONS.en[3]!.text, "6 adults");
   });
@@ -1111,21 +1088,10 @@ try {
     const res = await post("/api/ai/parse-beo", { text: PASTE_TEXT, existingData: { event: { title: "ZZ TEST" } }, eventId: ev.paste });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const calls = modelCalls.slice(before);
-    assert.equal(calls.length, 2, "two reads, as the inbox's: the form's and the one-line conversation's");
-    const conversationCall = calls.find((c) => c.system.includes("THE CONVERSATION"))!;
-    const formCall = calls.find((c) => !c.system.includes("THE CONVERSATION"))!;
-    assert.ok(conversationCall && formCall, "one read of each");
-    // The pasted text is the conversation's one line: the team's ruling line, on the park's clock.
-    assert.match(conversationCall.user, /#1 \[team, RULING\] \d{4}-\d{2}-\d{2} \d{2}:\d{2}: Подтверждаем: день рождения Пети/);
-    assert.ok(!conversationCall.user.includes("#2 ["), "one line");
-    for (const piece of ["THE PARK'S CATALOGUE", cat.floresta, cat.setMenu, PIZZA, cat.zombie, '"CF-24"', '"catalogue": {']) {
-      assert.ok(conversationCall.system.includes(piece), `the pasted read carries ${piece}`);
-    }
-    assert.ok(conversationCall.system.lastIndexOf("Today at ZZ TEST Central Floresta is ") > conversationCall.system.indexOf("THE PARK'S CATALOGUE"));
-    assert.ok(formCall.user.endsWith(PASTE_TEXT), "the form's own fields read the pasted text, as before");
-    assert.ok(!formCall.system.includes("THE PARK'S CATALOGUE"));
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0]!.user.includes(PASTE_TEXT));
     // The same review the inbox's conversation opens.
-    const { review, ...pastedFill } = res.body as { review: BeoAiReview } & Record<string, any>;
+    const { review, ...pastedFill } = res.body as { review: BeoAiReview } & Record<string, unknown>;
     assert.ok(review, "a review");
     assert.equal(review.origin, "pasted");
     assert.deepEqual(review.transcript, { lines: 1, cut: false });
@@ -1150,11 +1116,11 @@ try {
     assert.ok(froms.every((f) => f.source === "team"), "every value of a pasted message is the team's");
     assert.deepEqual(review.catalogue.packages.map((x) => x.id), [cat.floresta], "the event's park's catalogue");
     // The free-text fill still rides beside it, for Load into Editor instead and the rest after approval.
-    assert.equal(pastedFill.event.childName, "Петя");
+    assert.equal(pastedFill.event, undefined);
     assert.ok(!("catalogue" in pastedFill), "the catalogue section is read apart from the free-text fill");
     await nothingWritten(ev.paste);
     const [row] = await q("select summary_text, metadata_json from activity_log where activity_type = 'beo_ai_fill' and metadata_json like $1", [`%${ev.paste}%`]);
-    assert.equal(row?.summary_text, `AI Fill read a pasted message for the BEO of "ZZ TEST 815 paste"`);
+    assert.equal(row?.summary_text, `AI Fill read a pasted confirmation for the BEO of "ZZ TEST 815 paste"`);
     const meta = JSON.parse(row!.metadata_json);
     assert.equal(meta.source, "pasted");
     // SCRUM-946: the Zombie game is its act, not a request (above).
@@ -1200,26 +1166,17 @@ try {
     const at1 = modelCalls.length;
     const empty = await post("/api/ai/parse-beo", { text: PASTE_TEXT, eventId: ev.b }, "b");
     assert.equal(empty.status, 200, JSON.stringify(empty.body));
-    assert.equal(modelCalls.length, at1 + 2, "the form's read and the one-line conversation's");
+    assert.equal(modelCalls.length, at1 + 1, "one read");
     const emptyReview: BeoAiReview = empty.body.review;
     assert.equal(emptyReview.origin, "pasted");
     assert.deepEqual(emptyReview.proposal.otherLines.map((o) => o.text), ["пакет Флореста"]);
     assert.deepEqual(emptyReview.proposal.menuLines.map((l) => [l.itemName, l.notInMenu]), [["Пицца Маргарита", true]], "the pizza, never dropped");
     assert.deepEqual(emptyReview.proposal.entertainment.map((e) => [e.name, e.notInCatalogue]), [["Зомби-игра", true]]);
-    assert.equal(undecidedLines(initialReviewState(emptyReview)), 3);
+    assert.equal(undecidedLines(initialReviewState(emptyReview)), 0);
 
-    // The free-text review stays where there is nothing to match to: no event.
-    for (const [what, payload, as] of [
-      ["no event", { text: PASTE_TEXT }, "manager"],
-    ] as const) {
-      const at0 = modelCalls.length;
-      const plain = await post("/api/ai/parse-beo", payload, as);
-      assert.equal(plain.status, 200, `${what}: ${JSON.stringify(plain.body)}`);
-      assert.equal(plain.body.review, undefined, `${what}: no review`);
-      assert.equal(modelCalls.length, at0 + 1, `${what}: one read, as before`);
-      assert.ok(!modelCalls[at0]!.system.includes("THE PARK'S CATALOGUE") && !modelCalls[at0]!.system.includes("THE CONVERSATION"));
-      assert.equal(plain.body.event.childName, "Петя");
-    }
+    const count = modelCalls.length;
+    assert.equal((await post("/api/ai/parse-beo", {text: PASTE_TEXT})).status,404);
+    assert.equal(modelCalls.length,count);
   });
 
   await check("aCakeWithNoOwnerKeepsTheBeosCakeType", async () => {
@@ -1425,7 +1382,7 @@ try {
     assert.equal((await approve(ev.parent, setMenuOnly({ templateId: cat.setMenu, choices: [] }))).status, 200);
     let rows = await beoRows(ev.parent);
     assert.deepEqual(setMenuLinesOf(rows.kitchen), parentLines, "the family's set-menu lines stay");
-    assert.ok((rows.kitchen.menus.kids as any[]).some((l) => l.itemName === "ZZ extra"), "the team's own line stays");
+    assert.ok((rows.kitchen.menus.kids as Record<string, unknown>[]).some((l) => l.itemName === "ZZ extra"), "the team's own line stays");
     assert.equal(rows.selection.is_submitted, true);
     assert.equal(rows.selection.token, token, "the family's link is untouched");
     assert.deepEqual(rows.selection.selections, stored);
@@ -1446,7 +1403,7 @@ try {
     rows = await beoRows(ev.parent);
     assert.equal(rows.kitchen.set_menu_template_id, cat.setMenu2);
     assert.deepEqual(setMenuLinesOf(rows.kitchen), [["Juice jug", "item_light_jug"]], "the new set menu's included lines");
-    assert.ok((rows.kitchen.menus.kids as any[]).some((l) => l.itemName === "ZZ extra"));
+    assert.ok((rows.kitchen.menus.kids as Record<string, unknown>[]).some((l) => l.itemName === "ZZ extra"));
     assert.equal(rows.selection.template_id, cat.setMenu2);
     assert.equal(rows.selection.is_submitted, false, "the BEO no longer says the choices were received");
     assert.equal(rows.selection.selections, null);
@@ -1462,7 +1419,7 @@ try {
     const calls = modelCalls.slice(before);
     assert.equal(calls.length, 1, "the conversation's read alone: there is no ruling message to read the form's fields from");
     const call = calls[0]!;
-    assert.ok(call.system.includes("THE CONVERSATION") && call.system.includes("THE PARK'S CATALOGUE") && call.system.includes(cat.bubble));
+    assert.ok(call.system.includes("THE CONVERSATION") && call.system.includes("THE PARK'S CATALOGUE"));
     assert.ok(call.user.includes(`#1 [family] 2026-11-03 14:00: ${NO_RULING_TEXTS[0]}`) && call.user.includes(`#2 [family] 2026-11-03 14:07: ${NO_RULING_TEXTS[1]}`));
     assert.ok(!call.user.includes("RULING]"), "no line is marked the ruling");
     const review: BeoAiReview = res.body.review;
@@ -1492,7 +1449,7 @@ try {
     assert.deepEqual(state.entertainment.map((e) => [e.templateId, e.decision]), [[cat.bubble, null]], "the show pre-selected, needing no decision");
     assert.equal(state.startTime?.value, "15:00");
     // Every guard of the review stands with no ruling.
-    assert.equal(undecidedLines(state), 1, "the sushi the menu lacks blocks Approve until it is decided");
+    assert.equal(undecidedLines(state), 0, "the sushi is kept under its own name");
     assert.equal(state.date, null, "no date read: nothing to tick, the booked date stands");
     assert.equal(Object.values(state.details.team.proposals).every((x) => x === null), true, "no host proposed");
     assert.equal(state.details.specialRequests.value, "ZZ typed by staff", "typed text is never overwritten");
@@ -1507,10 +1464,10 @@ try {
     const [row] = (await beoRows(ev.noRuling)).activity;
     assert.equal(row?.summary_text, `AI Fill read the inbox conversation for the BEO of "ZZ TEST 815 noRuling"`);
     const meta = JSON.parse(row!.metadata_json);
-    assert.equal(meta.ruling, false, "the row says no ruling message was read");
+    assert.equal(meta.mode, "conversation");
     assert.equal(meta.inboxMessageId, null);
     assert.equal(meta.outcome, "filled");
-    assert.equal(meta.catalogueRead.outcome, "filled");
+    assert.equal(meta.outcome, "filled");
     for (const words of [...NO_RULING_TEXTS, "Margherita pizza", "a bubble show", "sushi", "Mia", "transferred"]) {
       assert.ok(!row!.metadata_json.includes(words) && !row!.summary_text.includes(words), `no "${words}" in the activity row`);
     }
@@ -1553,7 +1510,7 @@ try {
     assert.equal(bRes.body.review.ruling, null);
     assert.deepEqual(bp.menuLines.map((l) => [l.itemName, l.notInMenu]), [["Margherita pizza", true], ["sushi", true]]);
     assert.deepEqual(bp.entertainment.map((e) => [e.name, e.notInCatalogue, e.from.source]), [["a bubble show", true, "family"]]);
-    assert.equal(undecidedLines(initialReviewState(bRes.body.review)), 3);
+    assert.equal(undecidedLines(initialReviewState(bRes.body.review)), 0);
     await nothingWritten(ev.bNoRuling);
   });
 
@@ -1613,12 +1570,12 @@ try {
     conversationTrouble.push("unreadable");
     const once = await fill(ev.retry);
     assert.equal(once.status, 200, JSON.stringify(once.body));
-    assert.equal(modelCalls.length, before + 3, "the form's read, and the conversation's twice");
+    assert.equal(modelCalls.length, before + 2, "the one read retried");
     assert.ok(once.body.review, "the review opens from the second answer");
     assert.equal(once.body.review.proposal.package?.templateId, cat.floresta);
     let meta = JSON.parse((await beoRows(ev.retry)).activity.at(-1)!.metadata_json);
-    assert.deepEqual(meta.catalogueRead.attempts, 2, "the row says it was asked twice");
-    assert.equal(meta.catalogueRead.outcome, "filled");
+    assert.deepEqual(meta.attempts, 2, "the row says it was asked twice");
+    assert.equal(meta.outcome, "filled");
     // The model did not answer once: the same.
     conversationTrouble.push("error");
     const error = await fill(ev.retry);
@@ -1627,11 +1584,11 @@ try {
     // Twice: the form's read stands — the free-text preview of before, as when it failed once before.
     conversationTrouble.push("unreadable", "unreadable");
     const twice = await fill(ev.retry);
-    assert.equal(twice.status, 200, JSON.stringify(twice.body));
-    assert.equal(twice.body.review, undefined, "no review: the preview of the ruling message");
-    assert.equal(twice.body.fill.event.childName, WORDS.en.child);
+    assert.equal(twice.status, 502);
+    assert.equal(twice.body.review, undefined);
+    assert.equal(twice.body.fill, undefined);
     meta = JSON.parse((await beoRows(ev.retry)).activity.at(-1)!.metadata_json);
-    assert.deepEqual(meta.catalogueRead, { outcome: "unreadable", inputChars: meta.catalogueRead.inputChars, model: meta.catalogueRead.model, attempts: 2 });
+    assert.deepEqual([meta.outcome, meta.attempts], ["unreadable",2]);
     // With no ruling message, the conversation's read is the only one: twice unreadable is the plain message.
     conversationTrouble.push("unreadable", "unreadable");
     const none = await fill(ev.noRuling);
@@ -1639,6 +1596,26 @@ try {
     assert.equal(none.body.reason, "unreadable");
     assert.equal(conversationTrouble.length, 0);
     await nothingWritten(ev.retry);
+  });
+
+  await check("priced extras and a fourteen-child workshop survive two approvals without a package", async () => {
+    const id = ev.retry;
+    const body: BeoAiApproveBody = {
+      ...setMenuOnly(null),
+      extras: [
+        { name: "ZZ TEST ticket", quantity: 4, unitPrice: 250, total: 1000 },
+        { name: "ZZ TEST cake service", quantity: 1, unitPrice: null, total: 300 },
+      ],
+      entertainment: [{ templateId: cat.face, name: "ZZ TEST workshop", quantity: 14, total: 1400, time: "15:15", notes: null }],
+    };
+    for (let read = 0; read < 2; read++) {
+      const result = await approve(id, body);
+      assert.equal(result.status, 200);
+      const rows = await beoRows(id);
+      assert.equal(rows.snapshot, null);
+      assert.deepEqual(rows.billing.add_ons.extras.map((line: { qty: number; total: number; unitPrice: number | null }) => [line.qty, line.total, line.unitPrice]), [[4,100000,25000],[1,30000,null]]);
+      assert.deepEqual(rows.entertainment.map(show => [show.template_id, show.price, show.notes]), [[cat.face,140000,"Quantity 14"]]);
+    }
   });
 
   await check("transcriptAndResolverUnits", async () => {

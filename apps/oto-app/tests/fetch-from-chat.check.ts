@@ -247,8 +247,8 @@ const activity: ActivityLogInput[] = [];
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (!req.get("x-test-as")) return res.status(401).json({ message: "Not signed in" });
-  (req as any).user = { id: user, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: user, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { user: { id: user, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: user, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
 
@@ -284,7 +284,7 @@ const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
 async function post(path: string, body: unknown) {
   const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-test-as": "manager" }, body: JSON.stringify(body) });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const EXISTING = { event: { title: "ZZ TEST Emma 826", numAdults: 5 }, kitchenPlan: { cakeTime: "15:30" } };
 const fillOf = (eventId: string, purpose?: string) => post(`/api/events/${eventId}/beo/ai-fill/inbox`, { existingData: EXISTING, ...(purpose ? { purpose } : {}) });
@@ -320,7 +320,7 @@ const FORM: FetchFormValues = {
   packageNotes: "",
 };
 
-let fetched: any = null;
+let fetched: { fill: unknown; review: import("../shared/beoAiFill").BeoAiReview; chat: { newestMessageId: string } };
 
 try {
   await check("Fetch from chat: the same inbox fill with purpose fetch — the whole chat's counts and cake, the ruling's form fields, and the chat's newest line", async () => {

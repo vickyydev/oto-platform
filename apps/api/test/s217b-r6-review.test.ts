@@ -566,7 +566,8 @@ describe('A. fences and seams', () => {
       // SCRUM-1167: where the party's park types its deposits, the extras line says only "no money on this
       // sheet" (posTakesDeposits false); elsewhere as before. PDF generation and where the BEO's documents
       // live are unchanged.
-      'pdf.ts': '87b1318733ac8951cff45d4611a515bd022e5fe48741289353a8d668ed6b82ab',
+      // SCRUM-1170: the staff sheet takes the names and counts of charges saved on the party.
+      'pdf.ts': '9cfa7063c2e2c96deaafc3bb33110186b3660825a06cbae3fe4d8f79f0a32378',
       // SCRUM-803 / SCRUM-806: Generate from BEO bills the package in baht and only the add-ons a party bought; where the BEO's documents live is unchanged.
       // SCRUM-769: the BEO's staff list leaves out a login whose employment has ended (onStaff); where documents live is unchanged.
       // SCRUM-815: the parent link's set-menu lines are resolved by server/lib/setMenuResolve.ts (moved, not changed) and the
@@ -701,7 +702,8 @@ describe('A. fences and seams', () => {
       // SCRUM-1167: the Staff BEO's route reads the party's park's "The POS takes deposits here" and hands
       // it to the paper, whose extras line leaves the POS out where it is off. No PDF, file, bucket or
       // public-folder door is added; where the BEO's documents live is unchanged.
-      'beo-routes.ts': '1dca65cf78ba1e15720278b6018ad7812cc20cdd88229237406d07b5a9c7a532',
+      // SCRUM-1170: the staff sheet takes the names and counts of charges saved on the party.
+      'beo-routes.ts': 'fbc4a1f70a12b26df86e71105d64912c143ee664a89d0ff733e45566f2deb14d',
       'orgChartRoutes.ts': 'eff8d4478165e8b0157ef07d37891222104f751b49932e70f525f06366fe9d90',
     };
     for (const [file, hash] of Object.entries(main)) expect(sha256(committed(join(APP_SERVER, file))), file).toBe(hash);

@@ -552,6 +552,38 @@ await check("8. a line no value came from is listed; a heading, a greeting and a
   assert.deepEqual(lines.filter((l) => !l.placed && !l.rest).map((l) => l.text), ["A clown comes at 15:00 with balloons", "Bring socks for everyone"], "the two lines the read skipped are the review's to show");
 });
 
+await check("independent totals and table orders survive a single source line", () => {
+  const text = "Kids and adults both want apple juice. Two shows.";
+  const { proposal } = proposalFrom(answerOf({lines: [
+    {section:"kids_drink",id:"ZZ-9",name:"Apple",qty:3,line:1},
+    {section:"adults_drink",id:"ZZ-9",name:"Apple",qty:4,line:1},
+    {section:"show",id:"E1",name:"Bubble show",qty:1,total:5500,line:1},
+    {section:"show",id:"E2",name:"Make & Take Workshop",qty:14,total:1400,line:1},
+  ]}),text);
+  assert.deepEqual(proposal.menuLines.map(l => [l.audience,l.quantity]), [["kids",3],["adults",4]]);
+  assert.deepEqual(proposal.entertainment.map(e => e.chatTotal?.amount), [5500,1400]);
+  assert.equal(fillModeOf("Kids: 8\nAdults: 6"), "confirmation");
+});
+
+await check("a deposit amount quoted by the team cannot confirm the family's transfer", () => {
+  const refs: TranscriptRef[] = [
+    {id:"a",line:1,source:"team",at:AT,ruling:false,text:"The deposit is 3,000."},
+    {id:"b",line:2,source:"family",at:AT,ruling:false,text:"I already transferred it."},
+  ];
+  const { proposal } = proposalFrom(answerOf({fields:{depositAmount:3000,depositState:"paid"},at:{depositAmount:1,depositState:2}}),"",{refs});
+  assert.equal(proposal.depositRead?.from.source,"family");
+  assert.equal(proposal.depositRead?.typed,false);
+});
+
+await check("an impossible event date, clock or age stays unplaced", () => {
+  const { lines, proposal } = proposalFrom(answerOf({
+    fields: {eventDate: "2027-02-29", startTime: "25:90", childAge: 130},
+    at: {eventDate: 1, startTime: 2, childAge: 3},
+  }), "Invalid day\nInvalid start\nInvalid age");
+  assert.deepEqual(lines.map(line => line.placed), [false, false, false]);
+  assert.equal(proposal.event.eventDate, undefined);
+});
+
 if (failed.length > 0) {
   console.log(`\nbeo-fill-engine.check: ${failed.length} failed: ${failed.join("; ")}`);
   process.exit(1);

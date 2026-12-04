@@ -70,7 +70,7 @@ type InboxRead = Awaited<ReturnType<typeof import("../server/lib/inboxConfirmati
 type AiCompleteOptions = import("../server/lib/anthropic").AiCompleteOptions;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 const results: Record<string, boolean> = {};
 const failures: Record<string, string> = {};
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -146,9 +146,9 @@ const transcriptOf = (key: Key, lines: Array<["customer" | "staff", string]>): I
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (req.get("x-test-as") !== "manager") return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: manager, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: manager, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
 const servers: Server[] = [];
@@ -170,7 +170,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 async function post(path: string, body: unknown) {
   const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-test-as": "manager" }, body: JSON.stringify(body) });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const fill = (key: Key, purpose?: "fetch") => post(`/api/events/${ev[key]}/beo/ai-fill/inbox`, { existingData: { event: { title: "ZZ TEST" } }, ...(purpose ? { purpose } : {}) });
 const approve = (key: Key, body: unknown) => post(`/api/events/${ev[key]}/beo/ai-fill/approve`, body);
@@ -313,7 +313,7 @@ try {
     const res = await post("/api/ai/parse-beo", { text: said, existingData: { event: { title: "ZZ TEST" } }, eventId: ev.pasted });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const p: BeoAiProposal = res.body.review.proposal;
-    assert.deepEqual([p.event.expectedExtraKids?.value, p.event.socks?.value, p.event.expectedExtraKids?.from.source], [3, "guests", "team"], "a pasted text is the team's, for a person to check");
+    assert.deepEqual([p.event.expectedExtraKids?.value, p.event.socks?.value, p.event.expectedExtraKids?.from.source], [3, "guests", "family"], "the family named the extra guests in this pasted conversation");
     const ask = "Team: Would you like to add 2 extra adults? We can also put the socks on your bill? (ZZ TEST pasted ask)";
     conversationAnswers.set("(ZZ TEST pasted ask)", {
       catalogue: { event: { expectedExtraAdults: { value: 2, said: "add 2 extra adults", line: 1 }, socks: { value: "birthday_parent", said: "put the socks on your bill", line: 1 } } },
@@ -404,7 +404,7 @@ try {
     assert.equal(after.title, "ZZ Test Mali's Birthday");
     for (const k of ["num_children", "num_adults", "start_time", "end_time"]) assert.deepEqual(after[k], before[k], `${k} as it was`);
     // The read answers them, for the editor and the Staff BEO.
-    const beo = await fetch(`${base}/api/events/${ev.party}/beo`, { headers: { "x-test-as": "manager" } }).then((r) => r.json() as Promise<any>);
+    const beo = await fetch(`${base}/api/events/${ev.party}/beo`, { headers: { "x-test-as": "manager" } }).then((r) => r.json());
     assert.deepEqual([beo.expectedExtraKids, beo.expectedExtraAdults, beo.socksArrangement, beo.socksNote], [2, null, "other", "grandma pays for everyone's socks"]);
   });
 

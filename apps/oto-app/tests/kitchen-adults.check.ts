@@ -1,3 +1,4 @@
+import type { BeoAiProposal } from "../shared/beoAiFill";
 // seed: its own — one ZZ TEST park group, made here. Not a Playwright file: it
 // mounts the BEO's own routes and the AI routes on a bare server (a stub
 // model) and needs a database whose otoapp schema the app's migrator has
@@ -75,15 +76,14 @@ const {
 } = await import("../shared/kitchenAdults");
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
-const { BUILT_IN_BEO_PARSING_ADVICE, BeoFillSchema, REQUIRED_FIELDS_HEADING, readModelAnswer, requiredFieldsBlock } = await import("../server/lib/aiFill");
-const { BEO_FILL_WITH_CATALOGUE_SHAPE, beoCatalogueSystemBlock, emptyCatalogue, resolveCatalogueAnswer } = await import("../server/lib/beoCatalogueFill");
+const { emptyCatalogue, resolveCatalogueAnswer } = await import("../server/lib/beoCatalogueFill");
 const { beoPdfHtml } = await import("../server/pdf");
 const { pool: appDbPool } = await import("../server/db");
 type AiCompleteOptions = import("../server/lib/anthropic").AiCompleteOptions;
 type BeoAiApproveBody = import("../shared/beoAiFill").BeoAiApproveBody;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 
 let checks = 0;
 const check = async (title: string, fn: () => Promise<void> | void) => {
@@ -144,29 +144,14 @@ await check("the adults' changes on one list: kids only, two counts, a note of t
 
 // ─── The AI fill: the prompts and a stub model ───────────────────────────────
 
-await check("both prompts tell the model the adults eat the kids' menu unless the message says otherwise; every line key is still required", () => {
-  assert.match(BUILT_IN_BEO_PARSING_ADVICE, /The adults eat what the kids eat unless the message says otherwise/);
-  assert.match(BUILT_IN_BEO_PARSING_ADVICE, /adultsMenu is everything the adults eat — the dishes they share with the kids included/);
-  assert.match(BUILT_IN_BEO_PARSING_ADVICE, /"nuggets for everyone, and a cheese platter for the adults" gives adultsMenu the nuggets and the cheese platter/);
-  const block = beoCatalogueSystemBlock(emptyCatalogue(), { conversation: true });
-  assert.match(block, /The adults eat what the kids eat unless the conversation says otherwise/);
-  assert.match(block, /the "adults" lines are everything the adults eat — a dish they share with the kids given again as an "adults" line/);
-  const required = requiredFieldsBlock(BEO_FILL_WITH_CATALOGUE_SHAPE);
-  assert.ok(required.startsWith(`\n\n${REQUIRED_FIELDS_HEADING}\n`));
-  for (const key of ["kitchenPlan.kidsMenu[].itemName", "kitchenPlan.adultsMenu[].itemName", "kitchenPlan.adultsMenu[].quantity", "catalogue.menuLines[].menu"]) {
-    assert.ok(required.includes(`\n- ${key}: `), `the block names ${key}`);
-  }
-  assert.match(required, /\n- catalogue\.menuLines\[\]\.menu: one of "kids", "adults", "bar": "kids" for every dish the party eats, "adults" for each dish the adults eat when the conversation says their food differs from the kids', "bar" for a drink\n/);
+await check("the single field map keeps separate kids and adults menus and explicit portions", async () => {
+  const { BEO_FILL_SECTIONS, BEO_FILL_FIELDS } = await import("../shared/beoFillFields");
+  assert.match(BEO_FILL_SECTIONS.find(s => s.key === "adults_food")!.ask, /every dish the adults eat/);
+  assert.match(BEO_FILL_SECTIONS.find(s => s.key === "kids_food")!.ask, /no table/);
+  assert.match(BEO_FILL_FIELDS.find(f => f.key === "adultsFood")!.ask, /order on the day.*not_said/);
 });
 
-await check("a stub model's one list leaves the form with no adults' list; its adults' own dish is carried; a catalogue dish with no list is the kids'", () => {
-  const same = readModelAnswer(JSON.stringify({ kitchenPlan: { kidsMenu: [{ itemName: "Nuggets", quantity: 8 }, { itemName: "Fries", quantity: 2 }] } }), BeoFillSchema);
-  assert.ok(same.ok);
-  assert.deepEqual(same.value.kitchenPlan?.kidsMenu?.map((l) => l.itemName), ["Nuggets", "Fries"]);
-  assert.equal(same.value.kitchenPlan?.adultsMenu, undefined, "no adults' list: the editor opens with the switch off");
-  const differ = readModelAnswer(JSON.stringify({ kitchenPlan: { kidsMenu: [{ itemName: "Nuggets", quantity: 8 }], adultsMenu: [{ itemName: "Pasta", quantity: 4 }] } }), BeoFillSchema);
-  assert.ok(differ.ok);
-  assert.deepEqual(differ.value.kitchenPlan?.adultsMenu?.map((l) => [l.itemName, l.quantity]), [["Pasta", 4]], "the adults' own dish: the editor turns the switch on");
+await check("the resolver keeps a shared dish with the kids and an adults-only dish on its own list", () => {
   const proposal = resolveCatalogueAnswer(
     { menuLines: [{ productCode: null, itemName: "Fruit skewers", quantity: 2, notInMenu: true, line: 1 }, { productCode: null, itemName: "Pasta", menu: "adults", quantity: 4, notInMenu: true, line: 1 }] },
     emptyCatalogue(),
@@ -197,9 +182,9 @@ const ev = {
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (req.get("x-test-as") !== "manager") return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: manager, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: manager, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
 
@@ -212,17 +197,13 @@ const ai = {
     const adultsDiffer = call.user.includes("ADULTS-829");
     // SPLIT-829: the model ignoring the rule, as on staging — the kids' dishes again for the adults.
     const splits = call.user.includes("SPLIT-829");
-    return JSON.stringify({
-      summary: "ZZ 829",
-      event: { childName: "Mali", numChildren: 10, numAdults: 4 },
-      kitchenPlan: {
-        kidsMenu: [{ itemName: "Nuggets", quantity: 8 }, { itemName: "Fries", quantity: 2 }],
-        ...(adultsDiffer ? { adultsMenu: [{ itemName: "Pasta", quantity: 4 }] } : {}),
-        ...(splits
-          ? { adultsMenu: [{ itemName: "Nuggets", quantity: 4, notes: "Adults eat the same as the kids" }, { itemName: "Fries", quantity: 4, notes: "Adults eat the same as the kids" }] }
-          : {}),
-      },
-    });
+    const kids = ["Nuggets", "Fries"].map((itemName, i) => ({ itemName, menu: "kids", quantity: i ? 2 : 8, line: 1 }));
+    const adults = adultsDiffer ? [{ itemName: "Pasta", menu: "adults", quantity: 4, line: 1 }]
+      : splits ? kids.map(l => ({ ...l, menu: "adults", quantity: 4, notes: "Adults eat the same as the kids" })) : [];
+    return JSON.stringify({ catalogue: { menuLines: [...kids, ...adults], event: {
+      numChildren: { value: 10, line: 1 }, numAdults: { value: 4, line: 1 },
+      adultsMode: { value: adultsDiffer ? "own" : "same", line: 1 },
+    } } });
   },
 };
 
@@ -243,10 +224,10 @@ async function send(method: string, path: string, body?: unknown) {
     headers: { "content-type": "application/json", "x-test-as": "manager" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const kitchenOf = async (eventId: string) =>
-  (await q<{ menus: Record<string, any>; simplified_menus: Record<string, any> | null }>("select menus, simplified_menus from beo_kitchen_plans where event_id = $1", [eventId]))[0] ?? null;
+  (await q<{ menus: Record<string, unknown>; simplified_menus: Record<string, unknown> | null }>("select menus, simplified_menus from beo_kitchen_plans where event_id = $1", [eventId]))[0] ?? null;
 const viewOf = async (eventId: string) =>
   (await q<{ set_menu: Array<Record<string, unknown>> }>("select set_menu from otoapp_v.event_packages where event_id = $1", [eventId]))[0]?.set_menu ?? null;
 const saveKitchen = (eventId: string, menus: Record<string, unknown>, over: Record<string, unknown> = {}) =>
@@ -555,19 +536,18 @@ try {
   });
 
   await check("AI Fill on a pasted message: the prompt carries the rule; one list when the message names no food of the adults' own, their dish when it does", async () => {
-    const same = await send("POST", "/api/ai/parse-beo", { text: "Confirmed: nuggets and fries for everyone. SAME-829", existingData: {} });
-    assert.equal(same.status, 200, JSON.stringify(same.body));
-    assert.match(modelCalls.at(-1)!.system, /The adults eat what the kids eat unless the message says otherwise/);
-    assert.deepEqual(same.body.kitchenPlan.kidsMenu.map((l: Line) => l.itemName), ["Nuggets", "Fries"]);
-    assert.equal(same.body.kitchenPlan.adultsMenu, undefined);
-    const differ = await send("POST", "/api/ai/parse-beo", { text: "Confirmed: nuggets for the kids, pasta for the adults. ADULTS-829", existingData: {} });
-    assert.equal(differ.status, 200, JSON.stringify(differ.body));
-    assert.deepEqual(differ.body.kitchenPlan.adultsMenu.map((l: Line) => [l.itemName, l.quantity]), [["Pasta", 4]]);
-    // The model ignoring the rule (the staging proof's answer): the route's answer is still one list.
-    const split = await send("POST", "/api/ai/parse-beo", { text: "Confirmed: nuggets and fries for the kids, and the adults will eat the same. SPLIT-829", existingData: {} });
-    assert.equal(split.status, 200, JSON.stringify(split.body));
-    assert.deepEqual(split.body.kitchenPlan.kidsMenu.map((l: Line) => l.itemName), ["Nuggets", "Fries"]);
-    assert.equal(split.body.kitchenPlan.adultsMenu, undefined, "the adults' list that only repeats the kids' dishes is folded before it reaches the preview");
+    const read = async (text: string) => {
+      const response = await send("POST", "/api/ai/parse-beo", { text, eventId: ev.plain });
+      assert.equal(response.status, 200);
+      return response.body.review.proposal as BeoAiProposal;
+    };
+    const same = await read("Confirmed: nuggets and fries for everyone. SAME-829");
+    assert.deepEqual(same.menuLines.map(l => [l.menu, l.itemName]), [["kids","Nuggets"],["kids","Fries"]]);
+    const differ = await read("Confirmed: nuggets for the kids, pasta for the adults. ADULTS-829");
+    assert.deepEqual(differ.menuLines.filter(l => l.menu === "adults").map(l => [l.itemName,l.quantity]), [["Pasta",4]]);
+    const split = await read("Confirmed: nuggets and fries for the kids, and the adults will eat the same. SPLIT-829");
+    assert.equal(split.adultsMode?.value,"same");
+    assert.deepEqual(split.menuLines.filter(l => l.menu === "kids").map(l => l.itemName), ["Nuggets","Fries"]);
   });
 
   // SCRUM-1028 (the owner's answer of 19 November): the Staff BEO prints the adults as their OWN list
@@ -577,7 +557,7 @@ try {
   // price (D13, D16, D19); "Same as kids" says "Adults eat the kids' menu" (D6, Q14's wording).
   await check("the BEO PDF: the adults' line with the switch off; with it on, their own list with their own counts", async () => {
     const pdf = (menus: Record<string, unknown>, setMenuEnabled = false) =>
-      beoPdfHtml({ eventTitle: "ZZ TEST 829", eventDate: "2099-03-14", startTime: "13:00", status: "upcoming", kitchenPlan: { required: true, menus: menus as any, setMenuEnabled } });
+      beoPdfHtml({ eventTitle: "ZZ TEST 829", eventDate: "2099-03-14", startTime: "13:00", status: "upcoming", kitchenPlan: { required: true, menus, setMenuEnabled } });
     /** The Kitchen's lines from `from` on, as the kitchen reads them ("Fries × 2 · no salt"). */
     const rowsFrom = (html: string, from: number, to = html.length) =>
       [...html.slice(from, to).matchAll(/<tr data-kitchen-line>([\s\S]*?)<\/tr>/g)].map(([, row]) => {

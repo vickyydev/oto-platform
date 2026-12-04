@@ -26,7 +26,6 @@ const formRead = source('server/lib/aiFill.ts');
 const reviewLib = source('client/src/lib/beo-ai-review.ts');
 const reviewUi = source('client/src/components/beo/beo-ai-review.tsx');
 const fetchLib = source('client/src/lib/beo-fetch-from-chat.ts');
-const loadLib = source('client/src/lib/beo-load-programme.ts');
 const editor = source('client/src/components/beo/beo-event-editor.tsx');
 const ci = readFileSync(fileURLToPath(new URL('../../../.github/workflows/ci.yml', import.meta.url)), 'utf8');
 
@@ -140,18 +139,15 @@ describe('SCRUM-1099 review: the review, Fetch from chat and Load into Editor (G
     expect(between(fetchLib, 'export function applyFetchChanges(', '\n}\n')).not.toContain('programme');
   });
 
-  it('pin (SCRUM-1170): the server places no free-text read for Load into Editor any more: there is one read and the review is the one way out; a programme a form still holds goes through the programme\'s one Save, no typed row', () => {
+  it('pin (SCRUM-1170): the server places no free-text read for Load into Editor any more: there is one read and the review is the one way out', () => {
     // The form read and the function that placed its steps went with the one read.
     expect(resolver).not.toContain('placedFromFill');
     expect(aiRoutes).not.toContain('placedKeyOf(');
     expect(aiRoutes).toContain('res.json({ proposals: filled.proposals, review });');
-    expect(loadLib).toContain('await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/programme`, loaded.body);');
-    expect(loadLib).toContain('keepAsActivity: true');
-    const apply = between(editor, 'const handleAiFillApply = async () => {', '\n  };\n');
-    expect(apply).not.toContain('/beo/timeline');
-    expect(apply).not.toContain('writeLoadedProgramme(');
-    const save = between(editor, 'const saveMutation = useMutation({', 'const handleSave = async () => {');
-    expect(save).toContain('programmeNotice = await writeLoadedProgramme(eventId, held);');
+    expect(editor).not.toContain('writeLoadedProgramme(');
+    expect(editor).not.toContain('handleAiFillApply');
+    expect(editor).toContain('if (!review) throw new Error');
+    expect(editor).toContain('setAiReview({ review, fill: { proposals }, source: null });');
   });
 
   it('pin (the review): a chat\'s adults\' food beside another the BEO holds is offered, never applied silently (D6, D27)', () => {

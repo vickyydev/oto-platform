@@ -53,11 +53,9 @@ process.env.LOG_LEVEL ??= "warn";
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
 const {
-  loadBeoCatalogue, resolveCatalogueAnswer, withoutUnansweredQuestions, unansweredQuestion, saidAsQuestion, timedElsewhere, detailsFromFill, fillWithoutUnansweredQuestions,
-  beoCatalogueSystemBlock, BEO_CONVERSATION_OUTPUT_FORMAT, CONVERSATION_SHAPE,
+  loadBeoCatalogue, resolveCatalogueAnswer, withoutUnansweredQuestions, unansweredQuestion, saidAsQuestion, timedElsewhere, detailsFromFill,
 } = await import("../server/lib/beoCatalogueFill");
 type TranscriptRef = import("../server/lib/beoCatalogueFill").TranscriptRef;
-const { BEO_QUESTION_NOT_AGREED, BUILT_IN_BEO_PARSING_ADVICE, requiredFieldsBlock } = await import("../server/lib/aiFill");
 const { db, pool: appDbPool } = await import("../server/db");
 const { initialReviewState, approveBodyOf, approvalResultWords, APPROVED_SECTIONS } = await import("../client/src/lib/beo-ai-review");
 const { BeoAiReviewBody } = await import("../client/src/components/beo/beo-ai-review");
@@ -69,7 +67,7 @@ type InboxRead = Awaited<ReturnType<typeof import("../server/lib/inboxConfirmati
 type AiCompleteOptions = import("../server/lib/anthropic").AiCompleteOptions;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 const results: Record<string, boolean> = {};
 const failures: Record<string, string> = {};
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -81,7 +79,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 16;
+const CHECKS = 14;
 
 const run = randomUUID().slice(0, 8);
 const tenant = randomUUID();
@@ -178,12 +176,11 @@ const transcriptOf = (key: Key, lines: Array<["customer" | "staff", string]>, ru
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (req.get("x-test-as") !== "manager") return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: manager, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: manager, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
-let savedAdvice: string | null = null;
 const servers: Server[] = [];
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -203,7 +200,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 async function post(path: string, body: unknown) {
   const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-test-as": "manager" }, body: JSON.stringify(body) });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const fill = (key: Key, existingData: unknown = { event: { title: "ZZ TEST" } }) => post(`/api/events/${ev[key]}/beo/ai-fill/inbox`, { existingData });
 const approve = (key: Key, body: unknown) => post(`/api/events/${ev[key]}/beo/ai-fill/approve`, body);
@@ -271,46 +268,14 @@ try {
 
   // --- SCRUM-1035: the rule in the words the model reads ----------------------------------------
   await check("theRuleIsInWhatTheModelReads", async () => {
-    for (const piece of [
-      "A QUESTION IS NOT AN AGREEMENT",
-      "Until a line of the family's after it answers it, write nothing of it into any field as if it were agreed",
-      "no dish, drink, quantity, price, time, package, add-on, show, activity, setup task, person, timeline step, request or note saying it was agreed",
-      "\"Yes please\" to \"Would you like the bubble show at 15:00?\" agrees the bubble show at 15:00",
-      "never from the team's question",
-      "no show, no 15:00 and no 1,500 anywhere",
-      "What the family clearly asked for or agreed is given as always",
-    ]) {
-      assert.ok(BEO_QUESTION_NOT_AGREED.includes(piece), `the rule says: ${piece}`);
-    }
-    for (const word of ["THE CONVERSATION", "THE PARK'S CATALOGUE"]) assert.ok(!BEO_QUESTION_NOT_AGREED.includes(word), "never a heading the reads are told apart by");
-    // On the route: both reads carry it after the catalogue and before today, under a park group's saved advice too.
+    const { FILL_INSTRUCTION } = await import("../server/lib/beoFillEngine");
+    assert.match(FILL_INSTRUCTION, /an offer or a question nobody answered is not agreed and is left out/);
     inbox.set(conv.open, transcriptOf("open", [["customer", FAMILY_ASKS], ["staff", TEAM_ASKS]], 1));
     conversationAnswers.set(TEAM_ASKS, { catalogue: answerFor(2) });
-    for (const advice of [null, "ZZ TEST PARK ADVICE"]) {
-      savedAdvice = advice;
-      modelCalls.length = 0;
-      const res = await fill("open");
-      assert.equal(res.status, 200, JSON.stringify(res.body));
-      const conversation = modelCalls.find((c) => c.system.includes("THE CONVERSATION"))!;
-      const form = modelCalls.find((c) => !c.system.includes("THE CONVERSATION"))!;
-      for (const call of [conversation, form]) {
-        const rule = call.system.indexOf(BEO_QUESTION_NOT_AGREED);
-        assert.ok(rule > 0, `${advice ?? "built-in"}: the rule rides on the read`);
-        assert.ok(call.system.lastIndexOf("Today at ") > rule, "today stays last");
-        if (advice) assert.ok(call.system.startsWith(advice), "the saved advice stays first");
-      }
-      assert.ok(conversation.system.indexOf("THE PARK'S CATALOGUE") < conversation.system.indexOf(BEO_QUESTION_NOT_AGREED), "after the catalogue");
-    }
-    savedAdvice = null;
-    // SCRUM-1050 and SCRUM-1030 in the same words: the timeline is the other timed steps; the Kitchen Notes are asked.
-    const block = beoCatalogueSystemBlock(catalogue, { conversation: true });
-    assert.ok(block.includes("The BEO makes its own timeline step for the setup being ready, the guests arriving, the food and the drinks being served, the cake and each show"));
-    assert.ok(block.includes("(a piñata at 13:30, a photo session at 15:00)"));
-    assert.ok(!block.includes("(the cake, a show, the food, the end)"), "the old words asking the cake, a show and the food as steps are gone");
-    assert.ok(BUILT_IN_BEO_PARSING_ADVICE.includes("Timeline: only a timed moment the form has no time of its own for (a piñata at 13:30)"));
-    assert.ok(block.includes("\"kitchenNotes\": what the conversation says the kitchen must know about handling or serving the food"));
-    assert.ok(BEO_CONVERSATION_OUTPUT_FORMAT.includes('"kitchenNotes": { "value"'));
-    assert.ok(requiredFieldsBlock(CONVERSATION_SHAPE).includes("\n- catalogue.kitchenNotes.value: "), "the fields the app requires name it");
+    modelCalls.length = 0;
+    assert.equal((await fill("open")).status, 200);
+    assert.equal(modelCalls.length, 1);
+    assert.ok(!modelCalls[0]!.system.includes("ZZ TEST PARK ADVICE"));
   });
 
   // --- SCRUM-1035: the code that accepts a proposal ------------------------------------------------
@@ -432,21 +397,6 @@ try {
     assert.deepEqual([p.event.startTime?.value, p.event.numChildren?.value, p.cake], ["14:00", 15, null]);
   });
 
-  await check("theFormsReadAsksTheCakeByItsOwnWords", () => {
-    const message = "Confirmed: 12 kids at 14:00. Would you like us to make the birthday cake? (ZZ TEST)";
-    for (const cake of [{ cakeMode: "INTERNAL" }, { cakeQuantity: 1 }, { cakePrice: 500 }, { cakeIncluded: true }]) {
-      const read = { event: { numChildren: 12 }, kitchenPlan: { ...cake } };
-      assert.equal(fillWithoutUnansweredQuestions(read as never, message), 1, JSON.stringify(cake));
-      assert.deepEqual(read.kitchenPlan, {}, `${JSON.stringify(cake)}: the cake it only asks about goes`);
-      assert.deepEqual(read.event, { numChildren: 12 });
-    }
-    const said = { kitchenPlan: { cakeMode: "INTERNAL" } };
-    assert.equal(fillWithoutUnansweredQuestions(said as never, "Confirmed: the chocolate cake from the park. Would you like extra candles? (ZZ TEST)"), 0);
-    assert.deepEqual(said.kitchenPlan, { cakeMode: "INTERNAL" }, "a cake the message confirms stays");
-    const cupcakes = { kitchenPlan: { cakeMode: "INTERNAL" } };
-    assert.equal(fillWithoutUnansweredQuestions(cupcakes as never, "Cupcakes for the kids are ready. Would you like a cake as well? (ZZ TEST)"), 1, "cupcakes are not the cake");
-  });
-
   await check("aDishsCountOrPriceTheTeamOnlyAskedIsNotAgreed", () => {
     const refs = refsOf([["family", "We'd like pizza for the kids please. (ZZ TEST)"], ["team", "Shall we make it 3 pizzas at 450 each? (ZZ TEST)"]]);
     const line = { productCode: null, notInMenu: true, itemName: "pizza", menu: "kids", quantity: 3, chatPrice: 450, line: 1 };
@@ -535,37 +485,16 @@ try {
       const evRow = (await q("select location_text from core_events where id = $1", [ev[key]]))[0]!;
       assert.equal(evRow.location_text, null, `${key}: no room the team only offered`);
     }
-    // The ruling message's own read (Load into Editor, and Fetch from chat where the conversation
-    // gives nothing) holds none of them either; with the family answering after it, all stay.
     const ruled = await fill("ruled");
-    const f = ruled.body.fill;
-    assert.deepEqual(
-      [f.event?.locationText, f.setupPlan?.readyBy, f.setupPlan?.simplifiedTasks, f.partyDetails?.items, f.timeline, f.team?.partyHost],
-      [undefined, undefined, [], [], [], undefined],
-      "the form's read keeps no question",
-    );
+    assert.deepEqual(questionsLeft(ruled.body.review.proposal), []);
     inbox.set(conv.answered, transcriptOf("answered", [["customer", FAMILY_ASKS], ["staff", TEAM_ASKS], ["customer", FAMILY_YES]], 1));
     conversationAnswers.set(FAMILY_YES, { catalogue: answerFor(2) });
     const yes = await fill("answered");
     assert.equal(yes.status, 200, JSON.stringify(yes.body));
     assert.deepEqual(questionsLeft(yes.body.review.proposal), ALL_ASKED, "answered: every one is proposed");
-    assert.deepEqual([yes.body.fill.setupPlan?.readyBy, yes.body.fill.timeline?.length, yes.body.fill.proposals.partyHost?.match?.id], ["13:30", 1, nok], "and the form's read keeps them");
+    assert.equal(yes.body.fill.proposals.partyHost?.match?.id, nok);
     const rows = await q("select metadata_json from activity_log where activity_type = 'beo_ai_fill' and metadata_json like $1", [`%${ev.answered}%`]);
     assert.equal(JSON.parse(rows[0]!.metadata_json).unanswered, undefined, "nothing left out, nothing counted");
-  });
-
-  await check("aConfirmationsQuestionsLeaveTheFormsReadToo", () => {
-    const message = "Confirmed: 12 kids at 14:00, Margherita pizza. Shall we add a candy bar? Would you like the cake at 16:00? (ZZ TEST)";
-    const read = {
-      event: { numChildren: 12, startTime: "14:00", decoration: "a candy bar" },
-      kitchenPlan: { kidsMenu: [{ itemName: "Margherita pizza", quantity: 1 }, { itemName: "a candy bar", quantity: 1 }], cakeMode: "INTERNAL" as const, cakeTime: "16:00" },
-      timeline: [{ time: "16:00", label: "the cake" }],
-    };
-    const refused = fillWithoutUnansweredQuestions(read as never, message);
-    assert.equal(refused, 4);
-    assert.deepEqual(read.event, { numChildren: 12, startTime: "14:00" }, "what it confirms stays");
-    assert.deepEqual(read.kitchenPlan, { kidsMenu: [{ itemName: "Margherita pizza", quantity: 1 }] }, "the cake it only asks about goes whole");
-    assert.deepEqual(read.timeline, []);
   });
 
   await check("aPastedConfirmationThatAsksIsNotAgreed", async () => {
@@ -620,7 +549,7 @@ try {
     assert.match(approvalResultWords(ok.body), /Saved: .*the kitchen plan/);
     assert.equal((await q("select kitchen_notes from beo_kitchen_plans where event_id = $1", [ev.notes]))[0]!.kitchen_notes, notes.value);
     // The BEO's own read answers it, for the editor and the Staff BEO.
-    const beo = await fetch(`${base}/api/events/${ev.notes}/beo`, { headers: { "x-test-as": "manager" } }).then((r) => r.json() as Promise<any>);
+    const beo = await fetch(`${base}/api/events/${ev.notes}/beo`, { headers: { "x-test-as": "manager" } }).then((r) => r.json());
     assert.equal(beo.kitchenPlan?.kitchenNotes, notes.value);
   });
 
@@ -699,10 +628,11 @@ try {
     withoutUnansweredQuestions(asked, askedRefs);
     assert.deepEqual([asked.entertainment[0]?.time, asked.details.timeline.length], [undefined, 0]);
     // The ruling message's own read, against what the BEO already holds (its start, ready-by and cake).
-    const empty: BeoAiProposal = { package: null, addOns: [], setMenu: null, menuLines: [], entertainment: [], otherLines: [], event: {}, cake: null, deposit: null, details: emptyBeoAiDetails() };
-    const details = detailsFromFill(empty, { timeline: [
-      { time: "13:30", label: "Setup ready" }, { time: "14:00", label: "Guests arrive" }, { time: "16:00", label: "Cake" }, { time: "15:45", label: "Piñata" },
-    ] }, {
+    const timed = resolveCatalogueAnswer({ timeline: [
+      { time: "13:30", label: "Setup ready", line: 1 }, { time: "14:00", label: "Guests arrive", line: 1 },
+      { time: "16:00", label: "Cake", line: 1 }, { time: "15:45", label: "Piñata", line: 1 },
+    ] }, catalogue, refs);
+    const details = detailsFromFill(timed, {
       existingData: { event: { startTime: "14:00" }, setupPlan: { readyBy: "13:30" }, kitchenPlan: { cakeMode: "INTERNAL", cakeTime: "16:00" } },
       from: team(1),
       event: null,

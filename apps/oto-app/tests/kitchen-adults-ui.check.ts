@@ -108,7 +108,7 @@ const KIDS: Line[] = [line("k1", "Chicken nuggets", 8), line("k2", "French fries
 
 type Asked = { method: string; path: string; body: Record<string, unknown> };
 const asked: Asked[] = [];
-let menus: Record<string, unknown> = { kids: KIDS, adults: [], kidsFoodTime: "14:00", adultsFoodTime: "" };
+const menus: Record<string, unknown> = { kids: KIDS, adults: [], kidsFoodTime: "14:00", adultsFoodTime: "" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const EVENTS = new Map<string, Record<string, unknown>>();
 /** Parties made since the release, their steps not finished. */
@@ -324,70 +324,23 @@ await check("a BEO saved before whose adults' list equals the kids' opens with t
   assert.deepEqual(adultsRows(), ["Chicken nuggets", "French fries", "ZZ unicorn cake"]);
 });
 
-await check("AI Fill from a pasted message: an adults' list that only repeats the kids' dishes loads as the kids' menu, the switch off; their own dish loads with it on", async () => {
-  const E5 = "55555555-5555-4555-8555-555555555829";
-  EVENTS.set(E5, { kids: [], adults: [], kidsFoodTime: "", adultsFoodTime: "" });
-  await open(E5);
-  assert.equal(switchOn(), false);
-  const NO_TEAM = { partyHost: null, entertainmentHost: null, setupResponsible: null };
-  const answerLine = (itemName: string, quantity: number, notes = "") => ({ itemName, quantity, notes, included: true, price: 0 });
-  const KIDS_ANSWER = [answerLine("Nuggets", 10), answerLine("Juice", 10)];
-  const pasteAndLoad = async (message: string) => {
-    await click("button-ai-fill-beo");
-    const area = required("textarea-ai-fill-beo") as HTMLTextAreaElement;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value")!.set!.call(area, message);
-      area.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-    });
-    await settle();
-    await click("button-ai-parse-beo");
-    await settle(10);
-    const asked829 = asked.filter((a) => a.method === "POST" && a.path === "/api/ai/parse-beo").at(-1);
-    assert.equal(asked829?.body.text, message, "the pasted message is what the server read");
-    await click("button-ai-fill-confirm");
-    await settle(10);
-    assert.equal(byTestId("button-ai-fill-confirm"), null, "Load into Editor closed the dialog");
-    await showMenu("adults");
-  };
-
-  // The staging proof's answer, unfolded (an older server, or whatever reaches the client): the
-  // kids' dishes again for the adults, in their headcount, noted. Load into Editor folds it.
-  parseAnswer = {
-    summary: "ZZ 829 the same",
-    kitchenPlan: {
-      kidsMenu: KIDS_ANSWER,
-      adultsMenu: [answerLine("Nuggets", 4, "Adults eat the same as the kids"), answerLine("Juice", 4, "Adults eat the same as the kids")],
-    },
-    proposals: NO_TEAM,
-  };
-  await pasteAndLoad("Confirmed: nuggets and juice for the kids, and the adults will eat the same.");
-  assert.equal(switchOn(), false, "the adults eat the kids' menu");
-  assert.equal(text("text-adults-same-as-kids"), "Same as the kids' menu");
-  assert.deepEqual(mirrorRows(), ["10 Nuggets", "10 Juice"], "the kids' lines, in the kids' count");
-  assert.equal(doc.querySelectorAll('[data-testid^="input-menu-name-adults-"]').length, 0, "no adults' line of their own");
-  let saved = await savedMenus();
-  assert.deepEqual(saved.adults, []);
-  assert.equal(saved.adultsDiffer, false);
-  assert.deepEqual((saved.kids as Line[]).map((l) => [l.itemName, l.quantity]), [["Nuggets", 10], ["Juice", 10]]);
-
-  // "Pasta for the adults": their own list, the switch on.
-  parseAnswer = { summary: "ZZ 829 pasta", kitchenPlan: { kidsMenu: KIDS_ANSWER, adultsMenu: [answerLine("Pasta", 4)] }, proposals: NO_TEAM };
-  await pasteAndLoad("Confirmed: nuggets and juice for the kids, pasta for the adults.");
-  assert.equal(switchOn(), true, "the message said the adults eat something different");
-  assert.deepEqual(adultsRows(), ["Pasta"]);
-  assert.equal(text("text-menu-qty-adults-0"), "4");
-  saved = await savedMenus();
-  assert.equal(saved.adultsDiffer, true);
-  assert.deepEqual((saved.adults as Line[]).map((l) => [l.itemName, l.quantity]), [["Pasta", 4]]);
-
-  // "The same" loaded over the adults' own list: the message's food is everybody's, the switch off again.
-  parseAnswer = { summary: "ZZ 829 the same again", kitchenPlan: { kidsMenu: KIDS_ANSWER }, proposals: NO_TEAM };
-  await pasteAndLoad("Confirmed: nuggets and juice for the kids, and the adults will eat the same.");
-  assert.equal(switchOn(), false);
-  assert.deepEqual(mirrorRows(), ["10 Nuggets", "10 Juice"]);
-  saved = await savedMenus();
-  assert.deepEqual(saved.adults, []);
-  assert.equal(saved.adultsDiffer, false);
+await check("an obsolete free-text answer cannot change either table", async () => {
+  const eventId = "55555555-5555-4555-8555-555555555829";
+  EVENTS.set(eventId, { kids: KIDS, adults: [], adultsDiffer: false, kidsFoodTime: "", adultsFoodTime: "" });
+  await open(eventId);
+  parseAnswer = { kitchenPlan: { adultsMenu: [{ itemName: "ZZ TEST pasta", quantity: 4 }] } };
+  await click("button-ai-fill-beo");
+  const area = required("textarea-ai-fill-beo") as HTMLTextAreaElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value")!.set!.call(area, "Confirmed pasta for four adults.");
+    area.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  });
+  await click("button-ai-parse-beo");
+  await settle(8);
+  assert.equal(byTestId("button-ai-review-approve"), null);
+  assert.equal(byTestId("button-ai-fill-confirm"), null);
+  assert.deepEqual(EVENTS.get(eventId)?.kids, KIDS);
+  assert.deepEqual(EVENTS.get(eventId)?.adults, []);
 });
 
 await check("No adults' food says so with no mirror; a party made since the release stays 'not chosen' until someone picks; a pick is what Save sends", async () => {

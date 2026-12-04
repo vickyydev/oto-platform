@@ -84,7 +84,7 @@ type TillMenuItem = import("../shared/tillMenu").TillMenuItem;
 type FillTillMenu = import("../server/lib/beoFillTillMenu").FillTillMenu;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 const results: Record<string, boolean> = {};
 const failures: Record<string, string> = {};
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -295,9 +295,9 @@ const inboxOf = (key: string): InboxRead => {
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (req.get("x-test-as") !== "manager") return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: manager, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: manager, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
 
@@ -324,7 +324,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 async function post(path: string, body: unknown) {
   const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-test-as": "manager" }, body: JSON.stringify(body) });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 /** Create BEO's fill of one case in one shape of answer. */
 async function fill(key: string, shape: string) {
@@ -336,7 +336,7 @@ async function fill(key: string, shape: string) {
 const approve = (key: string, shape: string, body: unknown) => post(`/api/events/${ev[`${key}.${shape}`]}/beo/ai-fill/approve`, body);
 const kitchenOf = async (eventId: string) => (await q("select * from beo_kitchen_plans where event_id = $1", [eventId]))[0] ?? null;
 const viewLinesOf = async (eventId: string) =>
-  ((await q<{ kitchen_plan: { lines: Array<Record<string, any>> } }>("select kitchen_plan from otoapp_v.event_packages where event_id = $1", [eventId]))[0]?.kitchen_plan?.lines ?? []);
+  ((await q<{ kitchen_plan: { lines: Array<Record<string, unknown>> } }>("select kitchen_plan from otoapp_v.event_packages where event_id = $1", [eventId]))[0]?.kitchen_plan?.lines ?? []);
 const html = (review: BeoAiReview, state: ReturnType<typeof initialReviewState>) =>
   renderToStaticMarkup(React.createElement(BeoAiReviewBody, { review, state, onChange: () => undefined }));
 const ids = (review: BeoAiReview) => ({ conversationId: review.conversationId ?? null, messageId: null });
@@ -416,7 +416,7 @@ try {
       assert.ok(approvalResultWords(ok.body).endsWith(adultsFoldedWords(1)), approvalResultWords(ok.body));
       const plan = await kitchenOf(ev[`G.${shape}`]!);
       assert.deepEqual([plan.menus.adultsDiffer, plan.menus.adults], [false, []]);
-      assert.deepEqual((plan.menus.kids as any[]).filter((l) => l.source !== "set_menu"), [], "no kids' EXTRA of the adults' words");
+      assert.deepEqual((plan.menus.kids as Record<string, unknown>[]).filter((l) => l.source !== "set_menu"), [], "no kids' EXTRA of the adults' words");
     });
   }
 
@@ -514,7 +514,7 @@ try {
       assert.equal(chatTotalWords({ amount: 900, quantity: 2 }, 400), "The chat says ฿900 for 2; the till's price is ฿400 each.");
       const ok = await approve("I", shape, approveBodyOf(review, state, ids(review)));
       assert.equal(ok.status, 200, JSON.stringify(ok.body));
-      const adults = ((await kitchenOf(ev[`I.${shape}`]!)).menus.adults as any[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity, l.price]);
+      const adults = ((await kitchenOf(ev[`I.${shape}`]!)).menus.adults as Record<string, unknown>[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity, l.price]);
       assert.deepEqual(adults, [["Pepperoni", 1, 300], ["Margherita", 2, 400]], "2 at 400 each, never 900 or 450 each");
     });
   }
@@ -558,7 +558,7 @@ try {
         if (shape !== "priced") continue;
         const ok = await approve(`Ie${i}`, shape, approveBodyOf(review, state, ids(review)));
         assert.equal(ok.status, 200, JSON.stringify(ok.body));
-        const adults = ((await kitchenOf(ev[`Ie${i}.${shape}`]!)).menus.adults as any[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity, l.price]);
+        const adults = ((await kitchenOf(ev[`Ie${i}.${shape}`]!)).menus.adults as Record<string, unknown>[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity, l.price]);
         assert.deepEqual(adults, [["Margherita", 2, 450]], `${label}: 2 at 450 each`);
       }
       assert.equal(chatTotalOf(SHAPES[`Ie${i}`]!.text, ["Margherita pizzas"], 2), null, SAID_EACH[i]);
@@ -577,13 +577,13 @@ try {
       const ok = await approve("A", shape, approveBodyOf(review, state, ids(review)));
       assert.equal(ok.status, 200, JSON.stringify(ok.body));
       const plan = await kitchenOf(ev[`A.${shape}`]!);
-      const chicken = (plan.menus.adults as any[]).find((l) => l.groupId === RICE);
+      const chicken = (plan.menus.adults as Record<string, unknown>[]).find((l) => l.groupId === RICE);
       assert.deepEqual(
         [chicken?.itemName, chicken?.source, chicken?.productCode, chicken?.price, chicken?.included, chicken?.notes],
         ["Chicken", "set_menu", "CF-43", 0, true, "(Fried rice)"],
         `${shape}: the adults' Fried rice: Chicken with the set menu's code, a SET line`,
       );
-      assert.equal((plan.menus.kids as any[]).some((l) => l.groupId === RICE), false, "nothing chosen for the kids' Fried rice");
+      assert.equal((plan.menus.kids as Record<string, unknown>[]).some((l) => l.groupId === RICE), false, "nothing chosen for the kids' Fried rice");
       // The till's plan view: the line named and coded as the kids' dish of the set menu, never charged.
       const lines = await viewLinesOf(ev[`A.${shape}`]!);
       const seen = lines.find((l) => l.name === "Chicken");
@@ -600,14 +600,14 @@ try {
     const picked = { ...state, menuLines: state.menuLines.map((l) => ({ ...l, matchedName: "Fried rice (Shrimp)", changed: true })) };
     const ok = await approve("B", "adultsLine", approveBodyOf(review, picked, ids(review)));
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
-    const shrimp = ((await kitchenOf(ev["B.adultsLine"]!)).menus.adults as any[]).find((l) => l.groupId === RICE);
+    const shrimp = ((await kitchenOf(ev["B.adultsLine"]!)).menus.adults as Record<string, unknown>[]).find((l) => l.groupId === RICE);
     assert.deepEqual([shrimp?.itemName, shrimp?.productCode, shrimp?.source], ["Shrimp", "CF-43", "set_menu"]);
     const view = (await viewLinesOf(ev["B.adultsLine"]!)).find((l) => l.name === "Shrimp");
     assert.deepEqual([view?.product_code, view?.audience], ["CF-43", "adults"]);
   });
 
   await check("theFamilysLinkAndTheTillsEditKeepTheCode_untilTheKidsHaveTheSameDish", async () => {
-    const riceOf = (lines: any[]) => lines.filter((l) => l.groupId === RICE).map((l) => [l.itemName, l.productCode ?? null]);
+    const riceOf = (lines: Record<string, unknown>[]) => lines.filter((l) => l.groupId === RICE).map((l) => [l.itemName, l.productCode ?? null]);
     // Thread A approved (Chicken for the adults, nothing for the kids). The family's link: Veggie for the kids.
     const eA = ev["A.asChoice"]!;
     await submitLink(eA, { [PIZZA]: "Hawaiian", [HOT]: "Fish fingers", [RICE]: "Veggie" });
@@ -616,7 +616,7 @@ try {
     // The till's kitchen edit changes the kids' choice to Shrimp: the adults' Chicken keeps its code.
     const till = await applyTillKitchenEdit(db, tillWriters, { id: eA, tenantId: tenant }, {
       id: randomUUID(), editedAt: new Date().toISOString(), by: { name: "ZZ Noi", role: "Manager" },
-      changes: [{ op: "choose", choiceGroup: "Fried rice", lineId: (plan.menus.kids as any[]).find((l) => l.groupId === RICE).id, option: "Shrimp" }],
+      changes: [{ op: "choose", choiceGroup: "Fried rice", lineId: (plan.menus.kids as Record<string, unknown>[]).find((l) => l.groupId === RICE).id, option: "Shrimp" }],
     });
     assert.equal(till.ok, true, JSON.stringify(till));
     plan = await kitchenOf(eA);
@@ -677,7 +677,7 @@ try {
     const bar = [{ quantity: 1, itemName: "Latte", productCode: "CF-58-4" }, { quantity: 1, itemName: "Water" }];
     const read = await beoPdfHtml({
       eventTitle: "ZZ TEST 970", eventDate: SATURDAY, startTime: "14:00", status: "upcoming",
-      kitchenPlan: { required: true, setMenuEnabled: true, setMenuTemplateName: "ZZ TEST set", menus: { kids, adults, adultsDiffer: true } as any },
+      kitchenPlan: { required: true, setMenuEnabled: true, setMenuTemplateName: "ZZ TEST set", menus: { kids, adults, adultsDiffer: true } },
       barPlan: { items: bar },
     } as Parameters<typeof beoPdfHtml>[0]);
     // SCRUM-1098 (F1, F2; D16 A: "In every option the Kitchen and Bar blocks carry no money"): the Kitchen

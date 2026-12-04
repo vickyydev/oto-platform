@@ -664,52 +664,24 @@ await check("a pasted message opens the same review and approves the same way; w
   assert.equal(byTestId("button-ai-fill-confirm"), null, "no second preview");
   assert.equal(text("ai-from-chat-event-info"), "from the chat");
   assert.equal(labelMark("textarea-special-requests"), "from the family");
-  // No catalogue: the free-text preview, loaded into the editor as before — one step, not two.
   await open(E_BARE, "inbox");
-  assert.equal(byTestId("button-ai-review-approve"), null, "no review without a catalogue");
-  assert.ok(required("button-ai-fill-confirm"), "the preview of before");
-  assert.ok(byTestId("ai-fill-inbox-source"), "with the message it read");
-  await click("button-ai-fill-confirm");
-  await settle(6);
-  assert.equal(byTestId("button-ai-fill-confirm"), null, "loaded, closed");
-  assert.equal(text("input-child-name"), "Emma");
+  assert.equal(byTestId("button-ai-review-approve"), null);
+  assert.equal(byTestId("button-ai-fill-confirm"), null);
+  assert.match(text("text-ai-fill-notice") ?? "", /could not read/i);
 });
 
-await check("D1: paid claims preserve stored2000 receipt through legacy and structured fallback Load into Editor", async () => {
-  for (const variant of ["OLD-ANSWER", "REQUEST", "RECEIVED", "CATALOGUE-RECEIVED"] as const) {
-    beos.get(E_PLAIN)!.partyDetails = { prepaymentReceived: 2000, depositDate: "2026-11-01", items: [] };
-    await open(E_PLAIN);
-    await click("button-ai-fill-beo");
-    const source = `ZZ TEST LEGACY DEPOSIT ${variant} ${variant.startsWith("CATALOGUE") ? "" : "NO-CATALOGUE"}. ${variant.includes("RECEIVED") ? "We received 3,000 baht." : "Please pay the 3,000 deposit tomorrow."}`;
-    await setValue(required("textarea-ai-fill-beo") as HTMLTextAreaElement, source);
-    await click("button-ai-parse-beo");
-    await settle(8);
-    if (variant.startsWith("CATALOGUE")) {
-      await click("button-ai-review-fallback");
-      await settle(6);
-    }
-    assert.equal(byTestId("checkbox-ai-fill-deposit-received"), null, `${variant}: no AI receipt confirmation control`);
-    if (variant.includes("RECEIVED")) {
-      assert.ok(doc.body.textContent?.includes("Payment claimed in chat"));
-      assert.ok(text("text-ai-fill-deposit-claim").includes("do not record received money"));
-    }
-    const sawUnconfirmed = doc.body.textContent?.includes("Deposit requested / not confirmed received");
-    await click("button-ai-fill-confirm");
-    await settle(6);
-    if (!byTestId("text-prepayment")) await click("accordion-event-info");
-    assert.equal(text("text-prepayment")?.replace(/[^0-9]/g, ""), "2000", `${variant}: the actual Deposit, as shown`);
-    if (!variant.includes("RECEIVED")) assert.ok(sawUnconfirmed, `${variant}: the amount is visible as unconfirmed`);
-    asked.length = 0;
-    await click("button-save-beo");
-    await settle(8);
-    const saved = asked.find((request) => request.method === "PUT" && request.path === `/api/events/${E_PLAIN}/beo`);
-    assert.ok(saved, `${variant}: the editor's real Save ran`);
-    const details = saved.body.partyDetails as { prepaymentReceived: number; depositDate: string };
-    assert.equal(details.prepaymentReceived, 2000, `${variant}: Save carries only confirmed received money`);
-    assert.equal(details.depositDate, "2026-11-01", `${variant}: a requested date cannot replace the receipt date`);
-    // Force a fresh editor for the next proposal; review confirmation never leaks into another read.
-    await open(E_TYPED);
-  }
+await check("an old deposit proposal leaves the stored receipt untouched", async () => {
+  beos.get(E_PLAIN)!.partyDetails = { prepaymentReceived: 2000, depositDate: "2026-11-01", items: [] };
+  await open(E_PLAIN);
+  await click("button-ai-fill-beo");
+  await setValue(required("textarea-ai-fill-beo") as HTMLTextAreaElement, "ZZ TEST LEGACY DEPOSIT RECEIVED NO-CATALOGUE");
+  asked.length = 0;
+  await click("button-ai-parse-beo");
+  await settle(8);
+  assert.equal(byTestId("button-ai-fill-confirm"), null);
+  assert.equal(byTestId("button-ai-review-approve"), null);
+  assert.equal(asked.filter(request => request.method === "PUT" || request.path.endsWith("/approve")).length, 0);
+  assert.deepEqual(beos.get(E_PLAIN)!.partyDetails, { prepaymentReceived: 2000, depositDate: "2026-11-01", items: [] });
 });
 
 await check("text typed before AI Fill survives the approval: the review keeps it, the one Save writes it, the read-back shows it", async () => {
@@ -837,13 +809,9 @@ await check("SCRUM-903: no team confirmation and an empty catalogue — the revi
   const depositRow = required("input-ai-review-deposit").parentElement!.parentElement!;
   assert.match(depositRow.textContent!, /Payment claimed in chat/);
   assert.match(text("text-ai-review-chat-says", depositRow)!, /I already transferred the 5,000 baht deposit/);
-  // The lines the catalogue lacks keep Approve and create shut until each is decided; nothing is sent before it.
-  assert.equal((required("button-ai-review-approve") as HTMLButtonElement).disabled, true);
-  assert.match(text("text-ai-review-undecided")!, /Decide the 2 lines/);
-  for (const keep of [...doc.querySelectorAll('[data-testid="button-ai-review-keep"]')]) {
-    await act(async () => { (keep as HTMLButtonElement).click(); });
-  }
-  await settle();
+  // Unlisted dishes and activities start as typed lines, ready for review.
+  assert.equal((required("button-ai-review-approve") as HTMLButtonElement).disabled, false);
+  assert.equal(byTestId("text-ai-review-undecided"), null);
   assert.equal(approvals, before, "nothing written before Approve and create");
   assert.equal(asked.filter((a) => a.path.endsWith("/beo/ai-fill/approve")).length, 0);
   await click("button-ai-review-approve");
@@ -871,25 +839,16 @@ await check("SCRUM-904: a catalogue that could not be read is said so, never cal
   assert.ok(!said.includes("catalogue is empty"), said);
 });
 
-await check("945 integration: legacy model creates explicit EXTRA rows and retains an explicit SET tag",async()=>{
-  await open(E_PLAIN);await click("button-ai-fill-beo");
-  await setValue(required("textarea-ai-fill-beo") as HTMLTextAreaElement,"ZZ TEST LEGACY EXTRA SOURCE NO-CATALOGUE");
-  await click("button-ai-parse-beo");await settle(8);await click("button-ai-fill-confirm");await settle(6);
-  asked.length=0;await click("button-save-beo");await settle(8);
-  const saved=asked.find(r=>r.method==="PUT"&&r.path===`/api/events/${E_PLAIN}/beo`);assert.ok(saved);
-  const kitchen=saved.body.kitchenPlan as {menus:{kids:Array<{itemName:string;source?:string;quantity:number}>;adults:Array<{itemName:string;source?:string;quantity:number}>;adultsDiffer:boolean}};
-  assert.deepEqual(kitchen.menus.kids.map(l=>[l.itemName,l.source,l.quantity]),[["ZZ TEST new extra","additional",2],["ZZ TEST model set","set_menu",1],["ZZ TEST explicit free","additional",1],["ZZ TEST priced extra","additional",1]]);
-  assert.deepEqual(kitchen.menus.adults.map(l=>[l.itemName,l.source,l.quantity]),[["ZZ TEST adult extra","additional",4]]);assert.equal(kitchen.menus.adultsDiffer,true);
-  const savedLines = [...kitchen.menus.kids, ...kitchen.menus.adults] as Array<{itemName:string;source?:string;included:boolean;price:number;chargeApproved?:boolean}>;
-  for (const line of savedLines.filter(l=>["ZZ TEST new extra","ZZ TEST adult extra"].includes(l.itemName))) {
-    assert.equal(line.included, false, "unknown legacy extra is not silently included/free");
-    assert.equal(line.price, 0, "zero represents unresolved price, not an agreed free item");
-    assert.notEqual(line.chargeApproved, true);
-  }
-  assert.equal(savedLines.find(l=>l.source === "set_menu")?.included, true, "known set-menu line stays included");
-  assert.equal(savedLines.find(l=>l.itemName === "ZZ TEST explicit free")?.included, true, "explicit included/free stays explicit");
-  assert.equal(savedLines.find(l=>l.itemName === "ZZ TEST priced extra")?.price, 12.34);
-  assert.equal(savedLines.find(l=>l.itemName === "ZZ TEST priced extra")?.included, false);
+await check("an obsolete free-text extra never adds a charge", async () => {
+  await open(E_PLAIN);
+  await click("button-ai-fill-beo");
+  await setValue(required("textarea-ai-fill-beo") as HTMLTextAreaElement, "ZZ TEST LEGACY EXTRA SOURCE NO-CATALOGUE");
+  asked.length = 0;
+  await click("button-ai-parse-beo");
+  await settle(8);
+  assert.equal(byTestId("button-ai-fill-confirm"), null);
+  assert.equal(byTestId("button-ai-review-approve"), null);
+  assert.equal(asked.filter(request => request.method === "PUT" || request.path.endsWith("/approve")).length, 0);
 });
 
 await act(async () => { root.unmount(); });

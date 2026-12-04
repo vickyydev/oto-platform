@@ -64,14 +64,13 @@ process.env.SESSION_SECRET ??= randomUUID() + randomUUID();
 process.env.LOG_LEVEL ??= "info";
 
 const { registerAIRoutes, INBOX_FILL_MESSAGES } = await import("../server/ai-routes");
-const { AI_FILL_MESSAGES, AI_SETTING_KEYS, BUILT_IN_BEO_PARSING_ADVICE } = await import("../server/lib/aiFill");
-const { DEFAULT_AI_MODEL } = await import("../server/lib/anthropic");
+const { AI_SETTING_KEYS } = await import("../server/lib/aiFill");
+const { FILL_READ_MESSAGES, FILL_INSTRUCTION } = await import("../server/lib/beoFillEngine");
 const { loadTeamCandidates } = await import("../server/lib/beoTeamProposals");
 const { sealPlatformToken } = await import("../server/lib/platformSession");
 const { db, pool: appDbPool } = await import("../server/db");
 const { logger } = await import("../server/lib/logger");
 const { beoEventIdFrom, beoFillFrom, withoutBeoParam } = await import("../client/src/lib/beo-deep-link");
-const { aiFillDateLine } = await import("../client/src/lib/beo-ai-date");
 type InboxRead = Awaited<ReturnType<typeof import("../server/lib/inboxConfirmation").readInboxConfirmation>>;
 type AiCompleteOptions = import("../server/lib/anthropic").AiCompleteOptions;
 
@@ -110,27 +109,19 @@ const MESSAGES = {
   ru: "Подтверждаем день рождения Маши 21 марта в 14:00. 15 детей. Меню: наггетсы. Аниматор: Нок. RU-ONLY-660",
   role: "ยืนยันงานวันเกิด 21 มีนาคม 14.00 น. เด็ก 12 คน พิธีกร ZZ GM, Host: Ann, setup by the Event Department ROLE-786",
 };
-const ANSWERS: Record<string, unknown> = {
-  th: {
-    summary: "งานวันเกิดน้องมะลิ",
-    event: { childName: "น้องมะลิ", numChildren: 15, startTime: "14.00", endTime: "16.00" },
-    kitchenPlan: { kidsMenu: [{ itemName: "นักเก็ตไก่", quantity: 15 }] },
-    team: { partyHost: "น้องนก" },
-  },
-  en: {
-    summary: "Emma's 6th birthday",
-    event: { childName: "Emma", numChildren: 15, startTime: "14:00", endTime: "16:00" },
-    kitchenPlan: { kidsMenu: [{ itemName: "nuggets", quantity: 15 }] },
-    setupPlan: { responsible: "Ying" },
-    team: { partyHost: "Nok", entertainmentHost: "Ploy" },
-  },
-  ru: {
-    summary: "День рождения Маши",
-    event: { childName: "Маша", numChildren: 15, startTime: "14:00" },
-    kitchenPlan: { kidsMenu: [{ itemName: "наггетсы", quantity: 15 }] },
-    setupPlan: { responsible: "Entertainment" },
-    team: { partyHost: "Нок" },
-  },
+function answer(child: string, dish: string, host: string, second?: string, setup?: string) {
+  const stated = (value: string | number) => ({ value, said: String(value), line: 1 });
+  return { catalogue: {
+    event: { childName: stated(child), numChildren: stated(15), startTime: stated("14:00") },
+    menuLines: [{ itemName: dish, menu: "kids", quantity: 15, line: 1 }],
+    team: { partyHost: stated(host), ...(second ? { entertainmentHost: stated(second) } : {}) },
+    ...(setup ? { setup: { responsible: stated(setup) } } : {}),
+  } };
+}
+const ANSWERS = {
+  th: answer("น้องมะลิ", "นักเก็ตไก่", "น้องนก"),
+  en: answer("Emma", "nuggets", "Nok", "Ploy", "Ying"),
+  ru: answer("Маша", "наггетсы", "Нок", undefined, "Entertainment"),
 };
 const languageOf = (text: string) => (/[฀-๿]/.test(text) ? "th" : /[Ѐ-ӿ]/.test(text) ? "ru" : "en");
 
@@ -171,11 +162,11 @@ function fakeAuth(req: Request, res: Response, next: NextFunction) {
         ? { id: user.a, tenantId: tenantA, allowed: [parkA1] }
         : null;
   if (!persona) return res.status(401).json({ message: "Not signed in" });
-  (req as any).user = { id: persona.id, tenantId: persona.tenantId, role: "manager" };
-  (req as any).userWithAccess = {
+  Object.assign(req, { user: { id: persona.id, tenantId: persona.tenantId, role: "manager" } });
+  Object.assign(req, { userWithAccess: {
     id: persona.id, tenantId: persona.tenantId, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: persona.allowed,
-  };
-  (req as any).requestId = `zz-660-${run}`;
+  } });
+  Object.assign(req, { requestId: `zz-660-${run}` });
   next();
 }
 
@@ -209,7 +200,7 @@ async function post(path: string, body: unknown, as: "a" | "b" | null = "a", url
     headers: { "content-type": "application/json", ...(as ? { "x-test-as": as } : {}) },
     body: JSON.stringify(body),
   });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const fillFromInbox = (eventId: string, as: "a" | "b" | null = "a", url = base) =>
   post(`/api/events/${eventId}/beo/ai-fill/inbox`, { existingData: { event: { title: "ZZ TEST" } } }, as, url);
@@ -322,17 +313,15 @@ try {
       assert.equal(modelCalls.length, before + 1, `${lang}: one model call`);
       const call = modelCalls.at(-1)!;
       assert.ok(call.user.includes(MESSAGES[lang]), `${lang}: the model reads the message`);
-      assert.ok(call.user.includes('"title": "ZZ TEST"'), `${lang}: the form's state is the baseline`);
-      assert.ok(call.system.startsWith(BUILT_IN_BEO_PARSING_ADVICE), `${lang}: no setting, the built-in advice`);
-      assert.equal(call.model, DEFAULT_AI_MODEL);
+      assert.ok(!call.user.includes('"title": "ZZ TEST"'), "unsaved form data stays outside the model prompt");
     }
-    const th = (await fillFromInbox(ev.th)).body.fill;
-    assert.equal(th.event.childName, "น้องมะลิ");
-    assert.equal(th.event.startTime, "14:00");
-    assert.equal(th.kitchenPlan.kidsMenu[0].itemName, "นักเก็ตไก่");
-    const ru = (await fillFromInbox(ev.ru)).body.fill;
-    assert.equal(ru.event.childName, "Маша");
-    assert.equal(ru.kitchenPlan.kidsMenu[0].itemName, "наггетсы");
+    const th = (await fillFromInbox(ev.th)).body.review.proposal;
+    assert.equal(th.event.childName.value, "น้องมะลิ");
+    assert.equal(th.event.startTime.value, "14:00");
+    assert.equal(th.menuLines[0].itemName, "นักเก็ตไก่");
+    const ru = (await fillFromInbox(ev.ru)).body.review.proposal;
+    assert.equal(ru.event.childName.value, "Маша");
+    assert.equal(ru.menuLines[0].itemName, "наггетсы");
   });
 
   await check("personsFinalMessageIsKept", async () => {
@@ -340,8 +329,7 @@ try {
     const MODEL_NOTES = "ZZ TEST MODEL-STAFF-NOTES-660";
     const was = modelReply;
     modelReply = () => {
-      const answer = ANSWERS.en as { event: Record<string, unknown> };
-      return JSON.stringify({ ...answer, event: { ...answer.event, internalStaffNotes: MODEL_NOTES } });
+      return JSON.stringify({ ...ANSWERS.en, event: { internalStaffNotes: MODEL_NOTES } });
     };
     try {
       // A person already put the parent's final message in the form: it is kept, and the
@@ -349,9 +337,9 @@ try {
       const kept = await post(`/api/events/${ev.en}/beo/ai-fill/inbox`, { existingData: { event: { internalStaffNotes: "A person's own note" } } });
       assert.equal(kept.status, 200, JSON.stringify(kept.body));
       assert.equal(kept.body.source.fillsFinalMessage, false);
-      assert.ok(!("internalStaffNotes" in kept.body.fill.event), JSON.stringify(kept.body.fill.event));
+      assert.equal(kept.body.fill.event?.internalStaffNotes, undefined);
       assert.ok(!JSON.stringify(kept.body.fill).includes(MODEL_NOTES), "the model's notes never reach the screen");
-      assert.equal(kept.body.fill.event.childName, "Emma", "the rest of the event section stands");
+      assert.equal(kept.body.review.proposal.event.childName.value, "Emma", "the rest of the event section stands");
       // The form's final message is empty: the message that was read, word for word, wins over the model's text.
       const filled = await fillFromInbox(ev.en);
       assert.equal(filled.status, 200);
@@ -366,7 +354,7 @@ try {
   // SCRUM-904 (the owner's rule of 12 November: every Team row carries the chat's reason line):
   // a proposal now carries `from`, the line that names the person with the name's own words in
   // it. The who-and-match comparisons below read the proposal without it; the words are pinned apart.
-  const withoutFrom = (p: any) => {
+  const withoutFrom = (p: Record<string, unknown> | null) => {
     if (!p) return p;
     const { from: _from, ...rest } = p;
     return rest;
@@ -404,21 +392,12 @@ try {
     await event(ev.role, tenantA, parkA1, conv.role, "ZZ TEST Role Words");
     inboxAnswers.set(conv.role, { ok: true, confirmation: { conversationId: conv.role, eventId: ev.role, message: message(msgIds.role, MESSAGES.role), scanned: 1 } });
     const was = modelReply;
-    modelReply = () =>
-      JSON.stringify({
-        summary: "ZZ role words",
-        event: { childName: "ZZ Mali", numChildren: 12 },
-        team: { partyHost: "พิธีกร ZZ GM", entertainmentHost: "Host: Ann" },
-        setupPlan: { responsible: "the Event Department" },
-      });
+    modelReply = () => JSON.stringify(answer("ZZ TEST child", "Soup", "พิธีกร ZZ GM", "Host: Ann", "the Event Department"));
     try {
       const before = modelCalls.length;
       const res = await fillFromInbox(ev.role);
       assert.equal(res.status, 200, JSON.stringify(res.body));
-      // The prompt asks for the bare name, the role word left out, wherever a saved format says otherwise.
-      const call = modelCalls[before]!;
-      assert.ok(call.system.includes('leave out a role word, a title or "the" before it'), "the built-in advice asks for the bare name");
-      assert.ok(call.system.includes("\n- team.partyHost: ") && call.system.includes('without a role word, a title or "the" before it (host, MC, พิธีกร, ведущий, аниматор)'));
+      assert.equal(modelCalls.length, before + 1);
       const p = res.body.fill.proposals;
       assert.deepEqual(withoutFrom(p.partyHost), { asked: "พิธีกร ZZ GM", match: { kind: "employee", id: staff.gm, label: "ZZ GM (ZZ TEST General Manager)" }, why: null });
       assert.deepEqual(withoutFrom(p.entertainmentHost), { asked: "Host: Ann", match: { kind: "employee", id: staff.ann, label: "Ann (ZZ TEST Ann)" }, why: null });
@@ -428,7 +407,7 @@ try {
       const [host] = (await pool.query("select id from beo_party_host_assignments where event_id = $1", [ev.role])).rows;
       assert.equal(host, undefined, "nothing assigned by the fill");
       // A role word before a name that is nobody here is still no match; nothing fuzzy.
-      modelReply = () => JSON.stringify({ summary: "x", team: { partyHost: "พิธีกร ZZ G", entertainmentHost: "ведущий ZZ GM" } });
+      modelReply = () => JSON.stringify(answer("ZZ TEST child", "Soup", "พิธีกร ZZ G", "ведущий ZZ GM"));
       const near = (await fillFromInbox(ev.role)).body.fill.proposals;
       assert.deepEqual(withoutFrom(near.partyHost), { asked: "พิธีกร ZZ G", match: null, why: "no_match" }, "a near name is no match");
       assert.equal(near.entertainmentHost.match?.id, staff.gm, "a Russian role word before the roster's own name");
@@ -486,10 +465,10 @@ try {
       assert.equal(res2.body.chat.newestMessageId, family[1]!.id);
       // Every value is the family's, with their words; the park has no catalogue, so each is a line to keep or leave out.
       const p = res2.body.review.proposal;
-      assert.deepEqual(p.menuLines.map((l: any) => [l.itemName, l.notInMenu, l.from]), [
+      assert.deepEqual(p.menuLines.map((l: Record<string, unknown>) => [l.itemName, l.notInMenu, l.from]), [
         ["pizza", true, { source: "family", at: family[0]!.at, line: 1, quote: "pizza" }],
       ]);
-      assert.deepEqual(p.entertainment.map((e: any) => [e.name, e.notInCatalogue, e.from]), [
+      assert.deepEqual(p.entertainment.map((e: Record<string, unknown>) => [e.name, e.notInCatalogue, e.from]), [
         ["a magic show", true, { source: "family", at: family[1]!.at, line: 2, quote: "a magic show" }],
       ], "the family's show, whatever the model says");
       assert.deepEqual(p.event.startTime, { value: "15:00", from: { source: "family", at: family[0]!.at, line: 1, quote: family[0]!.text } });
@@ -498,7 +477,7 @@ try {
       assert.equal(rows.length, 1);
       assert.equal(rows[0]!.summary_text, `AI Fill read the inbox conversation for the BEO of "ZZ TEST No Confirmation Yet"`);
       const meta = JSON.parse(rows[0]!.metadata_json);
-      assert.equal(meta.ruling, false);
+      assert.equal(meta.mode, "conversation");
       assert.equal(meta.inboxMessageId, null);
       for (const phrase of ["FAMILY-903", "pizza", "magic show"]) {
         assert.ok(!(rows[0]!.summary_text + rows[0]!.metadata_json).includes(phrase), `the activity row carries no "${phrase}"`);
@@ -535,7 +514,7 @@ try {
     try {
       const res = await fillFromInbox(ev.bad);
       assert.equal(res.status, 502);
-      assert.deepEqual(res.body, { reason: "unreadable", message: AI_FILL_MESSAGES.unreadable });
+      assert.deepEqual(res.body, { reason: "unreadable", message: FILL_READ_MESSAGES.unreadable });
       assert.equal(res.body.fill, undefined, "nothing to apply");
       const rows = await activityRows(ev.bad);
       assert.equal(rows.length, 1);
@@ -552,13 +531,13 @@ try {
     assert.equal(row.tenant_id, tenantA);
     assert.equal(row.branch_id, parkA1);
     assert.equal(row.created_by, user.a);
-    assert.equal(row.summary_text, `AI Fill read the inbox confirmation message for the BEO of "ZZ TEST Emma's 6th Birthday"`);
+    assert.equal(row.summary_text, `AI Fill read the inbox conversation for the BEO of "ZZ TEST Emma's 6th Birthday"`);
     const meta = JSON.parse(row.metadata_json);
     assert.equal(meta.source, "inbox");
     assert.equal(meta.inboxConversationId, conv.en);
     assert.equal(meta.inboxMessageId, msgIds.en);
     assert.equal(meta.outcome, "filled");
-    assert.equal(meta.inputChars, MESSAGES.en.length);
+    assert.equal(meta.inputChars, modelCalls.find(c => c.user.includes(MESSAGES.en))!.user.split("\n\n").slice(1).join("\n\n").length);
     assert.deepEqual(meta.team, { named: 3, matched: 2 });
     for (const lang of ["th", "en", "ru"] as const) {
       for (const r of await activityRows(ev[lang])) {
@@ -576,7 +555,7 @@ try {
       assert.equal((await post("/api/ai/parse-beo", { text: MESSAGES.ru, eventId: ev.ru })).status, 200);
     });
     assert.match(out, /ai fill run/, "the run is logged");
-    for (const phrase of ["EN-ONLY-660", "RU-ONLY-660", "nuggets", "наггетсы", "Emma", BUILT_IN_BEO_PARSING_ADVICE.slice(0, 30)]) {
+    for (const phrase of ["EN-ONLY-660", "RU-ONLY-660", "nuggets", "наггетсы", "Emma", FILL_INSTRUCTION.slice(0, 30)]) {
       assert.ok(!out.includes(phrase), `the log carries no "${phrase}"`);
     }
   });
@@ -584,7 +563,7 @@ try {
   await check("pastedMessageWithTheEvent", async () => {
     const res = await post("/api/ai/parse-beo", { text: MESSAGES.en, eventId: ev.en });
     assert.equal(res.status, 200);
-    assert.equal(res.body.event.childName, "Emma");
+    assert.equal(res.body.review.proposal.event.childName.value, "Emma");
     assert.equal(res.body.proposals.partyHost.match.id, staff.nok);
     const rows = (await activityRows(ev.en)).map((r) => JSON.parse(r.metadata_json));
     assert.ok(rows.some((m) => m.source === "pasted" && m.outcome === "filled"));
@@ -598,43 +577,16 @@ try {
     assert.equal(modelCalls.length, calls, "no model call for a refused body");
     // Without an event: the fill, and no team to propose.
     const bare = await post("/api/ai/parse-beo", { text: MESSAGES.en });
-    assert.equal(bare.status, 200);
-    assert.deepEqual(bare.body.proposals, { partyHost: null, entertainmentHost: null, setupResponsible: null });
+    assert.equal(bare.status, 404);
+    assert.equal(modelCalls.length, calls);
   });
 
-  await check("legacyDepositQuotesTheTextActuallyRead", async () => {
-    const was = modelReply;
-    try {
-      for (const [text, partyDetails, expected] of [
-        ["The deposit is 3,000", { prepaymentReceived: 3000, depositDate: "2026-11-14" }, undefined],
-        ["Please pay 3,000 tomorrow", { prepaymentReceived: 3000, depositReceived: false }, undefined],
-        ["Please pay 3,000 tomorrow", { prepaymentReceived: 3000, depositReceived: true, depositWords: "We received 3,000" }, undefined],
-        ["Requested 3,000. We received 1,000 baht.", { depositRequested: 3000, prepaymentReceived: 1000, depositReceived: true, depositWords: "We received 1,000 baht.", depositDate: "2026-11-14" }, 1000],
-      ] as const) {
-        modelReply = () => JSON.stringify({ partyDetails });
-        // No event means the actual no-catalogue route, not catalogue approval.
-        const response = await post("/api/ai/parse-beo", { text, existingData: { partyDetails: { prepaymentReceived: 2000, depositDate: "2026-11-01" } } }, "b");
-        assert.equal(response.status, 200);
-        assert.equal(response.body.partyDetails.prepaymentReceived, expected, text);
-        if (expected === undefined) {
-          assert.equal(response.body.partyDetails.depositRequested, 3000);
-          assert.equal(response.body.partyDetails.depositDate, undefined);
-        } else assert.equal(response.body.partyDetails.depositDate, "2026-11-14");
-        assert.ok(modelCalls.at(-1)!.system.includes("Deposit amounts are not evidence"), "saved advice cannot omit the receipt instruction");
-      }
-    } finally { modelReply = was; }
-  });
-
-  await check("savedSettingWinsOnTheRoutes", async () => {
-    const calls = modelCalls.length;
-    const res = await post("/api/ai/parse-beo", { text: MESSAGES.en }, "b");
+  await check("savedSettingsCannotChangeTheRead", async () => {
+    const before = modelCalls.length;
+    const res = await post("/api/ai/parse-beo", { text: MESSAGES.en, eventId: ev.en }, "a");
     assert.equal(res.status, 200);
-    const call = modelCalls[calls]!;
-    assert.ok(call.system.startsWith("ZZ TEST PARK B ADVICE"), "park group B's saved advice");
-    assert.equal(call.model, DEFAULT_AI_MODEL, "its saved OpenAI model name is not sent");
-    // Park group A, with nothing saved, still runs on the built-ins.
-    await post("/api/ai/parse-beo", { text: MESSAGES.en }, "a");
-    assert.ok(modelCalls.at(-1)!.system.startsWith(BUILT_IN_BEO_PARSING_ADVICE));
+    assert.equal(modelCalls.length, before + 1);
+    assert.ok(!modelCalls[before]!.system.includes("ZZ TEST PARK B ADVICE"));
   });
 
   await check("readsThePlatformAsThePerson", async () => {
@@ -664,8 +616,8 @@ try {
     real.use((req, _res, next) => {
       const which = req.get("x-test-platform");
       if (which === "yes" || which === "ended") {
-        (req as any).session = { platform: { accountId: randomUUID(), sealedToken: which === "yes" ? sealed : ended } };
-        (req as any).sessionID = sessionId;
+        Object.assign(req, { session: { platform: { accountId: randomUUID(), sealedToken: which === "yes" ? sealed : ended } } });
+        Object.assign(req, { sessionID: sessionId });
       }
       next();
     });
@@ -678,7 +630,7 @@ try {
         headers: { "content-type": "application/json", "x-test-as": "a", ...(header ? { "x-test-platform": header } : {}) },
         body: "{}",
       });
-      return { status: response.status, body: (await response.json().catch(() => null)) as any };
+      return { status: response.status, body: await response.json().catch(() => null) };
     };
     const ok = await call(ev.en, true);
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
@@ -704,53 +656,21 @@ try {
   });
 
   await check("todayAtTheParkAndTheReadDateBesideTheBooked", async () => {
-    // The event is booked for 2099-03-21; the confirmation names the 22nd, and its deposit a year-less 9 November.
     const was = modelReply;
-    modelReply = () => {
-      const answer = ANSWERS.ru as { event: Record<string, unknown> };
-      return JSON.stringify({
-        ...answer,
-        event: { ...answer.event, eventDate: "2099-03-22", eventDateText: "22 марта" },
-        partyDetails: { prepaymentReceived: 3000, depositDate: "2026-11-09" },
-      });
-    };
     try {
-      const res = await fillFromInbox(ev.ru);
-      assert.equal(res.status, 200, JSON.stringify(res.body));
-      const system = modelCalls.at(-1)!.system;
-      assert.ok(system.startsWith(BUILT_IN_BEO_PARSING_ADVICE), "the advice first, as before");
-      assert.ok(
-        system.includes("Today at ZZ TEST Park A1 is 2026-11-10 (Tuesday), 10:05 local time (Asia/Bangkok)."),
-        `the event's park's today ends the prompt: ${system.slice(-420)}`,
-      );
-      // The read date and its words come back as read, beside the booked one, and differ.
-      assert.equal(res.body.fill.event.eventDate, "2099-03-22");
-      assert.equal(res.body.fill.event.eventDateText, "22 марта");
-      assert.equal(res.body.fill.partyDetails.depositDate, undefined, "an amount-only answer cannot fill a receipt date");
-      assert.equal(res.body.fill.partyDetails.depositRequested, 3000);
-      const booked = (await pool.query<{ event_date: string }>(`select event_date from core_events where id = $1`, [ev.ru])).rows[0]!;
-      assert.deepEqual(aiFillDateLine(res.body.fill, booked.event_date), {
-        read: "2099-03-22",
-        readText: "22 марта",
-        booked: "2099-03-21",
-        differs: true,
-      });
-      // Nothing was written: the booked date stands until a person ticks the line and saves.
-      assert.equal(booked.event_date, "2099-03-21");
-      // The same date as booked: no difference to mark.
-      modelReply = () => JSON.stringify({ event: { childName: "Маша", eventDate: "2099-03-21", eventDateText: "21 марта" } });
-      const same = await fillFromInbox(ev.ru);
-      assert.equal(aiFillDateLine(same.body.fill, booked.event_date)?.differs, false);
-      // A pasted message on no event: the person's own park.
-      modelReply = was;
-      assert.equal((await post("/api/ai/parse-beo", { text: MESSAGES.ru }, "a")).status, 200);
-      assert.ok(modelCalls.at(-1)!.system.includes("Today at ZZ TEST Park A1 is 2026-11-10"));
-      assert.equal((await post("/api/ai/parse-beo", { text: MESSAGES.ru }, "b")).status, 200);
-      const b = modelCalls.at(-1)!.system;
-      assert.ok(b.startsWith("ZZ TEST PARK B ADVICE") && b.includes("Today at ZZ TEST Park B1 is 2026-11-10"), "a saved advice still gets today");
-    } finally {
-      modelReply = was;
-    }
+      for (const day of ["2099-03-22", "2099-03-21"]) {
+        modelReply = () => JSON.stringify({ catalogue: { event: { eventDate: { value: day, said: "party day", line: 1 } } } });
+        const res = await fillFromInbox(ev.ru);
+        assert.equal(res.status, 200);
+        const booked = (await pool.query("select event_date from core_events where id = $1", [ev.ru])).rows[0]!.event_date;
+        assert.equal(booked, "2099-03-21");
+        assert.ok(modelCalls.at(-1)!.user.includes("2026-11-10"));
+        const { reviewDateLine } = await import("../client/src/lib/beo-ai-review");
+        const date = reviewDateLine(res.body.review, undefined, booked);
+        assert.equal(date?.read, day);
+        assert.equal(date?.differs, day !== booked);
+      }
+    } finally { modelReply = was; }
   });
 
   await check("deepLinkFill", () => {
@@ -781,4 +701,4 @@ try {
 
 console.log(JSON.stringify({ results, failures }, null, 2));
 // The app's modules loaded here keep handles of their own open; the verdict is final.
-process.exit(Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 15 ? 1 : 0);
+process.exit(Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 14 ? 1 : 0);

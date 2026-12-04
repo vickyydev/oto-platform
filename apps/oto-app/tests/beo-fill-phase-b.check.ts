@@ -70,7 +70,7 @@ process.stdout.write = ((chunk: unknown, ...rest: unknown[]) => {
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
 const {
-  resolveCatalogueAnswer, loadBeoCatalogue, quoteOf, beoCatalogueSystemBlock, emptyCatalogue, BEO_CONVERSATION_FORM_RULES, BEO_CONVERSATION_RULES, phoneInLine,
+  resolveCatalogueAnswer, loadBeoCatalogue, quoteOf, phoneInLine,
   detailsFromFill, timedElsewhere,
 } = await import("../server/lib/beoCatalogueFill");
 const { foodNameFor, foodOptionNamed, sharedFoodLabel } = await import("../shared/beoAiFill");
@@ -86,7 +86,7 @@ type TranscriptRef = import("../server/lib/beoCatalogueFill").TranscriptRef;
 type FetchFormValues = import("../client/src/lib/beo-fetch-from-chat").FetchFormValues;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 const results: Record<string, boolean> = {};
 const failures: Record<string, string> = {};
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -202,7 +202,7 @@ const RULED_CONVERSATION = {
       endTime: { value: "16:30", line: 2 },
       barServiceTime: { value: "14:15", said: "drinks served from 14:15", line: 2 },
     },
-    timeline: [],
+    timeline: [{ time: "16:00", label: "Cake", line: 2 }],
   },
 };
 const RULED_FORM = {
@@ -216,7 +216,6 @@ const RULED_FORM = {
 };
 
 const SAVED_ADVICE = "ZZ TEST SAVED ADVICE 904: read the party.";
-const SAVED_FORMAT = '{ "summary": "", "event": { "childName": "" } }';
 const modelCalls: AiCompleteOptions[] = [];
 const ai = {
   configured: () => true,
@@ -248,9 +247,9 @@ const inbox = new Map<string, InboxRead>(
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (req.get("x-test-as") !== "manager") return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: manager, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: manager, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
 
@@ -276,7 +275,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 async function post(path: string, body: unknown) {
   const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-test-as": "manager" }, body: JSON.stringify(body) });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const fill = (eventId: string) => post(`/api/events/${eventId}/beo/ai-fill/inbox`, { existingData: { event: { title: "ZZ TEST" } } });
 const approve = (eventId: string, body: unknown) => post(`/api/events/${eventId}/beo/ai-fill/approve`, body);
@@ -299,7 +298,7 @@ const family = (line: number) => ({ source: "family", at: at(line - 1), line });
 const fromOf = (f: { source: string; at: string | null; line: number | null } | null | undefined) => (f ? { source: f.source, at: f.at, line: f.line } : f);
 
 let familyReview: BeoAiReview | null = null;
-let familyFill: unknown = null;
+let familyFill: { proposals: import("../server/lib/beoTeamProposals").TeamProposals };
 
 try {
   await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [tenant, `ZZ TEST 904 ${run}`, `zz-904-${run}`]);
@@ -331,28 +330,16 @@ try {
   }
 
   await check("theConversationBlockAsksTheWholeForm", async () => {
-    // The block itself: every field of the form, its words and its line, never a default; no RULING assumed.
-    const block = beoCatalogueSystemBlock(emptyCatalogue(), { conversation: true });
-    assert.ok(block.includes(BEO_CONVERSATION_FORM_RULES), "the rest of the form rides the conversation's read");
-    for (const key of [
-      '"bookingName"', '"locationText"', '"eventDate"', '"childAge"', '"whatsapp"', '"kidsFoodTime"', '"adultsFoodTime"', '"barServiceTime"',
-      '"readyBy"', '"responsible"', '"tasks"', '"pos"', '"partyHost"', '"entertainmentHost"', '"quantity"', '"included"', '"allergy"', '"notes"', '"time"',
-    ]) {
-      assert.ok(block.includes(key), `the block names ${key}`);
+    const { FILL_INSTRUCTION } = await import("../server/lib/beoFillEngine");
+    for (const key of ["bookingName", "childAge", "kidsFoodTime", "setupReadyBy", "partyHost", "kids_food", "adults_food"]) {
+      assert.ok(FILL_INSTRUCTION.includes(key), key);
     }
-    assert.ok(BEO_CONVERSATION_FORM_RULES.includes("never a default, a usual time, a guess or a price the conversation does not name"), "nothing invented");
-    assert.ok(BEO_CONVERSATION_FORM_RULES.includes('"said", the conversation\'s own words for it exactly as written'), "every value with the chat's own words");
-    assert.ok(BEO_CONVERSATION_RULES.includes("The team may not have confirmed the party yet: then no line is marked RULING"), "no RULING line assumed");
-    assert.ok(!BEO_CONVERSATION_RULES.includes("from the RULING line alone"), "the old wording is gone");
-    assert.ok(!beoCatalogueSystemBlock(emptyCatalogue(), { conversation: false }).includes("THE REST OF THE FORM"), "a pasted read keeps its own block");
-    // On the route, with the park group's SAVED advice and format: the block reaches the model all the same.
     const before = modelCalls.length;
     const res = await fill(ev.family);
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const calls = modelCalls.slice(before);
     assert.equal(calls.length, 1, "no message of the team's: the conversation's read alone");
-    assert.ok(calls[0]!.system.startsWith(SAVED_ADVICE), "the saved advice leads");
-    assert.ok(calls[0]!.system.includes("THE REST OF THE FORM, FROM THE CONVERSATION") && calls[0]!.system.includes('"kidsFoodTime"'), "the form's rules reach the model under the saved advice");
+    assert.ok(!calls[0]!.system.includes(SAVED_ADVICE));
     familyReview = res.body.review;
     familyFill = res.body.fill;
   });
@@ -371,7 +358,7 @@ try {
     // The title follows the age the chat gives (the BEO holds none), as the Age row the approval writes does.
     assert.deepEqual(p.details.title && [p.details.title.value, p.details.title.from.source], ["Lina's 6th Birthday", "default"]);
     const corrected = { ...p, event: { ...p.event, childAge: { value: 7, from: family(4) } } };
-    const titled = detailsFromFill(corrected, {}, { existingData: {}, from: { source: "team", at: null, line: null }, event: { childName: "Lina", kidTurningAge: 6, eventType: "birthday" } });
+    const titled = detailsFromFill(corrected, { existingData: {}, event: { childName: "Lina", kidTurningAge: 6, eventType: "birthday" } });
     assert.equal(titled.title?.value, "Lina's 7th Birthday", "the chat's age over the stored one, as the approval writes it");
     assert.equal(p.event.whatsapp?.value, "+66 81 234 5678");
     assert.deepEqual(fromOf(p.event.whatsapp?.from), family(4));
@@ -385,7 +372,7 @@ try {
     assert.equal(p.details.setup.notes?.value, "keep it away from the stage");
     assert.deepEqual([p.details.pos.name?.value, words(p.details.pos.name)], ["Floresta package", "the Floresta package"]);
     assert.deepEqual(p.details.pos.items.map((i) => [i.description, i.type, i.price]), [["extra pizza", "extra", 450]]);
-    const host = (familyFill as any).proposals.partyHost;
+    const host = familyFill.proposals.partyHost;
     assert.equal(host.match?.id, nok, "the host the family names, matched to the park's roster");
     assert.deepEqual({ ...fromOf(host.from), quote: host.from.quote }, { ...family(4), quote: "Nok as the host" }, "with the family's words for it");
     // The cake's count, package and price — only as the chat says them.
@@ -472,7 +459,7 @@ try {
     const ticked = { ...state, useDate: true, details: { ...state.details, team: { ...state.details.team, accepted: ["partyHost" as const] } } };
     const tickedBody = approveBodyOf(review, ticked, { conversationId: review.conversationId ?? null, messageId: null });
     assert.equal(tickedBody.event.eventDate, CHAT_DAY);
-    assert.deepEqual(tickedBody.details?.team?.partyHost, { kind: "employee", id: nok, label: (familyFill as any).proposals.partyHost.match.label });
+    assert.deepEqual(tickedBody.details?.team?.partyHost, { kind: "employee", id: nok, label: familyFill.proposals.partyHost.match.label });
     assert.equal(tickedBody.sources.find((s) => s.field === "team:partyHost")?.source, "family", "the host's mark is the family's line");
     // A number the form already holds, written another way, is not offered again.
     const same = initialReviewState(review, { held: { ...NOTHING_HELD, whatsapp: "081 234 5678" }, saved: { ...NOTHING_HELD, whatsapp: "081 234 5678" } });
@@ -521,13 +508,13 @@ try {
     assert.equal(rows.kitchen.menus.cakeIncluded, false);
     assert.equal(rows.kitchen.menus.cakePrice, 800);
     assert.equal(rows.kitchen.cake_quantity, 2);
-    const hawaiian = (rows.kitchen.menus.kids as any[]).find((l) => l.itemName === "Hawaiian");
+    const hawaiian = (rows.kitchen.menus.kids as Record<string, unknown>[]).find((l) => l.itemName === "Hawaiian");
     assert.ok(hawaiian?.notes.includes("no cheese on it"), `the note on the dish's line: ${JSON.stringify(hawaiian)}`);
     // SCRUM-958 (the owner's rule of 12 November): "chicken fried rice for the adults" is the set menu's
     // Fried rice: Chicken on the adults' own menu, a SET line (not charged), no longer an EXTRA at CF-43.
-    const rice = (rows.kitchen.menus.adults as any[]).filter((l) => l.groupId === RICE);
+    const rice = (rows.kitchen.menus.adults as Record<string, unknown>[]).filter((l) => l.groupId === RICE);
     assert.deepEqual(rice.map((l) => [l.itemName, l.notes, l.source, l.price]), [["Chicken", "(Fried rice)", "set_menu", 0]], "SCRUM-926: written as the option the chat names");
-    assert.equal((rows.kitchen.menus.adults as any[]).some((l) => l.source !== "set_menu"), false, "no EXTRA for it");
+    assert.equal((rows.kitchen.menus.adults as Record<string, unknown>[]).some((l) => l.source !== "set_menu"), false, "no EXTRA for it");
     assert.equal(rows.bar.service_time, "14:15");
     assert.equal(rows.setup.setup_notes, "keep it away from the stage");
     assert.equal(rows.setup.setup_tasks.readyBy, "13:30");
@@ -563,8 +550,8 @@ try {
     assert.deepEqual(rows.acts.map((a) => [a.custom_name, a.start_time]), [["Bubble show", "15:00"], ["Face painting", null]], "never twice");
     for (const r of rows.activity) for (const t of FAMILY_TEXTS) assert.ok(!r.metadata_json.includes(t), "no line of the chat in the activity row");
     // The BEO's own read shows the POS item at the chat's price.
-    const beo = await fetch(`${base}/api/events/${ev.family}/beo`, { headers: { "x-test-as": "manager" } }).then((r) => r.json() as Promise<any>);
-    const item = (beo.partyDetails?.items ?? []).find((i: any) => i.description === "extra pizza");
+    const beo = await fetch(`${base}/api/events/${ev.family}/beo`, { headers: { "x-test-as": "manager" } }).then((r) => r.json());
+    const item = (beo.partyDetails?.items ?? []).find((i: Record<string, unknown>) => i.description === "extra pizza");
     assert.equal(item?.price, 450, JSON.stringify(beo.partyDetails));
     assert.ok(!(Number(beo.partyDetails?.prepaymentReceived) > 0), "no prepayment received");
   });
@@ -573,7 +560,7 @@ try {
     const refs: TranscriptRef[] = FAMILY_TEXTS.map((text, i) => ({ line: i + 1, id: `l${i}`, source: "family", at: at(i), ruling: false, text }));
     const catalogue = {
       packages: [],
-      setMenus: [{ id: cat.setMenu, name: "Birthday set menu 904", items: setMenuItems as any }],
+      setMenus: [{ id: cat.setMenu, name: "Birthday set menu 904", items: setMenuItems as import("../shared/beoAiFill").BeoAiSetMenuItem[] }],
       entertainment: [],
       food: [
         { code: "CF-27", names: ["Hawaiian"] },
@@ -600,7 +587,7 @@ try {
         ],
         entertainment: [{ said: "a magician", time: "15:30", line: 3 }],
       },
-      catalogue as any,
+      catalogue,
       refs,
     );
     assert.deepEqual(Object.keys(p.event), [], "no time, number, day or age the chat does not give");
@@ -631,7 +618,7 @@ try {
           { productCode: "CF-27", itemName: "Hawaiian pizzas", menu: "kids", quantity: 2, chatPrice: 450, line: 5 },
         ],
       },
-      catalogue as any,
+      catalogue,
       refs,
     );
     assert.deepEqual(extra.setMenu?.choices.map((c) => [c.itemId, c.option]), [[PIZZA, "Hawaiian"]], "one choice");
@@ -642,7 +629,7 @@ try {
         setMenu: { templateId: cat.setMenu, line: 2, choices: [{ itemId: PIZZA, option: "Hawaiian", line: 2 }] },
         menuLines: [{ productCode: "CF-27", itemName: "Hawaiian pizza", menu: "kids", quantity: 12, notes: "cut small", line: 2 }],
       },
-      catalogue as any,
+      catalogue,
       refs,
     );
     assert.deepEqual(forEachChild.menuLines, [], "one for each child is the set menu's own order");
@@ -786,7 +773,7 @@ try {
     });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const rows = await beoRows(ev.held);
-    const adults = (rows.kitchen.menus.adults as any[]).filter((l) => l.source !== "set_menu").map((l) => l.itemName);
+    const adults = (rows.kitchen.menus.adults as Record<string, unknown>[]).filter((l) => l.source !== "set_menu").map((l) => l.itemName);
     assert.deepEqual(adults, ["Fried rice (Chicken)", "Fried rice (Pork)", "Fried rice"], "never Fried rice (Veggie), which nobody asked for");
     for (const r of rows.activity) for (const w of ["ข้าวผัด", "жареный"]) assert.ok(!r.metadata_json.includes(w) && !r.summary_text.includes(w), "the chat's words never ride the activity row");
   });

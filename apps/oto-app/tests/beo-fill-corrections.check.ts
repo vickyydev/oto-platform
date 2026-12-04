@@ -101,7 +101,7 @@ type AiCompleteOptions = import("../server/lib/anthropic").AiCompleteOptions;
 type BeoAiApproveBody = import("../shared/beoAiFill").BeoAiApproveBody;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
-const q = async <T extends pg.QueryResultRow = Record<string, any>>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
+const q = async <T extends pg.QueryResultRow = pg.QueryResultRow>(text: string, params: unknown[] = []) => (await pool.query<T>(text, params)).rows;
 const results: Record<string, boolean> = {};
 const failures: Record<string, string> = {};
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -166,9 +166,9 @@ const inboxOf = (key: Key): InboxRead => ({
 
 function fakeAuth(req: Request, res: Response, next: NextFunction) {
   if (req.get("x-test-as") !== "manager") return res.status(401).json({ message: "Not signed in" });
-  (req as any).isAuthenticated = () => true;
-  (req as any).user = { id: manager, tenantId: tenant, role: "manager" };
-  (req as any).userWithAccess = { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] };
+  Object.assign(req, { isAuthenticated: () => true });
+  Object.assign(req, { user: { id: manager, tenantId: tenant, role: "manager" } });
+  Object.assign(req, { userWithAccess: { id: manager, tenantId: tenant, isActive: true, role: "manager", hasAllBranchesAccess: false, allowedBranchIds: [park] } });
   next();
 }
 
@@ -194,7 +194,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 async function post(path: string, body: unknown) {
   const response = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-test-as": "manager" }, body: JSON.stringify(body) });
-  return { status: response.status, body: (await response.json().catch(() => null)) as any };
+  return { status: response.status, body: await response.json().catch(() => null) };
 }
 const fill = (eventId: string, existingData: Record<string, unknown> = { event: { title: "ZZ TEST" } }) =>
   post(`/api/events/${eventId}/beo/ai-fill/inbox`, { existingData });
@@ -243,7 +243,7 @@ const formOf = (over: Partial<FetchFormValues> = {}): FetchFormValues => ({
 });
 const kitchenOf = async (eventId: string) => (await q("select * from beo_kitchen_plans where event_id = $1", [eventId]))[0] ?? null;
 const viewLinesOf = async (eventId: string) =>
-  ((await q<{ kitchen_plan: { lines: Array<Record<string, any>> } }>("select kitchen_plan from otoapp_v.event_packages where event_id = $1", [eventId]))[0]?.kitchen_plan?.lines ?? []);
+  ((await q<{ kitchen_plan: { lines: Array<Record<string, unknown>> } }>("select kitchen_plan from otoapp_v.event_packages where event_id = $1", [eventId]))[0]?.kitchen_plan?.lines ?? []);
 
 try {
   await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [tenant, `ZZ TEST 946 ${run}`, `zz-946-${run}`]);
@@ -287,10 +287,10 @@ try {
     assert.equal(res.body.written.adultsLinesFolded, undefined);
     const plan = await kitchenOf(ev.extra);
     assert.equal(plan.menus.adultsDiffer, true, "the adults' own order: the switch on");
-    const adults = (plan.menus.adults as any[]).map((l) => [l.itemName, l.quantity, l.source]);
+    const adults = (plan.menus.adults as Record<string, unknown>[]).map((l) => [l.itemName, l.quantity, l.source]);
     // SCRUM-1097 (D6): the kids' set menu is no longer copied into the adults' own list.
     assert.deepEqual(adults, [["Margherita", 3, "additional"]], "the 3 the review showed, and nothing of the kids' set menu copied");
-    assert.deepEqual((plan.menus.kids as any[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity]), [["Margherita", 2]]);
+    assert.deepEqual((plan.menus.kids as Record<string, unknown>[]).filter((l) => l.source !== "set_menu").map((l) => [l.itemName, l.quantity]), [["Margherita", 2]]);
     // The till's plan: the kids' 2 and the adults' 3, each marked as its list's (SCRUM-1132: the kids' line
     // is the kids' whatever the adults' list holds).
     const lines = (await viewLinesOf(ev.extra)).filter((l) => l.source === "extra");
@@ -315,7 +315,7 @@ try {
 
   // --- 1b. Line by line, never by the dish names alone (the lane's reviews) -------------------
   await check("anAdultsLineIsTheirOwnLineByLine", async () => {
-    const plainNames = (lines: any[]) => lines.map((l) => [l.itemName, l.quantity, l.source ?? null]);
+    const plainNames = (lines: Record<string, unknown>[]) => lines.map((l) => [l.itemName, l.quantity, l.source ?? null]);
     // A real mirror on a set menu stays a mirror: the adults' nuggets in the adults' headcount, "the same as the kids".
     const set = await approve(ev.mirrorSet, bodyOf({
       setMenu: { templateId: cat.setMenu, choices: [{ itemId: PIZZA, options: ["Margherita"] }] },
@@ -340,7 +340,7 @@ try {
     assert.equal(priced.status, 200, JSON.stringify(priced.body));
     const pricedPlan = await kitchenOf(ev.ownPriced);
     assert.equal(pricedPlan.menus.adultsDiffer, true);
-    assert.deepEqual((pricedPlan.menus.adults as any[]).map((l) => [l.itemName, l.quantity, l.price, l.productCode]), [["Margherita", 3, 450, "CF-24"]]);
+    assert.deepEqual((pricedPlan.menus.adults as Record<string, unknown>[]).map((l) => [l.itemName, l.quantity, l.price, l.productCode]), [["Margherita", 3, 450, "CF-24"]]);
     assert.deepEqual([priced.body.written.kitchenLines, priced.body.written.adultsLinesFolded], [2, undefined]);
     assert.equal(approvalResultWords(priced.body).includes("only repeat"), false, "nothing folded: nothing said");
     // SCRUM-829's rule kept: an adults' list leaving one of the kids' dishes out is the adults' own.
@@ -500,10 +500,10 @@ try {
     const ok = await approve(ev.priced, body);
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     const plan = await kitchenOf(ev.priced);
-    const extra = (plan.menus.kids as any[]).find((l) => l.source === "additional");
+    const extra = (plan.menus.kids as Record<string, unknown>[]).find((l) => l.source === "additional");
     assert.deepEqual([extra?.productCode ?? extra?.notes, extra?.quantity, extra?.price], ["CF-24", 2, 450], "an EXTRA at 450 for each item");
     assert.equal(plan.menus.cakePrice, 800, "the cake's price stays the form's cake price");
-    assert.equal(plan.menus.kids.filter((l: any) => /cake/i.test(l.itemName)).length, 0, "no charge is invented for the cake");
+    assert.equal(plan.menus.kids.filter((l: Record<string, unknown>) => /cake/i.test(l.itemName)).length, 0, "no charge is invented for the cake");
     // The till's plan reads it as an EXTRA at 450 a portion.
     const tillLine = (await viewLinesOf(ev.priced)).find((l) => l.source === "extra" && l.line_id === extra?.id);
     assert.deepEqual([tillLine?.qty, tillLine?.unit_price_satang], [2, 45000], JSON.stringify(tillLine));
@@ -551,7 +551,7 @@ try {
     assert.equal(state.menuLines[0]?.price, null);
     const ok = await approve(ev.total, approveBodyOf(review, state, { conversationId: null, messageId: null }));
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
-    const kids = (await kitchenOf(ev.total)).menus.kids as any[];
+    const kids = (await kitchenOf(ev.total)).menus.kids as Record<string, unknown>[];
     assert.deepEqual(kids.map((l) => [l.itemName, l.quantity, l.price]), [["Margherita", 2, 0]], "no 900 for each");
   });
 
@@ -710,11 +710,11 @@ try {
     const ok = await approve(ev.options, approveBodyOf(review, chosen, { conversationId: review.conversationId ?? null, messageId: null }));
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     const plan = await kitchenOf(ev.options);
-    const lines = [...(plan.menus.kids as any[]), ...(plan.menus.adults as any[])].filter((l) => l.source === "additional").map((l) => [l.itemName, l.quantity]);
+    const lines = [...(plan.menus.kids as Record<string, unknown>[]), ...(plan.menus.adults as Record<string, unknown>[])].filter((l) => l.source === "additional").map((l) => [l.itemName, l.quantity]);
     // SCRUM-958 (the owner's rule of 12 November): "Fried rice for the adults" is the set menu's Fried rice
     // on the adults' own menu, a SET line by the option chosen, no longer an EXTRA.
     assert.deepEqual(lines, [["Margherita", 2]], "written by the party's own names");
-    assert.deepEqual((plan.menus.adults as any[]).filter((l) => l.groupId === RICE).map((l) => [l.itemName, l.source]), [["Chicken", "set_menu"]]);
+    assert.deepEqual((plan.menus.adults as Record<string, unknown>[]).filter((l) => l.groupId === RICE).map((l) => [l.itemName, l.source]), [["Chicken", "set_menu"]]);
     // A party on the other set menu reads the code by that menu's names; with no set menu, every name.
     assert.deepEqual(foodNamesFor(review.catalogue, "CF-43", cat.otherMenu), ["Fried Rice"]);
     assert.deepEqual(foodNamesFor(review.catalogue, "cf-24", null), ["Margherita", "Margherita Pizza"]);
@@ -800,7 +800,7 @@ try {
     assert.equal(timedElsewhere({ time: "19:30", label: "Goodbye and party bags" }, proposal), false, "an end step with its own words stays");
     // The resolver on its own: the same steps of the proof dropped, the chat's own kept.
     const refs: TranscriptRef[] = texts.map((text, i) => ({ line: i + 1, id: `t${i}`, source: "family", at: at(i), ruling: false, text }));
-    const read = resolveCatalogueAnswer(answers.get("TIMELINE-946") ? (answers.get("TIMELINE-946") as any).catalogue : {}, review.catalogue, refs);
+    const read = resolveCatalogueAnswer(answers.get("TIMELINE-946") ? (answers.get("TIMELINE-946") as { catalogue: unknown }).catalogue : {}, review.catalogue, refs);
     assert.deepEqual([read.details.timeline, (read.details.activities ?? []).map((a) => a.name), read.event.barServiceTime?.value], [[], ["Games"], "15:00"]);
   });
 
@@ -981,7 +981,7 @@ try {
     const [billing] = await q("select deposit_required, deposit_amount, deposit_paid from beo_event_billing where event_id = $1", [ev.chosen]);
     const asked = depositAskedOf({ depositRequired: billing!.deposit_required, depositAmount: billing!.deposit_amount, depositPaid: billing!.deposit_paid });
     assert.equal(asked, 3000);
-    const reading = { status: "ok", answer: { eventId: ev.chosen, hasConversation: true, current: null, history: [] }, readAt: at(5) } as any;
+    const reading = { status: "ok", answer: { eventId: ev.chosen, hasConversation: true, current: null, history: [] }, readAt: at(5) } as const;
     const html = renderToStaticMarkup(React.createElement(DepositRequestPanel, { eventId: ev.chosen, reading, isManager: true, asked }));
     assert.ok(html.includes("The BEO asks a ฿3,000 deposit. No payment link has been sent yet"), "the BEO's deposit, not 'No deposit asked yet'");
     assert.ok(!html.includes("No deposit asked yet"));

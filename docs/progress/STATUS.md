@@ -1,3 +1,7 @@
+## 4 December, SCRUM-1170 AI Fill under test
+
+The lane now carries the confirmation review, per-party priced extras, and the write path for the quoted workshop total. A second review found that one source line could mix children’s and adults’ orders and that repeating a package could replace manual edits. The lane has fixes for both. Nine recorded fixture answers pass the local review and approval-body checks. Database checks and staging evidence are pending. Jira is at Testing.
+
 ## 4 December, two-till Radar reconciliation and closing controls verified
 
 The remote rehearsal reconciled 13 staged orders across POS, Admin Sales, its CSV, Radar and signed close XCE-EOD-000001. Admin gross sales were 1,475 baht, with a 55 baht refund and Radar net sales of 1,420 baht. The drawer variance was zero. A separate role rehearsal verified cashier refusal, branch-scoped manager approval and owner re-blocking, with the signed close preserved. Two virtual tills opened Inbox concurrently. Live guest WhatsApp still needs sender registration and handset proof. [Reconciliation, role checks and cleanup](../qa/proof-2026-12-04/remote-readiness/radar-reconciliation/README.md).
