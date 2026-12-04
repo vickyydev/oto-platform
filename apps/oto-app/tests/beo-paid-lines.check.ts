@@ -204,7 +204,7 @@ const counts = (lines: Line[]) => lines.map((l) => [l.id, l.quantity]);
 // ─── The app ──────────────────────────────────────────────────────────────────
 
 const children: ChildProcess[] = [];
-async function serve(): Promise<string> {
+async function serve(configured = true): Promise<string> {
   const tsx = join(APP_DIR, "node_modules", "tsx", "dist", "cli.mjs");
   const child = spawn(process.execPath, [tsx, "tests/harness/serve-routes.ts"], {
     cwd: APP_DIR,
@@ -221,7 +221,7 @@ async function serve(): Promise<string> {
       USE_AWS_REKOGNITION: "false",
       OTOAPP_LEGACY_LOGIN: "true",
       SESSION_SECRET: randomBytes(24).toString("hex"),
-      PLATFORM_API_URL,
+      PLATFORM_API_URL: configured ? PLATFORM_API_URL : "",
       OTOAPP_PROVISION_KEY: "zz-1002-key",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -248,14 +248,17 @@ async function serve(): Promise<string> {
 }
 
 try {
-  const origin = await serve();
-  const login = await fetch(`${origin}/api/login`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ identifier: adminEmail, password: PASSWORD }),
-  });
-  assert.equal(login.status, 200, `sign-in: ${login.status}`);
-  const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  let origin = await serve();
+  async function signIn() {
+    const login = await fetch(`${origin}/api/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ identifier: adminEmail, password: PASSWORD }),
+    });
+    assert.equal(login.status, 200, `sign-in: ${login.status}`);
+    return login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  }
+  let cookie = await signIn();
   const call = async (method: string, path: string, payload?: unknown) => {
     const res = await fetch(`${origin}${path}`, { method, headers: { "content-type": "application/json", cookie }, body: method === "GET" ? undefined : JSON.stringify(payload ?? {}) });
     const text = await res.text();
@@ -434,19 +437,62 @@ try {
     assert.equal(read.body.specialRequests, "ZZ TEST 1002 approved with the rest", "the rest of the approval written");
   });
 
-  await check("a financial Save waits for the till and preserves the stored lines", async () => {
-    const id = await settledParty("till down");
-    const before = await storedOf(id);
-    tillDown = true;
-    try {
-      const res = await save(id, { kids: [{ ...k1, quantity: 1 }], adults: [a1], adultsDiffer: true });
-      assert.equal(res.status, 503, JSON.stringify(res.body));
-      assert.match(res.body.message, /Retry the price or quantity change/);
-      assert.deepEqual(await storedOf(id), before);
-    } finally {
-      tillDown = false;
+  const refusal = "The till could not verify paid items. Retry the price or quantity change when the till is available.";
+  const otherTenant = randomUUID();
+  await q("insert into tenants (id, name, slug) values ($1, $2, $3)", [otherTenant, "ZZ TEST other park group", "zz-other-" + run]);
+  await q("insert into settings (tenant_id, key, value) values ($1, 'beo_pos_deposits', $2)", [otherTenant, JSON.stringify({ parks: [branch] })]);
+  for (const status of ["ok", "not_reachable", "not_linked", "not_a_party", "unconfigured"]) {
+    if (status === "unconfigured") {
+      origin = await serve(false);
+      cookie = await signIn();
     }
-  });
+    for (const live of [false, true]) {
+      await check(`${status}, POS deposits ${live ? "on" : "off"}: each editing door`, async () => {
+        await q(
+          "insert into settings (tenant_id, key, value) values ($1, 'beo_pos_deposits', $2) on conflict (tenant_id, key) do update set value = excluded.value",
+          [tenant, JSON.stringify({ parks: live ? [branch] : [] })],
+        );
+        // A park on this production release may have no switch row at all.
+        if (!live && status === "not_reachable") await q("delete from settings where tenant_id = $1 and key = 'beo_pos_deposits'", [tenant]);
+        await q("update branches set core_branch_id = $2 where id = $1", [branch, status === "not_linked" ? null : randomUUID()]);
+        tillDown = status === "not_reachable";
+        for (const door of ["BEO", "AI Fill", "till"]) {
+          const id = await party(door);
+          await q("insert into beo_kitchen_plans (event_id, menus) values ($1,$2)", [id, JSON.stringify({ kids: [k1], adults: [], adultsDiffer: false })]);
+          if (status === "not_a_party") await q("update core_events set event_type = 'workshop' where id = $1", [id]);
+          tillLines.set(id, TILL_LINES);
+          const reading = await call("GET", `/api/events/${id}/beo/till-billing`);
+          assert.equal(reading.body.status, status, door);
+          const before = await storedOf(id);
+          const lines = [{ ...k1, quantity: 1 }];
+          let result;
+          if (door === "BEO") {
+            result = await save(id, { kids: lines, adults: [], adultsDiffer: false });
+          } else if (door === "AI Fill") {
+            result = await call("POST", `/api/events/${id}/beo/ai-fill/approve`, {
+              expectedState: (await beoReviewState(appDb, id)).version,
+              conversationId: null, messageId: null, package: null, setMenu: null,
+              menuLines: [{ menu: "kids", itemName: k1.itemName, quantity: 1, productCode: null, notes: null, price: 100 }],
+              entertainment: [], otherLines: [], event: {}, details: {}, cake: null, deposit: null, sources: [],
+            });
+          } else {
+            result = await tillEdit(id, [{ op: "set", lineId: "k1", qty: 1 }]);
+          }
+          const offline = status === "not_reachable" && live;
+          const nonPartyTill = status === "not_a_party" && door === "till";
+          // The directory router returns its existing error envelope to the till.
+          const refusedStatus = door === "till" ? 500 : 503;
+          assert.equal(result.status, offline ? refusedStatus : nonPartyTill ? 409 : 200, `${door}: ${JSON.stringify(result.body)}`);
+          if (offline) assert.equal(door === "till" ? result.body.error : result.body.message, refusal);
+          if (nonPartyTill) assert.equal(result.body.error, "not_a_party");
+          const after = await storedOf(id);
+          if (offline || nonPartyTill) assert.deepEqual(after, before, door);
+          const kids = after.kids;
+          assert.equal(kids.find(line => line.itemName === k1.itemName)?.quantity, offline || nonPartyTill || status === "ok" ? 2 : 1, door);
+        }
+      });
+    }
+  }
 
   console.log(`beo-paid-lines.check: ${checks} checks passed`);
 } finally {
@@ -455,4 +501,4 @@ try {
   await pool.end();
   await appDbPool.end();
 }
-process.exit(checks === 10 ? 0 : 1);
+process.exit(checks === 19 ? 0 : 1);
