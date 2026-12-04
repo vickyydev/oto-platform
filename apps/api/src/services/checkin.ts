@@ -393,6 +393,19 @@ function stayDateOf(
   return bookingDates.get(s.registrationId) ?? businessDate(s.scheduledFor ?? s.createdAt, day.timezone, day.dayStartMinutes);
 }
 
+/** Child-care service messages concern a supervised stay in progress or waiting on its trading day. */
+export async function currentSupervisedStay(db: Exec, operatorId: string, branchId: string, registrationId: string) {
+  const rows = await db.select({ registrationId: checkin.registrationId, scheduledFor: checkin.scheduledFor,
+    createdAt: checkin.createdAt, status: checkin.status }).from(checkin).where(and(
+    eq(checkin.operatorId, operatorId), eq(checkin.branchId, branchId), eq(checkin.registrationId, registrationId),
+    inArray(checkin.service, ['drop_off', 'nanny']), inArray(checkin.status, ['registered', 'in_park'])));
+  if (rows.some(row => row.status === 'in_park')) return true;
+  if (!rows.length) return false;
+  const day = await tradingDayOf(db, branchId, new Date());
+  const dates = await bookingDatesOf(db, operatorId, [registrationId]);
+  return rows.some(row => stayDateOf(row, dates, day) === day.date);
+}
+
 /**
  * The registrations still waiting for their children to be checked in, for
  * the AddDropOffModal (prototype `getRegistrationsAwaitingCheckIn`): every

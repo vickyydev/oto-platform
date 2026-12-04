@@ -12,6 +12,7 @@ import type { App } from '../app';
 import { inboxContactReplay } from '../services/inbox/replay';
 import { PermissionDeniedError } from '../plugins/session';
 import { opCtx, withTx } from '../services/tx';
+import { posConversation, setUpCustomerSender } from '../services/inbox/pos-context';
 import { holdsAnywhere, viewerScopeOf } from '../services/inbox/read-visibility';
 import {
   INBOX_CONTACT_PERMISSION,
@@ -61,6 +62,35 @@ export async function inboxContactRoutes(app: App): Promise<void> {
       now: new Date(),
     };
   }
+
+  app.post('/pos-context', {
+    // The source record is its key. Re-resolve its current recipient and permissions on every retry.
+    config: { dynamicPermission: true, replaysByOwnId: true },
+    schema: {
+      description: 'Open the existing customer WhatsApp conversation for this park’s drop-off or party. Opening sends nothing.',
+      body: z.object({ kind: z.enum(['dropoff', 'party']), branchId: z.string().uuid(), recordId: z.string().uuid() }).strict(),
+      response: { 200: z.object({ conversationId: z.string().uuid() }) },
+    },
+  }, async req => {
+    await req.requirePermission(req.body.kind === 'party' ? 'pos:event:read' : 'pos:checkin:read', { branchId: req.body.branchId });
+    const ctx = await contactCtx(req, INBOX_CONTACT_PERMISSION);
+    return withTx(app.db, opCtx(req), 'inbox.pos_context.open', tx =>
+      posConversation(tx, ctx, req.body, { channels: app.inboxChannels, env: process.env }));
+  });
+
+  app.post('/customer-senders', {
+    config: { permission: 'inbox:channel:manage', target: { operator: true }, replaysByOwnId: true },
+    schema: {
+      description: 'Bind a preconfigured registered Twilio customer sender to one park. The response contains the webhook path for inbound messages and delivery updates.',
+      body: z.object({ branchId: z.string().uuid(), credentialRef: z.string().regex(/^[A-Z0-9_]{1,64}$/),
+        displayName: z.string().trim().min(1).max(60) }).strict(),
+      response: { 200: z.object({ id: z.string().uuid(), branchId: z.string().uuid(), webhookPath: z.string() }) },
+    },
+  }, async req => {
+    const { operatorId, accountId } = req.requireAuth();
+    return withTx(app.db, opCtx(req), 'inbox.channel_account.create', tx => setUpCustomerSender(tx,
+      { channels: app.inboxChannels, env: process.env }, { operatorId, accountId, requestId: req.id }, req.body));
+  });
 
   app.get(
     '/conversations/:id/contact',

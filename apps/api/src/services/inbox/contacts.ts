@@ -280,6 +280,7 @@ export async function createContact(
   tx: Tx,
   ctx: ContactCtx,
   input: { channelAccountId: string; displayName: string; identity: string },
+  reuseOnThisAccount = false,
 ): Promise<InboxContactCreated> {
   const { operatorId } = ctx.viewer;
   const account = await authorizeContactCreate(tx, ctx, input.channelAccountId);
@@ -319,7 +320,7 @@ export async function createContact(
     .from(contact)
     .where(and(eq(contact.operatorId, operatorId), eq(contact.channel, account.channel), eq(contact.externalHandle, handle)))
     .limit(1);
-  if (existing) await refuseExisting(existing);
+  if (existing && !reuseOnThisAccount) await refuseExisting(existing);
 
   let memberId: string | null = null;
   if (phone) {
@@ -331,7 +332,7 @@ export async function createContact(
     memberId = m?.id ?? null;
   }
 
-  const [made] = await tx
+  const [made] = existing ? [] : await tx
     .insert(contact)
     .values({
       id: newId(),
@@ -350,7 +351,8 @@ export async function createContact(
     })
     .onConflictDoNothing({ target: [contact.operatorId, contact.channel, contact.externalHandle] })
     .returning();
-  if (!made) {
+  let person = existing ?? made;
+  if (!person) {
     // The race the pre-check cannot see: the number wrote in between.
     const [raced] = await tx
       .select()
@@ -358,8 +360,10 @@ export async function createContact(
       .where(and(eq(contact.operatorId, operatorId), eq(contact.channel, account.channel), eq(contact.externalHandle, handle)))
       .limit(1);
     if (!raced) throw new Error('the contact vanished between its insert and its read');
-    await refuseExisting(raced);
+    if (!reuseOnThisAccount) await refuseExisting(raced);
+    person = raced;
   }
+  if (reuseOnThisAccount && (person.erasedAt || person.phone !== phone)) throw errors.notFound('Guardian contact not found');
 
   // The thread, as a mirrored notice thread is laid: the account's park and
   // default category, its reception desk, no owner, no routing yet.
@@ -371,24 +375,29 @@ export async function createContact(
         .orderBy(desc(team.createdAt))
         .limit(1)
     : [];
-  const [thread] = await tx
+  const [created] = await tx
     .insert(conversation)
     .values({
       id: newId(),
       operatorId,
-      contactId: made!.id,
+      contactId: person.id,
       channelAccountId: account.id,
       teamId: reception?.id ?? null,
       branchId: account.branchId,
       category: account.defaultCategory,
       status: 'active',
-      memberId,
+      memberId: person.memberId,
       createdAt: ctx.now,
       updatedAt: ctx.now,
     })
+    .onConflictDoNothing()
     .returning();
+  const [thread] = created ? [created] : await tx.select().from(conversation).where(and(
+    eq(conversation.operatorId, operatorId), eq(conversation.contactId, person.id),
+    eq(conversation.channelAccountId, account.id), isNull(conversation.archivedAt))).limit(1);
+  if (!thread || thread.branchId !== account.branchId) throw errors.notFound('Guardian conversation not found');
 
-  await audit.record(tx, {
+  if (made) await audit.record(tx, {
     actorAccountId: ctx.viewer.accountId,
     action: 'inbox.contact.create',
     entityType: 'inbox.contact',
@@ -403,20 +412,20 @@ export async function createContact(
       phone,
       displayName: name,
       memberId,
-      conversationId: thread!.id,
+      conversationId: thread.id,
       createdBy: 'staff',
     },
   });
-  await audit.record(tx, {
+  if (created) await audit.record(tx, {
     actorAccountId: ctx.viewer.accountId,
     action: 'inbox.conversation.create',
     entityType: 'inbox.conversation',
-    entityId: thread!.id,
+    entityId: thread.id,
     operatorId,
     branchId: account.branchId,
     requestId: ctx.requestId,
     after: {
-      contactId: made!.id,
+      contactId: person.id,
       channelAccountId: account.id,
       category: account.defaultCategory,
       categorySource: 'default',
@@ -428,11 +437,11 @@ export async function createContact(
   const [seen] = await tx
     .select({ id: conversation.id })
     .from(conversation)
-    .where(and(eq(conversation.id, thread!.id), visibleConversationsSql(ctx.viewer)))
+    .where(and(eq(conversation.id, thread.id), visibleConversationsSql(ctx.viewer)))
     .limit(1);
   return {
-    contact: contactView(made!),
-    conversationId: thread!.id,
+    contact: contactView(person),
+    conversationId: thread.id,
     visible: Boolean(seen),
     teamName: reception?.name ?? null,
   };
