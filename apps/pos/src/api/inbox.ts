@@ -1,5 +1,7 @@
 import type { ApiResponse } from '@oto/api-types';
 import { INBOX_ATTENTION_CAP } from '@oto/shared';
+import { withHandoffTarget } from '@oto/shared/handoff-target';
+import { z } from 'zod';
 import { api, idemKey } from './client';
 
 /**
@@ -17,7 +19,39 @@ import { api, idemKey } from './client';
  */
 export const INBOX_ATTENTION_PATH = '/inbox/attention';
 
+export interface PosInboxContext {
+  kind: 'dropoff' | 'party';
+  branchId: string;
+  recordId: string;
+}
+
+export interface InboxPhoto {
+  id: string;
+  url: string;
+}
+
+const conversation = z.object({ conversationId: z.string().uuid() });
+const file = z.object({ url: z.string().url(), contentType: z.string().nullable() });
+
 export const inboxApi = {
+  resolve: async (context: PosInboxContext): Promise<string> => {
+    const result = await api.post<unknown>('/inbox/pos-context', context, { idempotencyKey: idemKey() });
+    return conversation.parse(result).conversationId;
+  },
+  photos: async (id: string, before?: string) => {
+    const page = await api.get<ApiResponse<'/inbox/conversations/{id}/messages', 'get'>>(
+      `/inbox/conversations/${encodeURIComponent(id)}/messages${before ? '?before=' + encodeURIComponent(before) : ''}`,
+    );
+    const ids = new Set(page.messages.slice().reverse()
+      .filter(m => m.direction === 'inbound' && m.authorKind === 'customer' && !m.redacted)
+      .flatMap(m => m.mediaFileIds));
+    const photos = await Promise.all([...ids].map(async (fileId): Promise<InboxPhoto | null> => {
+      const result = file.parse(await api.get<unknown>(`/files/${encodeURIComponent(fileId)}/url`));
+      if (!/^image\/(jpeg|png|webp)$/i.test(result.contentType ?? '') || !/^https?:\/\//i.test(result.url)) return null;
+      return { id: fileId, url: result.url };
+    }));
+    return { photos: photos.filter((photo): photo is InboxPhoto => photo !== null), olderCursor: page.olderCursor };
+  },
   /** How many conversations wait for this person, up to the cap. */
   attention: async (signal?: AbortSignal): Promise<number> => {
     const answer = await api.get<ApiResponse<'/inbox/attention', 'get'> | null>(INBOX_ATTENTION_PATH, { signal });
@@ -37,7 +71,7 @@ export const inboxApi = {
  * address with no credentials in it and a hand-off fragment is taken: the
  * till opens what this returns in a new tab.
  */
-export function inboxLaunchUrl(issued: unknown): string {
+export function inboxLaunchUrl(issued: unknown, conversationId?: string): string {
   const launchUrl = typeof issued === 'object' && issued !== null && 'launchUrl' in issued
     ? (issued as { launchUrl: unknown }).launchUrl : null;
   try {
@@ -47,7 +81,8 @@ export function inboxLaunchUrl(issued: unknown): string {
     const fragment = new URLSearchParams(parsed.hash.slice(1));
     if (!authority || authority.includes('@') || !['http:', 'https:'].includes(parsed.protocol)
       || parsed.username || parsed.password || !fragment.get('handoff')?.trim()) throw new Error();
-    return launchUrl;
+    if (!conversationId) return launchUrl;
+    return withHandoffTarget(launchUrl, '/?c=' + z.string().uuid().parse(conversationId));
   } catch {
     throw new Error('The Inbox has no address on this deployment yet.');
   }

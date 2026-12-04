@@ -37,6 +37,7 @@ import {
 } from '@/lib/partySettlementBill';
 import { useOperator } from '@/auth/OperatorContext';
 import { useStation } from '@/station/StationContext';
+import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import {
   PARTY_CHARGE_NOT_CONFIRMED,
   PARTY_DEPOSIT_NOT_CONFIRMED,
@@ -193,18 +194,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
   // SCRUM-876 — Cancel settlement: the reason being typed, and whether the void is out.
   const [cancelling, setCancelling] = useState<{ reason: string; busy: boolean } | null>(null);
 
-  // Message the parent in-app with party context so the party templates
-  // ({parentName}, {time}=party start time) resolve correctly.
-  const messageCtx: MessagingContext | null = party.whatsapp
-    ? {
-        parentName: party.parentName,
-        phone: party.whatsapp,
-        childName: party.childName,
-        time: party.startTime,
-        // Parties don't yet carry a channel preference; default to whatsapp.
-        channel: 'whatsapp',
-      }
-    : null;
+  const messageCtx: MessagingContext = {
+    kind: 'party', branchId: apiBranchIdForSlug(party.branchId), recordId: party.id, name: party.parentName,
+  };
 
   // SCRUM-906 — read on opening, and again on focus and every minute while the page is open,
   // held still while a settlement or an edit is in progress.
@@ -1043,17 +1035,15 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
           </div>
           {/* SCRUM-953 — the row wraps inside its column (six buttons with a settlement open overflowed it). */}
           <div className={PARTY_ACTIONS_ROW}>
-            {messageCtx && (
-              <Button
-                variant="outline"
-                size="lg"
-                className="gap-2 h-12"
-                onClick={() => setShowMessage(true)}
-              >
-                <MessageCircle className="w-5 h-5" />
-                Message parent
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              size="lg"
+              className="gap-2 h-12"
+              onClick={() => setShowMessage(true)}
+            >
+              <MessageCircle className="w-5 h-5" />
+              Message parent
+            </Button>
             <Button
               variant="outline"
               size="lg"
@@ -1265,7 +1255,6 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged }: PartyD
         open={showMessage}
         onOpenChange={setShowMessage}
         context={messageCtx}
-        category="party"
       />
     </div>
   );

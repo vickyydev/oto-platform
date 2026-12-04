@@ -11,7 +11,7 @@ import { CashMovementButton } from '@/components/shared/CashMovementButton';
 import { StationLinkBanner } from '@/components/shared/StationLinkBanner';
 import { useStation } from '@/station/StationContext';
 import { sellableRestockAlerts, useSellableStockVersion } from '@/api/stock';
-import { UnreadBadge } from '@/components/mobile/messaging/messagingUtils';
+import { UnreadBadge } from '@/components/mobile/messaging/UnreadBadge';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
 import { openInbox } from '@/lib/openInbox';
 import logoUrl from '@/assets/logo-oto.png';

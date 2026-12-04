@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
+import { randomBytes } from 'node:crypto';
 
 const databaseUrl = process.env.POS_E2E_DATABASE_URL;
 const apiPort = process.env.POS_E2E_API_PORT;
@@ -47,7 +48,10 @@ export default defineConfig({
       env: {
         DATABASE_URL: databaseUrl!, API_PORT: apiPort!, PROCESS_ROLES: 'api,edge',
         DEPLOY_ENV: 'local', NODE_ENV: 'development', COOKIE_SECURE: 'false', LOG_LEVEL: 'warn',
-        ALLOWED_ORIGINS: `http://127.0.0.1:${posPort}`,
+        // The disposable API mints real app-bound Inbox handoffs for the POS browser tests.
+        HANDOFF_APP_ORIGINS: `inbox=http://localhost:${posPort}`,
+        HANDOFF_SIGNING_KEY: 'test:' + randomBytes(48).toString('base64url'),
+        ALLOWED_ORIGINS: `http://127.0.0.1:${posPort},http://localhost:${posPort}`,
       },
     },
     {

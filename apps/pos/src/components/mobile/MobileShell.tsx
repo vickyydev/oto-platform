@@ -18,12 +18,12 @@ import { MobileTodayPage } from './today/MobileTodayPage';
 import { MobileParties } from './parties/MobileParties';
 import { MobileHistory } from './history/MobileHistory';
 import { MobileDropOffBoard } from './dropoff/MobileDropOffBoard';
-import { MobileMessaging } from './messaging/MobileMessaging';
+import { MessagesEntry } from '@/pages/Messages';
 import { MobileStock } from './stock/MobileStock';
 import StationSetup from '@/pages/StationSetup';
 import MerchStation from '@/pages/MerchStation';
 import logoUrl from '@/assets/logo-oto.png';
-import { UnreadBadge } from './messaging/messagingUtils';
+import { UnreadBadge } from './messaging/UnreadBadge';
 import { useInboxAttention } from '@/hooks/useInboxAttention';
 import { openInbox } from '@/lib/openInbox';
 import {
@@ -173,7 +173,7 @@ export function MobileShell() {
           <Route path="/history" component={MobileHistory} />
           <Route path="/today" component={MobileTodayPage} />
           <Route path="/stock" component={MobileStock} />
-          <Route path="/messages" component={MobileMessaging} />
+          <Route path="/messages" component={MessagesEntry} />
           <Route component={() => <ComingSoon surface="This page" />} />
         </Switch>
       </div>

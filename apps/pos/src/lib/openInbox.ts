@@ -21,29 +21,32 @@ export function fullScreenTill(): boolean {
     && window.matchMedia('(display-mode: fullscreen)').matches;
 }
 
-export async function openInbox(): Promise<void> {
+export function inboxFailure(failure: unknown): string {
+  if (failure instanceof ApiError && failure.status === 403) return 'You do not have access to this Inbox conversation.';
+  return failure instanceof Error ? failure.message : 'Try again in a moment.';
+}
+
+export async function openInbox(conversationId?: string, onError?: (message: string) => void): Promise<void> {
+  const report = (message: string) => {
+    if (onError) onError(message);
+    else toast({ title: 'The Inbox could not be opened', description: message, variant: 'destructive' });
+  };
   if (fullScreenTill()) {
-    toast({ title: 'Inbox', description: 'This counter shows the count only. Open the Inbox on a phone, an iPad or a computer.' });
+    const message = 'This counter shows the count only. Open the Inbox on a phone, an iPad or a computer.';
+    if (onError) onError(message);
+    else toast({ title: 'Inbox', description: message });
     return;
   }
   const tab = window.open('', '_blank');
+  if (!tab) {
+    report('Allow this till to open a new tab and tap Open Inbox again.');
+    return;
+  }
+  tab.opener = null;
   try {
-    const url = inboxLaunchUrl(await inboxApi.handoff());
-    if (tab) {
-      tab.opener = null;
-      tab.location.replace(url);
-    } else {
-      window.open(url, '_blank', 'noopener');
-    }
+    tab.location.replace(inboxLaunchUrl(await inboxApi.handoff(), conversationId));
   } catch (failure) {
-    tab?.close();
-    const refused = failure instanceof ApiError && failure.status === 403;
-    toast({
-      title: 'The Inbox could not be opened',
-      description: refused
-        ? 'The Inbox is not on your access. A manager can give it in the Console, under Permissions.'
-        : failure instanceof Error ? failure.message : 'Try again in a moment.',
-      variant: 'destructive',
-    });
+    tab.close();
+    report(inboxFailure(failure));
   }
 }

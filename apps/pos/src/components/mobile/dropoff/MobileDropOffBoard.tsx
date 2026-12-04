@@ -23,7 +23,6 @@ import {
   type ApiBoard,
   type CheckInEdits,
 } from '@/api/checkin';
-import { releaseApi } from '@/api/release';
 import { CheckInBookedModal, type BookedCheckInItem } from '@/components/dropoff/CheckInBookedModal';
 import { familyCheckInActions, remainingMinutes, dueState, familyBoardTabs, earliestArrival } from '@/lib/dropoff';
 import { setBookingRedeemHandoff, setDropOffHandoff } from '@/lib/dropoffHandoff';
@@ -545,29 +544,6 @@ export function MobileDropOffBoard() {
   const handleManagePickups = (c: CheckIn) => setPickupsFor(c);
 
   /**
-   * Promote a chat photo to the pickup list — through the platform
-   * (`releaseApi.promoteFromChat`: the image stored under the registration,
-   * the person added `from_chat`, audited).
-   */
-  const handleAddPickupFromPhoto = (
-    _messageId: string,
-    imageUrl: string,
-    input: { name: string; relationship?: string; phone?: string },
-  ) => {
-    const registrationId = messageCtx?.registrationId;
-    if (!registrationId) return;
-    void releaseApi
-      .promoteFromChat(registrationId, { ...input, imageUrl })
-      .then((added) => {
-        toast({ title: 'Pickup added', description: `${added.name} added to the authorized pickup list.` });
-        refresh();
-      })
-      .catch((err: unknown) => {
-        toast({ title: 'Could not add the pickup', description: messageOf(err), variant: 'destructive' });
-      });
-  };
-
-  /**
    * After the view RELEASED the child on the platform (it writes the release
    * itself — R-92, the pickup photo, the prepaid settlement), the board only
    * tells the counter what was recorded and re-reads itself. It never releases
@@ -604,20 +580,7 @@ export function MobileDropOffBoard() {
   };
 
   const handleMessage = (c: CheckIn) => {
-    const endTime =
-      c.checkedInAt && c.bookedDurationMinutes
-        ? new Date(
-            new Date(c.checkedInAt).getTime() + c.bookedDurationMinutes * 60_000,
-          ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-        : undefined;
-    setMessageCtx({
-      parentName: c.parentName,
-      phone: c.phone,
-      childName: c.childName,
-      time: endTime,
-      registrationId: c.registrationId,
-      channel: c.contactMethod,
-    });
+    setMessageCtx({ kind: 'dropoff', branchId: platformBranchId, recordId: c.registrationId, name: c.parentName });
   };
 
   /**
@@ -1076,8 +1039,7 @@ export function MobileDropOffBoard() {
         open={!!messageCtx}
         onOpenChange={(open) => !open && setMessageCtx(null)}
         context={messageCtx}
-        category="drop_off"
-        onAddPickupFromPhoto={handleAddPickupFromPhoto}
+        onPickupAdded={refresh}
       />
 
       <AuthorizedPickupSheet
