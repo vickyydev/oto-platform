@@ -20,16 +20,8 @@
 //
 // Run from apps/oto-app: npx tsx tests/beo-fill-wording.check.ts
 import assert from "node:assert/strict";
+import { fillSectionOf } from "../shared/beoFillFields";
 import {
-  BeoFillSchema,
-  BUILT_IN_BEO_PARSING_ADVICE,
-  requiredFieldsBlock,
-  type BeoFill,
-} from "../server/lib/aiFill";
-import {
-  CONVERSATION_SHAPE,
-  beoCatalogueSystemBlock,
-  placedFromFill,
   resolveCatalogueAnswer,
   type BeoCatalogue,
   type TranscriptRef,
@@ -165,15 +157,6 @@ await check("(a) SCRUM-1131: a short name AI Fill makes starts with a capital; a
     ["iPad games", "iPad games at 16:30"],
     ["bubble show", "bubble show"],
   ]);
-  // The form read's short names (Load into Editor): the model's own, so they start with a capital.
-  const fill: BeoFill = { shows: [
-    { name: "magician", time: "15:00", outsideCompany: true },
-    { name: "โชว์มายากล", time: "15:30", outsideCompany: true },
-    { name: "аниматор", time: "16:00" },
-    { name: "DJ set", time: "16:30" },
-  ] };
-  const placed = placedFromFill(fill, {});
-  assert.deepEqual(placed.shows.map((s) => s.name), ["Magician", "โชว์มายากล", "Аниматор", "DJ set"]);
   // An activity of the chat's own keeps the chat's words as typed when they are short already.
   assert.deepEqual(namedWording({ name: "goody bags and goodbye", time: "16:45", note: null }), { name: "goody bags and goodbye", note: null });
 });
@@ -561,31 +544,8 @@ await check("the conversation's read: a show's short name is asked for (\"name\"
     ["Magician", "ZZ TEST Magic Co, the family booked him themselves"],
     ["Аниматор", "от сторонней компании «ZZ TEST Весёлые Друзья»; с 15:30 до 16:15"],
   ]);
-  // The ask, in the conversation's rules and in the keys the app requires.
-  const block = beoCatalogueSystemBlock(catalogue, { conversation: true });
-  assert.match(block, /"name" is the show's short name, what a host would call it/);
-  assert.ok(requiredFieldsBlock(CONVERSATION_SHAPE).includes("\n- catalogue.entertainment[].name: the show's short name"), "named in the required fields");
-});
-
-await check("the form read asks for a short name and a note beyond it; Load into Editor's placed shows and activities read the same", () => {
-  assert.match(BUILT_IN_BEO_PARSING_ADVICE, /its name is the short name a host would call it \("Magician", "Face painting", "Bubble show"\), at most four words/);
-  assert.ok(requiredFieldsBlock(BeoFillSchema).includes("\n- shows[].name: the show's or act's short name, what a host would call it"), "named in the required fields");
-  assert.ok(requiredFieldsBlock(BeoFillSchema).includes("never its name or its time again"));
-  const fill: BeoFill = {
-    event: { startTime: "14:00", endTime: "17:00" },
-    kitchenPlan: { kidsMenu: [{ itemName: "pizza", quantity: 1 }, { itemName: "fries", quantity: 1 }], cakeMode: "EXTERNAL", cakeTime: "16:00" },
-    shows: [{ name: "A magician from an outside company (ZZ TEST Magic Co, the family booked him themselves)", time: "15:00", outsideCompany: true, note: "ZZ TEST Magic Co, the family booked him themselves" }],
-    timeline: [
-      { time: "15:00", label: "Kids' food: pizza and fries" },
-      { time: "16:00", label: "Cake (family's own cake)" },
-      { time: "16:45", label: "Goody bags and goodbye for every child at the door" },
-    ],
-  };
-  const placed = placedFromFill(fill, {});
-  assert.deepEqual(placed.shows, [{ name: "Magician", time: "15:00", outsideCompany: true, note: "from an outside company (ZZ TEST Magic Co, the family booked him themselves)" }]);
-  assert.deepEqual(placed.activities, [{ name: "Goody bags and goodbye", time: "16:45", note: "for every child at the door" }]);
-  assert.deepEqual(placed.stepWords, [], "the dishes and the family's cake say nothing beyond Food & Drinks");
-  assert.deepEqual(placed.times, { kidsFoodTime: "15:00", cakeTime: "16:00" }, "the times in their fields, as before");
+  // The ask (SCRUM-1170: in the field map, which the one read's instruction is generated from).
+  assert.ok(fillSectionOf("show")!.ask.includes("Its name is short, what a host would call it (magician, face painting), in the text's own language; the rest of what the text says of it is its note"));
 });
 
 if (failed.length > 0) {
