@@ -1604,6 +1604,16 @@ export function approveBodyOf(
   const setMenu = state.setMenuId.value ? { templateId: state.setMenuId.value, choices } : null;
   if (setMenu) note("setMenu", state.setMenuId);
 
+  // A typed line keeps its identity on a second read even if its wording changes.
+  // Two items on one source line have separate meanings and use the usual item matching.
+  function lineKey(line: number | null | undefined, others: Array<{ from?: BeoAiFrom | null }>) {
+    if (!review.read?.confirmationKey || !line || others.filter(o => o.from?.line === line).length !== 1) return {};
+    const aliases = new Set([line]);
+    for (const parent of aliases) {
+      for (const r of review.read.lines) if (r.rest === "repeat" && r.of === parent) aliases.add(r.n);
+    }
+    return { confirmationLineKey: review.read.confirmationKey + "-" + Math.min(...aliases) };
+  }
   const menuLines = state.menuLines
     .filter((l) => !l.notInMenu || l.decision === "keep")
     .filter((l) => l.itemName.trim() && l.quantity > 0)
@@ -1627,6 +1637,7 @@ export function approveBodyOf(
         itemName: l.itemName.trim(),
         quantity: Math.round(l.quantity),
         productCode: l.notInMenu ? null : l.productCode,
+        ...(l.notInMenu ? lineKey(l.from?.line, state.menuLines) : {}),
         // SCRUM-904: the chat's note on the dish, as the reviewer left it.
         notes: l.notes?.trim() || null,
         // SCRUM-926: the option shown, where options share the code, so the kitchen gets that one.
@@ -1677,7 +1688,7 @@ export function approveBodyOf(
     note(`extra:${i}`, x);
     if (typeof x.total === "number" && Number.isFinite(x.total) && x.total >= 0) {
       const unit = typeof x.unitPrice === "number" && Math.abs(x.unitPrice * x.quantity - x.total) < 0.005 ? x.unitPrice : x.quantity === 1 ? x.total : null;
-      extras.push({ name: x.name.trim().slice(0, 200), quantity: Math.round(x.quantity), unitPrice: unit, total: Math.round(x.total * 100) / 100, ...(x.note?.trim() ? { note: x.note.trim().slice(0, 500) } : {}) });
+      extras.push({ ...lineKey(x.from?.line, state.extras ?? []), name: x.name.trim().slice(0, 200), quantity: Math.round(x.quantity), unitPrice: unit, total: Math.round(x.total * 100) / 100, ...(x.note?.trim() ? { note: x.note.trim().slice(0, 500) } : {}) });
     } else {
       unpricedExtras.push(`${x.name.trim()}${x.quantity > 1 ? ` × ${x.quantity}` : ""}`.slice(0, 500));
     }

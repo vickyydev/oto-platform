@@ -93,6 +93,7 @@ const partyExtraSchema = z
   .object(
     {
       id: z.string({ invalid_type_error: "an extra is not an extra" }).min(1, "an extra is not an extra").max(100, "an extra is not an extra"),
+      confirmationLineKey: z.string().regex(/^[a-f0-9]{32}-[1-9]\d{0,5}$/).optional(),
       label: z.string({ invalid_type_error: "the extra's name is text" }).trim().min(1, "the extra's name is empty").max(PARTY_EXTRA_NAME_MAX, `the extra's name is at most ${PARTY_EXTRA_NAME_MAX} characters`),
       qty: z.number({ invalid_type_error: "the extra's count is a whole number" }).int("the extra's count is a whole number").min(1, "the extra's count is 1 or more").max(9999, "the extra's count is at most 9,999"),
       unitPrice: z.number({ invalid_type_error: "the extra's price is an amount" }).int("the extra's price is an amount").min(0, "the extra's price is 0 or more").max(PARTY_EXTRA_MONEY_MAX, "the extra's price is too large").nullable(),

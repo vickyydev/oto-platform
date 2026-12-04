@@ -85,7 +85,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 13;
+const CHECKS = 14;
 
 const run = randomUUID().slice(0, 8);
 const tenant = randomUUID();
@@ -93,7 +93,7 @@ const park = randomUUID();
 const coreBranch = randomUUID();
 const manager = randomUUID();
 const bubble = randomUUID();
-const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode", "note", "whole"] as const;
+const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode", "note", "whole", "replay"] as const;
 type Key = (typeof KEYS)[number];
 const ev = Object.fromEntries(KEYS.map((k) => [k, randomUUID()])) as Record<Key, string>;
 const conv = randomUUID();
@@ -219,6 +219,32 @@ try {
       ],
     );
   }
+
+  await check("repeat approval keeps the same drink, original row IDs, separate orders and table", async () => {
+    const id = ev.replay;
+    const bar = (name: string, key?: string) => ({ menu: "bar", audience: "kids", itemName: name, productCode: null, notes: null, quantity: 2, ...(key ? { confirmationLineKey: key } : {}) });
+    const readBar = async () => (await q<{ items: Array<{ id: string; itemName: string; confirmationLineKey?: string }> }>(
+      "select items from beo_bar_plans where event_id = $1", [id]))[0]!.items;
+    const first = "a".repeat(32) + "-1", second = "a".repeat(32) + "-2", third = "a".repeat(32) + "-3";
+    assert.equal((await approve(id, { menuLines: [bar("ZZ other"), bar("ZZ juice")] })).status, 200);
+    const manual = await readBar();
+    assert.equal((await approve(id, { menuLines: [bar("ZZ juice", first)] })).status, 200);
+    assert.equal((await approve(id, { menuLines: [bar("ZZ other", first), bar("ZZ soda", second), bar("ZZ soda", third)] })).status, 200);
+    const held = await readBar();
+    assert.deepEqual(held.map(l => [l.itemName, l.confirmationLineKey]), [["ZZ other", undefined], ["ZZ other", first], ["ZZ soda", second], ["ZZ soda", third]]);
+    assert.deepEqual(held.slice(0, 2).map(l => l.id), manual.map(l => l.id));
+    assert.equal(new Set(held.map(l => l.id)).size, 4);
+    assert.equal((await approve(id, { menuLines: [{ ...bar("ZZ other", first), audience: "adults" }] })).status, 409);
+    assert.equal((await approve(id, { menuLines: [{ ...bar("ZZ other", first), menu: "kids" }] })).status, 409);
+    assert.deepEqual(await readBar(), held);
+    const charge = { name: "ZZ ticket", quantity: 1, unitPrice: 100, total: 100, confirmationLineKey: first };
+    assert.equal((await approve(id, { extras: [charge] })).status, 200);
+    const opened = (await beoReviewState(db, id)).version;
+    await q("update beo_event_billing set add_ons = jsonb_set(add_ons, '{extras,0,total}', '12000') where event_id = $1", [id]);
+    assert.equal((await approve(id, { expectedState: opened, extras: [charge] })).status, 409);
+    const [billing] = await q<{ total: string }>("select add_ons #>> '{extras,0,total}' as total from beo_event_billing where event_id = $1", [id]);
+    assert.equal(billing.total, "12000");
+  });
 
   await check("theStorysProofChatPutsEachValueInItsPlace", async () => {
     const res = await fill(ev.chat);

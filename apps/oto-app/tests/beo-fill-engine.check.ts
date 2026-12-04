@@ -46,6 +46,7 @@ import {
 import type { BeoAiCatalogueView } from "../shared/beoAiFill";
 import { resolveCatalogueAnswer, type TranscriptRef } from "../server/lib/beoCatalogueFill";
 import {
+  engineFillReader,
   FILL_INSTRUCTION,
   FILL_MAX_TOKENS,
   confirmationLines,
@@ -419,6 +420,71 @@ await check("6. a confirmation keeps the complete birthday name, decanter servin
   assert.deepEqual(read.answer.notes.map(n => n.text), ["Balloons: seven red balloons", "keep the signed agreement"]);
 });
 
+await check("6. a quoted native option goes in its own field when the read omits the ID", async () => {
+  const message = [
+    "ZZ Gold party", "Show: Bubble show — 5,500 THB", "Balloon arch: 4,000 THB",
+    "Outside company: Bubble show — 5,500 THB", "Show: Bubble show — 500 THB",
+    "Show: Bubble show — included in the package", "Pizza: Hawaiian", "Show: Bubble show — 5,500 THB",
+    "Waffle: 180 THB", "Apple: 50 THB", "Margherita: 450 THB",
+  ];
+  const notes = [4, 5, 6, 8].map(n => ({ box: "team", line: n, text: message[n - 1]! }));
+  const modelAnswer = answerOf({ lines: [
+    { section: "package", id: "P1", name: message[0], line: 1 },
+    { section: "show", name: "Bubble show", time: "15:30", total: 5500, line: 2 },
+    { section: "add_on", name: "Balloon arch", qty: 1, total: 4000, line: 3 },
+    { section: "set_choice", name: "Hawaiian", option: "Hawaiian", line: 7 },
+    { section: "adults_food", name: "Waffle", price: 180, line: 9 },
+    { section: "kids_drink", name: "Apple", price: 50, line: 10 },
+    { section: "kids_food", name: "Margherita", price: 450, line: 11 },
+  ], notes });
+  const read = engineFillReader(async () => ({ stopReason: "end_turn", text: modelAnswer, model: "zz" }));
+  const text = message.join("\n");
+  for (const duplicate of [false, true]) {
+    const catalogue = duplicate ? { ...PARK, entertainment: [...PARK.entertainment, { ...PARK.entertainment[0]!, id: "different-id" }] } : PARK;
+    const result = await read({ ...readInput, text: renderConfirmation(text, AT).text, catalogue });
+    assert.ok(result.ok);
+    const { entertainment, addOns, setMenu, menuLines } = proposalOfFill({ reading: result, catalogue, refs: refsOf(text), posTakesDeposits: false, resolve: resolveCatalogueAnswer });
+    assert.deepEqual(entertainment.map(e => [e.templateId, e.name, e.time, e.chatPrice, e.from.line]), [[duplicate ? null : "ent-zz-bubble", "Bubble show", "15:30", 5500, 2]], "one act, correct time, no second booking from a price note");
+    assert.deepEqual(menuLines.map(l => [l.productCode, l.menu, l.chatPrice]), [["ZZ-2", "adults", 180], ["ZZ-9", "bar", 50], [null, "kids", 450]]);
+    assert.deepEqual(addOns.map(a => [a.lineId, a.quantity]), [["line-zz-arch", 1]]);
+    assert.deepEqual(setMenu?.choices.map(c => [c.itemId, c.option]), [["slot-zz-pizza", "Hawaiian"]]);
+  }
+});
+
+await check("6. alternate citations keep the same custom show name and extra admission on replay", async () => {
+  const text = renderConfirmation(["Entertainment: River character show, included in the package.", "12:30 — River show",
+    "+1 child 550 THB", "Additional child: 550 THB"].join("\n"), AT).text;
+  for (const swap of [false, true]) {
+    const show = swap ? 2 : 1;
+    const charge = swap ? 4 : 3;
+    const result = await readFill(async () => ({ stopReason: "end_turn", model: "zz", text: answerOf({
+      lines: [{ section: "show", name: swap ? "River show" : "River character show", time: "12:30", line: show },
+        { section: "charge", name: swap ? "Additional child" : "+1 child", total: 550, line: charge }],
+      rest: [{ line: 3 - show, kind: "repeat", of: show }, { line: 7 - charge, kind: "repeat", of: charge }],
+    }) }), { ...readInput, text });
+    assert.ok(result.ok);
+    assert.deepEqual(result.answer.lines.map(l => l.name), ["River character show", "+1 child"]);
+  }
+});
+
+await check("6. replay keeps a single ticket charge and measured drink when the model paraphrases them", async () => {
+  const text = renderConfirmation(["432 THB per ticket, including one adult and one child", "5 × 432 THB = 2,160 THB",
+    "Tickets: 2,160 THB", "Apple Juice — 2 decanters (1 liter each)"].join("\n"), AT).text;
+  for (const second of [false, true]) {
+    const result = await readFill(async () => ({ stopReason: "end_turn", model: "zz", text: answerOf({
+      lines: [
+        { section: "charge", name: second ? "Tickets (promotion)" : "ticket", qty: 5, price: 432, total: 2160, line: 2 },
+        { section: "kids_drink", name: second ? "Apple Juice — decanter (1 liter each)" : "Apple Juice (1 liter)", qty: 2, line: 4 },
+      ],
+      rest: [{ line: 1, kind: "repeat", of: 2 }, { line: 3, kind: "repeat", of: 2 }],
+    }) }), { ...readInput, text });
+    assert.ok(result.ok);
+    assert.deepEqual(result.answer.lines.map(l => [l.name, l.qty, l.note]), [
+      ["Tickets", 5, "432 THB per ticket, including one adult and one child"], ["Apple Juice — decanters (1 liter each)", 2, ""],
+    ]);
+  }
+});
+
 await check("6. a cut answer is asked once more with a longer limit; cut twice, nothing is filled and the person is told why", async () => {
   const limits: number[] = [];
   const cutOnce: FillModel = async (request) => {
@@ -504,6 +570,7 @@ for (const lang of ["ru", "en", "th"] as const) {
   await check(`7. m2 (${lang}), the Birthday Package at 20,900 on a Saturday: picked at Central Floresta by its weekend price, its set menu on`, () => {
     const { proposal, lines, catalogue } = proposalOfRecorded(`m2-${lang}`, "floresta");
     assert.deepEqual(fillSummaryOf(proposal, lines, catalogue), M2_FLORESTA);
+    assert.deepEqual(proposal.entertainment.map(e => [e.time, /T-Rex/i.test(e.name), e.templateId, !!e.outsideCompany]), [["12:30", true, null, false]], "T-Rex is its own park-run programme activity");
   });
   await check(`7. m3 (${lang}), tickets, a table, a cake fee and a game with a children's menu at Robinson Chalong`, () => {
     const { proposal, lines, catalogue } = proposalOfRecorded(`m3-${lang}`, "chalong");

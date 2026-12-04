@@ -199,6 +199,7 @@ The structure of your answer is fixed: every key of it is written every time.
 ${beoFillFieldsBrief()}
 
 HOW THE LINES WORK
+- Put confirmed shows, workshops, dishes, drinks, package add-ons and set-menu choices in their own entries. Use the ID of the exact option offered by this park when it matches. A general note cannot substitute for an entry. Give an unlisted named show its own programme activity with the agreed time. An outside provider, an included activity and a separately paid native option have different effects on the record: keep the distinction the text gives.
 - One item of the text is one entry of "lines", in the one section it belongs to. Give "qty" (1 when the text gives no number), "price" (the price of ONE, only when the text writes it or writes a total for a single one) and "total" (the line's own total, only when the text writes it). "2 × 400 = 800" is qty 2, price 400, total 800. "Entry for 11 adults — 2,750" is qty 11, price -1, total 2750. Never work out a price the text does not write.
 - "name" is the item in the text's own words, with its size or serving when the text gives one ("Apple juice, decanter 1 liter"). "note" is anything else the text says of that one item ("no cheese", "included in the package").
 - A table's heading says whose food it is: dishes under the kids' table are kids_food and its drinks kids_drink; under the adults' table adults_food and adults_drink.
@@ -279,14 +280,21 @@ export type FillRead =
 /** The answer's length the first call allows, and the one the second allows when the first was cut. */
 export const FILL_MAX_TOKENS = [24_000, 64_000] as const;
 
-/** Keep explicit wording from a numbered confirmation when the read chose the same field and line. */
-function keepConfirmationWording(answer: BeoFillAnswer, numbered: string): void {
-  const withoutBullet = (text: string) => text.replace(/^[\s•*\p{Extended_Pictographic}\uFE0F\u200D]+/u, "").trim();
+const withoutBullet = (text: string) => text.replace(/^[\s•*\p{Extended_Pictographic}\uFE0F\u200D]+/u, "").trim();
+const nameKey = (text: string) => text.normalize("NFC").toLowerCase().replace(/\s+/gu, " ").trim();
+
+function numberedSourceLines(numbered: string): Map<number, string> {
   const source = new Map<number, string>();
   for (const row of numbered.split("\n")) {
     const match = /^(\d+)\| (.*)$/u.exec(row);
     if (match) source.set(Number(match[1]), withoutBullet(match[2]!));
   }
+  return source;
+}
+
+/** Keep explicit wording from a numbered confirmation when the read chose the same field and line. */
+function keepConfirmationWording(answer: BeoFillAnswer, numbered: string): void {
+  const source = numberedSourceLines(numbered);
   const child = answer.fields.childName;
   if (typeof child?.v === "string" && child.v) {
     // A labelled possessive birthday title gives the complete name before its age.
@@ -307,12 +315,51 @@ function keepConfirmationWording(answer: BeoFillAnswer, numbered: string): void 
         const term = price[2]?.trim();
         if (term && (!item.note || term.includes(item.note))) item.note = term;
       }
+      // A surcharge can be itemised as "+1 child 550 THB" and repeated in the totals
+      // under another name. Both citations identify the same priced row.
+      const cited = [item.line, ...answer.rest.filter(r => r.kind === "repeat" && r.of === item.line).map(r => r.line)];
+      const signed = cited.map(n => /^(\+(\d+)\s+[^:,;=]{1,80}?)\s+([\d,]+(?:\.\d{1,2})?)\s*(?:THB|บาท|бат|฿)$/iu.exec(source.get(n) ?? ""))
+        .filter(m => m && Number(m[2]) === item.qty && Number(m[3]!.replace(/,/g, "")) === item.total);
+      if (signed.length === 1) item.name = signed[0]![1]!.trim();
+      // An unnamed multiplication can repeat a labelled charge in the totals.
+      // Match its quantity, unit and total before using that label and unit description.
+      const quoted = cited.map(n => source.get(n) ?? "");
+      const multiplication = quoted.some(q => {
+        const m = /^(\d+)\s*[×x]\s*([\d,.]+)\s*(?:THB|บาท|бат|฿)?\s*=\s*([\d,.]+)\s*(?:THB|บาท|бат|฿)$/iu.exec(q);
+        return m && Number(m[1]) === item.qty && Number(m[2]!.replace(/,/g, "")) === item.price && Number(m[3]!.replace(/,/g, "")) === item.total;
+      });
+      if (multiplication) {
+        const totals = quoted.map(q => /^([^:]{1,120}):\s*([\d,.]+)\s*(?:THB|บาท|бат|฿)$/iu.exec(q))
+          .filter(m => m && Number(m[2]!.replace(/,/g, "")) === item.total);
+        if (totals.length === 1) item.name = totals[0]![1]!.trim();
+        const terms = quoted.filter(q => {
+          const unit = /^([\d,.]+)\s*(?:THB|บาท|бат|฿)\s+\p{L}/iu.exec(q);
+          return unit && Number(unit[1]!.replace(/,/g, "")) === item.price;
+        });
+        if (terms.length === 1 && (!item.note || nameKey(terms[0]!).includes(nameKey(item.note)))) item.note = terms[0]!;
+      }
       if (item.note) chargeNotes.set(item.line, item.note);
+    } else if (item.section === "show" && !item.id && item.time) {
+      // The detail and its shorter timetable repeat describe one custom activity.
+      // Prefer its explicitly labelled name so replay cannot create a second activity.
+      const cited = [item.line, ...answer.rest.filter(r => r.kind === "repeat" && r.of === item.line).map(r => r.line)];
+      const headings = cited.map(n => /^(?:entertainment|show|анимация|шоу|กิจกรรมบันเทิง|การแสดง)\s*:\s*([^,;.!?]{1,120})(?:,.*|\.)?$/iu.exec(source.get(n) ?? ""))
+        .filter(m => m !== null);
+      if (headings.length === 1 && !/[\d][\d,.]*\s*(?:THB|บาท|бат|฿)/iu.test(cited.map(n => source.get(n)).join(" "))) {
+        const title = headings[0]![1]!.replace(/\s+รวมอยู่ในแพ็กเกจ$/u, "").trim();
+        const words = nameKey(item.name).split(/\s+/u);
+        const full = nameKey(title).split(/\s+/u);
+        if (words.length >= 2 && words.every(w => full.includes(w))) item.name = title;
+      }
     } else if (!item.id && ["kids_drink", "adults_drink", "drink"].includes(item.section)) {
       // A single decanter line can give both its serving and its multiplication.
       const serving = /^(.+?)\s+[–—]\s*(\d+\s+[\p{L}\p{M} ]+)\s*×\s*[\d,.]+\s*=/u.exec(line);
       if (serving && item.name.toLowerCase().startsWith(serving[1]!.toLowerCase())) {
         item.name = serving[1] + " — " + serving[2]!.trim();
+      }
+      const measured = /^(.{1,120}?)\s+[–—]\s*(\d+)\s+([\p{L}\p{M} ]{1,30}\s*\([^()]{1,60}\))$/u.exec(line);
+      if (measured && Number(measured[2]) === item.qty && nameKey(item.name).startsWith(nameKey(measured[1]!))) {
+        item.name = measured[1]!.trim() + " — " + measured[3]!.trim();
       }
     }
   }
@@ -472,6 +519,51 @@ export type FillReaderResult = ({ ok: true; facts: FillReadFacts } & FillReading
 /** What a BEO fill asks: one text read against one park's catalogue. The routes take it as a dependency; a check scripts it. */
 export type FillReader = (input: FillReaderInput) => Promise<FillReaderResult>;
 
+/**
+ * A single fully priced confirmation line can identify a native option even if
+ * the model omitted its ID. Never infer a paid option from a similar name,
+ * another branch, an outside provider, a bare note, or a package inclusion.
+ */
+function matchQuotedOptions(answer: BeoFillAnswer, numbered: string, catalogue: BeoAiCatalogueView, lists: FillLists): void {
+  const source = numberedSourceLines(numbered);
+  const pkgLine = answer.lines.find(l => l.section === "package");
+  const packageId = pkgLine && lists.packages.get(pkgLine.id.toUpperCase());
+  const pkg = catalogue.packages.find(p => p.id === packageId);
+  const menuLine = answer.lines.find(l => l.section === "set_menu");
+  const menuId = (menuLine && lists.setMenus.get(menuLine.id.toUpperCase())) ?? pkg?.setMenuTemplateId;
+  const menu = catalogue.setMenus.find(m => m.id === menuId);
+  for (const item of answer.lines) {
+    if (item.section !== "set_choice" || item.id || !menu || !item.option) continue;
+    const label = nameKey(source.get(item.line) ?? "");
+    const slots = menu.items.filter(s => s.type === "choice_group" && s.options.some(o =>
+      nameKey(o) === nameKey(item.option) && label === nameKey(`${s.label}: ${o}`)));
+    if (slots.length === 1) item.id = [...lists.slots].find(([, s]) => s.setMenuId === menuId && s.itemId === slots[0]!.id)?.[0] ?? "";
+  }
+  const offers = [
+    ...catalogue.entertainment.map((e, index) => ({ section: "show", id: `E${index + 1}`, name: e.name, price: e.price })),
+    ...(pkg?.lines ?? []).filter(l => !l.included).map(l => ({
+      section: "add_on", id: [...lists.addOns].find(([, a]) => a.lineId === l.id && a.packageId === pkg?.id)?.[0],
+      name: l.label, price: l.unitPrice,
+    })),
+    ...(catalogue.till ?? []).map(t => ({ section: t.station, id: t.code, name: t.name, price: t.priceSatang })),
+  ];
+  for (const item of answer.lines) {
+    if (item.id || item.note || item.qty !== 1) continue;
+    const section = item.section;
+    const kind = section === "kids_food" || section === "adults_food" ? "kitchen"
+      : DRINK_SECTIONS[section] ? "bar" : section;
+    if (!["show", "add_on", "kitchen", "bar"].includes(kind)) continue;
+    const line = source.get(item.line) ?? "";
+    const text = section === "show" ? line.replace(/^(?:entertainment|show|анимация|шоу|กิจกรรมบันเทิง|การแสดง)\s*:\s*/iu, "") : line;
+    const quote = /^(.{1,160}?)(?:\s+[–—-]\s+|:\s*)(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(?:THB|บาท|бат|฿)$/iu.exec(text);
+    if (!quote || nameKey(item.name) !== nameKey(quote[1]!)) continue;
+    const price = Number(quote[2]!.replace(/,/g, ""));
+    if (price <= 0 || (item.price >= 0 && item.price !== price) || (item.total >= 0 && item.total !== price)) continue;
+    const matches = offers.filter(o => o.section === kind && nameKey(o.name) === nameKey(item.name) && o.price === Math.round(price * 100));
+    if (matches.length === 1 && matches[0]!.id) item.id = matches[0]!.id;
+  }
+}
+
 /** The engine's reader: the one model call (`readFill`), its answer checked against the lists it was handed. */
 export const engineFillReader =
   (model: FillModel | null): FillReader =>
@@ -479,6 +571,7 @@ export const engineFillReader =
     const lists = fillListsOf(input.catalogue);
     const read = await readFill(model, { mode: input.mode, text: input.text, inputChars: input.inputChars, today: input.today, park: input.park, lists });
     if (!read.ok) return read;
+    if (input.mode === "confirmation") matchQuotedOptions(read.answer, input.text, input.catalogue, lists);
     return { ok: true, facts: read.facts, ...rawOfFillAnswer(read.answer, lists, input.catalogue) };
   };
 

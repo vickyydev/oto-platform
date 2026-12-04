@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { adultsModeOf } from "@shared/kitchenAdults";
 import { Express, Request, Response, NextFunction, RequestHandler } from "express";
 import { z } from "zod";
@@ -620,7 +621,7 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         ...(catalogueUnread ? { catalogueUnread: true } : {}),
         tillMenu: { status: till.status, message: till.message },
         transcript: { lines: read.refs.length, cut: read.cut },
-        read: filled.read!,
+        read: read.mode === "confirmation" ? { ...filled.read!, confirmationKey: createHash("sha256").update(event.id + "\n" + read.text).digest("hex").slice(0, 32) } : filled.read!,
         park: place.name,
         replaces: await sectionsHeld(db, event.id),
         currentState: await beoReviewState(db, event.id),

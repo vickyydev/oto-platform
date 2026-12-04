@@ -22,6 +22,7 @@ export const PARTY_EXTRA_MONEY_MAX = 10_000_000_000;
 
 export interface BeoPartyExtra {
   id: string;
+  confirmationLineKey?: string;
   label: string;
   qty: number;
   /** Satang for one; null when only the line's total is known. */
@@ -47,7 +48,7 @@ export function partyExtrasOf(addOns: unknown): BeoPartyExtra[] {
     const total = wholeFrom(line.total, 0, PARTY_EXTRA_MONEY_MAX);
     if (!id || !label || total === null) return [];
     const notes = typeof line.notes === "string" && line.notes.trim() ? line.notes.trim() : null;
-    return [{ id, label, qty: wholeFrom(line.qty, 1, 9999) ?? 1, unitPrice: wholeFrom(line.unitPrice, 0, PARTY_EXTRA_MONEY_MAX), total, ...(notes ? { notes } : {}) }];
+    return [{ id, label, ...(typeof line.confirmationLineKey === "string" ? { confirmationLineKey: line.confirmationLineKey } : {}), qty: wholeFrom(line.qty, 1, 9999) ?? 1, unitPrice: wholeFrom(line.unitPrice, 0, PARTY_EXTRA_MONEY_MAX), total, ...(notes ? { notes } : {}) }];
   });
 }
 
@@ -56,17 +57,39 @@ export const partyExtrasTotal = (extras: readonly Pick<BeoPartyExtra, "total">[]
 
 const fold = (text: string): string => text.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
 
-/** Match each saved charge once, so an intentional pair survives a repeat approval. */
-export function extrasAdded(held: readonly BeoPartyExtra[], said: readonly BeoPartyExtra[]): BeoPartyExtra[] {
-  const unmatched = [...held];
-  return said.filter(line => {
-    const match = unmatched.findIndex(saved =>
-      fold(saved.label) === fold(line.label) && saved.qty === line.qty && saved.total === line.total
-      && saved.unitPrice === line.unitPrice && fold(saved.notes ?? "") === fold(line.notes ?? ""));
-    if (match < 0) return true;
-    unmatched.splice(match, 1);
-    return false;
-  });
+/** Each original charge matches at most once by its terms. A reread can also identify
+ * the same source line after the model or the reviewer changes its wording. */
+export function mergePartyExtras(held: readonly BeoPartyExtra[], said: readonly BeoPartyExtra[]): { lines: BeoPartyExtra[]; changed: number } {
+  const lines = [...held];
+  const used = new Set<number>();
+  const incomingKeys = new Set(said.map(line => line.confirmationLineKey).filter(Boolean));
+  let changed = 0;
+  for (const line of said) {
+    const sameTerms = (saved: BeoPartyExtra) => fold(saved.label) === fold(line.label) && saved.qty === line.qty && saved.total === line.total
+      && saved.unitPrice === line.unitPrice && fold(saved.notes ?? "") === fold(line.notes ?? "");
+    const sameId = lines.findIndex(saved => saved.id === line.id || (!!line.confirmationLineKey && saved.confirmationLineKey === line.confirmationLineKey));
+    if (sameId >= 0) {
+      used.add(sameId);
+      if (!sameTerms(lines[sameId]!)) {
+        lines[sameId] = { ...line, id: lines[sameId]!.id };
+        changed++;
+      }
+      continue;
+    }
+    const byTerms = held.findIndex((saved, i) => !used.has(i) && !incomingKeys.has(saved.confirmationLineKey)
+      && (!line.confirmationLineKey || !saved.confirmationLineKey || saved.confirmationLineKey.split("-")[0] !== line.confirmationLineKey.split("-")[0]) && sameTerms(saved));
+    if (byTerms >= 0) {
+      used.add(byTerms);
+      if (line.confirmationLineKey && held[byTerms]!.confirmationLineKey !== line.confirmationLineKey) {
+        lines[byTerms] = { ...held[byTerms]!, confirmationLineKey: line.confirmationLineKey };
+        changed++;
+      }
+    } else {
+      lines.push(line);
+      changed++;
+    }
+  }
+  return { lines, changed };
 }
 
 /** "Entry for adults × 11 · ฿2,750" as the record reads a line (`baht` formats satang). */

@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**4 December, SCRUM-1170 programme and menu entries.** On staging the 12:30 T-Rex activity opened in Programme and in its editor. The workshop and Zombie game saved as branch catalogue selections. This revision recovers a missing option ID from an exact quoted name and price in the right section and stabilises the two English labels that varied. Six live model reads reproduced the full T-Rex name and extra-child label. A second approval on one staging party also exposed a duplicate ticket and bar order. Typed food, drinks and extra charges now keep a reference to their confirmation line across approvals. The saved-record staging rerun is pending.
+
+
 **4 December, SCRUM-1170 record panel verified on staging.** More → AI Fill opens the paste box on both kinds of party. Reading the linked chat takes a separate click. The workshop test kept its text on Back, saved only on Apply and passed 73/73 checks. The linked chat kept the accepted show and left the unanswered drinks time empty. Both test parties and the simulator conversation were removed. Source `7cebcc507c027a21f5fd0936661fc7b4b6098e34` passed all six CI jobs. Jira stays in Testing for the two earlier label variations. [Staging evidence and pictures](../qa/proof-2026-12-04/SCRUM-1170/README.md).
 
 **4 December, SCRUM-1173 live on production HR.** The isolated release went live at 19:08 Bangkok. Its only changes are the paid-line reader and its test. The service started healthy and its migration check found nothing new to apply. Staging showed successful priced saves at Chalong and kept the paid quantity at Central. The owner has been asked to retry the original edit. [Release evidence](../qa/proof-2026-12-04/SCRUM-1173/README.md)

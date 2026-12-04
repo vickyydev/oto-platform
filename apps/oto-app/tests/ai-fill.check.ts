@@ -47,10 +47,16 @@ await check("all nine recorded confirmations survive review and approval validat
       const review: BeoAiReview = {
         proposal, catalogue, origin: "pasted", finalMessage: null, ruling: null,
         replaces: [], parentSelection: null, transcript: { lines: lines.length, cut: false },
-        read: { mode: "confirmation", seconds: 1, lines },
+        read: { mode: "confirmation", seconds: 1, lines, confirmationKey: "a".repeat(32) },
       };
       const state = initialReviewState(review, { bookedDate: "2026-09-12" });
       const body = BeoAiApproveBodySchema.parse(approveBodyOf(review,state,{conversationId:null,messageId:null}));
+      if (message === "m3") {
+        const drink = body.menuLines.find(l => l.menu === "bar");
+        assert.ok(drink?.confirmationLineKey, "the two decanters keep their source identity");
+        assert.equal(body.extras?.filter(l => l.confirmationLineKey).length, 4);
+        assert.equal(new Set(body.extras?.map(l => l.confirmationLineKey)).size, 4);
+      }
       assert.equal(readHeadlineOf(review,state)?.words, "Everything in the message was placed");
       assert.equal(body.menuLines.length, proposal.menuLines.length);
       assert.equal(body.extras?.length ?? 0, proposal.extras?.length ?? 0);

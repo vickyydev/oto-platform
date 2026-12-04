@@ -347,6 +347,8 @@ export interface BeoAiReadLine {
 
 /** SCRUM-1170: what the review says of the read itself. */
 export interface BeoAiRead {
+  /** Opaque identifier for a complete pasted confirmation on this party. */
+  confirmationKey?: string;
   mode: BeoAiFillMode;
   /** From the button's call to the answer read, in seconds. */
   seconds: number;
@@ -935,6 +937,7 @@ const calendarDay = z
     const t = new Date(Date.UTC(y, m - 1, d));
     return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
   });
+const confirmationLineKey = z.string().regex(/^[a-f0-9]{32}-[1-9]\d{0,5}$/).optional();
 const text = (max: number) => z.string().trim().min(1).max(max);
 const qty = z.number().int().min(1).max(1000);
 
@@ -975,6 +978,7 @@ export const BeoAiApproveBodySchema = z
         z
           .object({
             menu: z.enum(BEO_AI_MENUS),
+            confirmationLineKey,
             itemName: text(300),
             quantity: qty,
             productCode: z.string().trim().min(1).max(64).nullable(),
@@ -1050,7 +1054,7 @@ export const BeoAiApproveBodySchema = z
     extras: z
       .array(
         z
-          .object({ name: text(200), quantity: z.number().int().min(1).max(9999), unitPrice: z.number().min(0).max(100_000_000).nullable(), total: z.number().min(0).max(100_000_000), note: z.string().trim().max(500).optional() })
+          .object({ confirmationLineKey, name: text(200), quantity: z.number().int().min(1).max(9999), unitPrice: z.number().min(0).max(100_000_000).nullable(), total: z.number().min(0).max(100_000_000), note: z.string().trim().max(500).optional() })
           .strict(),
       )
       .max(50)

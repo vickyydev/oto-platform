@@ -29,7 +29,7 @@ import { programmeSourceOf } from "./beoProgrammeRead";
 import { adultsCopiesOf, adultsModeOf, adultsSetCopiesUncoded, foldDishName } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { depositWordsOf, type DepositSaveReason } from "@shared/partyDeposit";
-import { extrasAdded, partyExtrasOf, PARTY_EXTRAS_MAX, type BeoPartyExtra } from "@shared/beoPartyExtras";
+import { mergePartyExtras, partyExtrasOf, PARTY_EXTRAS_MAX, type BeoPartyExtra } from "@shared/beoPartyExtras";
 import { isTillPartyEventType } from "@shared/tillBilling";
 import type { db as appDb } from "../db";
 import { normalizeThaiPhone, validatePhoneInput } from "../phone-utils";
@@ -181,13 +181,26 @@ type KitchenLine = Record<string, unknown> & { source?: string };
 const asLines = (v: unknown): KitchenLine[] => (Array.isArray(v) ? (v as KitchenLine[]) : []);
 /** A review changes only the named dishes; unrelated manual lines keep their identity and edits. */
 function mergeReviewedLines(current: KitchenLine[], proposed: KitchenLine[]): KitchenLine[] {
-  const rest = [...current];
+  const result = [...current];
+  const used = new Set<number>();
+  const reserved = new Set(proposed.map(l => l.confirmationLineKey).filter(Boolean));
   for (const line of proposed) {
-    const at = rest.findIndex((held) => held.source !== "set_menu" && fold(held.itemName) === fold(line.itemName) && fold(held.productCode) === fold(line.productCode) && (held.audience ?? "everyone") === (line.audience ?? "everyone"));
-    if (at < 0) rest.push({ ...line, chargeApproved: true });
-    else rest[at] = { ...rest[at], ...line, id: rest[at]!.id, chargeApproved: rest[at]!.chargeApproved === true };
+    const key = line.confirmationLineKey;
+    let at = key ? result.findIndex(held => held.confirmationLineKey === key && held.source !== "set_menu") : -1;
+    if (at < 0) {
+      const candidates = key ? current : result;
+      at = candidates.findIndex((held, i) => (!key || !used.has(i)) && held.source !== "set_menu" && !reserved.has(held.confirmationLineKey)
+        && (!key || !held.confirmationLineKey || String(held.confirmationLineKey).split("-")[0] !== String(key).split("-")[0])
+        && fold(held.itemName) === fold(line.itemName) && fold(held.productCode) === fold(line.productCode)
+        && (held.audience ?? "everyone") === (line.audience ?? "everyone"));
+    }
+    if (at < 0) result.push({ ...line, chargeApproved: true });
+    else {
+      used.add(at);
+      result[at] = { ...result[at], ...line, id: result[at]!.id, chargeApproved: result[at]!.chargeApproved === true };
+    }
   }
-  return rest;
+  return result;
 }
 
 const asCollection = (v: unknown): Record<string, unknown> =>
@@ -730,6 +743,7 @@ export async function approveBeoAiFill(
 
   const incomingExtras: BeoPartyExtra[] = (body.extras ?? []).map((x) => ({
       id: `px_${randomUUID()}`,
+      ...(x.confirmationLineKey ? { confirmationLineKey: x.confirmationLineKey } : {}),
       label: x.name,
       qty: x.quantity,
       unitPrice: x.unitPrice === null ? null : Math.round(x.unitPrice * 100),
@@ -742,13 +756,21 @@ export async function approveBeoAiFill(
     // SCRUM-843: the event's row is held from here to the commit, as the platform's gateway fact
     // and the BEO's Save hold it. A paid chat claim below only reads this receipt and leaves it unchanged.
     const [ev] = await tx.select().from(coreEvents).where(and(eq(coreEvents.id, event.id), eq(coreEvents.tenantId, event.tenantId))).for("update");
-    const savedState = await beoReviewState(tx, event.id, true);
+    const destinations = new Map<string, string>();
+    const savedState = await beoReviewState(tx, event.id, true, destinations);
+    for (const l of body.menuLines) {
+      if (!l.confirmationLineKey) continue;
+      const destination = l.menu === "bar" ? "bar/" + (l.audience ?? "everyone") : l.menu;
+      const previous = destinations.get(l.confirmationLineKey);
+      if (previous && previous !== destination) return "changedDestination" as const;
+      destinations.set(l.confirmationLineKey, destination);
+    }
     if (body.expectedState ? savedState.version !== body.expectedState : savedState.lines.length > 0) return false;
 
     if (incomingExtras.length) {
       const [billing] = await tx.select({ addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, event.id));
       const held = partyExtrasOf(billing?.addOns);
-      if (held.length + extrasAdded(held, incomingExtras).length > PARTY_EXTRAS_MAX) return "tooManyExtras" as const;
+      if (mergePartyExtras(held, incomingExtras).lines.length > PARTY_EXTRAS_MAX) return "tooManyExtras" as const;
     }
 
     // The event's own fields. SCRUM-904: the age the child turns and the family's WhatsApp number
@@ -909,6 +931,7 @@ export async function approveBeoAiFill(
         if (coded.code) matches.push({ kind: "menu", code: coded.code, name: coded.name });
         return {
           id: `ai_${randomUUID()}`,
+          ...(l.confirmationLineKey ? { confirmationLineKey: l.confirmationLineKey } : {}),
           itemName: coded.name ?? l.itemName,
           quantity: l.quantity,
           // SCRUM-944: the till's code is the line's own product code, as a line picked from the
@@ -1133,6 +1156,7 @@ export async function approveBeoAiFill(
         if (coded.code) matches.push({ kind: "bar", code: coded.code, name: coded.name });
         return {
           id: `ai_${randomUUID()}`,
+          ...(l.confirmationLineKey ? { confirmationLineKey: l.confirmationLineKey } : {}),
           itemName: coded.name ?? l.itemName,
           quantity: l.quantity,
           chargeApproved: true,
@@ -1281,12 +1305,12 @@ export async function approveBeoAiFill(
       const [billing] = await tx.select({ id: beoEventBilling.id, addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, event.id));
       const addOns = asCollection(billing?.addOns);
       const held = partyExtrasOf(addOns);
-      const added = extrasAdded(held, incomingExtras);
-      if (added.length > 0) {
-        const values = { addOns: { ...addOns, extras: [...held, ...added] }, updatedAt: input.now };
+      const merged = mergePartyExtras(held, incomingExtras);
+      if (merged.changed > 0) {
+        const values = { addOns: { ...addOns, extras: merged.lines }, updatedAt: input.now };
         if (billing) await tx.update(beoEventBilling).set(values).where(eq(beoEventBilling.id, billing.id));
         else await tx.insert(beoEventBilling).values({ eventId: event.id, ...values });
-        written.extras = added.length;
+        written.extras = merged.changed;
       }
     }
 
@@ -1372,6 +1396,7 @@ export async function approveBeoAiFill(
     return true;
   });
 
+  if (accepted === "changedDestination") return { ok: false, status: 409, message: "This confirmation already placed an item at a different table. Open Food & Drinks to check its table before applying it again." };
   if (accepted === "tooManyExtras") return { ok: false, status: 400, message: `A party can hold up to ${PARTY_EXTRAS_MAX} extra charges. Nothing was written.` };
   if (!accepted) return { ok: false, status: 409, message: "This BEO changed after the review opened. Read the chat again to compare the latest saved plan. Nothing was written." };
   return { ok: true, written, notWritten, paidLinesKept };
