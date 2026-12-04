@@ -29,6 +29,7 @@ import { useCatalogStore } from '@/store/CatalogStoreContext';
 import { getDefaultTier } from '@/store/catalogStore';
 import { menuIsServerBacked } from '@/api/menu';
 import {
+  availableMerchQuantity,
   inventoryFor,
   refreshSellableStock,
   stockIsServerBacked,
@@ -117,6 +118,15 @@ export default function MerchStation() {
   const [cancelRefusal, setCancelRefusal] = useState<string | null>(null);
   const [platformSale, setPlatformSale] = useState<ApiSale | null>(null);
   const [preparingPayment, setPreparingPayment] = useState(false);
+  const [stockRead, setStockRead] = useState<'idle' | 'reading' | 'failed'>('idle');
+  const stockRequest = useRef(0);
+  const rereadRefusedStock = () => {
+    const request = ++stockRequest.current;
+    setStockRead('reading');
+    void refreshSellableStock().then((read) => {
+      if (request === stockRequest.current) setStockRead(read ? 'idle' : 'failed');
+    });
+  };
   const [recovered, setRecovered] = useState<ApiSale | null>(null);
   const completedSaleRef = useRef<string | null>(null);
   const paymentSnapshotRef = useRef<{ epoch: number; scope: string; prepare: () => Promise<SaleWriteOutcome>; complete: (sale: ApiSale, settlements: readonly PaymentSettlement[]) => void } | null>(null);
@@ -422,17 +432,9 @@ export default function MerchStation() {
       if (qty <= 0) return prev.filter((l) => l.id !== lineId);
       return prev.map((l) => {
         if (l.id !== lineId) return l;
-        // Per-variant stock clamp for inventory-backed lines.
-        let maxStock: number;
-        if (l.variantId && l.merchItem.inventoryItemId) {
-          const invItem = inventoryFor(l.merchItem.inventoryItemId);
-          const v = invItem?.variants.find((vv) => vv.id === l.variantId);
-          maxStock = v?.stock ?? Infinity;
-        } else {
-          maxStock = l.merchItem.stock ?? Infinity;
-        }
-        const clamped = Math.min(qty, maxStock);
-        return { ...l, qty: clamped, lineTotal: merchLineTotal(l.merchItem, clamped) };
+        const maxStock = availableMerchQuantity(l.merchItem, l.variantId) ?? Infinity;
+        if (qty > l.qty && qty > maxStock) return l;
+        return { ...l, qty, lineTotal: merchLineTotal(l.merchItem, qty) };
       });
     });
   };
@@ -516,6 +518,8 @@ export default function MerchStation() {
   };
 
   const resetOrder = () => {
+    stockRequest.current++;
+    setStockRead('idle');
     const original = recovered?.id ?? saleWriter.committed?.id;
     if (saleIdentity && original) forgetShopPayment(saleIdentity.branchId, saleIdentity.stationId, original);
     // A new sale takes new ids; any answer still in flight for the previous one
@@ -699,6 +703,7 @@ export default function MerchStation() {
     isCurrentScope: (scope) => !staffLocked.current && scope === paymentScopeRef.current.scope && paymentScopeRef.current.epoch === saleEpochRef.current,
     active: stage === 'payment' && recoveryInScope,
     paused: locked || !recoveryInScope,
+    onStockShort: rereadRefusedStock,
     totalSatang: Math.round(total * 100),
     prepareSale: () => paymentSnapshotRef.current?.prepare() ?? recordSaleOnPlatform(paymentEpoch),
     finaliseSale: saleWriter.finalise,
@@ -781,7 +786,13 @@ export default function MerchStation() {
               )}
 
               <div className="flex-1 min-h-0">
-                <MerchGrid items={merchItems} quantities={quantities} onAdd={handleAdd} />
+                {stockRead === 'reading' && <p role="status">Checking updated stock…</p>}
+                {stockRead === 'failed' && (
+                  <p role="status">Stock could not be refreshed. Check availability before adding items.{' '}
+                    <Button variant="link" onClick={rereadRefusedStock}>Refresh stock</Button>
+                  </p>
+                )}
+                <MerchGrid items={merchItems} quantities={quantities} onAdd={handleAdd} stockConfirmed={stockRead === 'idle'} />
               </div>
             </div>
             {/* Scrolls as a column on a short screen, as the ticket till's panel does. */}

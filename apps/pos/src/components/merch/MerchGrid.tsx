@@ -16,6 +16,7 @@ interface MerchGridProps {
   // and the remaining-availability clamp (can't add past on-hand stock).
   quantities: Record<string, number>;
   onAdd: (item: MerchItem) => void;
+  stockConfirmed?: boolean;
 }
 
 /**
@@ -111,7 +112,7 @@ function StockLine({
   );
 }
 
-export function MerchGrid({ items: given, quantities, onAdd }: MerchGridProps) {
+export function MerchGrid({ items: given, quantities, onAdd, stockConfirmed = true }: MerchGridProps) {
   // S2-14b — the counts on the tiles are the platform's (`api/stock.ts`):
   // everything the branch holds, re-read after every sale the till closes.
   const stockVersion = useSellableStockVersion();
@@ -209,7 +210,7 @@ export function MerchGrid({ items: given, quantities, onAdd }: MerchGridProps) {
                 </div>
                 <div className="mt-3">
                   <StockLine
-                    tracked={tracked}
+                    tracked={tracked && stockConfirmed}
                     out={out}
                     low={low}
                     remaining={remaining}

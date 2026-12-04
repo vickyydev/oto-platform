@@ -781,7 +781,8 @@ export function useSaleWriter(): SaleWriter {
             ...(answeredByBox(err) ? { answeredBy: 'box' as const } : {}),
           });
         }
-        return { ok: false, saleId: ids.saleId, message, retryable };
+        return { ok: false, saleId: ids.saleId, message, retryable,
+          ...(err instanceof ApiError && err.code === 'STOCK_SHORT' ? { code: err.code } : {}) };
       }
     };
 

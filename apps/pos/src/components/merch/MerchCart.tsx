@@ -3,6 +3,7 @@ import { ManualDiscount, MerchOrderLine, Wristband } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
+import { availableMerchQuantity } from '@/api/stock';
 import { resolveRateToday } from '@/lib/pricingMode';
 import { taxRowsOf, type TaxBreakdownBaht } from '@/lib/cartWire';
 import { formatDiscountDetail, formatDiscountTarget } from '@/lib/manualDiscount';
@@ -215,7 +216,7 @@ export function MerchCart({
                   </div>
                   <QuantityStepper
                     value={line.qty}
-                    max={line.merchItem.stock}
+                    max={availableMerchQuantity(line.merchItem, line.variantId)}
                     onChange={(q) => onChangeQty(line.id, q)}
                     size="sm"
                     ariaLabel={line.merchItem.name}

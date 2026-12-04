@@ -118,6 +118,8 @@ export interface PaymentStageOptions {
   finaliseSale: (tender?: SaleTenderPayload, actionId?: string) => Promise<SaleWriteOutcome>;
   onComplete: (sale: ApiSale, settlements: readonly PaymentSettlement[]) => void | Promise<void>;
   onLeftBehind?: (saleId: string) => void;
+  /** The server refused the available quantity. The shop can reread its shelf. */
+  onStockShort?: () => void;
   /** S2-14a round 2 — spend this wallet first, on the confirm press. Null for no credit. */
   wallet?: PaymentStageWallet | null;
   /**
@@ -452,6 +454,7 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
       if (stockWords !== null) {
         retryOperation.current = null;
         update({ phase: 'failed', retryable: false, error: stockWords });
+        if (err instanceof ApiError && err.code === 'STOCK_SHORT') optionsRef.current.onStockShort?.();
         return;
       }
       const reserved = err instanceof ApiError && err.code === 'PAYMENT_IN_FLIGHT';
@@ -472,6 +475,7 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
     if (!result.ok || !result.written) {
       update({ phase: 'failed', error: result.ok ? 'Record this sale before taking payment.' : result.message,
         retryable: !result.ok && result.retryable });
+      if (!result.ok && result.code === 'STOCK_SHORT') optionsRef.current.onStockShort?.();
       return null;
     }
     const balance = result.sale.status === 'paid' || result.sale.status === 'finalised' ? 0
@@ -620,6 +624,7 @@ export function usePaymentStage(supplied: PaymentStageOptions): PaymentStageCont
           // press — nothing taken, nothing saved; its words exactly, no retry.
           retryOperation.current = null;
           update({ phase: 'failed', retryable: false, error: result.message });
+          if (result.code === 'STOCK_SHORT') optionsRef.current.onStockShort?.();
           return;
         }
         if (!result.ok || !result.written) {

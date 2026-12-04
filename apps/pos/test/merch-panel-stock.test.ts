@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SellableStock } from '@oto/shared';
-import { loadSellableStock, merchItemsWithStock } from '@/api/stock';
+import { availableMerchQuantity, loadSellableStock, merchItemsWithStock, refreshSellableStock } from '@/api/stock';
 import { getMerchItems, upsertMerchItem, wwp } from '@/store/catalogStore';
 import { isLowStock, isOutOfStock } from '@/lib/merch';
 
@@ -41,6 +41,34 @@ afterEach(() => {
 });
 
 describe('the Merch panel’s stock', () => {
+  it('updates an existing basket and its size when a newer shelf read overtakes an old one', async () => {
+    const item = { id: CAP, name: 'Cap', price: wwp(100), active: true, inventoryItemId: CAP, stock: 19 };
+    const shelf = (available: number) => new Response(JSON.stringify({
+      ...answer,
+      products: [{ productId: CAP, name: 'Cap', sizes: [
+        { ...size(available, available ? 'ok' : 'out'), variantId: 'blue' },
+        { ...size(2, 'low'), variantId: 'red' },
+      ] }],
+    }));
+    let finishOldRead!: (response: Response) => void;
+    const delayed = new Promise<Response>((resolve) => { finishOldRead = resolve; });
+    const fetchStock = vi.fn()
+      .mockResolvedValueOnce(shelf(17))
+      .mockReturnValueOnce(delayed)
+      .mockResolvedValueOnce(shelf(0));
+    vi.stubGlobal('fetch', fetchStock);
+    await loadSellableStock(BRANCH);
+    const older = refreshSellableStock();
+    expect(availableMerchQuantity(item)).toBe(19);
+    expect(await refreshSellableStock()).toBe(true);
+    finishOldRead(shelf(17));
+    expect(await older).toBe(false);
+    expect(availableMerchQuantity(item, 'blue')).toBe(0);
+    expect(availableMerchQuantity(item, 'red')).toBe(2);
+    expect(availableMerchQuantity(item)).toBe(2);
+    expect(item.stock).toBe(19);
+  });
+
   it('flags a low and an out item with the platform’s figures, and leaves an untracked one alone', async () => {
     for (const [id, name, active] of [
       [CAP, 'Cap', true],

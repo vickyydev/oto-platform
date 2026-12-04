@@ -23,6 +23,8 @@ import { INVENTORY_DEFAULT_VARIANT_ID, type InventoryItem, type InventoryVariant
 import { api, ApiError, isMissingRoute, idemKey } from './client';
 
 let branchId: string | null = null;
+let requestedBranch: string | null = null;
+let requestSequence = 0;
 let byProduct = new Map<string, SellableStockProduct>();
 let version = 0;
 const listeners = new Set<() => void>();
@@ -44,8 +46,11 @@ function subscribe(listener: () => void): () => void {
  * figures are now on screen.
  */
 export async function loadSellableStock(forBranchId: string): Promise<boolean> {
+  requestedBranch = forBranchId;
+  const request = ++requestSequence;
   try {
     const answer = await api.get<SellableStock>(`/branches/${forBranchId}/stock/sellable`);
+    if (request !== requestSequence || answer.branchId !== forBranchId) return false;
     branchId = forBranchId;
     byProduct = new Map(answer.products.map((p) => [p.productId, p]));
     publish();
@@ -57,9 +62,9 @@ export async function loadSellableStock(forBranchId: string): Promise<boolean> {
   }
 }
 
-/** Read the branch's stock again — after a sale closes, so the grid shows what is left. */
-export async function refreshSellableStock(): Promise<void> {
-  if (branchId) await loadSellableStock(branchId);
+/** Read the current branch after a sale or a quantity refusal. Ignore older replies. */
+export async function refreshSellableStock(): Promise<boolean> {
+  return requestedBranch ? loadSellableStock(requestedBranch) : false;
 }
 
 /** True once the platform has answered for this branch. */
@@ -117,6 +122,14 @@ export function withPlatformStock(item: MerchItem): MerchItem {
   delete next.lowStockThreshold;
   if (one && one.lowStockThreshold !== null) next.lowStockThreshold = one.lowStockThreshold;
   return next;
+}
+
+/** A basket keeps its price and its quantity. Its add button follows the current shelf. */
+export function availableMerchQuantity(item: MerchItem, variantId?: string): number | undefined {
+  if (variantId && item.inventoryItemId) {
+    return inventoryFor(item.inventoryItemId)?.variants.find((variant) => variant.id === variantId)?.stock;
+  }
+  return withPlatformStock(item).stock;
 }
 
 /**

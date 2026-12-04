@@ -77,6 +77,7 @@ function mount(totalSatang: number, opts: { credit?: boolean; finalise?: Payment
     prepareSale: vi.fn<PaymentStageOptions['prepareSale']>().mockResolvedValue(outcome(sale)),
     finaliseSale: opts.finalise ?? vi.fn<PaymentStageOptions['finaliseSale']>(),
     onComplete: vi.fn<PaymentStageOptions['onComplete']>(),
+    onStockShort: vi.fn(),
     wallet: opts.credit ? { key: KEY, useCredit: true, previewSatang: totalSatang } : null,
   };
   const hook = renderHook((props: PaymentStageOptions) => usePaymentStage(props), options);
@@ -101,6 +102,7 @@ describe('Q1 — the box’s stock refusals reach the till verbatim', () => {
     // Retry does not send the same cart at the same shelf again.
     await t.result.current.retry();
     expect(finalise).toHaveBeenCalledTimes(1);
+    expect(t.options.onStockShort).toHaveBeenCalledTimes(code === 'STOCK_SHORT' ? 1 : 0);
     expect(t.options.onComplete).not.toHaveBeenCalled();
   });
 
@@ -113,6 +115,7 @@ describe('Q1 — the box’s stock refusals reach the till verbatim', () => {
     expect(t.result.current.state).toMatchObject({ phase: 'failed', error: words, retryable: false, settlements: [] });
     await t.result.current.retry();
     expect(intent).toHaveBeenCalledTimes(1);
+    expect(t.options.onStockShort).toHaveBeenCalledTimes(code === 'STOCK_SHORT' ? 1 : 0);
   });
 
   it.each(REFUSALS)('credit press on the box refused %s: the words exactly; the credit toggle is not refused', async (code, words) => {
