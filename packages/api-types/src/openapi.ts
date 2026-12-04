@@ -40428,6 +40428,11 @@ export interface paths {
                             }[];
                             /** Format: uuid */
                             defaultReceptionBranchId: string | null;
+                            customerSenderParks?: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[] | null;
                             capabilities: {
                                 writes: boolean;
                                 dashboard: boolean;

@@ -5,11 +5,12 @@ import { assistantCapabilities } from '@/api/assistant';
 import { AssistantSettings, assistantSections } from '@/components/AssistantSettings';
 import { FOCUS_INSIDE, PAGE_COLUMN } from '@/components/settings-parts';
 import { TemplateSettings } from '@/components/TemplateSettings';
+import { CustomerSenderSettings } from '@/components/CustomerSenderSettings';
 import { BTN_ICON, SEGMENT, SEGMENT_BAND_LOOK, SEGMENT_OFF, SEGMENT_ON } from '@/components/ui';
 import type { AssistantTab, SettingsPage } from '@/lib/url';
 
 /** A page of the settings frame: Templates, or one of the assistant's sections. */
-export type SettingsKey = 'templates' | AssistantTab;
+export type SettingsKey = 'templates' | 'senders' | AssistantTab;
 
 export interface SettingsNavItem {
   key: SettingsKey;
@@ -21,6 +22,7 @@ export interface SettingsNavItem {
 
 const ICON: Record<SettingsKey, LucideIcon> = {
   templates: FileText,
+  senders: Radio,
   numbers: Radio,
   knowledge: BookOpen,
   examples: MessageSquareQuote,
@@ -41,6 +43,7 @@ export const BACK_TO_INBOX = 'Back to inbox';
 export function settingsNav(me: InboxMe): SettingsNavItem[] {
   return [
     ...(me.capabilities.templates ? [{ key: 'templates', label: 'Templates', page: 'templates', section: null } as const] : []),
+    ...(me.customerSenderParks ? [{ key: 'senders', label: 'Customer WhatsApp', page: 'senders', section: null } as const] : []),
     ...assistantSections(assistantCapabilities(me)).map(
       ([section, label]): SettingsNavItem => ({ key: section, label, page: 'assistant', section }),
     ),
@@ -54,7 +57,7 @@ export function settingsNav(me: InboxMe): SettingsNavItem[] {
  * may open none of it.
  */
 export function settingsCurrent(items: readonly SettingsNavItem[], page: SettingsPage, section: AssistantTab | null): SettingsKey | null {
-  if (page === 'templates') return items.some((i) => i.key === 'templates') ? 'templates' : null;
+  if (page !== 'assistant') return items.some((i) => i.key === page) ? page : null;
   const assistant = items.filter((i) => i.page === 'assistant');
   return (assistant.find((i) => i.section === section) ?? assistant[0])?.key ?? null;
 }
@@ -81,11 +84,11 @@ function NavList({ items, current, onOpen }: { items: readonly SettingsNavItem[]
       </button>
     );
   };
-  const templates = items.filter((i) => i.page === 'templates');
+  const general = items.filter((i) => i.page !== 'assistant');
   const assistant = items.filter((i) => i.page === 'assistant');
   return (
     <nav aria-label="Settings pages" className="flex flex-col gap-[18px]">
-      {templates.length > 0 && <div className="flex flex-col gap-0.5">{templates.map(line)}</div>}
+      {general.length > 0 && <div className="flex flex-col gap-0.5">{general.map(line)}</div>}
       {assistant.length > 0 && (
         <div role="group" aria-labelledby={groupId} className="flex flex-col gap-0.5">
           <h3 id={groupId} className="mb-1 px-3 text-meta font-bold text-ink-muted">
@@ -247,6 +250,7 @@ export function SettingsFrame({
         {/* Each page in the centred column; Teach, a chat, takes the whole area and its height, its message box at the foot. */}
         <div className={current === 'teach' ? 'flex min-h-full w-full flex-col' : `${PAGE_COLUMN} pb-8 pt-4 md:pt-6`}>
           {current === 'templates' && <TemplateSettings me={me} />}
+          {current === 'senders' && me.customerSenderParks && <CustomerSenderSettings parks={me.customerSenderParks} />}
           {/* The assistant's pages, or its own "You do not manage the assistant."; mounted for Teach while Templates shows. */}
           {(caps.kb || caps.ai || page === 'assistant') && (
             <AssistantSettings

@@ -930,6 +930,8 @@ export const InboxMeSchema = z.object({
   people: z.array(InboxPersonSchema),
   /** The reception team of the operator's first park: where `teamDestOf` sends a general conversation with no branch. */
   defaultReceptionBranchId: Uuid.nullable(),
+  /** Active parks offered to an operator-level channel administrator. Null or absent hides sender setup. */
+  customerSenderParks: z.array(z.object({ id: Uuid, name: z.string() })).nullable().optional(),
   capabilities: z.object({
     /**
      * The write switch (plan "Write switch"): the write actions are live. On

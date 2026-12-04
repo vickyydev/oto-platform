@@ -58,6 +58,9 @@ export const inboxApi = {
   /** Who is reading, their tabs, the teams and people, what they may do, and the simulator. */
   me: () => api.get<ApiResponse<'/inbox/me', 'get'>>('/inbox/me'),
 
+  connectCustomerSender: (body: ApiBody<'/inbox/customer-senders', 'post'>) =>
+    api.post<ApiResponse<'/inbox/customer-senders', 'post'>>('/inbox/customer-senders', body, { idempotencyKey: idemKey() }),
+
   conversations: (q: ListQuery) =>
     api.get<ApiResponse<'/inbox/conversations', 'get'>>(`/inbox/conversations${qs(q)}`),
 

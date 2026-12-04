@@ -27,7 +27,7 @@ import {
 import { errors } from '../../lib/errors';
 import { audit } from '../audit';
 import { childOfMember, familyProfilesMode } from '../family';
-import type { EffectivePermission } from '../permissions';
+import { hasPermission, type EffectivePermission } from '../permissions';
 import type { Tx } from '../tx';
 import { divertTarget } from './actions';
 import { conversationEventOf } from './book-date';
@@ -1022,6 +1022,11 @@ export async function inboxMe(
   }
   const names = await accountNames(db, viewer.operatorId, [viewer.accountId, ...people.keys()]);
   const reception = teams.find((t) => t.key === 'reception');
+  const customerSenderParks = hasPermission(effective, 'inbox:channel:manage', { operatorId: viewer.operatorId, operatorOnly: true })
+    ? await db.select({ id: s.branch.id, name: s.branch.name }).from(s.branch)
+        .where(and(eq(s.branch.operatorId, viewer.operatorId), isNull(s.branch.archivedAt)))
+        .orderBy(asc(s.branch.name), asc(s.branch.id))
+    : null;
 
   // The simulator panel: the deployment runs the simulator AND the viewer may
   // drive it — the same two checks the `/inbox/simulator/*` routes make.
@@ -1109,6 +1114,7 @@ export async function inboxMe(
       ai: holdsAnywhere(effective, 'inbox:ai:manage', viewer.operatorId),
     },
     simulator,
+    customerSenderParks,
     contactChannels,
     // SCRUM-908: the WhatsApp test lines, each an inbox of its own in the rail.
     testLines: await testLinesOf(db, viewer, effective),

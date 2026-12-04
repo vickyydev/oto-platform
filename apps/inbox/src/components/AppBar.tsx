@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Bot, Check, FileText, FlaskConical, LayoutGrid, LogOut, Monitor, Moon, PanelRight, Plus, Search, Sun, X, type LucideIcon } from 'lucide-react';
+import { Bot, Check, FileText, FlaskConical, LayoutGrid, LogOut, Monitor, Moon, PanelRight, Plus, Radio, Search, Sun, X, type LucideIcon } from 'lucide-react';
 import type { InboxMe } from '@/api/inbox';
 import { assistantCapabilities } from '@/api/assistant';
 import logoUrl from '@/assets/logo-oto.png';
@@ -33,12 +33,13 @@ export function settingsMenuEntries(me: InboxMe): { key: SettingsEntryKey; label
   const caps = assistantCapabilities(me);
   return [
     ...(me.capabilities.templates ? [{ key: 'templates' as const, label: 'Templates' }] : []),
+    ...(me.customerSenderParks ? [{ key: 'senders' as const, label: 'Customer WhatsApp' }] : []),
     ...(caps.kb || caps.ai ? [{ key: 'assistant' as const, label: 'Assistant' }] : []),
     ...(me.simulator ? [{ key: 'simulator' as const, label: 'Simulator · test only' }] : []),
   ];
 }
 
-const ENTRY_ICON: Record<SettingsEntryKey, LucideIcon> = { templates: FileText, assistant: Bot, simulator: FlaskConical };
+const ENTRY_ICON: Record<SettingsEntryKey, LucideIcon> = { templates: FileText, senders: Radio, assistant: Bot, simulator: FlaskConical };
 
 /** The three themes (SCRUM-653), chosen in the account menu; the choice is saved on the account. */
 export const THEME_CHOICES: { theme: Theme; label: string; icon: LucideIcon }[] = [

@@ -93,6 +93,7 @@ export function Workspace({ me }: { me: InboxMe }) {
   const [arrival] = useState(() =>
     viewFromUrl(window.location.search, me.tabs, homeTab, {
       templates: me.capabilities.templates,
+      senders: !!me.customerSenderParks,
       assistant: assistantCaps.kb || assistantCaps.ai,
     }),
   );
@@ -498,10 +499,11 @@ export function Workspace({ me }: { me: InboxMe }) {
 
   // Back and forward: the address into state.
   const allowTemplates = me.capabilities.templates;
+  const allowSenders = !!me.customerSenderParks;
   const allowAssistant = assistantCaps.kb || assistantCaps.ai;
   useEffect(() => {
     const onPop = () => {
-      const view = viewFromUrl(window.location.search, me.tabs, homeTab, { templates: allowTemplates, assistant: allowAssistant });
+      const view = viewFromUrl(window.location.search, me.tabs, homeTab, { templates: allowTemplates, assistant: allowAssistant, senders: allowSenders });
       setTab(view.tab);
       setFilters((f) => {
         const archiveRange = view.archiveRange ?? f.archiveRange;
@@ -517,7 +519,7 @@ export function Workspace({ me }: { me: InboxMe }) {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [me.tabs, homeTab, pin, allowTemplates, allowAssistant]);
+  }, [me.tabs, homeTab, pin, allowTemplates, allowAssistant, allowSenders]);
 
   // A settings page in place of the workspace, and the way back (U11).
   const chooseSettings = (page: SettingsPage | null) => {

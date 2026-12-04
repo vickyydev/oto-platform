@@ -16,6 +16,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FileText } from 'lucide-react';
 import { ApiError } from '@/api/client';
+import { settingsMenuEntries } from '@/components/AppBar';
+import type { SettingsPage, AssistantTab } from '@/lib/url';
 import { inboxApi, type InboxMe, type ManagedTemplate } from '@/api/inbox';
 import { BACK_TO_INBOX, SettingsFrame, settingsCurrent, settingsNav, type SettingsKey } from '@/components/SettingsFrame';
 import {
@@ -75,12 +77,12 @@ const PEOPLE: Array<[string, InboxMe, SettingsKey[]]> = [
   ['an agent', viewer({}), []],
 ];
 
-const frame = (me: InboxMe, page: 'templates' | 'assistant', section: SettingsKey | null = null) =>
+const frame = (me: InboxMe, page: SettingsPage, section: AssistantTab | null = null) =>
   renderToStaticMarkup(
     createElement(SettingsFrame, {
       me,
       page,
-      section: section === 'templates' ? null : section,
+      section,
       accessKey: '',
       onOpen: noop,
       onBack: noop,
@@ -327,6 +329,29 @@ const press = async (el: Element | null | undefined) => {
   await act(async () => void (el as HTMLElement).click());
   await settle();
 };
+it('offers customer sender setup only with the operator capability and displays its refusal and webhook path', async () => {
+  const allowed = { ...viewer({}), customerSenderParks: [{ id: CENTRAL, name: 'ZZ TEST Park' }] };
+  const denied = { ...viewer({ templates: true, kb: true, ai: true }), customerSenderParks: null };
+  expect(settingsMenuEntries(allowed).map(i => i.key)).toContain('senders');
+  expect(settingsMenuEntries(denied).map(i => i.key)).not.toContain('senders');
+  expect(settingsCurrent(settingsNav(denied), 'senders', null)).toBeNull();
+  const modal = await mount(createElement(SettingsFrame, { me: allowed, page: 'senders', section: null, accessKey: '', onOpen: noop, onBack: noop }));
+  const form = modal.querySelector('form')!;
+  expect(form.querySelector('select')!.value).toBe(CENTRAL);
+  const submit = form.querySelector('button')!;
+  const bind = vi.spyOn(inboxApi, 'connectCustomerSender')
+    .mockRejectedValueOnce(new Error('No connected number is configured for this park.'))
+    .mockResolvedValueOnce({ id: CENTRAL, branchId: CENTRAL, webhookPath: '/webhooks/inbox/twilio/zz-test' });
+  await press(submit);
+  expect(bind).not.toHaveBeenCalled();
+  form.querySelector<HTMLInputElement>('[name=displayName]')!.value = 'ZZ TEST service desk';
+  form.querySelector<HTMLInputElement>('[name=credentialRef]')!.value = 'TEST_DESK';
+  await press(submit);
+  expect(form.querySelector('[role=alert]')?.textContent).toBe('No connected number is configured for this park.');
+  await press(submit);
+  expect(bind).toHaveBeenCalledWith({ branchId: CENTRAL, credentialRef: 'TEST_DESK', displayName: 'ZZ TEST service desk' });
+  expect(form.querySelector('[role=status]')?.textContent).toContain('/webhooks/inbox/twilio/zz-test');
+});
 const byName = (name: string | RegExp) =>
   [...document.querySelectorAll<HTMLElement>('button, [role="menuitem"]')].find((b) =>
     typeof name === 'string' ? (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name : name.test(b.getAttribute('aria-label') ?? b.textContent ?? ''),

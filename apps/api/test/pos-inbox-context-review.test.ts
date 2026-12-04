@@ -2,6 +2,9 @@ import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { schema as s } from '@oto/db';
 import { twilioServiceConsent } from '../src/services/inbox/customer-reply-consent';
+import { inboxMe } from '../src/services/inbox/read';
+import { viewerScopeOf } from '../src/services/inbox/read-visibility';
+import type { EffectivePermission } from '../src/services/permissions';
 import { newId } from '@oto/shared';
 import { ADMIN, CENTRAL_BRANCH_CODE, CHALONG_BRANCH_CODE, OTO_OPERATOR_NAME, RECEPTION, SECOND_OPERATOR_ADMIN,
   branchIdByCode, createTestContext, operatorIdByName, signInAs, teardownAll, type TestContext } from './helpers';
@@ -51,6 +54,16 @@ beforeAll(async () => {
 afterAll(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); await ctx?.close(); await teardownAll(); });
 
 it('provisions a registered sender once at its own park and returns only the public callback path', async () => {
+  const me = await ctx.app.inject({ method: 'GET', url: '/inbox/me', headers: { cookie: admin } });
+  expect(me.statusCode).toBe(200);
+  const { accountId, customerSenderParks } = me.json();
+  expect(customerSenderParks.map((b: { id: string }) => b.id)).toEqual(expect.arrayContaining([park, other]));
+  const foreign = await ctx.app.inject({ method: 'GET', url: '/inbox/me', headers: { cookie: otherAdmin } });
+  expect(foreign.statusCode).toBe(200);
+  expect(foreign.json().customerSenderParks.map((b: { id: string }) => b.id)).not.toContain(park);
+  const localGrant: EffectivePermission[] = [{ permission: 'inbox:channel:manage', scopeType: 'branch', scopeId: park, roleName: 'ZZ TEST' }];
+  const teamView = await inboxMe(ctx.db, { accountId, operatorId, scope: viewerScopeOf(localGrant, accountId, operatorId) }, localGrant);
+  expect(teamView.customerSenderParks).toBeNull();
   expect((await setup(admin, park)).json()).toEqual({ id: channelId, branchId: park, webhookPath: '/webhooks/inbox/twilio/' + channelId });
   expect((await setup(admin, other)).statusCode).toBe(409);
   expect((await setup(cashier, park)).statusCode).toBe(403);

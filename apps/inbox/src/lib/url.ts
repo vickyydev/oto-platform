@@ -26,7 +26,7 @@ import { ARCHIVE_RANGES, type ArchiveRange } from './view';
  * the open dialogs — stays out of the URL on purpose. A link is "this
  * conversation", "this queue" or "this page", not a saved screen.
  */
-export type SettingsPage = 'templates' | 'assistant';
+export type SettingsPage = 'templates' | 'assistant' | 'senders';
 /** The assistant page's tabs (owner UI round 2026-10-22, F2): `?settings=assistant&section=…`. */
 export type AssistantTab = 'numbers' | 'knowledge' | 'examples' | 'rules' | 'teach';
 export type ResolvedBy = 'ai' | 'human';
@@ -46,7 +46,7 @@ export interface InboxUrlState {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const isTab = (v: string | null): v is InboxTab => v !== null && (INBOX_TABS as readonly string[]).includes(v);
-const isSettings = (v: string | null): v is SettingsPage => v === 'templates' || v === 'assistant';
+const isSettings = (v: string | null): v is SettingsPage => v === 'templates' || v === 'assistant' || v === 'senders';
 const isAssistantTab = (v: string | null): v is AssistantTab =>
   v === 'numbers' || v === 'knowledge' || v === 'examples' || v === 'rules' || v === 'teach';
 const isRange = (v: string | null): v is ArchiveRange => v !== null && ARCHIVE_RANGES.some(([k]) => k === v);
@@ -105,9 +105,10 @@ export interface InboxUrlView {
 export interface SettingsAllowed {
   templates: boolean;
   assistant: boolean;
+  senders?: boolean;
 }
 
-const ALL_SETTINGS: SettingsAllowed = { templates: true, assistant: true };
+const ALL_SETTINGS: SettingsAllowed = { templates: true, assistant: true, senders: true };
 
 export function viewFromUrl(
   search: string,
