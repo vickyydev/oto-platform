@@ -46,5 +46,7 @@ Five staging pictures are attached to SCRUM-1170. [Confirmation review](../../ji
 
 ## Owner decisions
 
-1. Keep fast mode for long confirmations or use standard pricing? In the engine comparison the long message took about 7 seconds in fast mode and 22 seconds in standard mode. Fast mode doubles the token price. Either costs a few cents per fill.
+1. The owner chose fast mode for AI Fill on 4 December. In the engine comparison the long message took about 7 seconds in fast mode and 22 seconds in standard mode. Fast mode doubles the token price. Either costs a few cents per fill.
 2. Keep the two branches' staging menu price lists in the public test fixtures or replace them with invented prices? They contain menu prices and no customer details.
+
+A separate staging run after the decision used the existing fast-first configuration. The Russian workshop review opened in 9.3 seconds, placed every line, and its approved record passed 73/73 checks. Deleting the test party returned 204 and reading it back returned 404. The app retries at standard speed if the provider refuses the fast request. The saved response does not identify which speed served an individual fill.
