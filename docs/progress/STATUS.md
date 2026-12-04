@@ -1,3 +1,9 @@
+## 4 December, SCRUM-1170 local checks complete
+
+AI Fill now shows what it placed before approval. A party without a package can keep separate priced lines for entry, the table and cake service. A group workshop keeps its quoted total. Review found and fixed mixed tables, repeated package approval overwriting manual edits, and a quoted dish price being lost on a weekend. All nine recorded confirmations passed through the review and approval validator. The 93 HR check groups passed, including the corrected chat check on rerun. All 1,132 checks across 67 API review files passed. Lint passed and the HR typecheck counted 404 against the ceiling of 409.
+
+SCRUM-1170 is in Testing. Next, verify main CI and the HR staging revision, then approve the nine texts, repeat the three originals and check the two invented inbox chats. [Work order](../handover/CODEX_WORK_ORDER_AI_FILL_2026-12-04.md).
+
 ## 4 December, SCRUM-1170 AI Fill under test
 
 The lane now carries the confirmation review, per-party priced extras, and the write path for the quoted workshop total. A second review found that one source line could mix children’s and adults’ orders and that repeating a package could replace manual edits. The lane has fixes for both. Nine recorded fixture answers pass the local review and approval-body checks. Database checks and staging evidence are pending. Jira is at Testing.
