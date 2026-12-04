@@ -1,3 +1,9 @@
+## 4 December, staging customer messaging and two shop fixes verified
+
+SCRUM-733, SCRUM-1171 and SCRUM-1172 are Deployed for owner review. A branch-authorized cashier opened the real Inbox, and the three staging services ran `b8c189b3ed1160d1540f312908669e7ba023c19b`. The final hosted API rehearsal passed five consent and dispatch checks using a simulated provider. The production Twilio account is active and has zero registered park WhatsApp senders. SCRUM-908 tracks sender registration and the authorized handset test. [Messaging proofs](../qa/proof-2026-12-04/SCRUM-733/README.md) and [release CI](https://github.com/vickyydev/oto-platform/actions/runs/47277449568).
+
+Four staging checkout races verified a single payment each and the cashier's ability to tap Back at each screen size. The next cashier's item reached the paired guest display in 418 ms after native shift handover. [Stock](../qa/proof-2026-12-04/remote-readiness/stock-staging/README.md), [touch and handover](../qa/proof-2026-12-04/remote-readiness/touch-staging/README.md), and [receipt and terminal limits](../qa/proof-2026-12-04/remote-readiness/receipt-and-terminal.md).
+
 ## 4 December, customer WhatsApp and shop availability in staging preparation
 
 SCRUM-733 connects party and drop-off actions to the permitted family conversation and uses a registered park sender for customer WhatsApp. The local HTTP rehearsal covered a consented first contact, a signed delivery callback before the send returned, a duplicate submit, an inbound reply and opt-out. The staging Twilio account currently has only the shared sandbox. [Provider inventory](../qa/proof-2026-12-04/SCRUM-733/provider-inventory.json)

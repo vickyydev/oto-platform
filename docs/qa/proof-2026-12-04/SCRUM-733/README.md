@@ -2,6 +2,8 @@
 
 On 4 December 2026 the staging POS, API and Inbox ran revision `c88c9156e6b01cb9d6b16397f3f367d648d615db`. The main Messages button already opened Inbox. This repair replaced the demo conversations behind party and drop-off actions and the direct Messages bookmarks.
 
+The final staging release `b8c189b3ed1160d1540f312908669e7ba023c19b` adds the operator's Customer WhatsApp settings screen. An administrator tested a missing credential reference on the hosted screen. The form retained the inputs, and the park still had zero sender accounts afterward. All five isolated provider and consent tests passed again on the final API image. [Final Render job](hosted-review-final.json), [staging browser proofs](staging/README.md), [Jira evidence](https://oto-suite-dev.atlassian.net/browse/SCRUM-733) and [release CI](https://github.com/vickyydev/oto-platform/actions/runs/47277449568).
+
 | Check | Evidence |
 | --- | --- |
 | Cashier on the hosted staging sites | A receptionist with Inbox Agent at the test park opened Inbox from the till and both bookmarks. Reception alone was denied. The missing sender had a visible explanation, and a check-in notice remained read-only. [Browser evidence, role grants and cleanup](staging/README.md) |
