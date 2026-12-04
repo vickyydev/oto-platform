@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-04T05:56:51.772Z",
+  "parkFixture": "ZZ TEST Stock Readback R71",
+  "branchArchived": true,
+  "salesKept": true,
+  "activeGuestDisplays": 0,
+  "retired": [
+    {
+      "side": "East",
+      "virtualStationArchived": true,
+      "virtualBoxArchived": true,
+      "emulatedDevicesArchived": 7
+    },
+    {
+      "side": "West",
+      "virtualStationArchived": true,
+      "virtualBoxArchived": true,
+      "emulatedDevicesArchived": 7
+    }
+  ]
+}

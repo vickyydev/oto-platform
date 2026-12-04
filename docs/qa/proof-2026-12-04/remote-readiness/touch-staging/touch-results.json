@@ -1,0 +1,176 @@
+{
+  "posRev": "4f06a375f748b8da5fb6192eff0591ca9bea24a6",
+  "apiRev": "c88c9156e6b01cb9d6b16397f3f367d648d615db",
+  "originalPosRev": "c88c9156e6b01cb9d6b16397f3f367d648d615db",
+  "before": [
+    {
+      "width": 1280,
+      "height": 760,
+      "centreHitsBack": false
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "centreHitsBack": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "centreHitsBack": false
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "centreHitsBack": true
+    }
+  ],
+  "outcomes": [
+    {
+      "touch": {
+        "width": 1280,
+        "height": 760,
+        "centreHitsBack": true,
+        "hitTag": "BUTTON",
+        "actualTouchscreenTap": true,
+        "browserTouchEmulated": true
+      },
+      "beforeCentreHit": false,
+      "afterCentreHit": true,
+      "paidReceipt": "XSE-000002",
+      "amountSatang": 12000,
+      "losingAttempts": 0,
+      "losingPrints": 0,
+      "losingReceipt": null,
+      "returnedToOriginalBasket": true,
+      "lineRemovalWorked": true,
+      "cleanup": {
+        "restoredSyntheticUnits": 17,
+        "remaining": 17,
+        "unitsSold": 1,
+        "sessions": [
+          {
+            "side": "East",
+            "signedOut": true,
+            "revoked": 1
+          },
+          {
+            "side": "West",
+            "signedOut": true,
+            "revoked": 1
+          }
+        ]
+      }
+    },
+    {
+      "touch": {
+        "width": 1024,
+        "height": 768,
+        "centreHitsBack": true,
+        "hitTag": "BUTTON",
+        "actualTouchscreenTap": true,
+        "browserTouchEmulated": true
+      },
+      "beforeCentreHit": false,
+      "afterCentreHit": true,
+      "paidReceipt": "XSE-000003",
+      "amountSatang": 12000,
+      "losingAttempts": 0,
+      "losingPrints": 0,
+      "losingReceipt": null,
+      "returnedToOriginalBasket": true,
+      "lineRemovalWorked": true,
+      "cleanup": {
+        "restoredSyntheticUnits": 16,
+        "remaining": 16,
+        "unitsSold": 1,
+        "sessions": [
+          {
+            "side": "East",
+            "signedOut": true,
+            "revoked": 1
+          },
+          {
+            "side": "West",
+            "signedOut": true,
+            "revoked": 1
+          }
+        ]
+      }
+    },
+    {
+      "touch": {
+        "width": 390,
+        "height": 844,
+        "centreHitsBack": true,
+        "hitTag": "BUTTON",
+        "actualTouchscreenTap": true,
+        "browserTouchEmulated": true
+      },
+      "beforeCentreHit": false,
+      "afterCentreHit": true,
+      "paidReceipt": "XSW-000001",
+      "amountSatang": 12000,
+      "losingAttempts": 0,
+      "losingPrints": 0,
+      "losingReceipt": null,
+      "returnedToOriginalBasket": true,
+      "lineRemovalWorked": true,
+      "cleanup": {
+        "restoredSyntheticUnits": 15,
+        "remaining": 15,
+        "unitsSold": 1,
+        "sessions": [
+          {
+            "side": "East",
+            "signedOut": true,
+            "revoked": 1
+          },
+          {
+            "side": "West",
+            "signedOut": true,
+            "revoked": 1
+          }
+        ]
+      }
+    },
+    {
+      "touch": {
+        "width": 1440,
+        "height": 900,
+        "centreHitsBack": true,
+        "hitTag": "BUTTON",
+        "actualTouchscreenTap": true,
+        "browserTouchEmulated": true
+      },
+      "beforeCentreHit": true,
+      "afterCentreHit": true,
+      "paidReceipt": "XSE-000004",
+      "amountSatang": 12000,
+      "losingAttempts": 0,
+      "losingPrints": 0,
+      "losingReceipt": null,
+      "returnedToOriginalBasket": true,
+      "lineRemovalWorked": true,
+      "cleanup": {
+        "restoredSyntheticUnits": 14,
+        "remaining": 14,
+        "unitsSold": 1,
+        "sessions": [
+          {
+            "side": "East",
+            "signedOut": true,
+            "revoked": 1
+          },
+          {
+            "side": "West",
+            "signedOut": true,
+            "revoked": 1
+          }
+        ]
+      }
+    }
+  ],
+  "cashOnly": true,
+  "parkHardwareContacted": false,
+  "testAccount": "one branch-scoped reception identity in independent sessions"
+}

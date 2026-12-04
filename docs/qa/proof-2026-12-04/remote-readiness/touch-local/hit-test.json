@@ -1,0 +1,74 @@
+{
+  "source": "e0318c7281bfa9df05ae209c633e27934062b0c4",
+  "old": [
+    {
+      "width": 1280,
+      "height": 760,
+      "centerAvailable": false,
+      "anyAvailable": true,
+      "coveredBy": "P"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "centerAvailable": true,
+      "anyAvailable": true,
+      "coveredBy": "BUTTON"
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "centerAvailable": false,
+      "anyAvailable": true,
+      "coveredBy": "DIV"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "centerAvailable": false,
+      "anyAvailable": true,
+      "coveredBy": "P"
+    }
+  ],
+  "fixed": [
+    {
+      "width": 1280,
+      "height": 760,
+      "centerAvailable": true,
+      "anyAvailable": true,
+      "coveredBy": "BUTTON"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "centerAvailable": true,
+      "anyAvailable": true,
+      "coveredBy": "BUTTON"
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "centerAvailable": true,
+      "anyAvailable": true,
+      "coveredBy": "BUTTON"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "centerAvailable": true,
+      "anyAvailable": true,
+      "coveredBy": "BUTTON"
+    }
+  ],
+  "cashierTouchSuite": {
+    "testsPassed": 4,
+    "suiteDurationSeconds": 37.5,
+    "centreTapWorkedForViewportWidths": [
+      1440,
+      1280,
+      1024,
+      390
+    ]
+  },
+  "scope": "desktop Chromium touch emulation, fresh local database"
+}
