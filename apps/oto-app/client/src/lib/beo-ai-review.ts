@@ -631,7 +631,8 @@ export function initialReviewState(
       ...(e.time ? { time: e.time } : {}),
       // SCRUM-1099 (D28): a show the park's list does not have is an activity with its note. SCRUM-1170:
       // marked "Outside company" only when the text says an outside company runs it.
-      ...(e.notInCatalogue || e.outsideCompany ? { outsideCompany: outsideSaid(review, e), note: e.note ?? "" } : {}),
+      ...(e.notInCatalogue || e.outsideCompany ? { outsideCompany: outsideSaid(review, e) } : {}),
+      ...(e.note ? { note: e.note } : {}),
       ...heldTimeOf(e.name, e.time),
       ...showTotalOf(review, e),
       ...(e.chatTotal ? { chatTotal: e.chatTotal } : {}),

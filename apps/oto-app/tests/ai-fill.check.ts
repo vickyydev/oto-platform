@@ -67,6 +67,19 @@ await check("all nine recorded confirmations survive review and approval validat
   }
 });
 
+await check("a workshop on the park list keeps its instructions on approval", () => {
+  const { proposal, catalogue } = proposalOfRecorded("m1-en", "chalong");
+  const show = proposal.entertainment[0]!;
+  assert.ok(show.templateId);
+  show.note = "ZZ TEST prepare fourteen craft kits";
+  const review: BeoAiReview = {
+    proposal, catalogue, origin: "pasted", finalMessage: null, ruling: null, replaces: [], parentSelection: null,
+    transcript: { lines: 1, cut: false },
+  };
+  const body = approveBodyOf(review, initialReviewState(review), { conversationId: null, messageId: null });
+  assert.equal(body.entertainment[0]?.notes, show.note);
+});
+
 await check("teamProposals", () => {
     const people: TeamCandidates = {
       hostSource: "employee",
