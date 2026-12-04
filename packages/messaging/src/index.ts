@@ -72,6 +72,7 @@ export {
   buildTwilioSendRequests,
   formFieldsOf,
   isOwnMediaUrl,
+  isTwilioContentSid,
   mediaKindOf,
   parseTwilioForm,
   refusalForTwilioError,

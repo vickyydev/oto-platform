@@ -10,7 +10,7 @@ import {
   template,
   type Db,
 } from '@oto/db';
-import { insideFreeTextWindow, type OutboundContent, type SendResult } from '@oto/messaging';
+import { insideFreeTextWindow, isTwilioContentSid, TWILIO_SANDBOX_NUMBER, type OutboundContent, type SendResult } from '@oto/messaging';
 import { newId, templateParameters } from '@oto/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { audit } from '../audit';
@@ -161,6 +161,8 @@ type LocalRefusal =
   | 'CHANNEL_NOT_CONNECTED'
   | 'CHANNEL_CANNOT_REPLY'
   | 'CONTACT_ERASED'
+  | 'NOT_ALLOWED'
+  | 'TEMPLATE_NOT_APPROVED'
   | 'CONVERSATION_CLEARED'
   | 'MEDIA_UNAVAILABLE'
   | 'MEDIA_UNSUPPORTED';
@@ -279,6 +281,7 @@ export async function sendQueuedMessage(
       handle: contact.externalHandle,
       phone: contact.phone,
       erasedAt: contact.erasedAt,
+      optedOutAt: contact.optedOutAt,
       account: channelAccount,
       templateKey: template.key,
       templateBody: template.body,
@@ -300,6 +303,8 @@ export async function sendQueuedMessage(
     result = local('CHANNEL_NOT_CONNECTED', false, 'no channel account');
   } else if (row.erasedAt) {
     result = local('CONTACT_ERASED', false, 'the contact was erased');
+  } else if (row.account.provider === 'twilio' && (row.optedOutAt || (row.account.branchId !== null && row.account.externalId !== TWILIO_SANDBOX_NUMBER && !row.conversation.lastCustomerMessageAt))) {
+    result = local('NOT_ALLOWED', false, 'The customer must be available for a WhatsApp reply on this line.');
   } else if (row.conversation.archivedAt) {
     result = local('CONVERSATION_CLEARED', false, 'the conversation was cleared with Start over');
   } else if (row.account.archivedAt || !row.account.canReply) {
@@ -312,6 +317,7 @@ export async function sendQueuedMessage(
       externalId: row.account.externalId,
       displayName: row.account.displayName,
       credentialRef: row.account.credentialRef,
+      branchId: row.account.branchId,
     });
     if (!found.ok) {
       // Configuration can come back (the simulator switched on, a credential
@@ -333,7 +339,9 @@ export async function sendQueuedMessage(
         content = await mediaContent(db, deps.storage ?? null, claimed.operatorId, claimed.mediaFileIds, body);
       } else if (claimed.templateId && row.templateKey !== null) {
         const approved = row.approvalStatus === 'approved' && row.providerTemplateName;
-        if (approved || !inWindow) {
+        if (row.account.provider === 'twilio' && row.account.externalId !== TWILIO_SANDBOX_NUMBER && !inWindow && !(approved && isTwilioContentSid(row.providerTemplateName))) {
+          content = local('TEMPLATE_NOT_APPROVED', false, 'Choose an approved Twilio WhatsApp template.');
+        } else if (approved || !inWindow) {
           // An approved template goes as one, its values as body parameters.
           // Outside the window a template whose channel needs no approval
           // goes as a template too (the simulator honours that); a live

@@ -16,6 +16,7 @@ import {
   type InboxCategory,
 } from '@oto/db';
 import { newId } from '@oto/shared';
+import { TWILIO_SANDBOX_NUMBER } from '@oto/messaging';
 import type { OtoAppDirectory } from '../otoapp-directory';
 import { resolveEffectivePermissions } from '../permissions';
 import type { Exec } from '../tx';
@@ -147,8 +148,8 @@ async function appUsersOf(exec: Exec, accountIds: readonly string[]): Promise<Ma
 }
 
 /** The conversation's number is a test one: the simulator, or a Twilio test line (`isTestLine`). */
-export function isTestProvider(provider: string | null | undefined): boolean {
-  return provider === 'simulator' || provider === 'twilio';
+export function isTestProvider(provider: string | undefined, externalId: string | undefined, branchId: string | null | undefined): boolean {
+  return provider === 'simulator' || (provider === 'twilio' && (branchId === null || externalId === TWILIO_SANDBOX_NUMBER));
 }
 
 // --- Queuing --------------------------------------------------------------------------------
@@ -217,7 +218,7 @@ export async function queueAssignmentNotices(exec: Exec, input: QueueAssignmentI
   if (owed.length === 0) return 0;
 
   const [chat] = await exec
-    .select({ provider: channelAccount.provider })
+    .select({ provider: channelAccount.provider, externalId: channelAccount.externalId, branchId: channelAccount.branchId })
     .from(conversation)
     .innerJoin(
       channelAccount,
@@ -225,7 +226,7 @@ export async function queueAssignmentNotices(exec: Exec, input: QueueAssignmentI
     )
     .where(and(eq(conversation.operatorId, operatorId), eq(conversation.id, conversationId)))
     .limit(1);
-  const testChat = isTestProvider(chat?.provider);
+  const testChat = isTestProvider(chat?.provider, chat?.externalId, chat?.branchId);
   const targets = await appUsersOf(exec, owed.map((o) => o.seat.accountId));
   const covered = new Set(input.covered ?? []);
   const byPerson = BY_A_PERSON.has(input.source);
@@ -467,6 +468,8 @@ async function sendOne(db: Db, deps: AssignmentNoticeDeps, row: NoticeRow): Prom
       category: conversation.category,
       channel: channelAccount.channel,
       provider: channelAccount.provider,
+      externalId: channelAccount.externalId,
+      channelBranchId: channelAccount.branchId,
       parkName: branch.name,
       parkTimezone: branch.timezone,
     })
@@ -507,7 +510,7 @@ async function sendOne(db: Db, deps: AssignmentNoticeDeps, row: NoticeRow): Prom
     park: chat.parkName ? { name: chat.parkName, timezone: chat.parkTimezone ?? 'Asia/Bangkok' } : null,
     actorName,
     at: row.createdAt,
-    testChat: isTestProvider(chat.provider),
+    testChat: isTestProvider(chat.provider, chat.externalId, chat.channelBranchId),
   });
   const answer = await deps.directory.notify({
     id: row.id,

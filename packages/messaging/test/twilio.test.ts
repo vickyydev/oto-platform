@@ -111,6 +111,53 @@ function fakeFetch(answers: Array<{ status: number; json?: unknown; bytes?: Uint
   return { fetch, calls };
 }
 
+describe('registered park WhatsApp sender', () => {
+  const sender = '+12025550134';
+  const account = { credentialRef: 'PARK', sender, webhookPath: PATH };
+  const live = {
+    INBOX_TWILIO_CUSTOMER_ENABLED: 'true',
+    INBOX_TWILIO_CUSTOMER_SENDER_PARK: sender,
+    INBOX_TWILIO_ACCOUNT_SID_PARK: SID,
+    INBOX_TWILIO_AUTH_TOKEN_PARK: TOKEN,
+    INBOX_TWILIO_PUBLIC_URL: ORIGIN,
+  };
+
+  it('enables only the explicitly bound sender, independently of the sandbox switch', () => {
+    expect(twilioConfigFrom(live, account)).toMatchObject({ customerSender: true, allowedNumbers: [] });
+    expect(twilioConfigFrom(live, { ...account, sender: ALLOWED })).toBeNull();
+    expect(twilioConfigFrom({ ...live, INBOX_TWILIO_CUSTOMER_ENABLED: 'false', INBOX_TWILIO_ENABLED: 'true' }, account)).toBeNull();
+    expect(twilioConfigFrom({ ...live, INBOX_TWILIO_CUSTOMER_SENDER_PARK: TWILIO_SANDBOX_NUMBER }, { ...account, sender: TWILIO_SANDBOX_NUMBER })).toBeNull();
+    expect(() => new TwilioWhatsAppChannel(config({ customerSender: true }))).toThrow(/sandbox/);
+  });
+
+  it('receives signed replies on the bound sender and honors a pilot recipient restriction', () => {
+    const c = new TwilioWhatsAppChannel(twilioConfigFrom(live, account)!);
+    const message = (body: string) => delivery(inbound({ To: `whatsapp:${sender}`, Body: body }, STRANGER));
+    expect(c.parseWebhook(message('Hello'))[0]).toMatchObject({ kind: 'message', phone: STRANGER });
+    expect(c.parseWebhook(message('STOP'))[0]).toMatchObject({ subscription: 'stop' });
+    expect(c.parseWebhook(delivery(inbound({ To: `whatsapp:${sender}`, OptOutType: 'START' })))[0]).toMatchObject({ subscription: 'start' });
+    expect(c.parseWebhook(delivery(inbound()))[0]).toMatchObject({ kind: 'unknown', field: 'messages.foreign' });
+    const pilot = new TwilioWhatsAppChannel(twilioConfigFrom({ ...live, INBOX_TWILIO_ALLOWED_NUMBERS_PARK: ALLOWED }, account)!);
+    expect(pilot.parseWebhook(message('Hello'))[0]).toMatchObject({ kind: 'unknown', field: 'messages.not_allowed' });
+  });
+
+  it('sends approved Content with positional variables and a status callback; no fallback text leaves', async () => {
+    const fake = fakeFetch([{ status: 201, json: { sid: SM(8), status: 'queued' } }]);
+    const c = new TwilioWhatsAppChannel(twilioConfigFrom(live, account)!, { now: () => NOW, fetch: fake.fetch });
+    const contentSid = `HX${'a'.repeat(32)}`;
+    const message = { ...textTo(STRANGER), lastCustomerMessageAt: new Date(0) };
+    expect(await c.send(message)).toMatchObject({ ok: false });
+    expect(await c.send({ ...message, content: { kind: 'template', name: 'local_name', language: 'en' } })).toMatchObject({ ok: false, providerCode: 'TEMPLATE_UNAVAILABLE' });
+    expect(fake.calls).toHaveLength(0);
+    expect(await c.send({ ...message, content: { kind: 'template', name: contentSid, language: 'en', bodyParameters: ['Party', '11:00'] } })).toMatchObject({ ok: true, externalMessageId: SM(8) });
+    const form = new URLSearchParams(fake.calls[0]!.body);
+    expect(Object.fromEntries(form)).toEqual({ From: `whatsapp:${sender}`, To: `whatsapp:${STRANGER}`, ContentSid: contentSid,
+      ContentVariables: JSON.stringify({ 1: 'Party', 2: '11:00' }), StatusCallback: `${ORIGIN}${PATH}?message=${message.clientRef}` });
+    const callback = delivery(inbound({ From: `whatsapp:${sender}`, To: `whatsapp:${STRANGER}`, MessageStatus: 'delivered', MessageSid: SM(8) }), { path: `${PATH}?message=${message.clientRef}` });
+    expect(c.parseWebhook(callback)[0]).toMatchObject({ kind: 'status', status: 'delivered', clientRef: message.clientRef, externalMessageId: SM(8) });
+  });
+});
+
 const channel = (over: Partial<TwilioConfig> = {}, deps: ConstructorParameters<typeof TwilioWhatsAppChannel>[1] = {}) =>
   new TwilioWhatsAppChannel(config(over), { now: () => NOW, sleep: () => Promise.resolve(), ...deps });
 

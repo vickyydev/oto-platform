@@ -161,6 +161,8 @@ export interface TwilioConfig {
   webhookPath: string;
   /** `INBOX_TWILIO_ALLOWED_NUMBERS_<credential_ref>`, read by `normalizePhone`: the only customer numbers (E.164). Never empty. */
   allowedNumbers: readonly string[];
+  /** Enabled only for a registered sender bound to its own credential reference. */
+  customerSender?: boolean;
   displayName?: string;
   /** Overridden only to point at a mock. */
   apiBaseUrl?: string;
@@ -352,6 +354,7 @@ export interface TwilioParseOptions {
   sender: string;
   /** The allowed customer numbers; a message from anyone else is `messages.not_allowed`. */
   allowedNumbers: readonly string[];
+  customerSender?: boolean;
   receivedAt: Date;
 }
 
@@ -422,7 +425,8 @@ export function parseTwilioForm(
     return [unknown('messages.malformed', `unknown:messages.malformed:${id}`, channelExternalId)];
   }
   // The owner's safety rule: a number not on the list is never a customer here.
-  if (!opts.allowedNumbers.includes(phone)) {
+  if (channelExternalId !== opts.sender) return [unknown('messages.foreign', `unknown:messages.foreign:${sid}`, channelExternalId)];
+  if (!acceptsRecipient(opts, phone)) {
     return [unknown('messages.not_allowed', `unknown:messages.not_allowed:${sid}`, channelExternalId)];
   }
   const body = field(fields, 'Body');
@@ -481,6 +485,11 @@ export function parseTwilioForm(
     // A classification is never taken from a field a live provider sends.
     hint: null,
   };
+  if (opts.customerSender && opts.sender !== TWILIO_SANDBOX_NUMBER) {
+    const control = field(fields, 'OptOutType')?.toUpperCase() ?? body?.trim().toUpperCase();
+    if (control === 'STOP') event.subscription = 'stop';
+    if (control === 'START') event.subscription = 'start';
+  }
   return [event];
 }
 
@@ -558,6 +567,8 @@ function formBody(form: ReadonlyArray<readonly [string, string]>): string {
 export function buildTwilioSendRequests(msg: OutboundMessage, cfg: TwilioConfig): TwilioRequest[] {
   const to = twilioRecipientOf(msg);
   if (!to) throw new ChannelError('MALFORMED_PAYLOAD', 'the message has no WhatsApp recipient');
+  const callback = new URL(cfg.webhookPath, cfg.publicUrl);
+  if (cfg.customerSender) callback.searchParams.set('message', msg.clientRef);
   const request = (fields: Array<[string, string]>, tracked: boolean): TwilioRequest => ({
     url: `${apiRoot(cfg)}/Messages.json`,
     method: 'POST',
@@ -566,7 +577,7 @@ export function buildTwilioSendRequests(msg: OutboundMessage, cfg: TwilioConfig)
       ['To', `whatsapp:${to}`],
       ['From', `whatsapp:${cfg.sender}`],
       ...fields,
-      ...(tracked ? ([['StatusCallback', `${cfg.publicUrl}${cfg.webhookPath}`]] as Array<[string, string]>) : []),
+      ...(tracked ? ([['StatusCallback', callback.href]] as Array<[string, string]>) : []),
     ],
   });
   const c = msg.content;
@@ -580,7 +591,23 @@ export function buildTwilioSendRequests(msg: OutboundMessage, cfg: TwilioConfig)
     if (c.mediaType === 'image') return [request([['Body', words], ['MediaUrl', c.link]], true)];
     return [request([['Body', words]], false), request([['MediaUrl', c.link]], true)];
   }
-  throw new ChannelError('MALFORMED_PAYLOAD', 'this line sends no templates');
+  if (cfg.customerSender && cfg.sender !== TWILIO_SANDBOX_NUMBER && isTwilioContentSid(c.name)) {
+    const fields: Array<[string, string]> = [['ContentSid', c.name]];
+    if (c.bodyParameters?.length) {
+      fields.push(['ContentVariables', JSON.stringify(Object.fromEntries(c.bodyParameters.map((value, i) => [i + 1, value])))]);
+    }
+    return [request(fields, true)];
+  }
+  throw new ChannelError('MALFORMED_PAYLOAD', 'This template needs an approved Twilio Content SID.');
+}
+
+export function isTwilioContentSid(name: string | null): boolean {
+  return name !== null && /^HX[0-9a-fA-F]{32}$/.test(name);
+}
+
+function acceptsRecipient(config: Pick<TwilioConfig, 'customerSender' | 'sender' | 'allowedNumbers'>, phone: string): boolean {
+  if (config.allowedNumbers.length) return config.allowedNumbers.includes(phone);
+  return config.customerSender === true && config.sender !== TWILIO_SANDBOX_NUMBER;
 }
 
 /** A media URL this account's credentials may be sent to: https, Twilio's API host, this account's path. */
@@ -628,7 +655,8 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
   constructor(cfg: TwilioConfig, deps: TwilioChannelDeps = {}) {
     const missing = (['accountSid', 'authToken', 'sender', 'publicUrl', 'webhookPath'] as const).filter((k) => !cfg[k]);
     if (missing.length > 0) throw new Error(`the Twilio adapter is missing ${missing.join(', ')}`);
-    if (cfg.allowedNumbers.length === 0) throw new Error('the Twilio test line needs at least one allowed number');
+    if (cfg.customerSender && cfg.sender === TWILIO_SANDBOX_NUMBER) throw new Error('the sandbox cannot be a registered sender');
+    if (!cfg.customerSender && cfg.allowedNumbers.length === 0) throw new Error('the Twilio test line needs at least one allowed number');
     this.cfg = cfg;
     this.allowedNumbers = [...cfg.allowedNumbers];
     this.fetch = deps.fetch ?? ((url, init) => globalThis.fetch(url, init));
@@ -640,7 +668,7 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
       provider: 'twilio',
       channel: 'whatsapp',
       externalId: cfg.sender,
-      displayName: cfg.displayName ?? 'WhatsApp test line',
+      displayName: cfg.displayName ?? (cfg.customerSender ? 'Park WhatsApp' : 'WhatsApp test line'),
     };
   }
 
@@ -655,12 +683,20 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
     if (!verifyTwilioDelivery(req, { authToken: this.cfg.authToken, publicUrl: this.cfg.publicUrl }).ok) {
       throw new ChannelError('UNVERIFIED', 'the delivery does not carry a valid signature');
     }
-    return parseTwilioForm(formFieldsOf(req.rawBody), {
+    const events = parseTwilioForm(formFieldsOf(req.rawBody), {
       accountSid: this.cfg.accountSid,
       sender: this.cfg.sender,
       allowedNumbers: this.cfg.allowedNumbers,
+      ...(this.cfg.customerSender ? { customerSender: true } : {}),
       receivedAt: this.now(),
     });
+    if (this.cfg.customerSender && req.publicPath) {
+      const ref = new URL(req.publicPath, this.cfg.publicUrl).searchParams.get('message');
+      if (ref && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ref)) {
+        for (const event of events) if (event.kind === 'status') event.clientRef = ref;
+      }
+    }
+    return events;
   }
 
   /**
@@ -727,22 +763,22 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
       return { ok: false, refusal: early, retryable: false, providerCode: null, detail: 'outside the 24-hour window' };
     }
     const to = twilioRecipientOf(msg);
-    if (!to || !this.cfg.allowedNumbers.includes(to)) {
+    if (!to || !acceptsRecipient(this.cfg, to)) {
       return {
         ok: false,
         refusal: 'NOT_ALLOWED',
         retryable: false,
         providerCode: null,
-        detail: 'the test line writes only to its allowed numbers',
+        detail: this.cfg.customerSender ? 'This WhatsApp line cannot send to that recipient.' : 'the test line writes only to its allowed numbers',
       };
     }
-    if (msg.content.kind === 'template') {
+    if (msg.content.kind === 'template' && (!this.cfg.customerSender || !isTwilioContentSid(msg.content.name))) {
       return {
         ok: false,
         refusal: 'REJECTED',
         retryable: false,
         providerCode: 'TEMPLATE_UNAVAILABLE',
-        detail: "the WhatsApp sandbox takes no custom templates (only Twilio's three samples)",
+        detail: this.cfg.customerSender ? 'Choose a template with an approved Twilio Content SID.' : "the WhatsApp sandbox takes no custom templates (only Twilio's three samples)",
       };
     }
     let requests: TwilioRequest[];

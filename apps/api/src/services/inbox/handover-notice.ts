@@ -18,7 +18,6 @@ import type { OtoAppDirectory } from '../otoapp-directory';
 import type { SmsSender } from '../sms';
 import { withTx, type Exec, type Tx } from '../tx';
 import { coverAssignmentNotices } from './assignment-notice';
-import { isTestLine } from './test-line';
 
 /**
  * A HAND-OVER TELLS A PERSON (SCRUM-823; owner, 10 Nov 2026).
@@ -93,7 +92,7 @@ async function testConversation(exec: Exec, operatorId: string, conversationId: 
   const [account] = await exec.select({ provider: channelAccount.provider, externalId: channelAccount.externalId }).from(conversation)
     .innerJoin(channelAccount, and(eq(channelAccount.id, conversation.channelAccountId), eq(channelAccount.operatorId, operatorId)))
     .where(and(eq(conversation.id, conversationId), eq(conversation.operatorId, operatorId))).limit(1);
-  return account !== undefined && isTestLine(account) && account.externalId === TWILIO_SANDBOX_NUMBER;
+  return account?.provider === 'twilio' && account.externalId === TWILIO_SANDBOX_NUMBER;
 }
 
 export interface HandoverNoticeDeps {

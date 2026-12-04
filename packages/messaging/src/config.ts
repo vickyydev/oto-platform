@@ -1,5 +1,5 @@
 import { normalizePhone } from '@oto/shared';
-import type { TwilioConfig } from './twilio';
+import { TWILIO_SANDBOX_NUMBER, type TwilioConfig } from './twilio';
 import type { WhatsAppCloudConfig } from './whatsapp-cloud';
 
 /**
@@ -28,12 +28,14 @@ export const INBOX_ENV = {
    * signed URL is built from it, never from a request header.
    */
   twilioEnabled: 'INBOX_TWILIO_ENABLED',
+  twilioCustomerEnabled: 'INBOX_TWILIO_CUSTOMER_ENABLED',
   twilioPublicUrl: 'INBOX_TWILIO_PUBLIC_URL',
   /** Suffixed with a channel account's `credential_ref`, as the WhatsApp token is. */
   twilioAccountSidPrefix: 'INBOX_TWILIO_ACCOUNT_SID_',
   twilioAuthTokenPrefix: 'INBOX_TWILIO_AUTH_TOKEN_',
   /** The only customer numbers the line answers and writes to: phone numbers, comma-separated (`parseAllowedNumbers`). */
   twilioAllowedNumbersPrefix: 'INBOX_TWILIO_ALLOWED_NUMBERS_',
+  twilioCustomerSenderPrefix: 'INBOX_TWILIO_CUSTOMER_SENDER_',
 } as const;
 
 export type EnvRecord = Readonly<Record<string, string | undefined>>;
@@ -163,6 +165,17 @@ export function parseAllowedNumbers(raw: string | undefined | null): string[] | 
   return out.length > 0 ? out : null;
 }
 
+/** Bind the registered sender to this credential reference; a shared sandbox can never qualify. */
+export function isTwilioCustomerSender(
+  env: EnvRecord,
+  account: { credentialRef: string | null; senderExternalId: string },
+): boolean {
+  const { credentialRef, senderExternalId } = account;
+  return Boolean(credentialRef && /^[A-Z0-9_]{1,64}$/.test(credentialRef)
+    && E164.test(senderExternalId) && senderExternalId !== TWILIO_SANDBOX_NUMBER
+    && set(env, INBOX_ENV.twilioCustomerSenderPrefix + credentialRef) === senderExternalId);
+}
+
 /**
  * SCRUM-908: the api's public origin as Twilio calls it — `https://host`, no
  * path, query or credentials; a trailing slash is dropped. Plain `http` only
@@ -191,9 +204,9 @@ export function parsePublicOrigin(raw: string | undefined | null): string | null
  * to something unusable (an account SID that is not one, a public URL that is
  * not an https origin, an allow-list entry that is not a phone number).
  *
- * THE ALLOW-LIST IS REQUIRED. The line is a test line: the assistant answers,
- * and the line writes, only to the numbers it names (the owner's safety rule,
- * 12 November 2026). A Twilio account without one is not connected.
+ * Test lines always require a recipient list. A registered customer sender
+ * uses its own enable switch and exact sender binding. A list, if supplied
+ * for a customer pilot, still limits both directions.
  *
  * The sender is the channel account's `external_id` (E.164) and the webhook
  * path is the api's (`/webhooks/inbox/twilio/<account id>`), so both come
@@ -203,22 +216,28 @@ export function twilioConfigFrom(
   env: EnvRecord,
   account: { credentialRef: string; sender: string; webhookPath: string; displayName?: string },
 ): TwilioConfig | null {
-  if (set(env, INBOX_ENV.twilioEnabled) !== 'true') return null;
+  const sandboxEnabled = set(env, INBOX_ENV.twilioEnabled) === 'true';
+  const customerEnabled = set(env, INBOX_ENV.twilioCustomerEnabled) === 'true';
+  if (!sandboxEnabled && !customerEnabled) return null;
   const names = twilioVariables(account.credentialRef);
   const rawOrigin = set(env, INBOX_ENV.twilioPublicUrl);
   const accountSid = set(env, names.accountSid);
   const authToken = set(env, names.authToken);
   const rawAllowed = set(env, names.allowedNumbers);
+  const senderVariable = INBOX_ENV.twilioCustomerSenderPrefix + account.credentialRef;
+  const registered = isTwilioCustomerSender(env, { credentialRef: account.credentialRef, senderExternalId: account.sender });
+  if (registered ? !customerEnabled : !sandboxEnabled) return null;
   const missing = [
     rawOrigin ? null : INBOX_ENV.twilioPublicUrl,
     accountSid ? null : names.accountSid,
     authToken ? null : names.authToken,
-    rawAllowed ? null : names.allowedNumbers,
+    rawAllowed || registered ? null : names.allowedNumbers,
     account.sender ? null : 'channel_account.external_id',
   ].filter((m): m is string => m !== null);
   const publicUrl = parsePublicOrigin(rawOrigin);
   const allowedNumbers = parseAllowedNumbers(rawAllowed);
   const invalid = [
+    set(env, senderVariable) && !registered ? senderVariable : null,
     rawOrigin && !publicUrl ? INBOX_ENV.twilioPublicUrl : null,
     accountSid && !/^AC[0-9a-fA-F]{32}$/.test(accountSid) ? names.accountSid : null,
     rawAllowed && !allowedNumbers ? names.allowedNumbers : null,
@@ -231,7 +250,8 @@ export function twilioConfigFrom(
     sender: account.sender,
     publicUrl: publicUrl!,
     webhookPath: account.webhookPath,
-    allowedNumbers: allowedNumbers!,
+    allowedNumbers: allowedNumbers ?? [],
+    ...(registered ? { customerSender: true } : {}),
     ...(account.displayName ? { displayName: account.displayName } : {}),
   };
 }

@@ -190,6 +190,7 @@ export function channelRow(a: AccountRow): ChannelAccountRow {
     externalId: a.externalId,
     displayName: a.displayName,
     credentialRef: a.credentialRef,
+    branchId: a.branchId,
   };
 }
 
@@ -817,6 +818,12 @@ async function receiveMessage(
     }
   }
 
+  if (event.subscription) {
+    await tx.update(contact).set({ optedOutAt: event.subscription === 'stop' ? c.now : null, updatedAt: c.now })
+      .where(and(eq(contact.operatorId, operatorId), eq(contact.id, person.id)));
+    return;
+  }
+  if (person.optedOutAt && account.provider === 'twilio') return;
   const queued = await queueOutOfHours(tx, c, thread.id, person.language ?? hintLanguage ?? thread.language);
   if (queued) result.outOfHours.push(queued);
 
@@ -1007,13 +1014,17 @@ const STATUS_RANK = { queued: 0, sent: 1, delivered: 2, read: 3, failed: 1 } as 
  * forged receipt cannot make a line the send path held back look delivered.
  */
 async function receiveStatus(tx: Tx, c: ReceiveCtx, event: InboundStatusEvent): Promise<number> {
+  // A signed Twilio receipt can arrive while the send request is waiting for its HTTP response.
+  const pending = c.account.provider === 'twilio' && event.clientRef
+    ? and(eq(message.id, event.clientRef), isNull(message.externalMessageId), gte(message.sendAttempts, 1))
+    : undefined;
   const [row] = await tx
     .select()
     .from(message)
     .where(
       and(
         eq(message.channelAccountId, c.account.id),
-        eq(message.externalMessageId, event.externalMessageId),
+        or(eq(message.externalMessageId, event.externalMessageId), pending),
         eq(message.direction, 'outbound'),
       ),
     )
@@ -1027,6 +1038,11 @@ async function receiveStatus(tx: Tx, c: ReceiveCtx, event: InboundStatusEvent): 
       ? current === 'queued' || current === 'sent'
       : STATUS_RANK[event.status] > STATUS_RANK[current] && current !== 'failed';
   const patch: Partial<typeof message.$inferInsert> = {};
+  if (!row.externalMessageId && pending) {
+    patch.externalMessageId = event.externalMessageId;
+    patch.nextAttemptAt = null;
+    patch.sentAt = at;
+  }
   if (forward) patch.providerStatus = event.status;
   if ((event.status === 'delivered' || event.status === 'read') && !row.deliveredAt) patch.deliveredAt = at;
   if (event.status === 'read' && !row.readAt) patch.readAt = at;

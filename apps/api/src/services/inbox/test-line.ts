@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { schema as s } from '@oto/db';
 import { TWILIO_SANDBOX_NUMBER, twilioVariables } from '@oto/messaging';
 import {
@@ -40,9 +40,8 @@ import { assertInboxPolicy, inboxChannelAllowsSql } from './access';
  * WHAT A TEST LINE IS. A `twilio` channel account: Twilio's WhatsApp sandbox
  * number, whose adapter answers and writes only to the numbers on its
  * allow-list (`INBOX_TWILIO_ALLOWED_NUMBERS_<ref>`, required) and which a
- * production deployment refuses to run. Every `twilio` account is a test line
- * until a live Twilio sender is built; that day this needs a column, not a
- * guess.
+ * production deployment refuses to run. Older test lines are operator-wide.
+ * Customer sender provisioning and the adapter both require a specific park.
  *
  * ITS OWN INBOX, AND THE GENERAL ASSISTANT. Nothing new routes it: the line is
  * operator-wide, its default category is `general`, and its conversations are
@@ -106,8 +105,8 @@ export const STARTED_OVER = 'STARTED_OVER';
 type AccountRow = typeof s.channelAccount.$inferSelect;
 
 /** A test line: a Twilio channel account (see the header). */
-export function isTestLine(account: Pick<AccountRow, 'provider'>): boolean {
-  return account.provider === 'twilio';
+export function isTestLine(account: Pick<AccountRow, 'provider' | 'externalId' | 'branchId'>): boolean {
+  return account.provider === 'twilio' && (account.branchId === null || account.externalId === TWILIO_SANDBOX_NUMBER);
 }
 
 /** `inbox:channel:manage` at the line: operator-wide, or at the line's park. */
@@ -121,7 +120,9 @@ export async function testLinesOf(db: Exec, viewer: InboxViewer, effective: Effe
   const rows = await db
     .select()
     .from(s.channelAccount)
-    .where(and(eq(s.channelAccount.operatorId, operatorId), eq(s.channelAccount.provider, 'twilio'), isNull(s.channelAccount.archivedAt), inboxChannelAllowsSql(viewer)))
+    .where(and(eq(s.channelAccount.operatorId, operatorId), eq(s.channelAccount.provider, 'twilio'),
+      or(isNull(s.channelAccount.branchId), eq(s.channelAccount.externalId, TWILIO_SANDBOX_NUMBER)),
+      isNull(s.channelAccount.archivedAt), inboxChannelAllowsSql(viewer)))
     .orderBy(asc(s.channelAccount.displayName), asc(s.channelAccount.id));
   return rows.map((r) => ({
     id: r.id,

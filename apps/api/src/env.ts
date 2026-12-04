@@ -806,6 +806,7 @@ const EnvSchema = z.object({
   INBOX_META_APP_SECRET: z.string().default(''),
   INBOX_META_VERIFY_TOKEN: z.string().default(''),
   INBOX_TWILIO_ENABLED: z.enum(['true', 'false']).default('false'),
+  INBOX_TWILIO_CUSTOMER_ENABLED: z.enum(['true', 'false']).default('false'),
   INBOX_TWILIO_PUBLIC_URL: z.string().default(''),
 
   /**
@@ -1248,10 +1249,10 @@ export function assertProductionSafe(env: Env): void {
   }
   // SCRUM-908: the Twilio test line on with no public origin to check
   // Twilio's signature against would refuse every delivery. Named, never its value.
-  if (env.INBOX_TWILIO_ENABLED === 'true') {
+  if (env.INBOX_TWILIO_ENABLED === 'true' || env.INBOX_TWILIO_CUSTOMER_ENABLED === 'true') {
     const origin = (env.INBOX_TWILIO_PUBLIC_URL ?? '').trim();
     if (!origin) {
-      problems.push('INBOX_TWILIO_ENABLED is true but INBOX_TWILIO_PUBLIC_URL is not set — no Twilio delivery could be verified');
+      problems.push(`${env.INBOX_TWILIO_ENABLED === 'true' ? 'INBOX_TWILIO_ENABLED' : 'INBOX_TWILIO_CUSTOMER_ENABLED'} is true but INBOX_TWILIO_PUBLIC_URL is not set — no Twilio delivery could be verified`);
     } else if (!parsePublicOrigin(origin)) {
       problems.push('INBOX_TWILIO_PUBLIC_URL is not an https origin (https://host, no path) — no Twilio delivery could be verified');
     }

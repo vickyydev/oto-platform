@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { channelAccount, conversation, message, schema as s, template, type Db } from '@oto/db';
-import { insideFreeTextWindow } from '@oto/messaging';
+import { insideFreeTextWindow, isTwilioContentSid, TWILIO_SANDBOX_NUMBER } from '@oto/messaging';
 import {
   InboxReplyRefusalSchema,
   renderTemplate,
@@ -176,6 +176,7 @@ export async function replyToConversation(
           externalId: account.externalId,
           displayName: account.displayName,
           credentialRef: account.credentialRef,
+          branchId: account.branchId,
         })
       : null;
   const hours = found?.ok ? found.channel.capabilities.freeTextWindowHours : null;
@@ -207,12 +208,21 @@ export async function replyToConversation(
     branchId: conv!.branchId,
     language: conv!.language,
   };
+  const customerLine = account.provider === 'twilio' && account.branchId !== null && account.externalId !== TWILIO_SANDBOX_NUMBER;
+  if (customerLine) {
+    const [recipient] = await tx.select({ optedOutAt: s.contact.optedOutAt }).from(s.contact)
+      .where(and(eq(s.contact.operatorId, account.operatorId), eq(s.contact.id, conv!.contactId)));
+    if (!recipient || recipient.optedOutAt || !conv!.lastCustomerMessageAt) {
+      throw errors.conflict('NOT_ALLOWED', 'Ask the customer to start or resume WhatsApp messaging with this park.');
+    }
+  }
+  const approvedForTwilio = (t: typeof template.$inferSelect) => t.approvalStatus === 'approved' && isTwilioContentSid(t.providerTemplateName);
   /** The refusal that offers the templates which may still be sent. */
   const templateRefusal = async (code: 'TEMPLATE_REQUIRED' | 'TEMPLATE_NOT_APPROVED', sentence: string) => {
     const qualifying = await templatesForThread(tx, thread, { outsideWindow: true });
     const details = InboxReplyRefusalSchema.shape.error.shape.details.parse({
       window,
-      qualifyingTemplates: qualifying.map((t) => ({
+      qualifyingTemplates: qualifying.filter((t) => !customerLine || approvedForTwilio(t)).map((t) => ({
         id: t.id,
         key: t.key,
         language: t.language,
@@ -235,7 +245,7 @@ export async function replyToConversation(
     if (!templateRow) {
       throw errors.badRequest('That template is not one this thread can be sent: it is inactive, archived, or for another channel or branch.');
     }
-    if (!window.open && !templateQualifiesOutsideWindow(templateRow.approvalStatus)) {
+    if (!window.open && (!templateQualifiesOutsideWindow(templateRow.approvalStatus) || (customerLine && !approvedForTwilio(templateRow)))) {
       throw await templateRefusal(
         'TEMPLATE_NOT_APPROVED',
         'The customer last wrote more than 24 hours ago, and this template is not approved for that. Choose an approved one.',

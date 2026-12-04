@@ -57,6 +57,7 @@ export interface ChannelAccountRow {
   externalId: string;
   displayName: string;
   credentialRef: string | null;
+  branchId?: string | null;
 }
 
 export type ChannelLookup =
@@ -84,7 +85,7 @@ export interface InboxChannelDeps {
     | 'INBOX_META_VERIFY_TOKEN'
   > &
     // SCRUM-908: optional, so a caller that never runs the Twilio line names neither.
-    Partial<Pick<Env, 'INBOX_TWILIO_ENABLED' | 'INBOX_TWILIO_PUBLIC_URL'>>;
+    Partial<Pick<Env, 'INBOX_TWILIO_ENABLED' | 'INBOX_TWILIO_CUSTOMER_ENABLED' | 'INBOX_TWILIO_PUBLIC_URL'>>;
   /**
    * The console sender, read at send time — the api's `app.sms`, which a
    * test swaps after the app is built.
@@ -121,6 +122,7 @@ export function buildInboxChannels(deps: InboxChannelDeps): InboxChannels {
     INBOX_META_APP_SECRET: deps.env.INBOX_META_APP_SECRET,
     INBOX_META_VERIFY_TOKEN: deps.env.INBOX_META_VERIFY_TOKEN,
     INBOX_TWILIO_ENABLED: deps.env.INBOX_TWILIO_ENABLED,
+    INBOX_TWILIO_CUSTOMER_ENABLED: deps.env.INBOX_TWILIO_CUSTOMER_ENABLED,
     INBOX_TWILIO_PUBLIC_URL: deps.env.INBOX_TWILIO_PUBLIC_URL,
   };
   // Read once. On without a secret is refused at boot (`assertProductionSafe`);
@@ -131,7 +133,7 @@ export function buildInboxChannels(deps: InboxChannelDeps): InboxChannels {
   } catch {
     simulator = { enabled: false };
   }
-  const cache = new Map<string, MessagingChannel>();
+  const cache = new Map<string, { channel: MessagingChannel; ref: string | null; branch: string | null }>();
   const now = deps.now;
 
   const build = (row: ChannelAccountRow): ChannelLookup => {
@@ -217,8 +219,11 @@ export function buildInboxChannels(deps: InboxChannelDeps): InboxChannels {
           return {
             ok: false,
             code: 'CHANNEL_NOT_CONNECTED',
-            reason: 'the Twilio line is off on this deployment (INBOX_TWILIO_ENABLED)',
+            reason: 'the Twilio line is off on this deployment (INBOX_TWILIO_ENABLED or INBOX_TWILIO_CUSTOMER_ENABLED)',
           };
+        }
+        if (cfg.customerSender && !row.branchId) {
+          return { ok: false, code: 'CHANNEL_NOT_CONNECTED', reason: 'A registered WhatsApp sender must belong to a park.' };
         }
         return { ok: true, channel: new TwilioWhatsAppChannel(cfg, now ? { now } : {}) };
       }
@@ -235,11 +240,12 @@ export function buildInboxChannels(deps: InboxChannelDeps): InboxChannels {
     const hit = cache.get(row.id);
     // A cached adapter is reused only while the row still names the same
     // provider and external id — an edited account gets a fresh one.
-    if (hit && hit.provider === row.provider && hit.identity.externalId === row.externalId) {
-      return { ok: true, channel: hit };
+    if (hit && hit.channel.provider === row.provider && hit.channel.identity.externalId === row.externalId
+      && hit.ref === row.credentialRef && hit.branch === (row.branchId ?? null)) {
+      return { ok: true, channel: hit.channel };
     }
     const made = build(row);
-    if (made.ok) cache.set(row.id, made.channel);
+    if (made.ok) cache.set(row.id, { channel: made.channel, ref: row.credentialRef, branch: row.branchId ?? null });
     else cache.delete(row.id);
     return made;
   };

@@ -216,6 +216,8 @@ export interface InboundMessageEvent {
   replyToExternalId: string | null;
   timestamp: Date;
   hint: ClassificationHint | null;
+  /** A provider-confirmed subscription command on a registered WhatsApp line. */
+  subscription?: 'stop' | 'start';
 }
 
 export type DeliveryStatus = 'sent' | 'delivered' | 'read' | 'failed';

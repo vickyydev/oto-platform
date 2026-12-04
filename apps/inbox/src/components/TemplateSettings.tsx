@@ -565,8 +565,8 @@ export function TemplateEditor({
             ))}
           </select>
         </Field>
-        <Field label="Provider template name (WhatsApp)" wide>
-          <input value={providerName} onChange={(e) => setProviderName(e.target.value)} placeholder="lower_case_name" className={FIELD} />
+        <Field label="WhatsApp template name or Twilio Content SID" wide>
+          <input value={providerName} onChange={(e) => setProviderName(e.target.value)} placeholder="Meta template name or HX…" className={FIELD} />
         </Field>
         <div className="flex min-w-0 flex-col md:col-span-2">
           <label className={CHECK_LINE}>

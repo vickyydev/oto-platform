@@ -229,7 +229,7 @@ const Language = z
   .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/, 'a language code such as en, th, ru or pt-BR');
 const ProviderTemplateName = z
   .string()
-  .regex(/^[a-z0-9_]{1,512}$/, 'lower-case letters, digits and underscores, as Meta names a template');
+  .regex(/^(?:[a-z0-9_]{1,512}|HX[0-9a-fA-F]{32})$/, 'Use a Meta template name or a Twilio Content SID.');
 
 export const InboxTemplateCreateSchema = z.object({
   /** Caller-named; absent, the platform names it. */
