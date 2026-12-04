@@ -207,14 +207,14 @@ const ACTIVITIES_BOX = /\b(beoData|previewEvent|eventData|event|beo|data|saved|f
 /** The POS Name box (`partyDetails.packageName`) or its AI Fill name. */
 const POS_NAME = /partyDetails\??\.packageName|\bpd\??\.packageName|\bposName\b|\bpkg: packageName\b|setPackageName\(pd\.packageName/;
 
-await check("D36: the Activities box is read only where an older value stays readable and printed, in the side sheet until K4, and by AI Fill", () => {
+await check("D36: the Activities box is read only where an older value stays readable and printed, and in the side sheet until K4", () => {
   const readers = [...CLIENT, ...SERVER].filter((f) => ACTIVITIES_BOX.test(code(read(f)))).sort();
   assert.deepEqual(readers, [
     "client/src/components/beo/beo-day-of-view.tsx", // "From older boxes" under the timeline, read-only (BUILD_PLAN 1.2)
     "client/src/components/beo/beo-event-editor.tsx", // the side-sheet editor, retired by K4 (R9)
     "client/src/components/beo/record/programmeRead.ts", // the record's "From older boxes" (BUILD_PLAN 1.2)
     "server/beo-routes.ts", // the Staff BEO's data: an older value still printed (D36 A)
-    "server/lib/beoCatalogueFill.ts", // AI Fill's form reading (story G)
+    // SCRUM-1170: AI Fill's form reading (story G) is gone with the one read: it reads the box no more.
     "server/pdf.ts", // the Staff BEO: an older value still printed (D36 A)
   ].sort());
   const dayOf = code(read("client/src/components/beo/beo-day-of-view.tsx"));

@@ -57,7 +57,9 @@ describe('SCRUM-1099 review: the approval writes each value in its place (G3)', 
     expect(approve).not.toContain('- entertainment and price unresolved`');
     expect(approve).not.toContain('`requested time ${show.time}`');
     expect(approve).not.toContain('unresolvedShows');
-    expect(programme).toContain('entries.push({ name: e.name, time: e.time ?? null, note, outsideCompany: true, moveTime, kind: "outside" });');
+    // SCRUM-1170: it is marked "Outside company" only when the review says an outside company runs it (the
+    // text said so); a review of before sends the mark for each such show, so it writes what it always wrote.
+    expect(programme).toContain('entries.push({ name: e.name, time: e.time ?? null, note, outsideCompany: e.outsideCompany === true, moveTime, kind: e.outsideCompany === true ? "outside" : "typed" });');
     expect(programme).toContain('outsideCompany: entry.outsideCompany,');
     // Only a show of the park's list is a selection (the POS bill's line).
     expect(approval).toContain('const approvedEntertainment = body.entertainment.filter((show) => !!show.templateId);');
@@ -138,16 +140,16 @@ describe('SCRUM-1099 review: the review, Fetch from chat and Load into Editor (G
     expect(between(fetchLib, 'export function applyFetchChanges(', '\n}\n')).not.toContain('programme');
   });
 
-  it('pin: Load into Editor places the form read\'s steps on the server and holds them for the form\'s Save, which writes them through the programme\'s one Save, ids minted on the device, no typed row', () => {
-    expect(resolver).toContain('export function placedFromFill(fill: BeoFill, existingData: unknown): BeoFillPlaced {');
-    expect(aiRoutes.split('placedKeyOf(').length - 1).toBe(2);
+  it('pin (SCRUM-1170): the server places no free-text read for Load into Editor any more: there is one read and the review is the one way out; a programme a form still holds goes through the programme\'s one Save, no typed row', () => {
+    // The form read and the function that placed its steps went with the one read.
+    expect(resolver).not.toContain('placedFromFill');
+    expect(aiRoutes).not.toContain('placedKeyOf(');
+    expect(aiRoutes).toContain('res.json({ proposals: filled.proposals, review });');
     expect(loadLib).toContain('await apiRequest("PUT", `/api/events/${encodeURIComponent(eventId)}/beo/programme`, loaded.body);');
     expect(loadLib).toContain('keepAsActivity: true');
     const apply = between(editor, 'const handleAiFillApply = async () => {', '\n  };\n');
     expect(apply).not.toContain('/beo/timeline');
-    // The review's finding (BUILD_PLAN 2.5 retires the direct posting): nothing is written by the Load itself.
     expect(apply).not.toContain('writeLoadedProgramme(');
-    expect(apply).toContain('loadedProgrammeToSave.current = placedTogether(loadedProgrammeToSave.current, placed);');
     const save = between(editor, 'const saveMutation = useMutation({', 'const handleSave = async () => {');
     expect(save).toContain('programmeNotice = await writeLoadedProgramme(eventId, held);');
   });
@@ -166,13 +168,17 @@ describe('SCRUM-1099 review: the review, Fetch from chat and Load into Editor (G
     expect(rule).toBeLessThan(place.indexOf('addActivity(p, step, from);'));
   });
 
-  it('pin (the review): the form read\'s allergy is proposed whenever the conversation names none, even when a special request repeats its words (D8)', () => {
-    expect(resolver).toContain('if (allergies && !details.requests.some((r) => r.kind === "allergy")) {');
-  });
-
-  it('pin: the form read\'s schema-generated required-fields block carries the new fields, so a park\'s saved output format still asks for them (risk row G)', () => {
-    for (const key of ['kidsFoodTime: softTime(', 'adultsFoodTime: softTime(', 'barServiceTime: softTime(', 'allergies: optText(4000)', 'adultsMode: adultsModeSaid', 'shows: softList(FillShowSchema)']) {
-      expect(formRead, key).toContain(key);
+  it('pin (SCRUM-1170): an allergy is read once, into the Allergies box, by the one read: no second read proposes it again, and the saved prompts are read by nothing', () => {
+    // The form read's own allergy field, and the code that joined it to the conversation's, are gone.
+    expect(resolver).not.toContain('fill.event?.allergies');
+    expect(formRead).not.toContain('BeoFillSchema');
+    expect(formRead).not.toContain('readSetting');
+    // The Allergies box is the field map's own notes box, which the one read's structure is generated from.
+    const map = source('shared/beoFillFields.ts');
+    expect(map).toContain('{ key: "allergy", part: "food", label: "Allergies", to: "details.requests[allergy]", ask: "an allergy or a food intolerance, one note each, never said again in another box" },');
+    // The times and the adults' food each have their one field there too.
+    for (const key of ['time("kidsFoodTime", "food", "Kids\' food time", "event.kidsFoodTime"', 'time("adultsFoodTime", "food", "Adults\' food time", "event.adultsFoodTime"', 'time("drinksTime", "food", "Bar time", "event.barServiceTime"', 'choice("adultsFood", "food", "Adults\' food", "event.adultsMode", ["own", "same", "none"]']) {
+      expect(map, key).toContain(key);
     }
   });
 
