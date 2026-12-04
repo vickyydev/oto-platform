@@ -97,7 +97,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 15;
+const CHECKS = 16;
 
 const run = randomUUID().slice(0, 8);
 const tenant = randomUUID();
@@ -625,6 +625,24 @@ try {
     const result = await syncApprovedBeoAdditions(ev.guards, manager);
     assert.equal(result.status, "pending");
     assert.deepEqual((await beoRows(ev.guards)).billing.add_ons.additionalBilling, before);
+  });
+
+  await check("a weekend party keeps an explicitly quoted weekday dish price", async () => {
+    const dish = TILL.find(i => i.code === "CF-14")!;
+    const weekend = dish.priceWeekendSatang;
+    dish.priceWeekendSatang = dish.priceSatang + 5000;
+    try {
+      const result = await approve(ev.reusable, {
+        conversationId: null, messageId: null, package: null, setMenu: null, entertainment: [], otherLines: [],
+        event: { eventDate: "2026-12-12" }, cake: null, deposit: null, sources: [],
+        menuLines: [{ menu: "kids", itemName: dish.name, productCode: dish.code, quantity: 1, price: 260, notes: null }],
+      });
+      assert.equal(result.status, 200);
+      const rows = await beoRows(ev.reusable);
+      assert.equal(rows.kitchen.menus.kids.find((line: { productCode: string }) => line.productCode === dish.code)?.price, 260);
+    } finally {
+      dish.priceWeekendSatang = weekend;
+    }
   });
 
 } finally {
