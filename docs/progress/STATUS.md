@@ -1,3 +1,5 @@
+**4 December, SCRUM-1173 staged.** Staff saved a priced invoice extra and a Food & Drinks dish at Robinson Chalong. Central Floresta kept a paid dish when its quantity was cut. The incident revision passed all six CI jobs and reported the same source before and after the staging checks. The invented party was removed. Production's platform refused pricing because the branch has no tax configuration. Release only the HR repair from the live production base, after owner approval. [Evidence](../qa/proof-2026-12-04/SCRUM-1173/README.md)
+
 ## 4 December, SCRUM-1170 staging findings and retest
 
 All six CI jobs passed for `43136d49b89e4f27d9e13fe4e5b507d92eb3046a`. The HR staging app approved all nine texts. One repeat of the English package message shortened the birthday name and proposed title. The Thai ticket message repeated a table credit in team notes. Some Russian serving labels also varied. All quoted prices and counts matched. Both invented inbox chats passed, including the unanswered drinks offer. All 20 temporary party IDs, including setup checks, returned 404. The two simulator conversations and their history were removed.

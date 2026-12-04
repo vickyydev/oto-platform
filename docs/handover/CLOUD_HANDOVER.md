@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**4 December, SCRUM-1173 staged.** Staff saved a priced invoice extra and a Food & Drinks dish at Robinson Chalong. Central Floresta kept a paid dish when its quantity was cut. The incident revision passed all six CI jobs and reported the same source before and after the staging checks. The invented party was removed. Production's platform refused pricing because the branch has no tax configuration. Release only the HR repair from the live production base, after owner approval. [Evidence](../qa/proof-2026-12-04/SCRUM-1173/README.md)
+
+
 4 December. The SCRUM-1170 staging pass found a shortened party name on repeat and a duplicated credit note. The two invented inbox chats passed. The source-wording correction awaits its second staging check. [First pass](../qa/proof-2026-12-04/SCRUM-1170/first-pass.json).
 
 4 December. SCRUM-1170 hit a dependency error in the hosted platform typecheck. The repair passed the same check locally with the HR dependency absent. Jira remains in Testing.
