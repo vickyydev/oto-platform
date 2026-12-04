@@ -1,3 +1,9 @@
+## 4 December 2026, SCRUM-1173 staging baseline
+
+Before the fix, Robinson Chalong returned a successful billing read. Staff could add an invoice extra, change it to three at 45 baht, and save the older form. In Food & Drinks a manually priced dish saved and reopened at three for 65 baht each. Central Floresta refused a reduction of a dish with three already paid. The invented party was deleted (204) and its read returned 404. Both sessions signed out. No payment, message or print was made.
+
+Staging HR at 3836b159b and production HR at 5a19e0803 have identical single-party billing client, reading and paid-quantity functions. Their platform versions differ. The production pricing refusal names the missing branch tax configuration. The changed reader has passed local route checks across the four edits and 106 API review checks. The fixed build still awaits staging and production approval.
+
 ## 4 December 2026, SCRUM-1173 BEO priced-line saves
 
 A read-only repeat of a refused production party billing request returned HTTP 400 because the branch has no tax configuration. HR reports that answer as `not_reachable`. Successful reads and refusals both appear on the December 2 HR build. The new regression check covers both branch settings and all five readings through the form, Food & Drinks, AI Fill and the till kitchen editor. The route checks passed for all 40 combinations. The paid-line, Food & Drinks, till-billing and 106 API review checks passed locally. The HR typecheck counted 404 diagnostics against its ceiling of 409 after rebase. The Food & Drinks and till-billing UI checks passed (8 and 15). The staging switches and an existing paid line at Central Floresta were verified read-only. Main CI failed its workspace typecheck on 57ff27f74. The correction at 43136d49b is awaiting CI. The incident branch remains local pending that gate. Staging saves and production release approval are pending.
