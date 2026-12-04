@@ -1,3 +1,5 @@
+**4 December, SCRUM-1173 live on production HR.** The isolated release went live at 19:08 Bangkok. Its only changes are the paid-line reader and its test. The service started healthy and its migration check found nothing new to apply. Staging showed successful priced saves at Chalong and kept the paid quantity at Central. The owner has been asked to retry the original edit. [Release evidence](../qa/proof-2026-12-04/SCRUM-1173/README.md)
+
 **4 December, SCRUM-1170 staging gate repair.** The hosted programme check reproduced locally at `4912041071b17ec98986b14bc7443a1760f0ebf0`. Its inventory of readers missed the saved Activities field now shared by both AI Fill screens. The corrected check permits only that one saved-field read. All ten programme reader checks passed locally. The hosted build and staging proof are pending.
 
 **4 December, SCRUM-1170 AI Fill on the record.** The owner approved one panel for pasting a confirmation or choosing a linked chat. The review shares the panel and Apply saves to the current BEO. A dirty step stays open until the manager chooses to save it. Staging browser verification is pending.

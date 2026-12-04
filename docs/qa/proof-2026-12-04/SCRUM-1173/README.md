@@ -20,3 +20,19 @@ Render deployed only the requested HR staging service for the incident, deployme
 The staging billing read at Robinson Chalong was healthy. The unresponsive till and the exact refusal were exercised in the real local route checks. The older form's manual invoice rows use a separate write from its BEO Save.
 
 The three cropped staging pictures are [older Billing](../../jira-comments/attachments/SCRUM-1173/older-billing.png), [Food & Drinks](../../jira-comments/attachments/SCRUM-1173/food-window.png) and [the Central refusal](../../jira-comments/attachments/SCRUM-1173/central-refusal.png).
+
+## Production release checks
+
+The [main landing](https://github.com/vickyydev/oto-platform/actions/runs/47318778131) passed all six jobs. Production HR runs an earlier release that predates the Food & Drinks window. The release branch starts at the live revision. Its complete difference is the paid-quantity reader and its regression test. The HR migration tree is identical at both revisions.
+
+All six jobs failed on the [unchanged production source](https://github.com/vickyydev/oto-platform/actions/runs/47320349735). Comparing the [first candidate](https://github.com/vickyydev/oto-platform/actions/runs/47319019468) exposed two additional failures. Both checked that branch settings are read through the existing storage helper. The revised candidate uses that helper and accepts only the party's own park group's row. All 65 assertions in those two suites now pass locally. Its 19 paid-line and 18 till-billing checks, production build, lint and HR typecheck ratchet also passed. The ratchet counted 410 against a ceiling of 411.
+
+Candidate `800bd4000e4fadb6e7feb72b215338379ce47012` is on `release/beo-paid-lines-1173-20261204`. The [candidate workflow](https://github.com/vickyydev/oto-platform/actions/runs/47326284205) runs the same jobs as the production control.
+
+All six candidate jobs finished red. Every failing step and named failure matched the live control. The POS suite had seven, the HR suite had two, the workspace typecheck had three, and the three API jobs had five, eight and 24 respectively. The guarded HR child suites also matched on their pass counts. The release used this comparison and the passing HR-specific checks following the owner's direction to deploy HR only.
+
+## Production deployment
+
+Render marked HR deployment `dep-dc9aojflk1mc73ebggm0` live on 4 December 2026 at 19:08:19 Bangkok, at revision `800bd4000e4fadb6e7feb72b215338379ce47012`. The production health endpoint returned HTTP 200 and reported ok. The release log showed startup and a current migration state. No migration was added. The deployment targeted only `oto-app-production`. The platform's missing branch tax configuration remains a separate pricing issue. Rollback is a redeploy of `5a19e0803fb884ca162bd5aa926e008ab66efc7c` to the same service.
+
+The first post-release log check contained no BEO save. The owner has been asked to retry the original priced edit.
