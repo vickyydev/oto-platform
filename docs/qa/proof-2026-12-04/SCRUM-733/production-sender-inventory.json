@@ -1,0 +1,33 @@
+{
+  "checkedAt": "2026-12-04T05:37:59.824Z",
+  "method": "Read-only Twilio WhatsApp Senders inventory; no messages sent",
+  "receipts": [
+    {
+      "service": "Production platform",
+      "accountCredentialsPresent": true,
+      "verifyConfigured": true,
+      "sameAccountAsStagingSandbox": true,
+      "sameAsProductionPlatform": true,
+      "registeredInboxBindingEnabled": false,
+      "httpStatus": 200,
+      "sandboxCount": 1,
+      "registeredCustomerSenderCount": 0,
+      "customerSenderStatuses": []
+    },
+    {
+      "service": "Production HR",
+      "accountCredentialsPresent": true,
+      "verifyConfigured": true,
+      "sameAccountAsStagingSandbox": true,
+      "sameAsProductionPlatform": true,
+      "registeredInboxBindingEnabled": false,
+      "httpStatus": 200,
+      "sandboxCount": 1,
+      "registeredCustomerSenderCount": 0,
+      "customerSenderStatuses": []
+    }
+  ],
+  "accountType": "Full",
+  "accountStatus": "active",
+  "contentAndApprovalsCount": 0
+}
