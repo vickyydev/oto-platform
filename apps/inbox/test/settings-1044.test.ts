@@ -277,7 +277,7 @@ describe('SCRUM-1044: the Templates page, as rows', () => {
 
   it('the editor keeps every field, the values helper and the switches; a new one asks which template', () => {
     const created = renderToStaticMarkup(createElement(TemplateEditor, { me, template: null, onClose: noop, onSaved: async () => undefined }));
-    for (const label of ['Template', 'Words', 'Language', 'Channel', 'Park', 'Approval', 'Provider template name (WhatsApp)', 'Offered in the composer', 'English source, to translate', 'Save', 'Cancel', 'New template'])
+    for (const label of ['Template', 'Words', 'Language', 'Channel', 'Park', 'Approval', 'WhatsApp template name or Twilio Content SID', 'Offered in the composer', 'English source, to translate', 'Save', 'Cancel', 'New template'])
       expect(created).toContain(label);
     expect(created).toContain('Write {{name}} where a value is filled in when sending.');
     const edited = renderToStaticMarkup(createElement(TemplateEditor, { me, template: templates[0]!, onClose: noop, onSaved: async () => undefined }));

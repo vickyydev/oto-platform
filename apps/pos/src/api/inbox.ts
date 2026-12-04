@@ -1,4 +1,4 @@
-import type { ApiResponse } from '@oto/api-types';
+import type { ApiBody, ApiResponse } from '@oto/api-types';
 import { INBOX_ATTENTION_CAP } from '@oto/shared';
 import { withHandoffTarget } from '@oto/shared/handoff-target';
 import { z } from 'zod';
@@ -19,11 +19,7 @@ import { api, idemKey } from './client';
  */
 export const INBOX_ATTENTION_PATH = '/inbox/attention';
 
-export interface PosInboxContext {
-  kind: 'dropoff' | 'party';
-  branchId: string;
-  recordId: string;
-}
+export type PosInboxContext = ApiBody<'/inbox/pos-context', 'post'>;
 
 export interface InboxPhoto {
   id: string;
@@ -35,7 +31,7 @@ const file = z.object({ url: z.string().url(), contentType: z.string().nullable(
 
 export const inboxApi = {
   resolve: async (context: PosInboxContext): Promise<string> => {
-    const result = await api.post<unknown>('/inbox/pos-context', context, { idempotencyKey: idemKey() });
+    const result = await api.post<ApiResponse<'/inbox/pos-context', 'post'>>('/inbox/pos-context', context, { idempotencyKey: idemKey() });
     return conversation.parse(result).conversationId;
   },
   photos: async (id: string, before?: string) => {
@@ -46,7 +42,7 @@ export const inboxApi = {
       .filter(m => m.direction === 'inbound' && m.authorKind === 'customer' && !m.redacted)
       .flatMap(m => m.mediaFileIds));
     const photos = await Promise.all([...ids].map(async (fileId): Promise<InboxPhoto | null> => {
-      const result = file.parse(await api.get<unknown>(`/files/${encodeURIComponent(fileId)}/url`));
+      const result = file.parse(await api.get<ApiResponse<'/files/{id}/url', 'get'>>(`/files/${encodeURIComponent(fileId)}/url`));
       if (!/^image\/(jpeg|png|webp)$/i.test(result.contentType ?? '') || !/^https?:\/\//i.test(result.url)) return null;
       return { id: fileId, url: result.url };
     }));
