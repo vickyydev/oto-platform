@@ -2305,6 +2305,64 @@ the ten chats' staging cases in English, Thai and Russian, and that nothing is p
 Editor). Not caught by the guards: the model's English for a Thai or Russian chat's dishes ("pizza
 and french fries" beside "пицца, картошка фри") stays as words, its quote the line with its time.
 
+### 19.9 One read, two faces: the engine (SCRUM-1170)
+
+4 December 2026. Sections 19.1 to 19.8 describe two reads (the form read and the conversation's
+read) and their prompts. **There is one read now**; what the review and the approval do with a
+read (19.2, 19.4, 19.8) stands. What changed, for the client lane:
+
+| What | Where |
+|---|---|
+| The one map of what AI Fill may fill: 31 one-value fields, 15 kinds of line, 6 notes boxes, and the fields it does not fill with why | `shared/beoFillFields.ts` (`BEO_FILL_FIELDS`, `BEO_FILL_SECTIONS`, `BEO_FILL_NOTE_BOXES`, `BEO_FILL_NOT_FILLED`) |
+| The answer structure the API enforces, and what the model is told, both generated from the map | `beoFillAnswerSchema()`, `beoFillFieldsBrief()` |
+| The instruction, the park's lists with short ids and prices, the read with its one retry, the answer checked against the lists | `server/lib/beoFillEngine.ts` (`FILL_INSTRUCTION`, `fillListsOf`, `readFill`, `rawOfFillAnswer`, `proposalOfFill`) |
+| The model call: structured outputs, fast mode with a fallback, the instruction and lists cached | `server/lib/anthropic.ts` (`aiStructured`, `FILL_AI_MODEL`, `FILL_AI_SPEED`) |
+| The checks | `tests/beo-fill-engine.check.ts` (30, no model, no database) with `tests/fixtures/ai-fill/` |
+
+**The face.** The Inbox's route always reads a CONVERSATION (only what was agreed; SCRUM-1035's
+question rule stays). A pasted text is a CONFIRMATION (read line by line, everything filled, no
+question rule) unless the text has turns with speakers (`fillModeOf`), then it is a conversation
+read as one line, as a pasted message was before.
+
+**The routes' answers.** `POST /api/ai/parse-beo` answers `{ proposals, review }` only, and needs
+the party (`eventId`; 404 without). `POST …/ai-fill/inbox` answers `source`, `chat`, `review` and
+`fill: { proposals, event?: { internalStaffNotes } }` (the confirmation for Final Message to Parent
+while the form's is empty). **No free-text fill is answered any more** (`fill.event.childName`,
+`kitchenPlan`, `placed` and the rest are gone), so "Load into Editor instead" has nothing to load:
+the review is the one way out. A read that fails twice answers `502 { message, reason }` with
+`reason` one of `cut`, `refused`, `unreadable`, `model_error` (503 `not_configured`); never a
+preview, never half a fill.
+
+**New keys of `review` and `review.proposal`** (`shared/beoAiFill.ts`; each absent when there is none):
+
+| Key | What it holds | For |
+|---|---|---|
+| `review.read` | `{ mode, seconds, lines[] }`; `lines` only for a confirmation: `{ n, text, placed, rest?, of? }` | the review's first line: every line is `placed` or called a `heading`, `greeting` or `repeat`: "Everything in the message was placed"; else list the lines that are neither, with "Put in notes" |
+| `proposal.extras[]` | `{ name, quantity, unitPrice, total, note?, line, from }`, baht as the text writes them; `unitPrice` null when the text gives only a total for several | the Event's "Add-ons and extras" as typed priced lines (tickets, a promotion, an extra guest, a table, a cake fee). **Nothing writes them yet** |
+| `proposal.totals[]` | `{ of, amount, filled, differs, line, from }`, `of` one of `kids_table`, `adults_table`, `menu`, `charges`, `final`; `filled` the sum of the lines filled, null where none sums to it | show a total that `differs` beside what was filled, never correct it |
+| `proposal.depositRead` | `{ amount, date, paid, at: "typed" \| "pos", typed, notice, from }` | `typed` true: send the approval `typedDeposit: { amountThb, date }`. `notice` is the review's line where the POS takes deposits, or where the text names no amount |
+| `proposal.packageNotOffered` | `{ name, price, words, from }`, `words` "This branch does not offer Birthday Package 20,900"; the line is also in `otherLines` | say it plainly; the line is kept as a "not in the catalogue" line |
+| `proposal.parkNamed` | the park the text names, as written | compare with the party's park |
+| `menuLines[].audience` | `kids`, `adults` or `everyone` on a bar line | the record's "who it is for" (not written by the approval yet) |
+| `entertainment[].chatTotal` | `{ amount, quantity }`: the text's own total for a paid show ("Make & Take for 14 children: 1,400") | the show's price on the bill when it differs from the list's price for one |
+
+**A line the park's list lacks is a typed line, kept:** a `menuLines` entry with `notInMenu: true`
+carries its name, count and the text's price; the approval body already writes it when it is
+sent, so the review should send it by default instead of waiting for "Keep as a free line". A
+show the list lacks carries `outsideCompany` only when the text says an outside company runs it;
+the approval now marks the activity "Outside company" only when the body's `outsideCompany` is
+true (19.6's decision 1 is replaced).
+
+**The approval body** (`BeoAiApproveBodySchema`) takes `typedDeposit: { amountThb, date }`: written
+as the party's deposit in every place the app keeps one, by the Save's rule
+(`server/lib/depositSaveGuard.ts`), only at a park where "The POS takes deposits here" is off;
+where it is on, nothing is typed and the answer's `notWritten.deposit` has `reason: "pos"`.
+`deposit.paid` (a chat's claim) stays informational.
+
+**Settings.** The five AI settings are read by nothing of AI Fill or the event assistant (the rows
+stay stored). `GET /api/ai/available-models` and the settings screen's editors are the client
+lane's to remove; the payroll's clause reader still reads the stored model.
+
 ## 20. The Programme part and its window (story D's D4; SCRUM-1096)
 
 2 December 2026. D4, the client lane: the record's Programme part reads the one list of section 13 and
