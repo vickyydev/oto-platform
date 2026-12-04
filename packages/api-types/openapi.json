@@ -110878,6 +110878,7 @@
                               "delivered",
                               "read",
                               "failed",
+                              "unconfirmed",
                               "withdrawn",
                               "shadow"
                             ],
@@ -111105,6 +111106,7 @@
                             "delivered",
                             "read",
                             "failed",
+                            "unconfirmed",
                             "withdrawn",
                             "shadow"
                           ],
@@ -112220,7 +112222,7 @@
                   },
                   "providerTemplateName": {
                     "type": "string",
-                    "pattern": "^[a-z0-9_]{1,512}$",
+                    "pattern": "^(?:[a-z0-9_]{1,512}|HX[0-9a-fA-F]{32})$",
                     "nullable": true
                   },
                   "approvalStatus": {
@@ -116143,7 +116145,7 @@
                   },
                   "providerTemplateName": {
                     "type": "string",
-                    "pattern": "^[a-z0-9_]{1,512}$",
+                    "pattern": "^(?:[a-z0-9_]{1,512}|HX[0-9a-fA-F]{32})$",
                     "nullable": true
                   },
                   "approvalStatus": {

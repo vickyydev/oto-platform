@@ -94,3 +94,19 @@ it('refuses another Content SID, opens ordinary replies on signed inbound and st
   expect((await reply({ text: 'ZZ TEST Blocked' })).statusCode).toBe(409);
   expect(forms).toHaveLength(count + 1);
 });
+
+it('keeps an unanswered send unconfirmed and reconciles a late signed receipt without resending', async () => {
+  const path = '/webhooks/inbox/twilio/' + channelId;
+  await webhook(path, { From: 'whatsapp:' + guest, To: 'whatsapp:' + sender, Body: 'START', MessageSid: 'SM' + '7'.repeat(32) });
+  const lost = vi.fn().mockRejectedValue(new TypeError('Connection lost after request'));
+  vi.stubGlobal('fetch', lost);
+  const id = newId(), payload = { id, text: 'ZZ TEST collection desk' };
+  expect((await reply(payload)).json().message.providerStatus).toBe('unconfirmed');
+  expect((await reply(payload)).json().message.providerStatus).toBe('unconfirmed');
+  expect(lost).toHaveBeenCalledTimes(1);
+  const receipt = await webhook(path + '?message=' + id, { From: 'whatsapp:' + sender, To: 'whatsapp:' + guest,
+    MessageStatus: 'read', MessageSid: 'SM' + '8'.repeat(32) });
+  expect(receipt.statusCode).toBe(200);
+  expect((await reply(payload)).json().message.providerStatus).toBe('read');
+  expect(lost).toHaveBeenCalledTimes(1);
+});

@@ -1,3 +1,5 @@
+**4 December, customer WhatsApp and last-item checkout.** The integrated local tests passed. Verify the deployed till, Inbox and API together on staging and attach the results to SCRUM-733 and SCRUM-1171. A real WhatsApp handset test requires a registered park sender. [Setup instructions](../ops/INBOX_CUSTOMER_WHATSAPP.md).
+
 **4 December, park-day staging evidence complete.** All 28 original repairs and both follow-ups are Deployed in Jira. Read the [proof index](../qa/proof-2026-12-04/park-day-repairs.md) and [source CI](https://github.com/vickyydev/oto-platform/actions/runs/47219513551). Staging used virtual tills and payment simulators. Owner acceptance is outstanding.
 
 **4 December, the original 28 park-day repairs passed staging.** Each ticket is Deployed with inspected screenshots. [Per-ticket acceptance and receipts](../qa/proof-2026-12-04/park-day-repairs.md). The two separately discovered defects are SCRUM-1168 (walk-in supervision at a new park) and SCRUM-1169 (satang in closure). Their combined product release is 7e00cdbe99aa163eea26ad0b38b17e8b0bd985db. Read the newest [status](../progress/STATUS.md) for their staging outcomes.

@@ -175,6 +175,7 @@ const DELIVERY: Partial<Record<NonNullable<Message['providerStatus']>, { icon: L
   delivered: { icon: CheckCheck, word: 'Delivered' },
   sent: { icon: Check, word: 'Sent' },
   queued: { icon: Clock3, word: 'Sending' },
+  unconfirmed: { icon: Clock3, word: 'Delivery unconfirmed' },
   failed: { icon: AlertTriangle, word: 'Not delivered', tint: 'text-danger-ink' },
   withdrawn: { icon: Ban, word: 'Not sent' },
 };

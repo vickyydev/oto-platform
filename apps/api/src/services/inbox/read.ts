@@ -687,7 +687,7 @@ export async function conversationMessages(
       transcriptStatus: m.transcriptStatus,
       transcriptLanguage: m.transcriptLanguage,
       templateId: m.templateId,
-      providerStatus: m.providerStatus,
+      providerStatus: m.providerStatus === 'failed' && m.error === 'DELIVERY_UNCONFIRMED' ? 'unconfirmed' : m.providerStatus,
       source: m.source,
       sentAt: iso(m.sentAt),
       deliveredAt: iso(m.deliveredAt),

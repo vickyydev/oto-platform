@@ -439,10 +439,11 @@ export async function sendQueuedMessage(
           .set({ error: outcome.refusal, nextAttemptAt: outcome.nextAttemptAt, updatedAt: done })
           .where(stillQueued);
       } else if (outcome.outcome === 'failed') {
-        await tx
+        const updated = await tx
           .update(message)
-          .set({ providerStatus: 'failed', error: outcome.refusal, nextAttemptAt: null, updatedAt: done })
-          .where(stillQueued);
+          .set({ providerStatus: 'failed', error: !result.ok && result.providerCode === 'DELIVERY_UNCONFIRMED' ? result.providerCode : outcome.refusal, nextAttemptAt: null, updatedAt: done })
+          .where(stillQueued).returning({ id: message.id });
+        if (!updated.length) return;
         // The thread's timeline says the reply did not go, and why — in the
         // refusal's word and ids, never the words of the reply.
         await tx.insert(inboxEvent).values({

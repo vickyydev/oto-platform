@@ -1032,7 +1032,8 @@ async function receiveStatus(tx: Tx, c: ReceiveCtx, event: InboundStatusEvent): 
     .for('update');
   if (!row || row.providerStatus === 'withdrawn') return 0;
   const at = capped(event.timestamp, c.now);
-  const current = row.providerStatus ?? 'queued';
+  const unconfirmed = row.error === 'DELIVERY_UNCONFIRMED' && pending && !row.externalMessageId;
+  const current = unconfirmed ? 'queued' : row.providerStatus ?? 'queued';
   const forward =
     event.status === 'failed'
       ? current === 'queued' || current === 'sent'
@@ -1040,6 +1041,7 @@ async function receiveStatus(tx: Tx, c: ReceiveCtx, event: InboundStatusEvent): 
   const patch: Partial<typeof message.$inferInsert> = {};
   if (!row.externalMessageId && pending) {
     patch.externalMessageId = event.externalMessageId;
+    patch.error = null;
     patch.nextAttemptAt = null;
     patch.sentAt = at;
   }

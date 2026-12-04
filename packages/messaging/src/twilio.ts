@@ -739,6 +739,7 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
       status = res.status;
       answer = await res.json().catch(() => null);
     } catch {
+      if (this.cfg.customerSender) return this.unknownAcceptance();
       return {
         ok: false,
         result: { ok: false, refusal: 'UNREACHABLE', retryable: true, providerCode: null, detail: 'no answer from Twilio' },
@@ -746,6 +747,7 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
     }
     const sid = isObject(answer) && typeof answer['sid'] === 'string' ? answer['sid'] : null;
     if (status >= 200 && status < 300 && sid) return { ok: true, sid };
+    if (this.cfg.customerSender && status >= 200 && status < 300) return this.unknownAcceptance();
     const code = isObject(answer) ? Number(answer['code']) : NaN;
     const { refusal, retryable } = refusalForTwilioError(code, status);
     return {
@@ -759,6 +761,11 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
         detail: null,
       },
     };
+  }
+
+  /** A lost response cannot establish whether Twilio accepted the POST. Let its signed callback settle it. */
+  private unknownAcceptance(): { ok: false; result: SendResult } {
+    return { ok: false, result: { ok: false, refusal: 'UNREACHABLE', retryable: false, providerCode: 'DELIVERY_UNCONFIRMED', detail: 'Twilio has not confirmed acceptance.' } };
   }
 
   async send(msg: OutboundMessage): Promise<SendResult> {

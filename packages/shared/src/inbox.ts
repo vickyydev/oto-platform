@@ -725,7 +725,7 @@ export const InboxMessageSchema = z.object({
    * on a number in shadow mode — kept for staff, never sent; its `ai_shadow`
    * pill names it by `messageId` and carries the turn id.
    */
-  providerStatus: z.enum(['queued', 'sent', 'delivered', 'read', 'failed', 'withdrawn', 'shadow']).nullable(),
+  providerStatus: z.enum(['queued', 'sent', 'delivered', 'read', 'failed', 'unconfirmed', 'withdrawn', 'shadow']).nullable(),
   source: z.enum(['channel', 'checkin.contact', 'booking.confirmation']),
   sentAt: Iso.nullable(),
   deliveredAt: Iso.nullable(),

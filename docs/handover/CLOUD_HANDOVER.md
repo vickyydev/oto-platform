@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+4 December. The SCRUM-733 and SCRUM-1171 staging release combines the real WhatsApp Inbox handoff with a shop stock refresh after a concurrent checkout. The customer sender and care template must be registered before live delivery. [Setup](../ops/INBOX_CUSTOMER_WHATSAPP.md) and [provider readback](../qa/proof-2026-12-04/SCRUM-733/provider-inventory.json).
+
 The 28 original rehearsal findings and both subsequent repairs have inspected staging proofs. [Acceptance and receipts](../qa/proof-2026-12-04/park-day-repairs.md).
 
 

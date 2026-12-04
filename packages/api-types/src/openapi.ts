@@ -40987,7 +40987,7 @@ export interface paths {
                                 /** Format: uuid */
                                 templateId: string | null;
                                 /** @enum {string|null} */
-                                providerStatus: "queued" | "sent" | "delivered" | "read" | "failed" | "withdrawn" | "shadow" | null;
+                                providerStatus: "queued" | "sent" | "delivered" | "read" | "failed" | "unconfirmed" | "withdrawn" | "shadow" | null;
                                 /** @enum {string} */
                                 source: "channel" | "checkin.contact" | "booking.confirmation";
                                 sentAt: string | null;
@@ -41062,7 +41062,7 @@ export interface paths {
                                 /** Format: uuid */
                                 templateId: string | null;
                                 /** @enum {string|null} */
-                                providerStatus: "queued" | "sent" | "delivered" | "read" | "failed" | "withdrawn" | "shadow" | null;
+                                providerStatus: "queued" | "sent" | "delivered" | "read" | "failed" | "unconfirmed" | "withdrawn" | "shadow" | null;
                                 /** @enum {string} */
                                 source: "channel" | "checkin.contact" | "booking.confirmation";
                                 sentAt: string | null;
