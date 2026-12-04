@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { departmentBranchAssignments, departments, employees } from "../../shared/schema";
 import type { db as appDb } from "../db";
-import type { BeoFill } from "./aiFill";
 import type { BeoAiFrom } from "@shared/beoAiFill";
 
 /**
@@ -120,20 +119,20 @@ function propose(asked: string | undefined, pools: Array<[TeamCandidate[], TeamM
 }
 
 /** The proposals for one fill: what the message named, matched against the park's people. */
-export function proposeTeam(fill: Pick<BeoFill, "team" | "setupPlan">, candidates: TeamCandidates): TeamProposals {
+export function proposeTeam(named: { partyHost?: string; entertainmentHost?: string; setupResponsible?: string }, candidates: TeamCandidates): TeamProposals {
   const hostPools: Array<[TeamCandidate[], TeamMatch["kind"]]> = [[candidates.employees, "employee"]];
   const host = (asked: string | undefined): TeamProposal | null => {
     const proposal = propose(asked, hostPools);
     if (proposal && candidates.hostSource === "user") return { asked: proposal.asked, match: null, why: "host_list_not_employees" };
     return proposal;
   };
-  const partyHost = host(fill.team?.partyHost);
-  let entertainmentHost = host(fill.team?.entertainmentHost);
+  const partyHost = host(named.partyHost);
+  let entertainmentHost = host(named.entertainmentHost);
   // The editor never offers the party host as the entertainment host.
   if (entertainmentHost?.match && partyHost?.match && entertainmentHost.match.id === partyHost.match.id) {
     entertainmentHost = { asked: entertainmentHost.asked, match: null, why: "same_as_party_host" };
   }
-  const setupResponsible = propose(fill.setupPlan?.responsible, [
+  const setupResponsible = propose(named.setupResponsible, [
     [candidates.employees, "employee"],
     [candidates.departments, "department"],
   ]);

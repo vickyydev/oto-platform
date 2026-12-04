@@ -1,21 +1,19 @@
 import { z } from "zod";
-import { sameKitchenDishNames } from "@shared/kitchenAdults";
-import { LEGACY_DEPOSIT_INSTRUCTION, legacyDepositFieldsOf } from "@shared/beoLegacyDeposit";
 import { chatClockOf } from "@shared/beoClock";
-import { BEO_AI_ADULTS_MODES } from "@shared/beoAiFill";
-import { DEFAULT_AI_MODEL, resolveAiModel, stripJsonFences, type AiCompleteOptions } from "./anthropic";
+import { DEFAULT_AI_MODEL, stripJsonFences, type AiCompleteOptions } from "./anthropic";
 
 /**
- * THE APP'S TWO AI HELPERS (SCRUM-660): the BEO editor's AI Fill
- * (`POST /api/ai/parse-beo`) and the Events page's AI Event Assistant
- * (`POST /api/ai/extract-event`).
+ * THE EVENTS PAGE'S AI HELPER, AND WHAT A BEO FILL SHARES WITH IT.
  *
- * Both read five per-park-group settings. Those rows only ever came from the
- * old full seed, which staging no longer runs, so both helpers answered with
- * "missing setting". Each setting now has a built-in default here, used
- * whenever the park group has no saved value: a saved value still wins, and a
- * saved model that is not a model this provider serves falls back to the
- * app's default model (`resolveAiModel`, and once more on a "model not found").
+ * The AI Event Assistant (`POST /api/ai/extract-event`) reads notes about a booking into the
+ * Events form. Its instruction is the one built in below.
+ *
+ * SCRUM-1170: the instructions are no longer editable. The five per-park-group settings (a
+ * model, and an advice and an output format for each of two helpers) are not read any more:
+ * their rows stay stored and nothing reads them, so a text saved in May no longer replaces the
+ * instruction the code was written against. The BEO's AI Fill is no helper of this file now:
+ * it is one read whose answer the API holds to the BEO's own fields
+ * (server/lib/beoFillEngine.ts, shared/beoFillFields.ts).
  *
  * The model's answer is validated before it reaches a screen: an answer that
  * is not the shape the form needs is a plain message a person can act on,
@@ -23,8 +21,12 @@ import { DEFAULT_AI_MODEL, resolveAiModel, stripJsonFences, type AiCompleteOptio
  * message, the prompt or the answer; the routes log sizes and the outcome.
  */
 
-// --- The settings and their built-in defaults ---------------------------------------
+// --- The instruction ----------------------------------------------------------------
 
+/**
+ * The settings of before, by their stored keys. Nothing of AI Fill or the event assistant
+ * reads them (SCRUM-1170); the payroll's clause reader still asks for the stored model.
+ */
 export const AI_SETTING_KEYS = {
   model: "ai_event_extraction_model",
   eventAdvice: "ai_event_extraction_advice",
@@ -84,184 +86,12 @@ Return a JSON object with these keys:
 
 Required fields are: event_date, start_time, child_name (for birthday), num_children`;
 
-export const BUILT_IN_BEO_PARSING_ADVICE = `You read the final confirmation message of a birthday party at a children's indoor play park, and fill the park's BEO (Banquet Event Order) form from it. The park's team sends this message to the family; it gives the date, time, programme, food and other requests.
-
-The message may be written in Thai, English or Russian, or mix them, and may use casual wording, abbreviations or emojis.
-
-Parsing rules:
-- Use only what the message writes. Never invent, guess or estimate a value, and never calculate a total
-- Keep the message's own wording and language in every free-text field (names, menu items, activities, decoration, tasks, notes, requests). Do not translate
-- Keep exact times, numbers, and names as stated. Write every time as HH:MM on the 24-hour clock (2 pm is 14:00; "14.00 น." is 14:00)
-- Write a date as YYYY-MM-DD, and a Buddhist-era year (2569) as its Common Era year (2026)
-- Resolve every relative or year-less date against today's date, given at the end of this prompt: the party's date without a year is its next occurrence on or after today; a deposit or payment already received is on or before today
-- The party's date (event.eventDate) comes only from the new text, never from the existing event data: give it with event.eventDateText, the message's own words for that date; when the message names no date, give null for both
-- If the same information appears more than once, use the latest confirmed version
-- Cake mode must be one of: INTERNAL (venue provides the cake), EXTERNAL (guest brings their own cake), NONE (no cake), or NOT_SAID when the message gives a cake time or cake details but does not say who brings the cake. Never guess who brings it
-- Menu items included in the package have included: true; extras have included: false, with their price when the message gives one
-- The adults eat what the kids eat unless the message says otherwise: put every dish in kidsMenu and leave adultsMenu out. When the message says the adults' food differs, adultsMenu is everything the adults eat — the dishes they share with the kids included, each in the adults' own count when the message gives one — and nothing the adults do not get: "nuggets for the kids, pasta for the adults" gives adultsMenu only the pasta; "nuggets for everyone, and a cheese platter for the adults" gives adultsMenu the nuggets and the cheese platter
-- That rule shapes the lists only. The adults' food itself (kitchenPlan.adultsMode) is "own" when the message gives the adults food of their own, "same" only when the message itself says the adults eat what the kids eat, "none" when it says the adults have no food; when the message says nothing of the adults' food, leave adultsMode out. Drinks are never dishes: the bar is not in kidsMenu or adultsMenu
-- Team: give a person or a role only when the message itself names them (for example "Host: Nok" or "our animator team"), written as the message writes the name itself: leave out a role word, a title or "the" before it ("Host: Nok" is "Nok", "พิธีกร พี่นก" is "พี่นก", "the Event Department" is "Event Department"). Never choose a person yourself
-- Timeline: only a timed moment the form has no time of its own for (a piñata at 13:30). The setup being ready, the guests arriving, the food or the drinks being served, the cake and a show are timed in their own fields, never as a timeline step: setupPlan.readyBy, event.startTime, event.kidsFoodTime, event.adultsFoodTime, event.barServiceTime, kitchenPlan.cakeTime, and each show's time in shows. A time given as a range ("15:00-17:00") is written as its start
-- Shows: each show or act the message names (a magician, the bubble show, face painting, an animator) is an entry of shows with its time; outsideCompany is true when the message says an outside company runs it or the family books it themselves; its name is the short name a host would call it ("Magician", "Face painting", "Bubble show"), at most four words in the message's own language, never the whole sentence, and the message's other words about it (who runs or brings it, until when) are its note, which never says its name or its time again
-- Allergies: each allergy or food intolerance goes in event.allergies, in the message's own words, and not in specialRequests
-
-When existing event data is provided: only update fields that are explicitly mentioned or corrected in the new text. Carry all other fields forward from the existing data unchanged. Never invent or clear a field just because it is not mentioned in the new text.`;
-
-export const BUILT_IN_BEO_PARSING_OUTPUT_FORMAT = `Parse the message and return a JSON object with the following structure:
-{
-  "summary": "One sentence summary of the event",
-  "event": {
-    "title": "Event title",
-    "childName": "Name of the birthday child or main guest",
-    "bookingName": "Name used for the booking",
-    "eventDate": "YYYY-MM-DD: the party's date as this message names it; null when it names none",
-    "eventDateText": "The message's own words for that date, exactly as written",
-    "numChildren": 0,
-    "numAdults": 0,
-    "startTime": "HH:MM (24-hour)",
-    "endTime": "HH:MM (24-hour)",
-    "locationText": "Room or area name",
-    "specialRequests": "Any special requests",
-    "internalStaffNotes": "Notes for staff only",
-    "activities": "Planned activities",
-    "decoration": "Decoration notes",
-    "kidsFoodTime": "HH:MM when the kids' food is served",
-    "adultsFoodTime": "HH:MM when the adults' food is served",
-    "barServiceTime": "HH:MM when the drinks are served",
-    "allergies": "Each allergy or food intolerance, in the message's own words"
-  },
-  "setupPlan": {
-    "readyBy": "HH:MM time the room must be ready by",
-    "responsible": "Name or role responsible for setup, as written, without a role word or \"the\" before it",
-    "simplifiedTasks": [
-      { "itemLabel": "Task name", "notes": "Additional notes" }
-    ]
-  },
-  "kitchenPlan": {
-    "kidsMenu": [
-      { "itemName": "Item name", "quantity": 1, "notes": "", "included": true, "price": 0 }
-    ],
-    "adultsMenu": [
-      { "itemName": "Item name", "quantity": 1, "notes": "", "included": true, "price": 0 }
-    ],
-    "cakeMode": "INTERNAL | EXTERNAL | NONE | NOT_SAID",
-    "cakeNotes": "Cake description or notes",
-    "cakeTime": "HH:MM when cake is served",
-    "cakeIncluded": true,
-    "cakePrice": 0,
-    "cakeQuantity": 1,
-    "adultsMode": "own | same | none, only when the message says so"
-  },
-  "partyDetails": {
-    "packageName": "Package or POS name",
-    "packageBasePrice": 0,
-    "prepaymentReceived": 0,
-    "depositRequested": 0,
-    "depositReceived": false,
-    "depositWords": "Exact words confirming receipt, only when received",
-    "depositDate": "YYYY-MM-DD",
-    "notes": "Package notes",
-    "items": [
-      { "description": "Item description", "type": "included | extra", "price": 0, "notes": "" }
-    ]
-  },
-  "timeline": [
-    { "time": "HH:MM", "label": "A timed moment the form has no field of its own for" }
-  ],
-  "shows": [
-    { "name": "The show's or act's short name", "time": "HH:MM", "outsideCompany": false, "note": "Other words about it" }
-  ],
-  "team": {
-    "partyHost": "The party host's name or role, as written, without a role word or \"the\" before it",
-    "entertainmentHost": "The entertainment host's name or role, as written, without a role word or \"the\" before it"
-  }
-}
-
-Omit any top-level key entirely if no relevant information was found for it. Within objects, omit keys that have no value rather than returning null.`;
-
-/**
- * SCRUM-1035 — a question the team asked and the family never answered is
- * never written as agreed, on any field. Every BEO fill's prompt carries it
- * (`runBeoFill` in server/ai-routes.ts appends it to both reads, after the
- * catalogue and before today), whatever a park group's saved advice and
- * format say, as the deposit's own rule rides on every read. The code that
- * accepts a proposal holds it too (`withoutUnansweredQuestions`,
- * server/lib/beoCatalogueFill.ts).
- */
-export const BEO_QUESTION_NOT_AGREED = `
-
-A QUESTION IS NOT AN AGREEMENT
-A question the park's team asks the family (an offer, an option, a quantity, a time or an add-on for the family to choose: "Would you like the bubble show at 15:00?", "Shall we add 2 more pizzas?", "Pizza or pasta for the kids?") is not something the family agreed. Until a line of the family's after it answers it, write nothing of it into any field as if it were agreed: no dish, drink, quantity, price, time, package, add-on, show, activity, setup task, person, timeline step, request or note saying it was agreed. Leave it out: the team asks the family again.
-- What the family answers is given from the family's own line, as the family answered it: "Yes please" to "Would you like the bubble show at 15:00?" agrees the bubble show at 15:00; "Just the pizza, thanks" agrees the pizza and nothing else the question offered.
-- A question that repeats what the family asked before ("So 15 kids at 14:00, right?") changes nothing: what the family asked stays the family's value, given from the family's own line, never from the team's question.
-- For example: the team writes "Would you like to add the bubble show at 15:00 for 1,500 baht?" and the family never answers it: no show, no 15:00 and no 1,500 anywhere. The team writes "Shall we serve the pizzas at 13:00?" and the family answers "Yes, 13:00 is perfect": the kids' food is at 13:00, from the family's line.
-- What the family clearly asked for or agreed is given as always: only what nobody agreed is left out.`;
-
-export type AiHelper = "event_extraction" | "beo_parsing";
-
-/** Where a value came from: the park group's own saved setting, or the built-in default. */
-export type AiValueSource = "setting" | "built_in";
-
-export interface AiPrompt {
-  advice: string;
-  outputFormat: string;
-  model: string;
-  /**
-   * `requiredFields`: the fields the app's code reads (`requiredFieldsBlock`)
-   * ride after the output format on every run, saved format or built-in
-   * (SCRUM-816).
-   */
-  from: { advice: AiValueSource; outputFormat: AiValueSource; model: AiValueSource; requiredFields: "appended" };
-}
-
-/** The caller's park group's setting value, or nothing when it has none. */
-export type SettingReader = (key: string) => Promise<string | null | undefined>;
-
-const saved = (value: string | null | undefined): string | null => {
-  const trimmed = typeof value === "string" ? value.trim() : "";
-  return trimmed ? value!.trim() : null;
-};
-
-/**
- * The helper's prompt and model: each saved value where the park group has
- * one, the built-in default where it has none (or saved an empty one). A saved
- * model that is not a Claude model — the old seed held an OpenAI name — is the
- * default model.
- */
-export async function resolveAiPrompt(helper: AiHelper, read: SettingReader): Promise<AiPrompt> {
-  const [adviceRow, formatRow, modelRow] = await Promise.all([
-    read(helper === "beo_parsing" ? AI_SETTING_KEYS.beoAdvice : AI_SETTING_KEYS.eventAdvice),
-    read(helper === "beo_parsing" ? AI_SETTING_KEYS.beoOutputFormat : AI_SETTING_KEYS.eventOutputFormat),
-    read(AI_SETTING_KEYS.model),
-  ]);
-  const advice = saved(adviceRow);
-  const outputFormat = saved(formatRow);
-  const storedModel = saved(modelRow);
-  const model = resolveAiModel(storedModel);
-  return {
-    advice: advice ?? (helper === "beo_parsing" ? BUILT_IN_BEO_PARSING_ADVICE : BUILT_IN_EVENT_EXTRACTION_ADVICE),
-    outputFormat:
-      outputFormat ?? (helper === "beo_parsing" ? BUILT_IN_BEO_PARSING_OUTPUT_FORMAT : BUILT_IN_EVENT_EXTRACTION_OUTPUT_FORMAT),
-    model,
-    from: {
-      advice: advice ? "setting" : "built_in",
-      outputFormat: outputFormat ? "setting" : "built_in",
-      model: storedModel && model === storedModel ? "setting" : "built_in",
-      requiredFields: "appended",
-    },
-  };
-}
-
 // --- The fields the app's code reads (SCRUM-816) ---------------------------------------
 
 /**
- * A park group's saved output format REPLACES the built-in one, so a field the
- * code came to read after the format was saved (SCRUM-814's party date,
- * SCRUM-815's catalogue matches) was never asked of the model there. The saved
- * setting customises the WORDING, never the SHAPE: every run's prompt names,
- * after the output format (saved or built-in), each key the code reads the
- * answer by and its format, taken from the very schema that reads it, so the
- * list cannot drift from the code.
+ * Every run's prompt names, after the output format, each key the code reads the answer by
+ * and its format, taken from the very schema that reads it, so the list cannot drift from the
+ * code.
  */
 export const REQUIRED_FIELDS_HEADING = "FIELDS THE APP REQUIRES";
 
@@ -361,9 +191,6 @@ const optText = (max: number) =>
     z.string().max(max).optional(),
   );
 
-const reqText = (max: number) =>
-  z.preprocess((v) => (typeof v === "number" ? String(v) : typeof v === "string" ? v.trim() : v), z.string().min(1).max(max));
-
 /** A whole count: 12, "12". */
 const optCount = z.preprocess(
   (v) => (blank(v) ? undefined : typeof v === "string" && /^\s*\d+\s*$/.test(v) ? Number(v) : v),
@@ -393,44 +220,9 @@ const normaliseTime = (v: unknown) => {
   return chatClockOf(v)?.time ?? v;
 };
 const optTime = z.preprocess(normaliseTime, z.string().regex(TIME, "a time as HH:MM on the 24-hour clock").optional());
-const reqTime = z.preprocess(normaliseTime, z.string().regex(TIME, "a time as HH:MM on the 24-hour clock"));
-/**
- * SCRUM-1099: a time the form read was given a place for in story G (the food, the drinks, a
- * show). A value that is no time ("after the show") is left out, never fatal to the whole read: a
- * read refused for one new field would lose every field the read gave before it.
- */
-const softTime = (what: string) =>
-  z
-    .preprocess((v) => chatClockOf(v, { twelveHour: true })?.time, z.string().regex(TIME).optional())
-    .describe(`${what}, a time as HH:MM on the 24-hour clock (the start, when a range is given)`);
-
 const optDate = z.preprocess(
   (v) => (blank(v) ? undefined : v),
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a date as YYYY-MM-DD").optional(),
-);
-
-const optBool = z.preprocess((v) => (v === null || v === undefined ? undefined : v), z.boolean().optional());
-
-/**
- * SCRUM-814: the party's date the model read. It changes nothing by itself
- * (the review step shows it beside the booked date and a person ticks it), so
- * one that is not a real YYYY-MM-DD day is dropped, never fatal to the fill.
- */
-const readPartyDay = z.preprocess((v) => {
-  if (typeof v !== "string") return undefined;
-  const m = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(v);
-  if (!m) return undefined;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const t = new Date(Date.UTC(y, mo - 1, d));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
-}, z.string().optional()).describe(
-  "a date as YYYY-MM-DD: the party's date as the new text names it, never taken from the existing event data; null when the text names no date",
-);
-
-/** A person or a role the message itself names: the review proposes a real one of the park from it. */
-const namedPerson = optText(200).describe(
-  // SCRUM-786: the bare name, so it can match the park's roster exactly.
-  "a person or a role only as the message itself names them, their name as it writes it without a role word, a title or \"the\" before it (host, MC, พิธีกร, ведущий, аниматор); never one you choose",
 );
 
 /** A list: null is none; blank entries (null, or with every value empty) are dropped, as a person would. */
@@ -445,189 +237,6 @@ const list = <T extends z.ZodTypeAny>(item: T, max = 100) =>
         !(typeof entry === "object" && !Array.isArray(entry) && Object.values(entry).every(blank)),
     );
   }, z.array(item).max(max).optional());
-
-/** An object section: null is none. */
-const section = <T extends z.ZodRawShape>(shape: T) =>
-  z.preprocess((v) => (v === null ? undefined : v), z.object(shape).optional());
-
-/**
- * SCRUM-1099: a list the form read was given in story G: anything but a list is none, and an
- * entry off its shape is left out on its own, never fatal to the whole read.
- */
-const softList = <T extends z.ZodTypeAny>(item: T, max = 30) =>
-  z.preprocess(
-    (v) => (Array.isArray(v) ? v.slice(0, max).filter((entry) => item.safeParse(entry).success) : undefined),
-    z.array(item).optional(),
-  );
-
-/** SCRUM-1099 (D6): the adults' food as the message says it, or nothing when it says nothing of it. */
-const adultsModeSaid = z
-  .preprocess((v) => {
-    const s = typeof v === "string" ? v.trim().toLowerCase() : "";
-    return (BEO_AI_ADULTS_MODES as readonly string[]).includes(s) ? s : undefined;
-  }, z.enum(BEO_AI_ADULTS_MODES).optional())
-  .describe(
-    'one of "own", "same", "none": "same" only when the message says the adults eat what the kids eat, "own" when it gives the adults food of their own, "none" when it says the adults have no food; left out when it says nothing of the adults\' food',
-  );
-
-/**
- * SCRUM-1099 (D28, D29): a show or an act the message names (a magician, the bubble show, face
- * painting, an animator), with its time: the BEO's programme holds it as an activity at that time,
- * never a timeline step as well. One an outside company runs is marked so: it is never one of the
- * park's own shows on the POS bill.
- */
-const FillShowSchema = z.object({
-  // SCRUM-1127: a short name, the rest of the sentence its note (beoFillWording.ts guards both after the answer).
-  name: reqText(200).describe(
-    "the show's or act's short name, what a host would call it (\"Magician\", \"Face painting\", \"Bubble show\"), at most four words, in the message's own words and language",
-  ),
-  time: softTime("when it starts"),
-  outsideCompany: optBool.describe("true or false: true when the message says an outside company runs it or the family books it themselves"),
-  note: optText(500).describe("the message's other words about it (who runs or brings it, until when), in its own words; never its name or its time again"),
-});
-
-/**
- * SCRUM-829: the adults eat what the kids eat unless the message says otherwise. The advice
- * tells the model so, and the model does not always obey: told "the adults will eat the
- * same", it has answered the kids' dishes a second time as adultsMenu, in the adults'
- * headcount and noted "adults eat the same as the kids". The read holds the rule whatever
- * the model answers: an adults' list naming the kids' dishes and no other is dropped — the
- * shape the answer has when the model does obey — so the preview shows one list and the
- * editor opens with "Different for adults" off. A list naming a dish of the adults' own, or
- * leaving one of the kids' out, is kept as their own list (shared/kitchenAdults.ts).
- */
-function foldAdultsMenu<T extends { kidsMenu?: unknown[]; adultsMenu?: unknown[] }>(plan: T): T {
-  if (!plan.adultsMenu?.length || !sameKitchenDishNames(plan.kidsMenu, plan.adultsMenu)) return plan;
-  const folded = { ...plan };
-  delete folded.adultsMenu;
-  return folded;
-}
-
-const MenuLineSchema = z.object({
-  itemName: reqText(300),
-  quantity: z.preprocess((v) => (blank(v) ? 1 : v), optCount).transform((n) => (n && n > 0 ? n : 1)),
-  notes: optText(1000),
-  included: optBool,
-  price: optAmount,
-});
-
-const PackageItemSchema = z.object({
-  description: reqText(500),
-  type: z.preprocess(
-    (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
-    z.enum(["included", "extra"]).optional(),
-  ),
-  price: optAmount,
-  notes: optText(1000),
-});
-
-/** The BEO editor's AI Fill: what the preview shows and Load into Editor applies. */
-export const BeoFillSchema = z.object({
-  summary: optText(600),
-  event: section({
-    title: optText(300),
-    childName: optText(200),
-    bookingName: optText(200),
-    eventDate: readPartyDay,
-    eventDateText: optText(300).describe("the new text's own words for that date, exactly as written; null when it names none"),
-    numChildren: optCount,
-    numAdults: optCount,
-    startTime: optTime,
-    endTime: optTime,
-    locationText: optText(300),
-    specialRequests: optText(4000),
-    internalStaffNotes: optText(4000),
-    activities: optText(4000),
-    decoration: optText(4000),
-    // SCRUM-1099 (D29): the food and drinks times have their own fields here too, so the form read
-    // never has to drop them or write them as timeline steps (AI_FILL_AND_PRINT.md 1.3, cause 5).
-    kidsFoodTime: softTime("when the kids' food is served"),
-    adultsFoodTime: softTime("when the adults' food is served"),
-    barServiceTime: softTime("when the drinks are served"),
-    // SCRUM-1099 (D8): the party's one Allergies box, never Special Requests.
-    allergies: optText(4000).describe(
-      "each allergy or food intolerance the message names (nuts, shrimp, cow's milk), in the message's own words; never written in specialRequests as well",
-    ),
-  }),
-  setupPlan: section({
-    readyBy: optTime,
-    responsible: namedPerson,
-    simplifiedTasks: list(z.object({ itemLabel: reqText(300), notes: optText(1000) })),
-  }),
-  kitchenPlan: z.preprocess(
-    (v) => (v === null ? undefined : v),
-    z
-      .object({
-        kidsMenu: list(MenuLineSchema),
-        // SCRUM-829: everything the adults eat, only when the message says their food differs from
-        // the kids' (the rule is in the advice; a list is not described here, so the required-fields
-        // block keeps naming each entry's keys). The editor opens it as the adults' own list.
-        adultsMenu: list(MenuLineSchema),
-        // SCRUM-787: NOT_SAID is a cake the message times or describes without saying who brings it;
-        // the form's cake type is then left as it was, never guessed.
-        cakeMode: z.preprocess(
-          (v) => (blank(v) ? undefined : typeof v === "string" ? v.trim().toUpperCase().replace(/[\s-]+/g, "_") : v),
-          z.enum(["INTERNAL", "EXTERNAL", "NONE", "NOT_SAID"]).optional(),
-        ),
-        cakeNotes: optText(1000),
-        cakeTime: optTime,
-        cakeIncluded: optBool,
-        cakePrice: optAmount,
-        cakeQuantity: optCount,
-        // SCRUM-1099 (D6): never "same" unless the message says so; nothing said is not chosen.
-        adultsMode: adultsModeSaid,
-      })
-      .transform(foldAdultsMenu)
-      .optional(),
-  ),
-  partyDetails: section({
-    packageName: optText(300),
-    packageBasePrice: optAmount,
-    prepaymentReceived: optAmount,
-    depositRequested: optAmount,
-    depositReceived: optBool,
-    depositWords: optText(1000),
-    depositDate: optDate,
-    notes: optText(4000),
-    items: list(PackageItemSchema),
-  }).transform((details) => details ? { ...details, ...legacyDepositFieldsOf(details) } : details),
-  timeline: list(z.object({ time: reqTime, label: reqText(300) })),
-  // SCRUM-1099 (D28): the shows and acts with their times.
-  shows: softList(FillShowSchema),
-  team: section({
-    partyHost: namedPerson,
-    entertainmentHost: namedPerson,
-  }),
-});
-export type BeoFill = z.infer<typeof BeoFillSchema>;
-export type BeoFillShow = z.infer<typeof FillShowSchema>;
-
-/**
- * SCRUM-660 — Create BEO's AI Fill on the inbox confirmation, and the form's
- * "Final Message to Parent" (`event.internalStaffNotes`, "Paste the final
- * message sent to the parent..."). While the form holds none, it is the
- * message that was read, word for word, whatever the model wrote for it.
- * Once a person has put one there it stays theirs: the model's text for that
- * field is dropped, because the review step does not show it and Load into
- * Editor would replace the field with it.
- */
-export function inboxFillAnswer(
-  fill: BeoFill,
-  messageBody: string,
-  existingData: unknown,
-): { fill: BeoFill; fillsFinalMessage: boolean } {
-  const formEvent =
-    existingData && typeof existingData === "object" ? (existingData as Record<string, unknown>).event : undefined;
-  const existingFinal =
-    formEvent && typeof formEvent === "object" ? (formEvent as Record<string, unknown>).internalStaffNotes : undefined;
-  const fillsFinalMessage = typeof existingFinal !== "string" || existingFinal.trim() === "";
-  const event = { ...(fill.event ?? {}) };
-  delete event.internalStaffNotes;
-  if (fillsFinalMessage) return { fill: { ...fill, event: { ...event, internalStaffNotes: messageBody } }, fillsFinalMessage };
-  const kept: BeoFill = { ...fill, event };
-  if (Object.keys(event).length === 0) delete kept.event;
-  return { fill: kept, fillsFinalMessage };
-}
 
 const EVENT_TYPES = ["birthday", "private_event", "school_group", "other"] as const;
 
@@ -721,15 +330,12 @@ export interface AiDeps {
   configured: () => boolean;
   /** One system+user round trip returning the answer text (`aiComplete`). */
   complete: (opts: AiCompleteOptions) => Promise<string>;
-  /** The caller's park group's setting. */
-  readSetting: SettingReader;
 }
 
 /** What a run tells the log and the activity row: sizes, sources and the outcome; never the text. */
 export interface AiRunFacts {
-  helper: AiHelper;
+  helper: "event_extraction";
   model: string | null;
-  from: AiPrompt["from"] | null;
   inputChars: number;
   answerChars: number;
   outcome: "filled" | AiFailReason;
@@ -756,56 +362,22 @@ function failureOf(error: unknown): AiFailReason {
 }
 
 /**
- * One helper run: the prompt (saved settings, else the built-in defaults), the
- * model (with one retry on the default model when a saved one is not found),
- * and the answer read through `schema`. Never throws for a model problem.
+ * One run of the event assistant: the built-in instruction, the app's model, and the answer
+ * read through `schema`. Never throws for a model problem.
  */
 export async function runAiHelper<T>(
   deps: AiDeps,
   input: {
-    helper: AiHelper;
     schema: z.ZodType<T, z.ZodTypeDef, unknown>;
-    /**
-     * The shape the app's code reads this run's answer by, named after the output
-     * format whatever a saved format says (SCRUM-816): the helper's own schema
-     * (`BeoFillSchema`, `EventExtractionSchema`) when not given.
-     */
-    requiredShape?: z.ZodTypeAny;
     /** Appended to the system prompt after the advice, the output format and the required fields (the branch list). */
-    systemExtra?: string;
-    user: string;
-    inputChars: number;
-    /**
-     * SCRUM-903: ask once more, with the same prompt, when the answer could not
-     * be read or the model did not answer (`unreadable`, `model_error`); never
-     * on a missing key or the quota. The conversation's read of a BEO fill.
-     */
-    retryOnce?: boolean;
-  },
-): Promise<AiRun<T>> {
-  const first = await runAiHelperOnce(deps, input);
-  if (!input.retryOnce || first.ok || (first.reason !== "unreadable" && first.reason !== "model_error")) return first;
-  const second = await runAiHelperOnce(deps, input);
-  second.facts.attempts = 2;
-  return second;
-}
-
-/** One ask of `runAiHelper`: the prompt, the model (and its one fallback), the answer read. */
-async function runAiHelperOnce<T>(
-  deps: AiDeps,
-  input: {
-    helper: AiHelper;
-    schema: z.ZodType<T, z.ZodTypeDef, unknown>;
-    requiredShape?: z.ZodTypeAny;
     systemExtra?: string;
     user: string;
     inputChars: number;
   },
 ): Promise<AiRun<T>> {
   const facts: AiRunFacts = {
-    helper: input.helper,
+    helper: "event_extraction",
     model: null,
-    from: null,
     inputChars: input.inputChars,
     answerChars: 0,
     outcome: "not_configured",
@@ -817,41 +389,22 @@ async function runAiHelperOnce<T>(
   };
   if (!deps.configured()) return fail("not_configured");
 
-  const prompt = await resolveAiPrompt(input.helper, deps.readSetting);
-  facts.from = prompt.from;
-  // SCRUM-816: a saved format words the answer; the keys the code reads ride after it regardless.
-  const requiredShape = input.requiredShape ?? (input.helper === "beo_parsing" ? BeoFillSchema : EventExtractionSchema);
   const system =
-    prompt.advice +
+    BUILT_IN_EVENT_EXTRACTION_ADVICE +
     "\n\n" +
-    prompt.outputFormat +
-    requiredFieldsBlock(requiredShape) +
-    (input.helper === "beo_parsing" && requiredShape instanceof z.ZodObject && "partyDetails" in requiredShape.shape ? "\n\n" + LEGACY_DEPOSIT_INSTRUCTION : "") +
+    BUILT_IN_EVENT_EXTRACTION_OUTPUT_FORMAT +
+    requiredFieldsBlock(input.schema) +
     (input.systemExtra ?? "") +
     "\n\nReturn ONLY a valid JSON object, with no markdown fences or commentary.";
 
-  // No temperature: the app's default model takes none, and the answer is read
-  // by the schema, not trusted for its sampling.
-  const ask = (model: string) =>
-    deps.complete({ model, system, user: input.user, maxTokens: 16_000 });
-
   let answer: string;
-  facts.model = prompt.model;
+  facts.model = DEFAULT_AI_MODEL;
   try {
-    answer = await ask(prompt.model);
+    // No temperature: the app's default model takes none, and the answer is read
+    // by the schema, not trusted for its sampling.
+    answer = await deps.complete({ model: DEFAULT_AI_MODEL, system, user: input.user, maxTokens: 16_000 });
   } catch (error) {
-    if (errorStatus(error) === 404 && prompt.model !== DEFAULT_AI_MODEL) {
-      // A saved model this provider does not serve (retired, misspelt): the default.
-      facts.model = DEFAULT_AI_MODEL;
-      facts.from = { ...prompt.from, model: "built_in" };
-      try {
-        answer = await ask(DEFAULT_AI_MODEL);
-      } catch (retryError) {
-        return fail(failureOf(retryError));
-      }
-    } else {
-      return fail(failureOf(error));
-    }
+    return fail(failureOf(error));
   }
 
   facts.answerChars = answer?.length ?? 0;
@@ -870,27 +423,22 @@ export function runLogFields(facts: AiRunFacts): Record<string, unknown> {
   return {
     helper: facts.helper,
     model: facts.model,
-    adviceFrom: facts.from?.advice ?? null,
-    outputFormatFrom: facts.from?.outputFormat ?? null,
-    modelFrom: facts.from?.model ?? null,
-    requiredFields: facts.from?.requiredFields ?? null,
     inputChars: facts.inputChars,
     answerChars: facts.answerChars,
     outcome: facts.outcome,
     issues: facts.issues,
-    ...(facts.attempts ? { attempts: facts.attempts } : {}),
   };
 }
 
-/** The user message of a BEO parse: the existing data as the baseline, then the text. */
-export function beoParseUserMessage(text: string, existingData: unknown): string {
-  return existingData && typeof existingData === "object"
-    ? `Existing event data (only update fields that are explicitly mentioned in the new text, leave everything else unchanged):
-${JSON.stringify(existingData, null, 2)}
-
-New text to parse:
-${text}`
-    : text;
+/**
+ * SCRUM-660: whether the form's "Final Message to Parent" is empty, so Create BEO's AI Fill
+ * may put the team's confirmation there, word for word. Once a person has put one there it
+ * stays theirs.
+ */
+export function finalMessageEmpty(existingData: unknown): boolean {
+  const formEvent = existingData && typeof existingData === "object" ? (existingData as Record<string, unknown>).event : undefined;
+  const held = formEvent && typeof formEvent === "object" ? (formEvent as Record<string, unknown>).internalStaffNotes : undefined;
+  return typeof held !== "string" || held.trim() === "";
 }
 
 /** The longest text a person may paste, or the inbox may hand over, for one run. */
@@ -939,17 +487,11 @@ export function parkClockAt(now: Date, timeZone: string): { date: string; time: 
 }
 
 /**
- * The line the BEO fill's system prompt ends with: the park's today, so a
- * year-less or relative date ("9 ноября", "next Saturday") is read against the
- * park's day, as the event extraction prompt reads it against each branch's.
+ * Today at the park, as a BEO fill is told it ("2026-12-04 (Friday), 14:30 local time"), so a
+ * year-less or relative date ("9 ноября", "next Saturday") is read against the park's day.
  * Without it the model guessed the year (a deposit of "9 ноября" read as 2025).
  */
-export function beoTodayLine(place: ParkPlace, now: Date): string {
+export function beoTodayOf(place: ParkPlace, now: Date): string {
   const clock = parkClockAt(now, place.timeZone);
-  const where = place.name?.trim() ? place.name.trim() : "the park";
-  return (
-    `\n\nToday at ${where} is ${clock.date} (${clock.weekday}), ${clock.time} local time (${clock.timeZone}). ` +
-    "Resolve every relative or year-less date in the message against it: the party's date without a year is its next " +
-    "occurrence on or after today; a deposit or payment already received is on or before today."
-  );
+  return `${clock.date} (${clock.weekday}), ${clock.time} local time`;
 }

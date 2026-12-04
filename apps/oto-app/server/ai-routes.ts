@@ -1,28 +1,22 @@
 import { adultsModeOf } from "@shared/kitchenAdults";
 import { Express, Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { legacyDepositFieldsOf } from "@shared/beoLegacyDeposit";
 import { db } from "./db";
 import { branches, coreEvents, beoKitchenPlans } from "../shared/schema";
 import { and, eq } from "drizzle-orm";
 import { storage, type ActivityLogInput } from "./storage";
 import { canUserAccessBranch, requireManager } from "./auth-middleware";
 import { log } from "./lib/logger";
-import { aiComplete, aiConfigured, getAnthropic } from "./lib/anthropic";
+import { aiComplete, aiConfigured, aiStructured, getAnthropic } from "./lib/anthropic";
 import {
   AI_TEXT_MAX,
-  BEO_QUESTION_NOT_AGREED,
-  BeoFillSchema,
   DEFAULT_PARK_TIME_ZONE,
   EventExtractionSchema,
-  beoParseUserMessage,
-  beoTodayLine,
-  inboxFillAnswer,
+  beoTodayOf,
+  finalMessageEmpty,
   runAiHelper,
   runLogFields,
   type AiDeps,
-  type AiRun,
-  type BeoFill,
   type ParkPlace,
 } from "./lib/aiFill";
 import {
@@ -35,15 +29,9 @@ import {
 } from "./lib/beoTeamProposals";
 import { readInboxConfirmation, type InboxRead } from "./lib/inboxConfirmation";
 import {
-  BEO_FILL_WITH_CATALOGUE_SHAPE,
-  CONVERSATION_SHAPE,
-  beoCatalogueSystemBlock,
   detailsFromFill,
   emptyCatalogue,
-  familyAnsweredAfter,
-  fillWithoutUnansweredQuestions,
   loadBeoCatalogue,
-  placedKeyOf,
   quoteOf,
   renderTranscript,
   resolveCatalogueAnswer,
@@ -53,6 +41,8 @@ import {
   type BeoCatalogue,
   type TranscriptRef,
 } from "./lib/beoCatalogueFill";
+import { engineFillReader, fillModeOf, proposalOfFill, readLinesOf, renderConfirmation, type FillReader, type FillReaderResult } from "./lib/beoFillEngine";
+import { posTakesDepositsAt } from "./beo-pos-deposits-routes";
 import { syncApprovedBeoAdditions } from "./lib/beoAdditionalBilling";
 import { paidBeoQuantitiesOf } from "./lib/beoPaidLinesRead";
 import { beoReviewState } from "./lib/beoReviewState";
@@ -62,7 +52,7 @@ import { gatewayDepositFloor } from "./party-deposit-routes";
 import type { DbExecutor } from "./lib/packageSnapshot";
 import { readFillTillMenu, withTillMenu, type FillTillMenu } from "./lib/beoFillTillMenu";
 import { withProgrammeWording } from "./lib/beoFillWording";
-import { BeoAiApproveBodySchema, tillItemOf, type BeoAiFrom, type BeoAiProposal, type BeoAiReview, type BeoAiSourced } from "@shared/beoAiFill";
+import { BeoAiApproveBodySchema, tillItemOf, type BeoAiFillMode, type BeoAiFrom, type BeoAiProposal, type BeoAiRead, type BeoAiReview, type BeoAiSourced } from "@shared/beoAiFill";
 
 interface ExtractEventRequest {
   notes_text: string;
@@ -105,9 +95,16 @@ export interface BeoFillEvent {
 
 /** What the routes reach outside themselves; a check replaces any of them. */
 export interface AiRouteDeps {
+  /** The Events form's own helper (the extraction of an event from notes). */
   ai: Pick<AiDeps, "configured" | "complete">;
-  /** The caller's park group's setting value (S2-17b round 4a), the default park group's where it has none. */
-  readSetting: (req: Request, key: string) => Promise<string | null>;
+  /**
+   * SCRUM-1170: the one read of a BEO fill: the text against the park's catalogue. The engine's
+   * (`engineFillReader` over `aiStructured`: one model call, its answer held to the field map's
+   * structure by the API and checked against the lists it was handed). A check scripts it.
+   */
+  fill: FillReader;
+  /** SCRUM-1170: whether "The POS takes deposits here" is on at the party's park (off: a deposit is typed). */
+  posTakesDeposits: (event: BeoFillEvent) => Promise<boolean>;
   /** The event, when it is the caller's park group's and at a park they may open; else null. */
   loadEvent: (req: Request, eventId: string) => Promise<BeoFillEvent | null>;
   teamCandidates: (event: BeoFillEvent) => Promise<TeamCandidates>;
@@ -218,7 +215,8 @@ const quoted = (body: string): { quote?: string } => {
 
 export const defaultAiRouteDeps: AiRouteDeps = {
   ai: { configured: aiConfigured, complete: aiComplete },
-  readSetting: async (req, key) => (await storage.getSetting(key, req.userWithAccess?.tenantId ?? null))?.value ?? null,
+  fill: (input) => engineFillReader(aiConfigured() ? aiStructured : null)(input),
+  posTakesDeposits: (event) => posTakesDepositsAt({ tenantId: event.tenantId, branchId: event.branchId }),
   loadEvent: async (req, eventId) => {
     // The park group as `GET /api/events/:eventId/beo` reads it: the signed-in user's own.
     const tenantId = (req.user as { tenantId?: string } | undefined)?.tenantId;
@@ -262,23 +260,9 @@ export const defaultAiRouteDeps: AiRouteDeps = {
       : null,
 };
 
-/** The run's schema with the catalogue section the model adds when it is handed the catalogue (read apart, leniently). */
-const BeoFillWithCatalogueSchema = BeoFillSchema.extend({ catalogue: z.unknown().optional() }) as unknown as z.ZodType<
-  BeoFill & { catalogue?: unknown },
-  z.ZodTypeDef,
-  unknown
->;
-
-/** The conversation's read: only its `catalogue` key is taken (anything else it answers is left). */
-const CatalogueOnlySchema = z.object({ catalogue: z.unknown().optional() }).passthrough() as unknown as z.ZodType<
-  { catalogue?: unknown },
-  z.ZodTypeDef,
-  unknown
->;
-
 /** SCRUM-904: a count the activity row names only when there is one. */
 const countOf = (key: string, n: number): Record<string, number> => (n > 0 ? { [key]: n } : {});
-/** What the activity row says of a catalogue proposal: counts and sources, never the chat's words. */
+/** What the activity row says of a proposal: counts and sources, never the text's words. */
 const catalogueCounts = (p: BeoAiProposal, c?: BeoCatalogue | null) => ({
   package: p.package !== null,
   addOns: p.addOns.length,
@@ -288,320 +272,187 @@ const catalogueCounts = (p: BeoAiProposal, c?: BeoCatalogue | null) => ({
   notInMenu: p.menuLines.filter((l) => l.notInMenu).length,
   entertainment: p.entertainment.filter((e) => !e.notInCatalogue).length,
   notInCatalogue: p.entertainment.filter((e) => e.notInCatalogue).length + p.otherLines.length,
-  // SCRUM-827: the rest of the BEO proposed in the same pass, as counts.
   requests: p.details.requests.length,
   timeline: p.details.timeline.length,
-  details: [p.details.title, p.details.bookingName, p.details.locationText, p.details.setup.readyBy, p.details.setup.responsible, p.details.setup.notes, p.details.pos.name, p.details.pos.notes].filter(Boolean).length
+  details: [p.details.title, p.details.bookingName, p.details.locationText, p.details.setup.readyBy, p.details.setup.responsible, p.details.setup.notes].filter(Boolean).length
     + p.details.setup.tasks.length + p.details.pos.items.length,
-  // SCRUM-904: the rest of the event the conversation gave, the allergies and the timed shows, as counts
-  // (never their values), each only when there is one.
-  // SCRUM-1031: the expected extra guests and the socks arrangement among them.
   ...countOf("event", (["eventDate", "childAge", "whatsapp", "kidsFoodTime", "adultsFoodTime", "barServiceTime", "expectedExtraKids", "expectedExtraAdults", "socks"] as const).filter((k) => p.event[k] !== undefined).length),
   ...countOf("allergies", p.details.requests.filter((r) => r.kind === "allergy").length),
   ...countOf("acts", p.entertainment.filter((e) => e.time).length),
-  // SCRUM-1099: the steps put in their place, as counts: activities proposed, moments given words,
-  // and the shows the chat says an outside company runs.
   ...countOf("activities", p.details.activities?.length ?? 0),
   ...countOf("stepWords", p.details.stepWords?.length ?? 0),
   ...countOf("outsideCompany", p.entertainment.filter((e) => e.outsideCompany).length),
-  // SCRUM-944: the dishes and drinks matched to the till's menu, as a count. SCRUM-958 (the proof read
-  // 3 for 4 coded lines): every one, a code a set menu names too among them; an adults' SET line of a
-  // set-menu dish is the set menu's, not a till line.
   ...countOf("tillLines", p.menuLines.filter((l) => !!l.productCode && !l.setMenuItemId && !!c && !!tillItemOf(c, l.productCode)).length),
+  // SCRUM-1170: the charges that are not dishes, the text's totals and those that differ from what was filled.
+  ...countOf("extras", p.extras?.length ?? 0),
+  ...countOf("totals", p.totals?.length ?? 0),
+  ...countOf("totalsDiffer", p.totals?.filter((t) => t.differs).length ?? 0),
 });
 
-/**
- * SCRUM-970 (the staging proof read the same chat back in two shapes, and could not tell which):
- * the SHAPE of the conversation's read, for the activity row — counts only, never the chat's
- * words: how many set-menu choices, kids', adults' and bar lines and prices the model's answer
- * held (`read`), and what the fill then proposed of them: the choices, the kids', adults' (their
- * SET lines among them) and bar lines, the folds said and the chat's totals named (`proposed`).
- */
-export function answerShapeOf(raw: unknown, p: BeoAiProposal): Record<string, Record<string, number>> {
-  const record = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-  const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.map(record) : []);
-  const answer = record(raw);
-  const lines = list(answer.menuLines);
-  const menuOf = (l: Record<string, unknown>) => (typeof l.menu === "string" ? l.menu.trim().toLowerCase() : "kids");
-  return {
-    read: {
-      choices: list(record(answer.setMenu).choices).length,
-      kidsLines: lines.filter((l) => menuOf(l) !== "adults" && menuOf(l) !== "bar").length,
-      adultsLines: lines.filter((l) => menuOf(l) === "adults").length,
-      barLines: lines.filter((l) => menuOf(l) === "bar").length,
-      pricedLines: lines.filter((l) => l.chatPrice !== undefined && l.chatPrice !== null && l.chatPrice !== "").length,
-    },
-    proposed: {
-      choices: p.setMenu?.choices.length ?? 0,
-      kidsLines: p.menuLines.filter((l) => l.menu === "kids").length,
-      adultsLines: p.menuLines.filter((l) => l.menu === "adults").length,
-      adultsSetLines: p.menuLines.filter((l) => l.menu === "adults" && !!l.setMenuItemId).length,
-      barLines: p.menuLines.filter((l) => l.menu === "bar").length,
-      folds: p.adultsFolded?.length ?? 0,
-      chatTotals: p.menuLines.filter((l) => !!l.chatTotal).length,
-    },
-  };
+/** What a BEO fill reads: the text with its lines numbered, and what each number stands for. */
+export interface BeoFillText {
+  mode: BeoAiFillMode;
+  text: string;
+  refs: TranscriptRef[];
+  /** A conversation whose oldest lines were left out. */
+  cut: boolean;
+  /** How long the text itself is, for the activity row. */
+  chars: number;
 }
 
-/** The sections a fill gave, for the activity row: names of sections, never their contents. */
-const filledSections = (fill: BeoFill): string[] =>
-  (["event", "setupPlan", "kitchenPlan", "partyDetails", "timeline", "team"] as const).filter((k) => {
-    const v = fill[k];
-    return Array.isArray(v) ? v.length > 0 : v !== undefined && Object.keys(v).length > 0;
-  });
+/**
+ * A pasted text as the fill reads it (SCRUM-1170). A confirmation is read line by line, each
+ * line the team's; a pasted chat (turns with speakers) is one line of a conversation, the
+ * team's, as a pasted message was read before.
+ */
+export function pastedFillText(text: string, at: string, timeZone: string): BeoFillText {
+  const mode = fillModeOf(text);
+  if (mode === "confirmation") return { mode, ...renderConfirmation(text, at), cut: false, chars: text.length };
+  const rendered = renderTranscript([], { id: "pasted", body: text, at }, timeZone);
+  return { mode, text: rendered.text, refs: rendered.refs, cut: rendered.cut, chars: text.length };
+}
+
+export type BeoFillRun = FillReaderResult;
 
 /**
- * One BEO AI Fill: the parse, the team it may propose at the event's park, and
- * its activity row. The row says who ran it, on which event, from where and how
- * it ended; never the text that was read or what the model answered.
+ * One BEO AI Fill (SCRUM-1170): the one read of the text against the park's lists, the
+ * proposal it gives, the team it may propose at the event's park, and its activity row. The
+ * row says who ran it, on which event, from where and how it ended; never the text that was
+ * read or what the model answered.
  */
 export async function runBeoFill(
   deps: AiRouteDeps,
   req: Request,
   input: {
-    /**
-     * The message the form's own fields are read from: the pasted text, or the
-     * inbox's ruling message. SCRUM-903: null when no message of the team's
-     * confirms the party yet: the conversation's read is then the only one,
-     * and nothing of the form's own fields is read (Phase B reads them from
-     * the conversation).
-     */
-    text: string | null;
+    read: BeoFillText;
+    /** What the form holds now: a value it already holds is not proposed again, a step is placed against its times. */
     existingData?: unknown;
-    event: BeoFillEvent | null;
+    event: BeoFillEvent;
     source: { kind: "pasted" } | { kind: "inbox"; conversationId: string; messageId: string | null };
-    /**
-     * SCRUM-815: the whole conversation, numbered (`renderTranscript`): what
-     * each line number stands for, and whether older lines were left out. Read
-     * (with a catalogue) only for the catalogue section, beside the form's read
-     * of `text`, so every value it gives names its line.
-     */
-    conversation?: { text: string; refs: TranscriptRef[]; cut: boolean } | null;
-    /** SCRUM-815: the park's catalogue to match to; the answer then carries a checked proposal. */
-    catalogue?: BeoCatalogue | null;
-    /** Where a catalogue value is from when the model names no line (the ruling message, read alone). */
-    fallbackFrom?: BeoAiFrom;
-    /** SCRUM-903: that ruling message's text, for the chat's words a value carries. */
-    fallbackText?: string;
+    /** The park's catalogue, the till's menu in it when it was read. */
+    catalogue: BeoCatalogue;
+    /** The ruling message's place in what was read (the pasted text's, or the team's confirmation in the chat). */
+    rulingFrom?: BeoAiFrom;
     /** SCRUM-814: the park, when the caller has already read it. */
     place?: ParkPlace;
     /** SCRUM-826: "fetch" when the open form's Fetch from chat asked; the activity row says so. */
     purpose?: BeoFillPurpose;
   },
-): Promise<{ run: AiRun<BeoFill>; proposals: TeamProposals; proposal: BeoAiProposal | null }> {
-  // SCRUM-814: the park's today ends the prompt, so a year-less or relative date reads against it.
+): Promise<{ run: BeoFillRun; proposals: TeamProposals; proposal: BeoAiProposal | null; read: BeoAiRead | null }> {
   const place = input.place ?? (await deps.parkPlace(req, input.event));
-  const today = beoTodayLine(place, deps.now());
-  const ai = { ...deps.ai, readSetting: (key: string) => deps.readSetting(req, key) };
-  // SCRUM-815: the catalogue, with how to match it; today stays last. SCRUM-903: an empty
-  // catalogue is handed over too, so the conversation is read and every item it names is a
-  // line the catalogue lacks, for staff to keep or leave out.
-  const catalogue = input.catalogue ?? null;
-  const conversation = catalogue ? (input.conversation ?? null) : null;
-  const ruling = input.text;
-  if (ruling === null && !conversation) throw new Error("a BEO fill reads a message or a conversation");
-  // The form's own fields: `text` alone, as SCRUM-660 read it. With a catalogue and no
-  // conversation, the same read also answers the catalogue section, from `text`.
-  // SCRUM-816: each read's prompt names the keys its answer is read by, whatever a saved format says.
-  const formRead =
-    ruling !== null
-      ? runAiHelper(ai, {
-          helper: "beo_parsing",
-          schema: (catalogue && !conversation ? BeoFillWithCatalogueSchema : BeoFillSchema) as typeof BeoFillWithCatalogueSchema,
-          requiredShape: catalogue && !conversation ? BEO_FILL_WITH_CATALOGUE_SHAPE : BeoFillSchema,
-          // SCRUM-1035: a question nobody answered is never agreed, whatever a saved advice says.
-          systemExtra: (catalogue && !conversation ? beoCatalogueSystemBlock(catalogue, { conversation: false }) : "") + BEO_QUESTION_NOT_AGREED + today,
-          user: beoParseUserMessage(ruling, input.existingData),
-          inputChars: ruling.length,
-        })
-      : null;
-  // With a conversation, its read answers only the catalogue section, each entry naming its line.
-  // SCRUM-903: asked once more when its answer cannot be read or the model does not answer.
-  // SCRUM-904 (Phase B): it reads the whole form into that section too, every value with its
-  // line and the chat's words for it; the ruling message's read only fills what it leaves out.
-  const conversationRead =
-    catalogue && conversation
-      ? runAiHelper(ai, {
-          helper: "beo_parsing",
-          schema: CatalogueOnlySchema,
-          requiredShape: CONVERSATION_SHAPE,
-          systemExtra: beoCatalogueSystemBlock(catalogue, { conversation: true }) + BEO_QUESTION_NOT_AGREED + today,
-          user: beoParseUserMessage(conversation.text, undefined),
-          inputChars: conversation.text.length,
-          retryOnce: true,
-        })
-      : null;
-  const [formRun, catalogueRun] = await Promise.all([formRead, conversationRead]);
-  // SCRUM-903: with no ruling message the conversation's read is the run, and its fill holds
-  // nothing of the form's own fields (no message was read for them): the review holds the rest.
-  const run: AiRun<BeoFill & { catalogue?: unknown }> =
-    formRun ?? (catalogueRun!.ok ? { ok: true, value: {}, facts: catalogueRun!.facts } : catalogueRun!);
-  if (run.ok && run.value.partyDetails) {
-    run.value.partyDetails = { ...run.value.partyDetails, ...legacyDepositFieldsOf(run.value.partyDetails, ruling ?? "") };
-  }
+  const { read: text, catalogue } = input;
+  const run = await deps.fill({
+    mode: text.mode,
+    text: text.text,
+    inputChars: text.chars,
+    // SCRUM-814: the park's today, so a year-less or relative date reads against it.
+    today: beoTodayOf(place, deps.now()),
+    park: place.name,
+    catalogue,
+  });
   let proposal: BeoAiProposal | null = null;
-  /** SCRUM-970: the catalogue section as the model answered it, for the activity row's shape (counts only). */
-  let readAnswer: unknown = undefined;
-  // SCRUM-904: the people the conversation names for the team, before the form's read joins them.
-  let chatNamed: { partyHost?: BeoAiSourced<string>; entertainmentHost?: BeoAiSourced<string>; setupResponsible?: BeoAiSourced<string> } = {};
-  // SCRUM-1035: what was read (the conversation's lines, or the ruling message alone), for a value
-  // that is a question the team asked and the family never answered; how many were left out.
-  const readRefs = conversation?.refs ?? [];
-  const readAlone = conversation ? undefined : input.fallbackText;
+  let read: BeoAiRead | null = null;
   let unanswered = 0;
-  if (run.ok && catalogue) {
-    const { catalogue: fromForm, ...fill } = run.value;
-    run.value = fill;
-    if (!conversation) proposal = resolveCatalogueAnswer((readAnswer = fromForm), catalogue, [], input.fallbackFrom, input.fallbackText);
-    else if (catalogueRun?.ok) proposal = resolveCatalogueAnswer((readAnswer = catalogueRun.value.catalogue), catalogue, conversation.refs);
-    // SCRUM-1035: no value a question nobody answered, before anything reads the proposal.
-    if (proposal) unanswered += withoutUnansweredQuestions(proposal, readRefs, readAlone);
-    // SCRUM-827: the rest of the BEO rides on the same proposal — the ruling's fields from the
-    // form's read, the title from the app's own rule — so the review opens with everything at once.
-    if (proposal) {
-      chatNamed = {
-        ...proposal.details.hosts,
-        ...(proposal.details.setup.responsible ? { setupResponsible: proposal.details.setup.responsible } : {}),
-      };
-      proposal.details = detailsFromFill(proposal, fill, {
-        existingData: input.existingData,
-        from: input.fallbackFrom ?? { source: "team", at: null, line: null },
-        event: input.event,
-        // SCRUM-904: each value read from the ruling message quotes its own words there.
-        rulingText: ruling,
-      });
-      // SCRUM-1035: and none of what the ruling message's own read adds.
-      unanswered += withoutUnansweredQuestions(proposal, readRefs, readAlone);
-      // SCRUM-1031: the expected extra guests and the socks, on a party the till settles only.
-      withoutGuestsSocksOffParty(proposal, input.event?.eventType);
-      // SCRUM-1127: short names, notes beyond their field, each quote from its own line; nothing moves.
-      const lineOf = (from: BeoAiFrom): string | null =>
-        (from.line !== null ? readRefs.find((r) => r.line === from.line)?.text : undefined) ?? (readRefs.length === 0 ? ruling ?? input.fallbackText ?? null : null);
-      withProgrammeWording(proposal, lineOf);
+  let proposals: TeamProposals = NO_TEAM_PROPOSALS;
+  if (run.ok) {
+    const conversation = text.mode === "conversation";
+    proposal = proposalOfFill({
+      reading: run,
+      catalogue,
+      refs: text.refs,
+      posTakesDeposits: await deps.posTakesDeposits(input.event),
+      resolve: (raw, c, refs) => resolveCatalogueAnswer(raw, c, refs),
+    });
+    // SCRUM-1035, for the Inbox's face only: no value from a question nobody answered. A pasted
+    // confirmation is what the team already agreed with the family: all of it is filled.
+    if (conversation) {
+      unanswered += withoutUnansweredQuestions(proposal, text.refs, undefined);
+      if (proposal.extras) proposal.extras = proposal.extras.filter((e) => !unansweredQuestion(e.from, text.refs, undefined, [e.name, e.total, e.unitPrice]));
+      if (proposal.depositRead && unansweredQuestion(proposal.depositRead.from, text.refs, undefined, [proposal.depositRead.amount])) delete proposal.depositRead;
     }
-  }
-  // SCRUM-1035: the form's own read is the ruling message's (or the pasted one's): a question it
-  // asks, with no line of the family's after it, is not in it either, so Load into Editor and
-  // Fetch from chat (which offers this read where the conversation's gives nothing) never bring it.
-  const rulingLine = input.fallbackFrom?.line ?? null;
-  // The review: the family's first turn after it is the answer, never a later line (familyAnsweredAfter).
-  const answeredAfter = rulingLine !== null && familyAnsweredAfter(readRefs, rulingLine);
-  if (formRun && run.ok && ruling !== null && !answeredAfter) {
-    unanswered += fillWithoutUnansweredQuestions(run.value, ruling, { pasted: input.source.kind === "pasted" });
-  }
-  if (catalogueRun && !catalogueRun.ok) {
-    // The form's read stands: the review is the free-text preview of before (with no ruling, nothing filled).
-    log().warn({ ...runLogFields(catalogueRun.facts), eventId: input.event?.id ?? null }, "the conversation's catalogue read did not fill");
-  }
-  // The team a fill may propose is who the chat names. SCRUM-904: the conversation's names first,
-  // each with its line and words; the ruling message's read only where the conversation names nobody.
-  const formFill: BeoFill = formRun && run.ok ? run.value : {};
-  const named: Pick<BeoFill, "team" | "setupPlan"> = {
-    team: {
-      partyHost: chatNamed.partyHost?.value ?? formFill.team?.partyHost,
-      entertainmentHost: chatNamed.entertainmentHost?.value ?? formFill.team?.entertainmentHost,
-    },
-    setupPlan: { responsible: chatNamed.setupResponsible?.value ?? formFill.setupPlan?.responsible },
-  };
-  const anyNamed = !!(named.team?.partyHost || named.team?.entertainmentHost || named.setupPlan?.responsible);
-  const proposals: TeamProposals =
-    run.ok && input.event && anyNamed ? proposeTeam(named, await deps.teamCandidates(input.event)) : NO_TEAM_PROPOSALS;
-  // A name the conversation gave carries its line (the review's reason line); one the ruling's read
-  // gave is the ruling message's, quoting the name's own words there.
-  for (const field of ["partyHost", "entertainmentHost", "setupResponsible"] as const) {
-    const p = proposals[field];
-    if (!p) continue;
-    const fromRuling = (): BeoAiFrom | undefined => {
-      if (ruling === null || !input.fallbackFrom) return undefined;
-      const quote = quoteOf(p.asked, ruling, [p.asked]);
-      return { source: input.fallbackFrom.source, at: input.fallbackFrom.at, line: input.fallbackFrom.line, ...(quote ? { quote } : {}) };
+    // SCRUM-827: the title from the app's own rule, and the steps placed against what the BEO holds.
+    proposal.details = detailsFromFill(proposal, {
+      existingData: input.existingData,
+      event: input.event,
+    });
+    // SCRUM-1031: the expected extra guests and the socks, on a party the till settles only.
+    withoutGuestsSocksOffParty(proposal, input.event.eventType);
+    // SCRUM-1127: short names, notes beyond their field, each quote from its own line; nothing moves.
+    const lineOf = (from: BeoAiFrom): string | null => (from.line !== null ? text.refs.find((r) => r.line === from.line)?.text : undefined) ?? null;
+    withProgrammeWording(proposal, lineOf);
+    read = {
+      mode: text.mode,
+      seconds: Math.round(run.facts.ms / 100) / 10,
+      // Every line of a confirmation is accounted for; a chat's talk is not all placed, so it lists none.
+      lines: conversation ? [] : readLinesOf(text.refs, run.beyond),
     };
-    const from = chatNamed[field]?.value === p.asked ? chatNamed[field]?.from : fromRuling();
-    // SCRUM-1035: a person the team only asked about ("Shall Nok host?"), nobody answering, is not proposed.
-    if (from && unansweredQuestion(from, readRefs, readAlone ?? (conversation ? undefined : ruling), [p.asked])) {
-      proposals[field] = null;
-      unanswered += 1;
-      continue;
+    // The team a fill may propose is who the text names, each with its line.
+    const chatNamed: { partyHost?: BeoAiSourced<string>; entertainmentHost?: BeoAiSourced<string>; setupResponsible?: BeoAiSourced<string> } = {
+      ...proposal.details.hosts,
+      ...(proposal.details.setup.responsible ? { setupResponsible: proposal.details.setup.responsible } : {}),
+    };
+    if (chatNamed.partyHost || chatNamed.entertainmentHost || chatNamed.setupResponsible) {
+      proposals = proposeTeam(
+        { partyHost: chatNamed.partyHost?.value, entertainmentHost: chatNamed.entertainmentHost?.value, setupResponsible: chatNamed.setupResponsible?.value },
+        await deps.teamCandidates(input.event),
+      );
+      for (const field of ["partyHost", "entertainmentHost", "setupResponsible"] as const) {
+        const p = proposals[field];
+        const from = chatNamed[field]?.from;
+        if (!p || !from) continue;
+        // SCRUM-1035: a person the team only asked about ("Shall Nok host?"), nobody answering, is not proposed.
+        if (conversation && unansweredQuestion(from, text.refs, undefined, [p.asked])) {
+          proposals[field] = null;
+          unanswered += 1;
+          continue;
+        }
+        proposals[field] = { ...p, from };
+      }
     }
-    if (from) proposals[field] = { ...p, from };
   }
   const purpose: BeoFillPurpose = input.purpose ?? "fill";
   log().info(
-    { ...runLogFields(run.facts), source: input.source.kind, purpose, eventId: input.event?.id ?? null, team: proposalCounts(proposals) },
+    { ...run.facts, source: input.source.kind, purpose, eventId: input.event.id, team: proposalCounts(proposals) },
     "ai fill run",
   );
   try {
-    const from =
-      input.source.kind === "inbox"
-        ? conversation
-          ? "the inbox conversation"
-          : "the inbox confirmation message"
-        : "a pasted message";
-    const on = input.event ? ` for the BEO of "${input.event.title}"` : "";
+    const from = input.source.kind === "inbox" ? "the inbox conversation" : text.mode === "confirmation" ? "a pasted confirmation" : "a pasted conversation";
+    const on = ` for the BEO of "${input.event.title}"`;
     // SCRUM-826: the row names the press — Create BEO's fill, or Fetch from chat on the open form.
     const who = purpose === "fetch" ? "Fetch from chat" : "AI Fill";
     await deps.recordActivity({
-      tenantId: input.event?.tenantId ?? req.userWithAccess?.tenantId ?? null,
-      branchId: input.event?.branchId ?? null,
+      tenantId: input.event.tenantId,
+      branchId: input.event.branchId,
       activityType: "beo_ai_fill",
       createdBy: req.user?.id ?? null,
-      summaryText: run.ok
-        ? `${who} read ${from}${on}`
-        : `${who} could not fill${on} from ${from} (${run.reason.replace(/_/g, " ")})`,
+      summaryText: run.ok ? `${who} read ${from}${on}` : `${who} could not fill${on} from ${from} (${run.reason.replace(/_/g, " ")})`,
       metadataJson: JSON.stringify({
-        eventId: input.event?.id ?? null,
+        eventId: input.event.id,
         source: input.source.kind,
         purpose,
-        ...(input.source.kind === "inbox"
-          ? { inboxConversationId: input.source.conversationId, inboxMessageId: input.source.messageId }
-          : {}),
+        ...(input.source.kind === "inbox" ? { inboxConversationId: input.source.conversationId, inboxMessageId: input.source.messageId } : {}),
+        // SCRUM-1170: the one read: which face, how it ended, how long it took, how often it was asked.
+        mode: text.mode,
         outcome: run.facts.outcome,
         model: run.facts.model,
-        promptFrom: run.facts.from,
+        attempts: run.facts.attempts,
+        ms: run.facts.ms,
         inputChars: run.facts.inputChars,
-        sections: run.ok ? filledSections(run.value) : [],
+        lines: text.refs.length,
+        ...(text.cut ? { transcriptCut: true } : {}),
         team: proposalCounts(proposals),
-        ...(conversation ? { transcriptLines: conversation.refs.length, transcriptCut: conversation.cut } : {}),
-        ...(catalogueRun
-          ? {
-              catalogueRead: {
-                outcome: catalogueRun.facts.outcome,
-                inputChars: catalogueRun.facts.inputChars,
-                model: catalogueRun.facts.model,
-                // SCRUM-903: a read asked twice says so.
-                ...(catalogueRun.facts.attempts ? { attempts: catalogueRun.facts.attempts } : {}),
-              },
-            }
-          : {}),
-        // SCRUM-903: no message of the team's confirmed the party: the conversation alone was read.
-        ...(formRun ? {} : { ruling: false }),
         ...(proposal ? { catalogue: catalogueCounts(proposal, catalogue) } : {}),
         // SCRUM-1035: how many values were questions the team asked that nobody answered, left out (a count).
         ...(unanswered > 0 ? { unanswered } : {}),
-        // SCRUM-970: the shape the conversation's read came back in, as counts.
-        ...(proposal ? { answerShape: answerShapeOf(readAnswer, proposal) } : {}),
+        // SCRUM-1170: how many lines of a confirmation no value came from (a count, never a line).
+        ...(read && read.lines.length > 0 ? { notPlaced: read.lines.filter((l) => !l.placed && !l.rest).length } : {}),
       }),
     });
   } catch (error) {
     // The fill stands; a lost row is said in the log, without the text.
     log().warn({ err: (error as Error)?.message ?? String(error) }, "the AI fill's activity row was not written");
   }
-  // SCRUM-904: the conversation gives no date and the ruling message's read does: the review's Date
-  // row is that one, with its own words in the ruling message (the reason line every row has),
-  // applied only when ticked as before. Put on after the activity row, whose counts stay the
-  // conversation's own.
-  const ruled = run.ok && formRun ? run.value.event : undefined;
-  if (proposal && !proposal.event.eventDate && ruling !== null && typeof ruled?.eventDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ruled.eventDate)) {
-    const said = typeof ruled.eventDateText === "string" && ruled.eventDateText.trim() ? ruled.eventDateText.trim() : null;
-    const base = input.fallbackFrom ?? { source: "team" as const, at: null, line: null };
-    const quote = quoteOf(said, ruling, [said]);
-    const from: BeoAiFrom = { source: base.source, at: base.at, line: base.line, ...(quote ? { quote } : {}) };
-    // SCRUM-1035: a date the team only asked about ("Would Saturday 21 March suit you?") is not proposed.
-    if (!unansweredQuestion(from, readRefs, readAlone ?? (conversation ? undefined : ruling), [said, ruled.eventDate])) {
-      proposal.event.eventDate = { value: ruled.eventDate, said, from };
-    }
-  }
-  return { run, proposals, proposal };
+  return { run, proposals, proposal, read };
 }
 
 /** The approval preserves this saved switch; the review must describe that same state. SCRUM-1097 (D6): on exactly when the adults' food is Own. */
@@ -696,16 +547,12 @@ ${notes_text}
 
 ${existing_form_data ? `\nExisting form data (use these as the baseline — carry all values forward into extracted, only updating fields that are explicitly mentioned or corrected in the notes above):\n${JSON.stringify(existing_form_data, null, 2)}` : ""}`;
 
-      const run = await runAiHelper(
-        { ...deps.ai, readSetting: (key) => deps.readSetting(req, key) },
-        {
-          helper: "event_extraction",
-          schema: EventExtractionSchema,
-          systemExtra: branchSection,
-          user: userMessage,
-          inputChars: notes_text.length,
-        },
-      );
+      const run = await runAiHelper(deps.ai, {
+        schema: EventExtractionSchema,
+        systemExtra: branchSection,
+        user: userMessage,
+        inputChars: notes_text.length,
+      });
       log().info(runLogFields(run.facts), "ai event extraction run");
       if (!run.ok) return res.status(run.status).json({ message: run.message, reason: run.reason });
 
@@ -731,74 +578,56 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
       if (text.length > AI_TEXT_MAX) {
         return res.status(400).json({ message: `The text is too long to read at once (${AI_TEXT_MAX} characters at most).` });
       }
-      let event: BeoFillEvent | null = null;
-      if (eventId) {
-        event = await deps.loadEvent(req, eventId);
-        if (!event) return res.status(404).json({ message: "Event not found" });
-      }
+      // SCRUM-1170: AI Fill fills a party's BEO: the party names the park whose lists are read.
+      const event = eventId ? await deps.loadEvent(req, eventId) : null;
+      if (!event) return res.status(404).json({ message: "Event not found" });
 
-      // SCRUM-818: a pasted message is matched to the park's catalogue as the inbox's
-      // conversation is: the pasted text is a one-line conversation, the team's ruling
-      // line, so every value it gives is the team's. An event with no park reads the text
-      // alone and opens the free-text review of before. SCRUM-903: a park whose catalogue
-      // is empty (or could not be read) opens the review too, every item it names a line
-      // the catalogue lacks, for staff to keep or leave out.
+      // The park's lists: its packages, the set menus, the entertainment and the till's menu.
       // SCRUM-904: a catalogue that could not be read is said so in the review, not called empty.
       let catalogueUnread = false;
-      const catalogue =
-        event?.branchId
-          ? await deps.catalogue(event).catch((error: unknown) => {
-              log().warn({ err: (error as Error)?.message ?? String(error), eventId: event!.id }, "the park's catalogue was not read for the pasted AI fill");
-              catalogueUnread = true;
-              return emptyCatalogue();
-            })
-          : null;
-      // SCRUM-944: the till's food and drink at the party's park, matched to as well.
-      const till = event && catalogue ? await deps.tillMenu(event, req.requestId) : null;
-      const matched = event && catalogue ? (till ? withTillMenu(catalogue, till) : catalogue) : null;
+      const [setMenusCatalogue, till] = await Promise.all([
+        deps.catalogue(event).catch((error: unknown) => {
+          log().warn({ err: (error as Error)?.message ?? String(error), eventId: event.id }, "the park's catalogue was not read for the pasted AI fill");
+          catalogueUnread = true;
+          return emptyCatalogue();
+        }),
+        deps.tillMenu(event, req.requestId),
+      ]);
+      const catalogue = withTillMenu(setMenusCatalogue, till);
       const place = await deps.parkPlace(req, event);
       const pastedAt = deps.now().toISOString();
-      const rendered = matched ? renderTranscript([], { id: "pasted", body: text, at: pastedAt }, place.timeZone) : null;
-      const conversation = rendered ? { text: rendered.text, refs: rendered.refs, cut: rendered.cut } : null;
-      const rulingFrom: BeoAiFrom = { source: "team", at: pastedAt, line: conversation ? 1 : null, ...quoted(text) };
-      const { run, proposals, proposal } = await runBeoFill(deps, req, {
-        text,
-        existingData,
-        event,
-        source: { kind: "pasted" },
-        conversation,
-        catalogue: matched,
-        fallbackFrom: rulingFrom,
-        place,
-      });
-      if (!run.ok) return res.status(run.status).json({ message: run.message, reason: run.reason });
+      // SCRUM-1170: a confirmation (everything in it a fact) or a pasted chat (only what was agreed),
+      // told from the text itself.
+      const read = pastedFillText(text, pastedAt, place.timeZone);
+      const rulingFrom: BeoAiFrom = { source: "team", at: pastedAt, line: 1, ...quoted(text) };
+      const filled = await runBeoFill(deps, req, { read, existingData, event, source: { kind: "pasted" }, catalogue, rulingFrom, place });
+      if (!filled.run.ok) return res.status(filled.run.status).json({ message: filled.run.message, reason: filled.run.reason });
       // The same review the inbox's conversation opens; Final Message to Parent is the
       // person's own to fill from a pasted text, as it always was.
-      const review: BeoAiReview | null =
-        proposal && event && matched
-          ? {
-              origin: "pasted",
-              proposal,
-              catalogue: matched,
-              finalMessage: null,
-              ruling: rulingFrom,
-              timeZone: place.timeZone,
-              ...(catalogueUnread ? { catalogueUnread: true } : {}),
-              ...(till ? { tillMenu: { status: till.status, message: till.message } } : {}),
-              transcript: { lines: 1, cut: false },
-              replaces: await sectionsHeld(db, event.id),
-              currentState: await beoReviewState(db, event.id),
-              parentSelection: await parentSelectionOf(db, event.id),
-              adultsDiffer: await savedAdultsDifferOf(event.id),
-              // SCRUM-843: the deposit this review was read with; the approval sends it back.
-              oneDeposit: oneDepositOf(await depositHeld(db, event.id)),
-              // SCRUM-1099: the programme's activities, the moments' words and the Allergies box as held.
-              held: await programmeHeldOf(db, event.id),
-            }
-          : null;
+      const review: BeoAiReview = {
+        origin: "pasted",
+        proposal: filled.proposal!,
+        catalogue,
+        finalMessage: null,
+        ruling: rulingFrom,
+        timeZone: place.timeZone,
+        ...(catalogueUnread ? { catalogueUnread: true } : {}),
+        tillMenu: { status: till.status, message: till.message },
+        transcript: { lines: read.refs.length, cut: false },
+        read: filled.read!,
+        replaces: await sectionsHeld(db, event.id),
+        currentState: await beoReviewState(db, event.id),
+        parentSelection: await parentSelectionOf(db, event.id),
+        adultsDiffer: await savedAdultsDifferOf(event.id),
+        // SCRUM-843: the deposit this review was read with; the approval sends it back.
+        oneDeposit: oneDepositOf(await depositHeld(db, event.id)),
+        // SCRUM-1099: the programme's activities, the moments' words and the Allergies box as held.
+        held: await programmeHeldOf(db, event.id),
+      };
       res.setHeader("Cache-Control", "no-store");
-      // SCRUM-1099 (G4): the form read's own steps and shows put in their place, for Load into Editor.
-      res.json({ ...run.value, ...placedKeyOf(run.value, existingData), proposals, ...(review ? { review } : {}) });
+      // SCRUM-1170: there is one read and one way out. The answer is the review; nothing loads
+      // into the form beside it (the free-text fill that "Load into Editor" took is gone).
+      res.json({ proposals: filled.proposals, review });
     } catch (error: any) {
       log().warn({ err: error?.message ?? String(error) }, "the AI BEO parse failed");
       next(error);
@@ -861,20 +690,17 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
       if (!message && transcript.length === 0) return refuse("no_conversation", event.id);
       if (message && message.body.length > AI_TEXT_MAX) return refuse("too_long", event.id);
 
-      // SCRUM-815: the form's own fields are read from the ruling message alone,
-      // as SCRUM-660 read them. The whole conversation (the platform's
-      // transcript, the ruling message marked in it) is read beside it into the
-      // catalogue section, every value naming its line. A platform that sends
-      // no transcript never has the conversation read: the ruling message
-      // alone, as before. SCRUM-903: with no ruling message the conversation is
-      // read alone, and an empty catalogue no longer stops its read.
+      // SCRUM-1170: the conversation is read once, whole, with the park's lists: the platform's
+      // transcript with the team's confirmation (the ruling message) marked in it. SCRUM-903: with
+      // no ruling message the conversation is read as it stands; a platform that sends no
+      // transcript has the ruling message read as the conversation's one line.
       const ruling = message ? { id: message.id, body: message.body, at: message.sentAt ?? message.createdAt } : null;
       // SCRUM-904: a catalogue that could not be read is said so in the review, not called empty.
       let catalogueUnread = false;
       // SCRUM-944: the till's food and drink at the party's park, read beside the catalogue.
       const [setMenusCatalogue, till] = await Promise.all([
         deps.catalogue(event).catch((error: unknown) => {
-          // The fill still runs. SCRUM-903: as with an empty catalogue, every item the chat names is a line to keep or leave out.
+          // The fill still runs. SCRUM-903: as with an empty catalogue, every item the chat names is a line of its own words.
           log().warn({ err: (error as Error)?.message ?? String(error), eventId: event.id }, "the park's catalogue was not read for the AI fill");
           catalogueUnread = true;
           return emptyCatalogue();
@@ -885,53 +711,53 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
       // SCRUM-814's park, read once: the prompt's today and the transcript's clock.
       const place = await deps.parkPlace(req, event);
       const transcriptCut = confirmation.transcriptCut ?? false;
-      const rendered = transcript.length > 0 ? renderTranscript(transcript, ruling, place.timeZone) : null;
-      const conversation = rendered ? { text: rendered.text, refs: rendered.refs, cut: rendered.cut || transcriptCut } : null;
+      const rendered = renderTranscript(transcript, ruling, place.timeZone);
+      const chat: BeoFillText = {
+        mode: "conversation",
+        text: rendered.text,
+        refs: rendered.refs,
+        cut: rendered.cut || transcriptCut,
+        chars: rendered.text.length,
+      };
       const rulingFrom: BeoAiFrom | null = ruling
-        ? { source: "team", at: ruling.at, line: conversation?.refs.find((r) => r.ruling)?.line ?? null, ...quoted(ruling.body) }
+        ? { source: "team", at: ruling.at, line: chat.refs.find((r) => r.ruling)?.line ?? null, ...quoted(ruling.body) }
         : null;
-      const { run, proposals, proposal } = await runBeoFill(deps, req, {
-        text: message?.body ?? null,
+      const filled = await runBeoFill(deps, req, {
+        read: chat,
         existingData,
         event,
         source: { kind: "inbox", conversationId: confirmation.conversationId, messageId: message?.id ?? null },
-        conversation,
         catalogue,
-        fallbackFrom: rulingFrom ?? undefined,
-        fallbackText: ruling?.body,
+        rulingFrom: rulingFrom ?? undefined,
         place,
         purpose,
       });
-      if (!run.ok) return res.status(run.status).json({ message: run.message, reason: run.reason });
-      // Final Message to Parent: this very message while the form's is empty;
-      // a person's own one is kept, and the model's text for it never reaches the screen.
-      // SCRUM-903: with no ruling message there is no message to put there; it stays empty.
-      const { fill, fillsFinalMessage } = message
-        ? inboxFillAnswer(run.value, message.body, existingData)
-        : { fill: run.value, fillsFinalMessage: false };
+      if (!filled.run.ok) return res.status(filled.run.status).json({ message: filled.run.message, reason: filled.run.reason });
+      // Final Message to Parent: the team's confirmation while the form's is empty; a person's own
+      // one is kept. SCRUM-903: with no ruling message there is no message to put there.
+      const fillsFinalMessage = !!message && finalMessageEmpty(existingData);
       // SCRUM-815: the proposed BEO for the review in edit mode; nothing is written until it is approved.
-      const review: BeoAiReview | null = proposal
-        ? {
-            origin: "inbox",
-            proposal,
-            catalogue,
-            finalMessage: message && fillsFinalMessage ? message.body : null,
-            ruling: rulingFrom,
-            conversationId: confirmation.conversationId,
-            timeZone: place.timeZone,
-            ...(catalogueUnread ? { catalogueUnread: true } : {}),
-            tillMenu: { status: till.status, message: till.message },
-            transcript: { lines: conversation?.refs.length ?? 1, cut: conversation?.cut ?? false },
-            replaces: await sectionsHeld(db, event.id),
-              currentState: await beoReviewState(db, event.id),
-            parentSelection: await parentSelectionOf(db, event.id),
-            adultsDiffer: await savedAdultsDifferOf(event.id),
-            // SCRUM-843: the deposit this review was read with; the approval sends it back.
-            oneDeposit: oneDepositOf(await depositHeld(db, event.id)),
-            // SCRUM-1099: the programme's activities, the moments' words and the Allergies box as held.
-            held: await programmeHeldOf(db, event.id),
-          }
-        : null;
+      const review: BeoAiReview = {
+        origin: "inbox",
+        proposal: filled.proposal!,
+        catalogue,
+        finalMessage: message && fillsFinalMessage ? message.body : null,
+        ruling: rulingFrom,
+        conversationId: confirmation.conversationId,
+        timeZone: place.timeZone,
+        ...(catalogueUnread ? { catalogueUnread: true } : {}),
+        tillMenu: { status: till.status, message: till.message },
+        transcript: { lines: chat.refs.length, cut: chat.cut },
+        read: filled.read!,
+        replaces: await sectionsHeld(db, event.id),
+        currentState: await beoReviewState(db, event.id),
+        parentSelection: await parentSelectionOf(db, event.id),
+        adultsDiffer: await savedAdultsDifferOf(event.id),
+        // SCRUM-843: the deposit this review was read with; the approval sends it back.
+        oneDeposit: oneDepositOf(await depositHeld(db, event.id)),
+        // SCRUM-1099: the programme's activities, the moments' words and the Allergies box as held.
+        held: await programmeHeldOf(db, event.id),
+      };
       res.setHeader("Cache-Control", "no-store");
       res.json({
         // SCRUM-903: null when no message of the team's confirms the party yet.
@@ -950,9 +776,10 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         // chat knows whether the chat has changed since the last one (declined changes are
         // remembered until it does); a platform answering no transcript marks the ruling message.
         chat: { newestMessageId: transcript.at(-1)?.id ?? message!.id, lines: transcript.length || 1 },
-        // SCRUM-1099 (G4): the form read's own steps and shows put in their place, for Load into Editor.
-        fill: { ...fill, ...placedKeyOf(fill, existingData), proposals },
-        ...(review ? { review } : {}),
+        // SCRUM-1170: one read, one way out: the review. `fill` carries the team it may propose and,
+        // while the form's is empty, the Final Message to Parent (the confirmation itself), as before.
+        fill: { ...(message && fillsFinalMessage ? { event: { internalStaffNotes: message.body } } : {}), proposals: filled.proposals },
+        review,
       });
     } catch (error: any) {
       log().warn({ err: error?.message ?? String(error) }, "the AI fill from the inbox failed");
@@ -991,6 +818,8 @@ ${existing_form_data ? `\nExisting form data (use these as the baseline — carr
         now: new Date(),
         recordActivity: (entry, executor) => deps.recordActivity(entry, executor),
         gatewayFloor: () => deps.gatewayFloor(event, req.requestId),
+        // SCRUM-1170: a typed deposit is written only where the park types its deposits.
+        posTakesDeposits: () => deps.posTakesDeposits(event),
         // SCRUM-944: a till code is checked against the till's menu again (held a minute).
         tillMenu: async () => {
           const till = await deps.tillMenu(event, req.requestId);
