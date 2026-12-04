@@ -1,3 +1,5 @@
+**4 December, SCRUM-1170 staging gate repair.** The hosted programme check reproduced locally at `4912041071b17ec98986b14bc7443a1760f0ebf0`. Its inventory of readers missed the saved Activities field now shared by both AI Fill screens. The corrected check permits only that one saved-field read. All ten programme reader checks passed locally. The hosted build and staging proof are pending.
+
 **4 December, SCRUM-1170 AI Fill on the record.** The owner approved one panel for pasting a confirmation or choosing a linked chat. The review shares the panel and Apply saves to the current BEO. A dirty step stays open until the manager chooses to save it. Staging browser verification is pending.
 
 **4 December, SCRUM-1170 fast mode approved.** The owner chose fast mode for AI Fill. A fresh Russian workshop confirmation opened in 9.3 seconds on staging and passed all 73 checks after approval. The test party was removed. Jira stays in Testing for the two repeat wording differences. [Staging evidence](../qa/proof-2026-12-04/SCRUM-1170/README.md).
