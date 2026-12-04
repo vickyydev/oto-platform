@@ -1,0 +1,51 @@
+{
+  "completedSteps": [
+    "voidUnpaid",
+    "archiveMenuItem",
+    "removeTemporaryGrants",
+    "zeroDisplayCredentials",
+    "archiveStation",
+    "archiveSevenDevices",
+    "archiveVirtualBox",
+    "archiveTwoParks"
+  ],
+  "errors": [],
+  "completedSales": [
+    "ZAC-000001",
+    "ZAC-000002"
+  ],
+  "simulatedPrintStatuses": [
+    {
+      "kind": "kitchen_ticket",
+      "status": "printed"
+    },
+    {
+      "kind": "receipt",
+      "status": "printed"
+    },
+    {
+      "kind": "receipt",
+      "status": "printed"
+    },
+    {
+      "kind": "kitchen_ticket",
+      "status": "printed"
+    },
+    {
+      "kind": "receipt",
+      "status": "printed"
+    }
+  ],
+  "voidUnpaid": {
+    "voided": 2,
+    "remaining": 0
+  },
+  "archiveMenuItem": true,
+  "removeTemporaryGrants": 2,
+  "zeroDisplayCredentials": 0,
+  "archiveStation": true,
+  "archiveSevenDevices": true,
+  "archiveVirtualBox": true,
+  "archiveTwoParks": true,
+  "archiveReadback": "Verified from a new staging admin session after archiving the old session branch"
+}

@@ -1,0 +1,74 @@
+{
+  "captured": "2026-12-04T08:22:42.523Z",
+  "branch": "ZZ TEST Radar Chalong Dec04",
+  "branchId": "01a2401d-550f-76b8-a9ec-37985b5c1397",
+  "date": "2026-12-04",
+  "revenueSatang": 142000,
+  "orders": 13,
+  "categories": {
+    "F&B": {
+      "revenue": 1420,
+      "quantity": 0,
+      "items": []
+    }
+  },
+  "provenance": {
+    "source": "oto_pos",
+    "formulaVersion": 1,
+    "provisional": true,
+    "lastRolledUpAt": "2026-12-04T08:21:47.202Z"
+  },
+  "discountTotal": 10,
+  "platformStatus": 200,
+  "platformRollup": [
+    {
+      "businessDate": "2026-12-04",
+      "revenueSatang": 142000,
+      "txnCount": 13,
+      "refundsSatang": 5500,
+      "discountsSatang": 1000,
+      "provisional": true
+    }
+  ],
+  "cash": {
+    "status": 200,
+    "state": "open",
+    "fields": [
+      "cashCount",
+      "totalExpectedSatang",
+      "totalActualSatang",
+      "totalDifferenceSatang",
+      "cashMovements",
+      "openSales"
+    ]
+  },
+  "cashUiFields": {},
+  "admin": {
+    "status": 200,
+    "keys": [
+      "from",
+      "to",
+      "branches",
+      "omitted",
+      "categories",
+      "payments",
+      "electronicRefundsInCashSatang",
+      "tiers",
+      "ticketTypes",
+      "weekdayWeekend",
+      "dropOffNanny",
+      "fnbItems",
+      "merchItems"
+    ],
+    "categories": [
+      {
+        "category": "fnb",
+        "grossRevenueSatang": 147500,
+        "taxCollectedSatang": 9648,
+        "serviceChargeSatang": 0,
+        "count": 13,
+        "pctShare": 100
+      }
+    ]
+  }
+}

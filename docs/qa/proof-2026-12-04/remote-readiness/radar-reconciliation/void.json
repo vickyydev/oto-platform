@@ -1,0 +1,9 @@
+{
+  "id": "1f8e1ce3-5353-4d75-8770-ddc83777ff13",
+  "state": "voided",
+  "number": null,
+  "attempts": 0,
+  "amountSatang": 5500,
+  "reason": "ZZ TEST guest cancelled unpaid order before checkout",
+  "at": "2026-12-04T08:19:18.138Z"
+}

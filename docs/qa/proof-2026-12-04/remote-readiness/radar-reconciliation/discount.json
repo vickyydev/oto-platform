@@ -1,0 +1,35 @@
+{
+  "status": "finalised",
+  "id": "01a24020-a057-7265-9f3e-549843e2dfb4",
+  "number": "XCW-000007",
+  "amountSatang": 8500,
+  "pickup": "227",
+  "attempts": [
+    {
+      "id": "01a24020-a4cd-7a50-9a35-e51992a783b4",
+      "method": "cash",
+      "status": "approved",
+      "amountSatang": 8500
+    }
+  ],
+  "jobs": [
+    {
+      "id": "01a24020-a51c-76b0-a66e-a816b7ad3245",
+      "kind": "kitchen_ticket",
+      "status": "queued",
+      "device": "ZZ TEST Radar Chalong Dec04 West kitchen",
+      "copyOf": null
+    },
+    {
+      "id": "01a24020-a517-79ee-91e3-a79685e3ff1e",
+      "kind": "receipt",
+      "status": "queued",
+      "device": "ZZ TEST Radar Chalong Dec04 West receipt",
+      "copyOf": null
+    }
+  ],
+  "station": "ZZ TEST Radar Chalong Dec04 West cashier",
+  "expected": 8500,
+  "discount": 1000,
+  "paidAt": "2026-12-04T08:16:50.830Z"
+}

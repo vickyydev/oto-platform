@@ -1,0 +1,21 @@
+{
+  "verifiedAt": "2026-12-04T08:27:31.221Z",
+  "park": "ZZ TEST Radar Chalong Dec04",
+  "archived": true,
+  "states": [
+    {
+      "station": "ZZ TEST Radar Chalong Dec04 East cashier",
+      "retiredDevices": 7,
+      "activeDevices": 0
+    },
+    {
+      "station": "ZZ TEST Radar Chalong Dec04 West cashier",
+      "retiredDevices": 7,
+      "activeDevices": 0
+    }
+  ],
+  "signouts": [
+    200,
+    200
+  ]
+}

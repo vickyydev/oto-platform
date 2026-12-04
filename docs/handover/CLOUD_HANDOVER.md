@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+4 December. Staging POS and Radar reconciled 13 cash sales, a partial refund and a void. The 1,420 baht signed close balanced. Admin recovery and concurrent POS to Inbox passed. [Rehearsal](../qa/proof-2026-12-04/remote-readiness/radar-reconciliation/README.md).
+
 4 December. The final customer-messaging staging API run passed 80 checks. All six [CI jobs](https://github.com/vickyydev/oto-platform/actions/runs/47279476885/attempts/2) passed. Nine proof images are on SCRUM-733. Live handset verification awaits sender onboarding in SCRUM-908.
 
 4 December. The source checks now cover operator-only setup of a park sender and require fresh permissions and sender configuration on a retry. All 77 affected API checks passed locally. Staging application code is identical to the revision with eight screenshots on SCRUM-733. The full source build is being repeated.

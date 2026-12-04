@@ -1,0 +1,22 @@
+{
+  "expected": 142000,
+  "checkedAt": "2026-12-04T08:24:35.414Z",
+  "initial": {
+    "status": 409,
+    "code": "COUNTERS_STILL_TRADING"
+  },
+  "branchId": "01a2401d-550f-76b8-a9ec-37985b5c1397",
+  "date": "2026-12-04",
+  "status": "closed",
+  "signed": "2026-12-04T08:25:22.683Z",
+  "amountSatang": 142000,
+  "entered": 142000,
+  "variance": 0,
+  "receipt": "XCE-EOD-000001",
+  "cashCount": {
+    "countedSatang": 742000,
+    "floatSatang": 600000,
+    "cashIncomeSatang": 142000
+  },
+  "virtualStation": "ZZ TEST Radar Chalong Dec04 East cashier"
+}

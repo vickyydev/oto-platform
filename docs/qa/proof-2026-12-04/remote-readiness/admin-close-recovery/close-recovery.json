@@ -1,0 +1,105 @@
+{
+  "branch": "ZZ TEST Admin Close Dec 4",
+  "date": "2026-12-04",
+  "nominatedDevice": "ZZ TEST Admin Close Dec 4 Register cashier",
+  "stages": {
+    "firstSale": {
+      "receipt": "ZAC-000001",
+      "amountSatang": 9550
+    },
+    "signed": {
+      "id": "01a24021-21cb-7cb2-8e2f-734763c61e55",
+      "receipt": "ZAC-EOD-000001",
+      "status": "closed",
+      "firstCloseStatus": 409,
+      "keys": [
+        "id",
+        "branchId",
+        "date",
+        "status",
+        "lines",
+        "cashCount",
+        "floatFromDate",
+        "floatLeftSatang",
+        "vouchers",
+        "totalExpectedSatang",
+        "totalActualSatang",
+        "totalDifferenceSatang",
+        "notes",
+        "closedBy",
+        "closedAt",
+        "terminals",
+        "cashMovements",
+        "override",
+        "receipt"
+      ]
+    },
+    "scope": {
+      "cashier": 403,
+      "outsideParkManager": 403
+    },
+    "beforeAllow": {
+      "httpStatus": 409,
+      "id": "01a24022-9dd2-7b84-91b8-8c2d6a9ee5f4",
+      "number": null,
+      "status": "tendering",
+      "amountSatang": 9550,
+      "pickup": "116",
+      "attempts": [],
+      "jobs": [],
+      "station": "ZZ TEST Admin Close Dec 4 Register cashier"
+    },
+    "lateSale": {
+      "httpStatus": 200,
+      "id": "01a24022-9dd2-7b84-91b8-8c2d6a9ee5f4",
+      "number": "ZAC-000002",
+      "status": "finalised",
+      "amountSatang": 9550,
+      "pickup": "116",
+      "attempts": [
+        {
+          "id": "01a24022-b2b4-73cd-8c8a-b273aa83cb51",
+          "method": "cash",
+          "status": "approved",
+          "amountSatang": 9550
+        }
+      ],
+      "jobs": [
+        {
+          "id": "01a24022-b2e3-70f7-92a8-70b2a017d0cc",
+          "kind": "kitchen_ticket",
+          "status": "queued",
+          "device": "ZZ TEST Admin Close Dec 4 Register kitchen",
+          "copyOf": null
+        },
+        {
+          "id": "01a24022-b2de-7807-b056-da58f16021cf",
+          "kind": "receipt",
+          "status": "queued",
+          "device": "ZZ TEST Admin Close Dec 4 Register receipt",
+          "copyOf": null
+        }
+      ],
+      "station": "ZZ TEST Admin Close Dec 4 Register cashier"
+    },
+    "audit": [
+      {
+        "action": "end_of_day.payment_access",
+        "reason": "ZZ TEST Owner finishes late trade",
+        "allowed": false,
+        "role": "owner",
+        "entityId": "01a24021-21cb-7cb2-8e2f-734763c61e55"
+      },
+      {
+        "action": "end_of_day.payment_access",
+        "reason": "ZZ TEST Manager corrects accidental close",
+        "allowed": true,
+        "role": "branch manager",
+        "entityId": "01a24021-21cb-7cb2-8e2f-734763c61e55"
+      }
+    ],
+    "unchangedSignedRecord": true
+  },
+  "started": "2026-12-04T08:18:49.196Z",
+  "completed": "2026-12-04T08:19:10.612Z"
+}

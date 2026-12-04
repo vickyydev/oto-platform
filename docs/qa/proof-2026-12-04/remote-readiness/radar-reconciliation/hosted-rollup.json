@@ -1,0 +1,14 @@
+{
+  "sha": "753352af5dab8707d9e94ca770fa6a651d50d9e8",
+  "service": "oto-api-staging",
+  "job": "job-dc97hu59el5s73asn2kg",
+  "status": "succeeded",
+  "verifiedAt": "2026-12-04T08:28:14.217Z",
+  "testDatabase": "disposable embedded PostgreSQL",
+  "provider": "isolated fixtures, no real payment or messaging",
+  "summary": [
+    "Duration  94.38s (transform 11.86s, setup 0ms, collect 27.90s, tests 64.99s, environment 1ms, prepare 463ms)",
+    "Tests  51 passed (51)",
+    "Test Files  4 passed (4)"
+  ]
+}

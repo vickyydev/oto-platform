@@ -1,0 +1,35 @@
+{
+  "expected": 142000,
+  "openingFloat": 600000,
+  "rows": [
+    {
+      "channel": "cash",
+      "expected": 142000
+    },
+    {
+      "channel": "promptpay",
+      "expected": 0
+    },
+    {
+      "channel": "ewallet",
+      "expected": 0
+    },
+    {
+      "channel": "bank_transfer",
+      "expected": 0
+    },
+    {
+      "channel": "party_prepay",
+      "expected": 0
+    },
+    {
+      "channel": "credit",
+      "expected": 0
+    }
+  ],
+  "count": {
+    "countedSatang": null,
+    "floatSatang": 600000,
+    "cashIncomeSatang": null
+  }
+}

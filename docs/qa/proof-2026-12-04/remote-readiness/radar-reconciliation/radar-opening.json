@@ -1,0 +1,21 @@
+{
+  "captured": "2026-12-04T08:14:52.044Z",
+  "branch": "ZZ TEST Radar Chalong Dec04",
+  "branchId": "01a2401d-550f-76b8-a9ec-37985b5c1397",
+  "date": "2026-12-04",
+  "revenueSatang": 0,
+  "orders": 0,
+  "categories": {},
+  "discountTotal": 0,
+  "platformStatus": 200,
+  "platformRollup": [
+    {
+      "businessDate": "2026-12-04",
+      "revenueSatang": 0,
+      "txnCount": 0,
+      "refundsSatang": 0,
+      "discountsSatang": 0,
+      "provisional": true
+    }
+  ]
+}

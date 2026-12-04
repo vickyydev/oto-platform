@@ -1,3 +1,7 @@
+## 4 December, two-till Radar reconciliation and closing controls verified
+
+The remote rehearsal reconciled 13 staged orders across POS, Admin Sales, its CSV, Radar and signed close XCE-EOD-000001. Admin gross sales were 1,475 baht, with a 55 baht refund and Radar net sales of 1,420 baht. The drawer variance was zero. A separate role rehearsal verified cashier refusal, branch-scoped manager approval and owner re-blocking, with the signed close preserved. Two virtual tills opened Inbox concurrently. Live guest WhatsApp still needs sender registration and handset proof. [Reconciliation, role checks and cleanup](../qa/proof-2026-12-04/remote-readiness/radar-reconciliation/README.md).
+
 ## 4 December, customer messaging staging checks and full build passed
 
 Staging API `753352af5dab8707d9e94ca770fa6a651d50d9e8` passed all 80 hosted checks using simulated Twilio traffic. All six [source CI jobs](https://github.com/vickyydev/oto-platform/actions/runs/47279476885/attempts/2) passed. The first run reported two database shutdown errors in the historical events test. Its 28 active checks passed locally with four optional Express checks skipped, and the failed CI job passed on retry at the same revision. SCRUM-733 has nine staging proof images. SCRUM-908 remains in Testing for sender registration, template approval and an authorized handset test. [Staging test receipt](../qa/proof-2026-12-04/SCRUM-733/hosted-ci-review.json).

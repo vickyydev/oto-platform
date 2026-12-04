@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-12-04T08:17:44.284Z",
+  "name": "ZZ TEST Inbox Concurrent 1BB0A",
+  "method": "two distinct browser sessions, virtual POS stations with zero physical devices",
+  "results": [
+    {
+      "label": "East",
+      "role": "seeded staging administrator",
+      "stage": "complete",
+      "providerWrites": 0,
+      "productWritesBlocked": 0,
+      "correctPark": true,
+      "correctStation": true,
+      "handoffResponses": [
+        {
+          "path": "/api/auth/handoff",
+          "code": 200
+        },
+        {
+          "path": "/api/auth/handoff/exchange",
+          "code": 200
+        }
+      ],
+      "inboxIdentityReadStatus": 200,
+      "inboxIdentityPresent": true,
+      "inboxHandoffStatus": 200,
+      "inboxSessionStatus": 200,
+      "tillStillSeated": true,
+      "distinctTab": true,
+      "inboxStayedSignedInOnRefresh": true
+    },
+    {
+      "label": "West",
+      "role": "seeded staging administrator",
+      "stage": "complete",
+      "providerWrites": 0,
+      "productWritesBlocked": 0,
+      "correctPark": true,
+      "correctStation": true,
+      "handoffResponses": [
+        {
+          "path": "/api/auth/handoff",
+          "code": 200
+        },
+        {
+          "path": "/api/auth/handoff/exchange",
+          "code": 200
+        }
+      ],
+      "inboxIdentityReadStatus": 200,
+      "inboxIdentityPresent": true,
+      "inboxHandoffStatus": 200,
+      "inboxSessionStatus": 200,
+      "tillStillSeated": true,
+      "distinctTab": true,
+      "inboxStayedSignedInOnRefresh": true
+    }
+  ],
+  "cleanup": {
+    "recoveredHistoricalFixtures": 0,
+    "sessionSignOutStatuses": [
+      200,
+      200
+    ],
+    "stationsArchived": 2,
+    "virtualBoxesArchived": 2,
+    "parkArchived": true
+  },
+  "distinctSessions": true,
+  "passed": true
+}

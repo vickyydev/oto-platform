@@ -1,0 +1,219 @@
+[
+  {
+    "status": "finalised",
+    "id": "01a2401f-1080-7873-8cf1-784080e0989e",
+    "number": "XCE-000001",
+    "amountSatang": 9500,
+    "pickup": "201",
+    "attempts": [
+      {
+        "id": "01a2401f-1506-7b03-9531-ac5fa7cf9371",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 9500
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a2401f-153a-7cbf-ab2f-846f8ae3164b",
+        "kind": "kitchen_ticket",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East kitchen",
+        "copyOf": null
+      },
+      {
+        "id": "01a2401f-1535-70bb-9f34-0d8e465745da",
+        "kind": "receipt",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST Radar Chalong Dec04 East cashier",
+    "expected": 9500,
+    "elapsedMs": 2124,
+    "paidAt": "2026-12-04T08:15:08.508Z"
+  },
+  {
+    "status": "finalised",
+    "id": "01a2401f-6bce-74e6-a69f-614a86533d0b",
+    "number": "XCE-000002",
+    "amountSatang": 5500,
+    "pickup": "202",
+    "attempts": [
+      {
+        "id": "01a2401f-7085-722c-b09a-a38654ebf3ec",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 5500
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a2401f-70ba-7130-9a21-fb2e22622589",
+        "kind": "bar_ticket",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East bar",
+        "copyOf": null
+      },
+      {
+        "id": "01a2401f-70b5-7396-9e22-a714995e8ce5",
+        "kind": "receipt",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST Radar Chalong Dec04 East cashier",
+    "expected": 5500,
+    "elapsedMs": 2110,
+    "paidAt": "2026-12-04T08:15:31.895Z"
+  },
+  {
+    "status": "finalised",
+    "id": "01a2401f-752c-78a9-99db-3b6f5200ccce",
+    "number": "XCE-000003",
+    "amountSatang": 15000,
+    "pickup": "203",
+    "attempts": [
+      {
+        "id": "01a2401f-7816-7644-9da8-5877a47c3673",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 15000
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a2401f-7846-78ad-b655-9663dbbc0504",
+        "kind": "bar_ticket",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East bar",
+        "copyOf": null
+      },
+      {
+        "id": "01a2401f-7842-7796-8ce7-f878d05e499d",
+        "kind": "kitchen_ticket",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East kitchen",
+        "copyOf": null
+      },
+      {
+        "id": "01a2401f-783e-7f49-9aea-86106c7756f9",
+        "kind": "receipt",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST Radar Chalong Dec04 East cashier",
+    "expected": 15000,
+    "elapsedMs": 1907,
+    "paidAt": "2026-12-04T08:15:33.803Z"
+  },
+  {
+    "status": "finalised",
+    "id": "01a2401f-7bfc-71f4-9212-8e4d24370af5",
+    "number": "XCE-000004",
+    "amountSatang": 9500,
+    "pickup": "204",
+    "attempts": [
+      {
+        "id": "01a2401f-80a2-7a64-8c52-fe181d2af7a0",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 9500
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a2401f-80cd-7593-9825-2df0b3b95e2c",
+        "kind": "kitchen_ticket",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East kitchen",
+        "copyOf": null
+      },
+      {
+        "id": "01a2401f-80c9-77c7-89f5-a23630d554cd",
+        "kind": "receipt",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST Radar Chalong Dec04 East cashier",
+    "expected": 9500,
+    "elapsedMs": 2173,
+    "paidAt": "2026-12-04T08:15:35.977Z"
+  },
+  {
+    "status": "finalised",
+    "id": "01a2401f-847d-7f65-a9ae-210c9b03a20a",
+    "number": "XCE-000005",
+    "amountSatang": 11000,
+    "pickup": "205",
+    "attempts": [
+      {
+        "id": "01a2401f-88f0-737f-b006-7cf52544d2e7",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 11000
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a2401f-8918-7679-a69a-e5e091036bf3",
+        "kind": "bar_ticket",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East bar",
+        "copyOf": null
+      },
+      {
+        "id": "01a2401f-8913-78a4-9ce1-7bf7549aab73",
+        "kind": "receipt",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST Radar Chalong Dec04 East cashier",
+    "expected": 11000,
+    "elapsedMs": 2123,
+    "paidAt": "2026-12-04T08:15:38.101Z"
+  },
+  {
+    "status": "finalised",
+    "id": "01a2401f-8c9e-7652-b7b2-bf0e40ce550c",
+    "number": "XCE-000006",
+    "amountSatang": 19000,
+    "pickup": "206",
+    "attempts": [
+      {
+        "id": "01a2401f-8fa6-71d9-8536-038d66a0d9e6",
+        "method": "cash",
+        "status": "approved",
+        "amountSatang": 19000
+      }
+    ],
+    "jobs": [
+      {
+        "id": "01a2401f-8fcd-7636-b039-f601fe49d425",
+        "kind": "kitchen_ticket",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East kitchen",
+        "copyOf": null
+      },
+      {
+        "id": "01a2401f-8fc8-759d-8d82-2e199d2f4943",
+        "kind": "receipt",
+        "status": "queued",
+        "device": "ZZ TEST Radar Chalong Dec04 East receipt",
+        "copyOf": null
+      }
+    ],
+    "station": "ZZ TEST Radar Chalong Dec04 East cashier",
+    "expected": 19000,
+    "elapsedMs": 1721,
+    "paidAt": "2026-12-04T08:15:39.823Z"
+  }
+]
