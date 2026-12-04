@@ -310,6 +310,8 @@ export interface BeoAiMenuLine {
    * holds. Absent on every other line.
    */
   ownOrder?: true;
+  /** SCRUM-1170: a bar line's table, as the text's heading says it (the record's "who it is for"). */
+  audience?: "kids" | "adults" | "everyone";
   from: BeoAiFrom;
 }
 
@@ -322,7 +324,100 @@ export interface BeoAiSaid<T> extends BeoAiSourced<T> {
   said: string | null;
 }
 
+/**
+ * SCRUM-1170: which face of AI Fill read the text. A CONFIRMATION is a message staff pasted that
+ * the family has already confirmed: everything in it is a fact and all of it is filled. A
+ * CONVERSATION (the Inbox's chat, or a pasted chat with speakers) fills only what was agreed.
+ */
+export type BeoAiFillMode = "confirmation" | "conversation";
+
+/**
+ * SCRUM-1170: one numbered line of a confirmation as it was read: whether a value, a note or a
+ * total came from it (`placed`), and, when none did, what the read called it: a heading, a
+ * greeting, or a repeat of line `of`. A line neither placed nor called anything is a line the
+ * fill did not place: the review lists it.
+ */
+export interface BeoAiReadLine {
+  n: number;
+  text: string;
+  placed: boolean;
+  rest?: "heading" | "greeting" | "repeat";
+  of?: number;
+}
+
+/** SCRUM-1170: what the review says of the read itself. */
+export interface BeoAiRead {
+  mode: BeoAiFillMode;
+  /** From the button's call to the answer read, in seconds. */
+  seconds: number;
+  /** A confirmation's lines, each accounted for; empty for a conversation (talk is not all placed). */
+  lines: BeoAiReadLine[];
+}
+
+/**
+ * SCRUM-1170: a charge of the text that is no dish, drink or show (entry tickets, a ticket
+ * promotion, an extra guest, a table reservation, a cake service fee), for the Event's "Add-ons
+ * and extras" as a typed line with its price. Baht, as the text writes it: `unitPrice` the price
+ * of one and `total` the line's own total, each null when the text writes none (never worked
+ * out from the other when the text gives only one for several).
+ */
+export interface BeoAiExtra {
+  name: string;
+  quantity: number;
+  unitPrice: number | null;
+  total: number | null;
+  note?: string;
+  /** The text's line it came from; 0 when none. */
+  line: number;
+  from?: BeoAiFrom;
+}
+
+/**
+ * SCRUM-1170: a total the text writes, beside the sum of the lines filled for it (`filled`,
+ * null where the lines carry no price or nothing sums to it: the final total). `differs` is
+ * said in the review, never corrected.
+ */
+export interface BeoAiTotal {
+  of: "kids_table" | "adults_table" | "menu" | "charges" | "final";
+  amount: number;
+  filled: number | null;
+  differs: boolean;
+  line: number;
+  from?: BeoAiFrom;
+}
+
+/**
+ * SCRUM-1170: the deposit the text says was paid or asked for, with what this park does with
+ * it. Where the park types deposits (the setting "The POS takes deposits here" is off) a paid
+ * deposit with an amount is `typed`: "Approve and create" writes it as the party's deposit
+ * (the approval body's `typedDeposit`). Where the POS takes deposits nothing is typed:
+ * `notice` is the review's line ("The message says a deposit of ฿3,000 was paid on 31 August
+ * 2026: take it at the POS") and the text's words stay in the team's note.
+ */
+export interface BeoAiDepositRead {
+  /** Whole baht; null when the text names no amount. */
+  amount: number | null;
+  date: string | null;
+  paid: boolean;
+  /** How the party's park takes deposits. */
+  at: "typed" | "pos";
+  /** True when approving writes it as the party's typed deposit. */
+  typed: boolean;
+  notice: string | null;
+  from: BeoAiFrom;
+}
+
 export interface BeoAiProposal {
+  /** SCRUM-1170: the charges that are not dishes, for "Add-ons and extras". Absent from a server before this rule. */
+  extras?: BeoAiExtra[];
+  /** SCRUM-1170: the totals the text writes, each beside what was filled. */
+  totals?: BeoAiTotal[];
+  /** SCRUM-1170: the deposit as the text says it, and what this park does with it. */
+  depositRead?: BeoAiDepositRead;
+  /** SCRUM-1170: a package the text names that this park does not offer, with the review's words for it. */
+  packageNotOffered?: { name: string; price: number | null; words: string; from: BeoAiFrom };
+  /** SCRUM-1170: the park the text names for the party, as written. */
+  parkNamed?: BeoAiSourced<string>;
   package: { templateId: string; said: string | null; chatPrice: number | null; from: BeoAiFrom } | null;
   addOns: Array<{ lineId: string; quantity: number; said: string | null; chatPrice: number | null; from: BeoAiFrom }>;
   setMenu: {
@@ -360,6 +455,8 @@ export interface BeoAiProposal {
     outsideCompany?: true;
     /** SCRUM-1099 (D28): the chat's other words about the show ("until 16:00", who brings it), its activity's note. */
     note?: string;
+    /** SCRUM-1170: the text's own total for the show ("Make & Take for 14 children: 1,400"), in baht, with its count. */
+    chatTotal?: { amount: number; quantity: number };
     from: BeoAiFrom;
   }>;
   /** A package, set menu or add-on the catalogue does not have, in the message's words. */
@@ -724,6 +821,13 @@ export interface BeoAiReview {
   tillMenu?: { status: "ok" | "not_linked" | "unconfigured" | "not_reachable"; message: string | null };
   /** How many conversation lines were read, and whether older ones were left out. */
   transcript: { lines: number; cut: boolean };
+  /**
+   * SCRUM-1170: the read itself: which face it was (a pasted confirmation, all of it filled; a
+   * conversation, only what was agreed), how long it took, and a confirmation's lines, each
+   * accounted for, so the review can say "Everything in the message was placed" or list the
+   * lines that were not. Absent from a server before this rule.
+   */
+  read?: BeoAiRead;
   /** Sections the BEO already holds that approving replaces. */
   replaces: string[];
   /**
@@ -995,6 +1099,17 @@ export const BeoAiApproveBodySchema = z
       })
       .strict()
       .nullable(),
+    /**
+     * SCRUM-1170: the deposit the text says was paid, as the reviewer left it, to be written as
+     * the party's typed deposit (whole baht and its day). Written only at a park that types its
+     * deposits (the setting "The POS takes deposits here" is off there), by the Save's own rule
+     * (server/lib/depositSaveGuard.ts); at a park where the POS takes deposits nothing is
+     * written and the answer says so.
+     */
+    typedDeposit: z
+      .object({ amountThb: z.number().int().min(1).max(100_000_000), date: z.string().regex(DAY).nullable() })
+      .strict()
+      .optional(),
     /**
      * Compatibility snapshot of the received deposit shown when the review was read.
      * Paid chat claims remain informational and never authorize a receipt write.
