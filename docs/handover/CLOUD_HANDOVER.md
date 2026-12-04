@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+4 December. The source checks now cover operator-only setup of a park sender and require fresh permissions and sender configuration on a retry. All 77 affected API checks passed locally. Staging application code is identical to the revision with eight screenshots on SCRUM-733. The full source build is being repeated.
+
 4 December. SCRUM-733, SCRUM-1171 and SCRUM-1172 are Deployed on staging with Jira proof. Production sender onboarding is open under SCRUM-908. The final staging revision is `b8c189b3ed1160d1540f312908669e7ba023c19b`. [Provider and cashier evidence](../qa/proof-2026-12-04/SCRUM-733/README.md).
 
 4 December. The SCRUM-733 and SCRUM-1171 staging release combines the real WhatsApp Inbox handoff with a shop stock refresh after a concurrent checkout. The customer sender and care template must be registered before live delivery. [Setup](../ops/INBOX_CUSTOMER_WHATSAPP.md) and [provider readback](../qa/proof-2026-12-04/SCRUM-733/provider-inventory.json).

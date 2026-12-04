@@ -232,6 +232,8 @@ const OPERATOR_WIDE_WRITES = [
   'PUT /accounts/:id/inbox-access',
   // SCRUM-908: the WhatsApp test line is an operator-wide number; setting it up needs inbox:channel:manage there.
   'POST /inbox/test-lines',
+  // An operator administrator binds a registered customer sender to a park they own.
+  'POST /inbox/customer-senders',
   'GET /assistant-settings',
   'HEAD /assistant-settings',
   'PUT /assistant-settings',

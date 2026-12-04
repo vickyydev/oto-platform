@@ -766,9 +766,16 @@ describe('D. the guards, swept', () => {
       'POST /accounts/:id/inbox-access/preview',
       'POST /assistant/asks',
       'POST /events/:id/attendees/:attendeeId/checkin',
+      'POST /inbox/customer-senders',
+      'POST /inbox/pos-context',
       'PUT /accounts/:id/inbox-access',
     ]);
     const checkin = out.find((r) => r.url.startsWith('/events/'))!;
+    // SCRUM-733: retries must use the current sender assignment and the current guardian.
+    expect(out.find(r => r.url === '/inbox/customer-senders')?.config).toMatchObject({
+      permission: 'inbox:channel:manage', target: { operator: true },
+    });
+    expect(out.find(r => r.url === '/inbox/pos-context')?.config).toMatchObject({ dynamicPermission: true });
     expect(checkin.config).toMatchObject({ permission: 'pos:event:checkin', target: { branchId: 'body.branchId' } });
     const inboxAccess = out.filter((r) => /^\/accounts\/:id\/inbox-access(\/preview)?$/.test(r.url));
     expect(inboxAccess.map((r) => r.method).sort()).toEqual(['POST', 'PUT']);

@@ -1,3 +1,7 @@
+## 4 December, customer messaging release checks
+
+The source checks now cover operator-only setup of a park sender and require fresh permissions and sender configuration on a retry. All 77 affected API checks passed locally. Staging application code is identical to the revision with eight screenshots on SCRUM-733. The full source build is being repeated.
+
 ## 4 December, staging customer messaging and two shop fixes verified
 
 SCRUM-733, SCRUM-1171 and SCRUM-1172 are Deployed for owner review. A branch-authorized cashier opened the real Inbox, and the three staging services ran `b8c189b3ed1160d1540f312908669e7ba023c19b`. The final hosted API rehearsal passed five consent and dispatch checks using a simulated provider. The production Twilio account is active and has zero registered park WhatsApp senders. SCRUM-908 tracks sender registration and the authorized handset test. [Messaging proofs](../qa/proof-2026-12-04/SCRUM-733/README.md) and [release CI](https://github.com/vickyydev/oto-platform/actions/runs/47277449568).

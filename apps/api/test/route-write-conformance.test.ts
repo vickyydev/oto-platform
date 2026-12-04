@@ -747,6 +747,11 @@ const OUTSIDE_THE_REPLAY_STORE = [
   // every retry; the whole HTTP review pins stale/concurrent/revoked cases.
   'POST /accounts/:id/inbox-access/preview [replaysByOwnId]',
   'PUT /accounts/:id/inbox-access [replaysByOwnId]',
+  // SCRUM-733: the configured sender has one park binding, protected by a lock.
+  // A cashier retry resolves current guardian consent and scoped Inbox access again.
+  // pos-inbox-context-review covers both through the authenticated HTTP routes.
+  'POST /inbox/customer-senders [replaysByOwnId]',
+  'POST /inbox/pos-context [replaysByOwnId]',
   'POST /accounts/:id/temp-password [secretResponse]',
   // SCRUM-990: the existing app-provision credential guards the linked-bill
   // service door; its payload's durable bill id owns retries.

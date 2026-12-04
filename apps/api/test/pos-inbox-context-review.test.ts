@@ -19,7 +19,7 @@ let admin: string, cashier: string, otherAdmin: string;
 const post = (path: string, cookie: string, payload: object, key = newId()) =>
   ctx.app.inject({ method: 'POST', url: '/inbox/' + path, headers: { cookie, 'idempotency-key': key }, payload });
 const source = (kind: 'dropoff' | 'party') => ({ kind, branchId: park, recordId: kind === 'dropoff' ? registrationId : event });
-const setup = (cookie: string, branchId: string) => post('customer-senders', cookie, { branchId, credentialRef: ref, displayName: 'ZZ TEST customer desk' });
+const setup = (cookie: string, branchId: string, key = newId()) => post('customer-senders', cookie, { branchId, credentialRef: ref, displayName: 'ZZ TEST customer desk' }, key);
 
 beforeAll(async () => {
   vi.stubEnv('INBOX_TWILIO_CUSTOMER_SENDER_' + ref, sender);
@@ -64,7 +64,12 @@ it('provisions a registered sender once at its own park and returns only the pub
   const localGrant: EffectivePermission[] = [{ permission: 'inbox:channel:manage', scopeType: 'branch', scopeId: park, roleName: 'ZZ TEST' }];
   const teamView = await inboxMe(ctx.db, { accountId, operatorId, scope: viewerScopeOf(localGrant, accountId, operatorId) }, localGrant);
   expect(teamView.customerSenderParks).toBeNull();
-  expect((await setup(admin, park)).json()).toEqual({ id: channelId, branchId: park, webhookPath: '/webhooks/inbox/twilio/' + channelId });
+  const retryKey = newId();
+  expect((await setup(admin, park, retryKey)).json()).toEqual({ id: channelId, branchId: park, webhookPath: '/webhooks/inbox/twilio/' + channelId });
+  // A repeated setup cannot reuse a past success after its credential binding is removed.
+  vi.stubEnv('INBOX_TWILIO_CUSTOMER_SENDER_' + ref, '');
+  expect((await setup(admin, park, retryKey)).json().error.code).toBe('CUSTOMER_SENDER_UNAVAILABLE');
+  vi.stubEnv('INBOX_TWILIO_CUSTOMER_SENDER_' + ref, sender);
   expect((await setup(admin, other)).statusCode).toBe(409);
   expect((await setup(cashier, park)).statusCode).toBe(403);
   expect((await setup(otherAdmin, park)).statusCode).toBe(404);
