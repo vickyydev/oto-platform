@@ -1,3 +1,4 @@
+import { isWeekendDate } from "@shared/beoExtras";
 import { beoReviewState } from "./beoReviewState";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
@@ -668,8 +669,8 @@ export async function approveBeoAiFill(
   const { event, body } = input;
   const catalogue = await loadBeoCatalogue(db, { tenantId: event.tenantId, branchId: event.branchId });
   // SCRUM-944: the till's menu, when a line carries a code (asked before anything is held).
-  const till: BeoAiTillItem[] | null | undefined =
-    input.tillMenu && body.menuLines.some((l) => l.productCode) ? await input.tillMenu().then((items) => (items ? tillItemsForFill(items) : null)) : undefined;
+  const tillItems = input.tillMenu && body.menuLines.some(l => l.productCode) ? await input.tillMenu() : undefined;
+  const till: BeoAiTillItem[] | null | undefined = tillItems ? tillItemsForFill(tillItems) : tillItems;
   // SCRUM-1002 ruling 3, as on the BEO's Save: the till's paid counts, read before anything is held. A
   // billed and paid line the review would lower below its paid count stays as stored; the rest is written.
   // SCRUM-1099: the adults' mode may empty the adults' list (Same as kids, No adults' food) too.
@@ -715,12 +716,13 @@ export async function approveBeoAiFill(
   };
   /**
    * SCRUM-946: a line's price of its own (the chat's, or one staff entered): the price it is
-   * written with, unless that is the till's weekday price for its code, which a coded line opens with.
+   * written with, unless that is the till's price for the booked day, which the saved coded line uses.
    */
-  const ownPriceOf = (l: BeoAiApproveBody["menuLines"][number]): number => {
-    const price = priceOf(l);
-    const onTill = till && l.productCode ? tillItemOf({ till }, l.productCode) : undefined;
-    return onTill && Math.round(price * 100) === onTill.priceSatang ? 0 : price;
+  const ownPriceOf = (line: BeoAiApproveBody["menuLines"][number], partyDay: string | null): number => {
+    const price = priceOf(line);
+    const item = tillItems?.find(item => item.code.trim().toUpperCase() === line.productCode?.toUpperCase());
+    const dayPrice = isWeekendDate(partyDay) ? item?.priceWeekendSatang : item?.priceSatang;
+    return dayPrice === Math.round(price * 100) ? 0 : price;
   };
   const written: Record<string, number | boolean> = {};
   const notWritten: NotWritten = {};
@@ -962,7 +964,7 @@ export async function approveBeoAiFill(
         adultsSaidLines.map((l, i) => ({
           itemName: typeof adultsExtra[i]?.itemName === "string" ? (adultsExtra[i]!.itemName as string) : l.itemName,
           quantity: l.quantity,
-          price: ownPriceOf(l),
+          price: ownPriceOf(l, body.event.eventDate ?? ev.eventDate),
           said: [l.itemName, l.notes].filter(Boolean).join(" "),
         })),
         adultsCount,

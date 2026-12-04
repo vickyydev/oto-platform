@@ -681,9 +681,9 @@ try {
       ],
       "the family's adults, allergy and decoration, each with their words",
     );
-    // With a ruling, the text fields stay the ruling message's (the fill's), as before.
+    // The one read carries the same agreed requests and their sources even when the team confirmed.
     const ruled = fetchChangesOf({ fill: {}, review: { ...r.body.review, ruling: { source: "team", at: null, line: null } } }, { ...FORM, title: "ZZ TEST Mia 903", childName: "Mia" });
-    assert.deepEqual(ruled.map((c) => c.field), ["numAdults"], "a review with a ruling takes no text field from the conversation's requests");
+    assert.deepEqual(ruled.map(c => [c.field, c.now, c.from]), changes.map(c => [c.field, c.now, c.from]));
     // The activity row names the press and carries none of the chat's words.
     const row = activity.at(-1)!;
     assert.ok(row.summaryText.startsWith("Fetch from chat read the inbox conversation"));
