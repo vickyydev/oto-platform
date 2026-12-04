@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ADULTS_MODES } from "@shared/kitchenAdults";
 import { kitchenPlanLineSchema } from "./kitchenPlanBody";
 import { MOVE_PLAN_MAX_MINUTES } from "./beoMovePlan";
+import { partyExtrasSchema } from "@shared/beoPartyExtras";
 
 /**
  * SCRUM-1093 (BEO redesign story A, BUILD_PLAN.md 2.1): WHAT EACH PART'S SAVE
@@ -129,6 +130,12 @@ export const eventPartBodySchema = z
         .nullable()
         .optional(),
       addOns: z.array(addOnSchema, { invalid_type_error: "the add-ons are a list" }).max(200, "the add-ons are at most 200").optional(),
+      /**
+       * SCRUM-1170: the party's own extras (entry tickets, a table reservation, a cake service fee:
+       * a name, a count and a price typed on the party, with a package or without one), the whole
+       * list as the window leaves it (shared/beoPartyExtras.ts). Left out: not changed.
+       */
+      extras: partyExtrasSchema.optional(),
       /**
        * SCRUM-1095 (C1, D25): "Move all" after the start moved: every other time of the plan moves
        * by the same minutes in this Save (server/lib/beoMovePlan.ts). It writes Food & Drinks' and
@@ -290,6 +297,7 @@ const LIST_NAMES = new Map<unknown, string>([
   ["items", "the bar"],
   ["tasks", "the setup tasks"],
   ["addOns", "the add-ons"],
+  ["extras", "the extras"],
   ["reminders", "the reminders"],
 ]);
 

@@ -13,14 +13,17 @@ import {
   type BeoAiAdultsMode,
   type BeoAiApproveBody,
   type BeoAiCakeMode,
+  type BeoAiExtra,
   type BeoAiFrom,
   type BeoAiMenu,
   type BeoAiOrigin,
   type BeoAiPackage,
+  type BeoAiReadLine,
   type BeoAiRequestKind,
   type BeoAiReview,
   type BeoAiSetMenuItem,
   type BeoAiStepKey,
+  type BeoAiTotal,
 } from "@shared/beoAiFill";
 import { EXPECTED_EXTRA_MAX, type SocksArrangement } from "@shared/beoGuestsSocks";
 import { paidLinesKeptWords, type BeoPaidLineKept } from "@shared/beoPaidLines";
@@ -124,6 +127,8 @@ export interface ReviewMenuLine {
   setMenuItemId?: string;
   /** SCRUM-958: the total the chat gives for several of the dish, named in the line's reason. */
   chatTotal?: { amount: number; quantity: number };
+  /** SCRUM-1170: a bar line's table (the record's "who it is for"); absent: for everyone. */
+  audience?: "kids" | "adults" | "everyone";
 }
 
 export interface ReviewEntertainment {
@@ -154,6 +159,31 @@ export interface ReviewEntertainment {
   heldTime?: string;
   /** SCRUM-1099: the person took the chat's time over the held one; until then the held time stays. */
   moveTime?: boolean;
+  /**
+   * SCRUM-1170: what a show of the park's list costs on this party in all, in baht, when the text
+   * gives its own total for it and the list's price is "from" a price or one for each
+   * ("Make & Take for 14 children: 1,400"); null where the list's price for one is the price.
+   */
+  total?: number | null;
+  /** SCRUM-1170: the text's own total for the show, for the totals the review compares. */
+  chatTotal?: { amount: number; quantity: number };
+}
+
+/**
+ * SCRUM-1170: a charge of the text that is no dish, drink or show (entry tickets, a table
+ * reservation, a cake service fee), for the Event's "Add-ons and extras" as a typed line with its
+ * price. `total` is the line's own, in baht; null while the text gives it no price (it is then
+ * kept in the notes for the team, unless a price is typed here).
+ */
+export interface ReviewExtra {
+  key: string;
+  name: string;
+  quantity: number;
+  unitPrice: number | null;
+  total: number | null;
+  note?: string;
+  from: BeoAiFrom | null;
+  changed: boolean;
 }
 
 /**
@@ -341,6 +371,16 @@ export interface BeoAiReviewState {
   useDate: boolean;
   /** SCRUM-827: the rest of the BEO, in the same pass. */
   details: ReviewDetails;
+  /** SCRUM-1170: the charges that are no dish, drink or show. Optional: a state made before this rule holds none. */
+  extras?: ReviewExtra[];
+  /**
+   * SCRUM-1170: the deposit the text says was paid, where the party's park types its deposits:
+   * Approve and create writes it as the party's deposit. Null where the POS takes deposits, or
+   * the text names no amount (`BeoAiProposal.depositRead.notice` says what to do then).
+   */
+  typedDeposit?: Reviewed<{ amount: number; date: string }> | null;
+  /** SCRUM-1170: the numbers of the text's lines the reviewer put in the notes for the team ("Put in notes"). */
+  notedLines?: number[];
 }
 
 /** SCRUM-827: what the BEO's form holds now of the rest, so nothing typed is overwritten. */
@@ -562,12 +602,14 @@ export function initialReviewState(
         chatPrice: l.chatPrice,
         from: l.from,
         changed: false,
-        decision: null,
+        // SCRUM-1170: a dish the POS menu lacks is kept as a typed line unless the reviewer leaves it out.
+        decision: l.notInMenu ? ("keep" as const) : null,
         ...(l.notes ? { notes: l.notes } : {}),
         ...(options.length > 1 ? { options } : {}),
         // SCRUM-958: the adults' SET line of a set-menu dish, and a total the chat gives.
         ...(l.setMenuItemId ? { setMenuItemId: l.setMenuItemId } : {}),
         ...(l.chatTotal ? { chatTotal: l.chatTotal } : {}),
+        ...(l.audience ? { audience: l.audience } : {}),
         // SCRUM-946: the chat's price is the line's, per item, as it will be written. SCRUM-944: else
         // the till's weekday price for a dish or drink the till sells, as its picker writes an EXTRA.
         ...priceOfLine(review, l),
@@ -582,13 +624,18 @@ export function initialReviewState(
       notInCatalogue: e.notInCatalogue,
       from: e.from,
       changed: false,
-      decision: null,
+      // SCRUM-1170: a show the park's list lacks is kept as an activity unless the reviewer leaves it out.
+      decision: e.notInCatalogue ? ("keep" as const) : null,
       ...(e.time ? { time: e.time } : {}),
-      // SCRUM-1099 (D28): a show the park's list does not have is an outside company's, with its note.
-      ...(e.notInCatalogue || e.outsideCompany ? { outsideCompany: true, note: e.note ?? "" } : {}),
+      // SCRUM-1099 (D28): a show the park's list does not have is an activity with its note. SCRUM-1170:
+      // marked "Outside company" only when the text says an outside company runs it.
+      ...(e.notInCatalogue || e.outsideCompany ? { outsideCompany: outsideSaid(review, e), note: e.note ?? "" } : {}),
       ...heldTimeOf(e.name, e.time),
+      ...showTotalOf(review, e),
+      ...(e.chatTotal ? { chatTotal: e.chatTotal } : {}),
     })),
-    otherLines: p.otherLines.map((o) => ({ key: key("other"), text: o.text, chatPrice: o.chatPrice, from: o.from, decision: null })),
+    // SCRUM-1170: a line the catalogue lacks is kept in the notes for the team unless left out.
+    otherLines: p.otherLines.map((o) => ({ key: key("other"), text: o.text, chatPrice: o.chatPrice, from: o.from, decision: "keep" as const })),
     childName: sourced(p.event.childName),
     numChildren: sourced(p.event.numChildren),
     numAdults: sourced(p.event.numAdults),
@@ -658,7 +705,139 @@ export function initialReviewState(
       // SCRUM-1030: the Kitchen Notes the chat gives, beside what the form holds.
       kitchenNotes: text("kitchenNotes", d.kitchenNotes ?? null),
     },
+    extras: (p.extras ?? []).map((x) => reviewExtraOf(x)),
+    typedDeposit: p.depositRead?.typed && p.depositRead.amount !== null ? fresh({ amount: p.depositRead.amount, date: p.depositRead.date ?? "" }, p.depositRead.from) : null,
+    notedLines: [],
   };
+}
+
+// --- SCRUM-1170: the account of the text's lines, and its totals beside what is filled ---------
+
+/** The lines of a pasted confirmation no value came from and the read called nothing, less those put in the notes here. */
+export function notPlacedLinesOf(review: Pick<BeoAiReview, "read">, state: Pick<BeoAiReviewState, "notedLines">): BeoAiReadLine[] {
+  const noted = new Set(state.notedLines ?? []);
+  return (review.read?.lines ?? []).filter((l) => !l.placed && !l.rest && !noted.has(l.n));
+}
+
+/**
+ * The review's first line (point 6: nothing is lost silently). For a pasted confirmation every
+ * line is accounted for: "Everything in the message was placed", or how many lines were not. A
+ * conversation fills only what was agreed, so its talk is not counted line by line. Null from a
+ * server before the rule.
+ */
+export function readHeadlineOf(review: Pick<BeoAiReview, "read">, state: Pick<BeoAiReviewState, "notedLines">): { tone: "ok" | "warn" | "plain"; words: string; detail: string } | null {
+  const read = review.read;
+  if (!read) return null;
+  const took = `Read in ${read.seconds.toLocaleString("en", { maximumFractionDigits: 1 })} seconds.`;
+  if (read.mode === "conversation") return { tone: "plain", words: "Read as a conversation: only what was agreed is filled", detail: `An offer or a question nobody answered is left out. ${took}` };
+  const lines = read.lines.length;
+  const open = notPlacedLinesOf(review, state).length;
+  const noted = (state.notedLines ?? []).length;
+  const counted = `${lines} line${lines === 1 ? "" : "s"} read. ${took}`;
+  if (open === 0) return { tone: "ok", words: "Everything in the message was placed", detail: noted > 0 ? `${counted} ${noted} put in the notes for the team here.` : counted };
+  return { tone: "warn", words: `${open} line${open === 1 ? " was" : "s were"} not placed`, detail: `${counted} Put each in the notes, or type it where it belongs.` };
+}
+
+/** "Put in notes": the line's own words go under the notes for the team (Special requests), and the line is accounted for. */
+export function withLineInNotes(review: Pick<BeoAiReview, "read">, state: BeoAiReviewState, n: number): BeoAiReviewState {
+  const line = review.read?.lines.find((l) => l.n === n);
+  if (!line || (state.notedLines ?? []).includes(n)) return state;
+  const field = state.details.specialRequests;
+  const value = field.value.split("\n").some((held) => sameText(held, line.text)) ? field.value : [field.value.trim(), line.text].filter(Boolean).join("\n");
+  return { ...state, notedLines: [...(state.notedLines ?? []), n], details: { ...state.details, specialRequests: { ...field, value, changed: true } } };
+}
+
+/** A total the text writes, beside the sum of the review's lines for it as they stand now. */
+export interface ReviewTotal {
+  of: BeoAiTotal["of"];
+  label: string;
+  /** The text's own figure, baht. */
+  amount: number;
+  /** The review's lines for it, added up as they stand; null when a line has no price, or nothing sums to it (the final total). */
+  filled: number | null;
+  differs: boolean;
+  from: BeoAiFrom | null;
+}
+
+const TOTAL_LABELS: Record<BeoAiTotal["of"], string> = {
+  kids_table: "Kids' table",
+  adults_table: "Adults' table",
+  menu: "Food and drinks",
+  charges: "Charges that are not food",
+  final: "Final total",
+};
+
+/**
+ * SCRUM-1170: the text's own totals, each beside what the review holds for it NOW (so a count
+ * the reviewer corrects is seen to agree): a table's total against that table's dishes and
+ * drinks, the menu total against every dish and drink, the charges against the extras, the shows
+ * and the package. A difference is shown, never corrected; the final total is shown as written
+ * (it may net a credit).
+ */
+export function reviewTotalsOf(review: Pick<BeoAiReview, "proposal" | "catalogue">, state: BeoAiReviewState): ReviewTotal[] {
+  const kept = state.menuLines.filter((l) => (!l.notInMenu || l.decision !== "drop") && !l.setMenuItemId);
+  const lineAmount = (l: ReviewMenuLine): number | null =>
+    typeof l.price === "number" ? l.price * l.quantity : l.chatTotal ? l.chatTotal.amount : null;
+  const sum = (amounts: Array<number | null>): number | null =>
+    amounts.length === 0 || amounts.some((a) => a === null) ? null : Math.round(amounts.reduce<number>((a, b) => a + (b ?? 0), 0) * 100) / 100;
+  const table = (who: "kids" | "adults") => kept.filter((l) => l.menu === who || (l.menu === "bar" && l.audience === who));
+  const shows = state.entertainment.filter((e) => !e.notInCatalogue || e.decision !== "drop");
+  const pkg = review.proposal.package && state.packageId.value === review.proposal.package.templateId ? review.proposal.package.chatPrice : null;
+  const charges: Array<number | null> = [
+    ...(state.extras ?? []).map((x) => x.total),
+    ...shows.map((e) => e.total ?? e.chatTotal?.amount ?? (e.chatPrice !== null ? e.chatPrice * e.quantity : null)),
+    ...(pkg !== null ? [pkg] : []),
+  ];
+  const filledOf: Record<BeoAiTotal["of"], () => number | null> = {
+    kids_table: () => sum(table("kids").map(lineAmount)),
+    adults_table: () => sum(table("adults").map(lineAmount)),
+    menu: () => sum(kept.map(lineAmount)),
+    charges: () => sum(charges),
+    final: () => null,
+  };
+  return (review.proposal.totals ?? []).map((t) => {
+    const filled = filledOf[t.of]();
+    return { of: t.of, label: TOTAL_LABELS[t.of], amount: t.amount, filled, differs: filled !== null && Math.abs(filled - t.amount) >= 0.005, from: t.from ?? null };
+  });
+}
+
+/** "the lines filled add up to ฿3,311: the same" / "... ฿3,100: ฿211 less than the message says". */
+export function reviewTotalWords(t: ReviewTotal): string {
+  if (t.of === "final") return "shown as the message writes it; the POS works out the bill";
+  if (t.filled === null) return "not compared: a line filled for it has no price";
+  if (!t.differs) return `the lines filled add up to ${thb(t.filled)}: the same`;
+  const apart = Math.round(Math.abs(t.filled - t.amount) * 100) / 100;
+  return `the lines filled add up to ${thb(t.filled)}: ${thb(apart)} ${t.filled < t.amount ? "less" : "more"} than the message says. Check the lines; nothing was changed`;
+}
+
+/** SCRUM-1170: a charge of the read as the review opens it: its total the text's own, else the count times the price of one. */
+function reviewExtraOf(x: BeoAiExtra): ReviewExtra {
+  const total = x.total ?? (x.unitPrice !== null ? Math.round(x.unitPrice * x.quantity * 100) / 100 : null);
+  return { key: key("extra"), name: x.name, quantity: x.quantity, unitPrice: x.unitPrice, total, ...(x.note ? { note: x.note } : {}), from: x.from ?? null, changed: false };
+}
+
+/**
+ * SCRUM-1170: whether a show the park's list lacks opens marked "Outside company": only when the
+ * read says the text names an outside company for it. A read from a server before the rule marks
+ * every such show (it has no `read`), as the review did then.
+ */
+function outsideSaid(review: Pick<BeoAiReview, "read">, e: { outsideCompany?: true }): boolean {
+  return review.read ? e.outsideCompany === true : true;
+}
+
+/**
+ * SCRUM-1170: what a show of the park's list costs on this party in all, when it is not the
+ * list's price for one: the text's own total for it, where the list prices it "from" a price or
+ * the total is the count times the list's price ("Make & Take for 14 children: 1,400" at 100
+ * each). Any other price the text gives stays beside the list's, and the list's is kept.
+ */
+function showTotalOf(review: Pick<BeoAiReview, "catalogue">, e: BeoAiReview["proposal"]["entertainment"][number]): { total?: number | null } {
+  const t = e.templateId ? review.catalogue.entertainment.find((x) => x.id === e.templateId) : undefined;
+  if (!t || !e.chatTotal) return {};
+  const one = Math.round(t.price) / 100;
+  const total = e.chatTotal.amount;
+  if (total === one) return {};
+  return t.priceIsFrom || Math.abs(one * e.quantity - total) < 0.005 ? { total } : {};
 }
 
 /**
@@ -759,7 +938,7 @@ export const OUTSIDE_SHOW_KEEP = "Add as an activity · Outside company";
 
 /** What Approve and create writes, in the words the review says it (SCRUM-827: everything, in one pass). */
 export const APPROVAL_WRITES =
-  "the event's name and details, the counts, the times, the date when ticked, the package, the kitchen plan, the allergies, the bar, the entertainment, the programme's activities and words, the setup plan, the POS box, the team you ticked and the deposit";
+  "the event's name and details, the counts, the times, the date when ticked, the package, the add-ons and extras, the kitchen plan, the allergies, the bar, the entertainment, the programme's activities and words, the setup plan, the POS box, the team you ticked and the deposit";
 
 /**
  * SCRUM-843: the approval's answer as the review's result reads it — what it
@@ -792,6 +971,8 @@ const WRITTEN_SECTIONS: Array<[string, (w: Record<string, number | boolean>) => 
   ["the event's details (name, counts, times)", (w) => w.event === true],
   ["the date", (w) => w.eventDate === true],
   ["the package", (w) => w.package === true],
+  // SCRUM-1170: the charges that are no dish, drink or show, as the party's own extras.
+  ["the add-ons and extras", (w) => Number(w.extras) > 0],
   ["the kitchen plan", (w) => w.setMenu === true || Number(w.kitchenLines) > 0 || Number(w.adultsKidsLinesCopied) > 0 || w.cake === true || w.foodTimes === true || w.kitchenNotes === true || w.adultsMode === true],
   // SCRUM-1099 (D8): the party's one Allergies box.
   ["the allergies", (w) => w.allergies === true],
@@ -800,7 +981,7 @@ const WRITTEN_SECTIONS: Array<[string, (w: Record<string, number | boolean>) => 
   // SCRUM-1099 (D22, D23, D28): the shows' activities, an outside company's among them, the chat's own moments and its words.
   [
     "the programme",
-    (w) => ["entertainmentActs", "outsideShows", "activities", "activitiesAsWords", "stepWords", "timesMoved"].some((k) => Number(w[k]) > 0),
+    (w) => ["entertainmentActs", "outsideShows", "typedShows", "activities", "activitiesAsWords", "stepWords", "timesMoved"].some((k) => Number(w[k]) > 0),
   ],
   ["the setup plan", (w) => w.setup === true],
   ["the POS box", (w) => w.pos === true],
@@ -1408,6 +1589,8 @@ export function approveBodyOf(
         ...(!l.notInMenu && l.options && l.matchedName && l.options.includes(l.matchedName) ? { option: l.matchedName } : {}),
         // SCRUM-946: the price shown, for each item.
         ...(typeof l.price === "number" && Number.isFinite(l.price) && l.price > 0 ? { price: Math.round(l.price * 100) / 100 } : {}),
+        // SCRUM-1170: a bar line's table, as the text's heading says it.
+        ...(l.menu === "bar" && (l.audience === "kids" || l.audience === "adults") ? { audience: l.audience } : {}),
       };
     });
   // SCRUM-958: the adults' lines the read folded before the review, counted for the toast.
@@ -1433,15 +1616,36 @@ export function approveBodyOf(
       if (!t) {
         // SCRUM-1099 (D28): a show the park's list does not have: an activity marked "Outside company", with its note.
         const showNote = e.note?.trim() ? e.note.trim().slice(0, 500) : null;
-        return { templateId: null, name: e.name.trim(), quantity: Math.round(e.quantity), notes: showNote, ...time, outsideCompany: true, ...moved };
+        // SCRUM-1170: marked "Outside company" only where the review says so; else an activity typed on the party.
+        return { templateId: null, name: e.name.trim(), quantity: Math.round(e.quantity), notes: showNote, ...time, ...(e.outsideCompany ? { outsideCompany: true } : {}), ...moved };
       }
-      return { templateId: t.id, name: t.name.trim(), quantity: Math.round(e.quantity), notes: null, ...time, ...moved };
+      // SCRUM-1170: what the show costs on this party in all, when it is not the list's price for one.
+      const total = typeof e.total === "number" && Number.isFinite(e.total) && e.total >= 0 ? { total: Math.round(e.total * 100) / 100 } : {};
+      return { templateId: t.id, name: t.name.trim(), quantity: Math.round(e.quantity), notes: null, ...time, ...moved, ...total };
     });
 
-  const otherLines = state.otherLines.filter((o) => o.decision === "keep").map((o, i) => {
-    note(`other:${i}`, { from: o.from, changed: false });
-    return o.text;
+  // SCRUM-1170: the charges that are no dish, drink or show: a line with a price is one of the
+  // party's own extras; one the text (and the reviewer) gives no price is kept in the notes for
+  // the team in its own words, never dropped.
+  const extras: NonNullable<BeoAiApproveBody["extras"]> = [];
+  const unpricedExtras: string[] = [];
+  (state.extras ?? []).filter((x) => x.name.trim() && x.quantity > 0).forEach((x, i) => {
+    note(`extra:${i}`, x);
+    if (typeof x.total === "number" && Number.isFinite(x.total) && x.total >= 0) {
+      const unit = typeof x.unitPrice === "number" && Math.abs(x.unitPrice * x.quantity - x.total) < 0.005 ? x.unitPrice : x.quantity === 1 ? x.total : null;
+      extras.push({ name: x.name.trim().slice(0, 200), quantity: Math.round(x.quantity), unitPrice: unit, total: Math.round(x.total * 100) / 100, ...(x.note?.trim() ? { note: x.note.trim().slice(0, 500) } : {}) });
+    } else {
+      unpricedExtras.push(`${x.name.trim()}${x.quantity > 1 ? ` × ${x.quantity}` : ""}`.slice(0, 500));
+    }
   });
+
+  const otherLines = [
+    ...state.otherLines.filter((o) => o.decision === "keep").map((o, i) => {
+      note(`other:${i}`, { from: o.from, changed: false });
+      return o.text;
+    }),
+    ...unpricedExtras,
+  ];
 
   const event: BeoAiApproveBody["event"] = {};
   if (state.childName?.value.trim()) {
@@ -1534,6 +1738,13 @@ export function approveBodyOf(
         }
       : null;
   if (deposit) note("deposit", state.deposit);
+  // SCRUM-1170: the deposit the text says was paid, typed as the party's deposit where its park types them.
+  const typed = state.typedDeposit?.value;
+  const typedDeposit =
+    typed && Number.isFinite(typed.amount) && typed.amount >= 1
+      ? { amountThb: Math.round(typed.amount), date: /^\d{4}-\d{2}-\d{2}$/.test(typed.date) ? typed.date : null }
+      : null;
+  if (typedDeposit) note("typedDeposit", state.typedDeposit ?? null);
 
   // SCRUM-827: the rest of the BEO, in the same pass.
   const details = approveDetailsOf(state, note);
@@ -1555,7 +1766,10 @@ export function approveBodyOf(
     event,
     ...(Object.keys(service).length > 0 ? { service } : {}),
     cake,
-    deposit,
+    // A deposit typed here is the one written; the chat's claim beside it would say the same.
+    deposit: typedDeposit ? null : deposit,
+    ...(typedDeposit ? { typedDeposit } : {}),
+    ...(extras.length > 0 ? { extras } : {}),
     // SCRUM-843: the party's deposit as this review was read with, so one that moved since is kept.
     ...(review.oneDeposit ? { expectedDeposit: { amountThb: review.oneDeposit.amountThb, date: review.oneDeposit.date } } : {}),
     details,
@@ -1582,8 +1796,8 @@ export const APPROVED_SECTIONS: Record<string, (field: string) => boolean> = {
   // SCRUM-904: the shows approved are the Party Host section's Entertainment Acts too.
   // SCRUM-1099 (D22): the chat's own moments are activities too, beside the shows' acts.
   "party-host": (f) => f.startsWith("team:partyHost") || f.startsWith("team:entertainmentHost") || f.startsWith("entertainment:") || f.startsWith("activity:"),
-  "birthday-package": (f) => f === "package" || f.startsWith("addOn:") || f.startsWith("entertainment:"),
-  "party-details": (f) => f.startsWith("pos") || f === "deposit",
+  "birthday-package": (f) => f === "package" || f.startsWith("addOn:") || f.startsWith("entertainment:") || f.startsWith("extra:"),
+  "party-details": (f) => f.startsWith("pos") || f === "deposit" || f === "typedDeposit",
   "setup-plan": (f) => f.startsWith("setup") || f === "team:setupResponsible",
   // SCRUM-1099 (D6, D8): the adults' food and the allergies are Food & Drinks'.
   "kitchen-plan": (f) => f === "setMenu" || f === "cake" || f.startsWith("choice:") || f.startsWith("menu:") || f === "kidsFoodTime" || f === "adultsFoodTime" || f === "barServiceTime" || f === "kitchenNotes" || f === "adultsMode" || f === "allergies",

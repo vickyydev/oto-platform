@@ -27,6 +27,7 @@ import { programmeSourceOf } from "./beoProgrammeRead";
 import { adultsCopiesOf, adultsModeOf, adultsSetCopiesUncoded, foldDishName } from "@shared/kitchenAdults";
 import { keepPaidBeoLines, type BeoPaidLineKept } from "@shared/beoPaidLines";
 import { depositWordsOf, type DepositSaveReason } from "@shared/partyDeposit";
+import { extrasAdded, partyExtrasOf, type BeoPartyExtra } from "@shared/beoPartyExtras";
 import { isTillPartyEventType } from "@shared/tillBilling";
 import type { db as appDb } from "../db";
 import { normalizeThaiPhone, validatePhoneInput } from "../phone-utils";
@@ -1113,6 +1114,8 @@ export async function approveBeoAiFill(
           included: false,
           price: priceOf(l),
           ...(coded.code ? { productCode: coded.code } : {}),
+          // SCRUM-1170: whose table the drink is for, as the text's heading says it (absent: for everyone).
+          ...(l.audience === "kids" || l.audience === "adults" ? { audience: l.audience } : {}),
         };
       });
       const [bar] = await tx.select().from(beoBarPlans).where(eq(beoBarPlans.eventId, event.id));
@@ -1151,7 +1154,9 @@ export async function approveBeoAiFill(
             name: t!.name,
             description: t!.description,
             durationMinutes: t!.durationMinutes,
-            price: t!.defaultPrice,
+            // SCRUM-1170: what the show costs on this party in all, when the review gives it (a
+            // workshop priced by the child: 14 at 100 is 1,400), else the list's price for one.
+            price: e.total !== undefined ? Math.round(e.total * 100) : t!.defaultPrice,
             billable: t!.billableByDefault,
             notes: [quantityNote, e.notes?.trim() || null].filter(Boolean).join(" · ") || null,
             sortOrder: sortOrder++,
@@ -1239,6 +1244,31 @@ export async function approveBeoAiFill(
       else await tx.insert(beoEventBilling).values({ eventId: event.id, ...values });
       written.pos = true;
       written.posItems = addedItems.length;
+    }
+
+    // SCRUM-1170: the charges that are no dish, drink or show (entry tickets, a ticket promotion,
+    // an extra guest, a table reservation, a cake service fee): the party's own extras, each with
+    // its name, count and price, added to those it holds (shared/beoPartyExtras.ts). One the
+    // party holds already by the same name and total is not added again.
+    if ((body.extras?.length ?? 0) > 0) {
+      const [billing] = await tx.select({ id: beoEventBilling.id, addOns: beoEventBilling.addOns }).from(beoEventBilling).where(eq(beoEventBilling.eventId, event.id));
+      const addOns = asCollection(billing?.addOns);
+      const held = partyExtrasOf(addOns);
+      const said: BeoPartyExtra[] = body.extras!.map((x) => ({
+        id: `px_${randomUUID()}`,
+        label: x.name,
+        qty: x.quantity,
+        unitPrice: x.unitPrice === null ? null : Math.round(x.unitPrice * 100),
+        total: Math.round(x.total * 100),
+        ...(x.note ? { notes: x.note } : {}),
+      }));
+      const added = extrasAdded(held, said);
+      if (added.length > 0) {
+        const values = { addOns: { ...addOns, extras: [...held, ...added] }, updatedAt: input.now };
+        if (billing) await tx.update(beoEventBilling).set(values).where(eq(beoEventBilling.id, billing.id));
+        else await tx.insert(beoEventBilling).values({ eventId: event.id, ...values });
+        written.extras = added.length;
+      }
     }
 
     // SCRUM-1099 (BEO redesign story G, G3; BUILD_PLAN 2.5 and 2.2; D22, D23, D28): the programme,
