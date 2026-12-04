@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-12-04T05:42:24.838Z",
+  "release": "c88c9156e6b01cb9d6b16397f3f367d648d615db",
+  "originalBasketTile": "Out of stock",
+  "shelfTileDisabled": true,
+  "basketAddDisabled": true,
+  "basketRemoveWorked": true,
+  "guestWait": true,
+  "backUsedKeyboard": false,
+  "loser": {
+    "station": "West",
+    "receipt": null,
+    "status": "tendering",
+    "grossSatang": 12000,
+    "attempts": [],
+    "prints": []
+  },
+  "winner": {
+    "station": "East",
+    "receipt": "XSE-000001",
+    "status": "finalised",
+    "grossSatang": 12000,
+    "attempts": [
+      {
+        "status": "approved",
+        "amountSatang": 12000
+      }
+    ],
+    "prints": [
+      {
+        "kind": "receipt",
+        "status": "printed"
+      }
+    ]
+  },
+  "before": 1,
+  "after": 0,
+  "onlyCash": true,
+  "scope": "two independent browser and guest sessions, same ordinary reception identity, virtual devices"
+}

@@ -1,0 +1,17 @@
+{
+  "restoredSyntheticUnits": 18,
+  "remaining": 18,
+  "unitsSold": 1,
+  "sessions": [
+    {
+      "side": "East",
+      "signedOut": true,
+      "revoked": 1
+    },
+    {
+      "side": "West",
+      "signedOut": true,
+      "revoked": 1
+    }
+  ]
+}

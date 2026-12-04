@@ -1,0 +1,22 @@
+[
+  {
+    "width": 1280,
+    "height": 760,
+    "centreHitsBack": false
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "centreHitsBack": false
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "centreHitsBack": false
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "centreHitsBack": true
+  }
+]

@@ -1,0 +1,67 @@
+{
+  "checkedAt": "2026-12-04T05:23:55.901Z",
+  "readOnlyPlatform": true,
+  "parkDeviceContact": false,
+  "stationReceiptPrefix": "PI1",
+  "queueReturned": 12,
+  "limit": 200,
+  "byKind": {
+    "adult_wristband": 3,
+    "kids_wristband": 5,
+    "receipt": 4
+  },
+  "queuedBeforeDecember1": 12,
+  "oldestDate": "2026-11-06",
+  "newestDate": "2026-11-21",
+  "headerTaxLabel": false,
+  "footerTaxLabel": true,
+  "headerSample": false,
+  "footerSample": true,
+  "documentTests": [
+    {
+      "widthDots": 512,
+      "copy": false,
+      "placeholderCount": 1,
+      "customValueCount": 1,
+      "sampleRemainsAfterCustom": false,
+      "taxIdInHeader": false
+    },
+    {
+      "widthDots": 512,
+      "copy": true,
+      "placeholderCount": 1,
+      "customValueCount": 1,
+      "sampleRemainsAfterCustom": false,
+      "taxIdInHeader": false
+    },
+    {
+      "widthDots": 576,
+      "copy": false,
+      "placeholderCount": 1,
+      "customValueCount": 1,
+      "sampleRemainsAfterCustom": false,
+      "taxIdInHeader": false
+    },
+    {
+      "widthDots": 576,
+      "copy": true,
+      "placeholderCount": 1,
+      "customValueCount": 1,
+      "sampleRemainsAfterCustom": false,
+      "taxIdInHeader": false
+    }
+  ],
+  "localPrintQueueTests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "localTerminalApiTests": {
+    "passed": 96,
+    "failed": 0,
+    "suites": 3
+  },
+  "jiraComments": {
+    "SCRUM-1108": "15791",
+    "SCRUM-979": "15792"
+  }
+}

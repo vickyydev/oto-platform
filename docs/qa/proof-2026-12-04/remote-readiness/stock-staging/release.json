@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-04T05:41:17.734Z",
+  "source": "c88c9156e6b01cb9d6b16397f3f367d648d615db",
+  "components": [
+    {
+      "service": "oto-pos-web-staging",
+      "exactStatus": "live",
+      "deploy": "dep-dc9526u7bikc739o9r20",
+      "exactCommit": "c88c9156e6b01cb9d6b16397f3f367d648d615db",
+      "liveSince": "2026-12-04T05:39:33.175399Z",
+      "activeCommit": "c88c9156e6b01cb9d6b16397f3f367d648d615db"
+    },
+    {
+      "service": "oto-api-staging",
+      "exactStatus": "live",
+      "deploy": "dep-dc9526vlk1mc73dqvsqg",
+      "exactCommit": "c88c9156e6b01cb9d6b16397f3f367d648d615db",
+      "liveSince": "2026-12-04T05:41:14.548152Z",
+      "activeCommit": "c88c9156e6b01cb9d6b16397f3f367d648d615db"
+    }
+  ],
+  "receiptPrinterTransport": "simulated",
+  "tender": "cash",
+  "paymentGatewayContacted": false
+}

@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-04T05:41:28.964Z",
+  "release": "c88c9156e6b01cb9d6b16397f3f367d648d615db",
+  "openingAvailable": 19,
+  "stations": [
+    {
+      "name": "ZZ TEST Stock Readback R71 East cashier",
+      "kind": "virtual",
+      "sevenVirtual": true,
+      "role": "ordinary scoped reception",
+      "guestPair": true,
+      "qr": "none"
+    },
+    {
+      "name": "ZZ TEST Stock Readback R71 West cashier",
+      "kind": "virtual",
+      "sevenVirtual": true,
+      "role": "ordinary scoped reception",
+      "guestPair": true,
+      "qr": "none"
+    }
+  ],
+  "externalGatewayUsed": false
+}
