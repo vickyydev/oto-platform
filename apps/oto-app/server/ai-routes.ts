@@ -289,6 +289,39 @@ const catalogueCounts = (p: BeoAiProposal, c?: BeoCatalogue | null) => ({
   ...countOf("totalsDiffer", p.totals?.filter((t) => t.differs).length ?? 0),
 });
 
+/**
+ * SCRUM-970 (the staging proof read the same chat back in two shapes, and could not tell which):
+ * the SHAPE of the conversation's read, for the activity row — counts only, never the chat's
+ * words: how many set-menu choices, kids', adults' and bar lines and prices the model's answer
+ * held (`read`), and what the fill then proposed of them: the choices, the kids', adults' (their
+ * SET lines among them) and bar lines, the folds said and the chat's totals named (`proposed`).
+ */
+export function answerShapeOf(raw: unknown, p: BeoAiProposal): Record<string, Record<string, number>> {
+  const record = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+  const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.map(record) : []);
+  const answer = record(raw);
+  const lines = list(answer.menuLines);
+  const menuOf = (l: Record<string, unknown>) => (typeof l.menu === "string" ? l.menu.trim().toLowerCase() : "kids");
+  return {
+    read: {
+      choices: list(record(answer.setMenu).choices).length,
+      kidsLines: lines.filter((l) => menuOf(l) !== "adults" && menuOf(l) !== "bar").length,
+      adultsLines: lines.filter((l) => menuOf(l) === "adults").length,
+      barLines: lines.filter((l) => menuOf(l) === "bar").length,
+      pricedLines: lines.filter((l) => l.chatPrice !== undefined && l.chatPrice !== null && l.chatPrice !== "").length,
+    },
+    proposed: {
+      choices: p.setMenu?.choices.length ?? 0,
+      kidsLines: p.menuLines.filter((l) => l.menu === "kids").length,
+      adultsLines: p.menuLines.filter((l) => l.menu === "adults").length,
+      adultsSetLines: p.menuLines.filter((l) => l.menu === "adults" && !!l.setMenuItemId).length,
+      barLines: p.menuLines.filter((l) => l.menu === "bar").length,
+      folds: p.adultsFolded?.length ?? 0,
+      chatTotals: p.menuLines.filter((l) => !!l.chatTotal).length,
+    },
+  };
+}
+
 /** What a BEO fill reads: the text with its lines numbered, and what each number stands for. */
 export interface BeoFillText {
   mode: BeoAiFillMode;
@@ -444,6 +477,8 @@ export async function runBeoFill(
         ...(proposal ? { catalogue: catalogueCounts(proposal, catalogue) } : {}),
         // SCRUM-1035: how many values were questions the team asked that nobody answered, left out (a count).
         ...(unanswered > 0 ? { unanswered } : {}),
+        // SCRUM-970: what the read held and what the fill proposed of it, as counts.
+        ...(proposal && run.ok ? { answerShape: answerShapeOf(run.raw, proposal) } : {}),
         // SCRUM-1170: how many lines of a confirmation no value came from (a count, never a line).
         ...(read && read.lines.length > 0 ? { notPlaced: read.lines.filter((l) => !l.placed && !l.rest).length } : {}),
       }),

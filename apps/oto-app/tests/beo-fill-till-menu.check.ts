@@ -45,6 +45,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import pg from "pg";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -69,7 +70,8 @@ process.stdout.write = ((chunk: unknown, ...rest: unknown[]) => {
 const { beoReviewState } = await import("../server/lib/beoReviewState");
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
-const { loadBeoCatalogue, BEO_TILL_MENU_RULES } = await import("../server/lib/beoCatalogueFill");
+const { loadBeoCatalogue } = await import("../server/lib/beoCatalogueFill");
+const { fillListsOf } = await import("../server/lib/beoFillEngine");
 const { db, pool: appDbPool } = await import("../server/db");
 const { initialReviewState, approveBodyOf, undecidedLines, undecidedOptions, menuLinePriceWords, tillMenuUnreadWords, NOTHING_HELD } = await import("../client/src/lib/beo-ai-review");
 const { fetchCatalogueChangesOf } = await import("../client/src/lib/beo-fetch-from-chat");
@@ -203,7 +205,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => (req.get("x-test-as") ? fakeAuth(req, res, next) : next()));
 registerAIRoutes(app, fakeAuth, {
   ai,
-  readSetting: async () => null,
+  fill: scriptedFillReader(ai.complete),
   inboxConfirmation: async (_req, conversationId) => inbox.get(conversationId) ?? { ok: false, reason: "inbox_unreachable" },
   catalogue: async (event) => loadBeoCatalogue(db, { tenantId: event.tenantId, branchId: event.branchId }),
   tillMenu,
@@ -263,16 +265,16 @@ try {
     assert.equal(res.status, 200, JSON.stringify(res.body));
     tillReview = res.body.review;
     tillFill = res.body.fill;
-    const call = modelCalls.slice(before).find((c) => c.system.includes("THE CONVERSATION"))!;
-    assert.ok(call, "the conversation was read");
-    // The till's items as a table: code, name, category, station; no price, no item made for another party.
-    assert.ok(call.system.includes('"tillMenu":{"columns":["code","name","category","station"]'), "the till's menu rides the catalogue");
-    assert.ok(call.system.includes('["CF-14","Calamari","Sharing","kitchen"]') && call.system.includes('["CF-65-1","Coke","Soft drinks","bar"]'));
-    assert.ok(call.system.includes("PARTY-ZZ944A1"), "custom BEO dishes are reusable at the same park");
-    assert.ok(!call.system.includes("26000") && !call.system.includes('"priceSatang"'), "no till price is handed to the model");
-    assert.ok(call.system.includes(BEO_TILL_MENU_RULES), "with how to match it");
+    assert.equal(modelCalls.length - before, 1, "the conversation was read, once (SCRUM-1170)");
     assert.ok(tillAsked.includes(ev.till), "the till's menu was asked for the party's park");
     assert.deepEqual(tillReview!.tillMenu, { status: "ok", message: null });
+    // SCRUM-1170: the till's items are handed to the one read as its POS MENU list: code, name,
+    // category, station and now the price in baht (the best clue between two near names).
+    const handed = fillListsOf(tillReview!.catalogue).text;
+    assert.ok(handed.includes("POS MENU: every dish and drink this park's till sells (code | name | category | made at | price)"), "the till's menu rides the lists");
+    assert.ok(/^CF-14 \| Calamari \| Sharing \| kitchen \| \d+/m.test(handed) && /^CF-65-1 \| Coke \| Soft drinks \| bar \| \d+/m.test(handed), handed);
+    assert.ok(handed.includes("PARTY-ZZ944A1"), "custom BEO dishes are reusable at the same park");
+    assert.ok(!handed.includes("priceSatang"), "prices in baht, as a person reads them");
     assert.equal(tillReview!.catalogue.till?.some((t) => t.code === "PARTY-ZZ944A1"), true);
   });
 
@@ -411,8 +413,8 @@ try {
       const res = await fill(ev.unread);
       assert.equal(res.status, 200, JSON.stringify(res.body));
       const review: BeoAiReview = res.body.review;
-      const call = modelCalls.slice(before).find((c) => c.system.includes("THE CONVERSATION"))!;
-      assert.ok(!call.system.includes('"tillMenu"') && !call.system.includes(BEO_TILL_MENU_RULES), "the read is as it was before Phase C");
+      assert.equal(modelCalls.length - before, 1);
+      assert.ok(fillListsOf(review.catalogue).text.includes("POS MENU: every dish and drink this park's till sells (code | name | category | made at | price)\n(not read)"), "the read is told the POS menu was not read");
       assert.equal(review.tillMenu?.status, "not_reachable");
       assert.ok(tillMenuUnreadWords(review)!.startsWith("The till's menu was not available (The till did not answer, so its menu cannot be offered)"));
       const html = renderToStaticMarkup(React.createElement(BeoAiReviewBody, { review, state: initialReviewState(review, {}), onChange: () => undefined }));
@@ -537,8 +539,10 @@ try {
     assert.equal((await beoRows(ev.guards)).event.special_requests, manual, "Special Requests as they were: no unresolved line");
     assert.deepEqual(
       await q("select custom_name, start_time, notes, outside_company from beo_entertainment_items where event_id=$1", [ev.guards]),
-      [{ custom_name: "ZZ TEST unknown show 988", start_time: "16:45", notes: "ZZ TEST quiet show requested by the family", outside_company: true }],
-      "an activity marked Outside company, at its time, with its note",
+      // SCRUM-1170: an activity typed on the party, at its time, with its note; "Outside company" only
+      // when the review says an outside company runs it (this body does not).
+      [{ custom_name: "ZZ TEST unknown show 988", start_time: "16:45", notes: "ZZ TEST quiet show requested by the family", outside_company: false }],
+      "an activity at its time, with its note, not on the POS bill",
     );
   });
 

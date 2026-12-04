@@ -49,6 +49,7 @@ import { randomUUID } from "node:crypto";
 import { createServer as createHttpServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -65,6 +66,7 @@ process.env.LOG_LEVEL ??= "warn";
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { pool: appDbPool } = await import("../server/db");
 const { resolveCatalogueAnswer } = await import("../server/lib/beoCatalogueFill");
+const { FILL_INSTRUCTION } = await import("../server/lib/beoFillEngine");
 const {
   applyFetchChanges,
   fetchedMarksOf,
@@ -254,6 +256,7 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 registerAIRoutes(app, fakeAuth, {
   ai,
+  fill: scriptedFillReader(ai.complete),
   now: () => new Date("2026-11-10T03:05:00Z"),
   loadEvent: async (_req, eventId) => {
     const key = (Object.keys(ev) as Array<keyof typeof ev>).find((k) => ev[k] === eventId);
@@ -328,13 +331,13 @@ try {
     fetched = r.body;
     assert.deepEqual(r.body.chat, { newestMessageId: lineIds[3], lines: 4 });
     assert.equal(r.body.source.messageId, RULING.id, "the ruling message is still the team's confirmation");
-    assert.equal(r.body.fill.event.numAdults, 4, "the form's own read is the ruling message's");
+    // SCRUM-1170: one read, of the whole chat; the ruling message has no free-text read of its own.
+    assert.equal(r.body.fill.event?.numAdults, undefined, "no second read of the ruling message");
     assert.deepEqual(unquoted(r.body.review.proposal.event.numAdults), { value: 6, from: { source: "team", at: at(3), line: 4 } }, "the whole chat: the later line wins the adults");
     assert.deepEqual(unquoted(r.body.review.proposal.cake), { mode: null, notes: null, time: "16:00", from: { source: "team", at: at(3), line: 4 } });
     assert.equal(r.body.review.proposal.event.numAdults.from.quote, LINES[3]!.text, "SCRUM-903: with the chat's words for it");
-    assert.equal(modelCalls.length, 2, "the form's read and the conversation's");
+    assert.equal(modelCalls.length, 1, "one read: the conversation's");
     assert.ok(modelCalls.some((c) => c.user.includes("#4 [team]") && c.user.includes("#2 [team, RULING]")), "the conversation as it is now, the ruling marked");
-    assert.ok(modelCalls.some((c) => c.user.includes('"numAdults": 5')), "the form as it stands is the baseline");
   });
 
   await check("the activity row names the press — Fetch from chat — with purpose fetch, no text; Create BEO's fill still reads AI Fill", async () => {
@@ -433,7 +436,7 @@ try {
     const p = r.body.review.proposal;
     assert.deepEqual(unquoted(p.event.numAdults), { value: 6, from: { source: "family", at: at(13), line: 4 } }, "the adults: the family's line after the confirmation");
     assert.deepEqual(unquoted(p.cake), { mode: "INTERNAL", notes: null, time: "16:00", from: { source: "family", at: at(13), line: 4 } }, "the cake: the park's, at the family's later time");
-    assert.ok(modelCalls.at(-2)!.system.includes("The latest line wins, whoever wrote it") || modelCalls.at(-1)!.system.includes("The latest line wins, whoever wrote it"), "the conversation's prompt states the one rule");
+    assert.ok(FILL_INSTRUCTION.includes("where two lines speak of the same thing the later line wins, whoever wrote it"), "the one read's instruction states the one rule");
 
     // The form as the proof left it: 7 adults typed (unsaved), the park's cake at 15:30 from the approval.
     const typed = { ...FORM, numAdults: 7, cakeMode: "INTERNAL", cakeTime: "15:30" };

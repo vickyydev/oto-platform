@@ -34,6 +34,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import pg from "pg";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -52,10 +53,10 @@ const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
 const {
   loadBeoCatalogue, resolveCatalogueAnswer, withoutUnansweredQuestions, withoutGuestsSocksOffParty, guestCountStated, countWritten,
-  beoCatalogueSystemBlock, BEO_CONVERSATION_OUTPUT_FORMAT, CONVERSATION_SHAPE,
 } = await import("../server/lib/beoCatalogueFill");
 type TranscriptRef = import("../server/lib/beoCatalogueFill").TranscriptRef;
-const { requiredFieldsBlock, BEO_QUESTION_NOT_AGREED } = await import("../server/lib/aiFill");
+const { FILL_INSTRUCTION } = await import("../server/lib/beoFillEngine");
+const { fillFieldOf } = await import("../shared/beoFillFields");
 const { db, pool: appDbPool } = await import("../server/db");
 const { initialReviewState, approveBodyOf, approvalResultWords, APPROVED_SECTIONS } = await import("../client/src/lib/beo-ai-review");
 const { BeoAiReviewBody } = await import("../client/src/components/beo/beo-ai-review");
@@ -156,7 +157,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => (req.get("x-test-as") ? fakeAuth(req, res, next) : next()));
 registerAIRoutes(app, fakeAuth, {
   ai,
-  readSetting: async () => null,
+  fill: scriptedFillReader(ai.complete),
   inboxConfirmation: async (_req, conversationId) => inbox.get(conversationId) ?? { ok: false, reason: "inbox_unreachable" },
   catalogue: async (event) => loadBeoCatalogue(db, { tenantId: event.tenantId, branchId: event.branchId }),
   tillMenu: async () => ({ status: "not_linked", message: null, items: [] }),
@@ -207,29 +208,20 @@ try {
 
   // --- The words the model reads ------------------------------------------------------------
   await check("theInstructionsCarryTheNewFieldsAndTheRule", () => {
-    const block = beoCatalogueSystemBlock(catalogue, { conversation: true });
-    for (const piece of [
-      '"event.expectedExtraKids" and "event.expectedExtraAdults": how many more children and adults than the party\'s planned guests the family says may come',
-      "only a number the family itself writes, with the family's own line that writes it even when the team repeats it later",
-      '"My sister may bring her 2 kids too" is 2 children',
-      'A number the team offers or asks about ("We can welcome up to 5 more kids", "How many extra guests?") is not given unless a line of the family\'s writes it',
-      "Never the planned guests themselves",
-      '"event.socks": how the socks are paid for, as the family stated or agreed it: "birthday_parent"',
-      '"guests" when each guest pays for their own, "other" for any other arrangement, with "note", the conversation\'s own words for it in at most 200 characters',
-      '"The guests will buy their own socks" is "guests"',
-      "An offer or a question of the team's that nobody answered (\"Shall we put all the socks on your bill?\") is not an arrangement",
-    ]) {
-      assert.ok(block.includes(piece), `the instructions say: ${piece}`);
-    }
-    for (const key of ['"expectedExtraKids": { "value": 0', '"expectedExtraAdults": { "value": 0', '"socks": { "value": "birthday_parent | guests | other", "note"']) {
-      assert.ok(BEO_CONVERSATION_OUTPUT_FORMAT.includes(key), `the format names ${key}`);
-    }
-    const required = requiredFieldsBlock(CONVERSATION_SHAPE);
-    for (const key of ["catalogue.event.expectedExtraKids.value: ", "catalogue.event.expectedExtraAdults.value: ", "catalogue.event.socks.value: ", "catalogue.event.socks.note: "]) {
-      assert.ok(required.includes(`\n- ${key}`), `the fields the app requires name ${key}`);
-    }
-    // The form's own read (a message read alone, Load into Editor) is not asked them: only the conversation's.
-    assert.ok(!beoCatalogueSystemBlock(catalogue, { conversation: false }).includes("expectedExtra"));
+    // SCRUM-1170: the one read's instruction is generated from the field map; the fields and their
+    // rule are the map's own (the two prompts and the "fields the app requires" block are gone).
+    const kids = fillFieldOf("extraKids")!;
+    const adults = fillFieldOf("extraAdults")!;
+    const socks = fillFieldOf("socks")!;
+    assert.equal(kids.to, "event.expectedExtraKids");
+    assert.equal(adults.to, "event.expectedExtraAdults");
+    assert.equal(socks.to, "event.socks");
+    assert.ok(kids.ask.includes("only a number the family itself writes") && kids.ask.includes("the team's offer of room for more is not one"));
+    assert.ok(adults.ask.includes("only a number the family itself writes"));
+    assert.deepEqual(socks.values, ["birthday_parent", "guests", "other"], "the editor's own three options, held by the API");
+    assert.ok(fillFieldOf("socksNote")!.ask.includes("only with other"));
+    for (const field of [kids, adults, socks]) assert.ok(FILL_INSTRUCTION.includes(`- ${field.key} (${field.label}): ${field.ask}`), `the instruction says: ${field.key}`);
+    assert.ok(FILL_INSTRUCTION.includes("an offer or a question nobody answered is not agreed and is left out"), "the question rule rides on the same read");
   });
 
   // --- The acceptance code ------------------------------------------------------------------
@@ -338,11 +330,9 @@ try {
     modelCalls.length = 0;
     const res = await fill("party");
     assert.equal(res.status, 200, JSON.stringify(res.body));
-    // What the model read: the new fields' rule, and SCRUM-1035's after the catalogue, today last.
-    const read = modelCalls.find((c) => c.system.includes("THE CONVERSATION"))!;
-    assert.ok(read.system.includes('"event.socks": how the socks are paid for') && read.system.includes('"event.expectedExtraKids" and "event.expectedExtraAdults"'));
-    assert.ok(read.system.indexOf(BEO_QUESTION_NOT_AGREED) > read.system.indexOf('"event.socks"'), "the question rule rides on the same read");
-    assert.ok(read.system.lastIndexOf("Today at ") > read.system.indexOf(BEO_QUESTION_NOT_AGREED));
+    // SCRUM-1170: one read for one fill, of the conversation whole.
+    assert.equal(modelCalls.length, 1, "one read");
+    assert.ok(modelCalls[0]!.user.includes(TEAM_OFFERS) && modelCalls[0]!.user.includes(FAMILY_SAYS));
     const p: BeoAiProposal = res.body.review.proposal;
     assert.deepEqual([p.event.expectedExtraKids?.value, p.event.expectedExtraAdults, p.event.socks?.value, p.event.socks?.note], [2, undefined, "other", "grandma pays for everyone's socks"]);
     assert.deepEqual(guestsSocksOf(await row("party")), [null, null, null, null], "nothing written by the fill");

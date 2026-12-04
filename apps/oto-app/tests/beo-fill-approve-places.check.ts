@@ -21,8 +21,8 @@
 //   - the allergies are added to the box, never replacing it, never in Special Requests;
 //   - the adults' mode is stored only as said; not said, a new party's stays "not chosen";
 //   - a review opened before this story (typed steps in its body) writes no typed row;
-//   - Load into Editor's read is placed by the same rules (`placedFromFill`) and written through the
-//     programme's one Save (`loadedProgrammeOf`), never as typed rows;
+//   - a placed read is written through the programme's one Save (`loadedProgrammeOf`), never as typed
+//     rows (SCRUM-1170: the server's free-text read that placed it went with the one read);
 //   - Fetch from chat lists the programme's changes to read (D30) and offers the allergies beside the box;
 //   - the result's words say what was written and what was not.
 //
@@ -38,6 +38,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import pg from "pg";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -56,7 +57,7 @@ const { programmeHeldOf } = await import("../server/lib/beoAiApprove");
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
 const { registerBeoProgrammeRoutes } = await import("../server/beo-programme-routes");
-const { loadBeoCatalogue, placedFromFill } = await import("../server/lib/beoCatalogueFill");
+const { loadBeoCatalogue } = await import("../server/lib/beoCatalogueFill");
 const { db, pool: appDbPool } = await import("../server/db");
 const { initialReviewState, approveBodyOf, undecidedLines, approvalResultWords, APPROVAL_WRITES, NOTHING_HELD } = await import("../client/src/lib/beo-ai-review");
 const { fetchCatalogueChangesOf, fetchChangesOf, applyFetchChanges } = await import("../client/src/lib/beo-fetch-from-chat");
@@ -69,7 +70,6 @@ type AiCompleteOptions = import("../server/lib/anthropic").AiCompleteOptions;
 type BeoAiReview = import("../shared/beoAiFill").BeoAiReview;
 type BeoAiProposal = import("../shared/beoAiFill").BeoAiProposal;
 type BeoAiFrom = import("../shared/beoAiFill").BeoAiFrom;
-type BeoFill = import("../server/lib/aiFill").BeoFill;
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options: "-c search_path=otoapp", max: 4 });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a stored row is read column by column, as the other checks read it
@@ -150,7 +150,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => (req.get("x-test-as") ? fakeAuth(req, res, next) : next()));
 registerAIRoutes(app, fakeAuth, {
   ai,
-  readSetting: async () => null,
+  fill: scriptedFillReader(ai.complete),
   inboxConfirmation: async (_req, conversationId) => (conversationId === conv ? inbox : { ok: false, reason: "inbox_unreachable" }),
   catalogue: async (event) => loadBeoCatalogue(db, { tenantId: event.tenantId, branchId: event.branchId }),
   tillMenu: async () => ({ status: "not_linked", message: null, items: [] }),
@@ -498,26 +498,15 @@ try {
   });
 
   await check("loadIntoEditorPlacesTheReadsStepsAndWritesTheProgrammeOnce", async () => {
-    const read = {
-      event: { startTime: "14:00", endTime: "17:00" },
-      timeline: [
-        { time: "14:00", label: "Guests arrive, photos at the photo zone" },
-        { time: "14:30", label: "Drinks" },
-        { time: "15:00", label: "Magician show" },
-        { time: "16:30", label: "Piñata" },
-      ],
+    // SCRUM-1170: the server's free-text read that fed Load into Editor (`placedFromFill`) went with
+    // the one read: the review is the one way out. What the programme's one Save does with a placed
+    // read is the client's own and stays held here, on the read that function gave.
+    const placed = {
+      times: { barServiceTime: "14:30" },
       shows: [{ name: "Magician", time: "15:00", outsideCompany: true, note: "we book him ourselves" }],
-    } as unknown as BeoFill;
-    const placed = placedFromFill(read, { event: {} });
-    assert.deepEqual(placed.times, { barServiceTime: "14:30" }, "the drinks' step times the empty bar field");
-    assert.deepEqual(placed.shows, [{ name: "Magician", time: "15:00", outsideCompany: true, note: "we book him ourselves" }]);
-    assert.deepEqual(placed.activities, [{ name: "Piñata", time: "16:30" }]);
-    assert.deepEqual(placed.stepWords, [{ key: "guests_arrive", words: "photos at the photo zone" }]);
-    // The bar the form holds at another time: the read's "14:30 Drinks" is the drinks' time, shown in its
-    // field (Load into Editor fills the form, Save writes it), never a second row beside the bar's.
-    const held = placedFromFill(read, { event: { barServiceTime: "14:15" } });
-    assert.equal(held.times.barServiceTime, "14:30");
-    assert.ok(!held.activities.some((a) => a.name === "Drinks"), "no Drinks activity beside the bar");
+      activities: [{ name: "Piñata", time: "16:30" }],
+      stepWords: [{ key: "guests_arrive" as const, words: "photos at the photo zone" }],
+    };
     // The programme's one Save: new activities with minted ids, words only on a moment with none.
     let n = 0;
     const mint = () => `zz-id-${++n}`;

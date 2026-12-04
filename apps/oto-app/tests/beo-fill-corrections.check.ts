@@ -67,6 +67,7 @@ import pg from "pg";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -82,7 +83,8 @@ process.env.LOG_LEVEL ??= "info";
 
 const { registerAIRoutes } = await import("../server/ai-routes");
 const { registerBeoRoutes } = await import("../server/beo-routes");
-const { loadBeoCatalogue, resolveCatalogueAnswer, timedElsewhere, namesOnlyShows, detailsFromFill, cakeSaidIncluded, quoteOf, moreAsked, BEO_TILL_MENU_RULES, chatPriceIsTotal, beoCatalogueSystemBlock } = await import("../server/lib/beoCatalogueFill");
+const { FILL_INSTRUCTION } = await import("../server/lib/beoFillEngine");
+const { loadBeoCatalogue, resolveCatalogueAnswer, timedElsewhere, namesOnlyShows, detailsFromFill, cakeSaidIncluded, quoteOf, moreAsked, chatPriceIsTotal } = await import("../server/lib/beoCatalogueFill");
 type TranscriptRef = import("../server/lib/beoCatalogueFill").TranscriptRef;
 const { db, pool: appDbPool } = await import("../server/db");
 const { beoReviewState } = await import("../server/lib/beoReviewState");
@@ -178,7 +180,7 @@ registerAIRoutes(app, fakeAuth, {
   // These new fixture parties have no billed or paid items at the till.
   paidLines: async () => new Map(),
   ai,
-  readSetting: async () => null,
+  fill: scriptedFillReader(ai.complete),
   inboxConfirmation: async (_req, conversationId) => {
     const key = KEYS.find((k) => conv[k] === conversationId);
     return key ? inboxOf(key) : { ok: false, reason: "inbox_unreachable" };
@@ -443,8 +445,8 @@ try {
     assert.equal(moreAsked("картошка фри", "Пицца Маргарита, дополнительно картошка фри."), true, "in Russian");
     assert.equal(moreAsked("เฟรนช์ฟรายส์", "พิซซ่ามาร์การิต้า เพิ่มเฟรนช์ฟรายส์ บับเบิ้ลโชว์"), true, "in Thai");
     assert.equal(moreAsked("the fries", "2 more Margherita pizzas, and the fries"), false, "another dish's word, in another clause");
-    assert.equal(BEO_TILL_MENU_RULES.includes("beyond what the set menu gives"), true);
-    assert.equal(BEO_TILL_MENU_RULES.includes("only when the conversation asks for more of it"), true);
+    // SCRUM-1170: the one read's instruction says the same rule.
+    assert.equal(FILL_INSTRUCTION.includes("A dish the set menu already gives is a line only when the text orders more of it."), true);
 
     // Approved: the set menu's fries are written once, as the set menu's, with nothing charged.
     const review = reviewOf(withFries);
@@ -516,10 +518,9 @@ try {
   // --- 2b. A total for several is no price for each (the lane's reviews) ----------------------
   await check("aTotalForSeveralIsNoPriceEach", async () => {
     const catalogue = await loadBeoCatalogue(db, { tenantId: tenant, branchId: park });
-    // The prompt says what the price is.
-    const system = beoCatalogueSystemBlock(catalogue, { conversation: true });
-    assert.equal(system.includes('A menu line\'s "chatPrice" is the price of ONE of the item'), true);
-    assert.equal(system.includes('when the conversation gives only a total for several ("2 pizzas for 900"), leave "chatPrice" out'), true);
+    // The instruction says what the price is (SCRUM-1170: the one read's; a line now carries its own total too).
+    assert.equal(FILL_INSTRUCTION.includes('"price" (the price of ONE, only when the text writes it or writes a total for a single one)'), true);
+    assert.equal(FILL_INSTRUCTION.includes('"Entry for 11 adults — 2,750" is qty 11, price -1, total 2750. Never work out a price the text does not write.'), true);
     // A model that gives the total anyway: the read does not keep it as the price for each.
     const read = (text: string, chatPrice: number, quantity = 2) =>
       resolveCatalogueAnswer(
@@ -867,8 +868,9 @@ try {
     assert.equal(event!.activities, "a treasure hunt for the kids");
     const acts = await q("select custom_name, start_time from beo_entertainment_items where event_id = $1", [ev.show]);
     assert.deepEqual(acts.map((a) => [a.custom_name, a.start_time]), [["Bubble show", "16:00"]], "the show is its act");
-    // The ruling message's own read is held to the same rule.
-    const details = detailsFromFill(review.proposal, { event: { activities: "Bubble show at 16:00" } } as any, { existingData: {}, from: { source: "team", at: null, line: null }, event: null });
+    // SCRUM-1170: the ruling message has no read of its own any more (there is one read), so nothing
+    // of a second read can bring the show back as Activities text.
+    const details = detailsFromFill(review.proposal, { existingData: {}, event: null });
     assert.equal(details.requests.some((r) => r.text === "Bubble show at 16:00"), false);
     const shows = review.proposal.entertainment;
     assert.equal(namesOnlyShows("The bubble show, at 4 pm", shows), true);
