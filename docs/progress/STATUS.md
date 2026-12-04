@@ -1,3 +1,7 @@
+## 4 December 2026, SCRUM-1173 BEO priced-line saves
+
+A read-only repeat of a refused production party billing request returned HTTP 400 because the branch has no tax configuration. HR reports that answer as `not_reachable`. Successful reads and refusals both appear on the December 2 HR build. The new regression check covers both branch settings and all five readings through the form, Food & Drinks, AI Fill and the till kitchen editor. The route checks passed for all 40 combinations. The paid-line, Food & Drinks, till-billing and 106 API review checks passed locally. The HR typecheck counted 406 diagnostics against its ceiling of 409. Staging proof and owner approval for the production HR app are pending.
+
 ## 4 December, SCRUM-1170 hosted build repair
 
 The first hosted typecheck failed because the API test imported the HR app's separate validator. The failure reproduced at `57ff27f74c7cd73c21edb41284941777aeb5cb68` with the HR dependency absent. The request validator now lives beside the Event route's request schema. The platform can read and compare party charges using its own installation. The isolated API typecheck passed with zero output. Jira is in Testing pending the new CI run and staging proof.
