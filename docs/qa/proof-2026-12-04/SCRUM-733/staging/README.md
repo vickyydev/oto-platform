@@ -17,3 +17,13 @@ The dedicated cashier was created using HR suite provisioning and a reserved fic
 The registered-customer-thread path, including both Drop-Off and a birthday organizer, was verified on the [local two-app workflow](../local/README.md). Staging did not have a registered park customer sender. The hosted test did not send an external message, enroll a real contact or charge a guest.
 
 Cleanup readback confirmed the unpaid registration was cancelled, the seeded Reception user's temporary park grant was removed, the new HR and suite identities were inactive, and the new account had zero role assignments and its sessions revoked. The fixture controller was stopped and the station, box and park were archived. The box's print history was empty.
+
+## Customer WhatsApp settings on staging
+
+On 4 December 2026 the API, Inbox and POS web served `b8c189b3ed1160d1540f312908669e7ba023c19b`. Render recorded `dep-dc95brmq1p3s73ci76sg` for the API, `dep-dc95brnavr4c73c4a74g` for Inbox and `dep-dc95brgjo6nc73bia640` for POS web.
+
+- An authorized staging administrator opened Inbox from the Launcher, chose **Customer WhatsApp** in the account menu and selected a newly created QA park. The browser marked the blank form invalid. The admin entered a test display name and a deliberately unconfigured credential reference. [Completed test form](../../../jira-comments/attachments/SCRUM-733/733-stage-sender-settings-form.png)
+- **Connect sender** returned HTTP 409 with `CUSTOMER_SENDER_UNAVAILABLE`. The page kept the inputs available for correction. It showed no success message or webhook path. The park had zero sender accounts before submission, after refusal and before archival. The browser made zero requests to send a customer message. The refusal directed the signed-in administrator back to Inbox settings. [Inline refusal](../../../jira-comments/attachments/SCRUM-733/733-stage-sender-settings-refusal.png)
+- The seeded Reception user saw only POS and OTO App in the native Launcher. Its app list offered no Inbox entry. Locally, the 31-case Inbox settings suite also verified that an Inbox team member without sender-management rights cannot see the setup page. The branch-scoped cashier from the earlier run stayed retired. [Reception app list](../../../jira-comments/attachments/SCRUM-733/733-stage-sender-settings-reception-entry.png)
+
+The newly created test park was archived and its archived state read back. This test used no live WhatsApp credentials and did not exercise provider delivery.
