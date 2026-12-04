@@ -25,7 +25,6 @@ import {
   laterLineWins,
   type BeoAiCatalogueView,
   type BeoAiDetails,
-  type BeoAiFood,
   type BeoAiFrom,
   type BeoAiMenu,
   type BeoAiMenuLine,
@@ -40,33 +39,30 @@ import { chatClockOf } from "@shared/beoClock";
 import { momentWordsIn } from "@shared/beoSameMoment";
 import { EXPECTED_EXTRA_MAX, SOCKS_ARRANGEMENTS, SOCKS_NOTE_MAX } from "@shared/beoGuestsSocks";
 import { isTillPartyEventType } from "@shared/tillBilling";
-import { BeoFillSchema, parkClockAt, type BeoFill } from "./aiFill";
-import { capitalisedName, withProgrammeWording } from "./beoFillWording";
+import { parkClockAt } from "./aiFill";
+import { capitalisedName } from "./beoFillWording";
 import type { InboxTranscriptLine } from "./inboxConfirmation";
 import type { DbExecutor } from "./packageSnapshot";
 
 /**
- * THE BEO FILLED FROM THE WHOLE CONVERSATION AND MATCHED TO THE CATALOGUE
- * (SCRUM-815), the server's half.
+ * THE BEO FILLED FROM A TEXT AND MATCHED TO THE PARK'S CATALOGUE (SCRUM-815), the server's
+ * half: the catalogue, the conversation as it is numbered, and the rules that turn a read's
+ * answer into the proposal the review shows.
  *
- * Create BEO's AI Fill used to read one message (the team's final
- * confirmation) and answer free text: a package's name, menu lines by name,
- * activities as a sentence. That read stays as it was (the form's own fields,
- * from the ruling message alone). Beside it, with the park's catalogue
- * (`loadBeoCatalogue`), the model reads the conversation (the platform's
- * `transcript`, the ruling message marked in it) and answers only a
- * `catalogue` section: the package, set menu and choices, add-ons,
- * entertainment and extra menu lines BY ID, the counts, times, cake and
- * deposit, each with the line it came from. `resolveCatalogueAnswer` checks
- * every id against the catalogue the model was handed (an id it does not hold
- * is a free line in the message's own words), and the source of every value
- * is the transcript's — the line's author — never the model's say-so.
+ * SCRUM-1170: the read itself is the engine's (server/lib/beoFillEngine.ts): one model call
+ * whose answer the API holds to the BEO's field map, in place of the two free-text reads this
+ * file used to instruct. The engine hands `resolveCatalogueAnswer` its answer in the shape the
+ * conversation's read always had (the package, set menu and choices, add-ons, entertainment and
+ * menu lines by id; the counts, times, cake and deposit; the requests and the timed steps; each
+ * with the line it came from). `resolveCatalogueAnswer` checks every id against the catalogue
+ * (an id it does not hold is a line in the text's own words), and the source of every value is
+ * the line's author, never the model's say-so.
  *
  * The food the fill matches to is what the park's set menus name with a till
  * product code (SCRUM-803) and, SCRUM-944 (Phase C), the party's park's till
  * menu itself (`catalogue.till`, read through SCRUM-905's door,
  * server/lib/beoFillTillMenu.ts): a code is accepted only when one of the two
- * holds it, and anything else is a free line marked `notInMenu`.
+ * holds it, and anything else is a line marked `notInMenu`.
  */
 
 /**
@@ -412,234 +408,6 @@ export function renderTranscript(
   return { text: kept.map((l, i) => render(l, i + 1)).join("\n"), refs, cut };
 }
 
-// --- The prompt's catalogue part --------------------------------------------------------
-
-const baht = (satang: number | null | undefined) => (typeof satang === "number" ? Math.round(satang) / 100 : null);
-
-/** The catalogue as the model is handed it: ids, names, limits, codes; money in baht. */
-export function catalogueForModel(c: BeoAiCatalogueView): unknown {
-  return {
-    packages: c.packages.map((p) => ({
-      id: p.id,
-      name: p.name,
-      kidsIncluded: p.kidsIncluded,
-      adultsIncluded: p.adultsIncluded,
-      hours: p.hours,
-      priceWeekday: baht(p.priceWeekday ?? p.basePrice),
-      priceWeekend: baht(p.priceWeekend ?? p.basePrice),
-      setMenuId: p.setMenuTemplateId,
-      lines: p.lines.map((l) => ({
-        id: l.id,
-        label: l.label,
-        included: l.included,
-        ...(l.included ? {} : { price: baht(l.unitPrice), ...(l.priceIsFrom ? { priceIsFrom: true } : {}), ...(l.unitLabel ? { per: l.unitLabel } : {}) }),
-      })),
-    })),
-    setMenus: c.setMenus.map((m) => ({
-      id: m.id,
-      name: m.name,
-      items: m.items.map((i) =>
-        i.type === "always_included"
-          ? { id: i.id, type: i.type, label: i.label, ...(i.productCode ? { productCode: i.productCode } : {}) }
-          : {
-              id: i.id,
-              type: i.type,
-              label: i.label,
-              options: i.options,
-              allowMultiple: i.allowMultiple,
-              ...(i.productCode ? { productCode: i.productCode } : {}),
-              ...(Object.values(i.optionProductCodes).some(Boolean) ? { optionProductCodes: i.optionProductCodes } : {}),
-            },
-      ),
-    })),
-    entertainment: c.entertainment.map((e) => ({
-      id: e.id,
-      name: e.name,
-      category: e.category,
-      minutes: e.durationMinutes,
-      price: baht(e.price),
-      ...(e.unit ? { per: e.unit } : {}),
-      ...(e.priceIsFrom ? { priceIsFrom: true } : {}),
-    })),
-    food: c.food,
-    // SCRUM-944: the till's food and drink, as a table to keep the prompt small (about 140 items
-    // at a park): its code, name, category and station; no prices, which the model does not need.
-    ...(c.till && c.till.length > 0
-      ? { tillMenu: { columns: ["code", "name", "category", "station"], items: c.till.map((t) => [t.code, t.name, t.category ?? "", t.station]) } }
-      : {}),
-  };
-}
-
-/**
- * SCRUM-944: how a dish or drink is matched to the till's menu, added to the
- * catalogue's rules only when the till's menu is handed over (a park whose
- * till was not read reads the rules of before, word for word).
- */
-export const BEO_TILL_MENU_RULES = `
-- "tillMenu" is every dish and drink the park's till sells: each row is its code, name, category and station ("kitchen" or "bar"). A dish or drink the conversation names beyond what the set menu gives is a menu line whose "productCode" is the code of the item it is, from "food" or from "tillMenu", matched by what the conversation means whatever language it is in ("a Coke" is the till's Coke). Only a code listed there, never one you make up; with no item that fits, null and "notInMenu": true. A dish the set menu already gives (one it always includes, or a choice made) is a menu line only when the conversation asks for more of it ("extra fries", "2 more pizzas"). A drink made at the bar ("station": "bar") is a "bar" line`;
-
-/**
- * The rules for reading a whole conversation: which line wins, what the
- * family's values are, and that the conversation is read only into the
- * `catalogue` key (every entry names its line, so its source is known).
- *
- * SCRUM-904 (Phase B): the whole form is read from the conversation into
- * that key (`BEO_CONVERSATION_FORM_RULES`, below the catalogue's format), so
- * the review proposes every field with the chat's words for it even when no
- * message of the team's confirms the party yet; the ruling message's own read
- * (the free-text fill) only fills what the conversation's read leaves out.
- * The rules no longer say a RULING line always exists: with none, no line is
- * marked and the conversation is read as it stands (SCRUM-903).
- *
- * SCRUM-826: ONE rule for which line wins, the same `laterLineWins` applies
- * in code wherever the model names the same thing twice — the latest line,
- * whoever wrote it. The earlier wording said both "the team's confirmation
- * wins" and "a later line wins", which contradict when the family corrects
- * something after the confirmation, and the model read it either way from
- * one press to the next.
- */
-export const BEO_CONVERSATION_RULES = `
-
-THE CONVERSATION
-The new text is not one message: it is the whole conversation between the family and the park's team, oldest line first. Each line starts with its number, who wrote it ([family] is the customer, [team] is a person on the park's team) and its local time at the park. A line marked RULING is the team's final confirmation. The team may not have confirmed the party yet: then no line is marked RULING, and the conversation is read as it stands.
-- The latest line wins, whoever wrote it: where two lines speak about the same thing, give the value of the later line, with that line's number. The team's confirmation (the RULING line when there is one, or another team line) wins over every family line BEFORE it; a family line AFTER the confirmation that corrects or declines something is the current value, given as the family's
-- The family's values are the defaults: what the family asked for that no later line changes is still given, as the family's
-- Answer ONLY the "catalogue" key described below and leave every other key of the structure above out: the whole form is read from the conversation into that key, every value with the number of its line`;
-
-/**
- * SCRUM-904: the keys the rest of the form adds inside `catalogue`, in the
- * conversation's read (`BEO_CONVERSATION_FORM_RULES`).
- */
-export const BEO_CONVERSATION_OUTPUT_FORMAT = `"event": {
-    "bookingName": { "value": "the name the booking is under", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "locationText": { "value": "the room or area", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "eventDate": { "value": "YYYY-MM-DD", "said": "the conversation's words for the date", "line": 0, "source": "team | family" },
-    "childAge": { "value": 0, "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "whatsapp": { "value": "the number as written", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "kidsFoodTime": { "value": "HH:MM", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "adultsFoodTime": { "value": "HH:MM", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "barServiceTime": { "value": "HH:MM", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "adultsMode": { "value": "own | same | none", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "expectedExtraKids": { "value": 0, "said": "the family's words", "line": 0, "source": "family" },
-    "expectedExtraAdults": { "value": 0, "said": "the family's words", "line": 0, "source": "family" },
-    "socks": { "value": "birthday_parent | guests | other", "note": "the conversation's words, only for other", "said": "the conversation's words", "line": 0, "source": "team | family" }
-  },
-  "setup": {
-    "readyBy": { "value": "HH:MM", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "responsible": { "value": "a name or a role, as written", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "notes": { "value": "the conversation's words", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "tasks": [ { "label": "the conversation's words for the task", "notes": "the conversation's words", "line": 0, "source": "team | family" } ]
-  },
-  "pos": {
-    "name": { "value": "the package or bill name", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "notes": { "value": "the conversation's words", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "items": [ { "description": "the conversation's words for the item", "type": "included | extra", "price": 0, "line": 0, "source": "team | family" } ]
-  },
-  "team": {
-    "partyHost": { "value": "a name, as written", "said": "the conversation's words", "line": 0, "source": "team | family" },
-    "entertainmentHost": { "value": "a name, as written", "said": "the conversation's words", "line": 0, "source": "team | family" }
-  },
-  "cake": { "quantity": 1, "included": true, "price": 0 },
-  "menuLines": [ { "notes": "the conversation's note on that dish", "option": "the catalogue's own name for the dish when its food code carries several names" } ],
-  "setMenu": { "choices": [ { "notes": "the conversation's note on that dish" } ] },
-  "entertainment": [ { "name": "the show's short name", "time": "HH:MM", "outsideCompany": false, "note": "the conversation's other words about the show" } ],
-  "requests": [ { "kind": "allergy" } ],
-  "kitchenNotes": { "value": "the conversation's words for how the kitchen handles or serves the food", "said": "the conversation's words", "line": 0, "source": "team | family" }`;
-
-/**
- * SCRUM-904 (Phase B) — the rest of the form, read from the conversation
- * into the same `catalogue` key: every field the BEO holds, each with the
- * chat's own words (`said`) and its line, so the review proposes it with
- * its reason as Book Date does. Only in the conversation's read: a park
- * group's SAVED advice and output format replace the built-in ones, and this
- * block reaches the model either way.
- */
-export const BEO_CONVERSATION_FORM_RULES = `
-
-THE REST OF THE FORM, FROM THE CONVERSATION
-Read every field of the form below from the conversation too, from the family's lines and the team's alike, whatever the format at the top of this prompt says. Each value carries "said", the conversation's own words for it exactly as written (never translated), with "line" and "source" as above. Leave out every key the conversation does not speak to: never a default, a usual time, a guess or a price the conversation does not name.
-- "event.bookingName": the name the booking is under (a parent's or a company's name), as written
-- "event.locationText": the room or the area of the park the party is in
-- "event.eventDate": the party's date as YYYY-MM-DD. A day and month with no year is its next occurrence on or after the day its line was written; a weekday alone is the next such day after it. Never the date of a deposit, a payment or a call
-- "event.childAge": the age the child turns at this party, a whole number
-- "event.whatsapp": a phone number the conversation writes out for reaching the family on WhatsApp, its digits exactly as written; never a number of the park's
-- "event.kidsFoodTime" and "event.adultsFoodTime": when the kids' and the adults' food is served, HH:MM; "event.barServiceTime": when the drinks are served, HH:MM. A time the conversation gives as a range ("the bar 15:00-17:00") is its start
-- "event.adultsMode": the adults' food itself: "own" when the conversation gives the adults food of their own, "same" only when it says the adults eat what the kids eat, "none" when it says the adults have no food. Left out when the conversation says nothing of the adults' food: never assume they eat the kids' menu
-- "event.expectedExtraKids" and "event.expectedExtraAdults": how many more children and adults than the party's planned guests the family says may come, a whole number, only a number the family itself writes, with the family's own line that writes it even when the team repeats it later: "My sister may bring her 2 kids too" is 2 children. A number the team offers or asks about ("We can welcome up to 5 more kids", "How many extra guests?") is not given unless a line of the family's writes it, and words with no number ("a few friends may come") give none. Never the planned guests themselves
-- "event.socks": how the socks are paid for, as the family stated or agreed it: "birthday_parent" when the birthday child's family pays for every child's socks, "guests" when each guest pays for their own, "other" for any other arrangement, with "note", the conversation's own words for it in at most 200 characters: "The guests will buy their own socks" is "guests". An offer or a question of the team's that nobody answered ("Shall we put all the socks on your bill?") is not an arrangement
-- "setup": "readyBy", the time the room must be ready, HH:MM; "responsible", a person or a role the conversation names for the setup, as written, without a role word or "the" before it; "notes", what the conversation says about the setup that is not a task; "tasks", each setup task ("a balloon arch", "a long table for 12") with its notes
-- "pos": the party's bill on the park's till. "name", the package or bill name the conversation gives it; "items", each item the bill includes or charges ("type": "included" or "extra"; "price" only a price the conversation names for it, in baht); "notes", what the conversation says of the bill or the payment
-- "team": "partyHost" and "entertainmentHost", a person the conversation names for that role, as written, without a role word or "the" before it. Never one you choose
-- "cake": "quantity", how many cakes, only when the conversation says; "included", true when the conversation says the cake comes with the package and false when it is charged on its own; "price", only a price the conversation names for the cake, in baht
-- A note the conversation gives about one dish ("no cheese on the pizza", "cut into squares") is that dish's "notes", on its "menuLines" entry or on its set-menu choice, in the conversation's own words: not a request
-- A "menuLines" entry whose food code carries several "names" in "food" (the options of one dish, such as "Fried rice (Veggie)", "Fried rice (Chicken)") names the one the conversation means as its "option", exactly as "food" lists it, whatever language the conversation is in. Leave "option" out when the conversation does not say which: staff choose it
-- An allergy or a food intolerance (nuts, gluten, lactose, seafood) is a "requests" entry of the kind "allergy", one for each, in the conversation's own words; it is not given again as a "special_request"
-- "kitchenNotes": what the conversation says the kitchen must know about handling or serving the food as a whole, in the conversation's own words, joined in one text: "no chilli", "no pork", "serve the fruit after the cake", "cut everything small for the little ones". A note about one dish stays that dish's "notes". An allergy or an intolerance is its "allergy" request only, never repeated here
-- A show or an act the conversation gives a time for ("the bubble show at 15:00") keeps its "entertainment" entry with that time as its "time", HH:MM, and is not given again as a "timeline" step
-- An outside company's show keeps its "time" like any other. "note" is the conversation's other words about a show (who brings it, until when), in its own words
-- "name" is the show's short name, what a host would call it ("magician", "face painting", "bubble show"), at most four words in the conversation's own language, never the whole sentence; "said" stays the conversation's words for the show exactly as written, and "note" never says its name or its time again
-
-Add these keys inside "catalogue", beside the ones above (the "event", "cake", "menuLines", "setMenu" choices, "entertainment" and "requests" entries take the keys shown here as well as their own):
-${BEO_CONVERSATION_OUTPUT_FORMAT}`;
-
-/** The format of the `catalogue` key the model adds to its answer. */
-export const BEO_CATALOGUE_OUTPUT_FORMAT = `"catalogue": {
-  "package": { "templateId": "a package id, or null", "said": "the conversation's words for it", "chatPrice": 0, "line": 0, "source": "team | family" },
-  "addOns": [ { "lineId": "an add-on line id of the chosen package, or null", "said": "the conversation's words", "quantity": 1, "chatPrice": 0, "line": 0, "source": "team | family" } ],
-  "setMenu": { "templateId": "a set menu id, or null", "said": "the conversation's words", "line": 0, "source": "team | family",
-    "choices": [ { "itemId": "a choice group id of that set menu", "option": "one of its options, exactly as listed", "said": "the conversation's words", "line": 0, "source": "team | family" } ] },
-  "menuLines": [ { "productCode": "a food code, or null", "itemName": "the conversation's words", "menu": "kids | adults | bar", "quantity": 1, "notInMenu": false, "chatPrice": 0, "line": 0, "source": "team | family" } ],
-  "entertainment": [ { "templateId": "an entertainment id, or null", "said": "the conversation's words", "quantity": 1, "chatPrice": 0, "outsideCompany": false, "line": 0, "source": "team | family" } ],
-  "event": {
-    "childName": { "value": "the child's name", "line": 0, "source": "team | family" },
-    "numChildren": { "value": 0, "line": 0, "source": "team | family" },
-    "numAdults": { "value": 0, "line": 0, "source": "team | family" },
-    "startTime": { "value": "HH:MM", "line": 0, "source": "team | family" },
-    "endTime": { "value": "HH:MM", "line": 0, "source": "team | family" }
-  },
-  "cake": { "mode": "INTERNAL | EXTERNAL | NONE | NOT_SAID", "notes": "the conversation's words", "time": "HH:MM", "line": 0, "source": "team | family" },
-  "deposit": { "amount": 0, "paid": true, "date": "YYYY-MM-DD", "line": 0, "source": "team | family" },
-  "requests": [ { "kind": "special_request | decoration | activity", "text": "the conversation's words", "line": 0, "source": "team | family" } ],
-  "timeline": [ { "time": "HH:MM", "label": "the conversation's words for what happens then", "line": 0, "source": "team | family" } ]
-}`;
-
-/**
- * What the system prompt gains for a fill from the conversation with the
- * park's catalogue: the conversation's rules (when it is a conversation), the
- * catalogue, how to match it, and the `catalogue` key's format. SCRUM-904: a
- * conversation's read is asked the rest of the form too, after the format.
- */
-export function beoCatalogueSystemBlock(catalogue: BeoAiCatalogueView, opts: { conversation: boolean }): string {
-  return (
-    (opts.conversation ? BEO_CONVERSATION_RULES : "") +
-    `
-
-THE PARK'S CATALOGUE
-The packages (with their included lines and add-ons), set menus (with their choice groups and the till's food codes), entertainment and food the park sells at this party's park, as JSON. Money in it is baht.
-${JSON.stringify(catalogueForModel(catalogue))}
-
-Matching to the catalogue:
-- Name a package, an add-on, a set menu, a set-menu choice and an entertainment line only by an id from this catalogue. When nothing in it fits, give null for the id and keep the conversation's own words in "said" or "itemName": staff decide
-- A show or an act an outside company runs (the conversation says so, or the family books it themselves) is never one of the park's entertainment lines, whatever its name: give null for its id and "outsideCompany": true
-- An add-on is one of the chosen package's lines whose "included" is false; a line the package includes is not an add-on
-- A set-menu choice names a choice group ("itemId") of the chosen set menu and one of its "options", written exactly as listed there
-- A dish or drink beyond the set menu is a menu line: "productCode" is the code from "food" it is, else null with "notInMenu": true. "menu" is "kids", "adults" or "bar" (drinks)
-- The adults eat what the kids eat unless the conversation says otherwise: a dish is "kids" even when the whole party eats it, and no "adults" line is given. When the conversation says the adults' food differs, the "adults" lines are everything the adults eat — a dish they share with the kids given again as an "adults" line, in the adults' own count when the conversation gives one — and nothing the adults do not get: "nuggets for the kids, pasta for the adults" gives one "adults" line, the pasta; "nuggets for everyone, and a cheese platter for the adults" gives two, the nuggets and the cheese platter
-- Never invent an item, a quantity or a price, and never price or total anything: "chatPrice" is only a price the conversation itself names for that item, in baht as written; otherwise leave it out
-- A menu line's "chatPrice" is the price of ONE of the item ("2 more pizzas at 450 each" is 450): when the conversation gives only a total for several ("2 pizzas for 900"), leave "chatPrice" out
-- Keep the conversation's own wording and language in "said" and "itemName". Do not translate
-- Every entry carries "line": the number of the conversation line it comes from (for what the team confirmed, the team's line), and "source": "team" when that line is the team's, "family" when it is the family's
-- A deposit is "paid": true only when the conversation says it was received
-- The cake's "mode" is NOT_SAID when the conversation gives a cake time or cake details but does not say whether the park or the family brings the cake: never guess it
-- "requests": each wish or instruction the conversation gives beyond the catalogue, one entry each, in the conversation's own words — "special_request" for a request or a need (an allergy, a quiet corner, a surprise), "decoration" for a decoration wish (a theme, colours, balloons), "activity" for something planned that is not an entertainment line (games, a treasure hunt). A wish repeated or changed later is one entry, the later line's; a wish the team declined is left out
-- "timeline": each other moment the conversation gives a clock time for (a piñata at 13:30, a photo session at 15:00), with that time as HH:MM and the conversation's words for it. The BEO makes its own timeline step for the setup being ready, the guests arriving, the food and the drinks being served, the cake and each show of "entertainment": a time for one of those goes in that thing's own field where one is asked for below (its ready-by, the start, the food or bar time, the cake's "time", the show's "time"), never as a "timeline" step as well. Words the conversation adds to one of those moments ("guests arrive, photos at the photo zone") are a "timeline" step at its time naming the moment and the words, and the app puts the words on that moment. Never invent a time or a step${catalogue.till && catalogue.till.length > 0 ? BEO_TILL_MENU_RULES : ""}
-
-Add this key at the top level of the JSON object, leaving out any entry the conversation does not speak to:
-${BEO_CATALOGUE_OUTPUT_FORMAT}` +
-    (opts.conversation ? BEO_CONVERSATION_FORM_RULES : "")
-  );
-}
-
 // --- Reading the model's catalogue answer ------------------------------------------------
 
 const blank = (v: unknown) => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
@@ -750,36 +518,6 @@ const TimelineAnswer = z.object({
   ...ref,
 });
 
-/**
- * SCRUM-816: the `catalogue` section as `resolveCatalogueAnswer` reads it,
- * built from the very entry schemas it reads each piece with. It reads nothing
- * itself (each piece is read apart, leniently, so one entry off its shape is
- * left out, never fatal): it is what the prompt's "fields the app requires"
- * block names, so a park group's saved output format can never leave a key of
- * it out.
- */
-export const BeoCatalogueAnswerShape = z
-  .object({
-    package: PackageAnswer,
-    addOns: z.array(AddOnAnswer),
-    setMenu: SetMenuAnswer.extend({ choices: z.array(ChoiceAnswer).optional() }),
-    menuLines: z.array(MenuLineAnswer),
-    entertainment: z.array(EntertainmentAnswer),
-    event: z
-      .object({ childName: SourcedText, numChildren: SourcedCount, numAdults: SourcedCount, startTime: SourcedTime, endTime: SourcedTime })
-      .partial(),
-    cake: CakeAnswer,
-    deposit: DepositAnswer,
-    requests: z.array(RequestAnswer),
-    timeline: z.array(TimelineAnswer),
-  })
-  .partial();
-
-/** SCRUM-816: what the form's read handed the catalogue (no conversation) answers: the form's fields and the catalogue section. */
-export const BEO_FILL_WITH_CATALOGUE_SHAPE = BeoFillSchema.extend({ catalogue: BeoCatalogueAnswerShape.optional() });
-/** SCRUM-816: what the conversation's read answers: the catalogue section alone. */
-export const CATALOGUE_ONLY_SHAPE = z.object({ catalogue: BeoCatalogueAnswerShape.optional() });
-
 // --- SCRUM-904: the rest of the form, read from the conversation into the same section ----------
 
 /** A value with the conversation's own words for it, and its line. */
@@ -836,80 +574,6 @@ const SocksAnswer = z.object({
   said: saidWords,
   ...ref,
 });
-
-/**
- * SCRUM-904: what the conversation's read answers — the catalogue section,
- * and in it the rest of the form (`BEO_CONVERSATION_FORM_RULES`): the event's
- * other fields, the setup plan, the POS box, the hosts, the cake's quantity
- * and price, each dish's note, each show's time and the allergies. Read
- * leniently, entry by entry, as the catalogue's own keys are.
- */
-export const BeoConversationAnswerShape = BeoCatalogueAnswerShape.extend({
-  menuLines: z.array(MenuLineWithNotes),
-  setMenu: SetMenuAnswer.extend({ choices: z.array(ChoiceWithNotes).optional() }),
-  entertainment: z.array(EntertainmentWithTime),
-  event: z
-    .object({
-      childName: SourcedText,
-      numChildren: SourcedCount,
-      numAdults: SourcedCount,
-      startTime: SourcedTime,
-      endTime: SourcedTime,
-      bookingName: SaidText(200, "the name the booking is under, as written"),
-      locationText: SaidText(300, "the room or area of the park, as written"),
-      eventDate: SaidDay,
-      childAge: SaidCount,
-      whatsapp: SaidText(60, "the phone number as written"),
-      kidsFoodTime: SaidTime,
-      adultsFoodTime: SaidTime,
-      barServiceTime: SaidTime,
-      adultsMode: SaidAdultsMode,
-      // SCRUM-1031: the expected extra guests (only a count the family writes) and the socks arrangement.
-      expectedExtraKids: SaidCount,
-      expectedExtraAdults: SaidCount,
-      socks: SocksAnswer,
-    })
-    .partial(),
-  cake: CakeAnswer.extend({
-    quantity: optInt(1).describe("a whole number: how many cakes"),
-    included: z.preprocess((v) => (typeof v === "boolean" ? v : undefined), z.boolean().optional()).describe(
-      "true or false: true when the cake comes with the package",
-    ),
-    price: optBaht.describe("a number in baht: only a price the conversation itself names for the cake"),
-  }),
-  requests: z.array(
-    RequestAnswer.extend({
-      kind: z
-        .preprocess((v) => (typeof v === "string" ? v.trim().toLowerCase().replace(/[\s-]+/g, "_") : undefined), z.enum(BEO_AI_REQUEST_KINDS).optional())
-        .describe('one of "special_request", "decoration", "activity", "allergy"'),
-    }),
-  ),
-  setup: z
-    .object({
-      readyBy: SaidTime,
-      responsible: SaidText(200, "a name or a role as written, without a role word or \"the\" before it"),
-      notes: SaidText(4000, "the conversation's own words"),
-      tasks: z.array(SetupTaskAnswer),
-    })
-    .partial(),
-  pos: z
-    .object({
-      name: SaidText(300, "the package or bill name, as written"),
-      notes: SaidText(4000, "the conversation's own words"),
-      items: z.array(PosItemAnswer),
-    })
-    .partial(),
-  team: z
-    .object({
-      partyHost: SaidText(200, "a person only as the conversation names them, without a role word or \"the\" before it; never one you choose"),
-      entertainmentHost: SaidText(200, "a person only as the conversation names them, without a role word or \"the\" before it; never one you choose"),
-    })
-    .partial(),
-  // SCRUM-1030: the Kitchen Notes, from what the conversation says of handling or serving the food.
-  kitchenNotes: SaidText(4000, "the conversation's own words for how the kitchen handles or serves the food"),
-}).partial();
-/** SCRUM-904: what the conversation's read answers: the catalogue section, the rest of the form in it. */
-export const CONVERSATION_SHAPE = z.object({ catalogue: BeoConversationAnswerShape.optional() });
 
 /** One entry read leniently: an entry off its shape is left out, never fatal to the fill. */
 function readOne<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, raw: unknown): T | null {
@@ -2494,8 +2158,6 @@ const COUNT_WORDS: Record<number, string> = {
 };
 /** SCRUM-941: words for the cake, in the languages the park's chats are written in. */
 const CAKE_WORDS = /(^|[^\p{L}])cakes?([^\p{L}]|$)|เค้ก|торт/iu;
-/** SCRUM-1035 review: where the cake is named, at the word itself (never inside "cupcakes"). */
-const CAKE_NAMED = /(?<!\p{L})cakes?(?!\p{L})|เค้ก|торт/iu;
 /** SCRUM-946: words for getting the room ready. */
 const SETUP_WORDS = /(^|[^\p{L}])(set ?up|ready|decorat\p{L}*)([^\p{L}]|$)|เตรียม|จัดห้อง|подготов|готов/iu;
 /** SCRUM-946: the words a step that only marks the party's start or end is made of (and its time). */
@@ -2963,90 +2625,6 @@ export function withoutGuestsSocksOffParty(p: BeoAiProposal, eventType: string |
   delete p.event.socks;
 }
 
-/**
- * SCRUM-1035: the same rule on the form's own read (`BeoFill`), whose every value is read from ONE
- * message of the team's (the ruling confirmation, or a pasted one): a value whose words sit in a
- * question of that message is left out, so neither Load into Editor nor Fetch from chat (which
- * offers the form's read where the conversation's gives nothing) brings it back. Called only when
- * no line of the family's follows that message. The deposit's fields keep their own rule; the
- * Final Message to Parent is the message itself. Returns how many values were left out.
- */
-export function fillWithoutUnansweredQuestions(fill: BeoFill, messageText: string, options: { pasted?: boolean } = {}): number {
-  let refused = 0;
-  // SCRUM-1035 review: a pasted exchange may hold the family's answer after the question.
-  const answered = (at: number | null) => !!options.pasted && at !== null && answeredInPaste(messageText, at);
-  const asks = (...words: Array<string | number | null | undefined>): boolean => {
-    if (!words.some((w) => w !== null && w !== undefined && String(w).trim() !== "")) return false;
-    const q = questionIn(messageText, words);
-    const no = q.asks && !answered(q.at);
-    if (no) refused += 1;
-    return no;
-  };
-  /** SCRUM-1035 review: the cake by its own words ("Would you like us to make the birthday cake?"), whatever its fields. */
-  const cakeAsked = (notes: string | undefined, time: string | undefined): boolean => {
-    const byWords = notes !== undefined || time !== undefined ? questionIn(messageText, [notes, time]) : null;
-    if (byWords && byWords.at !== null) {
-      const no = byWords.asks && !answered(byWords.at);
-      if (no) refused += 1;
-      return no;
-    }
-    const word = CAKE_NAMED.exec(messageText);
-    const no = word
-      ? sentencesOfLine(messageText).some((s) => s.asks && word.index >= s.start && word.index < s.end) && !answered(word.index)
-      : !!byWords?.asks;
-    if (no) refused += 1;
-    return no;
-  };
-  const event = fill.event;
-  if (event) {
-    for (const key of ["childName", "bookingName", "startTime", "endTime", "locationText", "specialRequests", "activities", "decoration"] as const) {
-      if (event[key] !== undefined && asks(event[key])) delete event[key];
-    }
-    if (event.eventDate !== undefined && asks(event.eventDateText, event.eventDate)) {
-      delete event.eventDate;
-      delete event.eventDateText;
-    }
-    if (event.numChildren !== undefined && asks(`${event.numChildren} kid`, `${event.numChildren} child`, event.numChildren)) delete event.numChildren;
-    if (event.numAdults !== undefined && asks(`${event.numAdults} adult`, event.numAdults)) delete event.numAdults;
-    // SCRUM-1099: the times and the allergies the form read has a place for now.
-    for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime", "allergies"] as const) {
-      if (event[key] !== undefined && asks(event[key])) delete event[key];
-    }
-  }
-  // SCRUM-1099 (D28): a show the team only asked about ("Would you like the bubble show at 15:00?").
-  if (fill.shows) fill.shows = fill.shows.filter((s) => !asks(s.name, s.time));
-  const setup = fill.setupPlan;
-  if (setup) {
-    if (setup.readyBy !== undefined && asks(setup.readyBy)) delete setup.readyBy;
-    if (setup.responsible !== undefined && asks(setup.responsible)) delete setup.responsible;
-    if (setup.simplifiedTasks) setup.simplifiedTasks = setup.simplifiedTasks.filter((t) => !asks(t.itemLabel));
-  }
-  const kitchen = fill.kitchenPlan;
-  if (kitchen) {
-    if (kitchen.kidsMenu) kitchen.kidsMenu = kitchen.kidsMenu.filter((l) => !asks(l.itemName));
-    if (kitchen.adultsMenu) kitchen.adultsMenu = kitchen.adultsMenu.filter((l) => !asks(l.itemName));
-    const cakeKeys = ["cakeMode", "cakeNotes", "cakeTime", "cakeIncluded", "cakePrice", "cakeQuantity"] as const;
-    if (cakeKeys.some((key) => kitchen[key] !== undefined) && cakeAsked(kitchen.cakeNotes ?? undefined, kitchen.cakeTime ?? undefined)) {
-      for (const key of cakeKeys) delete kitchen[key];
-    }
-    // SCRUM-1099 (D6): the adults' food the team only asked about ("Shall the adults have the same?") is not chosen.
-    if (kitchen.adultsMode !== undefined && asks("the same as the kids", "the same", "for the adults", "adults")) delete kitchen.adultsMode;
-  }
-  const party = fill.partyDetails;
-  if (party) {
-    if (party.packageName !== undefined && asks(party.packageName)) delete party.packageName;
-    if (party.notes !== undefined && asks(party.notes)) delete party.notes;
-    if (party.items) party.items = party.items.filter((i) => !asks(i.description));
-  }
-  if (fill.timeline) fill.timeline = fill.timeline.filter((t) => !asks(t.label, t.time));
-  const team = fill.team;
-  if (team) {
-    if (team.partyHost !== undefined && asks(team.partyHost)) delete team.partyHost;
-    if (team.entertainmentHost !== undefined && asks(team.entertainmentHost)) delete team.entertainmentHost;
-  }
-  return refused;
-}
-
 // --- SCRUM-827: the rest of the BEO from the form's own read ------------------------------
 
 const asRecord = (v: unknown): Record<string, unknown> =>
@@ -3056,129 +2634,47 @@ const heldText = (v: unknown): string | null => (typeof v === "string" && v.trim
 const sameText = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && fold(a) === fold(b);
 
 /**
- * SCRUM-904 (Phase B): the conversation's read now gives the rest of the form
- * itself (`resolveCatalogueAnswer`), each value with its line and words; what
- * it gives stands, and the form's own read below only fills what it leaves
- * out (a booking name, a location, the setup plan's ready-by and who, the POS
- * box's name and notes, tasks and line items it does not hold). A task or
- * line item the BEO already holds is not proposed again.
+ * The rest of the BEO a read gives, against what the BEO already holds (`existingData`, the
+ * form as the editor sends it with the read):
+ *   - the title is the app's own rule from the child's name and the age the text gave (else
+ *     the form's name and the age the event holds), marked as the park's default, the rule's
+ *     own value, never the text's words, and only for a birthday (the event's type, else the
+ *     form's): a camp or a corporate event is not named after a child's birthday;
+ *   - a setup task or a reminder the BEO already holds is not proposed again;
+ *   - SCRUM-1099 (D22, D29; SCRUM-1050): the read's moments are placed once more against the
+ *     times the BEO holds (its start, end, ready-by, food and drinks times and cake): at the
+ *     BEO's own start, "Welcome, photos" is words on Guests arrive. None is a typed timeline row.
  *
- * The rest of the BEO the form's own read gives (the ruling message, read
- * alone with the form as its baseline), put on the proposal with its source:
- * the booking name, the location, the setup plan and the POS box are the
- * ruling's (`from`); the title is the app's own rule from the child's name and
- * the age the chat gave (else the form's name and the age the event holds) —
- * marked as the park's default, the rule's own value, never as the chat's
- * words — and only for a birthday (the event's type, else
- * the form's; as apps/api's Book Date names only birthdays so): a camp or a
- * corporate event is not named after a child's birthday. A value equal to
- * what the form already holds is the form's, carried forward by the model,
- * and is not proposed. The requests
- * and the timeline the conversation's read gave stand; what the form's read
- * gives of them (its special requests, decoration, activities and timeline)
- * joins only where the conversation's read holds no such words, so a park
- * group whose saved format never asked for them still fills them, and a
- * sentence the ruling repeats is not proposed twice.
+ * SCRUM-1170: there is one read now, so nothing of a second, free-text read joins here.
  */
 export function detailsFromFill(
   proposal: BeoAiProposal,
-  fill: BeoFill,
   input: {
     existingData: unknown;
-    from: BeoAiFrom;
     event: { childName?: string | null; kidTurningAge?: number | null; eventType?: string | null } | null;
-    /**
-     * SCRUM-904: the ruling message's text: each value read from it quotes its own words there
-     * (or the part of a long message around them), not the message's first characters.
-     */
-    rulingText?: string | null;
   },
 ): BeoAiDetails {
   const existing = asRecord(input.existingData);
   const formEvent = asRecord(existing.event);
   const formSetup = asRecord(existing.setupPlan);
   const formPos = asRecord(existing.partyDetails);
-  const bare: BeoAiFrom = { source: input.from.source, at: input.from.at, line: input.from.line };
-  const fromFor = (value: string): BeoAiFrom => (input.rulingText ? withQuote(bare, value, input.rulingText, [value]) : input.from);
   const details: BeoAiDetails = { ...proposal.details, setup: { ...proposal.details.setup }, pos: { ...proposal.details.pos } };
-  const sourced = (value: string | undefined, held: unknown) => (value && !sameText(value, heldText(held)) ? { value, from: fromFor(value) } : null);
 
-  const child = proposal.event.childName?.value ?? fill.event?.childName ?? heldText(formEvent.childName) ?? input.event?.childName ?? null;
+  const child = proposal.event.childName?.value ?? heldText(formEvent.childName) ?? input.event?.childName ?? null;
   const kind = input.event?.eventType ?? heldText(formEvent.eventType);
-  // SCRUM-904: the age the chat gives first, as the child's name is, so the title and the Age row
+  // SCRUM-904: the age the text gives first, as the child's name is, so the title and the Age row
   // the approval writes never disagree; else the age the event holds.
   const age = proposal.event.childAge?.value ?? input.event?.kidTurningAge ?? null;
   const title = kind === "birthday" ? beoEventTitleOf(child, age) : null;
   details.title = title ? { value: title, from: { source: "default", at: null, line: null } } : null;
-  details.bookingName = proposal.details.bookingName ?? sourced(fill.event?.bookingName, formEvent.bookingName);
-  details.locationText = proposal.details.locationText ?? sourced(fill.event?.locationText, formEvent.locationText);
-  details.setup.readyBy = proposal.details.setup.readyBy ?? sourced(fill.setupPlan?.readyBy, formSetup.readyBy);
-  details.setup.responsible = proposal.details.setup.responsible ?? sourced(fill.setupPlan?.responsible, formSetup.responsible);
-  details.pos.name = proposal.details.pos.name ?? sourced(fill.partyDetails?.packageName, formPos.packageName);
-  details.pos.notes = proposal.details.pos.notes ?? sourced(fill.partyDetails?.notes, formPos.notes);
 
   const heldTasks = (Array.isArray(formSetup.simplifiedTasks) ? formSetup.simplifiedTasks : []).map((t) => heldText(asRecord(t).itemLabel));
   details.setup.tasks = proposal.details.setup.tasks.filter((t) => !heldTasks.some((h) => sameText(h, t.itemLabel)));
-  for (const t of fill.setupPlan?.simplifiedTasks ?? []) {
-    if (heldTasks.some((h) => sameText(h, t.itemLabel)) || details.setup.tasks.some((x) => sameText(x.itemLabel, t.itemLabel))) continue;
-    details.setup.tasks.push({ itemLabel: t.itemLabel, notes: t.notes ?? null, from: fromFor(t.itemLabel) });
-  }
   const heldItems = (Array.isArray(formPos.items) ? formPos.items : []).map((i) => heldText(asRecord(i).description));
   details.pos.items = proposal.details.pos.items.filter((i) => !heldItems.some((h) => sameText(h, i.description)));
-  for (const i of fill.partyDetails?.items ?? []) {
-    if (heldItems.some((h) => sameText(h, i.description)) || details.pos.items.some((x) => sameText(x.description, i.description))) continue;
-    // SCRUM-904: a price only when the message names one for the item.
-    const price = typeof i.price === "number" && i.price > 0 ? { price: Math.round(i.price) } : {};
-    details.pos.items.push({ description: i.description, type: i.type === "extra" ? "extra" : "included", ...price, from: fromFor(i.description) });
-  }
-
-  // The ruling's own request fields, only where the conversation's read holds no such words.
-  const covered = (text: string) => details.requests.some((r) => fold(r.text).includes(fold(text)) || fold(text).includes(fold(r.text)));
   details.requests = [...proposal.details.requests];
-  for (const [kind, value, held] of [
-    ["special_request", fill.event?.specialRequests, formEvent.specialRequests],
-    ["decoration", fill.event?.decoration, formEvent.decoration],
-    ["activity", fill.event?.activities, formEvent.activities],
-  ] as const) {
-    if (!value || sameText(value, heldText(held)) || covered(value)) continue;
-    // SCRUM-946: the ruling's activities that only name a show the review carries are that show's act.
-    if (kind === "activity" && namesOnlyShows(value, proposal.entertainment)) continue;
-    details.requests.push({ kind, text: value, from: fromFor(value) });
-  }
-  // SCRUM-1099 (D8): the ruling's allergies (the form read's own field now), only when the
-  // conversation's read names none: one allergy is never proposed twice in two languages. Words a
-  // special request holds as well are no reason to leave it out: an allergy said only there would
-  // stay in Special requests and never reach the Allergies box (the review drops a special request
-  // that only says the allergy again).
-  const allergies = fill.event?.allergies;
-  if (allergies && !details.requests.some((r) => r.kind === "allergy")) {
-    details.requests.push({ kind: "allergy", text: allergies, from: fromFor(allergies) });
-  }
   details.timeline = [...proposal.details.timeline];
 
-  // SCRUM-1099 (G1): the times and the adults' food the form read now has a place for fill only what
-  // the conversation's read left empty, each the ruling's with its words; a show the conversation
-  // names with no time takes the ruling's time for it (the same show, by its name). The form read's
-  // shows are never added as shows of their own: only the conversation's read matches the park's list.
-  for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
-    const value = fill.event?.[key];
-    if (value && !proposal.event[key]) proposal.event[key] = { value, from: fromFor(value) };
-  }
-  for (const s of fill.shows ?? []) {
-    if (!s.time) continue;
-    const e = proposal.entertainment.find((x) => !x.time && [x.name, x.said].some((n) => !!n && foldName(n) === foldName(s.name)));
-    if (e) {
-      e.time = s.time;
-      e.timeFrom = fromFor(s.time);
-    }
-  }
-  const mode = fill.kitchenPlan?.adultsMode;
-  if (mode && !proposal.adultsMode) proposal.adultsMode = { value: mode, said: null, from: input.from };
-
-  // SCRUM-1099 (D22, D29; SCRUM-1050): the steps, against what the BEO already holds too (its start,
-  // end, ready-by and cake): the conversation's activity proposals once more (at the BEO's own start,
-  // "Welcome, photos" is words on Guests arrive), then the ruling's own steps, only when the
-  // conversation's read gave none (SCRUM-904's rule). None is a typed timeline row.
   const formKitchen = asRecord(existing.kitchenPlan);
   const heldTime = (v: unknown): string | null => {
     const t = heldText(v);
@@ -3198,106 +2694,12 @@ export function detailsFromFill(
   };
   // The steps are placed on the proposal as it stands, with these details (a cake a step times is put back on it).
   const view: BeoAiProposal = { ...proposal, details };
-  const conversationGave = (details.activities?.length ?? 0) + (details.stepWords?.length ?? 0);
   const proposed = details.activities ?? [];
   if (proposed.length > 0) details.activities = [];
   for (const a of proposed) placeStep({ time: a.time, label: a.name }, a.from, view, held);
-  if (conversationGave === 0) {
-    const ruled: StepHeld = { ...held, startTime: held.startTime ?? fill.event?.startTime ?? null, endTime: held.endTime ?? fill.event?.endTime ?? null };
-    for (const t of fill.timeline ?? []) placeStep(t, fromFor(t.label), view, ruled);
-  }
   proposal.cake = view.cake;
   if (details.activities?.length === 0) delete details.activities;
   sortPlacedSteps(details);
   withoutActivityRepeats(view);
   return details;
-}
-
-/**
- * SCRUM-1099 (BEO redesign story G, G4; BUILD_PLAN 2.5; D22, D23, D28, D29): where the FORM read's own
- * steps and shows go, for Load into Editor (the fallback that fills the form from the free-text read,
- * with no review in between). They are put in their place by the review's own rules (`placeStep`),
- * never posted as typed timeline rows: a food or drinks time, the setup's ready-by and the cake's time
- * a step gives a field that is empty, the shows with their times (an outside company's marked, with its
- * note), the moments of the chat's own as activities, and the words on a moment the BEO makes.
- */
-export interface BeoFillPlaced {
-  /** A time the form read gives a field the form holds no such time for (its own, or a step's). */
-  times: Partial<Record<"setupReadyBy" | "kidsFoodTime" | "adultsFoodTime" | "barServiceTime" | "cakeTime", string>>;
-  shows: Array<{ name: string; time: string | null; outsideCompany: boolean; note: string | null }>;
-  /** SCRUM-1127: `note`, the rest of a long name the read gave (absent when none). */
-  activities: Array<{ name: string; time: string; note?: string }>;
-  stepWords: Array<{ key: BeoAiStepKey; words: string }>;
-}
-
-/** `{ placed }` for the fill's answer when the read places anything, else nothing (an answer as before). */
-export function placedKeyOf(fill: BeoFill, existingData: unknown): { placed?: BeoFillPlaced } {
-  const placed = placedFromFill(fill, existingData);
-  const any = Object.keys(placed.times).length + placed.shows.length + placed.activities.length + placed.stepWords.length > 0;
-  return any ? { placed } : {};
-}
-
-export function placedFromFill(fill: BeoFill, existingData: unknown): BeoFillPlaced {
-  const existing = asRecord(existingData);
-  const formEvent = asRecord(existing.event);
-  const formSetup = asRecord(existing.setupPlan);
-  const formKitchen = asRecord(existing.kitchenPlan);
-  const clock = (v: unknown): string | null => {
-    const t = heldText(v);
-    return t && /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : null;
-  };
-  const from: BeoAiFrom = { source: "team", at: null, line: null };
-  const ev = fill.event ?? {};
-  const p: BeoAiProposal = {
-    package: null, addOns: [], setMenu: null, menuLines: [], entertainment: [], otherLines: [], event: {}, cake: null, deposit: null,
-    details: emptyBeoAiDetails(),
-  };
-  for (const key of ["startTime", "endTime", "kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
-    const value = ev[key];
-    if (value) p.event[key] = { value, from };
-  }
-  if (fill.setupPlan?.readyBy) p.details.setup.readyBy = { value: fill.setupPlan.readyBy, from };
-  p.details.setup.tasks = (fill.setupPlan?.simplifiedTasks ?? []).map((t) => ({ itemLabel: t.itemLabel, notes: t.notes ?? null, from }));
-  const kp = fill.kitchenPlan;
-  const cakeMode = kp?.cakeMode && (BEO_AI_CAKE_MODES as readonly string[]).includes(kp.cakeMode) ? (kp.cakeMode as NonNullable<BeoAiProposal["cake"]>["mode"]) : null;
-  if (kp?.cakeTime || cakeMode) p.cake = { mode: cakeMode, notes: null, time: kp?.cakeTime ?? null, from };
-  // SCRUM-1131: the form read's short name is the model's own: it starts with a capital.
-  p.entertainment = (fill.shows ?? []).map((s) => ({
-    templateId: null, name: capitalisedName(s.name), said: s.name, quantity: 1, chatPrice: null, notInCatalogue: true,
-    ...(s.time ? { time: s.time } : {}),
-    ...(s.outsideCompany ? { outsideCompany: true as const } : {}),
-    ...(s.note ? { note: s.note } : {}),
-    from,
-  }));
-  const held: StepHeld = {
-    startTime: p.event.startTime?.value ?? clock(formEvent.startTime),
-    endTime: p.event.endTime?.value ?? clock(formEvent.endTime),
-    readyBy: clock(formSetup.readyBy),
-    kidsFoodTime: clock(formEvent.kidsFoodTime),
-    adultsFoodTime: clock(formEvent.adultsFoodTime),
-    barServiceTime: clock(formEvent.barServiceTime),
-    cakeTime: clock(formKitchen.cakeTime),
-    cakeMode: heldText(formKitchen.cakeMode),
-  };
-  for (const t of fill.timeline ?? []) placeStep(t, from, p, held);
-  sortPlacedSteps(p.details);
-  withoutActivityRepeats(p);
-  // SCRUM-1127: the review's own wording (short names, notes beyond their field); no quote here.
-  const dishes = (menu: Array<{ itemName: string }> | undefined) => (menu ?? []).map((l) => l.itemName);
-  withProgrammeWording(p, () => null, { dishes: { kids: dishes(kp?.kidsMenu), adults: dishes(kp?.adultsMenu) } });
-
-  const times: BeoFillPlaced["times"] = {};
-  for (const key of ["kidsFoodTime", "adultsFoodTime", "barServiceTime"] as const) {
-    const value = p.event[key]?.value;
-    if (value && value !== held[key]) times[key] = value;
-  }
-  const readyBy = p.details.setup.readyBy?.value;
-  if (readyBy && readyBy !== held.readyBy) times.setupReadyBy = readyBy;
-  if (p.cake?.time && p.cake.time !== held.cakeTime) times.cakeTime = p.cake.time;
-  return {
-    times,
-    shows: p.entertainment.map((e) => ({ name: e.name, time: e.time ?? null, outsideCompany: e.outsideCompany === true, note: e.note ?? null })),
-    activities: (p.details.activities ?? []).map((a) => ({ name: a.name, time: a.time, ...(a.note ? { note: a.note } : {}) })),
-    stepWords: (p.details.stepWords ?? []).map((w) => ({ key: w.key, words: w.words })),
-  };
 }
