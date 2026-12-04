@@ -50,6 +50,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import pg from "pg";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -308,7 +309,7 @@ registerAIRoutes(app, fakeAuth, {
   // These new fixture parties have no billed or paid items at the till.
   paidLines: async () => new Map(),
   ai,
-  readSetting: async () => null,
+  fill: scriptedFillReader(ai.complete),
   inboxConfirmation: async (_req, conversationId) => {
     const key = keyOfConversation(conversationId);
     return key ? inboxOf(key) : { ok: false, reason: "inbox_unreachable" };

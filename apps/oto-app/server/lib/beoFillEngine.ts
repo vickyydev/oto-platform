@@ -45,9 +45,9 @@ const NAMED_START = /^[ \t]*([^\s:\d[][^:\n]{0,39}?)[ \t]*:(?=\s|$)/u;
 
 /**
  * Which face a PASTED text is. A conversation is made of turns with speakers: two lines stamped
- * as a chat export writes them; or lines that start with a name, at least half of the text,
- * where one speaker speaks more than once and the two who speak most have four turns in five
- * ("Team:", "Family:", "Team:"). A confirmation's labels ("Date:", "Start time:", "Cake:") are
+ * as a chat export writes them; or lines that start with a name ("Team:", "Family:", "Mum:"),
+ * at least half of the text, said by three speakers at most, the two who speak most having
+ * four turns in five. A confirmation's labels ("Date:", "Start time:", "Kids:", "Cake:") are
  * many names said once each, and a label its total says again ("Tickets:") is a few lines
  * among many, so neither is taken for a speaker. Anything else is one composed message: a
  * confirmation.
@@ -63,7 +63,7 @@ export function fillModeOf(text: string): BeoAiFillMode {
   const turns = [...speakers.values()].sort((a, b) => b - a);
   const named = turns.reduce((a, b) => a + b, 0);
   const twoMost = (turns[0] ?? 0) + (turns[1] ?? 0);
-  return turns.length >= 2 && turns[0]! >= 2 && twoMost * 5 >= named * 4 && named * 2 >= lines.length ? "conversation" : "confirmation";
+  return turns.length >= 1 && turns.length <= 3 && twoMost * 5 >= named * 4 && named * 2 >= lines.length ? "conversation" : "confirmation";
 }
 
 /** A confirmation's lines, numbered from 1: every line that holds a letter or a digit. */

@@ -209,7 +209,8 @@ await check("2. a composed message is a confirmation, a chat with turns a conver
   assert.equal(fillModeOf("Date: 12 September\nStart time: 11:00\nChildren: 10\nAdults: 4"), "confirmation");
   assert.equal(fillModeOf("Tickets: 2,160\nTable reservation: 3,000\nPizza x2\nFries x3\nJuice x2\nCake at 16:00\nTotal\nTickets: 2,160\nTable reservation: 3,000"), "confirmation");
   assert.equal(fillModeOf("ZZ TEST confirmation for Mila's 6th birthday party on Saturday 12 December, 14:00 to 17:00. 15 kids and 10 adults."), "confirmation");
-  // Turns with speakers, and a chat export's stamped lines.
+  // Turns with speakers (one turn is a turn), and a chat export's stamped lines.
+  assert.equal(fillModeOf("Team: Would you like to add 2 extra adults? We can also put the socks on your bill?"), "conversation");
   assert.equal(fillModeOf("Team: Would you like the bubble show at 15:00?\nFamily: Yes please!\nTeam: Great. Shall we also serve drinks at 14:30?\nTeam: ZZ TEST summary: 10 kids, cake at 16:30."), "conversation");
   assert.equal(fillModeOf("[12/09/2026, 14:02] ZZ Mum: can we have 12 kids?\n[12/09/2026, 14:05] ZZ Park: yes, confirmed"), "conversation");
   assert.equal(fillModeOf("12/09/26, 14:02 - ZZ Mum: can we have 12 kids?\n12/09/26, 14:05 - ZZ Park: yes"), "conversation");
