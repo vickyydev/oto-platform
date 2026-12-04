@@ -1,0 +1,60 @@
+{
+ "event": {
+  "childName": "ZZ TEST Leon",
+  "childAge": 8,
+  "eventDate": "2026-09-12",
+  "startTime": "11:00",
+  "endTime": null,
+  "kids": 10,
+  "adults": 4,
+  "kidsFoodTime": "11:45",
+  "adultsFoodTime": null,
+  "barTime": "11:45",
+  "title": "ZZ TEST Leon's 8th Birthday"
+ },
+ "adultsFood": null,
+ "package": null,
+ "packageNotOffered": "This branch does not offer Birthday Package 20,900",
+ "setMenu": null,
+ "setChoices": 0,
+ "kids": [],
+ "adults": [],
+ "bar": [],
+ "shows": [
+  [
+   "typed",
+   1,
+   null,
+   null,
+   "12:30",
+   "park"
+  ]
+ ],
+ "extras": [],
+ "otherLines": 1,
+ "cake": {
+  "mode": "INTERNAL",
+  "time": "13:00",
+  "included": null,
+  "notes": true
+ },
+ "deposit": {
+  "amount": null,
+  "date": "2026-09-05",
+  "paid": true,
+  "at": "typed",
+  "typed": false,
+  "notice": "The message says a deposit was paid on 5 September 2026 and names no amount: type the deposit in Money once the amount is known"
+ },
+ "notes": {
+  "allergy": 0,
+  "decoration": 2,
+  "team": 4,
+  "kitchen": true,
+  "setup": false
+ },
+ "activities": [],
+ "stepWords": [],
+ "totals": [],
+ "notPlaced": []
+}

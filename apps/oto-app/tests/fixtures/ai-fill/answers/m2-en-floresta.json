@@ -1,0 +1,189 @@
+{
+ "fields": {
+  "childName": "ZZ TEST Leon",
+  "childAge": 8,
+  "eventDate": "2026-09-12",
+  "startTime": "11:00",
+  "endTime": "",
+  "room": "",
+  "park": "",
+  "kids": 10,
+  "adults": 4,
+  "extraKids": -1,
+  "extraAdults": -1,
+  "socks": "not_said",
+  "socksNote": "",
+  "bookingName": "",
+  "whatsapp": "",
+  "partyHost": "",
+  "secondHost": "",
+  "kidsFoodTime": "11:45",
+  "adultsFood": "not_said",
+  "adultsFoodTime": "",
+  "drinksTime": "11:45",
+  "setupReadyBy": "",
+  "setupBy": "",
+  "cake": "park",
+  "cakeCount": -1,
+  "cakeTime": "13:00",
+  "cakeInPackage": "yes",
+  "depositAmount": -1,
+  "depositDate": "2026-09-05",
+  "depositState": "paid"
+ },
+ "at": [
+  {
+   "key": "childName",
+   "line": 2
+  },
+  {
+   "key": "childAge",
+   "line": 2
+  },
+  {
+   "key": "eventDate",
+   "line": 3
+  },
+  {
+   "key": "startTime",
+   "line": 4
+  },
+  {
+   "key": "kids",
+   "line": 5
+  },
+  {
+   "key": "adults",
+   "line": 6
+  },
+  {
+   "key": "kidsFoodTime",
+   "line": 21
+  },
+  {
+   "key": "drinksTime",
+   "line": 21
+  },
+  {
+   "key": "cake",
+   "line": 12
+  },
+  {
+   "key": "cakeTime",
+   "line": 23
+  },
+  {
+   "key": "cakeInPackage",
+   "line": 12
+  },
+  {
+   "key": "depositDate",
+   "line": 24
+  },
+  {
+   "key": "depositState",
+   "line": 24
+  }
+ ],
+ "lines": [
+  {
+   "section": "package",
+   "id": "P1",
+   "name": "Birthday Package",
+   "qty": 1,
+   "price": 20900,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 7
+  },
+  {
+   "section": "show",
+   "id": "",
+   "name": "T-Rex character entertainment",
+   "qty": 1,
+   "price": -1,
+   "total": -1,
+   "time": "12:30",
+   "option": "",
+   "note": "included in the package",
+   "line": 14
+  }
+ ],
+ "notes": [
+  {
+   "box": "cake",
+   "text": "Dairy Queen ice-cream cake",
+   "line": 12
+  },
+  {
+   "box": "decoration",
+   "text": "7 helium balloons",
+   "line": 13
+  },
+  {
+   "box": "kitchen",
+   "text": "The children’s menu has been selected and pre-ordered.",
+   "line": 15
+  },
+  {
+   "box": "kitchen",
+   "text": "No pre-order for the adults. They can choose anything from the menu on the day of the celebration.",
+   "line": 16
+  },
+  {
+   "box": "decoration",
+   "text": "7 red balloons",
+   "line": 17
+  },
+  {
+   "box": "cake",
+   "text": "Mix flavour — strawberry, chocolate & vanilla",
+   "line": 18
+  }
+ ],
+ "totals": [],
+ "rest": [
+  {
+   "line": 1,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 8,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 9,
+   "kind": "repeat",
+   "of": 7
+  },
+  {
+   "line": 10,
+   "kind": "repeat",
+   "of": 7
+  },
+  {
+   "line": 11,
+   "kind": "repeat",
+   "of": 7
+  },
+  {
+   "line": 19,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 20,
+   "kind": "repeat",
+   "of": 4
+  },
+  {
+   "line": 22,
+   "kind": "repeat",
+   "of": 14
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+{
+ "event": {
+  "childName": "ZZ TEST Sasha",
+  "childAge": 7,
+  "eventDate": "2026-09-13",
+  "startTime": "17:00",
+  "endTime": null,
+  "kids": 6,
+  "adults": 5,
+  "kidsFoodTime": null,
+  "adultsFoodTime": null,
+  "barTime": null,
+  "title": "ZZ TEST Sasha's 7th Birthday"
+ },
+ "adultsFood": null,
+ "package": null,
+ "packageNotOffered": null,
+ "setMenu": null,
+ "setChoices": 0,
+ "kids": [
+  [
+   "RC-23",
+   1,
+   null
+  ],
+  [
+   "RC-29",
+   1,
+   null
+  ],
+  [
+   "typed",
+   6,
+   null
+  ],
+  [
+   "RC-10",
+   6,
+   null
+  ],
+  [
+   "RC-12",
+   1,
+   null
+  ],
+  [
+   "typed",
+   2,
+   null
+  ]
+ ],
+ "adults": [],
+ "bar": [
+  [
+   "typed",
+   2,
+   null,
+   "kids"
+  ]
+ ],
+ "shows": [
+  [
+   "Zombie game",
+   1,
+   4000,
+   4000,
+   null,
+   "park"
+  ]
+ ],
+ "extras": [
+  [
+   5,
+   432,
+   2160
+  ],
+  [
+   1,
+   550,
+   550
+  ],
+  [
+   1,
+   3000,
+   3000
+  ],
+  [
+   1,
+   500,
+   500
+  ]
+ ],
+ "otherLines": 0,
+ "cake": {
+  "mode": "EXTERNAL",
+  "time": null,
+  "included": null,
+  "notes": false
+ },
+ "deposit": null,
+ "notes": {
+  "allergy": 0,
+  "decoration": 0,
+  "team": 3,
+  "kitchen": false,
+  "setup": false
+ },
+ "activities": [],
+ "stepWords": [],
+ "totals": [
+  [
+   "final",
+   10210,
+   null,
+   "same"
+  ]
+ ],
+ "notPlaced": []
+}

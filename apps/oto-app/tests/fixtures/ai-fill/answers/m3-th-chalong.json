@@ -1,0 +1,300 @@
+{
+ "fields": {
+  "childName": "ZZ TEST Sasha",
+  "childAge": 7,
+  "eventDate": "2026-09-13",
+  "startTime": "17:00",
+  "endTime": "",
+  "room": "",
+  "park": "Oto Play Park – Robinson Chalong",
+  "kids": 6,
+  "adults": 5,
+  "extraKids": -1,
+  "extraAdults": -1,
+  "socks": "not_said",
+  "socksNote": "",
+  "bookingName": "",
+  "whatsapp": "",
+  "partyHost": "",
+  "secondHost": "",
+  "kidsFoodTime": "",
+  "adultsFood": "not_said",
+  "adultsFoodTime": "",
+  "drinksTime": "",
+  "setupReadyBy": "",
+  "setupBy": "",
+  "cake": "family",
+  "cakeCount": -1,
+  "cakeTime": "",
+  "cakeInPackage": "not_said",
+  "depositAmount": -1,
+  "depositDate": "",
+  "depositState": "not_said"
+ },
+ "at": [
+  {
+   "key": "childName",
+   "line": 5
+  },
+  {
+   "key": "childAge",
+   "line": 5
+  },
+  {
+   "key": "eventDate",
+   "line": 2
+  },
+  {
+   "key": "startTime",
+   "line": 3
+  },
+  {
+   "key": "park",
+   "line": 4
+  },
+  {
+   "key": "kids",
+   "line": 9
+  },
+  {
+   "key": "adults",
+   "line": 9
+  },
+  {
+   "key": "cake",
+   "line": 14
+  }
+ ],
+ "lines": [
+  {
+   "section": "charge",
+   "id": "",
+   "name": "บัตร (ผู้ใหญ่ 1 คน + เด็ก 1 คน)",
+   "qty": 5,
+   "price": 432,
+   "total": 2160,
+   "time": "",
+   "option": "",
+   "note": "บัตรละ 432 บาท รวมผู้ใหญ่ 1 คน + เด็ก 1 คน",
+   "line": 10
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "เด็ก 1 คน",
+   "qty": 1,
+   "price": 550,
+   "total": 550,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 11
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "ค่าจองโต๊ะ",
+   "qty": 1,
+   "price": 3000,
+   "total": 3000,
+   "time": "",
+   "option": "",
+   "note": "นำไปใช้เป็นเครดิตค่าอาหารและเครื่องดื่มได้เต็มจำนวน",
+   "line": 13
+  },
+  {
+   "section": "charge",
+   "id": "",
+   "name": "ค่าบริการนำเค้กมาเอง",
+   "qty": 1,
+   "price": 500,
+   "total": 500,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 14
+  },
+  {
+   "section": "show",
+   "id": "E2",
+   "name": "เกมซอมบี้",
+   "qty": 1,
+   "price": 4000,
+   "total": 4000,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 15
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-23",
+   "name": "พิซซ่ามาร์เกริต้า",
+   "qty": 1,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 17
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-29",
+   "name": "พิซซ่าไส้กรอก บรี และหัวหอม",
+   "qty": 1,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 18
+  },
+  {
+   "section": "kids_food",
+   "id": "",
+   "name": "สะเต๊ะไก่",
+   "qty": 6,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 19
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-10",
+   "name": "เฟรนช์ฟรายส์",
+   "qty": 6,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 20
+  },
+  {
+   "section": "kids_food",
+   "id": "RC-12",
+   "name": "ฮัมมูส",
+   "qty": 1,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 21
+  },
+  {
+   "section": "kids_food",
+   "id": "",
+   "name": "จานผลไม้",
+   "qty": 2,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 22
+  },
+  {
+   "section": "kids_drink",
+   "id": "",
+   "name": "น้ำแอปเปิล — เหยือก (เหยือกละ 1 ลิตร)",
+   "qty": 2,
+   "price": -1,
+   "total": -1,
+   "time": "",
+   "option": "",
+   "note": "",
+   "line": 23
+  }
+ ],
+ "notes": [
+  {
+   "box": "team",
+   "text": "เนื่องจากงานของคุณเริ่มหลัง 17:00 จึงได้รับโปรโมชันพิเศษ:",
+   "line": 6
+  },
+  {
+   "box": "team",
+   "text": "ค่าบัตรทั้งหมดนำไปใช้เป็นเครดิตค่าอาหารและเครื่องดื่ม",
+   "line": 8
+  },
+  {
+   "box": "team",
+   "text": "ยอดรวมนี้รวมเครดิตค่าอาหารและเครื่องดื่ม 5,160 บาท จากบัตรและค่าจองโต๊ะ",
+   "line": 31
+  }
+ ],
+ "totals": [
+  {
+   "of": "final",
+   "amount": 10210,
+   "line": 30
+  }
+ ],
+ "rest": [
+  {
+   "line": 1,
+   "kind": "greeting",
+   "of": 0
+  },
+  {
+   "line": 7,
+   "kind": "repeat",
+   "of": 10
+  },
+  {
+   "line": 9,
+   "kind": "repeat",
+   "of": 10
+  },
+  {
+   "line": 12,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 16,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 24,
+   "kind": "heading",
+   "of": 0
+  },
+  {
+   "line": 25,
+   "kind": "repeat",
+   "of": 10
+  },
+  {
+   "line": 26,
+   "kind": "repeat",
+   "of": 13
+  },
+  {
+   "line": 27,
+   "kind": "repeat",
+   "of": 14
+  },
+  {
+   "line": 28,
+   "kind": "repeat",
+   "of": 15
+  },
+  {
+   "line": 29,
+   "kind": "repeat",
+   "of": 11
+  },
+  {
+   "line": 32,
+   "kind": "greeting",
+   "of": 0
+  }
+ ]
+}
