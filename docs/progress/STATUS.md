@@ -1,3 +1,12 @@
+## 4 December 2026, 14:30: work paused on purpose; where to resume
+
+**Nothing is running.** Two pieces of work are open, both saved.
+
+1. **AI Fill rebuilt (SCRUM-1170), half built.** One reader for a pasted confirmed message and for an inbox conversation, answering in an enforced structure generated from one field map (`apps/oto-app/shared/beoFillFields.ts`), picking from the branch lists, keeping what is not on a list as a typed line. The engine stage is done: ten commits on branch `lane/ai-fill-engine-1170-20261204` (head `174d08664`, pushed, not on main, not on staging). The second stage (the review window, add-ons and extras lines for a party without a package, the account of lines not placed, the fixtures of three confirmations in Russian, English and Thai) was stopped about ten minutes in; its uncommitted edits are saved as branch `wip/saved-20261204/ai-fill-engine-1170`. Still to do after it: an independent review, the landing, the staging proof. Of the 17 older AI Fill check files, 11 are in line with the new reader, 5 still fail and `tests/ai-fill.check.ts` does not load: they are part of the second stage. Staging still runs the earlier AI Fill.
+2. **The BEO redesign's release to the live app: not done.** The release sheet stands as written (`docs/progress/plans/beo-redesign-20261130/PRODUCTION_RELEASE.md`: the cut is `846c027e9` for the HR app and the platform, the pre-flight read GO, "BEO record" on for both branches, deposits stay typed). It waits for a named night. Main has moved past the cut since; read what landed before releasing.
+
+Everything else of the BEO redesign is on staging as the table below says.
+
 ## 4 December, customer messaging release checks
 
 The source checks now cover operator-only setup of a park sender and require fresh permissions and sender configuration on a retry. All 77 affected API checks passed locally. Staging application code is identical to the revision with eight screenshots on SCRUM-733. The full source build is being repeated.
