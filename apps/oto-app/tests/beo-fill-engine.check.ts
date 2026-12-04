@@ -389,6 +389,36 @@ await check("6. the one read: the instruction, then the park's lists, then the t
   assert.deepEqual([read.facts.outcome, read.facts.attempts, read.facts.model, read.facts.mode], ["filled", 1, "zz-model", "confirmation"]);
 });
 
+await check("6. a confirmation keeps the complete birthday name, decanter serving and the credit on its charge", async () => {
+  const numbered = renderConfirmation([
+    "🎂 Birthday: ZZ TEST River’s 8th Birthday",
+    "🥤 Apple juice — 1 decanter × 302 = 302 THB",
+    "• Table reservation: 3,000 THB — fully credited toward food and drinks",
+    "🎈 Balloons: seven red balloons",
+    "• Entry for 11 adults — 2,750 THB",
+  ].join("\n"), AT).text;
+  const text = answerOf({
+    fields: { childName: "River" }, at: { childName: 1 },
+    lines: [
+      { section: "kids_drink", name: "Apple juice — decanter", qty: 1, price: 302, total: 302, line: 2 },
+      { section: "charge", name: "Table reservation", qty: 1, total: 3000, line: 3 },
+      { section: "charge", name: "Entry for adults", qty: 11, total: 2750, line: 5 },
+    ],
+    notes: [
+      { box: "team", text: "fully credited toward food and drinks", line: 3 },
+      { box: "decoration", text: "seven red balloons", line: 4 },
+      { box: "team", text: "keep the signed agreement", line: 3 },
+    ],
+  });
+  const read = await readFill(async () => ({ stopReason: "end_turn", text, model: "zz" }), { ...readInput, text: numbered });
+  assert.ok(read.ok);
+  assert.equal(read.answer.fields.childName?.v, "ZZ TEST River");
+  assert.equal(read.answer.lines[0]?.name, "Apple juice — 1 decanter");
+  assert.equal(read.answer.lines[1]?.note, "fully credited toward food and drinks");
+  assert.equal(read.answer.lines[2]?.name, "Entry for 11 adults");
+  assert.deepEqual(read.answer.notes.map(n => n.text), ["Balloons: seven red balloons", "keep the signed agreement"]);
+});
+
 await check("6. a cut answer is asked once more with a longer limit; cut twice, nothing is filled and the person is told why", async () => {
   const limits: number[] = [];
   const cutOnce: FillModel = async (request) => {

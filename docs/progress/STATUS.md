@@ -1,3 +1,9 @@
+## 4 December, SCRUM-1170 staging findings and retest
+
+All six CI jobs passed for `43136d49b89e4f27d9e13fe4e5b507d92eb3046a`. The HR staging app approved all nine texts. One repeat of the English package message shortened the birthday name and proposed title. The Thai ticket message repeated a table credit in team notes. Some Russian serving labels also varied. All quoted prices and counts matched. Both invented inbox chats passed, including the unanswered drinks offer. All 20 temporary party IDs, including setup checks, returned 404. The two simulator conversations and their history were removed.
+
+The correction uses the wording of the numbered confirmation line for a complete birthday title, a priced charge, a decanter serving and a repeated charge note. Jira is in Testing pending the second staging pass. [First staging receipt](../qa/proof-2026-12-04/SCRUM-1170/first-pass.json).
+
 ## 4 December, SCRUM-1170 hosted build repair
 
 The first hosted typecheck failed because the API test imported the HR app's separate validator. The failure reproduced at `57ff27f74c7cd73c21edb41284941777aeb5cb68` with the HR dependency absent. The request validator now lives beside the Event route's request schema. The platform can read and compare party charges using its own installation. The isolated API typecheck passed with zero output. Jira is in Testing pending the new CI run and staging proof.

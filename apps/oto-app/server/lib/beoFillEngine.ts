@@ -279,6 +279,55 @@ export type FillRead =
 /** The answer's length the first call allows, and the one the second allows when the first was cut. */
 export const FILL_MAX_TOKENS = [24_000, 64_000] as const;
 
+/** Keep explicit wording from a numbered confirmation when the read chose the same field and line. */
+function keepConfirmationWording(answer: BeoFillAnswer, numbered: string): void {
+  const withoutBullet = (text: string) => text.replace(/^[\s•*\p{Extended_Pictographic}\uFE0F\u200D]+/u, "").trim();
+  const source = new Map<number, string>();
+  for (const row of numbered.split("\n")) {
+    const match = /^(\d+)\| (.*)$/u.exec(row);
+    if (match) source.set(Number(match[1]), withoutBullet(match[2]!));
+  }
+  const child = answer.fields.childName;
+  if (typeof child?.v === "string" && child.v) {
+    // A labelled possessive birthday title gives the complete name before its age.
+    const full = /^birthday\s*:\s*([\p{L}\p{M} .'’-]{1,200})['’]s\s+\d+(?:st|nd|rd|th)\s+birthday\s*$/iu.exec(source.get(child.line) ?? "")?.[1]?.trim();
+    if (full?.toLowerCase().endsWith(" " + child.v.toLowerCase())) child.v = full;
+  }
+
+  const counts = new Map<number, number>();
+  for (const item of answer.lines) counts.set(item.line, (counts.get(item.line) ?? 0) + 1);
+  const chargeNotes = new Map<number, string>();
+  for (const item of answer.lines) {
+    const line = source.get(item.line);
+    if (!line || counts.get(item.line) !== 1) continue;
+    if (item.section === "charge") {
+      const price = /^(.+?)(?:\s+[–—]\s*|:\s*)[\d,.]+\s*(?:THB|บาท|бат|฿)(?:\s*[–—]\s*(.+))?$/iu.exec(line);
+      if (price && price[1]!.length <= 200 && item.total >= 0) {
+        item.name = price[1]!.trim();
+        const term = price[2]?.trim();
+        if (term && (!item.note || term.includes(item.note))) item.note = term;
+      }
+      if (item.note) chargeNotes.set(item.line, item.note);
+    } else if (!item.id && ["kids_drink", "adults_drink", "drink"].includes(item.section)) {
+      // A single decanter line can give both its serving and its multiplication.
+      const serving = /^(.+?)\s+[–—]\s*(\d+\s+[\p{L}\p{M} ]+)\s*×\s*[\d,.]+\s*=/u.exec(line);
+      if (serving && item.name.toLowerCase().startsWith(serving[1]!.toLowerCase())) {
+        item.name = serving[1] + " — " + serving[2]!.trim();
+      }
+    }
+  }
+
+  answer.notes = answer.notes.filter(note => {
+    if (note.box === "team" && chargeNotes.get(note.line)?.toLowerCase() === note.text.toLowerCase()) return false;
+    const line = source.get(note.line);
+    if (line) {
+      const words = withoutBullet(note.text);
+      if (words === line || words === line.replace(/^[^:]{1,32}:\s*/u, "")) note.text = line;
+    }
+    return true;
+  });
+}
+
 /**
  * The one read. Asked once more, and only once, when the answer was cut (with a longer limit),
  * declined or not readable; an answer cut twice fills nothing and says so, never half a BEO.
@@ -326,7 +375,10 @@ export async function readFill(
     else if (answered.stopReason === "refusal") last = "refused";
     else {
       const answer = readFillAnswer(answered.text);
-      if (answer) return { ok: true, answer, facts: facts("filled", attempt, answered) };
+      if (answer) {
+        if (input.mode === "confirmation") keepConfirmationWording(answer, input.text);
+        return { ok: true, answer, facts: facts("filled", attempt, answered) };
+      }
       last = "unreadable";
     }
   }

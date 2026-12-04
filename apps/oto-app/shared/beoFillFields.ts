@@ -65,7 +65,7 @@ const choice = (key: string, part: BeoFillPart, label: string, to: string, value
 /** Every field of the BEO that holds ONE value AI Fill may fill. */
 export const BEO_FILL_FIELDS: readonly BeoFillField[] = [
   // --- Event ---
-  words("childName", "event", "Birthday child", "event.childName", 200, "the birthday child's name, as written"),
+  words("childName", "event", "Birthday child", "event.childName", 200, "the birthday child's complete name as written, including every word before a possessive birthday title; never shorten or translate it"),
   count("childAge", "event", "Age the child turns", "event.childAge", "the age the child turns at this party"),
   day("eventDate", "event", "Date", "event.eventDate", "the party's date. With no year it is the next such day on or after today"),
   time("startTime", "event", "Start", "event.startTime", "when the party starts"),

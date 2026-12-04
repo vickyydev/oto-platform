@@ -1,0 +1,202 @@
+{
+  "revision": "43136d49b89e4f27d9e13fe4e5b507d92eb3046a",
+  "ciRun": "47301521443",
+  "deployment": "dep-dc98sn6tlv9c738c1cn0",
+  "runs": [
+    {
+      "run": "m1-en-1",
+      "seconds": 8.3,
+      "expectedChecks": 72,
+      "right": 72,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m1-ru-1",
+      "seconds": 7.1,
+      "expectedChecks": 72,
+      "right": 72,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m1-ru-2",
+      "seconds": 8.5,
+      "expectedChecks": 72,
+      "right": 72,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m1-ru-3",
+      "seconds": 6.9,
+      "expectedChecks": 72,
+      "right": 72,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m1-th-1",
+      "seconds": 9.1,
+      "expectedChecks": 72,
+      "right": 72,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m2-en-1",
+      "seconds": 6.6,
+      "expectedChecks": 36,
+      "right": 36,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m2-en-2",
+      "seconds": 4.7,
+      "expectedChecks": 36,
+      "right": 34,
+      "failedChecks": [
+        "title proposed by the park",
+        "birthday child"
+      ],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m2-en-3",
+      "seconds": 5.3,
+      "expectedChecks": 36,
+      "right": 36,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m2-ru-1",
+      "seconds": 5.6,
+      "expectedChecks": 36,
+      "right": 36,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m2-th-1",
+      "seconds": 5.4,
+      "expectedChecks": 36,
+      "right": 36,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m3-en-1",
+      "seconds": 4.4,
+      "expectedChecks": 39,
+      "right": 39,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m3-en-2",
+      "seconds": 5.2,
+      "expectedChecks": 39,
+      "right": 39,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m3-en-3",
+      "seconds": 4.7,
+      "expectedChecks": 39,
+      "right": 39,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m3-ru-1",
+      "seconds": 4.6,
+      "expectedChecks": 39,
+      "right": 39,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    },
+    {
+      "run": "m3-th-1",
+      "seconds": 5,
+      "expectedChecks": 40,
+      "right": 40,
+      "failedChecks": [],
+      "unplacedLines": [],
+      "deleted": true
+    }
+  ],
+  "fixtureComparisonFindings": [
+    "The second English package run shortened the full birthday name and proposed title.",
+    "The Thai ticket confirmation copied the table credit into team notes as a fourth note."
+  ],
+  "repetition": [
+    "Russian workshop: serving and charge labels varied in wording; the counts and prices agreed.",
+    "English package: the birthday name and derived title differed once.",
+    "English ticket party: all three runs matched."
+  ],
+  "inbox": {
+    "C01": {
+      "http": 200,
+      "seconds": 2.2,
+      "checks": {
+        "linked": true,
+        "transcript": true,
+        "children": true,
+        "adults": true,
+        "start": true,
+        "end": true,
+        "kidsFood": true,
+        "drinks": true,
+        "show": true,
+        "cake": true,
+        "noExtraOrder": true,
+        "peanut": true
+      }
+    },
+    "C09": {
+      "http": 200,
+      "seconds": 1.9,
+      "checks": {
+        "linked": true,
+        "transcript": true,
+        "children": true,
+        "adults": true,
+        "start": true,
+        "end": true,
+        "kidsFood": true,
+        "drinks": true,
+        "show": true,
+        "cake": true,
+        "noExtraOrder": true
+      }
+    }
+  },
+  "simulatorCleanup": {
+    "state": "succeeded",
+    "mode": "remove",
+    "rows": 2
+  },
+  "eventCleanup": {
+    "checked": 20,
+    "absent": 20,
+    "remaining": 0,
+    "other": 0
+  }
+}
