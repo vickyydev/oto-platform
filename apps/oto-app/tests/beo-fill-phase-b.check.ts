@@ -45,6 +45,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import pg from "pg";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -261,8 +262,7 @@ registerAIRoutes(app, fakeAuth, {
   // These new fixture parties have no billed or paid items at the till.
   paidLines: async () => new Map(),
   ai,
-  // The park group's SAVED advice and output format, as staging has them: the conversation block reaches the model all the same.
-  readSetting: async (_req, key) => (key === "ai_beo_parsing_advice" ? SAVED_ADVICE : key === "ai_beo_parsing_output_format" ? SAVED_FORMAT : null),
+  fill: scriptedFillReader(ai.complete),
   inboxConfirmation: async (_req, conversationId) => inbox.get(conversationId) ?? { ok: false, reason: "inbox_unreachable" },
   catalogue: async (event) => {
     if (catalogueDown) throw new Error("ZZ the catalogue is down");
