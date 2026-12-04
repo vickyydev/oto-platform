@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { channelAccount, conversation, message, schema as s, template, type Db } from '@oto/db';
-import { insideFreeTextWindow, isTwilioContentSid, TWILIO_SANDBOX_NUMBER } from '@oto/messaging';
+import { insideFreeTextWindow, TWILIO_SANDBOX_NUMBER } from '@oto/messaging';
 import {
   InboxReplyRefusalSchema,
   renderTemplate,
@@ -19,6 +19,8 @@ import type { Exec, Tx } from '../tx';
 import type { InboxChannels } from './channels';
 import { loadVisibleConversation, type InboxViewer } from './read-visibility';
 import { templatesForThread } from './templates';
+import { permitsCareTemplate } from './twilio-template';
+import { twilioServiceConsent } from './customer-reply-consent';
 import { cancelAiForThread } from './ai-turns';
 
 /**
@@ -212,11 +214,14 @@ export async function replyToConversation(
   if (customerLine) {
     const [recipient] = await tx.select({ optedOutAt: s.contact.optedOutAt }).from(s.contact)
       .where(and(eq(s.contact.operatorId, account.operatorId), eq(s.contact.id, conv!.contactId)));
-    if (!recipient || recipient.optedOutAt || !conv!.lastCustomerMessageAt) {
-      throw errors.conflict('NOT_ALLOWED', 'Ask the customer to start or resume WhatsApp messaging with this park.');
+    if (!recipient || recipient.optedOutAt) {
+      throw errors.conflict('NOT_ALLOWED', 'This customer has opted out of WhatsApp messages.');
+    }
+    if (!window.open && !await twilioServiceConsent(tx, conv!)) {
+      throw errors.conflict('NOT_ALLOWED', 'Ask the customer to message this park on WhatsApp to open a reply window.');
     }
   }
-  const approvedForTwilio = (t: typeof template.$inferSelect) => t.approvalStatus === 'approved' && isTwilioContentSid(t.providerTemplateName);
+  const approvedForTwilio = (t: typeof template.$inferSelect) => permitsCareTemplate(found.channel, account.branchId, t);
   /** The refusal that offers the templates which may still be sent. */
   const templateRefusal = async (code: 'TEMPLATE_REQUIRED' | 'TEMPLATE_NOT_APPROVED', sentence: string) => {
     const qualifying = await templatesForThread(tx, thread, { outsideWindow: true });

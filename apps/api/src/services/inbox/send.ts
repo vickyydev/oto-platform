@@ -19,6 +19,8 @@ import { recordRun } from '../ops';
 import { outboundMessagingPaused } from '../suite-flags';
 import { withTx } from '../tx';
 import type { InboxChannels } from './channels';
+import { permitsCareTemplate } from './twilio-template';
+import { twilioServiceConsent } from './customer-reply-consent';
 
 /**
  * THE INBOX SEND PATH AND ITS JOB (S2-19 I2f, SCRUM-585; plan
@@ -284,6 +286,8 @@ export async function sendQueuedMessage(
       optedOutAt: contact.optedOutAt,
       account: channelAccount,
       templateKey: template.key,
+      templateBranch: template.branchId,
+      templateChannel: template.channel,
       templateBody: template.body,
       providerTemplateName: template.providerTemplateName,
       approvalStatus: template.approvalStatus,
@@ -303,7 +307,7 @@ export async function sendQueuedMessage(
     result = local('CHANNEL_NOT_CONNECTED', false, 'no channel account');
   } else if (row.erasedAt) {
     result = local('CONTACT_ERASED', false, 'the contact was erased');
-  } else if (row.account.provider === 'twilio' && (row.optedOutAt || (row.account.branchId !== null && row.account.externalId !== TWILIO_SANDBOX_NUMBER && !row.conversation.lastCustomerMessageAt))) {
+  } else if (row.account.provider === 'twilio' && row.optedOutAt) {
     result = local('NOT_ALLOWED', false, 'The customer must be available for a WhatsApp reply on this line.');
   } else if (row.conversation.archivedAt) {
     result = local('CONVERSATION_CLEARED', false, 'the conversation was cleared with Start over');
@@ -333,15 +337,19 @@ export async function sendQueuedMessage(
       const inWindow =
         windowHours === null || insideFreeTextWindow(row.conversation.lastCustomerMessageAt, at, windowHours);
       let content: OutboundContent | LocalResult;
-      if (claimed.mediaFileIds.length > 0) {
+      const customerLine = row.account.provider === 'twilio' && row.account.branchId !== null && row.account.externalId !== TWILIO_SANDBOX_NUMBER;
+      if (customerLine && !inWindow && (!permitsCareTemplate(found.channel, row.account.branchId, {
+        key: row.templateKey, branchId: row.templateBranch, channel: row.templateChannel,
+        approvalStatus: row.approvalStatus, providerTemplateName: row.providerTemplateName,
+      }) || !await twilioServiceConsent(db, row.conversation))) {
+        content = local('TEMPLATE_NOT_APPROVED', false, 'A current child-care WhatsApp confirmation and an approved care template are required.');
+      } else if (claimed.mediaFileIds.length > 0) {
         // A row that carries a file is that file, its body the caption; the
         // link is minted now, for this attempt.
         content = await mediaContent(db, deps.storage ?? null, claimed.operatorId, claimed.mediaFileIds, body);
       } else if (claimed.templateId && row.templateKey !== null) {
-        const approved = row.approvalStatus === 'approved' && row.providerTemplateName;
-        if (row.account.provider === 'twilio' && row.account.externalId !== TWILIO_SANDBOX_NUMBER && !inWindow && !(approved && isTwilioContentSid(row.providerTemplateName))) {
-          content = local('TEMPLATE_NOT_APPROVED', false, 'Choose an approved Twilio WhatsApp template.');
-        } else if (approved || !inWindow) {
+        const approved = row.approvalStatus === 'approved' && row.providerTemplateName && (!customerLine || isTwilioContentSid(row.providerTemplateName));
+        if (approved || !inWindow) {
           // An approved template goes as one, its values as body parameters.
           // Outside the window a template whose channel needs no approval
           // goes as a template too (the simulator honours that); a live

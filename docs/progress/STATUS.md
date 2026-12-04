@@ -1,3 +1,9 @@
+## 4 December, customer WhatsApp and shop availability in staging preparation
+
+SCRUM-733 connects party and drop-off actions to the permitted family conversation and uses a registered park sender for customer WhatsApp. The local HTTP rehearsal covered a consented first contact, a signed delivery callback before the send returned, a duplicate submit, an inbound reply and opt-out. The staging Twilio account currently has only the shared sandbox. [Provider inventory](../qa/proof-2026-12-04/SCRUM-733/provider-inventory.json)
+
+SCRUM-1171 refreshes available stock when another cashier bought the last unit. Two disposable tills exercised the refusal and basket correction locally. Staging acceptance for both changes is pending.
+
 ## 4 December, staging proofs complete for 28 original findings and two follow-ups
 
 All 28 original tickets and SCRUM-1168 and SCRUM-1169 read Deployed with evidence. The current product revision is 7e00cdbe9. The new-park child was picked up and both signed cash closes survived cleanup. [Full proof index](../qa/proof-2026-12-04/park-day-repairs.md) ? [Full source CI](https://github.com/vickyydev/oto-platform/actions/runs/47219513551)

@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-12-04T05:28:55.539Z",
+  "environment": "oto-api-staging",
+  "source": "Twilio Channels Senders read-only API (WhatsApp), using the account bound to staging",
+  "status": 200,
+  "sandboxRecords": 1,
+  "sandboxStatus": "OFFLINE",
+  "parkSenders": 0,
+  "sandboxEnabled": true,
+  "customerEnabled": false,
+  "publicOriginSet": true,
+  "allowlistConfigured": true
+}

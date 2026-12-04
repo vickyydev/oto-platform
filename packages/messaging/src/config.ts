@@ -1,5 +1,5 @@
 import { normalizePhone } from '@oto/shared';
-import { TWILIO_SANDBOX_NUMBER, type TwilioConfig } from './twilio';
+import { isTwilioContentSid, TWILIO_SANDBOX_NUMBER, type TwilioConfig } from './twilio';
 import type { WhatsAppCloudConfig } from './whatsapp-cloud';
 
 /**
@@ -236,7 +236,10 @@ export function twilioConfigFrom(
   ].filter((m): m is string => m !== null);
   const publicUrl = parsePublicOrigin(rawOrigin);
   const allowedNumbers = parseAllowedNumbers(rawAllowed);
+  const careVariable = 'INBOX_TWILIO_CHILD_CARE_CONTENT_SIDS_' + account.credentialRef;
+  const careSids = set(env, careVariable)?.split(',').map((id) => id.trim()) ?? [];
   const invalid = [
+    registered && careSids.some((id) => !isTwilioContentSid(id)) ? careVariable : null,
     set(env, senderVariable) && !registered ? senderVariable : null,
     rawOrigin && !publicUrl ? INBOX_ENV.twilioPublicUrl : null,
     accountSid && !/^AC[0-9a-fA-F]{32}$/.test(accountSid) ? names.accountSid : null,
@@ -251,7 +254,7 @@ export function twilioConfigFrom(
     publicUrl: publicUrl!,
     webhookPath: account.webhookPath,
     allowedNumbers: allowedNumbers ?? [],
-    ...(registered ? { customerSender: true } : {}),
+    ...(registered ? { customerSender: true, childCareContentSids: careSids } : {}),
     ...(account.displayName ? { displayName: account.displayName } : {}),
   };
 }

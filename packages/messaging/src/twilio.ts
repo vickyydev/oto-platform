@@ -163,6 +163,7 @@ export interface TwilioConfig {
   allowedNumbers: readonly string[];
   /** Enabled only for a registered sender bound to its own credential reference. */
   customerSender?: boolean;
+  childCareContentSids?: readonly string[];
   displayName?: string;
   /** Overridden only to point at a mock. */
   apiBaseUrl?: string;
@@ -651,6 +652,10 @@ export class TwilioWhatsAppChannel implements MessagingChannel {
   private readonly maxPaceWaitMs: number;
   /** When the next send may leave, in epoch milliseconds (the sandbox's pace). */
   private nextSlotAt = 0;
+
+  permitsChildCareFollowUp(sid: string | null): boolean {
+    return !!this.cfg.customerSender && sid !== null && !!this.cfg.childCareContentSids?.includes(sid);
+  }
 
   constructor(cfg: TwilioConfig, deps: TwilioChannelDeps = {}) {
     const missing = (['accountSid', 'authToken', 'sender', 'publicUrl', 'webhookPath'] as const).filter((k) => !cfg[k]);
