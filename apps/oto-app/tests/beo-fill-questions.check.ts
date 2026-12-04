@@ -36,6 +36,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import pg from "pg";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -189,7 +190,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => (req.get("x-test-as") ? fakeAuth(req, res, next) : next()));
 registerAIRoutes(app, fakeAuth, {
   ai,
-  readSetting: async (_req, key) => (key === "ai_beo_parsing_advice" ? savedAdvice : null),
+  fill: scriptedFillReader(ai.complete),
   inboxConfirmation: async (_req, conversationId) => inbox.get(conversationId) ?? { ok: false, reason: "inbox_unreachable" },
   catalogue: async (event) => loadBeoCatalogue(db, { tenantId: event.tenantId, branchId: event.branchId }),
   tillMenu: async () => ({ status: "not_linked", message: null, items: [] }),

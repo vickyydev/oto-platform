@@ -48,6 +48,7 @@ import { createServer as createHttpServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express, { type NextFunction, type Request, type Response } from "express";
 import pg from "pg";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -193,6 +194,7 @@ const stubbed = express();
 stubbed.use(express.json({ limit: "1mb" }));
 registerAIRoutes(stubbed, fakeAuth, {
   ai,
+  fill: scriptedFillReader(ai.complete),
   now: () => FIXED_NOW,
   inboxConfirmation: async (_req, conversationId) => {
     inboxCalls.push(conversationId);
@@ -667,7 +669,7 @@ try {
       }
       next();
     });
-    registerAIRoutes(real, fakeAuth, { ai });
+    registerAIRoutes(real, fakeAuth, { ai, fill: scriptedFillReader(ai.complete) });
     const realUrl = await listen(real);
     const call = async (eventId: string, platformSession: boolean | "ended") => {
       const header = platformSession === "ended" ? "ended" : platformSession ? "yes" : null;

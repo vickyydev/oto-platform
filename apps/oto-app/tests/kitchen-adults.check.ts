@@ -55,6 +55,7 @@ import type { AddressInfo } from "node:net";
 import { serveUnpaidPartyBilling } from "./fixtures/unpaid-party-till";
 import express, { type NextFunction, type Request, type Response } from "express";
 import pg from "pg";
+import { scriptedFillReader } from "./fixtures/ai-fill/scripted";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -229,7 +230,7 @@ const servers: Server[] = [];
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => (req.get("x-test-as") ? fakeAuth(req, res, next) : next()));
-registerAIRoutes(app, fakeAuth, { ai, inboxConfirmation: async () => ({ ok: false, reason: "inbox_unreachable" }) });
+registerAIRoutes(app, fakeAuth, { ai, fill: scriptedFillReader(ai.complete), inboxConfirmation: async () => ({ ok: false, reason: "inbox_unreachable" }) });
 registerBeoRoutes(app);
 const server = createHttpServer(app);
 servers.push(server);
