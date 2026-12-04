@@ -459,6 +459,7 @@ try {
           tillLines.set(id, TILL_LINES);
           const reading = await call("GET", `/api/events/${id}/beo/till-billing`);
           assert.equal(reading.body.status, status, door);
+          const before = await storedOf(id);
           const lines = [{ ...k1, quantity: 1 }];
           let result;
           if (door === "BEO") {
@@ -483,7 +484,9 @@ try {
           assert.equal(result.status, offline ? refusedStatus : nonPartyTill ? 409 : 200, `${door}: ${JSON.stringify(result.body)}`);
           if (offline) assert.equal(door === "till" ? result.body.error : result.body.message, refusal);
           if (nonPartyTill) assert.equal(result.body.error, "not_a_party");
-          const kids = (await storedOf(id)).kids;
+          const after = await storedOf(id);
+          if (offline || nonPartyTill) assert.deepEqual(after, before, door);
+          const kids = after.kids;
           assert.equal(kids.find(line => line.itemName === k1.itemName)?.quantity, offline || nonPartyTill || status === "ok" ? 2 : 1, door);
         }
       });
