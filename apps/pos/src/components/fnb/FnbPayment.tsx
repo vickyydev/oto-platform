@@ -216,7 +216,7 @@ export function FnbPayment({ total, wristband, pickupCode, stage, onBack, credit
   };
 
   return (
-    <div className="h-full flex flex-col items-center justify-center p-6 animate-in fade-in duration-300">
+    <div className="min-h-full flex flex-col items-center justify-center p-6 animate-in fade-in duration-300">
       <div className="w-full max-w-xl">
         <div className="text-center mb-6">
           <div className="text-muted-foreground">Amount due</div>

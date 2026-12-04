@@ -296,3 +296,45 @@ test.describe('the handheld till', () => {
     expect(closed.sale.receiptNumber).toBeTruthy();
   });
 });
+
+test.describe('shop payment on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('Back stays tappable after a stock refusal on a short counter or phone', async ({ page }) => {
+    requireFixture();
+    expect(process.env.POS_E2E_DATABASE_URL).toBeTruthy();
+    const desk = { width: 1440, height: 900 };
+    await page.setViewportSize(desk);
+    await signInAtTheCounter(page);
+    await page.getByRole('button', { name: 'Shop', exact: true }).click();
+    await page.getByRole('button', { name: /No wristband.*continue as guest/i }).click();
+    await page.getByRole('button', { name: /Water Bottle/ }).first().click();
+
+    const message = 'Water Bottle is out of stock. Change the order before taking payment.';
+    await page.route('**/api/sales/*/finalise', route => route.fulfill({
+      status: 409, contentType: 'application/json', json: { error: { code: 'STOCK_SHORT', message } },
+    }));
+    for (const viewport of [desk, { width: 1280, height: 760 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(desk);
+      await page.getByRole('button', { name: /^Charge/ }).click();
+      await page.getByRole('button', { name: /^Cash.*Collect/i }).click();
+      const record = page.getByRole('button', { name: 'Record cash', exact: true });
+      const refusal = page.waitForResponse(r => r.request().method() === 'POST' && /\/finalise$/.test(new URL(r.url()).pathname));
+      await record.click();
+      const response = await refusal;
+      expect(response.status()).toBe(409);
+      await expect(page.getByText(message, { exact: true }).first()).toBeVisible();
+
+      await page.setViewportSize(viewport);
+      const back = page.getByRole('button', { name: 'Back', exact: true });
+      await back.scrollIntoViewIfNeeded();
+      const centreHitsBack = await back.evaluate(button => {
+        const bounds = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));
+      });
+      expect(centreHitsBack, `Back at ${viewport.width} × ${viewport.height}`).toBe(true);
+      await back.tap();
+      await expect(page.getByRole('button', { name: 'Remove one Water Bottle' })).toBeVisible();
+    }
+  });
+});
