@@ -80,7 +80,7 @@ export async function posConversation(db: Tx, ctx: ContactCtx, source: Source, c
   let conversationId = candidates[0]?.id;
   if (!conversationId) {
     if (!confirmed) throw errors.conflict('CUSTOMER_MESSAGE_REQUIRED',
-      'Ask the guardian to message this park?s WhatsApp number first, then open their conversation here.');
+      'Ask the guardian to message the park on WhatsApp first, then open their conversation here.');
     if (senders.length !== 1) throw senderAmbiguous();
     const created = await createContact(db, ctx, {
       channelAccountId: senders[0]!.id, identity: phone, displayName: name?.trim() || 'Guardian',

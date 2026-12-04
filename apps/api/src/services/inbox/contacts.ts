@@ -401,7 +401,7 @@ export async function createContact(
     actorAccountId: ctx.viewer.accountId,
     action: 'inbox.contact.create',
     entityType: 'inbox.contact',
-    entityId: made!.id,
+    entityId: made.id,
     operatorId,
     branchId: account.branchId,
     requestId: ctx.requestId,

@@ -115160,6 +115160,133 @@
         }
       }
     },
+    "/inbox/pos-context": {
+      "post": {
+        "description": "Open the existing customer WhatsApp conversation for this park’s drop-off or party. Opening sends nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "dropoff",
+                      "party"
+                    ]
+                  },
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "recordId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "branchId",
+                  "recordId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "conversationId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "conversationId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inbox/customer-senders": {
+      "post": {
+        "description": "Bind a preconfigured registered Twilio customer sender to one park. The response contains the webhook path for inbound messages and delivery updates.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "credentialRef": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9_]{1,64}$"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "credentialRef",
+                  "displayName"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "branchId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "webhookPath": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "branchId",
+                    "webhookPath"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/inbox/conversations/{id}/contact": {
       "get": {
         "description": "The contact behind a conversation, with what the list does not carry: the channel’s own profile name (`profileName`, as last seen) and whether the shown name was set by staff (`nameSetByStaff`, `nameSetAt`). Needs inbox:conversation:read somewhere in the operator; 404 when the conversation is not the caller’s to see.",
