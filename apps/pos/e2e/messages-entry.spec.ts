@@ -78,4 +78,34 @@ test('Drop-off refuses a missing conversation, then opens only the resolved pare
   expect(targetPath).toBe('/?c=' + id);
   expect(new URL(page.url()).pathname).toBe('/drop-off');
   await inbox.close();
+
+  // Only received, stored image IDs can be chosen. Opening or cancelling the picker must never authorize anyone.
+  const imageId = crypto.randomUUID();
+  let guardianWrites = 0;
+  page.on('request', r => {
+    if (r.method() === 'POST' && /\/guardians$/.test(new URL(r.url()).pathname)) guardianWrites++;
+  });
+  await page.route('**/api/inbox/conversations/' + id + '/messages', route => route.fulfill({ json: {
+    messages: [
+      { id: crypto.randomUUID(), direction: 'outbound', authorKind: 'staff', mediaFileIds: [crypto.randomUUID()], redacted: false },
+      { id: crypto.randomUUID(), direction: 'inbound', authorKind: 'customer', mediaFileIds: [imageId], redacted: false },
+    ], olderCursor: null,
+  } }));
+  await page.route('**/api/files/' + imageId + '/url', route => route.fulfill({ json: {
+    url: baseURL + '/local-received-pickup-photo', contentType: 'image/png',
+  } }));
+  await page.route('**/local-received-pickup-photo', route => route.fulfill({ contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+  }));
+  await panel.getByRole('button', { name: 'Add authorized pickup from an Inbox photo' }).click();
+  const photos = page.getByRole('dialog', { name: 'Add pickup from an Inbox photo' });
+  const buttons = photos.getByRole('button', { name: /Select received photo/ });
+  await expect(buttons).toHaveCount(1);
+  await buttons.click();
+  await expect(photos.getByRole('button', { name: 'Save as authorized pickup' })).toBeDisabled();
+  await photos.getByLabel("Pickup person's name").fill('ZZ TEST authorized adult');
+  await expect(photos.getByRole('button', { name: 'Save as authorized pickup' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(photos).toBeHidden();
+  expect(guardianWrites).toBe(0);
 });
