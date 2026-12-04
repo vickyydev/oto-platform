@@ -469,12 +469,15 @@ await check("6. alternate citations keep the same custom show name and extra adm
 
 await check("6. a quoted group workshop retains its group size and total on each read", async () => {
   const text = renderConfirmation("15:00 — ZZ craft workshop\nZZ craft for 8 children — 800 THB", AT).text;
-  for (const note of ["", "for 8 children", "8 children"]) {
+  for (const [note, expectedNote] of [
+    ["", "for 8 children"], ["for 8 children", "for 8 children"], ["8 children", "for 8 children"],
+    ["ZZ craft for 8 children", "for 8 children"], ["ZZ craft for 8 children at the blue table", "ZZ craft for 8 children at the blue table"],
+  ] as const) {
     const r = await readFill(async () => ({ stopReason: "end_turn", model: "zz", text: answerOf({ lines: [
-      { section: "show", name: "ZZ craft", id: "E1", time: "15:00", qty: 8, total: 800, line: 1, note },
+      { section: "show", name: "ZZ craft workshop", id: "E1", time: "15:00", qty: 8, total: 800, line: 1, note },
     ], rest: [{ line: 2, kind: "repeat", of: 1 }] }) }), { ...readInput, text });
     assert.ok(r.ok);
-    assert.deepEqual(r.answer.lines.map(l => [l.qty, l.total, l.note]), [[8, 800, "for 8 children"]]);
+    assert.deepEqual(r.answer.lines.map(l => [l.qty, l.total, l.note]), [[8, 800, expectedNote]]);
   }
 });
 

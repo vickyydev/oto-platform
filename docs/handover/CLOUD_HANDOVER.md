@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**4 December, SCRUM-1170 workshop wording.** All nine texts placed their source lines and passed 450 checks after a staging restart. T-Rex showed as a park activity and opened in Programme at 12:30. One of three Russian workshop confirmations repeated the activity name in its group note. The group, price and time matched on all three. The reader now recognises that full quoted label and preserves separate instructions. Both inbox tests passed. All the invented parties and histories were removed. Jira stays in Testing until the repeat check passes on this revision. [Staging results](../qa/proof-2026-12-04/SCRUM-1170/workshop-repeat.json).
+
+
 **4 December, SCRUM-1170 saved fields verified on staging.** The nine confirmations passed all 450 checks. Three reads of each original agreed, and applying the package and ticket confirmations again kept their orders single. Both inbox chats saved only their agreed details. The T-Rex activity could be reopened and edited under Programme. The review still called its button “Outside company” for a park activity. This change names the actual destination and keeps the outside-provider wording for an outside act. [Saved-field receipts](../qa/proof-2026-12-04/SCRUM-1170/saved-fields.json).
 
 

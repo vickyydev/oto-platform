@@ -313,14 +313,20 @@ function keepConfirmationWording(answer: BeoFillAnswer, numbered: string): void 
       const groups = cited.map(n => /\s((?:for\s+(\d+)\s+(?:children|kids|guests)|для\s+(\d+)\s+(?:детей|гостей)|สำหรับเด็ก\s+(\d+)\s+คน))\s+[–—-]\s*([\d,.]+)\s*(?:THB|บาท|бат|฿)$/iu.exec(source.get(n) ?? ""))
         .filter(m => m && Number(m[2] ?? m[3] ?? m[4]) === item.qty && Number(m[5]!.replace(/,/g, "")) === item.total);
       if (groups.length === 1) {
-        const group = groups[0]![1]!;
+        const match = groups[0]!;
+        const group = match[1]!;
+        const quotedName = nameKey(match.input.slice(0, match.index));
         // The roster size and total are structured fields; keep their source wording
         // when the note merely repeats them, retaining any separate staff instruction.
         const extra = item.note.trim();
         const numbers = (extra.match(/\d+(?:,\d{3})*(?:\.\d+)?/gu) ?? []).map(x => Number(x.replace(/,/g, "")));
         const groupWords = (extra.match(/[\p{L}\p{M}]+/gu) ?? []).every(w =>
           /^(?:for|of|per|each|children|kids|guests|thb|total|для|на|за|детей|ребёнка|ребенка|гостей|бат|всего|итого|คน|บาท|สำหรับเด็ก)$/iu.test(w));
-        if (!extra || nameKey(group).includes(nameKey(extra)) || (groupWords && numbers.includes(item.qty) && numbers.every(n => n === item.qty || n === item.total || n === item.price))) item.note = group;
+        // The model may copy the whole priced label into the note. Strip the name
+        // only when it belongs to this same activity and the rest is exactly the quoted group.
+        const nameAndGroup = quotedName.length > 0 && ` ${nameKey(item.name)} `.includes(` ${quotedName} `)
+          && nameKey(extra) === `${quotedName} ${nameKey(group)}`;
+        if (!extra || nameAndGroup || nameKey(group).includes(nameKey(extra)) || (groupWords && numbers.includes(item.qty) && numbers.every(n => n === item.qty || n === item.total || n === item.price))) item.note = group;
       }
     }
     if (item.section === "charge") {
