@@ -1,0 +1,487 @@
+{
+  "source": "c27e0c3714fd9a3a6d98a46322dab4e3d924b95e",
+  "ci": "https://github.com/vickyydev/oto-platform/actions/runs/47357716602",
+  "service": "oto-app-staging",
+  "deployment": "dep-dc9djsmtlv9c738j2ba0",
+  "liveAtUTC": "2026-12-04T15:22:50.546154Z",
+  "runs": [
+    {
+      "message": "m1",
+      "language": "ru",
+      "run": 1,
+      "branch": "Robinson Chalong",
+      "seconds": 9.1,
+      "expected": 73,
+      "right": 73,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m1",
+      "language": "ru",
+      "run": 2,
+      "branch": "Robinson Chalong",
+      "seconds": 8.2,
+      "expected": 73,
+      "right": 73,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m1",
+      "language": "ru",
+      "run": 3,
+      "branch": "Robinson Chalong",
+      "seconds": 8.7,
+      "expected": 73,
+      "right": 73,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m1",
+      "language": "en",
+      "run": 1,
+      "branch": "Robinson Chalong",
+      "seconds": 8.3,
+      "expected": 73,
+      "right": 73,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m1",
+      "language": "th",
+      "run": 1,
+      "branch": "Robinson Chalong",
+      "seconds": 9.3,
+      "expected": 73,
+      "right": 73,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m2",
+      "language": "ru",
+      "run": 1,
+      "branch": "Central Floresta",
+      "seconds": 5.2,
+      "expected": 37,
+      "right": 37,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0,
+      "tRexInProgramme": true
+    },
+    {
+      "message": "m2",
+      "language": "en",
+      "run": 1,
+      "branch": "Central Floresta",
+      "seconds": 6.1,
+      "expected": 37,
+      "right": 37,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0,
+      "tRexInProgramme": true
+    },
+    {
+      "message": "m2",
+      "language": "en",
+      "run": 2,
+      "branch": "Central Floresta",
+      "seconds": 5.3,
+      "expected": 37,
+      "right": 37,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0,
+      "tRexInProgramme": true
+    },
+    {
+      "message": "m2",
+      "language": "en",
+      "run": 3,
+      "branch": "Central Floresta",
+      "seconds": 6,
+      "expected": 37,
+      "right": 37,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0,
+      "tRexInProgramme": true
+    },
+    {
+      "message": "m2",
+      "language": "th",
+      "run": 1,
+      "branch": "Central Floresta",
+      "seconds": 5.4,
+      "expected": 37,
+      "right": 37,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0,
+      "tRexInProgramme": true
+    },
+    {
+      "message": "m3",
+      "language": "ru",
+      "run": 1,
+      "branch": "Robinson Chalong",
+      "seconds": 6.4,
+      "expected": 40,
+      "right": 40,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m3",
+      "language": "en",
+      "run": 1,
+      "branch": "Robinson Chalong",
+      "seconds": 5.1,
+      "expected": 40,
+      "right": 40,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m3",
+      "language": "en",
+      "run": 2,
+      "branch": "Robinson Chalong",
+      "seconds": 4.7,
+      "expected": 40,
+      "right": 40,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m3",
+      "language": "en",
+      "run": 3,
+      "branch": "Robinson Chalong",
+      "seconds": 5,
+      "expected": 40,
+      "right": 40,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    },
+    {
+      "message": "m3",
+      "language": "th",
+      "run": 1,
+      "branch": "Robinson Chalong",
+      "seconds": 5.3,
+      "expected": 40,
+      "right": 40,
+      "wrong": 0,
+      "headline": "Everything in the message was placed",
+      "unplaced": [],
+      "approvalStatus": 200,
+      "held": [],
+      "cleanup": [
+        204,
+        404
+      ],
+      "blockedWrites": 0
+    }
+  ],
+  "originals": {
+    "m1": {
+      "structuredFieldsAgree": true,
+      "notesAgree": true,
+      "seconds": [
+        9.1,
+        8.2,
+        8.7
+      ]
+    },
+    "m2": {
+      "structuredFieldsAgree": true,
+      "notesAgree": true,
+      "seconds": [
+        6.1,
+        5.3,
+        6
+      ]
+    },
+    "m3": {
+      "structuredFieldsAgree": true,
+      "notesAgree": true,
+      "seconds": [
+        5.1,
+        4.7,
+        5
+      ]
+    }
+  },
+  "visibleTabs": {
+    "m1": {
+      "domCounts": {
+        "kids": 5,
+        "adults": 7,
+        "bar": 5
+      },
+      "expectedCounts": {
+        "kids": 5,
+        "adults": 7,
+        "bar": 5
+      },
+      "showName": "Make & Take Workshop",
+      "qty": 14,
+      "price": 1400,
+      "clock": "18:00",
+      "programmeRow": [
+        "18:00Make & Take WorkshopOn the POS bill"
+      ],
+      "catalogueIdSelected": true,
+      "catalogueIdSaved": true,
+      "chargedTotalCorrect": true,
+      "quotedTimeCorrect": true,
+      "uniqueProgrammeRow": true,
+      "menuCodesInSavedRecord": 11,
+      "countsPass": true
+    },
+    "m2": {
+      "publicTabMatch": true,
+      "label": "12:30, T-Rex character entertainment",
+      "editable": true,
+      "storedName": "T-Rex character entertainment",
+      "parkActivity": true,
+      "selectedShow": [
+        {
+          "matchesName": true,
+          "selectedCatalogueItem": false,
+          "time": "12:30"
+        }
+      ],
+      "catalogueHits": [],
+      "snapshotHits": []
+    },
+    "m3": {
+      "domCounts": {
+        "kids": 6,
+        "adults": 0,
+        "bar": 1
+      },
+      "expectedCounts": {
+        "kids": 6,
+        "adults": 0,
+        "bar": 1
+      },
+      "showName": "Zombie game",
+      "qty": 1,
+      "price": 4000,
+      "clock": null,
+      "programmeRow": [
+        "–Zombie gameTime not set · On the POS bill"
+      ],
+      "catalogueIdSelected": true,
+      "catalogueIdSaved": true,
+      "chargedTotalCorrect": true,
+      "quotedTimeCorrect": true,
+      "uniqueProgrammeRow": true,
+      "menuCodesInSavedRecord": 4,
+      "countsPass": true
+    }
+  },
+  "sameParty": {
+    "m2": {
+      "programme": true,
+      "selections": true,
+      "extras": true,
+      "kids": true,
+      "adults": true,
+      "bar": true
+    },
+    "m3": {
+      "programme": true,
+      "selections": true,
+      "extras": true,
+      "kids": true,
+      "adults": true,
+      "bar": true
+    }
+  },
+  "inbox": {
+    "checks": {
+      "C01": {
+        "http": 200,
+        "approveHttp": 200,
+        "seconds": 3.6,
+        "checks": {
+          "linked": true,
+          "transcript": true,
+          "children": true,
+          "adults": true,
+          "start": true,
+          "end": true,
+          "kidsFood": true,
+          "drinks": true,
+          "show": true,
+          "cake": true,
+          "noExtraOrder": true,
+          "peanut": true,
+          "savedGuests": true,
+          "savedFood": true,
+          "savedDrinks": true,
+          "savedCake": true,
+          "savedShow": true,
+          "savedAllergy": true
+        },
+        "blockedWrites": 0
+      },
+      "C09": {
+        "http": 200,
+        "approveHttp": 200,
+        "seconds": 2.3,
+        "checks": {
+          "linked": true,
+          "transcript": true,
+          "children": true,
+          "adults": true,
+          "start": true,
+          "end": true,
+          "kidsFood": true,
+          "drinks": true,
+          "show": true,
+          "cake": true,
+          "noExtraOrder": true,
+          "savedGuests": true,
+          "savedFood": true,
+          "savedDrinks": true,
+          "savedCake": true,
+          "savedShow": true
+        },
+        "blockedWrites": 0
+      }
+    },
+    "cleanup": [
+      [
+        "C01",
+        204,
+        404
+      ],
+      [
+        "C09",
+        204,
+        404
+      ]
+    ],
+    "simulatorCleanup": {
+      "state": "succeeded",
+      "mode": "remove",
+      "rows": 2
+    }
+  }
+}

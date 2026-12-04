@@ -269,6 +269,9 @@ try {
       assert.ok(html.includes(`data-testid="${id}"`), `the time row ${id}, always`);
     }
     assert.ok(html.includes("Add as an activity · Outside company") && html.includes('data-testid="input-ai-review-outside-note"'), "the outside show's own keep and note");
+    const parkActivity = render(review, { ...state, entertainment: state.entertainment.map(e => ({ ...e, outsideCompany: false })) });
+    assert.ok(parkActivity.includes("Park activity") && parkActivity.includes("Add to Programme"), "a park activity names its destination");
+    assert.ok(!parkActivity.includes("Add as an activity · Outside company") && !parkActivity.includes("The park does not run it"), "the park activity's action and explanation match what will be saved");
     assert.ok(!html.includes("unresolved"), "no unresolved request any more");
     assert.ok(html.includes('data-testid="ai-review-activity"') && html.includes('value="Piñata"'), "the activity row");
     assert.ok(html.includes('data-testid="input-ai-review-allergies"') && html.includes("Nothing already there is taken away."), "the Allergies row");

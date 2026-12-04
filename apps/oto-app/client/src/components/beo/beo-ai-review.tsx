@@ -1248,7 +1248,7 @@ function ReviewSections({
               </div>
               {e.total != null && <p>Total for {e.quantity}: {thb(e.total)}</p>}
               <ChatSays from={e.from} indent={false} />
-              {/* Matched shows become Entertainment Acts. SCRUM-1099 (D28): a show the list lacks is an activity marked Outside company. */}
+              {/* Matched shows become Entertainment Acts. SCRUM-1099 (D28): an unlisted show keeps the provider stated in the review. */}
               {!e.notInCatalogue && <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap" data-testid="ai-review-entertainment-act">
                 <span>Act at</span>
                 <Input type="time" className="h-8 w-28" value={e.time ?? ""} onChange={(ev) => update({ time: ev.target.value })} data-testid="input-ai-review-entertainment-time" />
@@ -1261,7 +1261,7 @@ function ReviewSections({
               {e.notInCatalogue && (
                 <div className="space-y-1" data-testid="ai-review-outside-activity">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                    <span className="inline-flex items-center rounded-full border px-1.5 text-[10px] font-medium" data-testid="text-ai-review-outside-company">{e.outsideCompany ? "Outside company" : "Typed activity"}</span>
+                    <span className="inline-flex items-center rounded-full border px-1.5 text-[10px] font-medium" data-testid="text-ai-review-outside-company">{e.outsideCompany ? "Outside company" : "Park activity"}</span>
                     <span>Activity at</span>
                     <Input type="time" className="h-8 w-28" value={e.time ?? ""} onChange={(ev) => update({ time: ev.target.value })} data-testid="input-ai-review-outside-time" />
                     <span>{e.time ? "— on the programme at this time." : "— on the programme with no time: the chat gives none."}</span>
@@ -1271,7 +1271,7 @@ function ReviewSections({
                     <Input
                       className="h-8 flex-1 min-w-[8rem]"
                       maxLength={500}
-                      placeholder="Who brings it, until when"
+                      placeholder={e.outsideCompany ? "Who brings it, until when" : "Activity details"}
                       value={e.note ?? ""}
                       onChange={(ev) => update({ note: ev.target.value })}
                       data-testid="input-ai-review-outside-note"
@@ -1285,8 +1285,8 @@ function ReviewSections({
               {e.notInCatalogue && (
                 <div className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200 flex-wrap">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span className="flex-1" data-testid="text-ai-review-outside-words">{OUTSIDE_SHOW_WORDS}</span>
-                  <Decide decision={e.decision} onDecide={(decision) => update({ decision })} keepLabel={OUTSIDE_SHOW_KEEP} />
+                  <span className="flex-1" data-testid="text-ai-review-outside-words">{e.outsideCompany ? OUTSIDE_SHOW_WORDS : "Saves a park activity in Programme with this name, time and note."}</span>
+                  <Decide decision={e.decision} onDecide={(decision) => update({ decision })} keepLabel={e.outsideCompany ? OUTSIDE_SHOW_KEEP : "Add to Programme"} />
                 </div>
               )}
             </div>

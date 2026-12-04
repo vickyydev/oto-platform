@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**4 December, SCRUM-1170 saved fields verified on staging.** The nine confirmations passed all 450 checks. Three reads of each original agreed, and applying the package and ticket confirmations again kept their orders single. Both inbox chats saved only their agreed details. The T-Rex activity could be reopened and edited under Programme. The review still called its button “Outside company” for a park activity. This change names the actual destination and keeps the outside-provider wording for an outside act. [Saved-field receipts](../qa/proof-2026-12-04/SCRUM-1170/saved-fields.json).
+
+
 **4 December, SCRUM-1170 included activity repair.** The first staging run saved the workshop and Zombie game as branch selections. Reapplying the same two confirmations preserved their food, extras and programme. The English package read once substituted a generic show for T-Rex. Thai once marked it as an outside act. The repair matches the named package activity to its own timetable entry and also keeps the workshop group wording consistent. All invented parties and both simulator chats were removed. [First staging receipts](../qa/proof-2026-12-04/SCRUM-1170/native-first-pass.json).
 
 
