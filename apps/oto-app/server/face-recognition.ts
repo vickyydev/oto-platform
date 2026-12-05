@@ -26,6 +26,7 @@ export interface FaceMatchResult {
   confidence?: number;
   faceId?: string;
   employeeId?: string;
+  nextCandidate?: { employeeId: string; faceId: string; confidence: number };
   errorCode?: string;
   errorMessage?: string;
 }
@@ -108,7 +109,7 @@ export class MockFaceRecognitionService implements FaceRecognitionService {
     console.log(`[MockFaceRecognition] Enrolling face for employee ${employeeId}`);
 
     // Check for existing enrollments with a different employeeId (simulate duplicate detection)
-    for (const [existingFaceId, existingEmployeeId] of this.enrolledFaces.entries()) {
+    for (const existingEmployeeId of this.enrolledFaces.values()) {
       if (existingEmployeeId !== employeeId) {
         // In mock mode we do not actually compare images, so no duplicate is flagged
         break;
@@ -504,7 +505,7 @@ export class AWSRekognitionService implements FaceRecognitionService {
       const command = new SearchFacesByImageCommand({
         CollectionId: this.collectionId,
         Image: { Bytes: imageBytes },
-        MaxFaces: 1,
+        MaxFaces: 2, // A locked former enrollment can precede the current enrollment.
         FaceMatchThreshold: 80, // 80% similarity threshold
       });
       
@@ -522,6 +523,7 @@ export class AWSRekognitionService implements FaceRecognitionService {
       }
       
       const match = response.FaceMatches[0];
+      const next = response.FaceMatches[1];
       const employeeId = match.Face?.ExternalImageId;
       const faceId = match.Face?.FaceId;
       const confidence = match.Similarity || 0;
@@ -534,6 +536,9 @@ export class AWSRekognitionService implements FaceRecognitionService {
         confidence,
         faceId,
         employeeId,
+        nextCandidate: next?.Face?.ExternalImageId && next.Face.FaceId && next.Similarity != null
+          ? { employeeId: next.Face.ExternalImageId, faceId: next.Face.FaceId, confidence: next.Similarity }
+          : undefined,
       };
     } catch (error: any) {
       // Handle case where no face is detected in the image

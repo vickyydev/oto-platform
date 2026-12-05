@@ -94,6 +94,7 @@ COPY script/tenant-ownership-readback.mjs ./script/tenant-ownership-readback.mjs
 # this deployment, and if not, which employees stand in its way (S2-17b round 6).
 COPY script/offboarding-census.mjs ./script/offboarding-census.mjs
 COPY script/repair-december-kitchen-weeks.cjs ./script/repair-december-kitchen-weeks.cjs
+COPY script/archive-former-employee.mjs ./script/archive-former-employee.mjs
 # The park's printed birthday packages (`npm run seed:birthday-packages`,
 # SCRUM-803): idempotent by name, run once on a deployment as a one-off job,
 # with --dry-run first. Plain JavaScript needing only pg, like the migrator.

@@ -3,6 +3,7 @@ import { useManagerActionRequest } from "@/hooks/use-manager-action-request";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
+import { FormerEmploymentHistory } from "@/components/former-employment-history";
 import { Employee, Branch, insertEmployeeSchema, EmployeeChange, ContractInstance, employeeStatuses, EmployeeAsset, Department, Role, offboardingReasonLabel } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useLegacyLoginOff } from "@/lib/sign-in-options";
@@ -4688,6 +4689,8 @@ export default function EmployeeEditorPage() {
               </CollapsibleContent>
             </Card>
           </Collapsible>
+
+          {!isNew && id && <FormerEmploymentHistory employeeId={id} canViewSalary={canViewSalary} />}
 
           {contractHistory.length > 0 && (
             <CollapsibleSection

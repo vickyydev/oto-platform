@@ -428,6 +428,13 @@
       "when": 1795684386289,
       "tag": "0069_leave_balance_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795684386290,
+      "tag": "0070_employee_former_periods",
+      "breakpoints": true
     }
   ]
 }
