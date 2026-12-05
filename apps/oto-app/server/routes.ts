@@ -12402,7 +12402,6 @@ OTO Company Limited`,
       const { deriveEmployeeTimekeeping } = await import("./timekeeping-deriver");
       
       const { employeeId } = req.params;
-      const user = req.user as any;
       
       // Verify employee exists and user has access — in the caller's park
       // group (round 6's re-review, F7): another's is the app's 404.
@@ -12412,9 +12411,8 @@ OTO Company Limited`,
       }
 
       const branchId = typeof req.query.branchId === "string" ? req.query.branchId : undefined;
-      const userBranches = await storage.getUserBranchAccess(user.id);
-      const hasAllBranches = userBranches.some(b => b.accessScope === 'all_branches');
-      const accessibleBranchIds = userBranches.flatMap(b => b.branchId ? [b.branchId] : []);
+      const hasAllBranches = !!req.userWithAccess?.hasAllBranchesAccess;
+      const accessibleBranchIds = req.userWithAccess?.allowedBranchIds || [];
       const homeAccess = hasAllBranches || (!!employee.branchId && accessibleBranchIds.includes(employee.branchId));
       if ((!homeAccess && !branchId) || (branchId && !hasAllBranches && !accessibleBranchIds.includes(branchId))) {
         return res.status(403).json({ message: "Access denied to this employee" });

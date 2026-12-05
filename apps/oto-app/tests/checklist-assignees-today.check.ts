@@ -299,6 +299,7 @@ const check = async (title: string, fn: () => void | Promise<void>) => {
   console.log(`  ok  ${title}`);
 };
 
+const role = randomUUID(), open = randomUUID();
 try {
   ORIGIN = await serve();
   const cookie = {
@@ -433,11 +434,13 @@ try {
   const home = randomUUID();
   await q("insert into branches(id,tenant_id,name,address,timezone) values($1,$2,$3,'ZZ TEST','Asia/Bangkok')", [home,tenant,"ZZ TEST home "+run]);
   const loan = await employee({tenantId:tenant,branchId:home,label:"ZZ TEST Borrowed",userId:null,email:randomUUID()+"@example.invalid",departmentId:null});
-  const plan = randomUUID(), group = randomUUID(), row = randomUUID(), role = randomUUID(), open = randomUUID();
+  const plan = randomUUID(), group = randomUUID(), row = randomUUID();
   await q("insert into schedule_week_plans(id,tenant_id,branch_id,week_start_date) values($1,$2,$3,$4)", [plan,tenant,branch,workday]);
   await q("insert into shift_groups(id,tenant_id,branch_id,name) values($1,$2,$3,'Service')",[group,tenant,branch]);
   await q("insert into schedule_shift_rows(id,tenant_id,branch_id,shift_group_id,week_plan_id,label,start_time,end_time) values($1,$2,$3,$4,$5,'Opening','09:00','18:00')",[row,tenant,branch,group,plan]);
-  await q("insert into roles(id,tenant_id,name) values($1,$2,'Waiter')",[role,tenant]);
+  // Role names have a global unique constraint. Use a padded test spelling,
+  // and release it once these synthetic references have been removed.
+  await q("insert into roles(id,tenant_id,name) values($1,$2,' WAITER ')",[role,tenant]);
   await q("insert into checklist_templates(id,tenant_id,branch_id,name,checklist_type,assigned_role_id,created_by) values($1,$2,$3,'Waiter Opening Checklist','operational',$4,$5)",[open,tenant,branch,role,manager.id]);
   const assignment = async (who: string, date: string, borrowed: boolean) => q(
     "insert into schedule_assignments(tenant_id,week_plan_id,shift_row_id,shift_date,employee_id,is_borrowed,borrowed_from_branch_id) values($1,$2,$3,$4,$5,$6,$7)",
@@ -506,5 +509,7 @@ try {
   process.exitCode = 1;
 } finally {
   for (const child of children) child.kill();
+  await q("delete from checklist_templates where id=$1 and tenant_id=$2",[open,tenant]);
+  await q("delete from roles where id=$1 and tenant_id=$2",[role,tenant]);
   await pool.end();
 }

@@ -16,4 +16,3 @@ export function attendanceDay(event: Pick<TimeEvent, "eventTime" | "eventType" |
   if (event.eventType === "OUT" && event.notes === AUTO_CLOCK_OUT_NOTE) time.setTime(time.getTime() - 1);
   return getLocalDateString(time, timezone);
 }
-
