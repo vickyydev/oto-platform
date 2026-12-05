@@ -250,8 +250,11 @@ describe('C. face clock-in off, meaning off (H13)', () => {
     const routes = routesText();
     for (const path of ['/api/kiosk/clock-pin', '/api/kiosk/clock-phone']) expect(route(routes, 'post', path)).not.toMatch(/faceClockInOn/);
     const jobs = code(readFileSync(join(APP_SERVER, 'scheduled-jobs.ts'), 'utf8'));
-    const autoOut = jobs.slice(jobs.indexOf('Auto-clocked out at midnight') - 600, jobs.indexOf('Auto-clocked out at midnight') + 100);
-    expect(autoOut).toMatch(/authMethod: "FACE",/);
+    const job = jobs.split('export async function ').find((body) => body.startsWith('runMidnightTimekeepingAutoClockOut('));
+    const autoOut = job?.match(/db\.insert\(timeEvents\)\.values\(\{([^}]+)\}\)/)?.[1] ?? '';
+    expect(autoOut).toMatch(/eventType:\s*"OUT"/);
+    expect(autoOut).toMatch(/eventTime:\s*midnight\b/);
+    expect(autoOut).toMatch(/authMethod:\s*"FACE"/);
   });
 });
 

@@ -233,7 +233,10 @@ finally{if(server)await new Promise(resolve=>server.close(resolve));await pool.e
     expect(live).toContain('Inbox: {delivery.status}');
     expect(live).toContain('read status is separate');
     expect(bell).toContain('if (notification.type === "timekeeping_ping") return;');
-    expect(bell).toContain('"whitespace-pre-wrap"');
+    expect(bell).toMatch(/const showFullBody\s*=\s*notification\.type === "timekeeping_ping"/);
+    const fullBodyClasses = bell.match(/showFullBody\s*\?\s*"([^"]+)"\s*:\s*"truncate"/)?.[1]?.split(/\s+/);
+    expect(fullBodyClasses).toContain('whitespace-pre-wrap');
+    expect(fullBodyClasses).not.toContain('truncate');
     const pending: LocalPresenceDelivery = { requestKey: 'new-request', status: 'Pending', failureMessage: null, unconfirmed: true };
     const previous = { requestKey: 'old-request', status: 'Delivered' as const, failureMessage: null, updatedAt: '2099-10-13T12:00:00.000Z' };
     expect(selectPresenceDelivery(previous, pending), 'An older server result cannot hide the unconfirmed key').toBe(pending);
