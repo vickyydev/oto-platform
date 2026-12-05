@@ -1,0 +1,24 @@
+{
+  "productionRevision": "f1321432891f6aa441cba1d050715617d1a2333f",
+  "health": "ok",
+  "previewJob": "job-dc9silou01pc73b7e370",
+  "applyJob": "job-dc9sp3gu01pc73b7vq70",
+  "verificationJob": "job-dc9sp6lg1s2s739rh3p0",
+  "beforeReadJob": "job-dc9snhjm8hqs739j0dqg",
+  "afterReadJob": "job-dc9spa68bjmc7387jsp0",
+  "repaired": 94,
+  "unrepairedKitchenDecember": 0,
+  "kitchenTotal": 115,
+  "housekeepingTotal": 56,
+  "housekeepingUnchanged": true,
+  "otherDecemberGroupsUnchanged": true,
+  "repairedByWorkingWeek": {
+    "2026-11-30": 2,
+    "2026-12-07": 28,
+    "2026-12-14": 28,
+    "2026-12-21": 29,
+    "2026-12-28": 7
+  },
+  "allAssignmentFieldsApartFromWeekPreserved": true,
+  "manifestSha256": "7f071c7a07399665b01530a7858956e83a00ca58500025f0ca2db051f2f10295"
+}
