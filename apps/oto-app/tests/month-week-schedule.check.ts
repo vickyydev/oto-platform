@@ -68,8 +68,8 @@ try {
   assert.deepEqual(dates(weeks[2].shiftRows),["2026-12-15","2026-12-18"]);
   assert.deepEqual(dates(mergeMonthShiftRows<Row>([...weeks,weeks[2]])),["2026-12-08","2026-12-15","2026-12-18"]);
   stage="repair-rehearsal";
-  const earlier = await add("2026-12-03");
-  await q("update schedule_assignments set week_plan_id=$1 where id=$2",[firstWeek.id,earlier.id]);
+  await q(`insert into schedule_assignments(tenant_id,week_plan_id,shift_row_id,shift_date,employee_id,assigned_by)
+    select tenant_id,$2,shift_row_id,'2026-12-03',employee_id,assigned_by from schedule_assignments where id=$1`,[first.id,firstWeek.id]);
   await q("update schedule_assignments set week_plan_id=$1 where id=$2",[oldId,first.id]);
   const repair = (mode:string, receipt?:string) => execFileSync(process.execPath,["script/repair-december-kitchen-weeks.cjs",mode,...(receipt?[receipt]:[])],{
     env:{...process.env,REPAIR_FIXTURE_BRANCH:branchName,REPAIR_FIXTURE_COUNT:"2"},encoding:"utf8",stdio:["ignore","pipe","pipe"]});
