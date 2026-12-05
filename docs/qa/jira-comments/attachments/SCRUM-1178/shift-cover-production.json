@@ -1,0 +1,62 @@
+{
+    "production":  "b9c6bae549cecd02cd22ec31e8247729aa3a9bb5",
+    "deployedAt":  "2026-12-05T09:39:14Z",
+    "deploy":  "dep-dc9tm0brjlhs7386aas0",
+    "job":  "job-dc9tnivlk1mc738ei1tg",
+    "checks":  {
+                   "priorTwelveCentralRestored":  true,
+                   "allApplicableDutiesVisible":  true,
+                   "previousFourCentralOpeningDaysPreserved":  true,
+                   "noOutsideEligibilityChanges":  true
+               },
+    "shifts":  [
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Central Floresta|Reception Opening checklist",
+                       "scheduled":  55,
+                       "eligible":  55,
+                       "restored":  2
+                   },
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Robinson Chalong|Reception Opening checklist",
+                       "scheduled":  30,
+                       "eligible":  30,
+                       "restored":  0
+                   },
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Robinson Chalong|Reception Closing checklist",
+                       "scheduled":  33,
+                       "eligible":  33,
+                       "restored":  0
+                   },
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Robinson Chalong|Waiter Opening Checklist",
+                       "scheduled":  1,
+                       "eligible":  1,
+                       "restored":  0
+                   },
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Central Floresta|Reception Closing checklist",
+                       "scheduled":  63,
+                       "eligible":  63,
+                       "restored":  3
+                   },
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Central Floresta|Waiter Opening Checklist",
+                       "scheduled":  13,
+                       "eligible":  13,
+                       "restored":  0
+                   },
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Central Floresta|Waiter Closing Checklist",
+                       "scheduled":  20,
+                       "eligible":  20,
+                       "restored":  7
+                   },
+                   {
+                       "branchAndChecklist":  "Oto Play Park, Robinson Chalong|Waiter Closing Checklist",
+                       "scheduled":  0,
+                       "eligible":  0,
+                       "restored":  0
+                   }
+               ]
+}
