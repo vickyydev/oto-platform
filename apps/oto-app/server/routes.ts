@@ -1,3 +1,4 @@
+import { registerLeaveBalanceRequests } from "./leave-balance-requests";
 import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { shiftRowEffectiveOn } from "./lib/shiftRowEffectiveOn";
 import { TillVerificationUnavailable } from "@shared/beoPaidLines";
@@ -14484,6 +14485,8 @@ OTO Company Limited`,
       next(error);
     }
   });
+
+  registerLeaveBalanceRequests(app);
 
   app.get("/api/employees/:id/leave-balances-dynamic", requireAuth, async (req, res, next) => {
     try {

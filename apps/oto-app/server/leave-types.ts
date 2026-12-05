@@ -1,3 +1,4 @@
+import type { DbExecutor } from "./storage";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
@@ -6,6 +7,7 @@ import {
   employeeLeaveOverrides,
   employeeTimeOff,
   employees,
+  leaveBalanceRequests,
   leavePolicies,
   leaveTypes,
   scheduleAssignments,
@@ -69,14 +71,14 @@ function isWorkday(date: Date, weeklyOffDays: number[]): boolean {
  * Training and Other made switched off, SCRUM-1037); both leave what is
  * already there alone.
  */
-export async function ensureTenantLeaveTypes(tenantId: string): Promise<void> {
-  const existing = await db.select({ code: leaveTypes.code }).from(leaveTypes).where(eq(leaveTypes.tenantId, tenantId));
+export async function ensureTenantLeaveTypes(tenantId: string, executor: DbExecutor = db): Promise<void> {
+  const existing = await executor.select({ code: leaveTypes.code }).from(leaveTypes).where(eq(leaveTypes.tenantId, tenantId));
   const codes = new Set(existing.map((row) => row.code.toUpperCase()));
   if (!BUILTIN_LEAVE_CODES.every((code) => codes.has(code))) {
-    await db.execute(sql`select seed_tenant_leave_types(${tenantId}::uuid)`);
+    await executor.execute(sql`select seed_tenant_leave_types(${tenantId}::uuid)`);
   }
   // Only when someone made before the catalogue still lacks an opening.
-  const [pending] = await db.select({ employeeId: employees.id })
+  const [pending] = await executor.select({ employeeId: employees.id })
     .from(employees)
     .innerJoin(leaveTypes, and(
       eq(leaveTypes.tenantId, employees.tenantId),
@@ -97,13 +99,13 @@ export async function ensureTenantLeaveTypes(tenantId: string): Promise<void> {
     ))
     .limit(1);
   if (pending) {
-    await db.execute(sql`select snapshot_leave_balance_openings(${tenantId}::uuid)`);
+    await executor.execute(sql`select snapshot_leave_balance_openings(${tenantId}::uuid)`);
   }
 }
 
-export async function listTenantLeaveTypes(tenantId: string): Promise<LeaveType[]> {
-  await ensureTenantLeaveTypes(tenantId);
-  return db.select().from(leaveTypes).where(eq(leaveTypes.tenantId, tenantId)).orderBy(asc(leaveTypes.name));
+export async function listTenantLeaveTypes(tenantId: string, executor: DbExecutor = db): Promise<LeaveType[]> {
+  await ensureTenantLeaveTypes(tenantId, executor);
+  return executor.select().from(leaveTypes).where(eq(leaveTypes.tenantId, tenantId)).orderBy(asc(leaveTypes.name));
 }
 
 /** The park group's type of this id, or nothing: another park group's is the same as none. */
@@ -143,8 +145,8 @@ export async function updateTenantLeaveType(tenantId: string, id: string, input:
   return type;
 }
 
-export async function listEmployeeLeaveOverrides(tenantId: string, employeeId: string) {
-  return db.select({
+export async function listEmployeeLeaveOverrides(tenantId: string, employeeId: string, executor: DbExecutor = db) {
+  return executor.select({
     leaveTypeId: employeeLeaveOverrides.leaveTypeId,
     annualDays: employeeLeaveOverrides.annualDays,
     accrualStartDate: employeeLeaveOverrides.accrualStartDate,
@@ -209,6 +211,7 @@ export async function deleteEmployeeLeaveOverride(tenantId: string, employeeId: 
 }
 
 export type DynamicLeaveBalance = {
+  adjustment?: number;
   leaveTypeId: string;
   code: string;
   name: string;
@@ -233,16 +236,17 @@ export async function employeeDynamicLeaveBalances(
   employeeId: string,
   tenantId: string,
   year: number,
+  executor: DbExecutor = db,
 ): Promise<{ year: number; balances: DynamicLeaveBalance[] } | null> {
-  const [employee] = await db.select().from(employees)
+  const [employee] = await executor.select().from(employees)
     .where(and(eq(employees.id, employeeId), eq(employees.tenantId, tenantId))).limit(1);
   if (!employee) return null;
 
-  const types = await listTenantLeaveTypes(tenantId);
-  const overrides = await listEmployeeLeaveOverrides(tenantId, employeeId);
+  const types = await listTenantLeaveTypes(tenantId, executor);
+  const overrides = await listEmployeeLeaveOverrides(tenantId, employeeId, executor);
   const overrideByType = new Map(overrides.map((item) => [item.leaveTypeId, item]));
   const [branchDayOffPolicy] = employee.branchId
-    ? await db.select({
+    ? await executor.select({
       daysWorkedRequired: leavePolicies.daysWorkedRequired,
       daysOffEarned: leavePolicies.daysOffEarned,
     }).from(leavePolicies)
@@ -256,7 +260,7 @@ export async function employeeDynamicLeaveBalances(
       .orderBy(desc(leavePolicies.effectiveFrom), desc(leavePolicies.createdAt)).limit(1)
     : [];
   const branchSickPolicy = employee.branchId
-    ? (await db.select({
+    ? (await executor.select({
       annualSickLeaveDays: sickLeavePolicies.annualSickLeaveDays,
       proRateByStartDate: sickLeavePolicies.proRateByStartDate,
     }).from(sickLeavePolicies)
@@ -277,14 +281,14 @@ export async function employeeDynamicLeaveBalances(
       ? new Date(Date.UTC(year, 0, 1))
       : new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
 
-  const timeOffRows = await db.select().from(employeeTimeOff)
+  const timeOffRows = await executor.select().from(employeeTimeOff)
     .where(and(eq(employeeTimeOff.employeeId, employeeId), eq(employeeTimeOff.tenantId, tenantId)));
-  const assignments = await db.select({
+  const assignments = await executor.select({
     shiftDate: scheduleAssignments.shiftDate,
     assignedAt: scheduleAssignments.assignedAt,
   }).from(scheduleAssignments)
     .where(and(eq(scheduleAssignments.employeeId, employeeId), eq(scheduleAssignments.tenantId, tenantId)));
-  const openings = await db.select().from(employeeLeaveBalanceOpenings)
+  const openings = await executor.select().from(employeeLeaveBalanceOpenings)
     .where(and(
       eq(employeeLeaveBalanceOpenings.tenantId, tenantId),
       eq(employeeLeaveBalanceOpenings.employeeId, employeeId),
@@ -292,6 +296,11 @@ export async function employeeDynamicLeaveBalances(
   const openingByType = new Map(openings.map((opening) => [opening.leaveTypeId, opening]));
   const startDate = validDate(employee.startDate);
 
+  const adjustments = await executor.select().from(leaveBalanceRequests).where(and(
+    eq(leaveBalanceRequests.tenantId, tenantId), eq(leaveBalanceRequests.employeeId, employeeId),
+    eq(leaveBalanceRequests.status, "approved"),
+    sql`${leaveBalanceRequests.balanceYear} <= ${year}`,
+  ));
   const balances = types.map((type): DynamicLeaveBalance => {
     const override = overrideByType.get(type.id);
     const annualDays = override?.annualDays
@@ -399,6 +408,9 @@ export async function employeeDynamicLeaveBalances(
     } else if (useOpening && opening && snapshotDate && snapshotDate >= balanceEnd) {
       earned = opening.openingBalance;
     }
+    const adjustment = adjustments
+      .filter(row => row.leaveTypeId === type.id && (row.balanceYear === year || type.accrualMethod === "WORKDAYS"))
+      .reduce((total, row) => total + row.requestedBalance - row.originalBalance, 0);
     // With an opening, the snapshot already holds all prior usage (future
     // requests entered before cutover included): only newer requests count.
     return {
@@ -407,7 +419,8 @@ export async function employeeDynamicLeaveBalances(
       name: type.name,
       earned,
       used,
-      balance: earned - used,
+      adjustment,
+      balance: adjustment ? Math.round((earned - used + adjustment) * 100) / 100 : earned - used,
       canClaim,
       isActive: type.isActive,
     };
