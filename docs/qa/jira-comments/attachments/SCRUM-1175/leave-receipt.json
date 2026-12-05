@@ -1,0 +1,11 @@
+{
+  "version": "e3f37b3cfd85cab33cf8994b7a3bc9a990c23d1e",
+  "checks": [
+    "branch manager sees current employee balance",
+    "pending Reject keeps balance",
+    "Reject decision visible to manager and retry safe",
+    "pending Approve keeps balance",
+    "Approve decision visible to manager and retry safe"
+  ],
+  "observedAt": "2026-12-05T08:28:34.810Z"
+}

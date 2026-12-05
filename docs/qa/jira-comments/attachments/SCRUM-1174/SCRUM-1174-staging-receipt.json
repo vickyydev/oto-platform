@@ -1,0 +1,29 @@
+{
+  "ticket": "SCRUM-1174",
+  "status": "Testing",
+  "attachmentId": "14605",
+  "filename": "SCRUM-1174-staging-former-employment.png",
+  "commentId": "15851",
+  "ui": {
+    "at": "2026-12-05T08:28:25.539Z",
+    "revision": "e3f37b3cfd85cab33cf8994b7a3bc9a990c23d1e",
+    "searchMatches": 1,
+    "oldProfile": 404,
+    "oldProfileEdit": 404,
+    "oldPeriod": {
+      "start": "2026-02-02",
+      "end": "2026-10-31",
+      "punches": 2,
+      "signedContracts": 1,
+      "leaveTypes": 4,
+      "leaveRows": 1
+    },
+    "currentLeaveTypesWithIntactOpenings": 4,
+    "screenshot": "former-employment-history.png",
+    "formerEdits": 0,
+    "logout": 200
+  },
+  "fixtureDatabaseJob": "job-dc9slelg1s2s739r6q00",
+  "cleanup": "job-dc9smclg1s2s739r91t0",
+  "run": "ZZ TEST archive park05proof"
+}

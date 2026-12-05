@@ -1,0 +1,27 @@
+{
+  "revision": "e3f37b3cfd85cab33cf8994b7a3bc9a990c23d1e",
+  "attendance": {
+    "localIn": "08:52",
+    "falseMissed": false,
+    "priorAutoOutOnFriday": true,
+    "borrowedInCentral": false,
+    "secondSegmentOut": "12:10",
+    "updateMilliseconds": 292,
+    "eventSourceChanged": true
+  },
+  "visitor": {
+    "visitorNamedOnBothSurfaces": true,
+    "correctRobinsonShift": true,
+    "visitorIn": "09:22",
+    "scopedDetailEvents": 1
+  },
+  "opener": {
+    "beforeDuty": false,
+    "afterDuty": true,
+    "staffRole": "staff",
+    "template": "Waiter Opening Checklist",
+    "rosterUpdateMilliseconds": 195,
+    "status": "not_started",
+    "rendered": true
+  }
+}
