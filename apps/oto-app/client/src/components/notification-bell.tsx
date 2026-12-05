@@ -152,7 +152,7 @@ export function NotificationPanel({ open, onOpenChange }: { open: boolean; onOpe
           </div>
         </SheetHeader>
 
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:!block">
           {isLoading ? (
             <div className="p-8 flex flex-col items-center gap-3">
               <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
@@ -223,6 +223,9 @@ function NotificationRow({
   const meta = getMeta(notification.type);
   const Icon = meta.icon;
   const isUnread = !notification.isRead;
+  const showFullBody = notification.type === "timekeeping_ping"
+    || notification.referenceType === "leave_balance_request"
+    || notification.referenceType === "leave_balance_decision";
 
   return (
     <div
@@ -248,7 +251,7 @@ function NotificationRow({
         <p className={`text-sm leading-snug ${isUnread ? "font-medium" : "text-muted-foreground"}`}>
           {notification.title}
         </p>
-        <p className={`text-xs mt-0.5 leading-relaxed ${notification.type === "timekeeping_ping" ? "whitespace-pre-wrap" : "truncate"} ${isUnread ? "text-muted-foreground" : "text-muted-foreground/70"}`}>
+        <p className={`text-xs mt-0.5 leading-relaxed ${showFullBody ? "whitespace-pre-wrap break-words" : "truncate"} ${isUnread ? "text-muted-foreground" : "text-muted-foreground/70"}`}>
           {notification.body}
         </p>
         <div className="flex items-center gap-2 mt-1.5">
