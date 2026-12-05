@@ -1,0 +1,81 @@
+{
+  "baseline": false,
+  "cases": [
+    {
+      "key": "Central Reception Closing",
+      "template": "Reception Closing checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "central-reception-closing.png"
+    },
+    {
+      "key": "Central Reception Opening",
+      "template": "Reception Opening checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "central-reception-opening.png"
+    },
+    {
+      "key": "Central Service Closing",
+      "template": "Waiter Closing Checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "central-service-closing.png"
+    },
+    {
+      "key": "Central Service Opening",
+      "template": "Waiter Opening Checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "central-service-opening.png"
+    },
+    {
+      "key": "Robinson Reception Evening",
+      "template": "Reception Closing checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "robinson-reception-evening.png"
+    },
+    {
+      "key": "Robinson Reception Morning",
+      "template": "Reception Opening checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "robinson-reception-morning.png"
+    },
+    {
+      "key": "Robinson Waitress Evening",
+      "template": "Waiter Closing Checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "robinson-waitress-evening.png"
+    },
+    {
+      "key": "Robinson Waitress Morning",
+      "template": "Waiter Opening Checklist",
+      "shown": true,
+      "wrongTeamOrShift": 0,
+      "oppositeBranch": 0,
+      "personalControlShown": false,
+      "image": "robinson-waitress-morning.png"
+    }
+  ],
+  "fixtureStaffHasNoPermanentDepartmentOrRoles": true,
+  "release": "61c590bd81a3dacf22e162fef16f393bb42c4c19",
+  "unscheduledExcludedBoth": true,
+  "completed": true
+}
