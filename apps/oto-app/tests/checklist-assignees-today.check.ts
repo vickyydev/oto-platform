@@ -462,6 +462,53 @@ try {
     assert.equal(await hasChecklist(),false,"a closing shift cannot gain the opening assignment");
     await q("update schedule_shift_rows set label='Opening' where id=$1",[row]);
   });
+  await check("service and reception cover receive only the checklist for their scheduled duty", async () => {
+    const waiterDept = randomUUID();
+    await q("insert into departments(id,tenant_id,name) values($1,$2,'Waiter')", [waiterDept, tenant]);
+    await q("update departments set name='Reception' where id=$1", [reception]);
+    const candidates = [
+      { id: randomUUID(), name: "Waiter Closing Checklist", department: waiterDept },
+      { id: randomUUID(), name: "Reception Opening checklist", department: reception },
+      { id: randomUUID(), name: "Reception Closing checklist", department: reception },
+    ];
+    for (const c of candidates) {
+      await q("insert into checklist_templates(id,tenant_id,branch_id,name,checklist_type,assigned_department_id,created_by) values($1,$2,$3,$4,'operational',$5,$6)",
+        [c.id, tenant, branch, c.name, c.department, manager.id]);
+    }
+    const seen = async () => {
+      const templates: { id: string }[] = await http("/api/checklists/today?branchId=" + branch, cookie.Linked);
+      return candidates.filter(c => templates.some(t => t.id === c.id)).map(c => c.name);
+    };
+    await q("update schedule_shift_rows set label='Closing' where id=$1", [row]);
+    assert.deepEqual(await seen(), ["Waiter Closing Checklist"]);
+    await q("update shift_groups set name='Reception' where id=$1", [group]);
+    assert.deepEqual(await seen(), ["Reception Closing checklist"]);
+    await q("update schedule_shift_rows set label='Opening' where id=$1", [row]);
+    assert.deepEqual(await seen(), ["Reception Opening checklist"]);
+    await q("update checklist_templates set assigned_employee_id=$2 where id=$1", [candidates[1].id, byPhoneEmployee]);
+    assert.deepEqual(await seen(), [], "a named checklist stays with its assigned person");
+    await q("update checklist_templates set assigned_employee_id=null where id=$1", [candidates[1].id]);
+    await q("update schedule_shift_rows set label='Morning' where id=$1", [row]);
+    assert.deepEqual(await seen(), [], "other branches do not inherit Robinson's shift names");
+    await q("update branches set name='Oto Play Park, Robinson Chalong' where id=$1", [branch]);
+    assert.deepEqual(await seen(), ["Reception Opening checklist"]);
+    await q("update schedule_shift_rows set label='Evening' where id=$1", [row]);
+    assert.deepEqual(await seen(), ["Reception Closing checklist"]);
+    await q("update shift_groups set name='Waitress' where id=$1", [group]);
+    assert.deepEqual(await seen(), ["Waiter Closing Checklist"]);
+    await q("update shift_groups set name='Barista' where id=$1", [group]);
+    assert.deepEqual(await seen(), [], "Barista evening does not give Waiter Closing");
+    await q("update shift_groups set name='Waitress' where id=$1", [group]);
+    await q("update schedule_shift_rows set label='Morning' where id=$1", [row]);
+    assert.equal(await hasChecklist(), true, "Robinson's Waitress morning receives Waiter Opening");
+    await q("update schedule_shift_rows set label='Mid' where id=$1", [row]);
+    assert.equal(await hasChecklist(), false);
+    assert.deepEqual(await seen(), []);
+    await q("update branches set name=$2 where id=$1", [branch, `ZZ TEST ca ${run}`]);
+    await q("update schedule_shift_rows set label='Opening' where id=$1", [row]);
+    await q("delete from checklist_templates where id=any($1::uuid[])", [candidates.map(c => c.id)]);
+    await q("update shift_groups set name='Service' where id=$1", [group]);
+  });
   const date = "2026-12-05";
   if (date!==workday) await assignment(linkedEmployee,date,false);
   await assignment(loan,date,true);

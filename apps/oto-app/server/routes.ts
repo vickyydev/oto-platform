@@ -1,4 +1,5 @@
 import { attendanceChanged, openAttendanceStream } from "./attendance-updates";
+import { scheduledChecklistMatches } from "./core/scheduled-checklists";
 import { attendanceDay, nextMidnight } from "./attendance-workday";
 import { rosterShifts, branchAttendance } from "./attendance-roster";
 import { registerLeaveBalanceRequests } from "./leave-balance-requests";
@@ -21724,10 +21725,8 @@ OTO Company Limited`,
         employeeRoleIds = roleResult.map(r => r.roleId);
       }
       
-      const openingShifts = employeeId && effectiveBranchId
+      const scheduledShifts = employeeId && effectiveBranchId
         ? await rosterShifts(tenantId, [effectiveBranchId], checklistDate, employeeId) : [];
-      const opensService = openingShifts.some(shift =>
-        shift.groupName.trim().toLowerCase() === "service" && shift.shiftLabel?.trim().toLowerCase() === "opening");
       const filteredTemplates = finalTemplates.filter((template: any) => {
         // Every employee the template names: the join rows and the legacy
         // column, read as one list (SCRUM-658).
@@ -21755,9 +21754,7 @@ OTO Company Limited`,
         // (c) Department assignment matches actor's dept and no direct employee assignment
         if (hasDept && !hasDirectEmployee && template.assignedDepartmentId === employeeDepartmentId) return true;
 
-        if (opensService && !hasDirectEmployee && hasRole && !hasDept &&
-          template.checklistType === "operational" && template.assignedRoleName?.trim().toLowerCase() === "waiter" &&
-          template.name.trim().toLowerCase() === "waiter opening checklist") return true;
+        if (scheduledChecklistMatches(template, scheduledShifts, checklistBranch?.name)) return true;
 
         // Role assignment matches actor's roles, only when no direct employee assignment exists
         if (hasRole && !hasDirectEmployee && employeeRoleIds.includes(template.assignedRoleId)) return true;

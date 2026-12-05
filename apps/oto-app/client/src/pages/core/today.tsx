@@ -145,6 +145,8 @@ export default function TodayPage() {
 
   const { data: checklists, isLoading } = useQuery<ChecklistWithStatus[]>({
     queryKey: ["/api/checklists/today", activeBranchId],
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     queryFn: async () => {
       const params = new URLSearchParams();
       if (activeBranchId) params.set("branchId", activeBranchId);
