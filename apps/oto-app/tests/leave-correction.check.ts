@@ -58,5 +58,8 @@ try {
   assert.equal((await balance()).balance,before.balance+3);
   assert.equal((await decide("rejected")).status,409);
   assert((await (await http("manager","/api/notifications")).json()).some((n:{referenceId:string})=>n.referenceId===request.id));
+  const stale = make(4);
+  assert.equal((await http("manager",path,stale)).status,409);
+  assert.equal((await balance()).balance,before.balance+3);
   console.log("PASS leave correction request, admin notification, rejection, approval, retry, access and outcome");
 } finally {child.kill();await pool.end();}

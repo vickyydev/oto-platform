@@ -76,6 +76,8 @@ export function NotificationPanel({ open, onOpenChange }: { open: boolean; onOpe
   const { data: notificationsList, isLoading } = useQuery<NotificationItem[]>({
     queryKey: ["/api/notifications"],
     enabled: open,
+    staleTime: 0,
+    refetchInterval: open ? 30000 : false,
   });
 
   const unreadCount = useNotificationCount();
