@@ -7575,36 +7575,40 @@ export class DatabaseStorage implements IStorage {
                 weekStartDate: string,
                 userId?: string, requestedTenantId?: string,
         ): Promise<ScheduleWeekPlan> {
-                const [existing] = await db
-                        .select()
-                        .from(scheduleWeekPlans)
-                        .where(
-                                and(and(
-                                        eq(scheduleWeekPlans.branchId, branchId),
-                                        eq(scheduleWeekPlans.weekStartDate, weekStartDate),
-                                ), scheduleParkPredicate("schedule_week_plans", requestedTenantId)),
-                        );
+                return db.transaction(async (tx) => {
+                        // A manager can save two cells into the same previously empty week at once.
+                        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${branchId}), hashtext(${weekStartDate}))`);
+                        const [existing] = await tx
+                                .select()
+                                .from(scheduleWeekPlans)
+                                .where(
+                                        and(and(
+                                                eq(scheduleWeekPlans.branchId, branchId),
+                                                eq(scheduleWeekPlans.weekStartDate, weekStartDate),
+                                        ), scheduleParkPredicate("schedule_week_plans", requestedTenantId)),
+                                );
 
-                if (existing) return existing;
+                        if (existing) return existing;
 
-                // Get tenant_id from the branch
-                const [branch] = await db
-                        .select()
-                        .from(branches)
-                        .where(and(eq(branches.id, branchId), scheduleParkPredicate("branches", requestedTenantId)));
-                if (!branch) throw new Error("Branch not found");
+                        // Get tenant_id from the branch
+                        const [branch] = await tx
+                                .select()
+                                .from(branches)
+                                .where(and(eq(branches.id, branchId), scheduleParkPredicate("branches", requestedTenantId)));
+                        if (!branch) throw new Error("Branch not found");
 
-                const [newPlan] = await db
-                        .insert(scheduleWeekPlans)
-                        .values(scheduleOwnedValues({
-                                tenantId: branch.tenantId,
-                                branchId,
-                                weekStartDate,
-                                createdBy: userId,
-                        }, requestedTenantId))
-                        .returning();
+                        const [newPlan] = await tx
+                                .insert(scheduleWeekPlans)
+                                .values(scheduleOwnedValues({
+                                        tenantId: branch.tenantId,
+                                        branchId,
+                                        weekStartDate,
+                                        createdBy: userId,
+                                }, requestedTenantId))
+                                .returning();
 
-                return newPlan;
+                        return newPlan;
+                });
         }
 
         async snapshotWeekPlan(weekPlanId: string, requestedTenantId?: string): Promise<any> {
