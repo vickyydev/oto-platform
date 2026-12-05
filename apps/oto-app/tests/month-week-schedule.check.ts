@@ -68,16 +68,19 @@ try {
   assert.deepEqual(dates(weeks[2].shiftRows),["2026-12-15","2026-12-18"]);
   assert.deepEqual(dates(mergeMonthShiftRows<Row>([...weeks,weeks[2]])),["2026-12-08","2026-12-15","2026-12-18"]);
   stage="repair-rehearsal";
+  const earlier = await add("2026-12-03");
+  await q("update schedule_assignments set week_plan_id=$1 where id=$2",[firstWeek.id,earlier.id]);
   await q("update schedule_assignments set week_plan_id=$1 where id=$2",[oldId,first.id]);
   const repair = (mode:string, receipt?:string) => execFileSync(process.execPath,["script/repair-december-kitchen-weeks.cjs",mode,...(receipt?[receipt]:[])],{
-    env:{...process.env,REPAIR_FIXTURE_BRANCH:branchName,REPAIR_FIXTURE_COUNT:"1"},encoding:"utf8",stdio:["ignore","pipe","pipe"]});
+    env:{...process.env,REPAIR_FIXTURE_BRANCH:branchName,REPAIR_FIXTURE_COUNT:"2"},encoding:"utf8",stdio:["ignore","pipe","pipe"]});
   const receipt = /REPAIR_MANIFEST=(\S+)/.exec(repair("preview"))![1];
-  assert.match(repair("apply",receipt),/"changed":1/);
+  assert.match(repair("apply",receipt),/"changed":2/);
   assert.match(repair("apply",receipt),/"changed":0/);
   assert.deepEqual(dates((await week("2026-12-07")).shiftRows),["2026-12-08"]);
-  assert.match(repair("undo",receipt),/"changed":1/);
+  assert.deepEqual(dates((await week("2026-11-30")).shiftRows),["2026-12-03"]);
+  assert.match(repair("undo",receipt),/"changed":2/);
   assert.match(repair("undo",receipt),/"changed":0/);
-  assert.deepEqual(dates((await week("2026-12-07")).shiftRows),[]);
+  assert.deepEqual(dates((await week("2026-12-07")).shiftRows),["2026-12-03"]);
   console.log("SCHEDULE_WEEK_OK single, batch, concurrent creation, drag, weekly/month readback and reversible repair");
 } catch (err) {
   const e=err as {code?:string;name?:string;message?:string};
