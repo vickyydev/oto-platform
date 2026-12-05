@@ -470,6 +470,13 @@
       "when": 1796279415540,
       "tag": "0068_otoapp_v_event_packages_same_dish_two_lines",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796457500000,
+      "tag": "0069_leave_balance_requests",
+      "breakpoints": true
     }
   ]
 }

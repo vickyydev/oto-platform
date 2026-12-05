@@ -1,6 +1,7 @@
 import { attendanceChanged, openAttendanceStream } from "./attendance-updates";
 import { attendanceDay, nextMidnight } from "./attendance-workday";
 import { rosterShifts, branchAttendance } from "./attendance-roster";
+import { registerLeaveBalanceRequests } from "./leave-balance-requests";
 import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { registerFaceClockRoutes, withdrawFaceClock } from "./face-clock-routes";
 import { offerAfterPhone, pilotDevice } from "./lib/faceClockPilot";
@@ -14569,6 +14570,8 @@ OTO Company Limited`,
       next(error);
     }
   });
+
+  registerLeaveBalanceRequests(app);
 
   app.get("/api/employees/:id/leave-balances-dynamic", requireAuth, async (req, res, next) => {
     try {

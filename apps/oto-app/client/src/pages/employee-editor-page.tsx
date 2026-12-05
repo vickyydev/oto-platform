@@ -1,3 +1,4 @@
+import { BalanceCorrection } from "@/components/leave/balance-correction";
 import { useManagerActionRequest } from "@/hooks/use-manager-action-request";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -1720,6 +1721,7 @@ function DaysOffSection({ employee }: { employee: Employee }) {
                         <div><p className="text-xs text-muted-foreground">Used</p><p className="font-semibold">{balance.used}</p></div>
                         <div><p className="text-xs text-muted-foreground">Balance</p><p className={`font-semibold ${balance.balance < 0 ? "text-red-600" : ""}`}>{balance.balance}</p></div>
                       </div>
+                      {user?.role === "manager" && <BalanceCorrection employeeId={employee.id} balance={balance} />}
                       {isAdmin && (
                         <div className="mt-4 border-t pt-3">
                           <p className="mb-2 text-xs font-medium">Admin override</p>

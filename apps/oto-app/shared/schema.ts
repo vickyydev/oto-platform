@@ -3244,6 +3244,25 @@ export const employeeLeaveBalanceOpenings = pgTable("employee_leave_balance_open
   index("idx_employee_leave_balance_openings_leave_type").on(table.leaveTypeId),
 ]);
 
+export const leaveBalanceRequests = pgTable("leave_balance_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
+  employeeId: varchar("employee_id").notNull().references(() => employees.id),
+  leaveTypeId: uuid("leave_type_id").notNull().references(() => leaveTypes.id),
+  balanceYear: integer("balance_year").notNull(),
+  originalBalance: real("original_balance").notNull(),
+  requestedBalance: real("requested_balance").notNull(),
+  reason: text("reason").notNull(),
+  status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+  requestedBy: varchar("requested_by").notNull().references(() => users.id),
+  decidedBy: varchar("decided_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  decidedAt: timestamp("decided_at"),
+}, table => [
+  uniqueIndex("one_pending_leave_balance_request").on(table.employeeId, table.leaveTypeId, table.balanceYear).where(sql`${table.status} = 'pending'`),
+  index("leave_balance_requests_employee").on(table.tenantId, table.employeeId),
+]);
+
 export type EmployeeLeaveBalanceOpening = typeof employeeLeaveBalanceOpenings.$inferSelect;
 
 // ============================================

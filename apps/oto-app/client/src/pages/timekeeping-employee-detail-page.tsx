@@ -1,3 +1,4 @@
+import { BalanceCorrection } from "@/components/leave/balance-correction";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useSearch, Link } from "wouter";
@@ -558,6 +559,7 @@ export default function TimekeepingEmployeeDetailPage() {
               <div key={balance.leaveTypeId} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" data-testid={`leave-balance-${balance.code}`}>
                 {/* SCRUM-1037: a type switched off with days used this year reads as it did while on. */}
                 <div><p className="font-medium">{balance.name}</p><p className="text-xs text-muted-foreground">{!readsAsActive(balance) ? "Not active" : !balance.canClaim ? "Not yet available to claim" : `${balance.earned} earned · ${balance.used} used`}</p></div>
+                      {user?.role === "manager" && employeeId && <BalanceCorrection employeeId={employeeId} balance={balance} />}
                 <p className="text-right font-semibold tabular-nums">{readsAsActive(balance) ? `${balance.balance} days` : "—"}<span className="block text-xs font-normal text-muted-foreground">Balance</span></p>
               </div>
             ))}</div>}

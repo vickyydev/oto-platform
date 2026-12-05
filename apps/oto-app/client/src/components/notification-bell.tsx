@@ -1,3 +1,4 @@
+import { BalanceDecision } from "@/components/leave/balance-correction";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -257,6 +258,7 @@ function NotificationRow({
               Open task <ArrowRight className="h-2.5 w-2.5" />
             </span>
           )}
+          {notification.referenceType === "leave_balance_request" && notification.referenceId && <BalanceDecision id={notification.referenceId} />}
           {notification.referenceType === "inbox_conversation" && notification.referenceId && (
             <span className="text-[10px] text-primary/70">Open conversation</span>
           )}
