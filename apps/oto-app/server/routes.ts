@@ -16,6 +16,7 @@ import { registerTimekeepingReviewRoutes } from "./timekeeping-review-routes";
 import { registerPayrollRoutes } from "./payroll/routes";
 import { registerEmployeeActionRoutes } from "./employee-action-routes";
 import { registerEmployeeOnboardAgainRoutes } from "./employee-onboard-again-routes";
+import { currentFaceAfterFormer } from "./lib/former-face-match";
 import { activityForReader, activityTypesWithheldFrom } from "./lib/activityPay";
 import { registerSingleShiftRoutes } from "./single-shift-routes";
 import { bangkokToday, dayBefore, leaverStatusOf } from "./lib/engagementDates";
@@ -10807,7 +10808,14 @@ OTO Company Limited`,
        const enrolledIdentityIds = [...enrolledEmployees.map(e => e.id), ...authorizedAdvisors.map(a => a.person.id)];
 
       // Use face recognition service to search for matching face
-       const faceResult = await faceRecognitionService.searchFace(faceImageBase64, enrolledIdentityIds);
+       let faceResult = await faceRecognitionService.searchFace(faceImageBase64, enrolledIdentityIds);
+       if (faceResult.isMatch && faceResult.employeeId && faceResult.nextCandidate && !enrolledIdentityIds.includes(faceResult.employeeId)) {
+         const former = await pool.query<{ formerFace: string; currentId: string }>(
+           `select original_profile->>'face_id' as "formerFace", employee_id as "currentId"
+              from employee_former_periods where former_employee_id=$1 and tenant_id=$2`, [faceResult.employeeId,device.tenantId],
+         );
+         faceResult = currentFaceAfterFormer(faceResult, former.rows[0], enrolledEmployees);
+       }
       
       if (!faceResult.success) {
         return res.status(500).json({ 

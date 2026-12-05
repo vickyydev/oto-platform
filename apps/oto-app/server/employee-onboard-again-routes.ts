@@ -13,6 +13,7 @@ import {
   type Employee,
 } from "@shared/schema";
 import { roleCanPerformAction } from "@shared/permissions";
+import { canViewHrSalary } from "@shared/hr-salary-permission";
 import { db } from "./db";
 import { storage } from "./storage";
 import { requireAuth } from "./auth";
@@ -138,6 +139,35 @@ export function registerEmployeeOnboardAgainRoutes(app: Express, deps: EmployeeO
   };
 
   // ── Onboard Again ─────────────────────────────────────────────────────────
+
+  app.get("/api/employees/:id/former-employments", requireAuth, requireManager, async (req, res, next) => {
+    try {
+      const actor = req.userWithAccess;
+      const current = await deps.employeeOfParkGroup(req, req.params.id);
+      if (!actor || !current) return res.status(404).json({ message: "Employee not found" });
+      if (!canUserAccessBranch(actor, current.branchId)) return res.status(403).json({ message: "Access denied to this employee" });
+      const { rows } = await pool.query(`
+        select p.start_date::text as "startDate", p.last_working_day::text as "lastWorkingDay",
+          (select jsonb_agg(jsonb_build_object('id',case when $5::boolean then c.id end,'title',c.merge_data_json->>'positionTitle',
+              'signed',c.signing_status='signed','downloadable',c.signed_pdf_path is not null) order by c.created_at)
+             from contract_instances c where c.employee_id=p.employee_id and (p.transferred_rows->'contract_instances') ? c.id::text) as contracts,
+          (select jsonb_agg(jsonb_build_object('name',t.name,'days',(v->>'opening_balance')::real) order by t.name)
+             from jsonb_array_elements(p.frozen_rows->'employee_leave_balance_openings') v
+             join leave_types t on t.id=(v->>'leave_type_id')::uuid and t.tenant_id=p.tenant_id) as openings,
+          (select jsonb_agg(jsonb_build_object('type',v->>'type','from',left(v->>'start_date',10),'to',left(v->>'end_date',10))
+             order by v->>'start_date') from jsonb_array_elements(p.frozen_rows->'employee_time_off') v) as leave,
+          (select jsonb_agg(jsonb_build_object('when',to_char((e.event_time at time zone 'UTC') at time zone coalesce(b.timezone,'Asia/Bangkok'),'YYYY-MM-DD HH24:MI'),
+             'type',e.event_type,'branch',b.name) order by e.event_time desc) from time_events e
+             join branches b on b.id=e.branch_id and b.tenant_id=p.tenant_id
+             where e.employee_id=p.employee_id and ($3::boolean or b.id=any($4::varchar[]))
+               and (p.transferred_rows->'time_events') ? e.id::text) as punches
+        from employee_former_periods p where p.employee_id=$1 and p.tenant_id=$2 order by p.start_date desc`,
+      [current.id, current.tenantId, !!actor.hasAllBranchesAccess, actor.allowedBranchIds || [], canViewHrSalary(actor)]);
+      res.json(rows);
+    } catch (error) {
+      next(error);
+    }
+  });
 
   app.get("/api/employees/:id/onboard-again", requireAuth, requireManager, async (req, res, next) => {
     try {

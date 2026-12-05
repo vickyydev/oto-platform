@@ -915,6 +915,25 @@ export const insertEmployeeSchema = createInsertSchema(employees).omit({
 export type InsertEmployee = z.infer<typeof insertEmployeeSchema>;
 export type Employee = typeof employees.$inferSelect;
 
+// Access through the scoped former-employment history route. The recovery
+// image is private and never returned by employee directory APIs.
+export const employeeFormerPeriods = pgTable("employee_former_periods", {
+  formerEmployeeId: varchar("former_employee_id").primaryKey(),
+  employeeId: varchar("employee_id").notNull().references(() => employees.id, { onDelete: "restrict" }),
+  tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
+  startDate: date("start_date").notNull(),
+  lastWorkingDay: date("last_working_day").notNull(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }).defaultNow().notNull(),
+  originalProfile: jsonb("original_profile").notNull(),
+  frozenRows: jsonb("frozen_rows").notNull(),
+  transferredRows: jsonb("transferred_rows").notNull(),
+  contractStates: jsonb("contract_states").notNull(),
+  offboardingStates: jsonb("offboarding_states").notNull(),
+}, table => [
+  index("employee_former_periods_employee_idx").on(table.tenantId, table.employeeId),
+  check("employee_former_periods_dates_check", sql`${table.employeeId} <> ${table.formerEmployeeId} and ${table.startDate} <= ${table.lastWorkingDay}`),
+]);
+
 export type AccessSummary = {
   accessLevel: "STAFF" | "MANAGER" | "ADMIN";
   modules: { core: boolean; hr: boolean; studio: boolean; events: boolean; ops: boolean; setup: boolean };
