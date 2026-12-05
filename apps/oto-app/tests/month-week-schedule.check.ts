@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { once } from "node:events";
@@ -36,7 +36,7 @@ try {
   await q("insert into departments(id,tenant_id,name) values($1,$2,'ZZ TEST Kitchen')",[dept,tenant]);
   await q("insert into users(id,email,password,full_name,role,is_active,must_change_password) values($1,$2,$3,'ZZ TEST manager','manager',true,false)",[user,email,loginHash]);
   await q("insert into user_branch_access(tenant_id,user_id,branch_id,access_scope) values($1,$2,$3,'selected_branches')",[tenant,user,branch]);
-  await q("insert into shift_groups(id,tenant_id,branch_id,name) values($1,$2,$3,'Kitchen')",[group,tenant,branch]);
+  await q("insert into shift_groups(id,tenant_id,branch_id,name) values($1,$2,$3,'ZZ TEST Kitchen')",[group,tenant,branch]);
   await q("insert into schedule_shift_rows(id,tenant_id,branch_id,department_id,shift_group_id,start_time,end_time,label) values($1,$2,$3,$4,$5,'09:30','18:30','ZZ TEST Opening')",[row,tenant,branch,dept,group]);
   await q("insert into employees(id,tenant_id,branch_id,primary_department_id,full_name,nickname,email,status) values($1,$2,$3,$4,'ZZ TEST Chef','ZZ TEST',$5,'active')",[employee,tenant,branch,dept,employee+"@zz-test.invalid"]);
   const login = await fetch(origin+"/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({identifier:email,password})});

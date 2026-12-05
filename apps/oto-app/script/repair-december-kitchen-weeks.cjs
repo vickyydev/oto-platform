@@ -43,10 +43,10 @@ async function run() {
       join schedule_week_plans src on src.branch_id=r.branch_id and src.tenant_id=a.tenant_id and src.week_start_date='2026-11-30'
       left join schedule_week_plans dst on dst.branch_id=r.branch_id and dst.tenant_id=a.tenant_id
         and dst.week_start_date=date_trunc('week',a.shift_date)::date
-      where r.branch_id=$1 and a.tenant_id=$2 and trim(g.name)='Kitchen'
+      where r.branch_id=$1 and a.tenant_id=$2 and trim(g.name)=$4
         and a.shift_date between date '2026-12-07' and date '2026-12-31'
         and (a.week_plan_id=src.id or a.id=any($3::varchar[]))
-      order by a.id`, [branch.id, branch.tenant_id, manifest?.rows.map(r => r.id) || []]);
+      order by a.id`, [branch.id, branch.tenant_id, manifest?.rows.map(r => r.id) || [], fixture ? "ZZ TEST Kitchen" : "Kitchen"]);
     if (rows.length !== count || new Set(rows.map(r => r.id)).size !== count || rows.some(r => !r.target || r.duplicate)) {
       throw Error("The target set, weekly plans or conflicts differ from the approved case");
     }
