@@ -1,3 +1,4 @@
+import { mergeMonthShiftRows } from "@/lib/month-shift-rows";
 import { useState, useMemo, useCallback, useRef, useEffect, type ReactNode } from "react";
 import { useQuery, useQueries, useMutation } from "@tanstack/react-query";
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, useDraggable, useDroppable, PointerSensor, TouchSensor, useSensor, useSensors, closestCenter, type PointerSensorOptions } from "@dnd-kit/core";
@@ -796,17 +797,7 @@ function SchedulingPageInner() {
   // Combined data: use monthWeekPlansQuery in month mode, otherwise use weekPlanQuery
   const allShiftRows = useMemo(() => {
     if (timelineMode === "month" && monthWeekPlansQuery.data) {
-      const seen = new Set<string>();
-      const deduped: ScheduleShiftRow[] = [];
-      for (const wp of monthWeekPlansQuery.data) {
-        for (const row of (wp.shiftRows || [])) {
-          if (!seen.has(row.id)) {
-            seen.add(row.id);
-            deduped.push(row);
-          }
-        }
-      }
-      return deduped;
+      return mergeMonthShiftRows(monthWeekPlansQuery.data);
     }
     return weekPlanQuery.data?.shiftRows || [];
   }, [timelineMode, monthWeekPlansQuery.data, weekPlanQuery.data]);
@@ -1370,7 +1361,7 @@ function SchedulingPageInner() {
       isBorrowed?: boolean;
       borrowedFromBranchId?: string;
     }) => {
-      return apiRequest("POST", "/api/schedule/assignments", { ...data, weekPlanId: weekPlanQuery.data?.id });
+      return apiRequest("POST", "/api/schedule/assignments", data);
     },
     onSuccess: async () => {
       await queryClient.refetchQueries({ 
@@ -1413,7 +1404,6 @@ function SchedulingPageInner() {
     if (!copyMode.isActive || !copyMode.clipboardData) return;
     
     const data = copyMode.clipboardData;
-    const weekPlanId = weekPlanQuery.data?.id;
     
     const allShiftRows = weekPlanQuery.data?.shiftRows || [];
     let targetShiftRowId = data.shiftRowId;
@@ -1441,7 +1431,6 @@ function SchedulingPageInner() {
     const mutationData: any = {
       shiftRowId: targetShiftRowId,
       shiftDate: targetDate,
-      weekPlanId: weekPlanId || undefined,
     };
     
     if (data.assigneeType === "casual" && data.casualWorkerId) {
@@ -1480,12 +1469,10 @@ function SchedulingPageInner() {
     if (!copyMode.isActive || !copyMode.clipboardData) return;
     
     const data = copyMode.clipboardData;
-    const weekPlanId = weekPlanQuery.data?.id;
     
     const mutationData: any = {
       shiftRowId: targetShiftRowId,
       shiftDate: targetDate,
-      weekPlanId: weekPlanId || undefined,
     };
     
     if (data.assigneeType === "casual" && data.casualWorkerId) {
@@ -1665,10 +1652,11 @@ function SchedulingPageInner() {
     },
     onSettled: () => {
       // Refetch to ensure we have the latest data
-      queryClient.invalidateQueries({ queryKey: ["/api/schedule/week", selectedBranchId, weekStartFormatted] });
+      queryClient.invalidateQueries({ queryKey: ["/api/schedule/week", selectedBranchId] });
       queryClient.invalidateQueries({ predicate: (query) => 
         Array.isArray(query.queryKey) && query.queryKey.includes("borrowed-out-assignments")
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/schedule/month-weeks", selectedBranchId] });
     },
     onSuccess: () => {
       toast({ title: "Shift reassigned" });
@@ -1727,10 +1715,11 @@ function SchedulingPageInner() {
     },
     onSettled: () => {
       // Refetch to ensure we have the latest data
-      queryClient.invalidateQueries({ queryKey: ["/api/schedule/week", selectedBranchId, weekStartFormatted] });
+      queryClient.invalidateQueries({ queryKey: ["/api/schedule/week", selectedBranchId] });
       queryClient.invalidateQueries({ predicate: (query) => 
         Array.isArray(query.queryKey) && query.queryKey.includes("borrowed-out-assignments")
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/schedule/month-weeks", selectedBranchId] });
     },
     onSuccess: () => {
       toast({ title: "Assignment moved" });

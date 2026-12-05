@@ -197,7 +197,7 @@ import { archivedBranchIds } from "./lib/platformBranches";
 import { branchAddedAt, branchesAddedByEdit, checklistRunStartDate } from "./lib/checklistBranchStart";
 import { liftPayOnlyIfWorkingWithin, payOnlyFence, restrictLoginWithin } from "./lib/payOnlyAccess";
 import { kioskEmploymentEnded, kioskPhoneMatches, eligibleKioskPhoneProfile, refuseEndedEmployment, workingProfileBesides } from "./lib/kioskEmploymentEnded";
-import { singleShiftsShownAtKiosk } from "./lib/singleShift";
+import { mondayOf, singleShiftsShownAtKiosk } from "./lib/singleShift";
 import {
   BRANCH_NOT_FOUND,
   CATALOG_ITEM_NOT_FOUND,
@@ -16723,10 +16723,16 @@ OTO Company Limited`,
     }
   });
 
+  const isScheduleDay = (value: unknown): value is string => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const timestamp = Date.parse(value + "T00:00:00Z");
+    return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+  };
+
   // Create assignment with validation (supports borrowed staff and casual workers)
   app.post("/api/schedule/assignments", requireAuth, requireManager, requireSchedulePark, async (req, res, next) => {
     try {
-      const { weekPlanId, shiftRowId, shiftDate, employeeId, casualWorkerId, assigneeType, dailyRateSnapshot, isBorrowed, borrowedFromBranchId } = req.body;
+      const { shiftRowId, shiftDate, employeeId, casualWorkerId, assigneeType, dailyRateSnapshot, isBorrowed, borrowedFromBranchId } = req.body;
 
       // Validate that either employeeId or casualWorkerId is provided
       const isCasualAssignment = assigneeType === "casual" || !!casualWorkerId;
@@ -16740,6 +16746,8 @@ OTO Company Limited`,
         return res.status(400).json({ message: "casualWorkerId is required for casual worker assignments" });
       }
 
+      if (!isScheduleDay(shiftDate)) return res.status(400).json({ message: "shiftDate must be a valid YYYY-MM-DD date" });
+
       // Prevent assigning shifts on past dates
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -16752,19 +16760,6 @@ OTO Company Limited`,
       const shiftRow = await storage.getShiftRow(shiftRowId, req.userWithAccess!.tenantId!);
       if (!shiftRow) {
         return res.status(404).json({ message: "Shift row not found" });
-      }
-
-      // Auto-create week plan if missing
-      let finalWeekPlanId = weekPlanId;
-      if (!finalWeekPlanId) {
-        const targetDate = new Date(shiftDate);
-        const day = targetDate.getDay();
-        const mondayOffset = day === 0 ? -6 : 1 - day;
-        const monday = new Date(targetDate);
-        monday.setDate(monday.getDate() + mondayOffset);
-        const weekStartDate = monday.toISOString().split("T")[0];
-        const weekPlan = await storage.getOrCreateWeekPlan(shiftRow.branchId, weekStartDate, req.user!.id, req.userWithAccess!.tenantId!);
-        finalWeekPlanId = weekPlan.id;
       }
 
       // For employee assignments, validate using centralized logic
@@ -16846,9 +16841,10 @@ OTO Company Limited`,
         finalDailyRate = casualWorker?.dailyRate || null;
       }
 
+      const weekPlan = await storage.getOrCreateWeekPlan(shiftRow.branchId, mondayOf(shiftDate), req.user!.id, req.userWithAccess!.tenantId!);
       const assignment = await storage.createAssignment({
         tenantId: shiftRow.tenantId,
-        weekPlanId: finalWeekPlanId,
+        weekPlanId: weekPlan.id,
         shiftRowId,
         shiftDate,
         assigneeType: isCasualAssignment ? "casual" : "employee",
@@ -16871,27 +16867,19 @@ OTO Company Limited`,
   // Batch assign multiple employees to a shift
   app.post("/api/schedule/assignments/batch", requireAuth, requireManager, requireSchedulePark, async (req, res, next) => {
     try {
-      const { weekPlanId, shiftRowId, shiftDate, employeeIds } = req.body;
+      const { shiftRowId, shiftDate, employeeIds } = req.body;
       if (!shiftRowId || !shiftDate || !Array.isArray(employeeIds) || employeeIds.length === 0) {
         return res.status(400).json({ message: "shiftRowId, shiftDate, and employeeIds[] are required" });
       }
+
+      if (!isScheduleDay(shiftDate)) return res.status(400).json({ message: "shiftDate must be a valid YYYY-MM-DD date" });
 
       const shiftRow = await storage.getShiftRow(shiftRowId, req.userWithAccess!.tenantId!);
       if (!shiftRow) {
         return res.status(404).json({ message: "Shift row not found" });
       }
 
-      let finalWeekPlanId = weekPlanId;
-      if (!finalWeekPlanId) {
-        const targetDate = new Date(shiftDate);
-        const day = targetDate.getDay();
-        const mondayOffset = day === 0 ? -6 : 1 - day;
-        const monday = new Date(targetDate);
-        monday.setDate(monday.getDate() + mondayOffset);
-        const weekStartDate = monday.toISOString().split("T")[0];
-        const weekPlan = await storage.getOrCreateWeekPlan(shiftRow.branchId, weekStartDate, req.user!.id, req.userWithAccess!.tenantId!);
-        finalWeekPlanId = weekPlan.id;
-      }
+      const weekPlan = await storage.getOrCreateWeekPlan(shiftRow.branchId, mondayOf(shiftDate), req.user!.id, req.userWithAccess!.tenantId!);
 
       const results: Array<{ employeeId: string; success: boolean; error?: string; assignmentId?: string }> = [];
 
@@ -16903,7 +16891,7 @@ OTO Company Limited`,
         }
         try {
           const assignment = await storage.createAssignment({
-            weekPlanId: finalWeekPlanId,
+            weekPlanId: weekPlan.id,
             shiftRowId,
             shiftDate,
             employeeId,
@@ -16991,10 +16979,7 @@ OTO Company Limited`,
         return res.status(400).json({ message: "shiftRowId and shiftDate are required" });
       }
 
-      // Validate date format
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(shiftDate)) {
-        return res.status(400).json({ message: "shiftDate must be in YYYY-MM-DD format" });
-      }
+      if (!isScheduleDay(shiftDate)) return res.status(400).json({ message: "shiftDate must be a valid YYYY-MM-DD date" });
 
       // Prevent moving to past dates
       const today = new Date();
@@ -17047,7 +17032,9 @@ OTO Company Limited`,
       const oldShiftRowId = assignment.shiftRowId;
       const oldShiftDate = assignment.shiftDate;
 
+      const weekPlan = await storage.getOrCreateWeekPlan(targetShiftRow.branchId, mondayOf(shiftDate), user.id, req.userWithAccess!.tenantId!);
       const updateData = {
+        weekPlanId: weekPlan.id,
         shiftRowId,
         shiftDate,
         assignedBy: user.id,
