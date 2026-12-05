@@ -1,0 +1,13 @@
+{
+  "sha": "e3f37b3cfd85cab33cf8994b7a3bc9a990c23d1e",
+  "checks": [
+    "2026-11-30 2026-12-04",
+    "2026-12-07 2026-12-08,2026-12-10",
+    "2026-12-14 2026-12-15",
+    "Month showed four saved work dates",
+    "7 Dec week shows two shifts, annual leave and weekly off",
+    "14 Dec week shows the remaining shift"
+  ],
+  "seed": "job-dc9smajm8hqs739isorg",
+  "cleanup": "job-dc9smetg1s2s739r978g"
+}

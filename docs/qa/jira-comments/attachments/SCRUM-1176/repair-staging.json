@@ -1,0 +1,15 @@
+{
+  "sha": "d30923f6dea4507423d43a5c63b449aef8569150",
+  "checks": [
+    "2026-11-30 2026-12-04",
+    "2026-12-07 2026-12-08,2026-12-10",
+    "2026-12-14 2026-12-15",
+    "Month showed four saved work dates",
+    "7 Dec week shows two shifts, annual leave and weekly off",
+    "14 Dec week shows the remaining shift",
+    "Packaged repair preview, apply, retry, undo, reapply and authenticated weekly readback passed"
+  ],
+  "seed": "job-dc9sktnlk1mc738bfak0",
+  "repair": "job-dc9sl5vlk1mc738bg1eg",
+  "cleanup": "job-dc9sl8vlk1mc738bg9q0"
+}
