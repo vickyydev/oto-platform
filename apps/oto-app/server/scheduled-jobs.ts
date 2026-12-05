@@ -1,8 +1,9 @@
+import { AUTO_CLOCK_OUT_NOTE } from "./attendance-workday";
 import { storage } from "./storage";
 import { db, pool } from "./db";
 import { employeeRoleAvailability, employees, tenants, timeEvents, scheduleAssignments, scheduleShiftRows, branches } from "@shared/schema";
 import { serviceCheckins } from "./db/coreSchema";
-import { lt, eq, and, isNull, isNotNull, gte, lte, desc, sql } from "drizzle-orm";
+import { lt, eq, and, isNull, isNotNull, gte, lte, sql } from "drizzle-orm";
 import { generateTaskInstances } from "./core/taskGeneration";
 import { ATTENTION_WRITES_READY } from "./attention-availability";
 import { runFullReconciliation } from "./attention-engine";
@@ -196,7 +197,7 @@ export async function runMidnightTimekeepingAutoClockOut(opts: NightJobOptions =
         eventType: "OUT",
         eventTime: midnight,
         authMethod: "FACE",
-        notes: "[Auto-clocked out at midnight — missing clock-out]",
+        notes: AUTO_CLOCK_OUT_NOTE,
       });
 
       // Create attention item for the missing clock-out

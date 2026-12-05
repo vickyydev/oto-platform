@@ -1,3 +1,4 @@
+import { attendanceChanged } from "./attendance-updates";
 import { assertScheduleSnapshotScope, assertScheduleWriteScope, ScheduleScopeError, scheduleParkPredicate } from "./schedule-scope";
 import {
         users,
@@ -5107,6 +5108,7 @@ export class DatabaseStorage implements IStorage {
                         );
                 }
 
+                attendanceChanged(created.tenantId);
                 return created;
         }
 

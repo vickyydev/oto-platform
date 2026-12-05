@@ -327,7 +327,9 @@ function AddOverrideDialog({ employeeId, branches, onSuccess }: { employeeId: st
 
 export default function TimekeepingEmployeeDetailPage() {
   const { employeeId } = useParams<{ employeeId: string }>();
-  const selectedDate = new URLSearchParams(useSearch()).get("date");
+  const filters = new URLSearchParams(useSearch());
+  const selectedDate = filters.get("date");
+  const workBranch = filters.get("branchId");
   const reviewHref = selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)
     ? `/timekeeping-review?tab=issues&date=${encodeURIComponent(selectedDate)}`
     : "/timekeeping-review";
@@ -344,11 +346,12 @@ export default function TimekeepingEmployeeDetailPage() {
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery<EmployeeDetailResponse>({
-    queryKey: ["/api/timekeeping/employee", employeeId, startDate, endDate],
+    queryKey: ["/api/timekeeping/employee", employeeId, startDate, endDate, workBranch],
     queryFn: async () => {
       const params = new URLSearchParams();
       params.set("startDate", startDate);
       params.set("endDate", endDate);
+      if (workBranch) params.set("branchId", workBranch);
       
       const response = await fetch(`/api/timekeeping/employee/${employeeId}?${params.toString()}`, {
         credentials: "include",

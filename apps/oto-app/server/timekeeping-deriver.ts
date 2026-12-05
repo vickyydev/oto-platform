@@ -1,7 +1,8 @@
+import { attendanceDay, AUTO_CLOCK_OUT_NOTE } from "./attendance-workday";
 import { TimeEvent } from "@shared/schema";
 import { getLocalDateString } from "./timezone-utils";
 
-export type AnomalyType = "OPEN_SESSION" | "MISSING_IN" | "MULTIPLE_IN" | "MULTIPLE_OUT" | "LONG_SHIFT" | "LATE_ARRIVAL" | "SCHEDULED_NO_SHOW";
+export type AnomalyType = "OPEN_SESSION" | "MISSING_IN" | "MULTIPLE_IN" | "MULTIPLE_OUT" | "LONG_SHIFT" | "LATE_ARRIVAL" | "SCHEDULED_NO_SHOW" | "MISSING_CLOCK_OUT";
 
 export interface TimekeepingSession {
   id: string;
@@ -257,9 +258,10 @@ export function computeEmployeeDaySummary(
   branchId: string | null,
   branchName: string | null,
   date: string,
-  events: TimeEvent[]
+  events: TimeEvent[],
+  timezone = DEFAULT_TIMEZONE,
 ): EmployeeDaySummary {
-  const dayEvents = events.filter(e => getLocalDate(new Date(e.eventTime)) === date);
+  const dayEvents = events.filter(e => attendanceDay(e, timezone) === date);
 
   if (dayEvents.length === 0) {
     return {
@@ -303,6 +305,7 @@ export function computeEmployeeDaySummary(
   const lastOutTime = outEvents.length > 0 ? new Date(outEvents[outEvents.length - 1].eventTime) : null;
 
   const anomalyTypes = anomalies.map(a => a.type);
+  if (dayEvents.some(e => e.eventType === "OUT" && e.notes === AUTO_CLOCK_OUT_NOTE)) anomalyTypes.push("MISSING_CLOCK_OUT");
   const isOpenSession = anomalyTypes.includes("OPEN_SESSION");
   const isMissingIn = anomalyTypes.includes("MISSING_IN");
   const isLongShift = dayTotal?.hasLongShift || false;
@@ -316,7 +319,7 @@ export function computeEmployeeDaySummary(
   const pinPhotoUrls = pinEvents
     .filter(e => e.photoEvidenceUrl)
     .map(e => e.photoEvidenceUrl as string);
-  const faceEventsCount = dayEvents.filter(e => e.authMethod === "FACE").length;
+  const faceEventsCount = dayEvents.filter(e => e.authMethod === "FACE" && e.notes !== AUTO_CLOCK_OUT_NOTE).length;
 
   return {
     employeeId,
