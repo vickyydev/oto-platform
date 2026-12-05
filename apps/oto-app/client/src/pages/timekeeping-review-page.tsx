@@ -1,5 +1,5 @@
 import type { AttendanceEvidence } from "@shared/attendance-evidence";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import { useBranchContext } from "@/hooks/use-branch-context";
@@ -169,6 +169,7 @@ function StatusBadges({ summary, onPinPhotoClick }: { summary: EmployeeDaySummar
     summary.isScheduledNoShow && "No-show",
     summary.isMissingIn && "Forgot clock-in",
     summary.isOpenSession && "Still clocked in",
+    summary.anomalies.includes("MISSING_CLOCK_OUT") && "Automatically clocked out",
     summary.isLateArrival && `Late${summary.lateMinutes ? ` · ${summary.lateMinutes}m` : ""}`,
     summary.isLongShift && "Long day",
     summary.anomalies.includes("MULTIPLE_IN") && "Multiple clock-ins",
@@ -238,6 +239,10 @@ function EmptyState({ hasFilters }: { hasFilters: boolean }) {
   );
 }
 
+const parkDate = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit",
+}).format(new Date());
+
 export default function TimekeepingReviewPage() {
   const [location, navigate] = useLocation();
   const search = useSearch();
@@ -263,7 +268,8 @@ export default function TimekeepingReviewPage() {
    * moves freely from wherever it lands; this only decides where it lands.
    * The roster opens issues-only; `?issuesOnly=false` opens the full day.
    */
-  const [date, setDate] = useState(() => returnDate && /^\d{4}-\d{2}-\d{2}$/.test(returnDate) ? returnDate : new Date().toISOString().split('T')[0]);
+  const [chosenDate, setDate] = useState<string | null>(() => returnDate && /^\d{4}-\d{2}-\d{2}$/.test(returnDate) ? returnDate : null);
+  const date = chosenDate ?? parkDate();
   const [issuesOnly, setIssuesOnly] = useState(() => new URLSearchParams(search).get("issuesOnly") !== "false");
   const [attendanceTypeTab, setAttendanceTypeTab] = useState<AttendanceTabKey>("all");
   const [authMethodFilter, setAuthMethodFilter] = useState<string>("all");
@@ -384,8 +390,36 @@ export default function TimekeepingReviewPage() {
       if (!response.ok) throw new Error("Failed to fetch timekeeping data");
       return response.json();
     },
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+    // Scheduled grace windows and writes on another app instance still advance.
+    refetchInterval: 15000,
     enabled: activeZone === "issues",
   });
+
+  useEffect(() => {
+    if (activeZone !== "issues") return;
+    const source = new EventSource("/api/timekeeping/changes");
+    const refresh = () => {
+      void queryClient.invalidateQueries({ queryKey: ["/api/timekeeping/review"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/timekeeping/pending-issues"] });
+    };
+    source.addEventListener("open", refresh);
+    source.addEventListener("changed", refresh);
+    return () => source.close();
+  }, [activeZone]);
+
+  const openSummary = (summary: EmployeeDaySummary) => {
+    if (summary.identityType === "ADVISOR") {
+      setAdvisorDetail(summary);
+      setAdvancedOpen(false);
+      return;
+    }
+    const params = new URLSearchParams({ date });
+    if (summary.branchId) params.set("branchId", summary.branchId);
+    navigate("/timekeeping-review/employee/" + summary.employeeId + "?" + params);
+  };
 
   const hasFilters = issuesOnly || authMethodFilter !== "all" || searchQuery.length > 0;
   const actionableIssues = (pendingIssuesData?.issues || []).filter((issue) =>
@@ -567,7 +601,7 @@ export default function TimekeepingReviewPage() {
                   <>
                     <div className="hidden grid-cols-[minmax(210px,1.6fr)_100px_100px_90px_minmax(200px,1.4fr)_22px] gap-4 border-b border-[#e7ebe2] bg-[#f8f9f4] px-6 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#839087] dark:border-border dark:bg-muted/30 lg:grid"><span>Person</span><span>First in</span><span>Last out</span><span>Hours</span><span>What to know</span><span /></div>
                     <div className="divide-y divide-[#e9ebe4] dark:divide-border">{roster.map((summary) => (
-                      <div key={`${summary.identityType || "EMPLOYEE"}:${summary.employeeId}:${summary.branchId || "no-branch"}`} role="link" tabIndex={0} onClick={() => summary.identityType === "ADVISOR" ? (setAdvisorDetail(summary), setAdvancedOpen(false)) : navigate(`/timekeeping-review/employee/${summary.employeeId}?date=${encodeURIComponent(date)}`)} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) { event.preventDefault(); summary.identityType === "ADVISOR" ? (setAdvisorDetail(summary), setAdvancedOpen(false)) : navigate(`/timekeeping-review/employee/${summary.employeeId}?date=${encodeURIComponent(date)}`); } }} className="group relative grid cursor-pointer gap-3 py-5 pl-5 pr-12 transition-colors hover:bg-[#f4f8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#49715c] dark:hover:bg-muted/30 lg:grid-cols-[minmax(210px,1.6fr)_100px_100px_90px_minmax(200px,1.4fr)_22px] lg:items-center lg:gap-4 lg:px-6" aria-label={summary.identityType === "ADVISOR" ? `Open ${summary.employeeName}'s advisor attendance` : `View details for ${summary.employeeName}`} data-testid={`row-employee-${summary.employeeId}`}>
+                      <div key={`${summary.identityType || "EMPLOYEE"}:${summary.employeeId}:${summary.branchId || "no-branch"}`} role="link" tabIndex={0} onClick={() => openSummary(summary)} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) { event.preventDefault(); openSummary(summary); } }} className="group relative grid cursor-pointer gap-3 py-5 pl-5 pr-12 transition-colors hover:bg-[#f4f8f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#49715c] dark:hover:bg-muted/30 lg:grid-cols-[minmax(210px,1.6fr)_100px_100px_90px_minmax(200px,1.4fr)_22px] lg:items-center lg:gap-4 lg:px-6" aria-label={summary.identityType === "ADVISOR" ? `Open ${summary.employeeName}'s advisor attendance` : `View details for ${summary.employeeName}`} data-testid={`row-employee-${summary.employeeId}`}>
                         <div className="flex min-w-0 items-center gap-3">{summary.identityType === "ADVISOR" ? <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e4ebe3]"><User className="h-4 w-4" /></div> : <EmployeeAvatar employeeId={summary.employeeId} fullName={summary.employeeName} profilePhotoPath={summary.profilePhotoPath} size="sm" />}<div className="min-w-0"><p className="truncate font-semibold">{summary.employeeName}</p><p className="truncate text-xs text-[#7b897d]">{summary.identityType === "ADVISOR" ? "Advisor" : summary.branchName || (isAllBranches ? "Branch not listed" : "Employee")}</p></div></div>
                         <div className="flex gap-2 text-sm tabular-nums lg:block"><span className="text-muted-foreground lg:hidden">In</span>{formatTime(summary.firstInTime)}</div>
                         <div className="flex gap-2 text-sm tabular-nums lg:block"><span className="text-muted-foreground lg:hidden">Out</span>{formatTime(summary.lastOutTime)}</div>

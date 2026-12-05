@@ -427,6 +427,79 @@ try {
     assert.ok((await todayFor("Manager")).includes(T.checkerEveryone), "the manager's Today has no unassigned checker checklist");
   });
 
+  // Incident on December 5. Exercise the saved duty, a borrowed assignment and
+  // the actual attendance endpoints under the same real login as Today.
+  const workday = new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+  const home = randomUUID();
+  await q("insert into branches(id,tenant_id,name,address,timezone) values($1,$2,$3,'ZZ TEST','Asia/Bangkok')", [home,tenant,"ZZ TEST home "+run]);
+  const loan = await employee({tenantId:tenant,branchId:home,label:"ZZ TEST Borrowed",userId:null,email:randomUUID()+"@example.invalid",departmentId:null});
+  const plan = randomUUID(), group = randomUUID(), row = randomUUID(), role = randomUUID(), open = randomUUID();
+  await q("insert into schedule_week_plans(id,tenant_id,branch_id,week_start_date) values($1,$2,$3,$4)", [plan,tenant,branch,workday]);
+  await q("insert into shift_groups(id,tenant_id,branch_id,name) values($1,$2,$3,'Service')",[group,tenant,branch]);
+  await q("insert into schedule_shift_rows(id,tenant_id,branch_id,shift_group_id,week_plan_id,label,start_time,end_time) values($1,$2,$3,$4,$5,'Opening','09:00','18:00')",[row,tenant,branch,group,plan]);
+  await q("insert into roles(id,tenant_id,name) values($1,$2,'Waiter')",[role,tenant]);
+  await q("insert into checklist_templates(id,tenant_id,branch_id,name,checklist_type,assigned_role_id,created_by) values($1,$2,$3,'Waiter Opening Checklist','operational',$4,$5)",[open,tenant,branch,role,manager.id]);
+  const assignment = async (who: string, date: string, borrowed: boolean) => q(
+    "insert into schedule_assignments(tenant_id,week_plan_id,shift_row_id,shift_date,employee_id,is_borrowed,borrowed_from_branch_id) values($1,$2,$3,$4,$5,$6,$7)",
+    [tenant,plan,row,date,who,borrowed,borrowed?home:null]);
+  const http = async (path: string, session = cookie.Manager) => {
+    const res = await fetch(ORIGIN+path, {headers:{cookie:session}});
+    assert.equal(res.status, 200, path+" returned "+res.status);
+    return res.json();
+  };
+  const hasChecklist = async () => (await http("/api/checklists/today?branchId="+branch,cookie.Linked)).some((c: {id:string})=>c.id===open);
+  await check("the branch's scheduled Service opener sees Waiter Opening without a role on the shift or employee", async () => {
+    assert.equal(await hasChecklist(),false);
+    await assignment(linkedEmployee,workday,false);
+    assert.equal(await hasChecklist(),true);
+    await q("update checklist_templates set assigned_employee_id=$2 where id=$1",[open,byPhoneEmployee]);
+    assert.equal(await hasChecklist(),false,"a named checklist still belongs to the named person");
+    await q("update checklist_templates set assigned_employee_id=null where id=$1",[open]);
+    await q("update schedule_shift_rows set label='Closing' where id=$1",[row]);
+    assert.equal(await hasChecklist(),false,"a closing shift cannot gain the opening assignment");
+    await q("update schedule_shift_rows set label='Opening' where id=$1",[row]);
+  });
+  const date = "2026-12-05";
+  if (date!==workday) await assignment(linkedEmployee,date,false);
+  await assignment(loan,date,true);
+  const punch = async (who:string,type:string,instant:string,reason:string|null=null) => q(
+    "insert into time_events(tenant_id,employee_id,branch_id,event_type,event_time,auth_method,notes) values($1,$2,$3,$4,$5,'PHONE_FALLBACK',$6)",[tenant,who,branch,type,instant,reason]);
+  await punch(linkedEmployee,"IN","2026-12-04 03:00");
+  await punch(linkedEmployee,"OUT","2026-12-04 17:00","[Auto-clocked out at midnight \u2014 missing clock-out]");
+  await punch(linkedEmployee,"IN","2026-12-05 01:52");
+  await punch(loan,"IN","2026-12-05 01:57");
+  const list = async (d:string) => (await http("/api/timekeeping/review?branchId="+branch+"&date="+d)).summaries as Array<{employeeId:string;branchId:string;employeeName:string;isMissingIn:boolean;isScheduledNoShow:boolean;lastOutTime:string|null;firstInTime:string|null;anomalies:string[]}>;
+  await check("the earlier auto-close stays on Friday and the early Saturday clock-in has no false warning", async () => {
+    const saturday=(await list(date)).find(r=>r.employeeId===linkedEmployee)!;
+    assert.equal(saturday.firstInTime,"2026-12-05T01:52:00.000Z");assert.equal(saturday.lastOutTime,null);
+    assert.equal(saturday.isMissingIn,false);
+    const friday=(await list("2026-12-04")).find(r=>r.employeeId===linkedEmployee)!;
+    assert.equal(friday.lastOutTime,"2026-12-04T17:00:00.000Z");assert.ok(friday.anomalies.includes("MISSING_CLOCK_OUT"));
+  });
+  await check("borrowed staff are named on roster and event log, and a branch manager can inspect only their work here", async()=>{
+    const worker=(await list(date)).find(r=>r.employeeId===loan)!;
+    assert.equal(worker.branchId,branch);assert.equal(worker.isScheduledNoShow,false);
+    const details=await http("/api/timekeeping/employee/"+loan+"?branchId="+branch+"&startDate="+date+"&endDate="+date);
+    assert.equal(details.rawEvents.length,1);assert.equal(details.rawEvents[0].branchId,branch);
+    const log=await http("/api/time-events?branchId="+branch+"&employeeId="+loan);
+    assert.equal(log.events[0].displayName,"ZZ TEST Borrowed");
+    const forbidden=await fetch(ORIGIN+"/api/timekeeping/employee/"+loan+"?branchId="+home,{headers:{cookie:cookie.Manager}});
+    assert.equal(forbidden.status,403);
+  });
+  await check("a manager receives a live refresh notice following another session's committed rota edit",async()=>{
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),10000);
+    try {
+      const res=await fetch(ORIGIN+"/api/timekeeping/changes",{headers:{cookie:cookie.Manager},signal:controller.signal});
+      assert.equal(res.status,200);
+      const reader=res.body!.getReader();
+      await reader.read();
+      const changed=await fetch(ORIGIN+"/api/schedule/shift-rows/"+row,{method:"PATCH",headers:{cookie:cookie.Manager,"content-type":"application/json"},body:JSON.stringify({label:"Opening"})});
+      assert.ok(changed.ok,"schedule edit "+changed.status);
+      const packet=await reader.read();
+      assert.match(new TextDecoder().decode(packet.value),/event: changed\ndata: \{\}\n\n/);
+    } finally {clearTimeout(timeout);controller.abort();}
+  });
   console.log(`checklist-assignees-today.check: ${checks} checks passed`);
 } catch (err) {
   console.error("checklist-assignees-today.check FAILED:", err);

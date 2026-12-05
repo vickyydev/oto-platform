@@ -1,4 +1,7 @@
 import { registerLeaveBalanceRequests } from "./leave-balance-requests";
+import { attendanceChanged, openAttendanceStream } from "./attendance-updates";
+import { attendanceDay, nextMidnight } from "./attendance-workday";
+import { rosterShifts, branchAttendance } from "./attendance-roster";
 import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { shiftRowEffectiveOn } from "./lib/shiftRowEffectiveOn";
 import { TillVerificationUnavailable } from "@shared/beoPaidLines";
@@ -893,6 +896,21 @@ export async function registerRoutes(
   // SCRUM-769: a login whose employment has ended reaches My pay alone (lib/payOnlyAccess.ts).
   app.use(payOnlyFence);
   app.use(managerHrFence);
+  app.get("/api/timekeeping/changes", requireAuth, requireManager, (req, res) => {
+    const tenantId = req.userWithAccess?.tenantId;
+    if (!tenantId) return res.sendStatus(403);
+    openAttendanceStream(tenantId, res);
+  });
+  app.use(["/api/schedule", "/api/timekeeping", "/api/time-events"], (req, res, next) => {
+    const tenantId = req.userWithAccess?.tenantId;
+    if (tenantId && ["POST", "PATCH", "PUT", "DELETE"].includes(req.method)) {
+      res.once("finish", () => {
+        if (res.statusCode < 300) attendanceChanged(tenantId);
+      });
+    }
+    next();
+  });
+
   registerQaRoutes(app, requireAuth);
 
   // Advisors have no employee record, so employee-only features (contracts,
@@ -12057,10 +12075,8 @@ OTO Company Limited`,
 
   app.get("/api/timekeeping/review", requireAuth, requireManager, async (req, res, next) => {
     try {
-      const { deriveSessionsAndAnomalies, computeDailyTotals, computeEmployeeDaySummary } = await import("./timekeeping-deriver");
-    void computeDailyTotals;
-    void deriveSessionsAndAnomalies;
-      
+      const { computeEmployeeDaySummary } = await import("./timekeeping-deriver");
+
       const user = req.user as any;
       const tenantId = await resolveTenantId(user.tenantId);
       const userAccess = req.userWithAccess;
@@ -12071,7 +12087,6 @@ OTO Company Limited`,
         ? tenantBranchIds
         : (userAccess?.allowedBranchIds || []).filter(id => tenantBranchIds.includes(id));
 
-      const dateStr = (req.query.date as string) || new Date().toISOString().split('T')[0];
       const branchId = req.query.branchId as string | undefined;
       const issuesOnly = req.query.issuesOnly === 'true';
       const longShiftOnly = req.query.longShiftOnly === 'true';
@@ -12083,72 +12098,42 @@ OTO Company Limited`,
         return res.status(403).json({ message: "Access denied to branch" });
       }
 
-      // Get employees for the branch(es)
-      const allEmployees = (await storage.getEmployees()).filter(employee => employee.tenantId === tenantId);
-      let employees;
-      if (branchId) {
-        employees = allEmployees.filter(e => e.branchId === branchId);
-      } else {
-        employees = allEmployees.filter(e => e.branchId && accessibleBranchIds.includes(e.branchId));
-      }
-
-      // Filter to active employees only
-      employees = employees.filter(e => e.status === 'active');
-
-      // Get all branches for lookup (with timezone info)
       const branchMap = new Map(branchRecords.map(b => [b.id, b]));
-
-      // Use the selected branch's timezone, or first accessible branch, or default to Bangkok
-      const selectedBranch = branchId ? branchMap.get(branchId) : branchRecords[0];
-      const queryTimezone = selectedBranch?.timezone || 'Asia/Bangkok';
-
-      // Get date range for the selected day using branch timezone
-      const dateStart = getMidnightInTimezone(dateStr, queryTimezone);
-      const dateEnd = createDateTimeInTimezone(dateStr, '23:59:59', queryTimezone);
-
-      // Get all time events for the day across relevant branches
-      const eventOptions: any = {
-        dateFrom: dateStart,
-        dateTo: dateEnd,
-      };
-      if (branchId) {
-        eventOptions.branchId = branchId;
-      } else {
-        eventOptions.branchIds = accessibleBranchIds;
+      const rosterBranchIds = branchId ? [branchId] : accessibleBranchIds;
+      const queryTimezone = branchMap.get(rosterBranchIds[0])?.timezone || "Asia/Bangkok";
+      const dateStr = (req.query.date as string) || getLocalDateString(new Date(), queryTimezone);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !Number.isFinite(Date.parse(dateStr))) {
+        return res.status(400).json({ message: "Invalid roster date" });
       }
-
-      const allEvents = accessibleBranchIds.length
-        ? await storage.getTimeEvents({ ...eventOptions, limit: 10000 })
-        : [];
-
-      // Group events by employee
-      const eventsByEmployee = new Map<string, any[]>();
-      for (const event of allEvents) {
-        const existing = eventsByEmployee.get(event.employeeId) || [];
-        existing.push(event);
-        eventsByEmployee.set(event.employeeId, existing);
-      }
-
-      // Get all scheduled shifts for this date to check for late arrivals
-      const LATE_THRESHOLD_MINUTES = 5; // Consider late if clocked in >5 min after shift start
-      
-      // Compute summaries for each employee
+      const branchWindows = rosterBranchIds.map(id => {
+        const timezone = branchMap.get(id)?.timezone || "Asia/Bangkok";
+        return [getMidnightInTimezone(dateStr, timezone).getTime(), nextMidnight(dateStr, timezone).getTime()];
+      });
+      const [events, shifts] = await Promise.all([
+        rosterBranchIds.length ? db.select().from(timeEvents).where(and(
+          eq(timeEvents.tenantId, tenantId), inArray(timeEvents.branchId, rosterBranchIds),
+          gte(timeEvents.eventTime, new Date(Math.min(...branchWindows.map(w => w[0])))),
+          lte(timeEvents.eventTime, new Date(Math.max(...branchWindows.map(w => w[1])))),
+        )) : [],
+        rosterShifts(tenantId, rosterBranchIds, dateStr),
+      ]);
+      const rows = branchAttendance(events.filter(event =>
+        attendanceDay(event, branchMap.get(event.branchId)?.timezone || "Asia/Bangkok") === dateStr), shifts);
+      const ids = [...new Set(rows.map(r => r.employeeId))];
+      const staff = ids.length ? await db.select({id: employees.id, fullName: employees.fullName,
+        nickname: employees.nickname, status: employees.status, profilePhotoPath: employees.profilePhotoPath})
+        .from(employees).where(and(eq(employees.tenantId, tenantId), inArray(employees.id, ids))) : [];
+      const staffById = new Map(staff.map(e => [e.id, e]));
+      const LATE_THRESHOLD_MINUTES = 5;
       const summaries = [];
-      for (const employee of employees) {
-        const employeeEvents = eventsByEmployee.get(employee.id) || [];
-        const employeeBranch = branchMap.get(employee.branchId || '');
-        
-        const summary = computeEmployeeDaySummary(
-          employee.id,
-          getEmployeeDisplayName(employee),
-          employee.branchId,
-          employeeBranch?.name || null,
-          dateStr,
-          employeeEvents
-        );
-
-        // Get scheduled shift for this employee on this date
-        const scheduledShift = await storage.getEmployeeScheduledShift(employee.id, dateStr, employee.branchId || undefined);
+      for (const row of rows) {
+        const employee = staffById.get(row.employeeId);
+        if (!employee || employee.status !== 'active') continue;
+        const employeeBranch = branchMap.get(row.branchId);
+        const employeeEvents = row.events;
+        const scheduledShift = row.shift;
+        const summary = computeEmployeeDaySummary(employee.id, getEmployeeDisplayName(employee),
+          row.branchId, employeeBranch?.name || null, dateStr, employeeEvents, employeeBranch?.timezone || "Asia/Bangkok");
 
         // Check for late arrival if employee has a clock-in
         if (summary.firstInTime) {
@@ -12208,10 +12193,10 @@ OTO Company Limited`,
         }
 
         // Apply filters
-        if (searchQuery && !employee.fullName.toLowerCase().includes(searchQuery)) {
+        if (searchQuery && ![employee.fullName, employee.nickname].some(name => name?.toLowerCase().includes(searchQuery))) {
           continue;
         }
-        if (issuesOnly && !summary.isOpenSession && !summary.isMissingIn && !summary.hasPinUsed && !summary.isLateArrival && !summary.isScheduledNoShow && !summary.anomalies.some(a => a === 'MULTIPLE_IN' || a === 'MULTIPLE_OUT')) {
+        if (issuesOnly && !summary.isOpenSession && !summary.isMissingIn && !summary.hasPinUsed && !summary.isLateArrival && !summary.isScheduledNoShow && !summary.anomalies.some(a => a === 'MULTIPLE_IN' || a === 'MULTIPLE_OUT' || a === 'MISSING_CLOCK_OUT')) {
           continue;
         }
         if (longShiftOnly && !summary.isLongShift) {
@@ -12225,7 +12210,7 @@ OTO Company Limited`,
         }
 
         // Include employees with events, scheduled no-shows, or when filtering issues
-        if (employeeEvents.length > 0 || summary.isScheduledNoShow || issuesOnly) {
+        if (employeeEvents.length > 0 || scheduledShift || issuesOnly) {
           summaries.push({
             ...summary,
             profilePhotoPath: employee.profilePhotoPath,
@@ -12346,7 +12331,7 @@ OTO Company Limited`,
       });
 
       // Determine if this is today (open sessions are normal for today, but issues for past dates)
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = getLocalDateString(new Date(), queryTimezone);
       const isToday = dateStr === todayStr;
       
       // Count issues: PIN usage, late arrivals, long shifts, open sessions (past dates only), missing clock-in, scheduled no-shows
@@ -12355,7 +12340,7 @@ OTO Company Limited`,
         s.isLateArrival || 
         s.isLongShift || 
         (s.isOpenSession && !isToday) ||  // Open session only an issue for past dates
-        s.isMissingIn ||  // OUT without preceding IN
+        s.isMissingIn || s.anomalies.includes('MISSING_CLOCK_OUT') ||
         s.isScheduledNoShow  // Scheduled but didn't clock in at all
       ).length;
       const lateArrivalCount = summaries.filter(s => s.isLateArrival).length;
@@ -12426,37 +12411,39 @@ OTO Company Limited`,
         return res.status(404).json({ message: "Employee not found" });
       }
 
-      // Check branch access
+      const branchId = typeof req.query.branchId === "string" ? req.query.branchId : undefined;
       const userBranches = await storage.getUserBranchAccess(user.id);
       const hasAllBranches = userBranches.some(b => b.accessScope === 'all_branches');
-      const accessibleBranchIds = userBranches.filter(b => b.branchId).map(b => b.branchId!);
-
-      if (!hasAllBranches && employee.branchId && !accessibleBranchIds.includes(employee.branchId)) {
+      const accessibleBranchIds = userBranches.flatMap(b => b.branchId ? [b.branchId] : []);
+      const homeAccess = hasAllBranches || (!!employee.branchId && accessibleBranchIds.includes(employee.branchId));
+      if ((!homeAccess && !branchId) || (branchId && !hasAllBranches && !accessibleBranchIds.includes(branchId))) {
         return res.status(403).json({ message: "Access denied to this employee" });
       }
-
-      // Get employee's branch timezone
-      let employeeTimezone = 'Asia/Bangkok';
-      if (employee.branchId) {
-        const employeeBranch = await storage.getBranch(employee.branchId);
-        employeeTimezone = employeeBranch?.timezone || 'Asia/Bangkok';
+      const viewBranchId = branchId || employee.branchId;
+      const viewBranch = viewBranchId ? await storage.getBranch(viewBranchId) : undefined;
+      if (branchId && viewBranch?.tenantId !== employee.tenantId) return res.status(403).json({ message: "Access denied to branch" });
+      const employeeTimezone = viewBranch?.timezone || "Asia/Bangkok";
+      const startDay = req.query.startDate as string | undefined;
+      const endDay = req.query.endDate as string | undefined;
+      if ([startDay, endDay].some(s => s !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !Number.isFinite(Date.parse(s))))) {
+        return res.status(400).json({ message: "Invalid attendance date" });
       }
-
-      // Parse date range (default last 30 days) using employee's branch timezone
-      const endDate = req.query.endDate 
-        ? createDateTimeInTimezone(req.query.endDate as string, '23:59:59', employeeTimezone)
-        : new Date();
-      const startDate = req.query.startDate
-        ? getMidnightInTimezone(req.query.startDate as string, employeeTimezone)
-        : new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-      // Get all events for this employee in the date range
-      const events = await storage.getTimeEvents({
-        employeeId,
-        dateFrom: startDate,
-        dateTo: endDate,
-        limit: 10000,
+      if (!homeAccess && (!startDay || startDay !== endDay)) {
+        return res.status(403).json({ message: "Choose the day worked at this branch" });
+      }
+      const endDate = endDay ? nextMidnight(endDay, employeeTimezone) : new Date();
+      const startDate = startDay ? getMidnightInTimezone(startDay, employeeTimezone) : new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const fetchedEvents = await storage.getTimeEvents({
+        employeeId, branchId, branchIds: branchId || hasAllBranches ? undefined : accessibleBranchIds,
+        dateFrom: startDate, dateTo: endDate, limit: 10000,
       });
+      const events = fetchedEvents.filter(event => {
+        const day = attendanceDay(event, employeeTimezone);
+        return (!startDay || day >= startDay) && (!endDay || day <= endDay);
+      });
+      if (!homeAccess && !events.length && !(await rosterShifts(employee.tenantId!, [branchId!], startDay!, employeeId)).length) {
+        return res.status(403).json({ message: "Access denied to this employee" });
+      }
 
       // Derive sessions, anomalies, and totals
       const detail = deriveEmployeeTimekeeping(events);
@@ -12464,7 +12451,7 @@ OTO Company Limited`,
       // Check for SCHEDULED_NO_SHOW: days with a shift but no time events
       const now = new Date();
       const CLOCK_IN_GRACE_MINUTES = 5;
-      const eventDateSet = new Set(detail.rawEvents.map(e => getLocalDateString(new Date(e.eventTime), employeeTimezone)));
+      const eventDateSet = new Set(detail.rawEvents.map(e => attendanceDay(e, employeeTimezone)));
 
       // Build list of local dates in the range (using employee timezone)
       const startDateStr = getLocalDateString(startDate, employeeTimezone);
@@ -12476,7 +12463,7 @@ OTO Company Limited`,
       let cursor = startDateStr;
       while (cursor <= effectiveEndStr) {
         if (!eventDateSet.has(cursor)) {
-          const shift = await storage.getEmployeeScheduledShift(employeeId, cursor, employee.branchId || undefined);
+          const shift = branchId ? (await rosterShifts(employee.tenantId!, [branchId], cursor, employeeId))[0] : await storage.getEmployeeScheduledShift(employeeId, cursor, employee.branchId || undefined);
           if (shift) {
             const scheduledStartUTC = createDateTimeInTimezone(cursor, shift.startTime, employeeTimezone);
             const graceEnd = new Date(scheduledStartUTC.getTime() + CLOCK_IN_GRACE_MINUTES * 60 * 1000);
@@ -12521,13 +12508,13 @@ OTO Company Limited`,
         employee: {
           id: employee.id,
           fullName: employee.fullName,
-          branchId: employee.branchId,
-          branchName: branchMap.get(employee.branchId || '') || null,
+          branchId: viewBranchId,
+          branchName: branchMap.get(viewBranchId || '') || null,
           hasFaceEnrolled: !!employee.faceId,
         },
         dateRange: {
-          start: startDate.toISOString().split('T')[0],
-          end: endDate.toISOString().split('T')[0],
+          start: startDay || getLocalDateString(startDate, employeeTimezone),
+          end: endDay || getLocalDateString(endDate, employeeTimezone),
         },
         sessions: sessionsWithBranch,
         rawEvents: eventsWithBranch,
@@ -12662,7 +12649,11 @@ OTO Company Limited`,
         (!dateFrom || event.eventTime >= dateFrom) &&
         (!dateTo || event.eventTime <= dateTo),
       );
-      const events = [...employeeEvents.map(event => ({ ...event, identityType: "EMPLOYEE" as const })), ...advisorEvents]
+      const eventEmployeeIds = [...new Set(employeeEvents.map(event => event.employeeId))];
+      const identities = eventEmployeeIds.length ? await db.select({ id: employees.id, fullName: employees.fullName, nickname: employees.nickname })
+        .from(employees).where(and(eq(employees.tenantId, tenantId), inArray(employees.id, eventEmployeeIds))) : [];
+      const names = new Map(identities.map(e => [e.id, getEmployeeDisplayName(e)]));
+      const events = [...employeeEvents.map(event => ({ ...event, displayName: names.get(event.employeeId), identityType: "EMPLOYEE" as const })), ...advisorEvents]
         .sort((a, b) => new Date(b.eventTime).getTime() - new Date(a.eventTime).getTime())
         .slice(offset, offset + limit);
 
@@ -21487,6 +21478,9 @@ OTO Company Limited`,
         }
       }
       
+      const checklistBranch = effectiveBranchId ? await storage.getBranch(effectiveBranchId) : null;
+      const checklistTimezone = checklistBranch?.timezone || "Asia/Bangkok";
+      const checklistDate = getLocalDateString(new Date(), checklistTimezone);
       const templates = await storage.getChecklistTemplates(tenantId, effectiveBranchId);
       
       // Fetch assignment names for display (every employee a template names, SCRUM-658)
@@ -21528,11 +21522,9 @@ OTO Company Limited`,
       }
       
       // Get today's date range for run lookups
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-      const todayEnd = new Date();
-      todayEnd.setHours(23, 59, 59, 999);
-      
+      const todayStart = getMidnightInTimezone(checklistDate, checklistTimezone);
+      const todayEnd = new Date(nextMidnight(checklistDate, checklistTimezone).getTime() - 1);
+
       // Enrich templates with assignment names and today's run status
       const enrichedTemplates = await Promise.all(templates.map(async (template: any) => {
         // Today's runs in the branch Today is showing (the run the Ops board
@@ -21602,6 +21594,10 @@ OTO Company Limited`,
         employeeRoleIds = roleResult.map(r => r.roleId);
       }
       
+      const openingShifts = employeeId && effectiveBranchId
+        ? await rosterShifts(tenantId, [effectiveBranchId], checklistDate, employeeId) : [];
+      const opensService = openingShifts.some(shift =>
+        shift.groupName.trim().toLowerCase() === "service" && shift.shiftLabel?.trim().toLowerCase() === "opening");
       const filteredTemplates = finalTemplates.filter((template: any) => {
         // Every employee the template names: the join rows and the legacy
         // column, read as one list (SCRUM-658).
@@ -21628,6 +21624,10 @@ OTO Company Limited`,
 
         // (c) Department assignment matches actor's dept and no direct employee assignment
         if (hasDept && !hasDirectEmployee && template.assignedDepartmentId === employeeDepartmentId) return true;
+
+        if (opensService && !hasDirectEmployee && hasRole && !hasDept &&
+          template.checklistType === "operational" && template.assignedRoleName?.trim().toLowerCase() === "waiter" &&
+          template.name.trim().toLowerCase() === "waiter opening checklist") return true;
 
         // Role assignment matches actor's roles, only when no direct employee assignment exists
         if (hasRole && !hasDirectEmployee && employeeRoleIds.includes(template.assignedRoleId)) return true;
