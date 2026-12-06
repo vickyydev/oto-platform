@@ -1,5 +1,28 @@
 # SCRUM-1170 · BEO AI Fill on staging
 
+## 6 December 2026 · Park review checkpoint
+
+The staged feature is available for a walkthrough. The owner reported that the park review still had concerns and will share a video showing how staff expect the BEO to be filled. Acceptance of that workflow is pending. The specific gaps and expected fields are awaiting the video. Jira remains **Deployed** for the version already tested and released.
+
+Render showed `oto-app-staging` live on `61c590bd81a3dacf22e162fef16f393bb42c4c19` (deployment `dep-dc9tjuqvcj2c73d8vomg`, 5 December at 16:35 Bangkok time). This build contains the verified AI Fill revision. The source comparison found no changes to the AI Fill reader, approval or BEO components between the two revisions. The newer build contains HR changes.
+
+Two fresh parties went through paste, review, apply and reopen on the exact build serving staging:
+
+| Test fixture | Expected checks passed | Review time | Saved result |
+| --- | ---: | ---: | --- |
+| English weekend package at Central Floresta | 37/37 | 8.3 s | The included T-Rex opened in Programme at 12:30 as an editable park activity. |
+| Russian workshop at Robinson Chalong | 73/73 | 7.4 s | The branch workshop saved at 18:00 for 14 children with its quoted total. Food and drinks filled their own sections. |
+
+Both parties were removed and returned 404 on readback. The full 450 checks, three repeat runs of each original and two inbox scenarios were run on `ff2841d91dafa26ec746b2f93123c664f617b55f`. The 6 December check covered the two pasted confirmations above. [Full test results and screenshots](native-fields.md) · [Full staging receipt](native-final.json)
+
+### Resume after the video
+
+1. Review the video privately. Record each expected action or value by BEO section and field, with a timestamp and an anonymised example.
+2. Recreate the workflow on an invented staging party at the relevant branch. Compare what AI Fill proposes and what the reopened BEO saves with the expected result. Check the pasted confirmation or linked inbox path shown in the review.
+3. Capture verified gaps on the ticket, fix the reproduced cases and verify them on staging before asking the park to repeat acceptance. Keep the raw video and identifying details out of the repository and Jira.
+
+## Original staging release
+
 SCRUM-1170 is **Deployed** on staging. All nine confirmations passed all 450 checks, including the saved fields. Every original matched across three runs. The included T-Rex opened in Programme at 12:30 as an editable park activity. The two test conversations saved only what was agreed. All test records were removed. [Final timings, field counts and screenshots](native-fields.md) · [Staging receipts](native-final.json)
 
 ## Earlier staging checks
