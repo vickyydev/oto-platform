@@ -63,7 +63,7 @@ import {
 } from '@oto/shared';
 import { readOfflineCatalogue, resolvedTaxArea } from './offline-pricing';
 import { BlobStoreRefused, bytesOfDataUrl, type BlobStore } from './blob-store';
-import { CheckinBandRefused, type CheckinBandPlan, type OfflineBandPlan, type SaleQueue } from './sale-queue';
+import { CheckinBandRefused, type CheckinBandPlan, type OfflineAnswerBand, type OfflineBandPlan, type SaleQueue } from './sale-queue';
 import type { BoxOverlayKind, BoxStore, CounterKey, EnvelopeSealer, OverlayRecord, OverlayWrite, QueuedFact } from './store';
 import type { AgentLog } from './transport';
 import { findSnapshotWallet, readWalletSnapshot, walletKeyDigest, walletKeyDigestsOf } from './wallet-lane';
@@ -218,6 +218,13 @@ export interface BoxFoodOrder {
 /** The deferred band a sale left for "Check in now" — kept in the sale's memo (`station-bridge.ts`). */
 export interface DeferredBand extends OfflineBandPlan {
   stayHours: number | null;
+  doorChoice?: BridgeCart['lines'][number]['doorChoice'];
+}
+
+export interface PaidArrival {
+  child: BridgeCheckinChild;
+  registrationId: string;
+  plan: CheckinBandPlan;
 }
 
 function issuedBandRefusal(child: BridgeCheckinChild): DeskRefusal {
@@ -759,6 +766,54 @@ export class CheckinDesk {
       for (const c of fam.children) if (wanted.has(c.id)) out.add(c.id);
     }
     return out;
+  }
+
+  /** Prepare the paper only when the desk has the consent and supervision needed for this admission. */
+  async paidArrival(station: DeskStation, saleId: string, line: DeferredBand, at: Date): Promise<PaidArrival | null> {
+    const door = line.doorChoice;
+    if (door?.arrival !== 'now' || door.service === 'none') return null;
+    const view = await this.view();
+    const stay = this.findStay(view, line.cartLineId);
+    if (!stay || stay.family.branchId !== station.branchId || !stay.family.consentRecordedAt) return null;
+    const { child } = stay;
+    if (child.status !== 'registered' || child.bandId || (child.saleId && child.saleId !== saleId)) return null;
+    refusePaidOnline(child);
+    refusePaidAtTill(child, saleId);
+    const nannyId = door.service === 'nanny' ? door.nannyId ?? child.nannyId : null;
+    const nanny = nannyId ? view.nannies.find(n => n.id === nannyId && this.onShift(n, at)) : null;
+    if (door.service === 'nanny' && !nanny) return null;
+    return {
+      registrationId: stay.family.registrationId,
+      child: { ...child, service: door.service, nannyId, nannyName: nanny?.name ?? null },
+      plan: { ...line, entryStartedAt: null, childId: child.childId, childName: child.childName, allergies: child.allergies,
+        dietary: child.foodRestrictions, supervisionBadge: supervisionBadgeOf(door.service), nannyName: nanny?.name ?? null },
+    };
+  }
+
+  /** Bind each printed band and its stay in the same transaction that records the money. */
+  async recordPaidArrivals(tx: BoxStore, station: DeskStation, caller: DeskCaller, saleId: string, at: string,
+    actionId: string | null, arrivals: readonly PaidArrival[], bands: readonly OfflineAnswerBand[]): Promise<void> {
+    for (const { child, plan, registrationId } of arrivals) {
+      const band = bands.find(b => b.kind === 'kid' && b.saleLineId === plan.saleLineId);
+      if (!band) continue; // The sale queue reports a missing band key. Reception can issue after recovery.
+      const held = await tx.readOverlay(this.host.boxId, 'checkin', child.id);
+      if (held?.record.bandId || (held?.record.saleId && held.record.saleId !== saleId) ||
+        (held?.record.status && held.record.status !== 'registered')) throw issuedBandRefusal(child);
+      const bookedMinutes = plan.stayHours ? Math.round(plan.stayHours * 60) : child.bookedMinutes;
+      const fact: OfflineCheckinUpdated = {
+        event: 'check_in_now', awaitEntrance: true, checkinId: child.id, at, saleId, bookedMinutes,
+        scheduledFor: null, nannyId: child.nannyId, service: child.service,
+        band: { id: band.id, code: band.code, kind: 'kid', cartLineId: child.id, saleLineId: band.saleLineId, childId: child.childId },
+      };
+      await this.produce(station, caller, [{
+        fact: { type: CHECKIN_FACTS.updated, payload: fact },
+        overlay: [{ kind: 'checkin', entityId: child.id, memberId: registrationId, phone: null, record: {
+          ...child, ...held?.record, status: 'registered', checkedInAt: null, scheduledFor: null, bookedMinutes,
+          service: child.service, nannyId: child.nannyId, nannyName: child.nannyName,
+          saleId, bandId: band.id, bandShortCode: bandShortCode(band.code),
+        } }],
+      }], actionId, { tx });
+    }
   }
 
   /** The children those stays name, so a sale's other kids bands never take them. */
@@ -1551,6 +1606,7 @@ export class CheckinDesk {
         medicalNotes: plan?.medicalNotes ?? null,
         dietary: s.child.foodRestrictions,
         supervisionBadge: supervisionBadgeOf(s.service),
+        ...(plan?.doorChoice?.arrival ? { entryStartedAt: null } : {}),
         nannyName: nanny?.name ?? null,
         stayHours: hours,
       };
@@ -1582,10 +1638,11 @@ export class CheckinDesk {
             const plan = plans[i]!;
             const nanny = nannyOf.get(s.child.id) ?? null;
             const bookedMinutes = plan.stayHours ? Math.round(plan.stayHours * 60) : s.child.bookedMinutes;
+            const awaitEntrance = !!deferred.bands.find(line => line.cartLineId === s.child.id)?.doorChoice?.arrival;
             const next: BridgeCheckinChild = {
               ...s.child,
-              status: 'in_park',
-              checkedInAt: at,
+              status: awaitEntrance ? 'registered' : 'in_park',
+              checkedInAt: awaitEntrance ? null : at,
               scheduledFor: null,
               bookedMinutes,
               service: s.service,
@@ -1597,6 +1654,7 @@ export class CheckinDesk {
             const fact: OfflineCheckinUpdated = {
               checkinId: s.child.id,
               event: 'check_in_now',
+              ...(awaitEntrance ? { awaitEntrance: true } : {}),
               at,
               saleId: body.saleId,
               scheduledFor: null,

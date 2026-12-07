@@ -4,6 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { foodPickup, member, sale, station } from '@oto/db';
 import { claimFoodNumber } from '../services/food-pickup';
 import {
+  AdmissionDoorChoiceSchema,
   BenefitBreakdownSchema,
   CartBandHolderSchema,
   CartBenefitSchema,
@@ -115,7 +116,7 @@ const CartLine = z.object({
   adults: z.number().int().min(0).max(50),
   socks: z.number().int().min(0).max(50).default(0),
   addOns: z.array(AddOn).max(20).default([]),
-  doorChoice: z.object({ service: z.enum(['drop_off', 'nanny', 'none']), nannyId: z.string().uuid().optional(), arrival: z.enum(['now', 'later']).optional() }).optional(),
+  doorChoice: AdmissionDoorChoiceSchema.optional(),
   serviceFee: z
     .object({ label: z.string().max(120), amountSatang: z.number().int().min(0) })
     .nullish(),

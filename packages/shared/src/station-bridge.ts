@@ -507,13 +507,15 @@ const DiscountComponentTargetSchema = z.union([
   z.object({ kind: z.literal('addon'), addOnId: z.string().min(1).max(100) }),
 ]);
 
+export const AdmissionDoorChoiceSchema = z.object({
+  service: z.enum(['drop_off', 'nanny', 'none']),
+  nannyId: z.string().uuid().optional(),
+  arrival: z.enum(['now', 'later']).optional(),
+});
+
 const BridgeCartLineSchema = z.object({
   id: z.string().uuid(),
-  doorChoice: z.object({
-    service: z.enum(['drop_off', 'nanny', 'none']),
-    nannyId: z.string().uuid().optional(),
-    arrival: z.enum(['now', 'later']).optional(),
-  }).optional(),
+  doorChoice: AdmissionDoorChoiceSchema.optional(),
   packageId: z.string().uuid(),
   packageName: z.string().max(160).optional(),
   tier: z.string().max(40).optional(),
@@ -799,6 +801,7 @@ export interface BridgeSaleView {
  * the online screen does.
  */
 export interface BridgeSaleBand {
+  printedJobId?: string;
   id: string;
   kind: 'kid' | 'adult';
   status: string;

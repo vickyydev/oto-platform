@@ -188,6 +188,8 @@ export type CheckinUpdateEvent = (typeof CHECKIN_UPDATE_EVENTS)[number];
 export const OfflineCheckinUpdatedSchema = z.object({
   checkinId: Uuid,
   event: z.enum(CHECKIN_UPDATE_EVENTS),
+  /** The band was issued for a paid admission whose first Entrance scan starts the stay. */
+  awaitEntrance: z.literal(true).optional(),
   /** When the counter did it, by the box's clock. */
   at: IsoDateTime,
   saleId: Uuid.nullish(),

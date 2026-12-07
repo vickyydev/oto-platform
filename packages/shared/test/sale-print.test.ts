@@ -265,6 +265,14 @@ describe('the bands, the prep ticket and the voucher', () => {
       expect(saleBandDocument(snapshot(), snapshot().bands[0]!).plan).toBe('2 Hours');
     });
 
+    it('prints the issue day for a future booking and the gate time after the child enters', () => {
+      const s = withPackage();
+      const waiting = { ...s.bands[0]!, issuedAt: '2026-10-02T07:15:00Z', entryStartedAt: null };
+      expect(saleBandDocument(s, waiting)).toMatchObject({ date: '2 Oct', duration: '2 Hours from entry', timeRange: 'Starts at entry' });
+      expect(saleBandDocument(s, { ...waiting, entryStartedAt: '2026-10-02T07:50:00Z' }))
+        .toMatchObject({ date: '2 Oct', timeRange: '14:50 – 16:50' });
+    });
+
     it('an Add time moves the window and says so on the plan; the old duration still reads as it did', () => {
       const s = withPackage();
       const band = { ...s.bands[0]!, extraMinutes: 60 };

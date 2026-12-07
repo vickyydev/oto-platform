@@ -492,8 +492,10 @@ export async function routeSalePrinting(
           try {
             await sp.transaction(inner => checkInNow(inner, { accountId, operatorId: saleRow.operatorId, actionId: opts.actionId },
               { saleId: saleRow.id, entries: arrivals }, now, { issueForEntrance: true }));
-          } catch {
-            notes.push('Payment received. The supervised wristbands still need to be issued at reception.');
+          } catch (error) {
+            const reason = error instanceof AppError && ['CONSENT_REQUIRED', 'NANNY_REQUIRED', 'NANNY_NOT_ON_SHIFT', 'NANNY_NOT_ON_ROSTER'].includes(error.code)
+              ? error.message : 'The supervised wristbands still need to be issued at reception.';
+            notes.push(`Payment received. ${reason}`);
           }
         } else notes.push('Reception must issue the supervised wristbands for this sale.');
       }
@@ -1406,6 +1408,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
       // until 1 December 2026, when no band prints a name — SCRUM-1109).
       stay: {
         service: checkin.service,
+        checkedInAt: checkin.checkedInAt,
         childName: checkin.childName,
         allergies: checkin.allergies,
         foodRestrictions: checkin.foodRestrictions,
@@ -1462,6 +1465,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
    * the i-th kid band minted on that line, oldest first).
    */
   const cartLineOf = new Map(lines.map((l) => [l.id, l.cartLineId?.toLowerCase() ?? null]));
+  const entranceTimedLines = new Set(lines.filter(line => (line.payload as SaleLinePayload | null)?.doorChoice?.arrival).map(line => line.id));
   const kidBandsByCartLine = new Map<string, (typeof bandRows)[number][]>();
   for (const row of bandRows) {
     const cartLineId = row.band.kind === 'kid' && row.band.saleLineId ? cartLineOf.get(row.band.saleLineId) : null;
@@ -1533,6 +1537,8 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
           medicalNotes: b.childId ? medicalNotes : null,
           dietary: stay.foodRestrictions ?? (b.childId ? dietary : null),
           supervisionBadge: badge,
+          ...(b.saleLineId && entranceTimedLines.has(b.saleLineId)
+            ? { issuedAt: b.createdAt.toISOString(), entryStartedAt: stay.checkedInAt?.toISOString() ?? null } : {}),
           nannyName: badge === 'NANNY' ? (nannyName ?? null) : null,
           ...extraOf(b.id),
         };

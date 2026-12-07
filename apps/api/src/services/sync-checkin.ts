@@ -50,6 +50,7 @@ import type { Logger } from 'pino';
 import { AppError } from '../lib/errors';
 import { audit } from './audit';
 import { currentBandKey } from './bands';
+import type { SaleLinePayload } from './sale';
 import type { BoxAuth } from './box';
 import { boxPrepaidFiled } from './band-food';
 import { autoSendRegistrationContact, boardOf, supervisionConfigOf } from './checkin';
@@ -480,7 +481,7 @@ async function recordCheckinBand(
   stay: StayRow,
   saleRow: typeof sale.$inferSelect,
   minted: NonNullable<OfflineCheckinUpdated['band']>,
-): Promise<{ bandId: string; stayHours: number | null }> {
+): Promise<{ bandId: string; stayHours: number | null; entranceTiming: boolean }> {
   const [kidsLine] = await tx
     .select()
     .from(saleLine)
@@ -488,10 +489,16 @@ async function recordCheckinBand(
     .orderBy(asc(saleLine.lineNo))
     .limit(1);
   const stayHours = kidsLine?.stayHours ?? null;
+  const arrival = (kidsLine?.payload as SaleLinePayload | undefined)?.doorChoice?.arrival;
+  const entranceTiming = arrival === 'now' || arrival === 'later';
   const [held] = await tx.select().from(band).where(eq(band.id, minted.id)).limit(1);
   if (held) {
     if (held.saleId !== saleRow.id) throw conflict('SYNC_BAND_ID_TAKEN', 'That band id already names another sale’s band');
-    return { bandId: held.id, stayHours };
+    if (entranceTiming && (held.kind !== 'kid' || held.saleLineId !== kidsLine?.id ||
+      held.code !== normaliseBandCode(minted.code))) {
+      throw conflict('SYNC_BAND_ID_TAKEN', 'This wristband belongs to a different admission.');
+    }
+    return { bandId: held.id, stayHours, entranceTiming };
   }
   const parsed = parseBandCode(minted.code);
   const key = currentBandKey();
@@ -534,7 +541,7 @@ async function recordCheckinBand(
     },
     createdAt: event.occurredAt,
   });
-  return { bandId: minted.id, stayHours };
+  return { bandId: minted.id, stayHours, entranceTiming };
 }
 
 async function finalisedSale(tx: Tx, scope: BatchScope, saleId: string): Promise<typeof sale.$inferSelect> {
@@ -592,6 +599,11 @@ async function applyCheckinUpdated(
     if (!payload.saleId) throw poison('SYNC_CHECKIN_SALE_MISSING', 'A check-in names the sale it was paid on');
     const saleRow = await finalisedSale(tx, scope, payload.saleId);
     const issued = payload.band ? await recordCheckinBand(tx, scope, event, stay, saleRow, payload.band) : null;
+    const awaitEntrance = payload.awaitEntrance === true;
+    if (awaitEntrance && (!issued?.entranceTiming || saleRow.branchId !== stay.branchId)) {
+      throw conflict('SYNC_CHECKIN_ADMISSION_MISMATCH', 'The issued wristband needs a matching paid child admission at this park.');
+    }
+    const status = awaitEntrance ? 'registered' : 'in_park';
     const bookedMinutes =
       payload.bookedMinutes ?? (issued?.stayHours && issued.stayHours > 0 ? issued.stayHours * 60 : stay.bookedMinutes);
     // The service the box checked the child in on (the paid line's Drop-Off /
@@ -618,9 +630,9 @@ async function applyCheckinUpdated(
     await tx
       .update(checkin)
       .set({
-        status: 'in_park',
-        checkedInAt: at,
-        checkedInByAccountId: actorOf(event),
+        status,
+        checkedInAt: awaitEntrance ? null : at,
+        checkedInByAccountId: awaitEntrance ? null : actorOf(event),
         scheduledFor: null,
         bookedMinutes,
         service,
@@ -645,15 +657,15 @@ async function applyCheckinUpdated(
         bookedMinutes: stay.bookedMinutes,
       },
       after: {
-        status: 'in_park',
+        status,
         saleId: saleRow.id,
         service,
         nannyId,
         scheduledFor: null,
         bookedMinutes,
-        checkedInAt: at.toISOString(),
+        checkedInAt: awaitEntrance ? null : at.toISOString(),
         bandId: issued?.bandId ?? null,
-        event: 'check_in_now',
+        event: awaitEntrance ? 'band_issued_for_entry' : 'check_in_now',
         ...extra,
       },
     });

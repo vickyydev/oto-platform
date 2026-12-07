@@ -3726,15 +3726,17 @@ export default function Till() {
       // moment), surfaced on the drop-off board's Schedule list.
       bookedScheduledForRef.current = nowISO;
       const groups = [...byReg.values()];
-      const arriving = new Set(dropOffLines.filter(l => l.dropOff?.arrival === 'now').map(l => l.dropOff!.checkInId));
+      const arriving = new Map(dropOffLines.flatMap(({ dropOff }) =>
+        dropOff?.arrival === 'now' ? [[dropOff.checkInId, dropOff.childName] as const] : []));
       if (arriving.size === 0) setPendingCheckInChoices(groups);
-      else void getSale(saleId).then(detail => {
+      else void (closedOnBox(saleId) ? Promise.resolve(boxSaleIssue(saleId)) : getSale(saleId)).then(detail => {
         if (completedPaymentRef.current !== saleId || staffLocked.current) return;
-        const childByLine = new Map(detail.lines.filter(l => arriving.has(l.cartLineId)).map(l => [l.id, l]));
+        if (!detail) { setPendingCheckInChoices(groups); return; }
+        const childByLine = new Map(detail.lines.filter(l => arriving.has(l.cartLineId)).map(l => [l.id, l.cartLineId]));
         const bands = (detail.bands ?? []).flatMap(b => {
-          const line = b.saleLineId ? childByLine.get(b.saleLineId) : undefined;
-          return line && b.kind === 'kid' && b.status === 'active' && b.printedJobId
-            ? [{ id: b.id, checkinId: line.cartLineId, childName: b.childName ?? line.childName ?? '', shortCode: b.shortCode }] : [];
+          const checkinId = b.saleLineId && childByLine.get(b.saleLineId);
+          if (!checkinId || b.kind !== 'kid' || b.status !== 'active' || !b.printedJobId) return [];
+          return [{ id: b.id, checkinId, childName: b.childName ?? arriving.get(checkinId) ?? '', shortCode: b.shortCode }];
         });
         const issued = new Set(bands.map(b => b.checkinId));
         setCheckedInBands({ saleId, bands });

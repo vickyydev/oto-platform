@@ -1305,6 +1305,14 @@ export async function checkInNow(
     };
   }
   const { saleRow, stays, lineOf } = await loadChoice(tx, actor, input.saleId, input.entries.map((e) => e.checkinId));
+  if (opts.issueForEntrance) {
+    const registrationIds = [...new Set(stays.map(stay => stay.registrationId))];
+    const consents = await tx.select({ at: registration.consentRecordedAt }).from(registration)
+      .where(inArray(registration.id, registrationIds));
+    if (consents.length !== registrationIds.length || consents.some(consent => !consent.at)) {
+      throw errors.conflict('CONSENT_REQUIRED', 'Record guardian consent before issuing the child wristband.');
+    }
+  }
   const nannyByEntry = new Map(input.entries.map((e) => [e.checkinId, e.nannyId ?? null]));
   /**
    * The service each child was PAID for: the Drop-Off / Nanny switch on the

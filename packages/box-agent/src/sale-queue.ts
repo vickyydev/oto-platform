@@ -114,6 +114,9 @@ export interface OfflineBandPlan {
   allergies: string | null;
   medicalNotes: string | null;
   dietary: string | null;
+  supervisionBadge?: 'DROP-OFF' | 'NANNY' | null;
+  entryStartedAt?: string | null;
+  nannyName?: string | null;
   /**
    * The Gate access of the band's line's ticket package (SCRUM-494). Absent
    * reads as off; a kids band never has it.
@@ -179,7 +182,7 @@ export interface OfflineSaleRequest extends Omit<OfflineSaleFact, 'saleId' | 're
    */
   afterQueued?: (
     tx: BoxStore,
-    sale: { saleId: string; at: string; records: readonly OutboxRecord[] },
+    sale: { saleId: string; at: string; records: readonly OutboxRecord[]; bands: readonly OfflineAnswerBand[] },
   ) => Promise<void>;
 }
 
@@ -615,7 +618,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
     plan: readonly OfflineBandPlan[],
     prefix: string,
     notes: string[],
-  ): Array<OfflineBandFact & Pick<OfflineBandPlan, 'childName' | 'allergies' | 'medicalNotes' | 'dietary'>> {
+  ): Array<OfflineBandFact & Pick<OfflineBandPlan, 'childName' | 'allergies' | 'medicalNotes' | 'dietary' | 'supervisionBadge' | 'nannyName' | 'entryStartedAt'>> {
     if (plan.length === 0) return [];
     const key = deps.bandKey();
     if (!key) {
@@ -637,6 +640,9 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
         allergies: band.allergies,
         medicalNotes: band.medicalNotes,
         dietary: band.dietary,
+        supervisionBadge: band.supervisionBadge,
+        entryStartedAt: band.entryStartedAt,
+        nannyName: band.nannyName,
       };
     });
   }
@@ -892,6 +898,9 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
                 allergies: b.allergies,
                 medicalNotes: b.medicalNotes,
                 dietary: b.dietary,
+                supervisionBadge: b.supervisionBadge,
+                ...(b.entryStartedAt === null ? { issuedAt: at, entryStartedAt: null } : {}),
+                nannyName: b.nannyName,
               })),
             }
           : null;
@@ -960,7 +969,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
           at,
         );
         const queued = queuedAll[0];
-        if (request.afterQueued) await request.afterQueued(tx, { saleId, at, records: queuedAll });
+        if (request.afterQueued) await request.afterQueued(tx, { saleId, at, records: queuedAll, bands });
         await crash('after_fact');
 
         logged = {
@@ -1229,6 +1238,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
             medicalNotes: b.medicalNotes,
             dietary: b.dietary,
             supervisionBadge: b.supervisionBadge,
+            ...(b.entryStartedAt === null ? { issuedAt: at, entryStartedAt: null } : {}),
             nannyName: b.nannyName,
           })),
           orderChildren: [],

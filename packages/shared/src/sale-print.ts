@@ -124,6 +124,9 @@ export interface SalePrintBand {
    * offline snapshot until round 4 carries it.
    */
   supervisionBadge?: 'DROP-OFF' | 'NANNY' | null;
+  /** Omitted for sale-timed bands. Null until the first credited Entrance passage. */
+  entryStartedAt?: string | null;
+  issuedAt?: string;
   nannyName?: string | null;
   /**
    * SCRUM-861 — the extra play paid for THIS band after the sale (SCRUM-797's
@@ -679,7 +682,7 @@ export function bandDayLabel(isoDate: string): string {
  */
 export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBand): SaleBandDocument {
   const line = band.saleLineId ? snapshot.lines.find((l) => l.id === band.saleLineId) : undefined;
-  const start = new Date(snapshot.at);
+  const start = new Date(band.entryStartedAt ?? band.issuedAt ?? snapshot.at);
   // SCRUM-861 — the extra play paid later moves the leave time, and the label
   // says so ("2 hours + 1 hour"), so a band printed after an Add time is not
   // mistaken for the one it replaces.
@@ -703,10 +706,10 @@ export function saleBandDocument(snapshot: SalePrintSnapshot, band: SalePrintBan
   const plan = planName ? `${planName}${extraMinutes > 0 ? ` + ${extraPlayLabel(extraMinutes)}` : ''}` : undefined;
   const from = hhmm(start, snapshot.timezone);
   return {
-    duration,
+    duration: band.entryStartedAt === null ? (stay ? `${stay} from entry` : 'Starts at entry') : duration,
     ...(plan ? { plan } : {}),
     date: bandDayLabel(isoDateInTz(start, snapshot.timezone)),
-    timeRange: until ? `${from} – ${hhmm(until, snapshot.timezone)}` : `From ${from}`,
+    timeRange: band.entryStartedAt === null ? 'Starts at entry' : until ? `${from} – ${hhmm(until, snapshot.timezone)}` : `From ${from}`,
     dietaryRequirement: band.kind === 'kid' ? band.dietary?.trim() || undefined : undefined,
     allergy,
     ...(band.kind === 'kid' && band.supervisionBadge ? { supervisionMode: band.supervisionBadge } : {}),

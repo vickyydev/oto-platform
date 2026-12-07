@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { band, bandEvent, child, device, paymentAttempt, sale, saleLine, saleExtension, saleExtensionBand } from '@oto/db';
 import {
+  AdmissionDoorChoiceSchema,
   CartBandHolderSchema,
   CartPrepaidSchema,
   GuestLanguageSchema,
@@ -188,6 +189,7 @@ const OfflineCartSchema = z.object({
           )
           .max(20)
           .default([]),
+        doorChoice: AdmissionDoorChoiceSchema.optional(),
         serviceFee: z
           .object({ label: z.string().max(120), amountSatang: z.number().int().min(0) })
           .nullish(),

@@ -142,7 +142,7 @@ export function boxSaleIssue(saleId: string): BoxSaleIssue | null {
       saleLineId: band.saleLineId,
       childId: band.childId,
       childName: band.childName,
-      printedJobId: null,
+      printedJobId: band.printedJobId ?? null,
       createdAt: answer.sale.occurredAt,
     })),
     lines: [...lines.values()],

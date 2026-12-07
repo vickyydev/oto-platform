@@ -170,7 +170,7 @@ import {
 } from './benefit-credential';
 import type { TerminalCommandOutcome, TerminalController, TerminalProtocol } from './terminal/index';
 import { boxBlobs, type BlobStore } from './blob-store';
-import { CheckinDesk, DeskRefusal, type BoxFoodOrder, type DeferredBand } from './checkin-desk';
+import { CheckinDesk, DeskRefusal, type BoxFoodOrder, type DeferredBand, type PaidArrival } from './checkin-desk';
 import { EventsDesk, EventsDeskRefusal } from './events-desk';
 import type { StationSessionManager } from './station-session';
 import {
@@ -663,6 +663,7 @@ interface PreparedSale {
   bandPlan: OfflineBandPlan[];
   /** S2-13 round 4: the supervised children's bands, minted at "Check in now", not here. */
   deferredBands: DeferredBand[];
+  paidArrivals: PaidArrival[];
   /** Everything the composer reads but the tenders, the number and the bands. */
   snapshot: Omit<SalePrintSnapshot, 'saleId' | 'receiptNumber' | 'at' | 'bands' | 'tenders'>;
   /** The cart as the fact carries it: what was sold, and what the box charged. */
@@ -2589,13 +2590,8 @@ export class StationBridge {
     const shown = owner ? await this.present(owner.member, [], owner.source) : null;
     const byId = new Map((shown?.children ?? []).map((c) => [c.id, c]));
     const visitChildIds = await this.visitChildIds(body.visitId ?? null, body.visitChildIds);
-    /**
-     * S2-13 round 4: THE SUPERVISED CHILDREN'S LINES, which finalisation
-     * leaves alone, as the platform's does (`mintSaleBands`). A drop-off or
-     * nanny child's line carries its stay's id, and its band waits for "Check
-     * in now" (`checkin-desk.ts`), which mints and prints it; "Leave as
-     * booked" mints none. Their children are not handed another line's band.
-     */
+    // A supervised child's stay id is the cart line id. Assign their own band
+    // here for an explicit arrival. Keep future and legacy lines for the desk.
     const cartLineIds = [...new Set(lines.map((l) => l.cartLineId).filter((id): id is string => !!id))];
     const supervised = await this.desk.supervisedLineIds(cartLineIds);
     const supervisedChildren = await this.desk.supervisedChildIds([...supervised]);
@@ -2606,12 +2602,14 @@ export class StationBridge {
     let nextChild = 0;
     const bandPlan: OfflineBandPlan[] = [];
     const deferredBands: DeferredBand[] = [];
+    const paidArrivals: PaidArrival[] = [];
     for (const planned of planLedgerBands(lines)) {
       const cartLineId = planned.cartLineId ?? '';
       if (planned.kind === 'kid' && supervised.has(cartLineId)) {
         const line = lines.find((l) => l.id === planned.saleLineId);
-        deferredBands.push({
+        const deferred: DeferredBand = {
           kind: 'kid',
+          doorChoice: cart.lines.find(ticket => ticket.id === cartLineId)?.doorChoice,
           cartLineId,
           saleLineId: planned.saleLineId,
           childId: null,
@@ -2620,7 +2618,16 @@ export class StationBridge {
           medicalNotes: null,
           dietary: null,
           stayHours: line?.stayHours ?? null,
-        });
+        };
+        deferredBands.push(deferred);
+        if (deferred.doorChoice?.arrival === 'now' && caller.can('pos:checkin:update') &&
+          !paidArrivals.some(arrival => arrival.child.id === cartLineId)) {
+          const arrival = await this.desk.paidArrival(station, body.saleId, deferred, now);
+          if (arrival) {
+            paidArrivals.push(arrival);
+            bandPlan.push(arrival.plan);
+          }
+        }
         continue;
       }
       const child = planned.kind === 'kid' ? (banded[nextChild++] ?? null) : null;
@@ -2660,6 +2667,7 @@ export class StationBridge {
       memberId: owner?.id ?? null,
       bandPlan,
       deferredBands,
+      paidArrivals,
       snapshot: {
         timezone: branch.timezone,
         operatorName: s(header?.operatorName),
@@ -3041,6 +3049,8 @@ export class StationBridge {
         'That sale was recorded on this box by something other than a till',
       );
     }
+    const printByBand = new Map(recorded.printing.jobs
+      .filter(job => job.subjectType === 'band' && !job.copy).map(job => [job.subjectId, job.id]));
     return {
       // S2-14a round 4: the credit it took, as the platform's wallet answer carries it.
       ...(memo.wallet ? { walletSpend: memo.wallet.spend, walletAttempt: memo.wallet.attempt } : {}),
@@ -3066,6 +3076,7 @@ export class StationBridge {
       // never the signed one, with the child it names and the cart line that
       // places it on its bracelet row.
       bands: (recorded.bands ?? []).map((band): BridgeSaleBand => ({
+        printedJobId: printByBand.get(band.id),
         id: band.id,
         kind: band.kind,
         status: 'active',
@@ -3134,6 +3145,8 @@ export class StationBridge {
     const afterQueued: NonNullable<OfflineSaleRequest['afterQueued']> = async (tx, queued) => {
       await this.takeStockAhead(tx, sale.stock, stockMode, queued);
       await this.servePrepaidAhead(tx, sale.food, stockMode, at);
+      if (sale.paidArrivals?.length) await this.desk.recordPaidArrivals(tx, station, caller, body.saleId, at,
+        body.actionId ?? null, sale.paidArrivals, queued.bands);
     };
     const memo: SaleMemo = {
       view: this.saleViewOf(station, body.saleId, sale, at),

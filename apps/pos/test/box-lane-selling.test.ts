@@ -226,7 +226,7 @@ describe('the box lane in the sale writer', () => {
   it('shows the box-minted band codes on the confirmation for a platform-rung sale closed on the box (offline finding 3)', async () => {
     const lineId = cart().lines[0]!.id;
     const bandsFor = (): BridgeSaleBand[] => [
-      { id: 'band-kid', kind: 'kid', status: 'active', shortCode: 'T1-7KMQ4X', cartLineId: lineId, saleLineId: 'line-1', childId: 'child-ploy', childName: 'Ploy' },
+      { id: 'band-kid', kind: 'kid', status: 'active', shortCode: 'T1-7KMQ4X', cartLineId: lineId, saleLineId: 'line-1', childId: 'child-ploy', childName: 'Ploy', printedJobId: 'kid-print-job' },
       { id: 'band-adult', kind: 'adult', status: 'active', shortCode: 'T1-9Z2PLM', cartLineId: lineId, saleLineId: 'line-1', childId: null, childName: null },
     ];
     const seen = stubFetch({
@@ -251,7 +251,7 @@ describe('the box lane in the sale writer', () => {
     expect(issue).not.toBeNull();
     expect(issue!.receiptNumber).toBe('T1-000043');
     expect(issue!.bands).toEqual([
-      { id: 'band-kid', kind: 'kid', status: 'active', shortCode: 'T1-7KMQ4X', saleLineId: 'line-1', childId: 'child-ploy', childName: 'Ploy', printedJobId: null, createdAt: '2026-09-25T04:10:00.000Z' },
+      { id: 'band-kid', kind: 'kid', status: 'active', shortCode: 'T1-7KMQ4X', saleLineId: 'line-1', childId: 'child-ploy', childName: 'Ploy', printedJobId: 'kid-print-job', createdAt: '2026-09-25T04:10:00.000Z' },
       { id: 'band-adult', kind: 'adult', status: 'active', shortCode: 'T1-9Z2PLM', saleLineId: 'line-1', childId: null, childName: null, printedJobId: null, createdAt: '2026-09-25T04:10:00.000Z' },
     ]);
     // The bracelet rows the bands sit on, deduped by ledger line, for `bandsByCartLine`.

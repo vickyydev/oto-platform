@@ -28,6 +28,7 @@ import {
   type UploadCrashPoint,
 } from '@oto/box-agent';
 import { CHECKIN_FACTS, bandShortCode, newId } from '@oto/shared';
+import { gateEventFact } from '@oto/box-agent/gate';
 import { RECEPTION, boxBySlot, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 import { boxStoreFor } from '../src/lib/box-store';
 import { currentBandKey } from '../src/services/bands';
@@ -580,7 +581,7 @@ describe('a release that conflicts with one recorded online meanwhile', () => {
  * made with the link down loads it when its fact lands on the platform, once.
  */
 describe('an Eat & Play drop-off child checked in on the box', () => {
-  it('gets the ticket’s credit on their band when the check-in lands, once', async () => {
+  it.each([undefined, 'later', 'now'] as const)('loads the ticket credit once and respects arrival choice %s', async (arrival) => {
     const [eatPlay] = await ctx.db
       .select()
       .from(ticketPackage)
@@ -590,7 +591,9 @@ describe('an Eat & Play drop-off child checked in on the box', () => {
     const saleId = newId();
     const photoId = newId();
     const cart = (expectedTotalSatang?: number) => ({
-      lines: [{ id: checkinId, packageId: eatPlay!.id, kids: 1, adults: 0, serviceFee: { label: 'Drop-off service', amountSatang: 22_500 } }],
+      lines: [{ id: checkinId, packageId: eatPlay!.id, kids: 1, adults: 0,
+        ...(arrival ? { doorChoice: { service: 'drop_off', arrival } } : {}),
+        serviceFee: { label: 'Drop-off service', amountSatang: 22_500 } }],
       ...(expectedTotalSatang !== undefined ? { expectedTotalSatang } : {}),
     });
 
@@ -620,9 +623,12 @@ describe('an Eat & Play drop-off child checked in on the box', () => {
       tender: { actionId: `cash-${saleId.slice(-8)}`, method: 'cash', kind: 'cash', amountSatang: gross, tenderedSatang: gross },
     });
     expect(paid.statusCode, JSON.stringify(paid.body)).toBe(200);
+    expect(paid.body.result.bands).toHaveLength(arrival === 'now' ? 1 : 0);
     const now = await onBox('checkin.update', { event: 'check_in_now', saleId, entries: [{ checkinId }], staffName: 'Nok' });
     expect(now.statusCode, JSON.stringify(now.body)).toBe(200);
     const bandId = now.body.result.bands[0].id as string;
+    expect(now.body.result.children[0].status).toBe(arrival ? 'registered' : 'in_park');
+    if (arrival === 'now') expect(now.body.result.replay).toBe(true);
 
     link.cut = false;
     await agent.setOffline(false);
@@ -634,6 +640,20 @@ describe('an Eat & Play drop-off child checked in on the box', () => {
     expect(included).toHaveLength(1);
     expect(included[0]).toMatchObject({ kind: 'grant', source: 'ticket_sale', amountSatang: 130_000, saleId });
     const [childBand] = await ctx.db.select().from(band).where(eq(band.id, bandId));
+    const [stay] = await ctx.db.select().from(checkin).where(eq(checkin.id, checkinId));
+    expect(stay).toMatchObject({ bandId, saleId, status: arrival ? 'registered' : 'in_park' });
+    if (arrival) {
+      expect(stay!.checkedInAt).toBeNull();
+      const gateId = newId();
+      await ctx.db.insert(station).values({ id: gateId, operatorId: stay!.operatorId,
+        branchId, boxId, name: `ZZ TEST Entrance ${arrival}`, kind: 'gate' });
+      const entry = { eventId: newId(), bandId, kind: 'entry' as const, direction: 'entry' as const,
+        side: 'left' as const, stationId: gateId, occurredAt: new Date().toISOString() };
+      await agent.outbox()!.queue(gateEventFact(entry));
+      await flushAll();
+      const [inside] = await ctx.db.select().from(checkin).where(eq(checkin.id, checkinId));
+      expect(inside).toMatchObject({ status: 'in_park', bandId, checkedInAt: new Date(entry.occurredAt) });
+    }
     const keys = await ctx.db.select().from(walletKey).where(eq(walletKey.walletId, included[0]!.walletId));
     expect(keys.find((k) => k.kind === 'band')!.value).toBe(childBand!.code);
 
