@@ -669,7 +669,7 @@ describe('scanning reaches the box, and the code stops there (S2-06)', () => {
     // is digits — which is exactly the distinction `handlers` exists to make
     // visible: unhandled because nothing matched, not because nothing listened.
     expect(res.body.outcome).toBe('unhandled');
-    expect(res.body.handlers).toEqual(['voucher', 'booking', 'benefit', 'wallet-qr', 'product-barcode']);
+    expect(res.body.handlers).toEqual(['voucher', 'booking', 'benefit', 'wallet-qr', 'child-pickup', 'product-barcode']);
     expect(res.body.codeFingerprint).toMatch(/^[0-9a-f]{16}$/);
     expect(JSON.stringify(res.body)).not.toContain(code);
 
@@ -685,6 +685,20 @@ describe('scanning reaches the box, and the code stops there (S2-06)', () => {
     expect(payload.codeFingerprint).toBe(res.body.codeFingerprint);
     expect(payload.codePrefix).toBe('T1');
     expect(JSON.stringify(row)).not.toContain('SECRET');
+  });
+
+  it('routes a pickup receipt through the staff station without storing the printed code', async () => {
+    const code = 'OTO-PICKUP:019abcd0-1234-7123-8123-123456789abc';
+    const result = await call('POST', `/stations/${tillId}/scan`, {
+      cookie: receptionCookie, payload: { code, source: 'camera' },
+      headers: { 'x-oto-action-id': 'pickup-scan-review' },
+    });
+    expect(result.statusCode).toBe(200);
+    expect(result.body).toMatchObject({ accepted: true, outcome: 'handled', handler: 'child-pickup' });
+    const [row] = await ctx.db.select().from(stationEvent)
+      .where(and(eq(stationEvent.stationId, tillId), eq(stationEvent.actionId, 'pickup-scan-review')));
+    expect(row?.payload).toMatchObject({ codeFingerprint: result.body.codeFingerprint });
+    expect(JSON.stringify(row)).not.toContain(code);
   });
 
   it('the simulator drives the real reader: a burst is a scan, typing is not', async () => {
