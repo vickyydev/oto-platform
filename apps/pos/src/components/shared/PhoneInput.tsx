@@ -21,6 +21,9 @@ import { countryName, filterCountries, type CountryOption } from '@/data/countri
 import type { SupportedLang } from '@/i18n/types';
 import { parseInternationalPhone, composePhone, storedPhoneHint } from '@/lib/phoneUtils';
 import { NumberKeypad } from '@/components/till/NumberKeypad';
+import { TouchText } from '@/components/till/TouchText';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { kioskFlags } from '@/lib/kioskFlags';
 import type { ContactChannel } from '@/types';
 import { CONTACT_CHANNELS, CHANNEL_ICON, CHANNEL_COLOR, CHANNEL_LABEL, normalizeChannel } from '@/lib/contactChannel';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -167,6 +170,7 @@ function CountryPicker({
   const selectCountryLabel = translate ? t('phoneInput.selectCountry') : 'Select country code';
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const touchSearch = kioskFlags.screenKeyboard && (kiosk || translate);
   const searchRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -178,7 +182,7 @@ function CountryPicker({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || touchSearch) return;
     const handler = (e: MouseEvent) => {
       if (!dropdownRef.current?.contains(e.target as Node)) {
         setOpen(false);
@@ -186,7 +190,7 @@ function CountryPicker({
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
+  }, [open, touchSearch]);
 
   const handleSelect = (c: CountryOption) => {
     onSelect(c);
@@ -209,7 +213,20 @@ function CountryPicker({
         <ChevronDown className={cn('text-muted-foreground', kiosk ? 'w-5 h-5' : 'w-4 h-4')} />
       </button>
 
-      {open && (
+      {open && touchSearch && (
+        <Dialog open onOpenChange={setOpen}>
+          <DialogContent aria-describedby={undefined} className="flex max-h-[92dvh] w-[95vw] max-w-xl flex-col overflow-y-auto">
+            <DialogTitle>{selectCountryLabel}</DialogTitle>
+            <TouchText value={query} onChange={setQuery} placeholder={searchPlaceholder} ariaLabel={searchPlaceholder}
+              initiallyOpen digits screenKeyboard testId="country-search" />
+            <div className="min-h-24 flex-1 overflow-y-auto" data-testid="country-search-results">
+              <CountryRows query={query} lang={translate ? lang : 'en'} selected={selected}
+                noResultsLabel={noResultsLabel} onSelect={handleSelect} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+      {open && !touchSearch && (
         <div
           className={cn(
             'absolute z-50 mt-1 rounded-xl border bg-popover shadow-xl overflow-hidden flex flex-col',

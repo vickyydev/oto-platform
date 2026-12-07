@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cartUnits,
+  childPickupSaleId,
   computeTicketCartTotals,
   mintBandCode,
   planLedgerBands,
@@ -122,6 +123,22 @@ const snapshot = (over: Partial<SalePrintSnapshot> = {}): SalePrintSnapshot => (
 });
 
 describe('the receipt', () => {
+  it('issues one opaque lookup for a numbered child-only sale and reproduces it on reprint', () => {
+    const base = snapshot();
+    const kids = base.lines[0]!;
+    const adult = base.lines[1]!;
+    const food = base.lines[3]!;
+    const receipt = (lines: typeof base.lines, copy = false) => saleReceiptDocument({ ...base, lines }, copy);
+    const reference = receipt([kids, food]).childPickupReference!;
+    expect(childPickupSaleId(reference)).toBe(base.saleId);
+    expect(receipt([kids, food], true).childPickupReference).toBe(reference);
+    expect(receipt([kids, adult]).childPickupReference).toBeUndefined();
+    expect(receipt([kids, { ...adult, kind: 'adults_free' }]).childPickupReference).toBeUndefined();
+    expect(receipt([food]).childPickupReference).toBeUndefined();
+    expect(saleReceiptDocument({ ...base, lines: [kids], receiptNumber: null }).childPickupReference).toBeUndefined();
+    expect(childPickupSaleId(reference + '/')).toBeNull();
+    expect(childPickupSaleId(base.saleId)).toBeNull();
+  });
   it('is the abbreviated tax invoice, with the ledger’s lines, the change, the short band codes and what is owed', () => {
     const receipt = saleReceiptDocument(snapshot());
     expect(receipt.title).toBe('Receipt');

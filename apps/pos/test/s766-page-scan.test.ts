@@ -215,6 +215,15 @@ describe('who takes it', () => {
   const commit = (code: string, focus: 'none' | 'field' = 'none'): PageScanCommit => ({ code, focus, byEnter: true });
   const routes = () => ({ tab: vi.fn(), voucher: vi.fn(), booking: vi.fn() });
 
+  it('delivers a pickup reference only to a screen that can look up its sale', () => {
+    const id = '018f0000-0000-7000-8000-0000005a1e01';
+    const item = commit('OTO-PICKUP:' + id);
+    const childPickup = vi.fn();
+    expect(planPageScan(item, routes())).toBeNull();
+    planPageScan(item, { childPickup })!();
+    expect(childPickup.mock.calls).toEqual([[id]]);
+  });
+
   it('nobody, when no screen took scans', () => {
     expect(planPageScan(commit(SIGNED), null)).toBeNull();
   });

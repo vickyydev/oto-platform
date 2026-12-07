@@ -1,4 +1,5 @@
 import { bandShortCode } from './band-code';
+import { childOnlyAdmission, childPickupReference } from './child-pickup';
 import { wallClockMinutesInTz } from './business-date';
 import { isoDateInTz } from './dates';
 import { formatTHB } from './money';
@@ -253,6 +254,7 @@ export interface SalePrintedLine {
 }
 
 export interface SaleReceiptDocument {
+  childPickupReference?: string;
   title: string;
   taxInvoiceLines?: string[];
   receiptNumber?: string;
@@ -570,6 +572,8 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
       ...(included > 0 ? ['VAT included'] : []),
     ],
     receiptNumber: snapshot.receiptNumber ?? undefined,
+    ...(snapshot.receiptNumber && childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
+      ? { childPickupReference: childPickupReference(snapshot.saleId) ?? undefined } : {}),
     dateTime: stampIn(new Date(snapshot.at), snapshot.timezone),
     staffName: snapshot.staffName ?? undefined,
     memberNickname: printedMemberName(snapshot),

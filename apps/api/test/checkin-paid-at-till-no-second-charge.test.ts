@@ -192,6 +192,11 @@ describe('a child paid for at the till and left as booked', () => {
     const left = await leaveAsBooked(paid.saleId, stayId);
     expect(left.statusCode, left.body).toBe(200);
 
+    const read = await ctx.app.inject({ method: 'GET', url: `/sales/${paid.saleId}`, headers: { cookie: reception } });
+    expect(read.statusCode).toBe(200);
+    const kid = read.json().lines.find((line: { kind: string }) => line.kind === 'kids');
+    expect(kid.pickupStay).toEqual({ status: 'registered', service: 'drop_off', childAge: 6, nannyName: null });
+    expect(kid.supervisedStay).toBeUndefined();
     expect(await waitingChild(registrationId, stayId)).toMatchObject({
       status: 'registered',
       saleId: paid.saleId,

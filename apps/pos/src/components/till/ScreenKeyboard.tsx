@@ -19,6 +19,7 @@ interface ScreenKeyboardProps {
   onDone: () => void;
   /** Its word; the form and the first screen pass `display.keyboard.hide` (SCRUM-954). */
   doneLabel: string;
+  digits?: boolean;
   spaceLabel?: string;
   backspaceLabel?: string;
   /** The same bound the display's intent accepts for a nickname. */
@@ -37,7 +38,7 @@ interface ScreenKeyboardProps {
  * one screen sent a family to the wrong one. It keeps its place and its job,
  * and reads "Hide" beside a closed-keyboard sign (`display.keyboard.hide`).
  */
-export function ScreenKeyboard({ value, onChange, onDone, doneLabel, spaceLabel = 'Space', backspaceLabel = 'Backspace', maxLength = 100 }: ScreenKeyboardProps) {
+export function ScreenKeyboard({ value, onChange, onDone, doneLabel, digits = false, spaceLabel = 'Space', backspaceLabel = 'Backspace', maxLength = 100 }: ScreenKeyboardProps) {
   const add = (text: string) => {
     if (value.length + text.length > maxLength) return;
     onChange(value + text);
@@ -59,6 +60,7 @@ export function ScreenKeyboard({ value, onChange, onDone, doneLabel, spaceLabel 
       data-testid="screen-keyboard"
       onMouseDown={(event) => event.preventDefault()}
     >
+      {digits && <div className="flex gap-1.5">{Array.from('1234567890', letterKey)}</div>}
       <div className="flex gap-1.5">{Array.from(LETTER_ROWS[0], letterKey)}</div>
       <div className="flex gap-1.5 px-[5%]">{Array.from(LETTER_ROWS[1], letterKey)}</div>
       <div className="flex gap-1.5 px-[5%]">

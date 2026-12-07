@@ -5,6 +5,8 @@ import { ChildDobPicker } from '@/components/shared/ChildDobPicker';
 import { ageFromDob } from '@/lib/childDob';
 import { childReviewAge } from '@oto/shared';
 import { Input } from '@/components/ui/input';
+import { TouchText } from '@/components/till/TouchText';
+import { kioskFlags } from '@/lib/kioskFlags';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { tFor } from '@/i18n/LanguageContext';
@@ -183,7 +185,13 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
               <div className="flex flex-col gap-4 sm:flex-row">
                 <div className="flex-1">
                   <label className="text-lg text-foreground/70">{t('superviseConsent.childName')}</label>
-                  <Input
+                  {publicMode && kioskFlags.screenKeyboard ? <TouchText
+                    ariaLabel={t('childReview.nameAria', { n: idx + 1 })}
+                    value={slot.name} disabled={busy} maxLength={100}
+                    onChange={name => onUpdateSlot(slot.id, { name })}
+                    placeholder={t('superviseConsent.fullName')}
+                    className="mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30"
+                  /> : <Input
                     aria-label={t('childReview.nameAria', { n: idx + 1 })}
                     value={slot.name}
                     disabled={busy}
@@ -191,7 +199,7 @@ export function SavedChildrenReview<Child extends SavedChildrenReviewChoice>({
                     onChange={(e) => onUpdateSlot(slot.id, { name: e.target.value })}
                     placeholder={t('superviseConsent.fullName')}
                     className="mt-2 h-14 border-foreground/10 bg-foreground/5 px-4 text-2xl text-foreground placeholder:text-foreground/30"
-                  />
+                  />}
                 </div>
                 <div className="sm:w-40">
                   <label className="text-lg text-foreground/70">{t('superviseConsent.age')}</label>

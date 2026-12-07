@@ -107,6 +107,10 @@ const firstPrompt: ConsentPrompt = {
   staffReady: false, canContinue: false, completed: false,
 };
 
+if (query.get('siblings') === '1') {
+  firstPrompt.slots = [...firstPrompt.slots, { ...firstPrompt.slots[0]!, id: 'zz-sibling' }];
+}
+
 /** The till's side: each fill taken in, and the newer copy published back. */
 function DisplayForm() {
   const [prompt, setPrompt] = useState(firstPrompt);
@@ -222,6 +226,7 @@ function PhoneForm() {
  */
 function ReviewScreen() {
   const { lang } = useLanguage();
+  const [names, setNames] = useState<Record<string, string>>({});
   const slots = [
     { id: 'zz-review-a', savedChildId: 'zz-saved-a', name: 'ZZ TEST Aya', age: '6', dateOfBirth: '2020-01-01' },
     { id: 'zz-review-b', savedChildId: 'zz-saved-b', name: 'ZZ TEST Ben', age: '8', dateOfBirth: '2018-01-01' },
@@ -234,8 +239,10 @@ function ReviewScreen() {
   return h('div', { className: `${theme} h-[100dvh] w-full min-w-0 overflow-hidden bg-background text-foreground flex flex-col`, id: 'ready' },
     h('div', { className: 'flex-1 min-h-0' },
       h(SavedChildrenReview, {
-        slots, savedChildren: saved, confirmedIds: ['zz-review-b'], publicMode: true, lang, publicReferenceDate: '2026-11-13',
-        onUpdateSlot: () => undefined, onConfirmSlot: () => undefined, onAssignSaved: () => undefined, onMarkNew: () => undefined,
+        slots: slots.map(slot => ({ ...slot, name: names[slot.id] ?? slot.name })),
+        savedChildren: saved, confirmedIds: ['zz-review-b'], publicMode: true, lang, publicReferenceDate: '2026-11-13',
+        onUpdateSlot: (id, patch) => { const name = patch.name; if (name !== undefined) setNames(previous => ({ ...previous, [id]: name })); },
+        onConfirmSlot: () => undefined, onAssignSaved: () => undefined, onMarkNew: () => undefined,
         onRemoveSaved: () => undefined, onBack: () => undefined, onContinue: () => undefined, canContinue: false, onStaffHelp: () => undefined,
       })));
 }

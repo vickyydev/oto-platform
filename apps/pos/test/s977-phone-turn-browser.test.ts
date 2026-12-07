@@ -234,6 +234,67 @@ describe.skipIf(!harness)('SCRUM-975 (7): the returning family’s remove line a
     expect(seen.fresh.colour).toBe(seen.primary);
   }, TAPS);
 
+  it('on the drop-off form a tap on the second child name transfers the keyboard and saves to that child', async () => {
+    const page = await harness!.open('screen=display&siblings=1&step=children&keyboard=screen', { width: 600, height: 1024 });
+    const names = page.getByTestId('consent-child-name');
+    expect(await names.count()).toBe(2);
+    await names.first().tap();
+    const keys = page.getByTestId('screen-keyboard');
+    await keys.getByRole('button', { name: /^a$/i }).tap();
+    await names.nth(1).tap();
+    await keys.getByRole('button', { name: /^b$/i }).tap();
+    expect(await names.first().inputValue()).toMatch(/^a$/i);
+    expect(await names.nth(1).inputValue()).toMatch(/^b$/i);
+    await page.waitForFunction(() => {
+      const { prompt } = JSON.parse(document.querySelector('#till')!.textContent!) as { prompt: { slots: { name: string }[] } };
+      return prompt.slots.map(slot => slot.name.toLowerCase()).join(',') === 'a,b';
+    });
+  }, TAPS);
+
+  for (const surface of ['identify', 'drop-off']) {
+    it(`opens country-search keys on the ${surface} display, filters by name and dial code, and returns to phone entry`, async () => {
+      const page = await harness!.open(surface === 'identify' ? 'screen=paired&doc=identify&keyboard=screen'
+        : 'screen=display&step=agreements&keyboard=screen', { width: 600, height: 1024 });
+      if (surface === 'identify') await page.getByTestId('language-choice-en').tap();
+      const picker = page.getByRole('button', { name: 'Select country code' });
+      await picker.tap();
+      const dialog = page.getByRole('dialog');
+      const keys = dialog.getByTestId('screen-keyboard');
+      await keys.getByRole('button', { name: 'U', exact: true }).tap();
+      await keys.getByRole('button', { name: 'N', exact: true }).tap();
+      expect(await dialog.getByTestId('country-search').inputValue()).toBe('Un');
+      await dialog.getByRole('button', { name: /United Kingdom/ }).tap();
+      expect(await picker.textContent()).toContain('+44');
+      await picker.tap();
+      await dialog.getByTestId('screen-keyboard-hide').tap();
+      await dialog.getByTestId('country-search').tap();
+      await keys.getByRole('button', { name: '6', exact: true }).tap();
+      await keys.getByRole('button', { name: '6', exact: true }).tap();
+      await dialog.getByRole('button', { name: /Thailand/ }).tap();
+      expect(await picker.textContent()).toContain('+66');
+      expect(await dialog.count()).toBe(0);
+    }, TAPS);
+  }
+
+  it('on the guest kiosk the second name opens its own keys and typing leaves the first child alone', async () => {
+    const page = await harness!.open('screen=review&theme=dark&keyboard=screen', { width: 600, height: 1024 });
+    const first = page.getByRole('textbox', { name: 'Child 1 name' });
+    const second = page.getByRole('textbox', { name: 'Child 2 name' });
+    const original = await first.inputValue();
+    await first.click();
+    await page.getByTestId('screen-keyboard').waitFor();
+    await second.click();
+    const keys = page.getByTestId('screen-keyboard');
+    expect(await keys.count()).toBe(1);
+    const before = await second.inputValue();
+    await keys.getByRole('button', { name: /^a$/i }).click();
+    expect((await second.inputValue()).toLowerCase()).toBe((before + 'a').toLowerCase());
+    expect(await first.inputValue()).toBe(original);
+    await keys.getByTestId('screen-keyboard-hide').click();
+    await second.click();
+    await keys.waitFor();
+  }, TAPS);
+
   it('light: the new badge reads (4.5 to 1 or more); "Remove from saved" is the red it was', async () => {
     const page = await harness!.open('screen=review&theme=light&newChild=1', { width: 600, height: 1024 });
     const seen = await reviewInks(page, remove, fresh);

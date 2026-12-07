@@ -13,6 +13,7 @@ import {
   member,
   modifierGroup,
   modifierOption,
+  nanny,
   partySettlement,
   paymentAttempt,
   product,
@@ -6071,11 +6072,14 @@ export async function getSaleDetail(
   // A supervised cart line names its existing stay, including a zero-fee stay.
   const supervisedLines = lines.length === 0 ? [] : await db.select({
     id: checkin.id, childName: checkin.childName, registrationId: checkin.registrationId, childAge: checkin.childAgeYears,
-    service: checkin.service, nannyId: checkin.nannyId, status: checkin.status,
+    service: checkin.service, nannyId: checkin.nannyId, status: checkin.status, nannyName: nanny.name,
   }).from(checkin)
+    .leftJoin(nanny, and(eq(nanny.id, checkin.nannyId), eq(nanny.branchId, row.branchId), eq(nanny.operatorId, operatorId)))
     .where(and(inArray(checkin.id, [...new Set(lines.map((line) => line.cartLineId))]),
       eq(checkin.operatorId, operatorId), eq(checkin.branchId, row.branchId)));
-  const stayById = new Map(supervisedLines.map(stay => [stay.id, stay]));
+  const stayById = new Map(supervisedLines.map(({ nannyName: _name, ...stay }) => [stay.id, stay]));
+  const pickupByStayId = new Map(supervisedLines.map(({ id, status, service, childAge, nannyName }) =>
+    [id, { status, service, childAge, nannyName }] as const));
   // SCRUM-934 — the child a supervised line is for, by the name on its stay.
   const stayChildName = new Map(supervisedLines.map((stay) => [stay.id, stay.childName]));
   const holderIds = [...new Set(lines.map((line) => (line.payload as SaleLinePayload | null)?.holder?.checkinId).filter((id): id is string => !!id))];
@@ -6170,6 +6174,9 @@ export async function getSaleDetail(
       /** SCRUM-1048 — on an extra food credit line: the child's ticket line and place. */
       creditFor: (line.payload as SaleLinePayload | null)?.creditFor ?? null,
       supervised: stayById.has(line.cartLineId),
+      // Pickup uses the current stay after payment. The tendering-only field below resumes an unfinished cart.
+      ...(line.kind === 'kids' && (row.status === 'finalised' || row.status === 'refunded')
+        ? { pickupStay: pickupByStayId.get(line.cartLineId) } : {}),
       // Only a still-waiting child's original ticket can resume the door choice.
       // The registration stays authoritative for care and consent at check-in.
       ...(line.kind === 'kids' && row.status === 'tendering' && stayById.get(line.cartLineId)?.status === 'registered'

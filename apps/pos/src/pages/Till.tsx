@@ -14,7 +14,7 @@ import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { childReviewPatch, useChildReviewSave, useTicketDisplay } from '@/lib/displaySession';
 import { useDisplayPhoto } from '@/lib/displayPhoto';
 import { ChildReviewPromptSchema, childReviewAge, ConsentActionSchema, ConsentPromptSchema, consentSlotsComplete, consentActionAllowed,
-  nameIsPhoneNumber, newId, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
+  childPickupReference, nameIsPhoneNumber, newId, type ChildReviewPrompt, type ConsentFormStep, type ConsentPrompt } from '@oto/shared';
 import { familyReviewChange, familyReviewChangeLine } from '@/lib/familyReviewChange';
 import { careShownFor, displayCareLine, profileCareNote, profileMedicalNote } from '@/lib/displayCareNotes';
 import { asksOrderWithIncluded, extraCreditOfSlot, includedCreditTHB, includedTicksDropped, includedTicksDroppedNotice, ordersWithIncluded } from '@/lib/dropOffFoodCredit';
@@ -178,6 +178,7 @@ import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
 import { VerifyTierModal } from '@/components/shared/VerifyTierModal';
 import { CustomerDisplay, CustomerStage } from '@/components/till/CustomerDisplay';
 import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
+import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
 import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
 import { RedeemBookingModal } from '@/components/till/RedeemBookingModal';
@@ -684,6 +685,14 @@ export default function Till() {
   const [consentPrivateOpen, setConsentPrivateOpen] = useState(false);
   /** SCRUM-1020 — reception's "Edit details" on the drop-off form: add a child, correct details, ticks kept. */
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
+  const [pickup, setPickup] = useState<{ saleId: string; scope: string } | null>(null);
+  const pickupBranch = apiBranchIdForSlug(branch.id);
+  useEffect(() => {
+    if (locked || pickup && pickup.scope !== draftScope) setPickup(null);
+  }, [locked, pickup, draftScope]);
+  const openPickup = (saleId: string) => {
+    if (!locked && draftScope && pickupBranch && can('pos:sale:read')) setPickup({ saleId, scope: draftScope });
+  };
   const [consentCompletedScope, setConsentCompletedScope] = useState<string | null>(null);
   /**
    * SCRUM-857 — THE FAMILY'S DONE MOVES THE SALE ON (the owner's ruling of 8
@@ -1915,6 +1924,11 @@ export default function Till() {
     });
   };
   useStationScans(locked ? undefined : station?.stationId, (event: StationScanEvent) => {
+    if (event.handler === 'child-pickup' && event.codeKind === 'child_pickup' && event.outcome === 'handled'
+      && typeof event.detail?.saleId === 'string' && childPickupReference(event.detail.saleId)) {
+      openPickup(event.detail.saleId);
+      return;
+    }
     const code = readVoucherScan(event);
     if (code) redeemScannedVoucher(code);
     // S2-12 round 3 — a family's booking QR, checked on the box: open the
@@ -1934,6 +1948,7 @@ export default function Till() {
   // opens, as the box's scan of it does.
   usePageScanRoute(
     {
+      childPickup: openPickup,
       tab: (tabScan) => toast(ticketTillTabScanWords(tabScan)),
       voucher: redeemScannedVoucher,
       booking: showRedeemModal
@@ -5005,6 +5020,9 @@ export default function Till() {
           (the owner's answer of 19 November): add a child, or correct a
           child's or the guardian's details, without clearing anything already
           chosen. The family's ticks are shown, never changed, here. */}
+      {pickup && pickup.scope === draftScope && pickupBranch && !locked && can('pos:sale:read') && (
+        <ChildPickupLookup key={pickup.saleId} saleId={pickup.saleId} branchId={pickupBranch} onClose={() => setPickup(null)} />
+      )}
       <Dialog open={step === 7 && editDetailsOpen} onOpenChange={setEditDetailsOpen}>
         <DialogContent className="max-w-4xl h-[90dvh] min-h-0 flex flex-col p-0 overflow-hidden" data-testid="edit-details">
           <DialogHeader className="px-6 pt-6 shrink-0">

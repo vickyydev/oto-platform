@@ -48,6 +48,7 @@ export type ScanSource = (typeof SCAN_SOURCES)[number];
  * shows it as one — "that code means nothing here" is more useful than silence.
  */
 export const SCAN_CODE_KINDS = [
+  'child_pickup',
   'band',
   'booking',
   'voucher',

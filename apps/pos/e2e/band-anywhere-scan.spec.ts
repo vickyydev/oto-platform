@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bandShortCode, mintBookingQr, mintBoothCode } from '@oto/shared';
+import { bandShortCode, childPickupReference, mintBookingQr, mintBoothCode } from '@oto/shared';
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -85,7 +85,7 @@ const CHILD = 'ZZ TEST Anywhere Scan Child';
 const ALLERGY = 'ZZ TEST kiwi allergy';
 
 /** A child with an allergy, registered, paid for and in the park: the band's signed code. */
-async function childInPark(page: Page): Promise<string> {
+async function childInPark(page: Page): Promise<{ bandCode: string; saleId: string }> {
   const at = await fromDatabase(async (pool) => {
     const { rows } = await pool.query(
       `select s.id, s.branch_id from core.station s where s.code_prefix = 'T1' and s.name = 'Reception Till 1' limit 1`,
@@ -140,7 +140,7 @@ async function childInPark(page: Page): Promise<string> {
       `select b.code from pos.checkin c join pos.band b on b.id = c.band_id where c.id = $1`,
       [checkinId],
     );
-    return rows[0]!.code!;
+    return { bandCode: rows[0]!.code!, saleId };
   });
 }
 
@@ -194,7 +194,7 @@ test('a wristband scanned with no box selected opens on F&B, the shop, History a
 
   await page.clock.install();
   await signIn(page);
-  const bandCode = await childInPark(page);
+  const { bandCode, saleId } = await childInPark(page);
   const short = bandShortCode(bandCode)!;
   const lookups = countLookups(page);
 
@@ -303,6 +303,17 @@ test('a wristband scanned with no box selected opens on F&B, the shop, History a
   await expect(page.getByText(`That is wristband ${short}`).first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
   await shot('5-ticket-till-says-where-the-band-opens');
+
+  await selectNothing(page);
+  await scan(page, childPickupReference(saleId)!);
+  const pickup = page.getByTestId('child-pickup-lookup');
+  await expect(pickup).toContainText(CHILD);
+  await expect(pickup).toContainText('In park');
+  await expect(pickup).toContainText('Drop-off');
+  await expect(pickup).toContainText(short);
+  await page.keyboard.press('Escape');
+  await expect(pickup).toBeHidden();
+  await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
 
   // --- The same listener still takes a Lucky Wheel voucher and a booking QR at the till. ---
   // The voucher goes to the till's voucher path, which asks for the customer type first.

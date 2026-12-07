@@ -69,6 +69,17 @@ test('the classifier table: band, booking and product codes each reach their own
   t.close();
 });
 
+test('a child pickup QR opens only a staff lookup for its sale', async () => {
+  const t = open();
+  try {
+    const result = await t.router.deliver(STATION_ID, { code: 'OTO-PICKUP:' + BOOKING_ID, source: 'box_hid' });
+    assert.equal(result.kind, 'child_pickup');
+    assert.equal(result.outcome, 'handled');
+    assert.deepEqual(result.detail, { saleId: BOOKING_ID });
+    assert.equal(t.published.at(-1)?.handler, 'child-pickup');
+  } finally { t.close(); }
+});
+
 test('a signed booking QR opens the redeem flow on its booking — and the code does not travel', async () => {
   const t = open();
   const result = await t.router.deliver(STATION_ID, { code: BOOKING_QR, source: 'box_hid' });

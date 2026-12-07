@@ -52,7 +52,7 @@ export function keepKeysInView(holder: HTMLElement | null): void {
 }
 
 export function TouchText({ value, onChange, placeholder, className, id, disabled, maxLength, multiline = false,
-  screenKeyboard = kioskFlags.screenKeyboard, testId }: {
+  screenKeyboard = kioskFlags.screenKeyboard, testId, ariaLabel, initiallyOpen = false, digits = false }: {
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
@@ -65,9 +65,12 @@ export function TouchText({ value, onChange, placeholder, className, id, disable
   /** Whether this screen brings its own keyboard; the page's `keyboard=screen` flag unless the caller knows better. */
   screenKeyboard?: boolean;
   testId?: string;
+  ariaLabel?: string;
+  initiallyOpen?: boolean;
+  digits?: boolean;
 }) {
   const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const holder = useRef<HTMLDivElement>(null);
   const owner = useRef(Symbol('touch-text'));
   useEffect(() => {
@@ -84,9 +87,9 @@ export function TouchText({ value, onChange, placeholder, className, id, disable
   const typed = typedTextClass(className);
   if (!screenKeyboard) {
     return multiline
-      ? <Textarea id={id} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
+      ? <Textarea id={id} aria-label={ariaLabel} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)} className={typed} data-testid={testId} />
-      : <Input id={id} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
+      : <Input id={id} aria-label={ariaLabel} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)} className={typed} data-testid={testId} />;
   }
   // A press, not a focus: Done leaves the focus in the box, and the next touch
@@ -99,14 +102,14 @@ export function TouchText({ value, onChange, placeholder, className, id, disable
   return (
     <div ref={holder} data-testid={testId ? `${testId}-holder` : undefined}>
       {multiline
-        ? <Textarea id={id} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
+        ? <Textarea id={id} aria-label={ariaLabel} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
           onChange={(event) => onChange(event.target.value)} onClick={press}
           className={typed} inputMode="none" autoComplete="off" spellCheck={false} data-testid={testId} />
-        : <Input id={id} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
+        : <Input id={id} aria-label={ariaLabel} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder}
           onChange={(event) => onChange(event.target.value)} onClick={press}
           className={typed} inputMode="none" autoComplete="off" spellCheck={false} data-testid={testId} />}
       {open && !disabled && (
-        <ScreenKeyboard value={value} onChange={(next) => onChange(maxLength ? next.slice(0, maxLength) : next)}
+        <ScreenKeyboard digits={digits} value={value} onChange={(next) => onChange(maxLength ? next.slice(0, maxLength) : next)}
           onDone={() => setOpen(false)} doneLabel={t('display.keyboard.hide')} maxLength={maxLength}
           spaceLabel={t('display.keyboard.space')} backspaceLabel={t('display.keyboard.backspace')} />
       )}

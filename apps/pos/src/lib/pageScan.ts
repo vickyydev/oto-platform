@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
+  childPickupSaleId,
   SCANNER_BURST_MAX_LENGTH_TILL,
   SCANNER_BURST_MIN_LENGTH,
   bandShortCode,
@@ -176,7 +177,7 @@ export function createPageScanner(): PageScanner {
 
 // --- What a code is -----------------------------------------------------------
 
-export type ScannedCodeKind = 'band' | 'wallet' | 'voucher' | 'booking';
+export type ScannedCodeKind = 'band' | 'wallet' | 'voucher' | 'booking' | 'child_pickup';
 
 /**
  * What a code read off the page's keyboard is, by its shape, with the shared
@@ -189,6 +190,7 @@ export type ScannedCodeKind = 'band' | 'wallet' | 'voucher' | 'booking';
 export function classifyScannedCode(raw: string): ScannedCodeKind | null {
   const code = raw.trim();
   if (!code) return null;
+  if (childPickupSaleId(code)) return 'child_pickup';
   if (looksLikeBookingQr(code)) return 'booking';
   if (isBandCodeShape(code) || parseBandShortCode(code)) return 'band';
   if (isWalletQrCode(code)) return 'wallet';
@@ -223,6 +225,7 @@ export function tabScanOfScannedCode(raw: string): TabScan | null {
 
 /** What the screen on show does with each kind of code. A kind it leaves out is not its. */
 export interface PageScanRoute {
+  childPickup?: (saleId: string) => void;
   /** A wristband or a credit voucher's QR. */
   tab?: (scan: TabScan) => void;
   /** A Lucky Wheel voucher's code, as read. */
@@ -256,6 +259,11 @@ export function planPageScan(commit: PageScanCommit, route: PageScanRoute | null
     const scan = tabScanOfScannedCode(commit.code);
     const take = route.tab;
     return scan && take ? () => take(scan) : null;
+  }
+  if (kind === 'child_pickup' && route.childPickup) {
+    const take = route.childPickup;
+    const id = childPickupSaleId(commit.code);
+    return id ? () => take(id) : null;
   }
   if (commit.focus !== 'none') return null;
   if (kind === 'voucher' && route.voucher) {

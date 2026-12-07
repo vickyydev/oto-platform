@@ -82,6 +82,22 @@ function receiptNumberRow(data: ReceiptData, widthDots: number): Block[] {
   ];
 }
 
+export function buildChildPickupSlip(reference: string, receiptNumber: string, device: DeviceProfile): PrintDocument {
+  return {
+    media: { kind: 'receipt', widthDots: device.widthDots, dpi: 203 },
+    paddingDots: PADDING_DOTS,
+    blocks: [
+      text('Child pickup', T.heading, 'center'),
+      text(receiptNumber, T.body, 'center'),
+      space(12),
+      { k: 'qr', value: reference, moduleDots: 6, ecc: 'M', align: 'center' },
+      space(12),
+      text('Show this slip to reception when collecting your child.', T.small, 'center'),
+    ],
+    finish: { feedDots: 96, cut: 'partial' },
+  };
+}
+
 export function buildReceipt({ template, creditTemplate, data, device }: ReceiptInput): PrintDocument {
   const blocks: Block[] = [...headerBlocks(template, data.title, T)];
 

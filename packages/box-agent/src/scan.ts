@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import {
+  childPickupSaleId,
   BAND_CODE_BODY_LENGTH,
   BAND_CODE_SIGNATURE_LENGTH,
   bandShortCode,
@@ -78,6 +79,7 @@ export type ScanSource = (typeof SCAN_SOURCES)[number];
 
 /** Mirrors `SCAN_CODE_KINDS` in `@oto/shared`. */
 export const SCAN_CODE_KINDS = [
+  'child_pickup',
   'band',
   'booking',
   'voucher',
@@ -782,6 +784,12 @@ export class ScanRouter {
    * on any router.
    */
   private readonly walletQr = walletQrHandler();
+  private readonly pickup: ScanHandler = {
+    name: 'child-pickup',
+    kind: 'child_pickup',
+    matches: code => childPickupSaleId(code) !== null,
+    handle: ctx => ({ outcome: 'handled', detail: { saleId: childPickupSaleId(ctx.code) } }),
+  };
 
   constructor(options: ScanRouterOptions) {
     this.options = options;
@@ -820,6 +828,7 @@ export class ScanRouter {
       this.booking.name,
       this.benefit.name,
       this.walletQr.name,
+      this.pickup.name,
       ...this.handlers.map((h) => h.name),
     ];
   }
@@ -845,6 +854,7 @@ export class ScanRouter {
     if (this.booking.matches(code)) return { kind: this.booking.kind, handler: this.booking };
     if (this.benefit.matches(code)) return { kind: this.benefit.kind, handler: this.benefit };
     if (this.walletQr.matches(code)) return { kind: this.walletQr.kind, handler: this.walletQr };
+    if (this.pickup.matches(code)) return { kind: this.pickup.kind, handler: this.pickup };
     for (const handler of this.handlers) {
       let claimed = false;
       try {
