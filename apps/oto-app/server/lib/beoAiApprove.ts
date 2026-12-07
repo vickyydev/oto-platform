@@ -1224,7 +1224,7 @@ export async function approveBeoAiFill(
             // SCRUM-1170: what the show costs on this party in all, when the review gives it (a
             // workshop priced by the child: 14 at 100 is 1,400), else the list's price for one.
             price: e.total !== undefined ? Math.round(e.total * 100) : held?.price ?? t!.defaultPrice,
-            billable: t!.billableByDefault,
+            billable: e.billable ?? held?.billable ?? t!.billableByDefault,
             notes: [quantityNote, e.notes?.trim() || null].filter(Boolean).join(" · ") || null,
             sortOrder: sortOrder++,
           };

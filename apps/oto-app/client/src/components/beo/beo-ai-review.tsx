@@ -1295,6 +1295,15 @@ function ReviewSections({
                     : "— added to Entertainment Acts with no time: the chat gives none."}
                 </span>
               </div>}
+              {t && (
+                <label className="flex items-center gap-2 text-xs" data-testid="ai-review-show-billable">
+                  <input type="checkbox" checked={e.billable ?? t.billableByDefault ?? true} onChange={(event) => update({ billable: event.target.checked })} />
+                  Include on the party bill
+                </label>
+              )}
+              {t && e.note !== undefined && (
+                <Input aria-label="Programme instructions" className="h-8 text-xs" maxLength={500} value={e.note} onChange={(ev) => update({ note: ev.target.value })} />
+              )}
               {e.notInCatalogue && (
                 <div className="space-y-1" data-testid="ai-review-outside-activity">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">

@@ -174,6 +174,7 @@ await check("walkthrough routes included portions, extras, pending prices and ti
   const catalogue: BeoAiCatalogueView = {
     ...PARK,
     setMenus: [{ ...menu, items: [...menu.items, { id: "fixed-waffle", type: "always_included", label: "Waffle", productCode: "ZZ-2", qty: 3 }] }],
+    entertainment: PARK.entertainment.map((show) => ({ ...show, billableByDefault: false })),
   };
   const refs = refsOf([
     "Party at 16:30", "ZZ Gold party", "Kids: 2 Waffles included",
@@ -211,6 +212,7 @@ await check("walkthrough routes included portions, extras, pending prices and ti
   ]);
   assert.deepEqual(body.details?.programmeActivities, [{ name: "Prepare the room for Bubble show, turn on the lights", time: "18:05" }]);
   assert.equal(body.entertainment.find((entry) => entry.templateId === "ent-zz-bubble")?.time, "18:15");
+  assert.equal(body.entertainment.find((entry) => entry.templateId === "ent-zz-bubble")?.billable, true);
   assert.equal(body.cake?.price, 2500);
   assert.deepEqual(body.extras, [{ name: "Park birthday cake", quantity: 1, unitPrice: 2500, total: 2500 }]);
   const kept = { ...state, menuLines: state.menuLines.map((line) => line.fixedSetItem ? { ...line, decision: "drop" as const } : line) };

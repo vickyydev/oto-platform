@@ -186,6 +186,7 @@ export async function loadBeoCatalogue(db: DbExecutor, input: { tenantId: string
       price: e.defaultPrice,
       unit: e.unit,
       priceIsFrom: e.priceIsFrom,
+      billableByDefault: e.billableByDefault,
     })),
     food: foodOfSetMenus(setMenus),
   };

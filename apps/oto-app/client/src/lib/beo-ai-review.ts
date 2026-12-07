@@ -142,6 +142,7 @@ export interface ReviewEntertainment {
   name: string;
   quantity: number;
   chatPrice: number | null;
+  billable?: boolean;
   notInCatalogue: boolean;
   from: BeoAiFrom | null;
   changed: boolean;
@@ -685,6 +686,7 @@ export function initialReviewState(
       ...(e.note ? { note: e.note } : {}),
       ...heldTimeOf(e.name, e.time),
       ...showTotalOf(review, e),
+      ...((e.chatTotal || e.chatPrice !== null) && e.templateId ? { billable: (e.chatTotal?.amount ?? e.chatPrice ?? 0) > 0 } : {}),
       ...(e.chatTotal ? { chatTotal: e.chatTotal } : {}),
     })),
     // SCRUM-1170: a line the catalogue lacks is kept in the notes for the team unless left out.
@@ -844,7 +846,7 @@ export function reviewTotalsOf(review: Pick<BeoAiReview, "proposal" | "catalogue
     ...(state.cake?.value.mode === "INTERNAL" && state.cake.value.included !== true && state.cake.value.price
       ? [state.cake.value.price * (state.cake.value.quantity ?? 1)]
       : []),
-    ...shows.map((e) => e.total ?? e.chatTotal?.amount ?? (e.chatPrice !== null ? e.chatPrice * e.quantity : null)),
+    ...shows.map((e) => e.billable === false ? 0 : e.total ?? e.chatTotal?.amount ?? (e.chatPrice !== null ? e.chatPrice * e.quantity : null)),
     ...(packageCost !== null ? [packageCost] : []),
     ...addOnLinesOf(pkg).map(line => (state.addOns[line.id]?.value ?? 0) * line.unitPrice / 100),
   ];
@@ -1690,8 +1692,9 @@ export function approveBodyOf(
         return { templateId: null, name: e.name.trim(), quantity: Math.round(e.quantity), notes: showNote, ...time, ...(e.outsideCompany ? { outsideCompany: true } : {}), ...moved };
       }
       // SCRUM-1170: what the show costs on this party in all, when it is not the list's price for one.
-      const total = typeof e.total === "number" && Number.isFinite(e.total) && e.total >= 0 ? { total: Math.round(e.total * 100) / 100 } : {};
-      return { templateId: t.id, name: t.name.trim(), quantity: Math.round(e.quantity), notes: e.note?.trim().slice(0, 500) || null, ...time, ...moved, ...total };
+      const amount = e.total ?? (e.chatPrice !== null ? e.chatPrice * e.quantity : null);
+      const total = amount !== null && Number.isFinite(amount) && amount >= 0 ? { total: Math.round(amount * 100) / 100 } : {};
+      return { templateId: t.id, name: t.name.trim(), quantity: Math.round(e.quantity), notes: e.note?.trim().slice(0, 500) || null, ...time, ...moved, ...total, ...(e.billable !== undefined ? { billable: e.billable } : {}) };
     });
 
   // SCRUM-1170: the charges that are no dish, drink or show: a line with a price is one of the

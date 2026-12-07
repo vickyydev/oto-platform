@@ -162,6 +162,7 @@ export interface BeoAiEntertainment {
   price: number;
   unit: string | null;
   priceIsFrom: boolean;
+  billableByDefault?: boolean;
 }
 
 /** A dish or drink the till sells, as the set menus name it (code and the names the menus give it). */
@@ -1041,6 +1042,7 @@ export const BeoAiApproveBodySchema = z
              * another time ("AI suggests 16:00, now 15:00"). Without it the held time stays.
              */
             moveTime: z.literal(true).optional(),
+            billable: z.boolean().optional(),
             /**
              * SCRUM-1170: what the show costs on this party in all, in baht, as the review shows it
              * (the text's own total for it: "Make & Take for 14 children: 1,400"). Written as the
