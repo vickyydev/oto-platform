@@ -2,6 +2,14 @@
 
 **Start with the cash counters.** At 18:37 Bangkok both physical Pi controllers were online. The staging shop payment screen offered Cash, Card and PromptPay. The park still needs to open the cashier tablets, restore the prep printers and make the gate readers available for a complete run.
 
+## Till 1 drop-off photo and payment, 19:15 Bangkok
+
+The park reported that the display failed to take and save the picture and the cashier could not reach payment. Till 1 detected the Fantech USB webcam. Two displays were paired to the station. The live station published a photo request, including one at 19:13 addressed to a display that was reporting connected. The form then returned with a photo still needed. The read-only check found zero PI1 display-photo files and no Central registration or PI1 sale in the first attempt window. At 19:15 the audit still showed no new PI1 display upload or sale since 19:00. The camera or browser failure that prevented the upload is unresolved.
+
+The earlier form marker saying a photo was taken only describes the cashier's draft. On a later read at 19:14, the first child's slot carried that marker, the guardian had acknowledged consent and all three required confirmations, and the till reported its photo requirement satisfied. A second child slot had neither name nor age. The form requires both for every child and kept Continue disabled. The extra slot's origin was not established. No guest photo or other personal details were retrieved during this investigation.
+
+The [3 December staging rehearsal](../../../qa/proof-2026-12-03/operating-day/forms/FORM-MATRIX.md) reached three finalised receipts, including the two-child sale, with simulated cameras and printer routes. The [30 November remote shutter test](../../../qa/proof-2026-11-30/SCRUM-1088/staging/README.md) returned a synthetic display photo to the cashier and ended before registration or payment. Physical acceptance still requires a new picture from the intended park display, the saved registration, and a matching receipt for the same test family.
+
 ## Kitchen and bar follow-up, 18:47 Bangkok
 
 Both Pis routed kitchen and bar traffic over park Wi-Fi. Each printer's own Ethernet information page confirmed the address on its December field label. The kitchen at 192.168.88.205 and bar at 192.168.88.203 both answered ping and reported online, cover closed, paper present and cutter clear. Staging still showed both print routes unreachable at 18:47. After initial timeouts the bar accepted an empty TCP connection on port 9100 from each Pi. The kitchen timed out from each Pi, including with an eight-second wait. These checks sent no print data. Ask whether the usual POS can currently produce a kitchen slip, then arrange one labelled paper test at each destination. The existing addresses are correct.
