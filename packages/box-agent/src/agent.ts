@@ -3270,6 +3270,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     const heldOutbox = outbox!;
     const onPi = Boolean(options.configCache);
     gateHost = createGateHost({
+      allowChildEntry: process.env.OTO_GATE_CHILD_ENTRY === '1',
       boxId: boxId!,
       stations,
       now: clock,

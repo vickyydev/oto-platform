@@ -169,7 +169,7 @@ export function bandCopyFrom(
  * chose at the till, only when it is one of the five.
  */
 function bandDetailsOf(row: unknown): BandDetails | undefined {
-  const r = row as { ticketLabel?: unknown; stayLabel?: unknown; validUntil?: unknown; guestLanguage?: unknown };
+  const r = row as { ticketLabel?: unknown; stayLabel?: unknown; validUntil?: unknown; guestLanguage?: unknown; childEntryAllowed?: unknown };
   const text = (v: unknown): string | undefined =>
     typeof v === 'string' && v.trim() ? v.trim() : undefined;
   const ticketLabel = text(r.ticketLabel);
@@ -177,6 +177,7 @@ function bandDetailsOf(row: unknown): BandDetails | undefined {
   const at = typeof r.validUntil === 'string' ? Date.parse(r.validUntil) : Number.NaN;
   const guestLanguage = readGuestLanguage(r.guestLanguage);
   const details: BandDetails = {
+    ...(r.childEntryAllowed === true ? { childEntryAllowed: true } : {}),
     ...(ticketLabel ? { ticketLabel } : {}),
     ...(stayLabel ? { stayLabel } : {}),
     ...(Number.isFinite(at) ? { validUntil: at } : {}),
@@ -224,6 +225,7 @@ export type GateNote = (
 ) => void;
 
 export interface GateHostDeps {
+  allowChildEntry?: boolean;
   boxId: string;
   stations: readonly BoxConfigStation[];
   /** The box's corrected clock, for the stamps facts carry. */
@@ -505,6 +507,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       direction,
       key: deps.bandKey(),
       lookup: firstCopy.lookup,
+      allowChildEntry: deps.allowChildEntry,
       inside,
       unknownMeans: 'offline',
       now: deps.now(),
@@ -525,6 +528,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
         direction,
         key: deps.bandKey(),
         lookup: copy.lookup,
+        allowChildEntry: deps.allowChildEntry,
         inside,
         unknownMeans: 'not_found',
         now: deps.now(),
@@ -740,6 +744,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       bandId: decision.bandId,
       offline: !online,
       revoked: decision.revoked,
+      ...(decision.childEntry ? { childEntry: true } : {}),
     });
     // Opens the claim found past their window: journal their timeouts now.
     if (claim.expired.length) await settle(lane, claim.expired);
@@ -806,7 +811,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       const key = decision.bandId.toLowerCase();
       const wasInside = state.bands[key]?.inside === true;
       if (direction === 'entry' && wasInside) return null;
-      const result = commitPassage(wasInside, direction, state.count);
+      const result = commitPassage(wasInside, direction, state.count, decision.childEntry);
       state.bands[key] = { inside: result.inside, at: deps.now() };
       state.count = result.count;
       return result;
@@ -850,6 +855,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
               state.bands[key]?.inside === true,
               p.direction,
               state.count,
+              p.childEntry,
             );
             state.bands[key] = { inside: result.inside, at: deps.now() };
             state.count = result.count;

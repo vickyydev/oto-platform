@@ -80,7 +80,22 @@ test('exit without entry is let out and flagged (OD-A4)', () => {
   assert.equal(d.open && d.exitWithoutEntry, true);
 });
 
-test("a kid's band never operates the gate, in either direction (C8, OD-A6)", () => {
+test('a paid child band with an explicit entry grant only opens Entrance on an enabled box', () => {
+  const b = band();
+  const lookup = bandCopyFrom([{ id: b.id, kind: 'kid', status: 'active', gateAccess: false,
+    childEntryAllowed: true, validUntil: '2026-12-07T13:00:00Z' }], []).lookup;
+  const checked = { code: b.code, lookup, allowChildEntry: true, now: Date.parse('2026-12-07T12:45:00Z') };
+  const entry = decideGate(input(checked));
+  assert.ok(entry.open && entry.childEntry);
+  assert.equal(decideGate(input({ ...checked, direction: 'exit', lookup: () => ({ state: 'revoked', kind: null }) })).open, false);
+  assert.deepEqual(commitPassage(false, 'entry', 2, entry.childEntry), { inside: true, count: 2, exitWithoutEntry: false });
+  for (const overrides of [{ direction: 'exit' as const }, { allowChildEntry: false }, { inside: () => true },
+    { now: Date.parse('2026-12-07T14:00:00Z') }, { lookup: () => ({ state: 'revoked' as const, kind: 'kid' as const }) }]) {
+    assert.equal(decideGate(input({ ...checked, ...overrides })).open, false);
+  }
+});
+
+test("a kid's band without a child entry grant cannot operate either gate", () => {
   const b = band();
   for (const direction of ['entry', 'exit'] as const) {
     const d = decideGate(

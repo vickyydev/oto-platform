@@ -33,6 +33,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, Central wristbands and gate admission (SCRUM-1085, SCRUM-1183).** Both park Pis now report the verified December wristband build `0.1.0-20261204-06ddc187` to staging. Both guest displays reconnected and the upload queues were empty. The gate software change passed local checks for first child entry, duplicate entry, child Exit refusal and adult counts. The paid-band feed includes eligible child admissions. Physical gate acceptance is pending. See the [Central admission and pickup record](../progress/plans/park-live-test/CENTRAL_ADMISSION_AND_PICKUP.md).
+
+
 **7 December, Central drop-off and Entrance field check (SCRUM-1085, SCRUM-1182, SCRUM-1183).** Till 1 showed a completed guest form while the guardian mobile check still blocked payment. The targeted cashier and guest warnings are in local verification. The 19:26 sale printed one receipt and one child band. The stay had already started at the counter. Both readers reported no heartbeat at 19:36 and the band history showed only issuance. The park wants arriving guests to receive their bands at payment, with check-in on the first valid Entrance scan. A child band may admit at Entrance and must refuse at Exit. Future drop-offs stay booked until arrival. Till 1 now has staging camera permission and uses direct USB capture. Chromium received a physical 640 × 480 Fantech frame. Saving a photo through the physical form still needs a floor retest.
 
 

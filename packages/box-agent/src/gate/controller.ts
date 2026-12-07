@@ -134,6 +134,7 @@ export interface PendingOpen {
   direction: GateDirection;
   bandId: string;
   openedAt: number;
+  childEntry?: true;
   /** The box had no link to the platform when it decided. */
   offline: boolean;
   /** An exit on a revoked band (the deny list's refunded guest leaving). */

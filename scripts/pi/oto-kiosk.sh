@@ -153,13 +153,19 @@ BROWSER="$(command -v chromium-browser || command -v chromium)"
 # Chromium reloads a page that failed to load for want of the network by
 # itself (its own auto-reload: nothing here asks for --disable-auto-reload or
 # --enable-automation, which turn it off).
+DISABLED_FEATURES=Translate,TranslateUI,MediaRouter
+# A Pi with a USB camera can use Video4Linux directly when its desktop
+# camera portal grants access but never returns a device.
+if [ "$(sed -n 's/^OTO_DISPLAY_CAMERA_DRIVER=//p' /etc/oto-box/config 2>/dev/null | tail -n 1)" = v4l2 ]; then
+  DISABLED_FEATURES="$DISABLED_FEATURES,WebRtcPipeWireCamera"
+fi
 FLAGS=(
   --kiosk
   --noerrdialogs
   --disable-infobars
   --no-first-run
   --disable-session-crashed-bubble
-  --disable-features=Translate,TranslateUI,MediaRouter
+  --disable-features="$DISABLED_FEATURES"
   --check-for-update-interval=31536000
   --password-store=basic
   --autoplay-policy=no-user-gesture-required

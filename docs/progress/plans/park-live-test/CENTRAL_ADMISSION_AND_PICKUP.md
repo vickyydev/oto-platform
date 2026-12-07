@@ -11,6 +11,14 @@ The park confirmed these changes during the 7 December 2026 staging floor test.
 | Entrance and Exit | A valid paid child band opens Entrance. A child band alone must always refuse Exit. Retain the existing pickup verification. Preserve ticket gate entitlements, expiry, refunds, repeat-scan protection and accurate counts. | The installed gate rule refuses child bands in both directions. Till 1 reported no reader heartbeats at 19:36. Verify the documented reader-to-box destination in the park's test window. SCRUM-1183. |
 | Child-only pickup | For a child-only counter ticket, with or without drop-off, print a separate QR pickup slip on the receipt printer. Include all children on the sale in one staff lookup. An accompanying adult ticket, including a free adult ticket, makes it a mixed order. | SCRUM-1184. The QR should carry a lookup reference. Staff see the recorded child details and available visit or supervision status after sign-in. No physical position is inferred from the sale. Scanning for lookup leaves the gate, payment and child release unchanged. |
 
+## Central gate diagnosis on 7 December
+
+Till 1 finalised two one-hour admissions at 19:26 and 19:55 Bangkok. All three bands were active and their jobs reported printed. Both packages allowed gate access. The two child bands had their legacy gate flag off. The adult band from the second sale had its gate flag on. All three band histories showed issuance alone. The last gate event in the Pi journal was on 26 November. Both readers reported no heartbeat to Till 1, including the 19:59 report. Entrance is reader 0, machine 6658. Exit is reader 1, machine 6661. Their documented staging server is `http://192.168.88.12:8790/`. The 19:55 receipt job reported `PRINTER_SILENT_AFTER_JOB` on its first attempt. Confirm paper at the counter before retrying.
+
+The gate change uses an explicit child Entrance entitlement on the paid ticket's band feed. The box setting `OTO_GATE_CHILD_ENTRY=1` enables this behaviour only where the park is testing it. Child entry leaves the adult count unchanged. Exit still refuses a child band. The source tests cover an ineligible ticket, refund or revocation, a repeated scan, expiry and the reader's reply. Physical verification and the sale-to-scan timing change are pending.
+
+The family also reported a missing keyboard when tapping the second child's name (SCRUM-1185). Both physical display URLs enable the screen keyboard. The saved-child review uses a plain text input for the name. Test the second child's name on both the review and the drop-off form.
+
 ## Floor acceptance
 
 Use Till 2 for cashier testing. Confirm a missing and an invalid mobile, correct each in Edit details and reach payment with the same form. With Till 1 free, capture a photo through its guest display and verify that reception receives it.

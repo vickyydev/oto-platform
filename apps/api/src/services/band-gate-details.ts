@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
-import { band, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
+import { band, checkin, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
 import { bandValidUntil, readGuestLanguage, type BandGateDetails } from '@oto/shared';
 import type { Exec } from './tx';
 
@@ -37,6 +37,9 @@ export async function withBandGateDetails(
           id: saleLine.id,
           label: saleLine.label,
           packageName: ticketPackage.name,
+          packageGateAccess: ticketPackage.gateAccess,
+          saleId: saleLine.saleId,
+          kind: saleLine.kind,
           stayHours: saleLine.stayHours,
           stayDurationLabel: saleLine.stayDurationLabel,
         })
@@ -51,6 +54,8 @@ export async function withBandGateDetails(
           finalisedAt: sale.finalisedAt,
           occurredAt: sale.occurredAt,
           guestLanguage: sale.guestLanguage,
+          status: sale.status,
+          branchId: sale.branchId,
         })
         .from(sale)
         .where(inArray(sale.id, saleIds))
@@ -68,7 +73,12 @@ export async function withBandGateDetails(
         isNull(saleExtensionBand.revokedAt),
       ),
     );
+  const childBandIds = rows.filter(r => r.kind === 'kid' && r.saleId && r.saleLineId).map(r => r.id);
+  const closedStays = childBandIds.length ? await db.select({ bandId: checkin.bandId }).from(checkin)
+    .where(and(inArray(checkin.bandId, childBandIds), inArray(checkin.status, ['out', 'cancelled']))) : [];
+  const closedBands = new Set(closedStays.map(row => row.bandId));
   const lineOf = new Map(lines.map((l) => [l.id, l]));
+  const paidBranch = new Map(sales.filter(s => s.status === 'finalised').map(s => [s.id, s.branchId]));
   const startOf = new Map(sales.map((s) => [s.id, s.finalisedAt ?? s.occurredAt]));
   const languageOf = new Map(sales.map((s) => [s.id, readGuestLanguage(s.guestLanguage)]));
   const extraOf = new Map<string, number>();
@@ -83,6 +93,9 @@ export async function withBandGateDetails(
       (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : null);
     return {
       ...r,
+      ...(r.kind === 'kid' && r.status === 'active' && r.saleId && paidBranch.get(r.saleId) === r.branchId
+        && !closedBands.has(r.id) && line?.saleId === r.saleId && line.kind === 'kids' && line.packageGateAccess === true
+        ? { childEntryAllowed: true } : {}),
       ticketLabel: line ? (line.packageName ?? line.label) : null,
       stayLabel,
       validUntil: until ? until.toISOString() : null,

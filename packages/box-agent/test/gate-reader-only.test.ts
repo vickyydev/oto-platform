@@ -56,7 +56,7 @@ function station(devices: BoxConfigDevice[] = [reader()], name = 'Entrance'): Bo
 interface Rig {
   host: ReturnType<typeof createGateHost>;
   journal: QueuedFact[];
-  bands: Array<{ id: string; kind: string; status: string; gateAccess?: boolean }>;
+  bands: Array<{ id: string; kind: string; status: string; gateAccess?: boolean; childEntryAllowed?: boolean }>;
   online: { value: boolean };
   notes: string[];
   serialOpened: number;
@@ -176,6 +176,18 @@ test('a station WITH a controller is not reader-only and keeps its opener defaul
 });
 
 // --- The lane -----------------------------------------------------------------------
+
+test('reader-only: an eligible child enters once, cannot open Exit, and never increments the adult count', async () => {
+  const r = await rig({ over: { allowChildEntry: true } });
+  const child = band(r, 'kid', false);
+  r.bands.find(row => row.id === child.id)!.childEntryAllowed = true;
+  assert.equal((await scan(r, child.code, '0')).code, '1');
+  assert.equal((await scan(r, child.code, '0')).code, '0');
+  assert.equal((await scan(r, child.code, '1')).code, '0');
+  assert.deepEqual(kinds(r), ['entry', 'denied', 'denied']);
+  assert.equal(await r.host.occupancy(), 0);
+  await r.host.stop();
+});
 
 test('reader-only: adult in → "1" and ONE credited entry at the scan; again → Already entered; out → "1" and one exit; in again', async () => {
   const r = await rig();

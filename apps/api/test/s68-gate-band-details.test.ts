@@ -122,6 +122,27 @@ afterAll(async () => {
 });
 
 describe('the bands scope carries each band its ticket, stay and end (SCRUM-68)', () => {
+  it('grants child entry only for the matching paid child line on a gate-enabled admission', async () => {
+    const saleId = await admission();
+    const rows = await db.select().from(band).where(eq(band.saleId, saleId));
+    const kid = rows.find(row => row.kind === 'kid')!;
+    const [pkg] = await db.select().from(ticketPackage).where(eq(ticketPackage.id, twoHoursId));
+    try {
+      await db.update(ticketPackage).set({ gateAccess: true }).where(eq(ticketPackage.id, twoHoursId));
+      const granted = await withBandGateDetails(db, rows);
+      expect(granted.find(row => row.id === kid.id)?.childEntryAllowed).toBe(true);
+      expect(granted.find(row => row.kind === 'adult')?.childEntryAllowed).toBeUndefined();
+      const [unlinked, wrongBranch, revoked] = await withBandGateDetails(db, [
+        { ...kid, saleId: null }, { ...kid, branchId: newId() }, { ...kid, status: 'revoked' },
+      ]);
+      for (const row of [unlinked, wrongBranch, revoked]) expect(row?.childEntryAllowed).toBeUndefined();
+      await db.update(ticketPackage).set({ gateAccess: false }).where(eq(ticketPackage.id, twoHoursId));
+      expect((await withBandGateDetails(db, [kid]))[0]?.childEntryAllowed).toBeUndefined();
+    } finally {
+      await db.update(ticketPackage).set({ gateAccess: pkg!.gateAccess }).where(eq(ticketPackage.id, twoHoursId));
+    }
+  });
+
   it('computes validUntil with the band print rule, and an Add time on one band moves only that band', async () => {
     const saleId = await admission();
     const rows = await db.select().from(band).where(eq(band.saleId, saleId));

@@ -15,11 +15,11 @@
  *   - the deny list names revoked bands EXPLICITLY. The `bands` copy carries
  *     active bands only, so absence can never be read as revoked — a band
  *     printed after the last pull is absent too;
- *   - kids' bands never operate the gate, in either direction (C8, R-83,
- *     OD-A6): "adult band please";
+ *   - a child never operates Exit. On an enabled box a child may enter with
+ *     an explicit paid entry entitlement from the park's band feed;
  *   - the gate checks the band's Gate access flag (BL §7.1, R-83; SCRUM-494):
  *     an adult band from a ticket with Gate access off is refused in either
- *     direction, as a kids band is, and follows its group instead;
+ *     direction;
  *   - anti-passback moves only on a COMMITTED passage — the board's "passed"
  *     feedback, credited by the controller — never on the open. Entry while
  *     inside is refused `ANTI_PASSBACK`; a timeout changes nothing;
@@ -58,6 +58,7 @@ export type BandKind = 'kid' | 'adult';
  * older platform sends none, and a line with no stay hours has no end.
  */
 export interface BandDetails {
+  childEntryAllowed?: boolean;
   ticketLabel?: string;
   stayLabel?: string;
   /** When the band's play ends, epoch ms — the band print's "valid until". */
@@ -87,6 +88,7 @@ export type BandLookup =
   | { state: 'unknown' };
 
 export interface GateDecisionInput {
+  allowChildEntry?: boolean;
   /** The decoded card / QR text the reader sent (base64-decoded already). */
   code: string;
   direction: GateDirection;
@@ -150,6 +152,8 @@ export type GateDecision =
       open: true;
       bandId: string;
       direction: GateDirection;
+      /** The adult headcount excludes child entry. */
+      childEntry?: true;
       /** Exit by a band the box did not think was inside (OD-A4). */
       exitWithoutEntry: boolean;
       /** Let out on a revoked band. Only ever on an exit. */
@@ -216,12 +220,13 @@ export function decideGate(input: GateDecisionInput): GateDecision {
       bandId,
     );
   }
-  // Kids' bands never operate the gate, either way (C8). A revoked band whose
-  // kind is not known is treated as not a kid's: the deny list carries the
-  // kind, so this only happens for a list from an older platform.
-  if (known.kind === 'kid') return deny('KID_BAND', bandId);
-  // The ticket's Gate access is off: the band follows its group (SCRUM-494).
-  if (known.gateAccess === false) return deny('NO_GATE_ACCESS', bandId);
+  // A child admission has a separate, entry-only entitlement. The legacy
+  // gateAccess flag grants an adult both directions and is always false on a child.
+  const childEntry = input.allowChildEntry === true && known.kind === 'kid' && input.direction === 'entry' &&
+    known.state === 'active' && known.details?.childEntryAllowed === true;
+  if (known.kind === 'kid' && !childEntry) return deny('KID_BAND', bandId);
+  if (input.allowChildEntry && input.direction === 'exit' && known.kind === null) return deny('BAND_REVOKED', bandId);
+  if (!childEntry && known.gateAccess === false) return deny('NO_GATE_ACCESS', bandId);
   // SCRUM-68: only an active band's own end time is read; a revoked one has none.
   const timeEnded =
     known.state === 'active' && playTimeEnded(known.details?.validUntil, input.now);
@@ -235,6 +240,7 @@ export function decideGate(input: GateDecisionInput): GateDecision {
       bandId,
       direction: 'entry',
       exitWithoutEntry: false,
+      ...(childEntry ? { childEntry: true as const } : {}),
       revoked: false,
       message: GATE_MESSAGES.welcome,
     };
@@ -274,9 +280,10 @@ export function commitPassage(
   wasInside: boolean,
   direction: GateDirection,
   count: number,
+  childEntry = false,
 ): PassageCommit {
   if (direction === 'entry') {
-    return { inside: true, count: count + 1, exitWithoutEntry: false };
+    return { inside: true, count: childEntry ? count : count + 1, exitWithoutEntry: false };
   }
   return { inside: false, count: Math.max(0, count - 1), exitWithoutEntry: !wasInside };
 }
