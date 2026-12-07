@@ -21,6 +21,12 @@ The gate change uses an explicit child Entrance entitlement on the paid ticket's
 
 The family also reported a missing keyboard when tapping the second child's name (SCRUM-1185). Both physical display URLs enable the screen keyboard. The saved-child review uses a plain text input for the name. Test the second child's name on both the review and the drop-off form.
 
+## Central nanny roster on 7 December
+
+At 20:35 Bangkok staging showed zero current nannies and no shift rows for the day. The last successful import was at 10:01. Reception had since updated the schedule. At 20:36 a manual sync read four shifts from the staff schedule, matched all four and removed none. The POS check-in configuration then returned two on-shift nannies, both scheduled until 21:38. A physical cashier screen already open at the time was not observed refreshing.
+
+The platform checks every five minutes whether an open branch still needs its first import of the trading day. Once that import has happened, a same-day schedule edit reaches the roster through **Admin Console → Care → Today’s nannies → Sync now**. Opening the drop-off workflow fetches the latest roster for the till. Reopening an individual dropdown in an already-open form does not initiate a schedule import.
+
 ## Floor acceptance
 
 Use Till 2 for cashier testing. Confirm a missing and an invalid mobile, correct each in Edit details and reach payment with the same form. With Till 1 free, capture a photo through its guest display and verify that reception receives it.
