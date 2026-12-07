@@ -300,6 +300,7 @@ describe('SCRUM-795: the role mapping', () => {
       staff: { role: null },
       advisor: { role: null },
       manager: { role: 'branch_manager', scope: 'app_branches' },
+      accountant: { role: 'branch_manager', scope: 'app_branches' },
       admin: { role: 'operator_admin', scope: 'operator' },
       operator_admin: { role: 'operator_admin', scope: 'operator' },
       global_admin: null,

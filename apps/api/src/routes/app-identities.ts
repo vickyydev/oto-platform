@@ -193,7 +193,7 @@ export async function appIdentityRoutes(app: App): Promise<void> {
               email: z.string().email(),
               fullName: z.string().min(1).optional(),
               // Accountant is a role-only change for an existing Manager in HR Users.
-              role: z.enum(OTO_APP_USER_ROLES.filter(role => role !== 'accountant')),
+              role: z.enum(OTO_APP_USER_ROLES).exclude(['accountant']),
             })
             .optional(),
         }),
