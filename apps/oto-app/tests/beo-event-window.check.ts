@@ -106,7 +106,7 @@ await check("1. the draft is seeded from the read; with nothing changed there is
   assert.deepEqual(seed, {
     child: "ZZ TEST Mila", turns: "6", date: "2099-12-12", start: "14:00", end: "17:00", room: "ZZ TEST Party Room 2",
     kids: "12", adults: "10", xKids: "2", xAdults: "", socks: "guests", socksNote: "", booking: "ZZ TEST Family", phone: "+66 00 000 0000",
-    colour: "", host: "employee:emp-a", host2: "user:user-b", pkg: "gold", reapply: false, addOns: {}, moveAll: false,
+    colour: "", host: "employee:emp-a", host2: "user:user-b", supportingHosts: {}, pkg: "gold", reapply: false, addOns: {}, moveAll: false,
   });
   assert.equal(bodyOf((d) => d), null);
   // A role as the party host.
@@ -238,6 +238,20 @@ await check("8. an add-on row holds only what the person changed: after \"Load t
   // The Other extra's typed line: its name, price, count and billing together, as the person typed them.
   const typed = addOnChangeOf(seed, "item-typed", { label: "ZZ TEST Photographer", price: "1,500", qty: "1", billable: true });
   assert.deepEqual(typed.addOns, { "item-typed": { label: "ZZ TEST Photographer", price: "1,500", qty: "1", billable: true } });
+});
+
+await check("9. birthday support saves only changed host roles and preserves the lead assignments", () => {
+  const program = [{ type: "employee" as const, id: "emp-b" }];
+  const seed = { ...eventDraftOf(mila()), supportingHosts: { program } };
+  const activity = [{ type: "employee" as const, id: "emp-c" }, { type: "employee" as const, id: "emp-d" }];
+  const draft = { ...seed, supportingHosts: { program: [...program], activity } };
+  assert.deepEqual(eventBodyOf({ draft, seed, versions: V, eventType: "birthday", rows: [], baseRows: [] }), {
+    version: V.event,
+    supportingHosts: { activity },
+  });
+  assert.deepEqual(eventBodyOf({
+    draft: { ...draft, supportingHosts: { program: [], activity } }, seed: draft, versions: V, eventType: "birthday", rows: [], baseRows: [],
+  }), { version: V.event, supportingHosts: { program: [] } });
 });
 
 if (failed.length > 0) {

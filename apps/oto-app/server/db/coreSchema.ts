@@ -2754,6 +2754,7 @@ export const beoPartyHostAssignments = pgTable(
     // Employee-based assignments (preferred over user-based)
     assignedEmployeeId: varchar("assigned_employee_id").references(() => employees.id),
     backupEmployeeId: varchar("backup_employee_id").references(() => employees.id),
+    supportingHosts: jsonb("supporting_hosts").$type<import("@shared/beoSupportingHosts").BeoSupportingHosts>(),
     responsibilities: text("responsibilities").array(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),

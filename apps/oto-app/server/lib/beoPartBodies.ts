@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { supportingHostsSchema } from "@shared/beoSupportingHosts";
 import { ADULTS_MODES } from "@shared/kitchenAdults";
 import { kitchenPlanLineSchema } from "./kitchenPlanBody";
 import { MOVE_PLAN_MAX_MINUTES } from "./beoMovePlan";
@@ -141,6 +142,7 @@ export const eventPartBodySchema = z
         .optional(),
       partyHost: hostOf(true).optional(),
       secondHost: hostOf(false).optional(),
+      supportingHosts: supportingHostsSchema.optional(),
       /** Apply or change the package (`templateId`; `reapply` copies the same package again), or remove it (null). */
       package: z
         .object(

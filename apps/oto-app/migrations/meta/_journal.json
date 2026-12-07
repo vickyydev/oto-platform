@@ -491,6 +491,13 @@
       "when": 1796457500002,
       "tag": "0071_otoapp_v_event_packages_approved_park_cake",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796638959921,
+      "tag": "0072_beo_supporting_hosts",
+      "breakpoints": true
     }
   ]
 }

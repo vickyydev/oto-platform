@@ -1,3 +1,5 @@
+import { BEO_HOST_GROUPS, BEO_HOST_LABELS, type BeoSupportingHosts, type BeoSupportingHostNames } from "@shared/beoSupportingHosts";
+import { SupportingHostsPicker } from "@/components/beo/SupportingHostsPicker";
 import { beoQuantityOf, stepBeoQuantity } from "@shared/beoQuantity";
 import { parkDayOf } from "@shared/beoDate";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
@@ -748,6 +750,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
 
   const [eventData, setEventData] = useState<Partial<Event>>({});
   const [partyHost, setPartyHost] = useState<Partial<BeoPartyHostAssignment>>({});
+  const [supportingHostEdits, setSupportingHostEdits] = useState<BeoSupportingHosts>({});
+  useEffect(() => setSupportingHostEdits({}), [eventId]);
   const [packageName, setPackageName] = useState("");
   // SCRUM-822: kept as saved (no input types it any more): the till prices the party.
   const [packageBasePrice, setPackageBasePrice] = useState<number>(0);
@@ -1323,6 +1327,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       const payload = {
         event: { ...eventData, locationText },
         partyHost,
+        ...(Object.keys(supportingHostEdits).length ? { supportingHosts: supportingHostEdits } : {}),
         entertainment: { entertainmentRequired: false },
         setupPlan: {
           setupRequired: setupTasks.length > 0 || !!setupReadyBy,
@@ -1380,6 +1385,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       return saved;
     },
     onSuccess: (saved: { additionalBilling?: AdditionalBillingResult; oneDeposit?: OneDeposit; depositSave?: DepositSaveNote; paidLinesKept?: BeoPaidLineKept[]; programmeNotice?: string | null } | null) => {
+      setSupportingHostEdits({});
       // The deposit as it stands after the Save: the field shows it at once, and the read that
       // follows brings the rest of the form.
       if (saved?.oneDeposit) {
@@ -2405,7 +2411,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                   aside={<><StatusIcon status={getSectionStatus("party-host")} />{aiSectionMark("party-host")}</>}
                 >
                   <div className="space-y-1">
-                    <MandatoryLabel>Assigned Party Host{aiMark("team:partyHost")}</MandatoryLabel>
+                    <MandatoryLabel>{beoData.eventType === "birthday" ? "Lead Birthday Host" : "Assigned Party Host"}{aiMark("team:partyHost")}</MandatoryLabel>
                     <AssignmentSearchBar
                       value={partyHostAssignmentValue}
                       onChange={(values) => { handlePartyHostChange(values); aiTouched("team:partyHost"); }}
@@ -3708,7 +3714,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground flex items-center gap-1">Entertainment Host (Optional){aiMark("team:entertainmentHost")}</Label>
+                      <Label className="text-xs text-muted-foreground flex items-center gap-1">{beoData.eventType === "birthday" ? "Lead Program Host" : "Entertainment Host (Optional)"}{aiMark("team:entertainmentHost")}</Label>
                       <AssignmentSearchBar
                         value={entertainmentHostAssignmentValue}
                         onChange={(values) => { handleEntertainmentHostChange(values); aiTouched("team:entertainmentHost"); }}
@@ -3717,6 +3723,27 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                         showEveryone={false}
                       />
                     </div>
+                    {beoData.eventType === "birthday" && BEO_HOST_GROUPS.map((group) => {
+                      const held = beoData.partyHost as (BeoPartyHostAssignment & { supportingHostNames?: BeoSupportingHostNames }) | null;
+                      const lead = group === "birthday"
+                        ? partyHost.assignedEmployeeId ? `employee:${partyHost.assignedEmployeeId}` : partyHost.assignedUserId ? `user:${partyHost.assignedUserId}` : undefined
+                        : group === "program"
+                          ? partyHost.backupEmployeeId ? `employee:${partyHost.backupEmployeeId}` : partyHost.backupUserId ? `user:${partyHost.backupUserId}` : undefined
+                          : undefined;
+                      return (
+                        <SupportingHostsPicker
+                          key={group}
+                          label={group === "activity" ? BEO_HOST_LABELS[group] : `Additional ${BEO_HOST_LABELS[group]}s`}
+                          staff={allEmployees ?? []}
+                          source={partyHostSource}
+                          lead={lead}
+                          value={supportingHostEdits[group] ?? held?.supportingHosts?.[group] ?? []}
+                          saved={held?.supportingHosts?.[group]}
+                          names={held?.supportingHostNames?.[group]}
+                          onChange={(value) => setSupportingHostEdits((edits) => ({ ...edits, [group]: value }))}
+                        />
+                      );
+                    })}
                   </div>
                 </SectionPart>
 

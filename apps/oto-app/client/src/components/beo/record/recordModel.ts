@@ -1,3 +1,4 @@
+import type { BeoSupportingHosts } from "@shared/beoSupportingHosts";
 /**
  * SCRUM-1094 (BEO redesign story B, B2 and B3; BUILD_PLAN.md 4.1, 4.2, 4.6, 2.6):
  * WHAT THE RECORD SAYS, read from what the server answered.
@@ -91,6 +92,7 @@ export interface BeoRead {
     assignedUserId?: string | null;
     assignedRoleId?: string | null;
     resolvedUserId?: string | null;
+    supportingHosts?: BeoSupportingHosts | null;
     updatedAt?: string | null;
   } | null;
   kitchenPlan?: {
@@ -632,7 +634,7 @@ export function attentionOf(reads: RecordReads): AttentionItem[] {
   if (!(Number(beo.numChildren) > 0)) add("event", "numChildren", "Guests not set");
   if (blank(beo.bookingName)) add("event", "bookingName", "Booking name not set");
   const host = beo.partyHost;
-  if (!host || (blank(host.assignedEmployeeId) && blank(host.assignedUserId) && blank(host.assignedRoleId) && blank(host.resolvedUserId))) {
+  if (!host || (blank(host.assignedEmployeeId) && blank(host.assignedUserId) && blank(host.assignedRoleId) && blank(host.resolvedUserId) && !host.supportingHosts?.birthday?.length)) {
     add("event", "partyHost", "Party host not set");
   }
 

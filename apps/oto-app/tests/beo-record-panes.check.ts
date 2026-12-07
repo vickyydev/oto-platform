@@ -260,8 +260,9 @@ check("Event, a full party: when, where, guests beyond the package, the package 
     ["Add-ons and extras", "ZZ TEST Balloon bundle × 2 · ฿150 each", null, "Charged at the POS at these prices", false],
   ]);
   assert.deepEqual(words(pane.people), [
-    ["Party host", "ZZ TEST Host A", null, null, false],
-    ["Second host", "ZZ TEST Host B", null, null, false],
+    ["Birthday hosts", "ZZ TEST Host A", null, null, false],
+    ["Program hosts", "ZZ TEST Host B", null, null, false],
+    ["Activity hosts", "Not set", null, null, false],
     ["Family contact", "ZZ TEST Family · +66 00 000 0000", null, null, false],
     ["On arrival at the POS", "+2 children · +3 adults expected · socks: Guests Pay Individually", null, "Printed, not sent to the POS", false],
   ]);

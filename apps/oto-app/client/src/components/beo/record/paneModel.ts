@@ -1,3 +1,4 @@
+import { beoHostNames, type BeoSupportingHostNames } from "@shared/beoSupportingHosts";
 /**
  * SCRUM-1094 (BEO redesign story B, B4 and B5; BUILD_PLAN.md 4.3, 4.6, 2.6, 1.2, D31, D33, R4):
  * WHAT EACH READ-ONLY PART OF THE RECORD SAYS, read from what the server answered.
@@ -84,6 +85,7 @@ export interface PaneRead extends BeoRead {
     resolvedUserName?: string | null;
     assignedRoleName?: string | null;
     backupEmployeeName?: string | null;
+    supportingHostNames?: BeoSupportingHostNames;
   }) | null;
   kitchenPlan?: (NonNullable<BeoRead["kitchenPlan"]> & {
     kitchenNotes?: string | null;
@@ -311,8 +313,12 @@ export function eventPaneOf(beo: PaneRead, attention: readonly AttentionItem[]):
   }));
 
   const people: ReadRow[] = [];
-  people.push(row("host", "Party host", hostNameOf(beo.partyHost), { attention: attended(attention, "partyHost") }));
-  people.push(row("host2", "Second host", text(beo.partyHost?.backupEmployeeName)));
+  const hostNames = beo.partyHost?.supportingHostNames;
+  people.push(row("host", birthday ? "Birthday hosts" : "Party host",
+    beoHostNames(hostNameOf(beo.partyHost), hostNames?.birthday), { attention: attended(attention, "partyHost") }));
+  people.push(row("host2", birthday ? "Program hosts" : "Second host",
+    beoHostNames(beo.partyHost?.backupEmployeeName, hostNames?.program)));
+  if (birthday) people.push(row("activity-hosts", "Activity hosts", beoHostNames(undefined, hostNames?.activity)));
   const booking = text(beo.bookingName) || text(beo.parentName);
   const phone = text(beo.whatsappPhoneRaw) || text(beo.whatsappPhoneE164);
   people.push(row("contact", "Family contact", [booking, phone].filter(Boolean).join(" · "), {
