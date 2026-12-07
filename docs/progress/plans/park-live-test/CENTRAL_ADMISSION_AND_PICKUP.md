@@ -60,3 +60,7 @@ At 21:38 Bangkok both tills reported the December 4 wristband-design build, one 
 **7 December, Central printers at 21:43 Bangkok.** Both staging Pis reported the bar printer, kitchen printer, receipt printer and both wristband printers reachable, with no reported printer fault. Each till had one connected guest display and an empty upload queue. The bar and kitchen still need a paper check from a routed order.
 
 **7 December, Central pickup scan release check (SCRUM-1184).** Hosted API shard 1 on c767dac86 failed because an older station test expected five scan handlers. The result also listed the new child pickup handler. The failure reproduced on that commit. The corrected test pins the full order and sends a pickup receipt through the staff station, checking the stored event fingerprint. All 25 tests in the station suite passed locally. Staging remains on its previous build pending the release checks.
+
+## Paired checkout and first entry
+
+A paired Chromium checkout completed the guest's drop-off form, including a photo captured from a simulated camera, and took a cash payment on the cashier. The paid sale showed one child band and a registered stay. The cashier no longer showed the post-payment check-in choice. The disposable database was removed after the test.

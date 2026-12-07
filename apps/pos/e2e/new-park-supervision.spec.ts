@@ -112,15 +112,19 @@ test('a new park enforces its own care rules on both screens before taking payme
     await expect(fee).toBeVisible();
     if (consentProof) await fee.screenshot({ path: join(consentProof, 'guest-original-fee.png') });
     await page.getByRole('heading', { name: 'Cash', exact: true }).first().click();
+    const paidRead = page.waitForResponse(async response => {
+      if (response.request().method() !== 'GET' || !/\/api\/sales\/[\da-f-]{36}$/i.test(new URL(response.url()).pathname) || !response.ok()) return false;
+      const detail = await response.json();
+      return detail.sale?.status === 'finalised' && detail.lines.some((line: { childName?: string }) => line.childName === 'ZZ TEST child Seven');
+    });
     await page.getByRole('button', { name: 'Confirm Payment Received' }).click();
-    const choice = page.getByRole('dialog').filter({ hasText: 'Leave as booked' });
-    await expect(choice).toContainText('915');
-    if (consentProof) await choice.screenshot({ path: join(consentProof, 'paid-check-in-choice.png') });
-    const issued = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/checkin/check-in-now');
-    await choice.getByRole('button', { name: 'Check in now' }).click();
-    const band = await issued;
-    expect(band.status()).toBe(200);
-    expect((await band.json()).bands).toHaveLength(1);
+    const paid = await (await paidRead).json();
+    const kid = paid.lines.find((line: { childName?: string }) => line.childName === 'ZZ TEST child Seven');
+    expect(paid.sale.totals.grossSatang).toBe(91_500);
+    expect(kid.pickupStay.status).toBe('registered');
+    expect(paid.bands.filter((band: { saleLineId: string }) => band.saleLineId === kid.id)).toHaveLength(1);
+    await expect(page.getByRole('dialog').filter({ hasText: 'Leave as booked' })).toBeHidden();
+    if (consentProof) await page.screenshot({ path: join(consentProof, 'paid-waiting-for-entrance.png') });
   } finally {
     await family.close();
     await admin.dispose();
