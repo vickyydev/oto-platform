@@ -123,6 +123,24 @@ async function scan(r: Rig, code: string, readerNo: '0' | '1', serial = SERIAL) 
 }
 
 const kinds = (r: Rig) => r.journal.map((f) => (f.payload as { kind: string }).kind);
+
+test('reports the health of a standalone reader on its observed directions', async () => {
+  const r = await rig();
+  const health = () => r.host.deviceHealth()[r.st.devices[0]!.id]!.reachability;
+  try {
+    assert.equal(health(), 'unknown');
+    r.clock.v += 120_000;
+    assert.equal(health(), 'unreachable');
+    await scan(r, 'unknown', '0');
+    assert.equal(health(), 'reachable');
+    r.clock.v += 120_000;
+    assert.equal(health(), 'unreachable');
+    await scan(r, 'unknown', '1');
+    assert.equal(health(), 'unreachable', 'the previously observed entrance is still silent');
+    await scan(r, 'unknown', '0');
+    assert.equal(health(), 'reachable');
+  } finally { await r.host.stop(); }
+});
 const payload = (f: QueuedFact) =>
   f.payload as {
     kind: string;

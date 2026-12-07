@@ -40,3 +40,7 @@ During an agreed physical gate test, verify the Entrance and Exit heartbeats bef
 **7 December, Central child pickup and guest keyboard (SCRUM-1184 and SCRUM-1185).** A child-only sale includes a separate pickup QR on the receipt roll. Scanning it at the cashier opens the children on that sale. The guest keyboard opens for the second child's name and for country-code search. Local browser checks covered a search by country name and by calling code, closing the keyboard, and tapping the search box to reopen it. Park paper, the physical touchscreen and pickup scanning still need a floor check.
 
 **Central gate (SCRUM-1183).** The child-entry build passed hosted CI at d78b35a207c262e3c60dec1dfe1cc4904c77b106. Both park boxes last reported the December 4 wristband-design build. The laptop has left Central. Installation of the child-entry build and a supervised check of child Entrance and Exit are pending.
+
+## Standalone gate reader health
+
+**Central reader health (SCRUM-1183).** Both Central readers sent scans after the reader destination was corrected. A standalone reader without a configured direction was shown offline because it never reported its unused side. The box now tracks the directions that serial has reported. If an observed direction stops answering, or a reader is never heard from after the startup allowance, it reports offline. The staging API serves the child-entry change. The new reader software and a real child-band scan remain pending at Central.

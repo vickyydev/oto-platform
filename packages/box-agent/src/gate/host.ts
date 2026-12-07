@@ -1155,7 +1155,11 @@ export function createGateHost(deps: GateHostDeps): GateHost {
           const mine = states.filter(
             (s) => s.serial === r.serial && (r.direction === null || s.direction === r.direction),
           );
-          const offline = mine.filter((s) => !s.online);
+          // A standalone reader can have a single physical direction. Once it
+          // identifies itself, watch every direction it has actually reported.
+          const seen = mine.filter(s => s.lastSeenAt !== null);
+          const expected = c.readerOnly && r.direction === null && seen.length ? seen : mine;
+          const offline = expected.filter((s) => !s.online);
           out[r.deviceId] = offline.length
             ? {
                 reachability: 'unreachable',
