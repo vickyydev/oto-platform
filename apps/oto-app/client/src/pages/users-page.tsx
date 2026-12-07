@@ -53,7 +53,7 @@ type UserFormData = {
   fullName: string;
   password: string;
   phoneNumber: string;
-  role: "admin" | "manager" | "staff";
+  role: "admin" | "manager" | "accountant" | "staff";
   accessScope: "all_branches" | "selected_branches";
   branchIds: string[];
 };
@@ -118,6 +118,12 @@ export default function UsersPage() {
     return () => window.removeEventListener("pagehide", clear);
   }, []);
   const canEdit = !!editingUser && canManageUser(editingUser.id);
+  const canChooseAccountant = !!editingUser && (
+    editingUser.role === "accountant" ||
+    (editingUser.role === "manager" && editingUser.hasAllBranchesAccess && editingUser.isActive)
+  );
+  const changingAccountantRole = !!editingUser && formData.role !== editingUser.role &&
+    (formData.role === "accountant" || editingUser.role === "accountant");
   const canResetPassword = !!resetPasswordUser && canManageUser(resetPasswordUser.id);
   const canProvision = !!suiteSignInUser && canManageUser(suiteSignInUser.id);
   const canShowPasswordHelp = !!passwordNoteUser && canManageUser(passwordNoteUser.id);
@@ -207,7 +213,7 @@ export default function UsersPage() {
       fullName: user.fullName,
       password: "",
       phoneNumber: user.phoneNumber ?? "",
-      role: user.role as "admin" | "manager" | "staff",
+      role: user.role as UserFormData["role"],
       accessScope: user.hasAllBranchesAccess ? "all_branches" : "selected_branches",
       branchIds: user.allowedBranchIds,
     });
@@ -216,6 +222,10 @@ export default function UsersPage() {
   const handleSubmit = () => {
     if (editingUser ? !canManageUser(editingUser.id) : !canCreate) return;
     if (editingUser) {
+      if (changingAccountantRole) {
+        updateUserMutation.mutate({ id: editingUser.id, data: { role: formData.role } });
+        return;
+      }
       const updateData: Partial<UserFormData> = {
         email: formData.email,
         fullName: formData.fullName,
@@ -257,6 +267,7 @@ export default function UsersPage() {
       case "admin":
         return "default";
       case "manager":
+      case "accountant":
         return "secondary";
       default:
         return "outline";
@@ -514,6 +525,7 @@ export default function UsersPage() {
               <Label htmlFor="fullName">Full Name</Label>
               <Input
                 id="fullName"
+                disabled={changingAccountantRole}
                 value={formData.fullName}
                 onChange={(e) => setFormData((prev) => ({ ...prev, fullName: e.target.value }))}
                 placeholder="Enter full name"
@@ -524,6 +536,7 @@ export default function UsersPage() {
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
+                disabled={changingAccountantRole}
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
@@ -535,6 +548,7 @@ export default function UsersPage() {
               <Label htmlFor="phoneNumber">Phone Number</Label>
               <Input
                 id="phoneNumber"
+                disabled={changingAccountantRole}
                 type="tel"
                 value={formData.phoneNumber}
                 onChange={(e) => setFormData((prev) => ({ ...prev, phoneNumber: e.target.value }))}
@@ -569,7 +583,7 @@ export default function UsersPage() {
               <Label htmlFor="role">Role</Label>
               <Select
                 value={formData.role}
-                onValueChange={(value: "admin" | "manager" | "staff") =>
+                onValueChange={(value: UserFormData["role"]) =>
                   setFormData((prev) => ({
                     ...prev,
                     role: value,
@@ -581,11 +595,15 @@ export default function UsersPage() {
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="admin">Admin</SelectItem>
+                  {editingUser?.role !== "accountant" && <SelectItem value="admin">Admin</SelectItem>}
                   <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="staff">Staff</SelectItem>
+                  {canChooseAccountant && <SelectItem value="accountant">Accountant</SelectItem>}
+                  {editingUser?.role !== "accountant" && <SelectItem value="staff">Staff</SelectItem>}
                 </SelectContent>
               </Select>
+              {changingAccountantRole && (
+                <p className="text-xs text-muted-foreground">Saving this role keeps the current account details and branch access.</p>
+              )}
             </div>
             {formData.role !== "admin" && (
               <>
@@ -593,6 +611,7 @@ export default function UsersPage() {
                   <Label htmlFor="accessScope">Branch Access</Label>
                   <Select
                     value={formData.accessScope}
+                    disabled={changingAccountantRole}
                     onValueChange={(value: "all_branches" | "selected_branches") =>
                       setFormData((prev) => ({ ...prev, accessScope: value }))
                     }
@@ -616,6 +635,7 @@ export default function UsersPage() {
                         branches.map((branch) => (
                           <div key={branch.id} className="flex items-center gap-2">
                             <Checkbox
+                              disabled={changingAccountantRole}
                               id={`branch-${branch.id}`}
                               checked={formData.branchIds.includes(branch.id)}
                               onCheckedChange={() => toggleBranchSelection(branch.id)}

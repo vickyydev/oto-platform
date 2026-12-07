@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import {
   CLAUSE_STATE_LABEL, NOT_BONUS_KINDS,
   type ClauseBonusTerms, type ClausePart, type ClausePersonView, type ClauseReading, type ClauseReadingsView, type ClauseState,
@@ -47,7 +47,7 @@ export default function PayrollClauseReadingsPage() {
   const [month, setMonth] = useState(monthBefore(thisMonth()));
   const [show, setShow] = useState<"all" | "open" | "approved">("all");
   const [bulk, setBulk] = useState(false);
-  if (!canViewHrSalary(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
+  if (!canViewCompanyPayroll(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
   const data = view.data;
   const open = (p: ClausePersonView) => p.state !== "approved" && p.state !== "not-incentive";
   const people = (data?.people ?? []).filter((p) => show === "all" || (show === "open" ? open(p) : !open(p)));

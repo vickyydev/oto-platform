@@ -3,7 +3,7 @@ import { attendanceChanged, openAttendanceStream } from "./attendance-updates";
 import { scheduledChecklistMatches } from "./core/scheduled-checklists";
 import { attendanceDay, nextMidnight } from "./attendance-workday";
 import { rosterShifts, branchAttendance } from "./attendance-roster";
-import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { hasAccountantAccess, hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { shiftRowEffectiveOn } from "./lib/shiftRowEffectiveOn";
 import { TillVerificationUnavailable } from "@shared/beoPaidLines";
 import { requireSchedulePark, ScheduleScopeError, scheduleParkPredicate, assertScheduleChangeSetScope } from "./schedule-scope";
@@ -1300,7 +1300,7 @@ export async function registerRoutes(
         return res.status(403).json({ message: "This account is managed outside User Management" });
       }
       const nextRole = role ?? targetUser.role;
-      if (!["admin", "manager", "staff"].includes(nextRole)) {
+      if (!["admin", "manager", "accountant", "staff"].includes(nextRole)) {
         return res.status(400).json({ message: "Role is not available here" });
       }
       // Changing a login's role is settings.manage_roles (SCRUM-605).
@@ -1317,6 +1317,26 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Invalid account status" });
       }
       const priorAccess = await storage.getUserBranchAccess(req.params.id);
+      if (nextRole !== targetUser.role && (nextRole === "accountant" || targetUser.role === "accountant")) {
+        if (![nextRole, targetUser.role].every(value => value === "manager" || value === "accountant")
+          || Object.keys(req.body).some(key => key !== "role")) {
+          return res.status(400).json({ message: "Change between Manager and Accountant separately from account details." });
+        }
+        if (nextRole === "accountant" && (!targetUser.isActive || !priorAccess.length
+          || priorAccess.some(row => row.tenantId !== tenantId)
+          || !priorAccess.some(row => row.accessScope === "all_branches"))) {
+          return res.status(403).json({ message: "Accountant access requires an active manager with all branches in this park group." });
+        }
+        if (await refuseManagedAdministration(req, res, [targetUser.id])) return;
+        // The role switch never rewrites branch access or syncs account details to the employee.
+        const [updated] = await db.update(users).set({ role: nextRole, updatedAt: new Date() })
+          .where(and(eq(users.id, targetUser.id), eq(users.role, targetUser.role))).returning();
+        if (!updated) return res.status(409).json({ message: "The role changed. Reload the user and try again." });
+        const userWithAccess = await storage.getUserWithBranchAccess(updated.id);
+        return res.json({ ...publicManagedUser(updated), branchAccess: priorAccess,
+          hasAllBranchesAccess: userWithAccess?.hasAllBranchesAccess ?? false,
+          allowedBranchIds: userWithAccess?.allowedBranchIds ?? [] });
+      }
       const nextScope = nextRole === "admin" ? "all_branches"
         : (accessScope ?? (targetUser.role !== "admin" && priorAccess.some(row => row.accessScope === "all_branches")
           ? "all_branches" : "selected_branches"));
@@ -5908,6 +5928,10 @@ export async function registerRoutes(
     }
   });
 
+  // Viewing a contract does not grant the ability to sign as its recipient.
+  const contractForReader = (req: Request, contract: ContractInstance) =>
+    hasAccountantAccess(req.userWithAccess) ? { ...contract, signingToken: null } : contract;
+
   app.get("/api/contracts", requireAuth, async (req, res, next) => {
     try {
       // The caller's park group's contracts (round 6): a contract is its employee's.
@@ -5923,9 +5947,9 @@ export async function registerRoutes(
           const empBranchId = employeeBranchMap.get(c.employeeId);
           return empBranchId && userWithAccess.allowedBranchIds.includes(empBranchId);
         });
-        return res.json(filteredContracts);
+        return res.json(filteredContracts.map(contract => contractForReader(req, contract)));
       }
-      res.json(contracts);
+      res.json(contracts.map(contract => contractForReader(req, contract)));
     } catch (error) {
       next(error);
     }
@@ -5945,7 +5969,7 @@ export async function registerRoutes(
           return res.status(403).json({ message: "Access denied to this contract" });
         }
       }
-      res.json(contract);
+      res.json(contractForReader(req, contract));
     } catch (error) {
       next(error);
     }
@@ -15329,6 +15353,9 @@ OTO Company Limited`,
       const linkedUser = personEmployees.length > 0 && personEmployees[0].userId
         ? await storage.getUser(personEmployees[0].userId)
         : undefined;
+      if (linkedUser?.role === "accountant") {
+        return res.status(409).json({ message: "Manage the Accountant role in Users." });
+      }
       if (linkedUser && roleRank(linkedUser.role) > roleRank(callerRole)) {
         return res.status(403).json({ message: "This account is managed by a higher administrator" });
       }

@@ -1,4 +1,4 @@
-import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { hasAccountantAccess, hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import { Switch, Route, Redirect, useLocation, useParams } from "wouter";
 import { Suspense, lazy, useState } from "react";
 import * as _Sentry from "@sentry/react";
@@ -40,7 +40,7 @@ import { SHOW_SESSION_RECORDING_MENU } from "@/lib/session-recording-menu";
 import AuthPage from "@/pages/auth-page";
 import DashboardPage from "@/pages/dashboard-page";
 import NotFound from "@/pages/not-found";
-import { canViewHrSalary } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll } from "@shared/hr-salary-permission";
 import { OLD_PAYROLL_REDIRECTS, PAYROLL_PATHS, redirectTarget, type PayrollRedirect } from "@/lib/payroll/nav";
 
 const TemplatesPage = lazy(() => import("@/pages/templates-page"));
@@ -392,7 +392,9 @@ function ProtectedRoute({
     );
   }
 
-  if (hasManagerHrRestrictions(user) && !managerMayOpenPage(path)) {
+  const accountantPage = hasAccountantAccess(user) &&
+    (path === "/payroll" || path.startsWith("/payroll/") || path === "/contracts" || path === "/contracts/:id");
+  if (hasManagerHrRestrictions(user) && !managerMayOpenPage(path) && !accountantPage) {
     return <Route path={path}><AccessDenied /></Route>;
   }
 
@@ -491,14 +493,14 @@ function HRProtectedLayout({ component: Component }: { component: React.Componen
 /** /payroll: the hub for payroll roles; everyone else's payroll is their own payslips (SCRUM-572). */
 function PayrollHome() {
   const { user } = useAuth();
-  if (!canViewHrSalary(user)) return <Redirect to={PAYROLL_PATHS.myPayslips} replace />;
+  if (!canViewCompanyPayroll(user)) return <Redirect to={PAYROLL_PATHS.myPayslips} replace />;
   return <HRProtectedLayout component={PayrollHubPage} />;
 }
 
 /** Company payroll pages require salary viewing independently of the effective role. */
 function PayrollProtectedLayout({ component: Component }: { component: React.ComponentType }) {
   const { user } = useAuth();
-  if (!canViewHrSalary(user)) return <Redirect to={PAYROLL_PATHS.myPayslips} replace />;
+  if (!canViewCompanyPayroll(user)) return <Redirect to={PAYROLL_PATHS.myPayslips} replace />;
   return <HRProtectedLayout component={Component} />;
 }
 

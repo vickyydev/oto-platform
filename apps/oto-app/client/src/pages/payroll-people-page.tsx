@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import { WORKER_LABELS, type PayrollRosterRow } from "@shared/payroll-config";
 import { ReasonDialog } from "@/components/payroll/reason-dialog";
 import { errorText, payrollCall, refreshPayroll, usePayrollRoster } from "@/lib/payroll/api";
@@ -28,7 +28,7 @@ export default function PayrollPeoplePage() {
   const [drafting, setDrafting] = useState(false);
   const [notice, setNotice] = useState("");
   const rows = useMemo(() => (roster.data?.rows ?? []).filter((r) => showLeft || r.employmentState !== "LEFT"), [roster.data, showLeft]);
-  if (!canViewHrSalary(user)) return <div className="p-6"><p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{HR_PAY_HIDDEN_NOTE}.</p></div>;
+  if (!canViewCompanyPayroll(user)) return <div className="p-6"><p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{HR_PAY_HIDDEN_NOTE}.</p></div>;
 
   const isReady = (r: PayrollRosterRow) => !!r.readiness?.ready && r.validationErrors === 0 && r.reviewState === "reviewed";
   const thirdParty = (r: PayrollRosterRow) => r.warnings.some((w) => w.startsWith("Third-party"));

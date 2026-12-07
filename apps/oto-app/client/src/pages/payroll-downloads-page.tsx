@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import type { EwfOutputState, PayrollDownloadsView } from "@shared/payroll-month";
 import { errorText, historyFileUrl, money, monthLabel, useDownloads } from "@/lib/payroll/api";
 
@@ -38,7 +38,7 @@ export default function PayrollDownloadsPage() {
   const params = useParams<{ entityId: string; month: string; version: string }>();
   const version = Number(params.version);
   const downloads = useDownloads(params.entityId ?? "", params.month ?? "", Number.isInteger(version) ? version : 0);
-  if (!canViewHrSalary(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
+  if (!canViewCompanyPayroll(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
   return <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6" data-testid="page-payroll-downloads">
     <div>
       <p className="text-xs font-semibold uppercase tracking-wider text-primary">Payroll</p>

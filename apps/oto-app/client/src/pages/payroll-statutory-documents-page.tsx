@@ -25,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import { STATUTORY_OUTSIDE_FILING_NOTE, type EwfSurchargeView, type StatutoryDocumentView, type StatutoryOfferView, type StatutoryView } from "@shared/payroll-statutory";
 import { ReasonDialog } from "@/components/payroll/reason-dialog";
 import { errorText, money, monthLabel, payrollCall, refreshPayroll } from "@/lib/payroll/api";
@@ -57,7 +57,7 @@ export default function PayrollStatutoryDocumentsPage() {
   const [year, setYear] = useState(parkMonth().slice(0, 4));
   const period = kind === "month" ? month : year;
   const view = useStatutory(branchId, period);
-  if (!canViewHrSalary(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
+  if (!canViewCompanyPayroll(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
   const v = view.data;
   return <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6" data-testid="page-payroll-statutory">
     <div>

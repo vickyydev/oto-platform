@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { ContractInstance, Employee, Template, Setting } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { hasAccountantAccess } from "@shared/manager-hr-access";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -120,7 +121,8 @@ export default function ContractDetailPage() {
   const [showNextSteps, setShowNextSteps] = useState(true);
   
   // Staff role has read-only access
-  const canEdit = user?.role !== "staff";
+  const accountant = hasAccountantAccess(user);
+  const canEdit = user?.role !== "staff" && !accountant;
 
   const { data: contract, isLoading: contractLoading } = useQuery<ContractInstance>({
     queryKey: ["/api/contracts", id],
@@ -128,16 +130,17 @@ export default function ContractDetailPage() {
 
   const { data: employee } = useQuery<Employee>({
     queryKey: ["/api/employees", contract?.employeeId],
-    enabled: !!contract?.employeeId,
+    enabled: !!contract?.employeeId && !accountant,
   });
 
   const { data: template } = useQuery<Template>({
     queryKey: ["/api/templates", contract?.templateId],
-    enabled: !!contract?.templateId,
+    enabled: !!contract?.templateId && !accountant,
   });
 
   const { data: settings } = useQuery<Setting[]>({
     queryKey: ["/api/settings"],
+    enabled: !accountant,
   });
 
   const finalizeMutation = useMutation({
@@ -406,12 +409,12 @@ export default function ContractDetailPage() {
             <DetailItem
               icon={User}
               label="Employee"
-              value={employee?.fullName || "Unknown"}
+              value={employee?.fullName || contract.employeeSnapshotJson?.fullName || "Unknown"}
             />
             <DetailItem
               icon={Mail}
               label="Email"
-              value={employee?.email || "—"}
+              value={employee?.email || contract.employeeSnapshotJson?.email || "—"}
             />
             <DetailItem
               icon={Briefcase}
@@ -436,7 +439,7 @@ export default function ContractDetailPage() {
             <DetailItem
               icon={FileSignature}
               label="Template"
-              value={`${template?.name || "Unknown"} (v${contract.templateSnapshotVersion})`}
+              value={`${template?.name || "Employment contract"} (v${contract.templateSnapshotVersion})`}
             />
             <DetailItem
               icon={Clock}

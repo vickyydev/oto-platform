@@ -159,6 +159,7 @@ export type PlatformRoleMapping =
  *                     approval and device pairing. A manager whose app branches
  *                     join no park gets no assignment, and `roleFor` would then
  *                     read them as `staff`.
+ *   accountant      A local HR role with the same platform mapping as manager.
  *   admin           → operator_admin, operator-wide. What `roleFor` needs for
  *                     `admin`; it is every permission across the operator,
  *                     where the app admin's reach is one park group.
@@ -172,13 +173,14 @@ export type PlatformRoleMapping =
  *                     the Console. Nobody's estate-wide app role is minted by a
  *                     script.
  *
- * A role word outside the app's six (the column is plain text there) is
+ * A role word outside the app's roles (the column is plain text there) is
  * `unknown_role` and skipped.
  */
 export const OTO_APP_ROLE_TO_PLATFORM: Readonly<Record<OtoAppUserRole, PlatformRoleMapping | null>> = {
   staff: { role: null },
   advisor: { role: null },
   manager: { role: 'branch_manager', scope: 'app_branches' },
+  accountant: { role: 'branch_manager', scope: 'app_branches' },
   admin: { role: 'operator_admin', scope: 'operator' },
   operator_admin: { role: 'operator_admin', scope: 'operator' },
   global_admin: null,

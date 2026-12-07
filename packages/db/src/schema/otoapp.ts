@@ -48,6 +48,7 @@ export const OTO_APP_USER_ROLES = [
   'operator_admin',
   'admin',
   'manager',
+  'accountant',
   'staff',
   'advisor',
 ] as const;

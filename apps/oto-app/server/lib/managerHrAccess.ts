@@ -1,4 +1,4 @@
-import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { hasAccountantAccess, hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import type { NextFunction, Request, Response } from "express";
 
 const restrictedFamilies = new Set([
@@ -47,7 +47,16 @@ export function managerHrApiAllowed(method: string, path: string, body: unknown,
   }
 }
 
+/** The reads added to daily work for an Accountant. The payroll and contract routes enforce park-group scope. */
+export function accountantHrApiAllowed(method: string, path: string): boolean {
+  if (method !== "GET" && method !== "HEAD") return false;
+  return /^\/api\/(?:payroll(?:\/|$)|contracts(?:\/[^/]+(?:\/(?:pdf|download-signed-pdf-auth|signed-pdf))?)?\/?$)/i.test(path);
+}
+
 export function managerHrFence(req: Request, res: Response, next: NextFunction) {
+  if (hasAccountantAccess(req.userWithAccess) && accountantHrApiAllowed(req.method, req.path)) {
+    return next();
+  }
   if (hasManagerHrRestrictions(req.userWithAccess) &&
       !managerHrApiAllowed(req.method, req.path, req.body, req.query.personType === "ADVISOR")) {
     return res.status(403).json({ message: "Manager access is limited to Daily Operations and assigned branches in HR." });

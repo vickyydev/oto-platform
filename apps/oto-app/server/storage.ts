@@ -2452,7 +2452,7 @@ export class DatabaseStorage implements IStorage {
                 // the frontend mode-switcher work correctly without a branch/contract/schedule
                 // requirement.
 
-                let effectiveRole = user.role;
+                let effectiveRole: User["role"] = user.role === "accountant" ? "manager" : user.role;
                 let effectiveHasAllBranchesAccess = hasAllBranchesAccess;
                 let effectiveAllowedBranchIds = allowedBranchIds;
 
@@ -2492,6 +2492,9 @@ export class DatabaseStorage implements IStorage {
                 return {
                         ...user,
                         role: effectiveRole,
+                        ...(user.role === "accountant" && user.isActive && tenantId &&
+                            branchAccess.every(row => row.tenantId === tenantId)
+                            ? { accountantAccount: true as const } : {}),
                         ...(user.role === "advisor" ? { advisorAccount: true as const } : {}),
                         branchAccess,
                         hasAllBranchesAccess: effectiveHasAllBranchesAccess,
