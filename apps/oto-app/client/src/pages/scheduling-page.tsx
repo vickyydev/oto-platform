@@ -2234,12 +2234,27 @@ function SchedulingPageInner() {
       matchedByGroup.set(groupId, existing);
     }
 
-    const result: { groupId: string; groupName: string; rows: ScheduleShiftRow[] }[] = [];
+    type PickerRow = ScheduleShiftRow & { pickerDepartment?: string };
+    const result: { groupId: string; groupName: string; rows: PickerRow[] }[] = [];
     for (const g of groups) {
       const rows = matchedByGroup.get(g.id);
       if (rows && rows.length > 0) {
         rows.sort((a, b) => (a.sortOrderWithinGroup ?? a.rowOrder ?? 0) - (b.sortOrderWithinGroup ?? b.rowOrder ?? 0));
-        result.push({ groupId: g.id, groupName: g.name, rows });
+        result.push({
+          groupId: g.id,
+          groupName: g.name,
+          rows: rows.map((row) => {
+            const hasOtherScope = rows.some((other) =>
+              other.label === row.label && other.startTime === row.startTime &&
+              other.endTime === row.endTime && other.departmentId !== row.departmentId,
+            );
+            if (!hasOtherScope) return row;
+            const pickerDepartment = row.department?.name
+              ? `${row.department.name} department`
+              : row.departmentId ? "Department shift" : "All departments";
+            return { ...row, pickerDepartment };
+          }),
+        });
       }
     }
     const ungrouped = matchedByGroup.get("ungrouped");
@@ -4055,7 +4070,7 @@ function SchedulingPageInner() {
                                                                 key={row.id}
                                                                 variant="ghost"
                                                                 size="sm"
-                                                                className="w-full justify-start text-xs h-7 px-2"
+                                                                className="w-full justify-start text-left text-xs min-h-7 h-auto px-2 py-1"
                                                                 onClick={() => {
                                                                   if (isCasual) {
                                                                     const actualCasualId = employee.id.replace('casual-', '');
@@ -4079,8 +4094,15 @@ function SchedulingPageInner() {
                                                                 data-testid={`button-assign-shift-${row.id}-${dateStr}`}
                                                               >
                                                                 <Clock className="h-3 w-3 mr-1.5 text-green-600" />
-                                                                <span className="truncate">
-                                                                  {row.startTime.slice(0, 5)} - {row.endTime.slice(0, 5)} {row.label ? `· ${row.label}` : ""}
+                                                                <span className="min-w-0">
+                                                                  <span className="block truncate">
+                                                                    {row.startTime.slice(0, 5)} - {row.endTime.slice(0, 5)} {row.label ? `· ${row.label}` : ""}
+                                                                  </span>
+                                                                  {row.pickerDepartment && (
+                                                                    <span className="block truncate text-[10px] text-muted-foreground">
+                                                                      {row.pickerDepartment}
+                                                                    </span>
+                                                                  )}
                                                                 </span>
                                                               </Button>
                                                             ))}
