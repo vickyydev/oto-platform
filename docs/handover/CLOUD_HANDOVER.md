@@ -33,6 +33,10 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, SCRUM-1180 shift settings verified in staging and production.** Central Floresta's seven shift settings now offer only the intended roles for the reported case. Staging refused seven mismatched saves and accepted two qualified saves, then removed the test records. Production kept all 253 saved assignments across the affected shifts. The reported date now offers only Management and Birthday Host for the employee. [Verification](../qa/jira-comments/attachments/SCRUM-1180/README.md).
+
+**7 December, SCRUM-1170 BEO follow-up proposed.** The manual walkthrough now has a plan for native food, drinks, Programme and billing entries. The reported gaps need implementation and staging verification before another park retest. [Proposed implementation](../progress/plans/ai-fill-1170/MANUAL_WALKTHROUGH.md#proposed-implementation).
+
 **7 December, SCRUM-1179 Accountant access live.** HR shows company payroll, payroll setup and employment contracts to the Accountant role with the account's existing All Branches access. The staging test checked read access, refused writes, and reversed the role on an invented account. The named live account was changed and read back as Accountant. Its other fields, suite sign-in link and branch scope were preserved. [Verification](../qa/jira-comments/attachments/SCRUM-1179/README.md).
 
 **6 December, SCRUM-1170 park review pending.** The current staging build `61c590bd8` passed two fresh BEO checks, 37/37 for the Central Floresta T-Rex package and 73/73 for the Robinson Chalong workshop. Both test parties were removed. The previous build passed all 450 fixture checks. The owner reported outstanding feedback from the park review. Resume from the demonstration video and reproduce the expected fields before asking the park to repeat acceptance. Jira remains Deployed for the shipped build. [Park review checkpoint](../qa/proof-2026-12-04/SCRUM-1170/README.md#6-december-2026--park-review-checkpoint).
