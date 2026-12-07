@@ -34,3 +34,9 @@ Use Till 2 for cashier testing. Confirm a missing and an invalid mobile, correct
 Run one arriving child with drop-off, one child without drop-off, siblings without an adult ticket, a mixed child and adult order and a future booking. Match the receipt, band count and pickup slip to the order. Scan the pickup slip as signed-in staff and compare every child to the order. Check that closing the lookup preserves any sale under way.
 
 During an agreed physical gate test, verify the Entrance and Exit heartbeats before scanning. Check first entry, repeated entry, child-only Exit refusal and the usual supervised collection. Compare the times of payment, first entry and release with the stay and headcount.
+
+## Child-only pickup and guest keyboard verification
+
+**7 December, Central child pickup and guest keyboard (SCRUM-1184 and SCRUM-1185).** A child-only sale includes a separate pickup QR on the receipt roll. Scanning it at the cashier opens the children on that sale. The guest keyboard opens for the second child's name and for country-code search. Local browser checks covered a search by country name and by calling code, closing the keyboard, and tapping the search box to reopen it. Park paper, the physical touchscreen and pickup scanning still need a floor check.
+
+**Central gate (SCRUM-1183).** The child-entry build passed hosted CI at d78b35a207c262e3c60dec1dfe1cc4904c77b106. Both park boxes last reported the December 4 wristband-design build. The laptop has left Central. Installation of the child-entry build and a supervised check of child Entrance and Exit are pending.
