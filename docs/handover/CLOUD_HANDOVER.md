@@ -33,6 +33,10 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, SCRUM-1180 role recurrence corrected.** The waiter profile had Barista as its sole job role. It has Waiter now and keeps its five scheduled Service shifts. Three Nanny templates accepted Entertainer. The correction kept Nanny and Activity Host eligible and preserved all 195 saved Nanny assignments. Staging and production were independently checked. [Verification](../qa/jira-comments/attachments/SCRUM-1180/README.md#reported-december-21-and-24-cases).
+
+**7 December, SCRUM-1170 staff walkthrough replay.** Staging passed all 30 saved-field checks and repeated them on reapply. The original 11-adult booking still has no POS quote because the package lacks an extra-adult price. The 10-adult control quoted THB 23,882. The kids’ package default, the family-choice status and the typed line for additional Fruit Skewers still differ from staff expectations. [Comparison and screenshots](../qa/proof-2026-12-04/SCRUM-1170/staff-walkthrough-recheck.md).
+
 **7 December, SCRUM-1180 restaurant shift follow-up.** Barista shifts require Barista at both branches. Central Service and Robinson Waitress shifts require Waiter. The picker labels same-time choices by department scope. Staging refused four mismatched saves, accepted six qualified saves and cleared all test data. Production serves the new picker and preserves all 696 saved assignments, including the five scheduled Service cover shifts. [Verification](../qa/jira-comments/attachments/SCRUM-1180/README.md#restaurant-follow-up-7-december).
 
 **7 December, SCRUM-1180 shift settings verified in staging and production.** Central Floresta's seven shift settings now offer only the intended roles for the reported case. Staging refused seven mismatched saves and accepted two qualified saves, then removed the test records. Production kept all 253 saved assignments across the affected shifts. The reported date now offers only Management and Birthday Host for the employee. [Verification](../qa/jira-comments/attachments/SCRUM-1180/README.md).

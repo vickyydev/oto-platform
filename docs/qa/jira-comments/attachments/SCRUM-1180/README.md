@@ -107,3 +107,31 @@ typecheck limit passed. The same picker patch was applied to the running
 staging and production base revisions separately. This keeps the BEO preview
 in the staging build. Include the picker commit when preparing the next
 shared HR release.
+
+## Reported December 21 and 24 cases
+
+The restaurant template checks were correct. One employee in the Waiter
+department had only the Barista job role, had five upcoming Service shifts,
+and had never been booked as a Barista. Correcting the profile restored the
+four Service choices for 21 December and preserved the five scheduled shifts.
+The review found no other Waiter or Barista profiles missing their department's
+matching job role across the two branches.
+
+For 24 December, the Promotion profile had the intended Sales Booth and
+Entertainer roles. Three Central Floresta Nanny settings also allowed
+Entertainer. Removing that role from all three keeps the Nanny and Activity Host
+roles eligible. All 195 saved Nanny assignments, including 60 upcoming, were
+preserved. The two-branch review found no other Nanny templates or saved
+scheduling templates with those three role rules.
+
+Staging refused four wrong saves, accepted three qualified saves and had no
+test records after cleanup. The settings changes were applied on both
+environments. The running app revisions stayed `3ca5a5c9991be2603cf76417bc52a695fbf51459`
+on staging and `b81deb66b4962a81cd66913dd6336aed1bd73d52` on production.
+
+[Waiter options](recurrence-waiter.png) · [Promotion options](recurrence-promotion.png).
+
+Staging update `job-dcb92lu7bikc73cts8i0`, cleanup
+`job-dcb93d67bikc73ctui3g`, readback `job-dcb93mnlk1mc73cp2pq0`.
+Production update `job-dcb93mm7bikc73ctvkcg`, readback
+`job-dcb941m8bjmc73cklmqg`, date-specific check `job-dcb941jrjlhs73cfbnrg`.
