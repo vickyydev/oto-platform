@@ -29,3 +29,39 @@ Two read-only passes used a synthetic confirmation based on the example, an inve
 The first implementation target is an acceptance fixture for this full workflow. Verify the review, the reopened BEO, and the staff output against each other. Cover included and paid instances of the same dish, package quantity differences, included drinks, pending prices, a reliably unbilled timed task, the two priced shows, the cake charge and the quoted deposit and balance. The fixes need to preserve catalogue identity and billing treatment through approval. A model comparison is meaningful once those fields can represent what staff need.
 
 The video and event plan stay private. The replay did not write a party, open a till order, send anything or change a model setting.
+
+
+## Proposed implementation
+
+1. Turn the walkthrough into an acceptance fixture. Use an invented booking and
+   an expected result for each saved BEO tab and Staff BEO section. Record the
+   expected charges separately. Keep the original plan and video private.
+2. Make the draft capable of holding each entry staff need. Keep the audience,
+   service time and billing treatment on each dish and drink. Allow an included
+   portion and a paid portion of one item, a pending-price line, and an editable
+   timed Programme task without a sale. Preserve package choices and surface a
+   confirmed quantity that differs from a fixed package quantity. Use the same
+   draft fields and validation that manual entry uses.
+3. Resolve the message against the branch catalogue. Read the source line for
+   each requested entry and its meaning, such as included, paid, pending price or
+   staff task. Match the actual menu, package and entertainment IDs. Carry that
+   meaning through review, approval and the Staff BEO. Show ambiguous matches,
+   missing prices and fixed package differences with their source lines so staff
+   can decide them. Leave fields alone when the input gives no value. Keep a
+   pasted deposit claim available for review when settlement comes from the till.
+4. Give staff a paste box and a short review of the proposed entries. Apply
+   after approval. Link each paid show and cake to one charge, and make repeated
+   approval preserve the same entries and charges. Keep the 18:05 prep in the
+   Programme, and generate routine schedule rows once from the saved times.
+5. Prove the work on staging with the walkthrough fixture before asking staff
+   to retest. Compare the review, reopened draft, Staff BEO and money view.
+   Require every supplied value to land in its expected destination or be flagged
+   for a specific reason. Require zero wrong entries, duplicate rows or guessed
+   prices. Run the walkthrough three times, reapply once, and rerun the nine
+   confirmation fixtures and two agreed-only linked chats. Compare the whole
+   paste, review and save time with manual entry, including corrections staff
+   need to make. Ask the park to repeat the invented workflow after those checks.
+
+Keep the current model for the first pass so the saved-field fixes can be
+measured. Revisit model choice and faster processing once the same fixture can
+be scored by saved entries, staff corrections, latency and cost.
