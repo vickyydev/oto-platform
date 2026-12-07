@@ -93,6 +93,7 @@ export const BEO_FILL_FIELDS: readonly BeoFillField[] = [
   count("cakeCount", "food", "Cake: how many", "cake.quantity", "how many cakes, only when the text says"),
   time("cakeTime", "food", "Cake: time", "cake.time", "when the cake is brought out"),
   choice("cakeInPackage", "food", "Cake: in the package", "cake.included", ["yes", "no"], "for the park's cake only: yes when the text says it comes with the package, no when it is charged on its own. A family's own cake: not_said"),
+  { key: "cakePrice", part: "food", label: "Park cake price", kind: "baht", to: "cake.price", ask: "the price of one cake the park supplies, when the text gives it. A separate cake service or corkage fee is a charge, not the cake's price" },
   // --- Money ---
   { key: "depositAmount", part: "money", label: "Deposit", kind: "baht", to: "deposit.amount", ask: "the deposit the text says was paid or is asked for, in baht. Never a credit toward food, a total or a price" },
   day("depositDate", "money", "Deposit: day", "deposit.date", "the day the deposit was paid. A day already past is the latest such day on or before today"),

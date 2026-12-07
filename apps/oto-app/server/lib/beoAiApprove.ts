@@ -530,11 +530,11 @@ async function writeProgramme(
   const entries: ProgrammeEntry[] = [];
   for (const e of body.entertainment) {
     const moveTime = e.moveTime === true;
+    const note = e.notes?.trim() ? (e.notes.trim().length <= ACTIVITY_NOTE_MAX ? e.notes.trim() : `${e.notes.trim().slice(0, ACTIVITY_NOTE_MAX - 1).trimEnd()}…`) : null;
     if (e.templateId) {
       const name = catalogue.entertainment.find((t) => t.id === e.templateId)?.name ?? e.name;
-      entries.push({ name, time: e.time ?? null, note: null, outsideCompany: false, moveTime, kind: "show" });
+      entries.push({ name, time: e.time ?? null, note, outsideCompany: false, moveTime, kind: "show" });
     } else {
-      const note = e.notes?.trim() ? (e.notes.trim().length <= ACTIVITY_NOTE_MAX ? e.notes.trim() : `${e.notes.trim().slice(0, ACTIVITY_NOTE_MAX - 1).trimEnd()}…`) : null;
       // SCRUM-1170: a show the park's list lacks is an activity typed on the party; it is marked
       // "Outside company" only when the review says an outside company runs it (the text said so).
       // A review of before sends the mark for every such show, so it writes what it always wrote.

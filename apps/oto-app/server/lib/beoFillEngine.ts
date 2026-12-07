@@ -206,6 +206,7 @@ HOW THE LINES WORK
 - For each dish and drink set billing to included if its line or heading says it comes from the package, pending_price if the team still needs to confirm its price, and usual otherwise. Keep an included portion and a paid portion of the same dish as separate entries. Use usual for other sections.
 - The text's schedule: the party's start is the field startTime, the cake's time is cakeTime, a time for the food or the drinks is kidsFoodTime, adultsFoodTime or drinksTime (one time for "food and drinks" with nobody named is kidsFoodTime and drinksTime; adultsFoodTime only when the text times the adults' own food), a show's time is that show's own "time". Only a moment that is none of those is a "moment" line.
 - A show, game or workshop is one "show" line even when the text names it twice, once with its time and once with its price: one entry with both, its "line" the one with the price. A show that has its time is not a "moment" as well. Keep the named characters and instructions for immediately after the show on its note when they have no time of their own.
+- When the park supplies the cake, its price goes only in cakePrice. Keep the flavour and any flexible timing instructions in the cake note. A separate fee for a cake the family brings is a charge.
 - A note about one dish ("no cheese on the pizza") is that dish's "note", not a note of its own.
 
 THE PARK'S LISTS AND THEIR IDS
@@ -776,7 +777,18 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
     cakeLine ||= joined.get("cake")!.line;
   }
   // "In the package" is the park's cake's own switch: a family's cake has none.
-  if (cake.mode === "EXTERNAL" || cake.mode === "NONE") delete cake.included;
+  const priceOf = (l: BeoFillAnswerLine): number | undefined => (l.price >= 0 ? l.price : l.total >= 0 && l.qty === 1 ? l.total : undefined);
+  const sameCakeCharges = cake.mode === "INTERNAL" && cake.included !== true
+    ? answer.lines.filter((l) => l.section === "charge"
+        && (l.line === cakeLine || l.line === answer.fields.cakePrice?.line || nameKey(String(cake.notes ?? "")) === nameKey(l.name))
+        && /\bcake\b|เค้ก|торт/iu.test(l.name)
+        && !/fee|corkage|service|delivery|ค่าบริการ|сбор/iu.test(l.name))
+    : [];
+  if (sameCakeCharges.length === 1 && (priceOf(sameCakeCharges[0]!) ?? 0) > 0) cake.price ??= priceOf(sameCakeCharges[0]!);
+  if (cake.mode !== "INTERNAL") {
+    delete cake.included;
+    delete cake.price;
+  }
   if (Object.keys(cake).length > 0) raw.cake = { ...cake, ...(cake.mode ? {} : { mode: "NOT_SAID" }), ...use(cakeLine) };
   if (deposit.amount !== undefined || deposit.date || deposit.paid !== undefined) {
     const amount = deposit.amount !== undefined && deposit.amount > 0 ? Math.round(deposit.amount) : null;
@@ -788,7 +800,6 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
   const packageLine = answer.lines.find((l) => l.section === "package");
   const packageId = packageLine ? lists.packages.get(packageLine.id.toUpperCase()) ?? null : null;
   const pkg = packageId ? catalogue.packages.find((p) => p.id === packageId) : undefined;
-  const priceOf = (l: BeoFillAnswerLine): number | undefined => (l.price >= 0 ? l.price : l.total >= 0 && l.qty === 1 ? l.total : undefined);
   const setMenuLine = answer.lines.find((l) => l.section === "set_menu");
   const namedMenuId = setMenuLine ? lists.setMenus.get(setMenuLine.id.toUpperCase()) ?? null : null;
   const partyMenuId = namedMenuId ?? pkg?.setMenuTemplateId ?? null;
@@ -819,7 +830,7 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
       }
       case "charge":
         use(l.line);
-        beyond.extras.push(extraOf(l));
+        if (!sameCakeCharges.includes(l) || typeof cake.price !== "number") beyond.extras.push(extraOf(l));
         break;
       case "set_menu":
         if (l === setMenuLine) raw.setMenu = { templateId: namedMenuId, said: l.name, ...use(l.line) };

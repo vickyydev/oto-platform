@@ -180,10 +180,11 @@ await check("walkthrough routes included portions, extras, pending prices and ti
     "Adults: 1 Waffle included", "One more Waffle for adults — 180 THB",
     "Adults: cheese platter, price to confirm", "Apple juice included",
     "Prepare the room for Bubble show at 18:05; turn on the lights",
-    "Bubble show at 18:15 — 5500 THB",
+    "Bubble show at 18:15 — 5500 THB", "Park supplies Honey Cake at 19:00 — 2500 THB",
   ].join("\n"));
   const answer = readFillAnswer(answerOf({
-    fields: { startTime: "16:30" }, at: { startTime: 1 },
+    fields: { startTime: "16:30", cake: "park", cakeTime: "19:00" }, at: { startTime: 1, cake: 10, cakeTime: 10 },
+    notes: [{ box: "cake", text: "Honey Cake", line: 10 }],
     lines: [
       { section: "package", id: "P1", name: "ZZ Gold party", line: 2 },
       { section: "kids_food", id: "ZZ-2", name: "Waffle", qty: 2, billing: "included", line: 3 },
@@ -193,6 +194,7 @@ await check("walkthrough routes included portions, extras, pending prices and ti
       { section: "drink", id: "ZZ-9", name: "Apple", billing: "included", line: 7 },
       { section: "setup_task", name: "Prepare the room for Bubble show", time: "18:05", note: "turn on the lights", line: 8 },
       { section: "show", id: "E1", name: "Bubble show", time: "18:15", price: 5500, line: 9 },
+      { section: "charge", name: "Honey Cake", price: 2500, line: 10 },
     ],
   }));
   assert.ok(answer);
@@ -209,6 +211,8 @@ await check("walkthrough routes included portions, extras, pending prices and ti
   ]);
   assert.deepEqual(body.details?.programmeActivities, [{ name: "Prepare the room for Bubble show, turn on the lights", time: "18:05" }]);
   assert.equal(body.entertainment.find((entry) => entry.templateId === "ent-zz-bubble")?.time, "18:15");
+  assert.equal(body.cake?.price, 2500);
+  assert.deepEqual(body.extras, [{ name: "Park birthday cake", quantity: 1, unitPrice: 2500, total: 2500 }]);
   const kept = { ...state, menuLines: state.menuLines.map((line) => line.fixedSetItem ? { ...line, decision: "drop" as const } : line) };
   assert.equal(approveBodyOf(review, kept, { conversationId: null, messageId: null }).setMenu?.fixedQuantities, undefined);
 });
@@ -723,11 +727,11 @@ await check("7. the same message at a park whose POS takes deposits types nothin
   assert.ok(proposal.details.requests.some((r) => r.text.includes("31.08")), "kept in the team's note");
 });
 
-await check("7. the recorded answers keep to the structure the API enforces", () => {
+await check("7. the existing recordings keep their original fields and still read under the current schema", () => {
   const schema = beoFillAnswerSchema() as { properties: { fields: { required: string[] } } };
   for (const [name, park] of [["m1-ru", "chalong"], ["m1-en", "chalong"], ["m1-th", "chalong"], ["m2-en", "floresta"], ["m2-ru", "floresta"], ["m2-th", "floresta"], ["m2-en", "chalong"], ["m3-en", "chalong"], ["m3-ru", "chalong"], ["m3-th", "chalong"]] as const) {
     const raw = JSON.parse(fs.readFileSync(path.join(here, "fixtures/ai-fill/answers", `${name}-${park}.json`), "utf8")) as { fields: Record<string, unknown> };
-    assert.deepEqual(Object.keys(raw.fields), schema.properties.fields.required, `${name}-${park}: every field answered`);
+    assert.deepEqual(Object.keys(raw.fields), schema.properties.fields.required.filter((key) => key !== "cakePrice"), `${name}-${park}: every recorded field answered`);
     assert.ok(recordedAnswerOf(name, park).lines.length > 0);
   }
   assert.ok(catalogueOf("chalong").till!.length > 100 && catalogueOf("floresta").packages.length === 3);

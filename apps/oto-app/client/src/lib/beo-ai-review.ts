@@ -841,6 +841,9 @@ export function reviewTotalsOf(review: Pick<BeoAiReview, "proposal" | "catalogue
   const packageCost = pkg ? ((day?.mode === "weekend" ? pkg.priceWeekend : null) ?? pkg.priceWeekday ?? pkg.basePrice) / 100 : null;
   const charges: Array<number | null> = [
     ...(state.extras ?? []).map((x) => x.total),
+    ...(state.cake?.value.mode === "INTERNAL" && state.cake.value.included !== true && state.cake.value.price
+      ? [state.cake.value.price * (state.cake.value.quantity ?? 1)]
+      : []),
     ...shows.map((e) => e.total ?? e.chatTotal?.amount ?? (e.chatPrice !== null ? e.chatPrice * e.quantity : null)),
     ...(packageCost !== null ? [packageCost] : []),
     ...addOnLinesOf(pkg).map(line => (state.addOns[line.id]?.value ?? 0) * line.unitPrice / 100),
@@ -1794,7 +1797,16 @@ export function approveBodyOf(
     cakeDraft && (cakeDraft.mode || cakeDraft.notes || cakeDraft.time || cakeDraft.quantity !== undefined || cakeDraft.included !== undefined || cakeDraft.price !== undefined)
       ? cakeDraft
       : null;
-  if (cake) note("cake", state.cake);
+  if (cake) {
+    note("cake", state.cake);
+    if (cake.mode === "INTERNAL" && cake.included !== true && cake.price && cake.price > 0) {
+      const quantity = cake.quantity ?? 1;
+      extras.push({
+        ...lineKey(state.cake?.from?.line, state.extras ?? []),
+        name: "Park birthday cake", quantity, unitPrice: cake.price, total: cake.price * quantity,
+      });
+    }
+  }
 
   const deposit =
     state.deposit && state.deposit.value.amount > 0

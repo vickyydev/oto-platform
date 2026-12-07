@@ -990,6 +990,14 @@ function ReviewSections({
             </div>
           );
         })}
+        {review.catalogue.setMenus.find((menu) => menu.id === state.setMenuId.value)?.items.flatMap((item) => {
+          if (item.type !== "always_included" || state.menuLines.some((line) => line.fixedSetItem?.itemId === item.id)) return [];
+          return [(
+            <p key={item.id} className="text-xs text-muted-foreground" data-testid="ai-review-package-default">
+              {item.label} × {setMenuPortionsOf(item)} · package default
+            </p>
+          )];
+        })}
         {state.menuLines.map((l, i) => {
           const update = (patch: Partial<typeof l>) => {
             const menuLines = [...state.menuLines];
