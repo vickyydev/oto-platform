@@ -1,4 +1,4 @@
-import { hasManagerHrRestrictions } from "@shared/manager-hr-access";
+import { hasAccountantAccess, hasManagerHrRestrictions } from "@shared/manager-hr-access";
 import type { NextFunction, Request, Response } from "express";
 
 const restrictedFamilies = new Set([
@@ -50,6 +50,12 @@ export function managerHrApiAllowed(method: string, path: string, body: unknown,
   }
 }
 
+/** The reads added to daily work for an Accountant. The payroll and contract routes enforce park-group scope. */
+export function accountantHrApiAllowed(method: string, path: string): boolean {
+  if (method !== "GET" && method !== "HEAD") return false;
+  return /^\/api\/(?:payroll(?:\/|$)|contracts(?:\/[^/]+(?:\/(?:pdf|download-signed-pdf-auth|signed-pdf))?)?\/?$)/i.test(path);
+}
+
 // SCRUM-1133: the Branches page's check-in tools a manager uses, the guest
 // check-in QR and the reception kiosk set-up code. Each names its branch and
 // is let through for a branch the manager is assigned to; each route still
@@ -67,6 +73,9 @@ const assignedTo = (user: { hasAllBranchesAccess: boolean; allowedBranchIds: str
   user.hasAllBranchesAccess || user.allowedBranchIds.includes(branchId);
 
 export function managerHrFence(req: Request, res: Response, next: NextFunction) {
+  if (hasAccountantAccess(req.userWithAccess) && accountantHrApiAllowed(req.method, req.path)) {
+    return next();
+  }
   const toolBranch = managerBranchToolBranch(req.method, req.path);
   if (hasManagerHrRestrictions(req.userWithAccess) && !(toolBranch === undefined
     ? managerHrApiAllowed(req.method, req.path, req.body, req.query.personType === "ADVISOR")

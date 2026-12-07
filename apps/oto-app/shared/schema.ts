@@ -115,7 +115,7 @@ export type File = typeof files.$inferSelect;
 //   (admin/manager/staff) is resolved at runtime from access_policies.accessLevel in
 //   storage.ts getUserWithBranchAccess(). Never gate features on the literal "advisor"
 //   value elsewhere — always use the resolved role from getUserWithBranchAccess.
-export const userRoles = ["global_admin", "operator_admin", "admin", "manager", "staff", "advisor"] as const;
+export const userRoles = ["global_admin", "operator_admin", "admin", "manager", "accountant", "staff", "advisor"] as const;
 export type UserRole = typeof userRoles[number];
 
 // Branch access scope
@@ -297,6 +297,7 @@ export type UserBranchAccess = typeof userBranchAccess.$inferSelect;
 // Extended user type with branch access info
 export type UserWithBranchAccess = User & {
   advisorAccount?: true;
+  accountantAccount?: true;
   platformRoleMapping?: OtoAppRoleContext;
   branchAccess: UserBranchAccess[];
   hasAllBranchesAccess: boolean;

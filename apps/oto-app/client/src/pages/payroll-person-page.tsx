@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import {
   OWNER_NON_OPERATIONAL, OWNER_NON_OPERATIONAL_LABEL, WORKER_DEFAULTS, WORKER_LABELS, allocationAt, resolvePayingAccount, validatePayrollProfile,
   type AllocationLine, type AllocationVersion, type EmployeePayrollProfile, type PaymentMethod, type PayrollProfileView,
@@ -109,7 +109,7 @@ export default function PayrollPersonPage() {
   const { user } = useAuth();
   const view = usePayrollProfile(employeeId);
   const setup = usePayrollSetup();
-  if (!canViewHrSalary(user)) return <div className="p-6"><p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{HR_PAY_HIDDEN_NOTE}.</p></div>;
+  if (!canViewCompanyPayroll(user)) return <div className="p-6"><p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{HR_PAY_HIDDEN_NOTE}.</p></div>;
   return <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6" data-testid="page-payroll-person">
     <Link href="/payroll/people" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Staff roster</Link>
     {(view.isLoading || setup.isLoading) && <Skeleton className="h-96 w-full" />}

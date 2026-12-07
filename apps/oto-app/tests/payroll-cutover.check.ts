@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url";
 import {
   OLD_PAYROLL_REDIRECTS, PAYROLL_ENTRIES, PAYROLL_HUB_CARDS, PAYROLL_PATHS, managerPayrollMenuFor, payrollMenuFor, redirectTarget,
 } from "../client/src/lib/payroll/nav";
-import { canViewHrSalary } from "../shared/hr-salary-permission";
+import { canViewCompanyPayroll, canViewHrSalary } from "../shared/hr-salary-permission";
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLIENT = join(APP, "client", "src");
@@ -134,8 +134,18 @@ await check("1c. SCRUM-1128: a manager held to daily work keeps My Payslips in t
   assert.deepEqual(managerPayrollMenuFor(undefined), []);
   const sidebar = read("components/app-sidebar.tsx");
   assert.match(sidebar, /const manager = hasManagerHrRestrictions\(user\);/);
-  assert.match(sidebar, /const filteredPayrollItems = payrollItemsFor\(user, manager\);/);
+  assert.match(sidebar, /const filteredPayrollItems = payrollItemsFor\(user, manager && !accountant\);/);
   assert.match(sidebar, /\(manager \? managerPayrollMenuFor\(subject\) : payrollMenuFor\(subject\)\)/);
+});
+
+await check("1d. Accountant can open payroll and setup while retaining the manager fence", () => {
+  const subject = { role: "manager", accountantAccount: true, tenantId: "zz-test-tenant", hasAllBranchesAccess: true };
+  assert.ok(canViewCompanyPayroll(subject));
+  assert.equal(canViewHrSalary(subject), false);
+  assert.ok(payrollMenuFor(subject).some(entry => entry.id === "setup"));
+  assert.equal(canViewCompanyPayroll({ ...subject, hasAllBranchesAccess: false }), false);
+  assert.equal(canViewCompanyPayroll({ ...subject, accountantAccount: false }), false);
+  assert.equal(canViewCompanyPayroll({ ...subject, platformRoleMapping: {} }), false);
 });
 
 await check("2. every old payroll screen is gone from disk and from App.tsx", () => {
@@ -182,7 +192,7 @@ await check("3. company payroll pages use the claim-aware read guard; the hub an
     }
   }
   assert.match(app, /<ProtectedRoute path="\/payroll" component=\{PayrollHome\}/);
-  assert.match(app, /function PayrollHome\(\) \{\n {2}const \{ user \} = useAuth\(\);\n {2}if \(!canViewHrSalary\(user\)\) return <Redirect to=\{PAYROLL_PATHS\.myPayslips\} replace \/>;/,
+  assert.match(app, /function PayrollHome\(\) \{\n {2}const \{ user \} = useAuth\(\);\n {2}if \(!canViewCompanyPayroll\(user\)\) return <Redirect to=\{PAYROLL_PATHS\.myPayslips\} replace \/>;/,
     "below a payroll role /payroll is the person's own payslips");
 });
 
@@ -219,10 +229,10 @@ await check("6. SCRUM-546: a payroll page opens for exactly whom the payroll API
   // importing the routes would need the server's environment.
   const server = readFileSync(join(APP, "server", "payroll", "routes.ts"), "utf8");
   assert.match(server, /const subjectOf = \(req: Request\) => req\.userWithAccess \?\? req\.user;/);
-  assert.match(server, /export function payrollAllows\([^)]*\): boolean \{[^}]*?if \(!canViewHrSalary\(subject\)\) return false;\n\s*if \(permission === "hr\.view_salary"\) return true;/,
-    "the API's payroll read gate is canViewHrSalary");
+  assert.match(server, /export function payrollAllows\([^)]*\): boolean \{[^}]*?if \(!canViewCompanyPayroll\(subject\)\) return false;\n\s*if \(permission === "hr\.view_salary"\) return true;/,
+    "the API's payroll read gate is canViewCompanyPayroll");
   // The pages' gate is the same function on the signed-in user: the hub, every company payroll page, the menu.
-  assert.match(app, /function PayrollProtectedLayout\(\{ component: Component \}: \{ component: React\.ComponentType \}\) \{\n {2}const \{ user \} = useAuth\(\);\n {2}if \(!canViewHrSalary\(user\)\) return <Redirect to=\{PAYROLL_PATHS\.myPayslips\} replace \/>;/);
+  assert.match(app, /function PayrollProtectedLayout\(\{ component: Component \}: \{ component: React\.ComponentType \}\) \{\n {2}const \{ user \} = useAuth\(\);\n {2}if \(!canViewCompanyPayroll\(user\)\) return <Redirect to=\{PAYROLL_PATHS\.myPayslips\} replace \/>;/);
   const tenantId = "01900000-0000-7000-8000-000000000546";
   const claim = (role: string, salary: boolean) => ({ platformRolesEnabled: true, userId: "zz-test-546", operatorId: tenantId, tenantId, role,
     permissions: { "hr:salary:view": salary } });

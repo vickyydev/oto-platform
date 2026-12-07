@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
-import { canViewHrSalary, canEditHrSalary, hrPayResponse, redactHrPay, type HrSalarySubject } from "../shared/hr-salary-permission";
+import { canViewCompanyPayroll, canViewHrSalary, canEditHrSalary, hrPayResponse, redactHrPay, type HrSalarySubject } from "../shared/hr-salary-permission";
 import { canManagePayroll, canConfirmPayroll, canLockPayroll, canDraftPayrollProfiles } from "../shared/payroll-config";
 import { payrollMenuFor, redirectTarget, OLD_PAYROLL_REDIRECTS, PAYROLL_PATHS } from "../client/src/lib/payroll/nav";
 
@@ -93,8 +93,8 @@ await check("actual payroll page wrapper admits a view-only user and redirects a
   const code = ts.transpileModule(found[0].getText(root), { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText;
   const Redirect = Symbol("redirect"), HRProtectedLayout = Symbol("hr"), Component = Symbol("page");
   for (const [user, allowed] of [[subject("manager", true), true], [subject("admin", false), false], [{ role: "admin" }, true], [{ role: "manager" }, false]] as const) {
-    const guard = new Function("React", "useAuth", "canViewHrSalary", "Redirect", "PAYROLL_PATHS", "HRProtectedLayout", code + "\nreturn PayrollProtectedLayout;")(
-      { createElement: (type: unknown, props: unknown) => ({ type, props }) }, () => ({ user }), canViewHrSalary, Redirect, PAYROLL_PATHS, HRProtectedLayout);
+    const guard = new Function("React", "useAuth", "canViewCompanyPayroll", "Redirect", "PAYROLL_PATHS", "HRProtectedLayout", code + "\nreturn PayrollProtectedLayout;")(
+      { createElement: (type: unknown, props: unknown) => ({ type, props }) }, () => ({ user }), canViewCompanyPayroll, Redirect, PAYROLL_PATHS, HRProtectedLayout);
     const result = guard({ component: Component }); assert.equal(result.type, allowed ? HRProtectedLayout : Redirect);
     if (!allowed) assert.equal(result.props.to, PAYROLL_PATHS.myPayslips);
   }

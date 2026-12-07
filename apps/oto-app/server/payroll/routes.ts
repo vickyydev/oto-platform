@@ -33,7 +33,7 @@
  * .test.ts) reads this file and pins the list, in order, with those keys.
  */
 import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
-import { canViewHrSalary, type HrSalarySubject } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, type HrSalarySubject } from "@shared/hr-salary-permission";
 import { canConfirmPayroll, canDraftPayrollProfiles, canLockPayroll, canManagePayroll } from "@shared/payroll-config";
 import { parkGroupOf, parkGroupOnly, type CallerParkGroup } from "../lib/routeFences";
 import {
@@ -84,7 +84,7 @@ export function payrollAllows(permission: PayrollPermission, subject: HrSalarySu
   const role = typeof subject === "string" ? subject : subject?.role;
   // Everyone signed in reaches their OWN payslips; the service shows nobody else's.
   if (permission === "payroll.own_payslips") return !!role;
-  if (!canViewHrSalary(subject)) return false;
+  if (!canViewCompanyPayroll(subject)) return false;
   if (permission === "hr.view_salary") return true;
   if (permission === "hr.manage_payroll") return canManagePayroll(subject);
   if (permission === "payroll.confirm") return canConfirmPayroll(subject);

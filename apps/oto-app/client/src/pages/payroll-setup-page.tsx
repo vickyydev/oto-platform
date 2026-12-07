@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import {
   BANK_FILE_FORMATS, RULEBOOK_EWF_SETTINGS, rulebookThaiDeductionRules,
   type BranchDetails, type DeductionRule, type EwfSettings, type PayingAccount, type PayingEntity,
@@ -55,7 +55,7 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="rounded-l
 
 export default function PayrollSetupPage() {
   const { user } = useAuth();
-  const seesPay = canViewHrSalary(user);
+  const seesPay = canViewCompanyPayroll(user);
   const setup = usePayrollSetup();
   if (!seesPay) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
   return <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6" data-testid="page-payroll-setup">

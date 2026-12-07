@@ -2,6 +2,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ContractInstance, Employee } from "@shared/schema";
 import { useBranchContext } from "@/hooks/use-branch-context";
+import { hasAccountantAccess } from "@shared/manager-hr-access";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -131,7 +132,8 @@ export default function ContractsPage() {
   const { toast } = useToast();
   
   // Staff role has read-only access
-  const canEdit = user?.role !== "staff";
+  const accountant = hasAccountantAccess(user);
+  const canEdit = user?.role !== "staff" && !accountant;
   const isAdmin = isAdminRole(user?.role);
   
   // Clear selection when filter changes
@@ -508,11 +510,11 @@ export default function ContractsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <ActivityPreviewTooltip contractInstanceId={contract.id}>
+                          {!accountant && <ActivityPreviewTooltip contractInstanceId={contract.id}>
                             <Button variant="ghost" size="icon" data-testid={`button-activity-${contract.id}`}>
                               <History className="h-4 w-4 text-muted-foreground" />
                             </Button>
-                          </ActivityPreviewTooltip>
+                          </ActivityPreviewTooltip>}
                           <Link href={`/contracts/${contract.id}`}>
                             <Button variant="ghost" size="icon" data-testid={`button-view-${contract.id}`}>
                               <Eye className="h-4 w-4" />

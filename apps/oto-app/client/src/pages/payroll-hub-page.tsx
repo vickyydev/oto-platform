@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import { downloadsPath, errorText, monthLabel, useMonthEnd, usePayrollSetup, usePreview } from "@/lib/payroll/api";
 import { PAYROLL_HUB_CARDS, PAYROLL_PATHS, type PayrollEntryId } from "@/lib/payroll/nav";
 
@@ -30,7 +30,7 @@ export default function PayrollHubPage() {
   const { user } = useAuth();
   const setup = usePayrollSetup();
   const month = thisMonth();
-  if (!canViewHrSalary(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
+  if (!canViewCompanyPayroll(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
   const entities = (setup.data?.entities ?? []).filter((e) => !e.archivedAt);
   return <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6" data-testid="page-payroll-hub">
     <header>

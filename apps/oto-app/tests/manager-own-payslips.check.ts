@@ -169,6 +169,58 @@ try {
     console.log(`      refused to a manager: ${refused.length} routes`);
   });
 
+  await ok("Accountant role switch changes only the role and opens read-only payroll and contracts for the park group", async () => {
+    const id = A.accounts.manager.id;
+    const rolePath = "/api/users/" + id;
+    const snapshot = async () => ({
+      account: (await q("select to_jsonb(u) - 'role' - 'updated_at' as value from users u where id = $1", [id]))[0],
+      branches: await q("select * from user_branch_access where user_id = $1 order by id", [id]),
+    });
+    const before = await snapshot();
+    assert.equal((await call(A, "manager", "PATCH", rolePath, { role: "accountant" })).status, 403);
+    assert.equal((await call(A, "global_admin", "PATCH", rolePath, { role: "accountant", phoneNumber: null })).status, 400);
+    assert.equal((await call(B, "global_admin", "PATCH", rolePath, { role: "accountant" })).status, 404);
+    assert.equal((await call(A, "global_admin", "PATCH", rolePath, { role: "accountant" })).status, 200);
+    assert.deepEqual(await snapshot(), before);
+    const setup = await call(A, "manager", "GET", "/api/payroll/setup");
+    assert.equal(setup.status, 200);
+    assert.equal(setup.body.canManage, false);
+    assert.equal((await call(A, "manager", "GET", "/api/payroll/profiles")).status, 200);
+    assert.equal((await call(A, "manager", "GET", "/api/payroll/history")).status, 200);
+    assert.equal((await call(A, "manager", "GET", "/api/branches")).status, 200);
+    for (const [method, path] of [
+      ["POST", "/api/payroll/setup/entities"], ["POST", "/api/payroll/month-end/" + entity.id + "/" + MONTH + "/confirm"],
+      ["POST", "/api/payroll/month-end/" + entity.id + "/" + MONTH + "/lock"],
+      ["GET", "/api/settings"], ["GET", "/api/users"], ["POST", "/api/contracts"],
+    ]) assert.equal((await call(A, "manager", method!, path!)).status, 403, method + " " + path);
+
+    const saveContract = async (g: Group, employeeId: string) => {
+      const templateId = randomUUID(), contractId = randomUUID();
+      await q("insert into templates (id, tenant_id, name, html_body) values ($1, $2, 'ZZ TEST', '<p>ZZ TEST</p>')", [templateId, g.tenant]);
+      await q("insert into contract_instances (id, employee_id, template_id, template_snapshot_html, template_snapshot_version, merge_data_json, created_by, signing_token) values ($1, $2, $3, '<p>ZZ TEST</p>', 1, '{}', $4, $5)", [contractId, employeeId, templateId, g.accounts.admin.id, randomUUID()]);
+      return contractId;
+    };
+    const ownContract = await saveContract(A, M);
+    const otherContract = await saveContract(B, Z);
+    const list = await call(A, "manager", "GET", "/api/contracts");
+    assert.equal(list.status, 200);
+    assert.equal(list.body.find((c: { id: string }) => c.id === ownContract)?.signingToken, null);
+    assert.ok(!list.body.some((c: { id: string }) => c.id === otherContract));
+    const opened = await call(A, "manager", "GET", "/api/contracts/" + ownContract);
+    assert.equal(opened.status, 200);
+    assert.equal(opened.body.signingToken, null);
+    assert.equal((await call(A, "manager", "GET", "/api/contracts/" + otherContract)).status, 404);
+    assert.equal((await call(A, "manager", "POST", "/api/contracts/" + ownContract + "/send")).status, 403);
+
+    await q("update user_branch_access set access_scope = 'selected_branches', branch_id = $2 where user_id = $1", [id, A.branches[0]]);
+    assert.equal((await call(A, "manager", "GET", "/api/payroll/setup")).status, 403);
+    assert.equal((await call(A, "manager", "PATCH", rolePath, { role: "manager" })).status, 403);
+    assert.equal((await call(A, "global_admin", "PATCH", rolePath, { role: "manager" })).status, 200);
+    await q("update user_branch_access set access_scope = 'all_branches', branch_id = null where user_id = $1", [id]);
+    assert.equal((await call(A, "manager", "GET", "/api/contracts")).status, 403);
+    assert.deepEqual(await snapshot(), before);
+  });
+
   // ── 4. A manager who has left: pay only (SCRUM-769) keeps My pay, and the HR fence lets their own two reads through ──
   await ok("a manager who has left (pay only) lists and opens their own payslip; another person's is 404 and every other payroll door stays shut", async () => {
     await q("update employees set last_working_day = '2026-09-30' where id = $1", [M]);

@@ -17,11 +17,15 @@
  */
 import { canPerformAction, type PermissionRole } from "./permissions";
 import { readOtoAppRoleContext } from "./platformRoleMapping";
+import { hasAccountantAccess } from "./manager-hr-access";
 
 /** The authenticated user, or a legacy role where no platform context exists. */
 export type HrSalarySubject = string | null | undefined | {
   role?: string | null;
   platformRoleMapping?: unknown;
+  accountantAccount?: boolean;
+  hasAllBranchesAccess?: boolean;
+  tenantId?: string | null;
 };
 
 const roleOf = (subject: HrSalarySubject) => typeof subject === "string" ? subject : subject?.role;
@@ -48,6 +52,11 @@ export function canViewHrSalary(subject: HrSalarySubject): boolean {
     HR_VIEW_SALARY_ACTION,
     "hr",
   ).allowed;
+}
+
+/** Accountant access applies to company payroll. Salary actions elsewhere keep their own checks. */
+export function canViewCompanyPayroll(subject: HrSalarySubject): boolean {
+  return hasAccountantAccess(typeof subject === "object" ? subject : undefined) || canViewHrSalary(subject);
 }
 
 export const HR_EDIT_SALARY_ACTION = "hr.edit_salary";

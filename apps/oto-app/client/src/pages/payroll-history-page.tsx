@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { canViewHrSalary, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, HR_PAY_HIDDEN_NOTE } from "@shared/hr-salary-permission";
 import type { PayrollHistoryRow } from "@shared/payroll-month";
 import { downloadsPath, errorText, historyFileUrl, money, monthLabel, useHistoryVersion, usePayrollHistory } from "@/lib/payroll/api";
 
@@ -30,7 +30,7 @@ export default function PayrollHistoryPage() {
     const entityId = search.get("entity"), month = search.get("month"), version = Number(search.get("version"));
     return entityId && month && version ? { entityId, month, version } : null;
   });
-  if (!canViewHrSalary(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
+  if (!canViewCompanyPayroll(user)) return <div className="p-6"><Empty>{HR_PAY_HIDDEN_NOTE}.</Empty></div>;
   const rows = history.data ?? [];
   const key = (r: Pick<PayrollHistoryRow, "entityId" | "month" | "version">) => `${r.entityId}:${r.month}:${r.version}`;
   return <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6" data-testid="page-payroll-history">

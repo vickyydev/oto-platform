@@ -10,7 +10,7 @@
  *
  * Pure: no React, no icons, nothing that needs a browser.
  */
-import { canViewHrSalary, type HrSalarySubject } from "@shared/hr-salary-permission";
+import { canViewCompanyPayroll, type HrSalarySubject } from "@shared/hr-salary-permission";
 
 export const PAYROLL_PATHS = {
   hub: "/payroll",
@@ -60,7 +60,7 @@ export const PAYROLL_ENTRIES: readonly PayrollEntry[] = [
 /** The sidebar's Payroll section for the authenticated salary context. */
 export function payrollMenuFor(subject: HrSalarySubject): PayrollEntry[] {
   if (!subject) return [];
-  const payroll = canViewHrSalary(subject);
+  const payroll = canViewCompanyPayroll(subject);
   return PAYROLL_ENTRIES.filter((entry) => !entry.hubOnly && (payroll || !entry.payrollRole));
 }
 
@@ -108,5 +108,5 @@ export const OLD_PAYROLL_REDIRECTS: readonly PayrollRedirect[] = [
  */
 export function redirectTarget(redirect: PayrollRedirect, params: Record<string, string | undefined>, subject: HrSalarySubject): string {
   const target = redirect.to(params);
-  return target === PAYROLL_PATHS.myPayslips || canViewHrSalary(subject) ? target : PAYROLL_PATHS.myPayslips;
+  return target === PAYROLL_PATHS.myPayslips || canViewCompanyPayroll(subject) ? target : PAYROLL_PATHS.myPayslips;
 }
