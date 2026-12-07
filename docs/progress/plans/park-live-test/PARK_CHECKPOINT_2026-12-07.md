@@ -2,6 +2,10 @@
 
 **Start with the cash counters.** At 18:37 Bangkok both physical Pi controllers were online. The staging shop payment screen offered Cash, Card and PromptPay. The park still needs to open the cashier tablets, restore the prep printers and make the gate readers available for a complete run.
 
+## Kitchen and bar follow-up, 18:47 Bangkok
+
+Both Pis routed kitchen and bar traffic over park Wi-Fi. Each printer's own Ethernet information page confirmed the address on its December field label. The kitchen at 192.168.88.205 and bar at 192.168.88.203 both answered ping and reported online, cover closed, paper present and cutter clear. Staging still showed both print routes unreachable at 18:47. After initial timeouts the bar accepted an empty TCP connection on port 9100 from each Pi. The kitchen timed out from each Pi, including with an eight-second wait. These checks sent no print data. Ask whether the usual POS can currently produce a kitchen slip, then arrange one labelled paper test at each destination. The existing addresses are correct.
+
 ## Equipment at the counter
 
 | Equipment | Live check on 7 December | Floor check |
