@@ -4661,6 +4661,7 @@ export default function Till() {
               onContinue={handleSupervisionContinue}
               busy={gateSaving}
               contactPhoneProblem={consentContactProblem}
+              onEditContact={() => setEditDetailsOpen(true)}
               // SCRUM-1018 — each returning child's last photo, for staff to
               // compare: "Still matches" reuses it, "Take a new one" as before.
               lastPhotos={lastPhotos}

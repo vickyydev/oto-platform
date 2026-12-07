@@ -1,5 +1,8 @@
 # Central Floresta floor test, 7 December 2026
 
+**7 December, Central drop-off and Entrance field check (SCRUM-1085, SCRUM-1182, SCRUM-1183).** Till 1 showed a completed guest form while the guardian mobile check still blocked payment. The targeted cashier and guest warnings are in local verification. The 19:26 sale printed one receipt and one child band. The stay had already started at the counter. Both readers reported no heartbeat at 19:36 and the band history showed only issuance. The park wants arriving guests to receive their bands at payment, with check-in on the first valid Entrance scan. A child band may admit at Entrance and must refuse at Exit. Future drop-offs stay booked until arrival. Till 1 now has staging camera permission and uses direct USB capture. Chromium received a physical 640 × 480 Fantech frame. Saving a photo through the physical form still needs a floor retest.
+
+
 **Start with the cash counters.** At 18:37 Bangkok both physical Pi controllers were online. The staging shop payment screen offered Cash, Card and PromptPay. The park still needs to open the cashier tablets, restore the prep printers and make the gate readers available for a complete run.
 
 ## Till 1 drop-off photo and payment, 19:15 Bangkok

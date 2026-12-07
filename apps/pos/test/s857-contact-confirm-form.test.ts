@@ -197,6 +197,21 @@ describe('the staff gate before payment', () => {
     expect(continueButton(html)).toContain('disabled=""');
   });
 
+  it.each([['empty', 'enter the guardian'], ['invalid', 'Check the guardian']])(
+    'keeps the %s mobile warning beside Continue while staff see the guest form', (problem, instruction) => {
+      const paired = { guestForm: createElement('p', null, 'Guest form'), onEditContact: () => undefined };
+      const blocked = gate({ ...paired, contactPhoneProblem: problem });
+      expect(blocked).toContain('data-testid="staff-guest-form"');
+      expect(blocked).toContain(instruction);
+      expect(blocked).toContain('mobile number and country code');
+      expect(blocked).toContain('Edit guardian contact');
+      expect(continueButton(blocked)).toContain('disabled=""');
+      const corrected = gate({ ...paired, contactPhoneProblem: null });
+      expect(corrected).not.toContain('payment-contact-warning');
+      expect(continueButton(corrected)).toContain('>Continue to payment</button>');
+      expect(continueButton(corrected)).not.toContain('disabled=""');
+    });
+
   it('and while the number is missing or cannot take messages, saying which', () => {
     const missing = gate({ contactConfirmed: false, contactPhoneProblem: 'empty' });
     expect(missing).toContain('Parent must give the number for messages about their child on the customer screen.');

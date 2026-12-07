@@ -584,6 +584,8 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
   // strict reading of the step is never tripped.
   const asksConfirm = takesContact && prompt.contactConfirmed !== undefined;
   const contactProblem = asksConfirm ? messagingPhoneProblem(draft.guardianPhone) : null;
+  const receptionMustCorrectPhone = takesContact && !asksConfirm && (phoneFixed || prompt.completed)
+    && messagingPhoneProblem(prompt.guardianPhone ?? '') !== null;
   const contactChannel = draft.contactChannel ?? prompt.contactChannel ?? 'whatsapp';
   const childrenComplete = prompt.slots.every((slot) => {
     const child = draft.slots[slot.id];
@@ -988,6 +990,10 @@ export function PublicConsentCapture({ prompt, busy, onAction, answerPending = b
     </div></div>
 
     {!mirror && <div className={cn('shrink-0 border-t border-foreground/10 px-8 py-4 flex flex-wrap items-center justify-end gap-3', NARROW_BAR)}>
+      {receptionMustCorrectPhone && (step === 'agreements' || prompt.completed) && <p role="status"
+        className="w-full text-base font-semibold text-(--cd-amber)" data-testid="consent-reception-phone">
+        {t('superviseConsent.checkMobileWithReception')}
+      </p>}
       {prompt.completed ? <p role="status" data-testid="consent-finished">{t(prompt.finishing ? 'superviseConsent.finishing' : 'superviseConsent.waitForTeam')}</p> : <>
         {prompt.notSaved && <p role="status" className="w-full text-right text-base text-(--cd-amber)" data-testid="consent-not-saved">{t('superviseConsent.notSaved')}</p>}
         {shows('agreements') && doneLine && <p className={cn('w-full text-right text-base text-foreground/60', NARROW_LINE)} data-testid="consent-missing">{doneLine}</p>}

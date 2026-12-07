@@ -60,6 +60,28 @@ describe('the paired display', () => {
     };
   }
 
+  it('names the staff correction at Done and after Done until reception corrects the number', () => {
+    const initial = promptOf({ guardianPhone: '+668', phoneFixed: true, contactConfirmed: undefined });
+    const form = open(initial);
+    form.toAgreements();
+    expect(form.text()).toContain(en('superviseConsent.checkMobileWithReception'));
+    expect(form.button(en('common.done'))!.props.disabled).toBe(false);
+    form.view.rerender({ ...initial, completed: true });
+    expect(form.byTest('consent-reception-phone')).toBeDefined();
+    form.view.rerender({ ...initial, completed: true, guardianPhone: PHONE });
+    expect(form.byTest('consent-reception-phone')).toBeUndefined();
+    form.view.unmount();
+  });
+
+  it('shows a missing number after Done only where the registration requires contact', () => {
+    const initial = promptOf({ guardianPhone: '', completed: true, contactConfirmed: undefined });
+    const form = open(initial);
+    expect(form.byTest('consent-reception-phone')).toBeDefined();
+    form.view.rerender({ ...initial, consentRequired: false });
+    expect(form.byTest('consent-reception-phone')).toBeUndefined();
+    form.view.unmount();
+  });
+
   it('a finished form offers Done and says nothing is missing', () => {
     const form = open(promptOf());
     form.toAgreements();

@@ -5,6 +5,7 @@ import type { SupportedLang } from './types';
 // somehow missing a key (defensive; shouldn't happen with this map typed).
 // {{var}} placeholders are substituted by t(key, vars).
 export const DICTIONARY: Record<string, Record<SupportedLang, string>> = {
+  'superviseConsent.checkMobileWithReception': { en: 'Please check the guardian’s mobile number and country code with reception before payment.', zh: '付款前，请与前台核对监护人的手机号码和国家区号。', th: 'ก่อนชำระเงิน กรุณาตรวจสอบหมายเลขโทรศัพท์มือถือและรหัสประเทศของผู้ปกครองกับพนักงานต้อนรับ', ru: 'Перед оплатой уточните у администратора номер мобильного телефона опекуна и код страны.', fr: 'Avant de payer, vérifiez avec l’accueil le numéro de portable du responsable et son indicatif de pays.' },
   'merch.display.guestWelcome': { en: 'Take a piece of OTO Park home — apparel, toys and more.', zh: '把 OTO Park 的欢乐带回家——服饰、玩具及更多好物。', th: 'นำความสุขจาก OTO Park กลับบ้าน ทั้งเสื้อผ้า ของเล่น และอีกมากมาย', ru: 'Заберите частичку OTO Park домой — одежду, игрушки и многое другое.', fr: 'Emportez un peu d’OTO Park chez vous — vêtements, jouets et bien plus.' },
   'superviseConsent.askTeam': { en: 'Ask the team', zh: '请工作人员帮助', th: 'ขอความช่วยเหลือจากทีมงาน', ru: 'Обратиться к сотрудникам', fr: "Demander à l'équipe" },
   'superviseConsent.waitForTeam': { en: 'Thank you. The team will complete the staff checks.', zh: '谢谢。工作人员将完成检查。', th: 'ขอบคุณ ทีมงานจะดำเนินการตรวจสอบให้เสร็จ', ru: 'Спасибо. Сотрудники завершат проверку.', fr: "Merci. L'équipe terminera les vérifications." },

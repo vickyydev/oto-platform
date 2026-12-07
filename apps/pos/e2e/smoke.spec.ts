@@ -1244,6 +1244,22 @@ test('separate display drop-off form is mirrored live on the till and survives a
       await page.getByText(/The family asked for help/).first().screenshot({ path: resolve(formProof, 'cashier-help-after-reload.png') });
     }
     expect(warned).toBe(true);
+
+    // Reception can correct a bad number without leaving the paired form.
+    const editor = page.getByTestId('edit-details');
+    await page.getByTestId('edit-details-open').filter({ visible: true }).click();
+    const mobile = editor.locator('input[type=tel]');
+    await mobile.fill('123');
+    await editor.getByRole('button', { name: 'Close', exact: true }).click();
+    const warning = page.getByTestId('payment-contact-warning');
+    await expect(warning).toContainText('mobile number and country code');
+    await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    await expect(consent.getByTestId('consent-reception-phone')).toBeVisible();
+    await warning.getByRole('button', { name: 'Edit guardian contact' }).click();
+    await mobile.fill(freshDigits());
+    await editor.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(warning).toBeHidden();
+    await expect(consent.getByTestId('consent-reception-phone')).toBeHidden();
   } catch (error) {
     await captureLocalCheck(page, 's857-mirror-failure-staff-local.png').catch(() => undefined);
     await captureLocalCheck(fixture.display, 's857-mirror-failure-display-local.png').catch(() => undefined);

@@ -136,6 +136,7 @@ interface SupervisionGateProps {
    */
   contactConfirmed?: boolean;
   contactPhoneProblem?: 'empty' | 'invalid' | null;
+  onEditContact?: () => void;
   /**
    * SCRUM-915 — the phone till has no customer screen beside this gate: its
    * Continue is how the family's form opens on the phone itself (handed to
@@ -228,6 +229,7 @@ export function SupervisionGate({
   busy = false,
   contactConfirmed,
   contactPhoneProblem,
+  onEditContact,
   continueOpensForm = false,
   lastPhotos,
   onPhotoChoice,
@@ -302,11 +304,12 @@ export function SupervisionGate({
   // messages. `contactConfirmed` stays for a caller that still asks it.
   const contactAsked = anyNeedsConsent && (contactConfirmed !== undefined || contactPhoneProblem !== undefined);
   const contactOk = !contactAsked || contactPhoneProblem == null && contactConfirmed !== false;
-  if (contactAsked && contactPhoneProblem === 'empty') {
+  const showContactWarning = contactAsked && !!contactPhoneProblem && !!onEditContact;
+  if (!showContactWarning && contactAsked && contactPhoneProblem === 'empty') {
     blockers.push('Parent must give the number for messages about their child on the customer screen.');
-  } else if (contactAsked && contactPhoneProblem === 'invalid') {
+  } else if (!showContactWarning && contactAsked && contactPhoneProblem === 'invalid') {
     blockers.push("The parent's number doesn't look like a mobile that can receive messages — check it with them.");
-  } else if (contactAsked && contactConfirmed === false) {
+  } else if (contactAsked && !contactPhoneProblem && contactConfirmed === false) {
     blockers.push('Parent must confirm that the number is the one for their messaging channel on the customer screen.');
   }
   // De-dupe the generic "needs a name" line.
@@ -423,6 +426,17 @@ export function SupervisionGate({
         </div>
       )}
       </div>}
+
+      {showContactWarning && (
+        <div className="mt-2 shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2" data-testid="payment-contact-warning">
+          <p role="status" className="text-sm font-medium text-amber-900 dark:text-amber-200">
+            {contactPhoneProblem === 'empty'
+              ? 'Before payment, enter the guardian’s mobile number and country code.'
+              : 'Payment is blocked. Check the guardian’s mobile number and country code.'}
+          </p>
+          <Button type="button" variant="link" disabled={busy} className="h-auto px-0 py-2" onClick={onEditContact}>Edit guardian contact</Button>
+        </div>
+      )}
 
       {/* SCRUM-954 — on a phone "Continue to payment" was wider than what the
           row left it and ran to the screen's edge: it may now take less than
