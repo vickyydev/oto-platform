@@ -10,6 +10,7 @@ import {
   BEO_AI_ADULTS_MODES,
   BEO_AI_CAKE_MODES,
   BEO_AI_MENUS,
+  BEO_AI_MENU_BILLING,
   BEO_AI_QUOTE_MAX,
   BEO_AI_REQUEST_KINDS,
   asksForMore,
@@ -546,6 +547,7 @@ const quotedTotal = z.object({ amount: z.number().nonnegative(), quantity: z.num
 const MenuLineWithNotes = MenuLineAnswer.extend({
   notes: dishNotes,
   quotedTotal,
+  billing: z.enum(BEO_AI_MENU_BILLING).optional(),
   audience: z.enum(["kids", "adults", "everyone"]).optional(),
   option: optStr(300).describe('one of that food code\'s "names", exactly as listed, when it carries several; left out when the conversation does not say which'),
 });
@@ -781,6 +783,13 @@ export function resolveCatalogueAnswer(
     const shared = food ? foodOptionNamed(names, m.option) ?? foodNameFor(names, m.itemName) : null;
     const matchedName = food || till ? codedLineNameOf(names, till, shared) : null;
     const code = food?.code ?? till?.code ?? null;
+    const fixed = m.billing === "included" && menu === "kids"
+      ? catalogue.setMenus.find((s) => s.id === partyMenuId)?.items.find((item) =>
+          item.type === "always_included" && (
+            (!!code && !!item.productCode && code.toUpperCase() === item.productCode.toUpperCase())
+            || [itemName, matchedName].some((name) => !!name && fold(name) === fold(item.label))
+          ))
+      : undefined;
     // SCRUM-946 (the lane's reviews): the chat's price is written as the price for each item, so a
     // total the chat gives for several ("2 pizzas for 900") is not one. SCRUM-958: the total is
     // kept beside the line, for its reason in the review; never a price each.
@@ -809,6 +818,8 @@ export function resolveCatalogueAnswer(
       matchedName,
       notInMenu: !code,
       chatPrice: m.chatPrice !== undefined && !total ? m.chatPrice : null,
+      ...(m.billing ? { billing: m.billing } : {}),
+      ...(fixed ? { fixedSetItem: { itemId: fixed.id, defaultQuantity: fixed.qty ?? 1 } } : {}),
       ...(total ? { chatTotal: total } : m.chatPrice === undefined && m.quotedTotal && m.quotedTotal.quantity > 1 ? { chatTotal: m.quotedTotal } : {}),
       ...(menu === "bar" && m.audience ? { audience: m.audience } : {}),
       // SCRUM-904: the chat's note on the dish ("no cheese") rides on its line.
@@ -817,13 +828,15 @@ export function resolveCatalogueAnswer(
     };
     // A dish the menu codes is one line per list (per option, when options share the code; a
     // line whose option is not said, by its words); one it lacks stays as the conversation said it.
-    if (code) {
+    if (fixed) {
+      merge(proposal.menuLines, line, (x) => x.fixedSetItem?.itemId === fixed.id);
+    } else if (code) {
       merge(proposal.menuLines, line, (x) =>
-        x.productCode === code && x.menu === menu && (x.audience ?? "everyone") === (line.audience ?? "everyone") && (matchedName ? x.matchedName === matchedName : x.matchedName === null && fold(x.itemName) === fold(itemName)),
+        x.productCode === code && x.menu === menu && x.billing === line.billing && (x.audience ?? "everyone") === (line.audience ?? "everyone") && (matchedName ? x.matchedName === matchedName : x.matchedName === null && fold(x.itemName) === fold(itemName)),
       );
     }
     // SCRUM-904: the same dish the menu lacks named twice is one line too, the later line's.
-    else merge(proposal.menuLines, line, (x) => x.productCode === null && x.menu === menu && (x.audience ?? "everyone") === (line.audience ?? "everyone") && fold(x.itemName) === fold(itemName));
+    else merge(proposal.menuLines, line, (x) => x.productCode === null && x.menu === menu && x.billing === line.billing && (x.audience ?? "everyone") === (line.audience ?? "everyone") && fold(x.itemName) === fold(itemName));
   }
   // SCRUM-958: each choice said only for the adults, as the adults' line of that set-menu dish
   // with its option, written as a SET line on their own menu (one line per group and option; an
@@ -1000,7 +1013,7 @@ export function resolveCatalogueAnswer(
       return true;
     };
     proposal.menuLines = proposal.menuLines.filter((l) => {
-      if (l.menu === "bar") return true;
+      if (l.menu === "bar" || l.billing) return true;
       // SCRUM-958: a line the chat gives a total for names a price too: its own order.
       if (l.chatPrice !== null || l.chatTotal) return kept(l, true);
       const count = l.menu === "kids" ? kids : adultsN;
@@ -1425,6 +1438,11 @@ export function placeStep(step: { time: string; label: string }, from: BeoAiFrom
   const readyBy = setup.readyBy?.value ?? held.readyBy ?? null;
   const beforeParty = (!!start && step.time <= start) || readyBy === step.time;
   if (beforeParty && setup.tasks.some((t) => { const task = fold(t.itemLabel); return !!task && label.includes(task); })) return { to: "setup" };
+  // A timed instruction to prepare a room for a later show is its own staff activity.
+  if (!beforeParty && /^(?:prepare\b|set\s*up\b|stage\b|подготов|настро|เตรียม|จัดเตรียม)/iu.test(label)) {
+    addActivity(p, step, from);
+    return { to: "activity" };
+  }
 
   // A show of the proposal.
   const show = showOfStep(step, p.entertainment);

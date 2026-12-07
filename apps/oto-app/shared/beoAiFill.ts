@@ -262,8 +262,14 @@ export function foodNamesFor(
 
 // --- What the model proposed, checked ---------------------------------------------------
 
+export const BEO_AI_MENU_BILLING = ["included", "pending_price"] as const;
+export type BeoAiMenuBilling = (typeof BEO_AI_MENU_BILLING)[number];
+
 export interface BeoAiMenuLine {
   menu: BeoAiMenu;
+  billing?: BeoAiMenuBilling;
+  /** An explicitly listed kids' portion of a fixed dish in the selected set menu. */
+  fixedSetItem?: { itemId: string; defaultQuantity: number };
   /** The message's own words. */
   itemName: string;
   quantity: number;
@@ -966,6 +972,7 @@ export const BeoAiApproveBodySchema = z
     setMenu: z
       .object({
         templateId: uuid,
+        fixedQuantities: z.array(z.object({ itemId: text(100), quantity: qty, notes: z.string().trim().min(1).max(1000).optional() }).strict()).max(50).optional(),
         // SCRUM-904: `notes`, the chat's note on the dish chosen, carried onto its line of the set menu.
         choices: z
           .array(z.object({ itemId: text(100), options: z.array(text(200)).min(1).max(20), notes: z.string().trim().min(1).max(1000).optional() }).strict())
@@ -983,6 +990,7 @@ export const BeoAiApproveBodySchema = z
             quantity: qty,
             productCode: z.string().trim().min(1).max(64).nullable(),
             notes: z.string().max(1000).nullable(),
+            billing: z.enum(BEO_AI_MENU_BILLING).optional(),
             /**
              * SCRUM-926: the catalogue's name of the option the review shows, sent when the
              * dish's till code carries several (the server writes it only when it is one of them).

@@ -17,6 +17,7 @@ import {
   type BeoAiExtra,
   type BeoAiFrom,
   type BeoAiMenu,
+  type BeoAiMenuLine,
   type BeoAiOrigin,
   type BeoAiPackage,
   type BeoAiReadLine,
@@ -90,6 +91,8 @@ export interface ReviewText extends Reviewed<string> {
 export interface ReviewMenuLine {
   key: string;
   menu: BeoAiMenu;
+  billing?: BeoAiMenuLine["billing"];
+  fixedSetItem?: BeoAiMenuLine["fixedSetItem"];
   itemName: string;
   quantity: number;
   productCode: string | null;
@@ -647,6 +650,8 @@ export function initialReviewState(
         matchedName: l.matchedName,
         notInMenu: l.notInMenu,
         chatPrice: l.chatPrice,
+        ...(l.billing ? { billing: l.billing } : {}),
+        ...(l.fixedSetItem ? { fixedSetItem: l.fixedSetItem } : {}),
         from: l.from,
         changed: false,
         // SCRUM-1170: a dish the POS menu lacks is kept as a typed line unless the reviewer leaves it out.
@@ -824,7 +829,7 @@ const TOTAL_LABELS: Record<BeoAiTotal["of"], string> = {
  * (it may net a credit).
  */
 export function reviewTotalsOf(review: Pick<BeoAiReview, "proposal" | "catalogue">, state: BeoAiReviewState): ReviewTotal[] {
-  const kept = state.menuLines.filter((l) => (!l.notInMenu || l.decision !== "drop") && !l.setMenuItemId);
+  const kept = state.menuLines.filter((l) => (!l.notInMenu || l.decision !== "drop") && !l.setMenuItemId && !l.billing);
   const lineAmount = (l: ReviewMenuLine): number | null =>
     typeof l.price === "number" ? l.price * l.quantity : l.chatTotal ? l.chatTotal.amount : null;
   const sum = (amounts: Array<number | null>): number | null =>
@@ -1085,7 +1090,7 @@ export function adultsFoldNoticeOf(review: Pick<BeoAiReview, "catalogue"> & Part
   // SCRUM-958: an adults' SET line of a set-menu dish is the adults' own menu, never folded.
   const setLines = kept.filter((l) => !!adultsSetLineGroupOf(review, state, l));
   const adults = kept.filter((l) => l.menu === "adults" && !setLines.includes(l));
-  const repeat = adults.length > 0 && adultsLinesRepeatOf(review, state, kept, adults);
+  const repeat = adults.length > 0 && !adults.some((line) => line.billing) && adultsLinesRepeatOf(review, state, kept, adults);
   // The adults' menu is their own when a line of theirs is not the kids' menu repeated.
   const own = setLines.length > 0 || (adults.length > 0 && repeat === false);
   const n = before + (repeat === true ? adults.length : 0);
@@ -1383,7 +1388,7 @@ export function undecidedLines(state: BeoAiReviewState): number {
  * the kitchen is never sent an option the family did not name.
  */
 export function undecidedOptions(state: BeoAiReviewState): number {
-  return state.menuLines.filter((l) => !l.notInMenu && !!l.options && l.options.length > 1 && !(l.matchedName && l.options.includes(l.matchedName))).length;
+  return state.menuLines.filter((l) => !l.notInMenu && !l.fixedSetItem && l.billing !== "pending_price" && !!l.options && l.options.length > 1 && !(l.matchedName && l.options.includes(l.matchedName))).length;
 }
 
 export const packageOf = (review: Pick<BeoAiReview, "catalogue">, id: string | null): BeoAiPackage | undefined =>
@@ -1421,10 +1426,10 @@ export const thb = (baht: number) => `฿${baht.toLocaleString("en", { maximumFr
  */
 export function priceOfLine(
   review: Pick<BeoAiReview, "catalogue" | "read">,
-  line: Pick<BeoAiReview["proposal"]["menuLines"][number], "chatPrice" | "productCode" | "notInMenu" | "setMenuItemId">,
+  line: Pick<BeoAiReview["proposal"]["menuLines"][number], "chatPrice" | "productCode" | "notInMenu" | "setMenuItemId" | "billing">,
 ): Pick<ReviewMenuLine, "price" | "priceFrom"> {
   // SCRUM-958: the adults' SET line of a set-menu dish is part of the package: no price.
-  if (line.setMenuItemId) return { price: null, priceFrom: null };
+  if (line.setMenuItemId || line.billing) return { price: null, priceFrom: null };
   if (line.chatPrice !== null) return { price: line.chatPrice, priceFrom: "chat" };
   if (review.read?.mode === "confirmation") return { price: null, priceFrom: null };
   const till = line.notInMenu ? undefined : tillItemOf(review.catalogue, line.productCode);
@@ -1601,7 +1606,13 @@ export function approveBodyOf(
     const notes = choiceNotesOf(review, g.id, sent);
     return [{ itemId: g.id, options: sent, ...(notes ? { notes } : {}) }];
   });
-  const setMenu = state.setMenuId.value ? { templateId: state.setMenuId.value, choices } : null;
+  const fixedQuantities = state.setMenuId.value === review.proposal.setMenu?.templateId
+    ? state.menuLines.flatMap((line) => line.fixedSetItem && line.decision !== "drop" ? [{
+        itemId: line.fixedSetItem.itemId, quantity: Math.round(line.quantity),
+        ...(line.notes?.trim() ? { notes: line.notes.trim() } : {}),
+      }] : [])
+    : [];
+  const setMenu = state.setMenuId.value ? { templateId: state.setMenuId.value, choices, ...(fixedQuantities.length ? { fixedQuantities } : {}) } : null;
   if (setMenu) note("setMenu", state.setMenuId);
 
   // A typed line keeps its identity on a second read even if its wording changes.
@@ -1615,7 +1626,7 @@ export function approveBodyOf(
     return { confirmationLineKey: review.read.confirmationKey + "-" + Math.min(...aliases) };
   }
   const menuLines = state.menuLines
-    .filter((l) => !l.notInMenu || l.decision === "keep")
+    .filter((l) => !l.fixedSetItem && (!l.notInMenu || l.decision === "keep"))
     .filter((l) => l.itemName.trim() && l.quantity > 0)
     .map((l, i) => {
       note(`menu:${i}`, l);
@@ -1636,14 +1647,15 @@ export function approveBodyOf(
         menu: l.menu,
         itemName: l.itemName.trim(),
         quantity: Math.round(l.quantity),
-        productCode: l.notInMenu ? null : l.productCode,
-        ...(l.notInMenu ? lineKey(l.from?.line, state.menuLines) : {}),
+        productCode: l.notInMenu || l.billing === "pending_price" ? null : l.productCode,
+        ...(l.notInMenu || l.billing ? lineKey(l.from?.line, state.menuLines) : {}),
+        ...(l.billing ? { billing: l.billing } : {}),
         // SCRUM-904: the chat's note on the dish, as the reviewer left it.
         notes: l.notes?.trim() || null,
         // SCRUM-926: the option shown, where options share the code, so the kitchen gets that one.
-        ...(!l.notInMenu && l.options && l.matchedName && l.options.includes(l.matchedName) ? { option: l.matchedName } : {}),
+        ...(!l.notInMenu && l.billing !== "pending_price" && l.options && l.matchedName && l.options.includes(l.matchedName) ? { option: l.matchedName } : {}),
         // SCRUM-946: the price shown, for each item.
-        ...(typeof l.price === "number" && Number.isFinite(l.price) && l.price > 0 ? { price: Math.round(l.price * 100) / 100 } : {}),
+        ...(!l.billing && typeof l.price === "number" && Number.isFinite(l.price) && l.price > 0 ? { price: Math.round(l.price * 100) / 100 } : {}),
         // SCRUM-1170: a bar line's table, as the text's heading says it.
         ...(l.menu === "bar" && (l.audience === "kids" || l.audience === "adults") ? { audience: l.audience } : {}),
       };

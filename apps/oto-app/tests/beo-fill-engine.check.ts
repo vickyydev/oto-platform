@@ -43,7 +43,8 @@ import {
   beoFillFieldsBrief,
   type BeoFillAnswer,
 } from "../shared/beoFillFields";
-import type { BeoAiCatalogueView } from "../shared/beoAiFill";
+import type { BeoAiCatalogueView, BeoAiReview } from "../shared/beoAiFill";
+import { approveBodyOf, initialReviewState } from "../client/src/lib/beo-ai-review";
 import { resolveCatalogueAnswer, type TranscriptRef } from "../server/lib/beoCatalogueFill";
 import {
   engineFillReader,
@@ -165,7 +166,51 @@ await check("1. the enforced structure is generated from the field map: every fi
   assert.deepEqual(schema.properties.at.items.properties.key.enum, BEO_FILL_FIELDS.map((f) => f.key));
   assert.deepEqual(schema.properties.lines.items.properties.section.enum, BEO_FILL_SECTIONS.map((s) => s.key));
   assert.deepEqual(schema.properties.notes.items.properties.box.enum, BEO_FILL_NOTE_BOXES.map((b) => b.key));
-  assert.deepEqual(schema.properties.lines.items.required, ["section", "id", "name", "qty", "price", "total", "time", "option", "note", "line"]);
+  assert.deepEqual(schema.properties.lines.items.required, ["section", "id", "name", "qty", "price", "total", "time", "option", "note", "billing", "line"]);
+});
+
+await check("walkthrough routes included portions, extras, pending prices and timed prep through the review", () => {
+  const menu = PARK.setMenus[0]!;
+  const catalogue: BeoAiCatalogueView = {
+    ...PARK,
+    setMenus: [{ ...menu, items: [...menu.items, { id: "fixed-waffle", type: "always_included", label: "Waffle", productCode: "ZZ-2", qty: 3 }] }],
+  };
+  const refs = refsOf([
+    "Party at 16:30", "ZZ Gold party", "Kids: 2 Waffles included",
+    "Adults: 1 Waffle included", "One more Waffle for adults — 180 THB",
+    "Adults: cheese platter, price to confirm", "Apple juice included",
+    "Prepare the room for Bubble show at 18:05; turn on the lights",
+    "Bubble show at 18:15 — 5500 THB",
+  ].join("\n"));
+  const answer = readFillAnswer(answerOf({
+    fields: { startTime: "16:30" }, at: { startTime: 1 },
+    lines: [
+      { section: "package", id: "P1", name: "ZZ Gold party", line: 2 },
+      { section: "kids_food", id: "ZZ-2", name: "Waffle", qty: 2, billing: "included", line: 3 },
+      { section: "adults_food", id: "ZZ-2", name: "Waffle", billing: "included", line: 4 },
+      { section: "adults_food", id: "ZZ-2", name: "Waffle", price: 180, line: 5 },
+      { section: "adults_food", name: "Cheese platter", billing: "pending_price", line: 6 },
+      { section: "drink", id: "ZZ-9", name: "Apple", billing: "included", line: 7 },
+      { section: "setup_task", name: "Prepare the room for Bubble show", time: "18:05", note: "turn on the lights", line: 8 },
+      { section: "show", id: "E1", name: "Bubble show", time: "18:15", price: 5500, line: 9 },
+    ],
+  }));
+  assert.ok(answer);
+  const reading = rawOfFillAnswer(answer, fillListsOf(catalogue), catalogue);
+  const proposal = proposalOfFill({ reading, catalogue, refs, posTakesDeposits: true, resolve: resolveCatalogueAnswer });
+  assert.deepEqual(proposal.menuLines.find((line) => line.menu === "kids")?.fixedSetItem, { itemId: "fixed-waffle", defaultQuantity: 3 });
+  const review: BeoAiReview = { catalogue, proposal, held: { activities: [], stepWords: {}, allergies: null, adultsMode: "unset" } };
+  const state = initialReviewState(review, {});
+  const body = approveBodyOf(review, state, { conversationId: null, messageId: null });
+  assert.deepEqual(body.setMenu?.fixedQuantities, [{ itemId: "fixed-waffle", quantity: 2 }]);
+  assert.deepEqual(body.menuLines.map((line) => [line.menu, line.itemName, line.billing, line.price ?? null]), [
+    ["adults", "Waffle", "included", null], ["adults", "Waffle", undefined, 180],
+    ["adults", "Cheese platter", "pending_price", null], ["bar", "Apple", "included", null],
+  ]);
+  assert.deepEqual(body.details?.programmeActivities, [{ name: "Prepare the room for Bubble show, turn on the lights", time: "18:05" }]);
+  assert.equal(body.entertainment.find((entry) => entry.templateId === "ent-zz-bubble")?.time, "18:15");
+  const kept = { ...state, menuLines: state.menuLines.map((line) => line.fixedSetItem ? { ...line, decision: "drop" as const } : line) };
+  assert.equal(approveBodyOf(review, kept, { conversationId: null, messageId: null }).setMenu?.fixedQuantities, undefined);
 });
 
 await check("1. the structure keeps the API's limits: every key required, no optional key, no union type, no nested object per field", () => {

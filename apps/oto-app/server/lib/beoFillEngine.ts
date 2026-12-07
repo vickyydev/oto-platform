@@ -203,8 +203,9 @@ HOW THE LINES WORK
 - One item of the text is one entry of "lines", in the one section it belongs to. Give "qty" (1 when the text gives no number), "price" (the price of ONE, only when the text writes it or writes a total for a single one) and "total" (the line's own total, only when the text writes it). "2 × 400 = 800" is qty 2, price 400, total 800. "Entry for 11 adults — 2,750" is qty 11, price -1, total 2750. Never work out a price the text does not write.
 - "name" is the item in the text's own words, with its size or serving when the text gives one ("Apple juice, decanter 1 liter"). "note" is anything else the text says of that one item ("no cheese", "included in the package").
 - A table's heading says whose food it is: dishes under the kids' table are kids_food and its drinks kids_drink; under the adults' table adults_food and adults_drink.
+- For each dish and drink set billing to included if its line or heading says it comes from the package, pending_price if the team still needs to confirm its price, and usual otherwise. Keep an included portion and a paid portion of the same dish as separate entries. Use usual for other sections.
 - The text's schedule: the party's start is the field startTime, the cake's time is cakeTime, a time for the food or the drinks is kidsFoodTime, adultsFoodTime or drinksTime (one time for "food and drinks" with nobody named is kidsFoodTime and drinksTime; adultsFoodTime only when the text times the adults' own food), a show's time is that show's own "time". Only a moment that is none of those is a "moment" line.
-- A show, game or workshop is one "show" line even when the text names it twice, once with its time and once with its price: one entry with both, its "line" the one with the price. A show that has its time is not a "moment" as well.
+- A show, game or workshop is one "show" line even when the text names it twice, once with its time and once with its price: one entry with both, its "line" the one with the price. A show that has its time is not a "moment" as well. Keep the named characters and instructions for immediately after the show on its note when they have no time of their own.
 - A note about one dish ("no cheese on the pizza") is that dish's "note", not a note of its own.
 
 THE PARK'S LISTS AND THEIR IDS
@@ -212,7 +213,7 @@ After this instruction come the lists of the park this party is at. Where a sect
 - Only an id that is in the lists. When the park has no such item, or the text's item is clearly another thing (a decanter of juice at 302 is not the glass at 50), leave "id" empty and keep the text's words: the line is kept as a typed line, nothing is lost.
 - A package is the park's own when the text names it, or when it names a package at a price that is that package's price for the party's day. A package the park does not offer keeps its name and price with an empty id.
 - A set menu's choice names the slot's id and, in "option", one of that slot's options exactly as listed. A set menu the text says was chosen without saying the choices has no set_choice lines.
-- A dish the set menu already gives is a line only when the text orders more of it.
+- A dish already in the set menu is a line when the text orders more of it or explicitly gives a serving count from the package. For a named fixed package portion, make a kids_food or adults_food entry with billing included and the exact count. A scheduled staff action during the party is a moment with its own time, even when it prepares a room for a named show.
 
 NOTES, TOTALS AND THE REST
 - "notes": each thing the text says that is no field and no line goes to the one box it belongs to, in the text's own words, one note for one line of the text.
@@ -499,7 +500,8 @@ export function readFillAnswer(text: string): BeoFillAnswer | null {
       const name = str(l.name);
       if (!section || (!name && !str(l.id))) return [];
       const qty = typeof l.qty === "number" && Number.isInteger(l.qty) && l.qty > 0 ? l.qty : 1;
-      return [{ section, id: str(l.id), name, qty, price: num(l.price), total: num(l.total), time: str(l.time), option: str(l.option), note: str(l.note), line: wholeLine(l.line) }];
+      const billing = l.billing === "included" || l.billing === "pending_price" ? l.billing : undefined;
+      return [{ section, id: str(l.id), name, qty, price: num(l.price), total: num(l.total), time: str(l.time), option: str(l.option), note: str(l.note), ...(billing ? { billing } : {}), line: wholeLine(l.line) }];
     }),
     notes: list(parsed.notes).flatMap((n) => {
       const box = oneOf(n.box, boxes);
@@ -623,6 +625,13 @@ function matchQuotedOptions(answer: BeoFillAnswer, numbered: string, catalogue: 
     ...(catalogue.till ?? []).map(t => ({ section: t.station, id: t.code, name: t.name, price: t.priceSatang })),
   ];
   for (const item of answer.lines) {
+    if (!item.id && item.billing === "included") {
+      const station = DRINK_SECTIONS[item.section] ? "bar" : ["kids_food", "adults_food"].includes(item.section) ? "kitchen" : null;
+      if (station) {
+        const exact = offers.filter((offer) => offer.section === station && nameKey(offer.name) === nameKey(item.name));
+        if (exact.length === 1 && exact[0]!.id) item.id = exact[0]!.id;
+      }
+    }
     if (item.id || item.note || item.qty !== 1) continue;
     const section = item.section;
     const kind = section === "kids_food" || section === "adults_food" ? "kitchen"
@@ -834,6 +843,7 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
           menu: MENU_OF[l.section],
           quantity: l.qty,
           notInMenu: !code,
+          ...((price ?? 0) <= 0 && l.total <= 0 && (l.billing === "included" || l.billing === "pending_price") ? { billing: l.billing } : {}),
           ...quotedTotal,
           ...(DRINK_SECTIONS[l.section] ? { audience: DRINK_SECTIONS[l.section] } : {}),
           ...priced,
@@ -856,7 +866,11 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
         else requests.push({ kind: "special_request", text: [l.name, l.note].filter(Boolean).join(", ").slice(0, 1000), ...use(l.line) });
         break;
       case "setup_task":
-        tasks.push({ label: l.name.slice(0, 300), ...(l.note ? { notes: l.note.slice(0, 1000) } : {}), ...use(l.line) });
+        if (l.time && l.time > String(answer.fields.startTime?.v ?? "")) {
+          timeline.push({ time: l.time, label: [l.name, l.note].filter(Boolean).join(", ").slice(0, 300), ...use(l.line) });
+        } else {
+          tasks.push({ label: l.name.slice(0, 300), ...(l.note ? { notes: l.note.slice(0, 1000) } : {}), ...use(l.line) });
+        }
         break;
       case "reminder":
         reminders.push({ description: [l.name, l.note].filter(Boolean).join(", ").slice(0, 500), type: "extra", ...use(l.line) });

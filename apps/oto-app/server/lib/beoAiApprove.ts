@@ -179,6 +179,8 @@ export type ApproveOutcome =
 type KitchenLine = Record<string, unknown> & { source?: string };
 
 const asLines = (v: unknown): KitchenLine[] => (Array.isArray(v) ? (v as KitchenLine[]) : []);
+const isSetMenuSlot = (line: KitchenLine) => line.source === "set_menu" && (!!line.groupId || String(line.id ?? "").startsWith("set_"));
+const billingKindOf = (line: KitchenLine) => line.source === "set_menu" ? "included" : line.pricePending === true ? "pending_price" : "extra";
 /** A review changes only the named dishes; unrelated manual lines keep their identity and edits. */
 function mergeReviewedLines(current: KitchenLine[], proposed: KitchenLine[]): KitchenLine[] {
   const result = [...current];
@@ -186,18 +188,19 @@ function mergeReviewedLines(current: KitchenLine[], proposed: KitchenLine[]): Ki
   const reserved = new Set(proposed.map(l => l.confirmationLineKey).filter(Boolean));
   for (const line of proposed) {
     const key = line.confirmationLineKey;
-    let at = key ? result.findIndex(held => held.confirmationLineKey === key && held.source !== "set_menu") : -1;
+    let at = key ? result.findIndex(held => held.confirmationLineKey === key && !isSetMenuSlot(held) && billingKindOf(held) === billingKindOf(line)) : -1;
     if (at < 0) {
       const candidates = key ? current : result;
-      at = candidates.findIndex((held, i) => (!key || !used.has(i)) && held.source !== "set_menu" && !reserved.has(held.confirmationLineKey)
+      at = candidates.findIndex((held, i) => (!key || !used.has(i)) && !isSetMenuSlot(held) && !reserved.has(held.confirmationLineKey)
         && (!key || !held.confirmationLineKey || String(held.confirmationLineKey).split("-")[0] !== String(key).split("-")[0])
         && fold(held.itemName) === fold(line.itemName) && fold(held.productCode) === fold(line.productCode)
+        && billingKindOf(held) === billingKindOf(line)
         && (held.audience ?? "everyone") === (line.audience ?? "everyone"));
     }
-    if (at < 0) result.push({ ...line, chargeApproved: true });
+    if (at < 0) result.push({ ...line, chargeApproved: billingKindOf(line) === "extra" });
     else {
       used.add(at);
-      result[at] = { ...result[at], ...line, id: result[at]!.id, chargeApproved: result[at]!.chargeApproved === true };
+      result[at] = { ...result[at], ...line, id: result[at]!.id, chargeApproved: billingKindOf(line) === "extra" && result[at]!.chargeApproved === true };
     }
   }
   return result;
@@ -316,6 +319,10 @@ export function refuseApproval(
   if (body.setMenu) {
     const menu = catalogue.setMenus.find((m) => m.id === body.setMenu!.templateId);
     if (!menu) return "The set menu is not one of this park group's set menus. Choose it again in the review.";
+    const fixed = body.setMenu.fixedQuantities ?? [];
+    if (new Set(fixed.map((f) => f.itemId)).size !== fixed.length || fixed.some((f) => !menu.items.some((item) => item.type === "always_included" && item.id === f.itemId))) {
+      return "Check the included quantities against this set menu before approving.";
+    }
     for (const c of body.setMenu.choices) {
       const group = menu.items.find((i) => i.id === c.itemId && i.type === "choice_group") as Extract<BeoAiSetMenuItem, { type: "choice_group" }> | undefined;
       if (!group) return "A set-menu choice is not one of the set menu's choices. Choose it again in the review.";
@@ -887,15 +894,21 @@ export async function approveBeoAiFill(
         // The set menu's lines: what it always includes, and every group's choice.
         // SCRUM-904: the chat's note on a dish chosen rides on that dish's line.
         const resolved = resolveSetMenuLines(menu.items, selections).map((line) => {
+          const fixed = body.setMenu!.fixedQuantities?.find((item) => item.itemId === line.groupId);
+          if (fixed) return { ...line, quantity: fixed.quantity, ...(fixed.notes ? { notes: fixed.notes } : {}) };
+          if (plan?.setMenuTemplateId === menu.id && menu.items.some((item) => item.type === "always_included" && item.id === line.groupId)) {
+            const saved = kids.find((item) => isSetMenuSlot(item) && item.groupId === line.groupId);
+            if (saved) return { ...line, ...saved };
+          }
           const said = body.setMenu!.choices.find((c) => c.itemId === line.groupId && c.notes && c.options.includes(line.itemName));
           return said ? { ...line, notes: [line.notes, said.notes!.trim()].filter(Boolean).join(" · ") } : line;
         });
-        kids = [...resolved, ...kids.filter((l) => l.source !== "set_menu")];
+        kids = [...resolved, ...kids.filter((l) => !isSetMenuSlot(l))];
         // SCRUM-1097 (D6): the set menu is the kids' menu. The adults' own list keeps its set-menu dishes
         // (they are theirs, never the kids' copied), except those of a set menu this approval replaces.
         if (plan?.setMenuTemplateId !== menu.id) {
           const groups = new Set(menu.items.map((item) => item.id));
-          adults = adults.filter((l) => l.source !== "set_menu" || groups.has(String(l.groupId ?? "")));
+          adults = adults.filter((l) => !isSetMenuSlot(l) || groups.has(String(l.groupId ?? "")));
         }
         written.setMenu = true;
         written.choices = approved.length;
@@ -927,7 +940,7 @@ export async function approveBeoAiFill(
       const lineOf = (l: BeoAiApproveBody["menuLines"][number]): KitchenLine => {
         // SCRUM-926: the option the review showed when options share one code (never the first).
         // SCRUM-946: among the names the party's own set menu gives the code.
-        const coded = codedLine(l, setMenuTemplateId);
+        const coded = codedLine(l.billing === "pending_price" ? { ...l, productCode: null } : l, setMenuTemplateId);
         if (coded.code) matches.push({ kind: "menu", code: coded.code, name: coded.name });
         return {
           id: `ai_${randomUUID()}`,
@@ -936,12 +949,13 @@ export async function approveBeoAiFill(
           quantity: l.quantity,
           // SCRUM-944: the till's code is the line's own product code, as a line picked from the
           // till's menu holds it (SCRUM-905), never in its note; a line no menu codes says so.
-          notes: [coded.code ? null : "Not in the menu", l.notes?.trim() || null].filter(Boolean).join(" · "),
-          included: false,
+          notes: [l.billing === "pending_price" ? "Price pending" : coded.code || l.billing === "included" ? null : "Not in the menu", l.notes?.trim() || null].filter(Boolean).join(" · "),
+          included: l.billing === "included",
           // SCRUM-946: an EXTRA, at the price the review shows for each item (the chat's, or the
           // till's weekday price as the picker writes it), else none.
-          price: priceOf(l),
-          ...(setMenuEnabled ? { source: "additional" } : {}),
+          price: l.billing ? 0 : priceOf(l),
+          ...(l.billing === "pending_price" ? { pricePending: true } : {}),
+          ...(l.billing === "included" ? { source: "set_menu" } : setMenuEnabled ? { source: "additional" } : {}),
           ...(coded.code ? { productCode: coded.code } : {}),
         };
       };
@@ -982,7 +996,7 @@ export async function approveBeoAiFill(
       // a coded line opens with is not one) and no word asking for more; and, as SCRUM-829 has it,
       // only when with the set menu's copies they name the kids' whole list and nothing else.
       const adultsCount = body.event.numAdults ?? ev?.numAdults ?? null;
-      const adultsRepeat = adultsLinesRepeatKids(
+      const adultsRepeat = !adultsSaidLines.some((l) => l.billing) && adultsLinesRepeatKids(
         kids,
         adultsSaidLines.map((l, i) => ({
           itemName: typeof adultsExtra[i]?.itemName === "string" ? (adultsExtra[i]!.itemName as string) : l.itemName,
@@ -1152,18 +1166,19 @@ export async function approveBeoAiFill(
     }
     if (barLines.length > 0) {
       const items = barLines.map((l) => {
-        const coded = codedLine(l, body.setMenu?.templateId ?? null);
+        const coded = codedLine(l.billing === "pending_price" ? { ...l, productCode: null } : l, body.setMenu?.templateId ?? null);
         if (coded.code) matches.push({ kind: "bar", code: coded.code, name: coded.name });
         return {
           id: `ai_${randomUUID()}`,
           ...(l.confirmationLineKey ? { confirmationLineKey: l.confirmationLineKey } : {}),
           itemName: coded.name ?? l.itemName,
           quantity: l.quantity,
-          chargeApproved: true,
           // SCRUM-944: the drink's till code on the line itself, as a drink picked from the till's menu.
-          notes: l.notes?.trim() || "",
-          included: false,
-          price: priceOf(l),
+          notes: [l.billing === "pending_price" ? "Price pending" : null, l.notes?.trim() || null].filter(Boolean).join(" · "),
+          included: l.billing === "included",
+          price: l.billing ? 0 : priceOf(l),
+          ...(l.billing === "included" ? { source: "set_menu" } : {}),
+          ...(l.billing === "pending_price" ? { pricePending: true } : {}),
           ...(coded.code ? { productCode: coded.code } : {}),
           // SCRUM-1170: whose table the drink is for, as the text's heading says it (absent: for everyone).
           ...(l.audience === "kids" || l.audience === "adults" ? { audience: l.audience } : {}),

@@ -197,6 +197,8 @@ export interface BeoFillAnswerLine {
   option: string;
   /** The text's other words about the item; "" when none. */
   note: string;
+  /** Explicit food or drink billing treatment, independent of its catalogue match. */
+  billing?: "usual" | "included" | "pending_price";
   line: number;
 }
 
@@ -261,6 +263,7 @@ export function beoFillAnswerSchema(): JsonSchema {
         time: { type: "string", description: 'HH:MM when the text gives the item a time; "" otherwise' },
         option: { type: "string", description: 'the option chosen, exactly as the park\'s list writes it; "" otherwise' },
         note: { type: "string", description: 'the text\'s other words about this item, as written; "" when none' },
+        billing: { type: "string", enum: ["usual", "included", "pending_price"], description: "For a dish or drink, included when the confirmation supplies it as part of the package, pending_price when the price still needs confirmation, usual otherwise. Use usual for other sections." },
         line: LINE,
       }),
     },

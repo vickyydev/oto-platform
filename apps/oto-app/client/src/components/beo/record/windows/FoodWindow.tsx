@@ -987,7 +987,14 @@ function DishRow({ list, line, open, onToggle, menuTime, items, charge, held, pa
                     const baht = e.target.value.trim() ? bahtOfTyped(e.target.value) : 0;
                     if (baht === null) return setInvalid(priceKey, `The price of ${name} is an amount in baht, such as 120.`);
                     setInvalid(priceKey, null);
-                    set({ price: baht });
+                    set({
+                      price: baht,
+                      ...(baht > 0 && line.pricePending === true ? {
+                        pricePending: false,
+                        chargeApproved: true,
+                        notes: String(line.notes ?? "").replace(/^Price pending(?: · )?/, ""),
+                      } : {}),
+                    });
                   }}
                   data-testid="fw-dish-price"
                 />

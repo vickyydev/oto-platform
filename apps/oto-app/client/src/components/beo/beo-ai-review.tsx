@@ -996,8 +996,32 @@ function ReviewSections({
             menuLines[i] = { ...l, ...patch, changed: patch.decision !== undefined && Object.keys(patch).length === 1 ? l.changed : true };
             set({ menuLines });
           };
+          if (l.fixedSetItem) {
+            if (state.setMenuId.value !== review.proposal.setMenu?.templateId) return null;
+            const useDefault = l.decision === "drop";
+            const defaultQuantity = l.fixedSetItem.defaultQuantity;
+            return (
+              <div key={l.key} className="space-y-1 text-sm" data-testid="ai-review-fixed-package-portion">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span>{l.matchedName ?? l.itemName}</span>
+                  <span>× {useDefault ? defaultQuantity : l.quantity}</span>
+                  <span className="text-xs text-muted-foreground">Included in the kids’ set</span>
+                  <SourceMark field={l} />
+                </div>
+                {l.quantity !== defaultQuantity && (
+                  <div className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
+                    <span>Package default × {defaultQuantity}. Confirmation × {l.quantity}.</span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => update({ decision: useDefault ? "keep" : "drop" })}>
+                      {useDefault ? "Use confirmation quantity" : "Keep saved or package quantity"}
+                    </Button>
+                  </div>
+                )}
+                <ChatSays from={l.from} indent={false} />
+              </div>
+            );
+          }
           // SCRUM-926: options sharing the line's till code; one nobody chose waits for staff.
-          const optionOpen = !l.notInMenu && !!l.options && !(l.matchedName && l.options.includes(l.matchedName));
+          const optionOpen = !l.notInMenu && l.billing !== "pending_price" && !!l.options && !(l.matchedName && l.options.includes(l.matchedName));
           // SCRUM-958: the adults' SET line of a set-menu dish: on the adults' own menu, not charged.
           const setGroup = adultsSetLineGroupOf(review, state, l);
           return (
@@ -1035,7 +1059,7 @@ function ReviewSections({
                   <span className="flex-1 min-w-[8rem]" data-testid="text-ai-review-match">{beoAiMatchLabel(l.itemName, l.matchedName, l.productCode)}</span>
                 )}
                 {/* SCRUM-944: the till's own item the line is matched to, with the till's price. */}
-                {!l.notInMenu && !setGroup && tillMatchOf(review, l.productCode) && (
+                {!l.notInMenu && !setGroup && !l.billing && tillMatchOf(review, l.productCode) && (
                   <span className="text-xs text-muted-foreground shrink-0" data-testid="text-ai-review-till-price">
                     {`Till ${thb(tillMatchOf(review, l.productCode)!.price)}`}
                   </span>
@@ -1046,6 +1070,11 @@ function ReviewSections({
                 </Button>
               </div>
               <ChatSays from={l.from} indent={false} />
+              {l.billing && (
+                <p className="text-xs text-muted-foreground" data-testid="ai-review-menu-billing">
+                  {l.billing === "included" ? "Included · no extra charge" : "Price pending · confirm before charging"}
+                </p>
+              )}
               {/* SCRUM-958: a total the chat gives for several is named, never written as a price each. */}
               {l.chatTotal && (
                 <div className="text-xs text-muted-foreground" data-testid="text-ai-review-chat-total">
@@ -1065,7 +1094,7 @@ function ReviewSections({
                 </div>
               )}
               {/* SCRUM-926: the option of a dish whose till code several options share, as the kitchen gets it. */}
-              {!l.notInMenu && l.options && (
+              {!l.notInMenu && l.billing !== "pending_price" && l.options && (
                 <div className={cn("flex items-center gap-2 text-xs flex-wrap", optionOpen && "text-amber-800 dark:text-amber-200")}>
                   {optionOpen && <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
                   <span className={cn(!optionOpen && "text-muted-foreground")}>
@@ -1086,7 +1115,7 @@ function ReviewSections({
               )}
               {/* SCRUM-946: the price written on the line, for each item, as Approve and create writes it.
                   SCRUM-958: never on an adults' SET line; shown beside a chat's total, to type one. */}
-              {!setGroup && (l.chatPrice !== null || l.price !== null || !!l.chatTotal) && (
+              {!setGroup && !l.billing && (l.chatPrice !== null || l.price !== null || !!l.chatTotal) && (
                 <div className="flex items-center gap-2 text-xs flex-wrap" data-testid="ai-review-menu-price">
                   <span className="text-muted-foreground">Price:</span>
                   <Input
