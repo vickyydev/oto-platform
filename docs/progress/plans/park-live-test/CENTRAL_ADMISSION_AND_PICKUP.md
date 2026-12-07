@@ -47,4 +47,6 @@ During an agreed physical gate test, verify the Entrance and Exit heartbeats bef
 
 ## Standalone gate reader health
 
-**Central reader health (SCRUM-1183).** Both Central readers sent scans after the reader destination was corrected. A standalone reader without a configured direction was shown offline because it never reported its unused side. The box now tracks the directions that serial has reported. If an observed direction stops answering, or a reader is never heard from after the startup allowance, it reports offline. The staging API serves the child-entry change. The new reader software and a real child-band scan remain pending at Central.
+**Central reader health (SCRUM-1183).** Both Central readers sent scans after the reader destination was corrected. A standalone reader without a configured direction was shown offline because it never reported its unused side. The box now tracks the directions that serial has reported. If an observed direction stops answering, or a reader is never heard from after the startup allowance, it reports offline. The staging API serves the child-entry change. The gate-host Pi update and a real child-band scan remain pending at Central.
+
+At 21:38 Bangkok both tills reported the December 4 wristband-design build, one connected guest display and an empty upload queue. Receipt and wristband printers reported no errors. Both gate readers on Till 1 still showed a health warning on that build. Central's two imported nanny shifts ended at 21:38. The till and roster both returned zero on shift at 21:38:41.
