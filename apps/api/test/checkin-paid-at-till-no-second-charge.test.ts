@@ -1,9 +1,10 @@
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { auditLog, band, branch, checkin, paymentAttempt, sale, station, ticketPackage } from '@oto/db';
 import { newId } from '@oto/shared';
 import { checkinCacheItem } from '../src/services/sync-checkin';
 import { startStayOnEntry } from '../src/services/gate-checkin';
+import { withBandGateDetails } from '../src/services/band-gate-details';
 import { RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
@@ -205,6 +206,8 @@ describe('a child arriving at the counter', () => {
     await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, credit));
     await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, { ...credit, eventId: newId(), occurredAt: new Date(Date.parse(at) + 60_000).toISOString() }));
     expect(await read()).toMatchObject({ status: 'in_park', checkedInAt: new Date(at), bandId: issued!.id });
+    const [gateBand] = await withBandGateDetails(ctx.db, [issued!]);
+    expect(gateBand?.validUntil).toBe(new Date(Date.parse(at) + 120 * 60_000).toISOString());
   });
 
   it('defers the band and timer when the parent books for later', async () => {
@@ -214,6 +217,15 @@ describe('a child arriving at the counter', () => {
     expect(filed.statusCode).toBe(200);
     const [waiting] = await ctx.db.select().from(checkin).where(eq(checkin.id, stayId));
     expect(waiting).toMatchObject({ status: 'registered', bandId: null, checkedInAt: null, saleId });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(Date.now() + 30 * 60_000);
+      const arrival = await checkInBooked(stayId);
+      expect(arrival.statusCode, arrival.body).toBe(200);
+      const [issued] = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
+      const [gateBand] = await withBandGateDetails(ctx.db, [issued!]);
+      expect(gateBand!.validUntil).toBe(new Date(issued!.createdAt.getTime() + 120 * 60_000).toISOString());
+    } finally { vi.useRealTimers(); }
   });
 });
 

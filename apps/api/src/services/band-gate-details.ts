@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { band, checkin, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
 import { bandValidUntil, readGuestLanguage, type BandGateDetails } from '@oto/shared';
 import type { Exec } from './tx';
+import type { SaleLinePayload } from './sale';
 
 type BandRow = typeof band.$inferSelect;
 
@@ -38,6 +39,7 @@ export async function withBandGateDetails(
           label: saleLine.label,
           packageName: ticketPackage.name,
           packageGateAccess: ticketPackage.gateAccess,
+          payload: saleLine.payload,
           saleId: saleLine.saleId,
           kind: saleLine.kind,
           stayHours: saleLine.stayHours,
@@ -74,9 +76,10 @@ export async function withBandGateDetails(
       ),
     );
   const childBandIds = rows.filter(r => r.kind === 'kid' && r.saleId && r.saleLineId).map(r => r.id);
-  const closedStays = childBandIds.length ? await db.select({ bandId: checkin.bandId }).from(checkin)
-    .where(and(inArray(checkin.bandId, childBandIds), inArray(checkin.status, ['out', 'cancelled']))) : [];
-  const closedBands = new Set(closedStays.map(row => row.bandId));
+  const stays = childBandIds.length ? await db.select({ bandId: checkin.bandId, saleId: checkin.saleId,
+    status: checkin.status, checkedInAt: checkin.checkedInAt }).from(checkin)
+    .where(inArray(checkin.bandId, childBandIds)) : [];
+  const stayByBand = new Map(stays.map(row => [row.bandId, row]));
   const lineOf = new Map(lines.map((l) => [l.id, l]));
   const paidBranch = new Map(sales.filter(s => s.status === 'finalised').map(s => [s.id, s.branchId]));
   const startOf = new Map(sales.map((s) => [s.id, s.finalisedAt ?? s.occurredAt]));
@@ -86,7 +89,10 @@ export async function withBandGateDetails(
 
   return rows.map((r) => {
     const line = r.saleLineId ? lineOf.get(r.saleLineId) : undefined;
-    const start = r.saleId ? startOf.get(r.saleId) : undefined;
+    const stay = stayByBand.get(r.id);
+    const arrival = (line?.payload as SaleLinePayload | null)?.doorChoice?.arrival;
+    const paidAt = r.saleId ? startOf.get(r.saleId) : undefined;
+    const start = arrival && stay && stay.saleId === r.saleId ? stay.checkedInAt ?? r.createdAt : paidAt;
     const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : null;
     const stayLabel =
       line?.stayDurationLabel ??
@@ -94,7 +100,7 @@ export async function withBandGateDetails(
     return {
       ...r,
       ...(r.kind === 'kid' && r.status === 'active' && r.saleId && paidBranch.get(r.saleId) === r.branchId
-        && !closedBands.has(r.id) && line?.saleId === r.saleId && line.kind === 'kids' && line.packageGateAccess === true
+        && stay?.status !== 'out' && stay?.status !== 'cancelled' && line?.saleId === r.saleId && line.kind === 'kids' && line.packageGateAccess === true
         ? { childEntryAllowed: true } : {}),
       ticketLabel: line ? (line.packageName ?? line.label) : null,
       stayLabel,

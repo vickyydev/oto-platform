@@ -39,6 +39,8 @@ During an agreed physical gate test, verify the Entrance and Exit heartbeats bef
 
 **7 December, supervised admission timing (SCRUM-1183, in development).** A database test rang a child ticket through the counter and completed payment. The receipt run issued a band and linked its print job while the child remained registered. A denied scan and a scan credited to another branch left the timer stopped. A credited Entrance passage started it at the time recorded by the reader. A replay kept the original time. A separate paid future booking had no band or start time. These checks ran against disposable data. This change has yet to be verified on the staging counter, on an offline box and at Central's physical gates.
 
+For a booked arrival, the admission window starts when reception actually issues the band. Once Entrance credits the scan, the purchased play time runs from that scan. Two local database suites passed 18 checks, including a family paying before its band is issued, a denied scan, and a repeat scan. Physical box and offline-sale proof are outstanding.
+
 ## Live HR schedule changes
 
 **7 December, live nanny shifts on open tills (SCRUM-1186).** A committed HR schedule edit signals open tills for the affected park. Each till reads its current roster again. A 30-second recovery check covers lost signals and shift boundaries. An off-shift selection returns the cashier to nanny selection before payment. Historical shift start times follow the existing attendance rules. Two subscribers in a local database test followed an edited shift and a removal while a different branch stayed unchanged. Staging deployment and a two-browser staging check are pending.
