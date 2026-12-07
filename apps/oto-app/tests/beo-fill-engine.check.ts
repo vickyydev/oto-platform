@@ -214,7 +214,7 @@ await check("walkthrough routes included portions, extras, pending prices and ti
   assert.equal(body.entertainment.find((entry) => entry.templateId === "ent-zz-bubble")?.time, "18:15");
   assert.equal(body.entertainment.find((entry) => entry.templateId === "ent-zz-bubble")?.billable, true);
   assert.equal(body.cake?.price, 2500);
-  assert.deepEqual(body.extras, [{ name: "Park birthday cake", quantity: 1, unitPrice: 2500, total: 2500 }]);
+  assert.equal(body.extras, undefined, "the party bill reads the approved cake field once");
   const kept = { ...state, menuLines: state.menuLines.map((line) => line.fixedSetItem ? { ...line, decision: "drop" as const } : line) };
   assert.equal(approveBodyOf(review, kept, { conversationId: null, messageId: null }).setMenu?.fixedQuantities, undefined);
 });

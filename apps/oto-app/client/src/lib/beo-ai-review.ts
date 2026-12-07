@@ -1800,16 +1800,7 @@ export function approveBodyOf(
     cakeDraft && (cakeDraft.mode || cakeDraft.notes || cakeDraft.time || cakeDraft.quantity !== undefined || cakeDraft.included !== undefined || cakeDraft.price !== undefined)
       ? cakeDraft
       : null;
-  if (cake) {
-    note("cake", state.cake);
-    if (cake.mode === "INTERNAL" && cake.included !== true && cake.price && cake.price > 0) {
-      const quantity = cake.quantity ?? 1;
-      extras.push({
-        ...lineKey(state.cake?.from?.line, state.extras ?? []),
-        name: "Park birthday cake", quantity, unitPrice: cake.price, total: cake.price * quantity,
-      });
-    }
-  }
+  if (cake) note("cake", state.cake);
 
   const deposit =
     state.deposit && state.deposit.value.amount > 0

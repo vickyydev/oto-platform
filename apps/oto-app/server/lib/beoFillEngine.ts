@@ -213,6 +213,7 @@ THE PARK'S LISTS AND THEIR IDS
 After this instruction come the lists of the park this party is at. Where a section takes an id, give the id of the park's own item when the text means that item, in whatever language it names it ("Пицца Маргарита" and "พิซซ่ามาร์การิต้า" are the POS menu's Margherita). The price helps to tell two near names apart: a dish the text prices at 180 is the item sold at 180, not its namesake at 255.
 - Only an id that is in the lists. When the park has no such item, or the text's item is clearly another thing (a decanter of juice at 302 is not the glass at 50), leave "id" empty and keep the text's words: the line is kept as a typed line, nothing is lost.
 - A package is the park's own when the text names it, or when it names a package at a price that is that package's price for the party's day. A package the park does not offer keeps its name and price with an empty id.
+- Put a room or zone named as the party's location in the location field. Only make an add-on when the text explicitly orders the add-on separately.
 - A set menu's choice names the slot's id and, in "option", one of that slot's options exactly as listed. A set menu the text says was chosen without saying the choices has no set_choice lines.
 - A dish already in the set menu is a line when the text orders more of it or explicitly gives a serving count from the package. For a named fixed package portion, make a kids_food or adults_food entry with billing included and the exact count. A scheduled staff action during the party is a moment with its own time, even when it prepares a room for a named show.
 
@@ -823,6 +824,11 @@ export function rawOfFillAnswer(answer: BeoFillAnswer, lists: FillLists, catalog
         break;
       case "add_on": {
         const known = lists.addOns.get(l.id.toUpperCase());
+        const where = String(answer.fields.location?.v ?? "");
+        if ((price ?? 0) <= 0 && l.total <= 0 && where && nameKey(l.name) === nameKey(where)) {
+          use(l.line);
+          break;
+        }
         // An add-on is the chosen package's own line; any other is a charge in the text's words.
         if (known && pkg && known.packageId === pkg.id) addOns.push({ lineId: known.lineId, said: l.name, quantity: l.qty, ...priced, ...use(l.line) });
         else { beyond.extras.push(extraOf(l)); use(l.line); }

@@ -85,7 +85,7 @@ async function check(name: string, fn: () => Promise<void> | void) {
     failures[name] = error instanceof Error ? `${error.message}\n${error.stack?.split("\n").slice(1, 4).join("\n")}` : String(error);
   }
 }
-const CHECKS = 14;
+const CHECKS = 15;
 
 const run = randomUUID().slice(0, 8);
 const tenant = randomUUID();
@@ -93,7 +93,7 @@ const park = randomUUID();
 const coreBranch = randomUUID();
 const manager = randomUUID();
 const bubble = randomUUID();
-const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode", "note", "whole", "replay"] as const;
+const KEYS = ["chat", "held", "words", "allergy", "mode", "modeless", "legacy", "show", "ownMode", "note", "whole", "replay", "cake"] as const;
 type Key = (typeof KEYS)[number];
 const ev = Object.fromEntries(KEYS.map((k) => [k, randomUUID()])) as Record<Key, string>;
 const conv = randomUUID();
@@ -244,6 +244,28 @@ try {
     assert.equal((await approve(id, { expectedState: opened, extras: [charge] })).status, 409);
     const [billing] = await q<{ total: string }>("select add_ons #>> '{extras,0,total}' as total from beo_event_billing where event_id = $1", [id]);
     assert.equal(billing.total, "12000");
+  });
+
+  await check("only an approved paid park cake reaches the POS projection once", async () => {
+    const id = ev.cake;
+    const lines = async () => {
+      const [row] = await q<{ add_ons: Array<{ name: string; qty: number; unit_price_satang: number }> }>(
+        "select add_ons from otoapp_v.event_packages where event_id = $1", [id],
+      );
+      assert.ok(row);
+      return row.add_ons;
+    };
+    await q("insert into beo_kitchen_plans (event_id, cake_mode, menus) values ($1, 'INTERNAL', '{\"cakePrice\":2400,\"cakeIncluded\":false}')", [id]);
+    assert.deepEqual(await lines(), [], "an older stored price does not start billing");
+    const cake = { mode: "INTERNAL", price: 2500, quantity: 2, included: false, notes: "Honey cake", time: "16:30" };
+    for (let pass = 0; pass < 2; pass++) {
+      const expectedState = (await beoReviewState(db, id)).version;
+      assert.equal((await approve(id, { cake, expectedState })).status, 200);
+      assert.deepEqual((await lines()).map((line) => [line.name, line.qty, line.unit_price_satang]), [["Park birthday cake", 2, 250000]]);
+    }
+    const expectedState = (await beoReviewState(db, id)).version;
+    assert.equal((await approve(id, { cake: { ...cake, included: true }, expectedState })).status, 200);
+    assert.deepEqual(await lines(), [], "an included cake has no sale line");
   });
 
   await check("theStorysProofChatPutsEachValueInItsPlace", async () => {

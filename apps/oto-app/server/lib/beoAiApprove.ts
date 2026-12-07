@@ -846,6 +846,7 @@ export async function approveBeoAiFill(
     if (body.package) {
       const [template] = await tx.select().from(birthdayPackageTemplates)
         .where(and(eq(birthdayPackageTemplates.id, body.package.templateId), eq(birthdayPackageTemplates.tenantId, event.tenantId)));
+      const pkg = catalogue.packages.find((p) => p.id === template!.id)!;
       const quantities = new Map(body.package.addOns.map((a) => [a.lineId, a.quantity]));
       const [held] = await tx.select().from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, event.id));
       if (held?.templateId === template!.id) {
@@ -855,12 +856,13 @@ export async function approveBeoAiFill(
           ));
         }
       } else {
+        // The package's defaults are suggestions for optional add-ons. Approve only the items in the review.
+        for (const line of pkg.lines) if (!line.included && !quantities.has(line.id)) quantities.set(line.id, 0);
         await applyPackageSnapshot(tx, { eventId: event.id, template: template!, quantities });
       }
       written.package = true;
       written.addOns = body.package.addOns.filter((a) => a.quantity > 0).length;
       matches.push({ kind: "package", id: template!.id, name: template!.name });
-      const pkg = catalogue.packages.find((p) => p.id === template!.id)!;
       for (const a of body.package.addOns) {
         const line = pkg.lines.find((l) => l.id === a.lineId)!;
         matches.push({ kind: "addOn", id: line.id, name: line.label, quantity: a.quantity });
@@ -1119,6 +1121,8 @@ export async function approveBeoAiFill(
         // showed it unticked. A plan that holds staff's own tick keeps it.
         ...(body.cake && body.cake.included === undefined && body.cake.mode !== "NONE" && typeof menus.cakeIncluded !== "boolean" ? { cakeIncluded: false } : {}),
         ...(body.cake?.price !== undefined ? { cakePrice: body.cake.price } : {}),
+        ...(body.cake?.mode === "INTERNAL" && body.cake.price !== undefined
+          ? { cakeOnBill: body.cake.included !== true && body.cake.price > 0 } : {}),
       };
       // SCRUM-1002 ruling 3: a billed and paid line the review lowers below its paid count stays as stored.
       const held = keepPaidBeoLines({ menus: plan?.menus, barItems: undefined }, { menus: nextMenus }, paid);
