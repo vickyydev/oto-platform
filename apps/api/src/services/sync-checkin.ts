@@ -579,11 +579,13 @@ async function applyCheckinUpdated(
     // raised. Only a check-in the platform does NOT already hold under this
     // band is "checked in twice" (gate r4, finding 1).
     if (payload.band && stay.bandId === payload.band.id && stay.saleId === payload.saleId) return done;
-    if (stay.status !== 'registered') {
+    if (stay.status !== 'registered' || stay.bandId) {
       await alertCheckinTwice(scope, event, stay, payload);
       throw conflict(
         'SYNC_CHECKIN_TWICE',
-        `${stay.childName} was already ${stay.status === 'in_park' ? 'checked in' : stay.status === 'cancelled' ? 'cancelled' : 'collected'} on the platform; this box's check-in was not applied`,
+        stay.status === 'registered'
+          ? `${stay.childName} already has a paid wristband waiting for Entrance.`
+          : `${stay.childName} was already ${stay.status === 'in_park' ? 'checked in' : stay.status === 'cancelled' ? 'cancelled' : 'collected'} on the platform; this box's check-in was not applied`,
         { checkinId: stay.id },
       );
     }
@@ -678,7 +680,7 @@ async function applyCheckinUpdated(
   if (payload.event === 'leave_as_booked') {
     // Checked in already (online, meanwhile): a booking for a child in the
     // park changes nothing worth a person's time.
-    if (stay.status !== 'registered') return done;
+    if (stay.status !== 'registered' || stay.bandId) return done;
     const saleRow = payload.saleId ? await finalisedSale(tx, scope, payload.saleId) : null;
     const scheduledFor = payload.scheduledFor ? new Date(payload.scheduledFor) : at;
     if (stay.scheduledFor?.getTime() === scheduledFor.getTime() && stay.saleId === (saleRow?.id ?? stay.saleId)) return done;

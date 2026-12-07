@@ -64,3 +64,5 @@ At 21:38 Bangkok both tills reported the December 4 wristband-design build, one 
 ## Paired checkout and first entry
 
 A paired Chromium checkout completed the guest's drop-off form, including a photo captured from a simulated camera, and took a cash payment on the cashier. The paid sale showed one child band and a registered stay. The cashier no longer showed the post-payment check-in choice. The disposable database was removed after the test.
+
+**7 December, paid band awaiting Entrance (SCRUM-1183, local).** A second cashier could send Leave as booked after the first cashier had issued the band. This prevented that band from starting the stay. The paid stay now keeps its issued band and the cashier sees an instruction to scan at Entrance. A disconnected desk that already knows the band also preserves it. The original defect reproduced on the paid sale route. The repaired API and replay suites passed 26 tests and the box suite passed 14. The connected sale, arrival timing and offline sale changes are still a separate release from the initial gate build.

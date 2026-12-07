@@ -1124,6 +1124,13 @@ interface ChoiceContext {
   lineOf: Map<string, typeof saleLine.$inferSelect>;
 }
 
+function requireUnissuedBand(stay: CheckinRow): void {
+  if (stay.bandId) {
+    throw errors.conflict('CHECKIN_BAND_ALREADY_ISSUED',
+      `${stay.childName} already has a paid wristband. Scan it at Entrance to start the visit.`);
+  }
+}
+
 /**
  * Everything both choices check before either writes (the prototype's
  * "validate all before committing any"): the sale is closed and this
@@ -1175,6 +1182,7 @@ async function loadChoice(
     if (s.saleId && s.saleId !== saleRow.id) {
       throw errors.conflict('CHECKIN_OTHER_SALE', `${s.childName} was paid for on another sale.`);
     }
+    requireUnissuedBand(s);
     const paid = paidOnline.get(s.id);
     if (paid && saleRow.bookingId !== paid.bookingId) throw paidOnlineRefusal(s.childName, paid);
     if (!lineOf.has(s.id)) {
@@ -2350,6 +2358,7 @@ export async function checkInBooked(
   // --- Validate all before committing any ---
   for (const s of stays) {
     if (s.status !== 'registered') throw notWaitingRefusal(s);
+    requireUnissuedBand(s);
     // SCRUM-730 — booked and paid: the sale the band is minted on is the
     // redemption's, so the counter is sent there and never told it is unpaid.
     const paid = paidOnline.get(s.id);

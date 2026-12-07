@@ -196,6 +196,13 @@ describe('a child arriving at the counter', () => {
     const waiting = await read();
     expect(waiting).toMatchObject({ status: 'registered', saleId, checkedInAt: null, scheduledFor: null });
     expect(waiting.bandId).toBeTruthy();
+    const staleBooking = await leaveAsBooked(saleId, stayId);
+    expect(staleBooking.statusCode).toBe(409);
+    expect(staleBooking.json().error.code).toBe('CHECKIN_BAND_ALREADY_ISSUED');
+    const boardPress = await checkInBooked(stayId);
+    expect(boardPress.statusCode).toBe(409);
+    expect(boardPress.json().error.message).toContain('Scan it at Entrance');
+    expect(await read()).toMatchObject({ bandId: waiting.bandId, scheduledFor: null });
     const [issued] = await ctx.db.select().from(band).where(eq(band.id, waiting.bandId!));
     expect(issued!.printedJobId).toBeTruthy();
     const at = new Date().toISOString();

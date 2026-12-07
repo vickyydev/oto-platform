@@ -455,6 +455,27 @@ test('payment on the box leaves the supervised band for check-in; "Check in now"
   }
 });
 
+test('a disconnected desk preserves the paid band that is waiting for Entrance', async () => {
+  const box = await openCheckinBox();
+  try {
+    const { checkinId, saleId } = await registeredAndPaid(box);
+    const store = box.harness.store;
+    const child = (await store.readOverlay(BOX_ID, 'checkin', checkinId))!;
+    const bandId = uuidv7();
+    await store.putOverlay(BOX_ID, { ...child, record: { ...child.record, bandId, saleId } });
+    const entries = [{ checkinId }];
+    const issue = await ask(box, 'checkin.update', { event: 'check_in_now', entries, saleId });
+    assert.equal(issue.replay, true);
+    assert.equal(issue.bands[0].id, bandId);
+    assert.equal(issue.printJobs.length, 0);
+    const booked = await refusal(ask(box, 'checkin.update', { event: 'leave_as_booked', entries, saleId }));
+    assert.equal(booked.code, 'CHECKIN_BAND_ALREADY_ISSUED');
+    assert.equal((await facts(box)).filter(e => e.type === CHECKIN_FACTS.updated).length, 0);
+  } finally {
+    box.close();
+  }
+});
+
 test('a double power cut inside "Check in now" leaves nothing half-landed; the third press checks the child in once', async () => {
   const box = await openCheckinBox();
   try {

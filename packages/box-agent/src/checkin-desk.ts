@@ -220,6 +220,11 @@ export interface DeferredBand extends OfflineBandPlan {
   stayHours: number | null;
 }
 
+function issuedBandRefusal(child: BridgeCheckinChild): DeskRefusal {
+  return new DeskRefusal(409, 'CHECKIN_BAND_ALREADY_ISSUED',
+    `${child.childName} already has a paid wristband. Scan it at Entrance to start the visit.`);
+}
+
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function rec(value: unknown): Record<string, unknown> | null {
@@ -1472,7 +1477,8 @@ export class CheckinDesk {
       return { ...found, nannyId: e.nannyId ?? null, service: e.service ?? found.child.service };
     });
     // A retry of a check-in that landed: every child in the park on THIS sale with a band.
-    if (stays.every((s) => s.child.status === 'in_park' && s.child.saleId === body.saleId && !!s.child.bandId)) {
+    if (stays.every(({ child }) => child.saleId === body.saleId && !!child.bandId &&
+      (child.status === 'in_park' || (child.status === 'registered' && !child.scheduledFor)))) {
       return {
         saleId: body.saleId,
         children: stays.map((s) => s.child),
@@ -1484,6 +1490,7 @@ export class CheckinDesk {
     }
     const deferred = await this.deferredOf(body.saleId);
     for (const s of stays) {
+      if (s.child.status === 'registered' && s.child.bandId) throw issuedBandRefusal(s.child);
       if (s.child.status !== 'registered') {
         throw new DeskRefusal(
           409,
@@ -1629,6 +1636,7 @@ export class CheckinDesk {
               for (const s of stays) {
                 const held = await inner.readOverlay(this.host.boxId, 'checkin', s.child.id);
                 const status = (held?.record as { status?: string } | undefined)?.status;
+                if (status === 'registered' && held?.record.bandId) throw issuedBandRefusal(s.child);
                 if (status && status !== 'registered') {
                   throw new DeskRefusal(409, 'CHECKIN_NOT_REGISTERED', `${s.child.childName} is already checked in.`);
                 }
@@ -1670,6 +1678,7 @@ export class CheckinDesk {
     const stays = body.entries.map((e) => {
       const found = this.findStay(view, e.checkinId);
       if (!found) throw refuse(404, BOX_CHECKIN_REFUSALS.noCopy, { checkinId: e.checkinId });
+      if (found.child.status === 'registered' && found.child.bandId) throw issuedBandRefusal(found.child);
       if (found.child.status !== 'registered') {
         throw new DeskRefusal(
           409,
