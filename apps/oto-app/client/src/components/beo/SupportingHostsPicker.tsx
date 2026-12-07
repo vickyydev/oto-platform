@@ -34,7 +34,7 @@ export function SupportingHostsPicker({ label, staff, source, lead, value, saved
           };
         })}
         onChange={(people) => onChange(people.map((person) => ({
-          type: person.type === "advisor" ? "user" : source,
+          type: person.type === "advisor" ? "user" : "employee",
           id: person.id,
         })))}
       />
