@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, SCRUM-1170 staff walkthrough verified on staging.** The staff draft saves the package portions, included and paid orders, both shows, the timed room prep and the cake in their own fields. Three fresh drafts passed all 30 checks and agreed. Staging returned an unpaid quote of 23,882 baht for the 10-adult control. The original 11-adult case still needs the park's extra-adult price for a quote. The staging proof and known review limits are recorded. [Proof](../qa/proof-2026-12-04/SCRUM-1170/staff-walkthrough.md).
+
 **7 December, SCRUM-1180 shift settings verified in staging and production.** Central Floresta's seven shift settings now offer only the intended roles for the reported case. Staging refused seven mismatched saves and accepted two qualified saves, then removed the test records. Production kept all 253 saved assignments across the affected shifts. The reported date now offers only Management and Birthday Host for the employee. [Verification](../qa/jira-comments/attachments/SCRUM-1180/README.md).
 
 **7 December, SCRUM-1170 BEO follow-up proposed.** The manual walkthrough now has a plan for native food, drinks, Programme and billing entries. The reported gaps need implementation and staging verification before another park retest. [Proposed implementation](../progress/plans/ai-fill-1170/MANUAL_WALKTHROUGH.md#proposed-implementation).

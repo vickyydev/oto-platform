@@ -1,0 +1,1222 @@
+{
+  "staging": {
+    "id": "dep-dcb743u8bjmc73cek3hg",
+    "sha": "da4a165b0bcff6ec86ef0aba4890d04688f800d0"
+  },
+  "reviewRuns": [
+    {
+      "run": 1,
+      "seconds": 9.8,
+      "flowSeconds": 15.2,
+      "approval": 200,
+      "checks": [
+        {
+          "name": "party headcount",
+          "ok": true
+        },
+        {
+          "name": "package and set menu selected",
+          "ok": true
+        },
+        {
+          "name": "kids Margherita 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids vegetables 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids fries 3 included",
+          "ok": true
+        },
+        {
+          "name": "kids waffles 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids fruit 1 included",
+          "ok": true
+        },
+        {
+          "name": "kids schnitzel 1 included",
+          "ok": true
+        },
+        {
+          "name": "adults own list",
+          "ok": true
+        },
+        {
+          "name": "adults included schnitzel",
+          "ok": true
+        },
+        {
+          "name": "adults included pepperoni",
+          "ok": true
+        },
+        {
+          "name": "adults included fruit skewers",
+          "ok": true
+        },
+        {
+          "name": "paid adults fruit skewers",
+          "ok": true
+        },
+        {
+          "name": "paid adults chicken roll",
+          "ok": true
+        },
+        {
+          "name": "paid adults falafel roll",
+          "ok": true
+        },
+        {
+          "name": "paid adults burrata",
+          "ok": true
+        },
+        {
+          "name": "cheese platter price pending",
+          "ok": true
+        },
+        {
+          "name": "water without ice included",
+          "ok": true
+        },
+        {
+          "name": "berry drink included",
+          "ok": true
+        },
+        {
+          "name": "apple juice included",
+          "ok": true
+        },
+        {
+          "name": "three service times",
+          "ok": true
+        },
+        {
+          "name": "setup ready by 16:00",
+          "ok": true
+        },
+        {
+          "name": "native shows",
+          "ok": true
+        },
+        {
+          "name": "both quoted show charges saved",
+          "ok": true
+        },
+        {
+          "name": "single timed prep",
+          "ok": true
+        },
+        {
+          "name": "room prep is not a purchased show",
+          "ok": true
+        },
+        {
+          "name": "characters and after-show instructions",
+          "ok": true
+        },
+        {
+          "name": "cake has one native charge and no duplicate extra",
+          "ok": true
+        },
+        {
+          "name": "deposit claim did not create a receipt",
+          "ok": true
+        },
+        {
+          "name": "cake saved",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "seconds": 6.7,
+      "flowSeconds": 9.9,
+      "approval": 200,
+      "checks": [
+        {
+          "name": "party headcount",
+          "ok": true
+        },
+        {
+          "name": "package and set menu selected",
+          "ok": true
+        },
+        {
+          "name": "kids Margherita 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids vegetables 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids fries 3 included",
+          "ok": true
+        },
+        {
+          "name": "kids waffles 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids fruit 1 included",
+          "ok": true
+        },
+        {
+          "name": "kids schnitzel 1 included",
+          "ok": true
+        },
+        {
+          "name": "adults own list",
+          "ok": true
+        },
+        {
+          "name": "adults included schnitzel",
+          "ok": true
+        },
+        {
+          "name": "adults included pepperoni",
+          "ok": true
+        },
+        {
+          "name": "adults included fruit skewers",
+          "ok": true
+        },
+        {
+          "name": "paid adults fruit skewers",
+          "ok": true
+        },
+        {
+          "name": "paid adults chicken roll",
+          "ok": true
+        },
+        {
+          "name": "paid adults falafel roll",
+          "ok": true
+        },
+        {
+          "name": "paid adults burrata",
+          "ok": true
+        },
+        {
+          "name": "cheese platter price pending",
+          "ok": true
+        },
+        {
+          "name": "water without ice included",
+          "ok": true
+        },
+        {
+          "name": "berry drink included",
+          "ok": true
+        },
+        {
+          "name": "apple juice included",
+          "ok": true
+        },
+        {
+          "name": "three service times",
+          "ok": true
+        },
+        {
+          "name": "setup ready by 16:00",
+          "ok": true
+        },
+        {
+          "name": "native shows",
+          "ok": true
+        },
+        {
+          "name": "both quoted show charges saved",
+          "ok": true
+        },
+        {
+          "name": "single timed prep",
+          "ok": true
+        },
+        {
+          "name": "room prep is not a purchased show",
+          "ok": true
+        },
+        {
+          "name": "characters and after-show instructions",
+          "ok": true
+        },
+        {
+          "name": "cake has one native charge and no duplicate extra",
+          "ok": true
+        },
+        {
+          "name": "deposit claim did not create a receipt",
+          "ok": true
+        },
+        {
+          "name": "cake saved",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "seconds": 7.1,
+      "flowSeconds": 10.1,
+      "approval": 200,
+      "checks": [
+        {
+          "name": "party headcount",
+          "ok": true
+        },
+        {
+          "name": "package and set menu selected",
+          "ok": true
+        },
+        {
+          "name": "kids Margherita 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids vegetables 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids fries 3 included",
+          "ok": true
+        },
+        {
+          "name": "kids waffles 2 included",
+          "ok": true
+        },
+        {
+          "name": "kids fruit 1 included",
+          "ok": true
+        },
+        {
+          "name": "kids schnitzel 1 included",
+          "ok": true
+        },
+        {
+          "name": "adults own list",
+          "ok": true
+        },
+        {
+          "name": "adults included schnitzel",
+          "ok": true
+        },
+        {
+          "name": "adults included pepperoni",
+          "ok": true
+        },
+        {
+          "name": "adults included fruit skewers",
+          "ok": true
+        },
+        {
+          "name": "paid adults fruit skewers",
+          "ok": true
+        },
+        {
+          "name": "paid adults chicken roll",
+          "ok": true
+        },
+        {
+          "name": "paid adults falafel roll",
+          "ok": true
+        },
+        {
+          "name": "paid adults burrata",
+          "ok": true
+        },
+        {
+          "name": "cheese platter price pending",
+          "ok": true
+        },
+        {
+          "name": "water without ice included",
+          "ok": true
+        },
+        {
+          "name": "berry drink included",
+          "ok": true
+        },
+        {
+          "name": "apple juice included",
+          "ok": true
+        },
+        {
+          "name": "three service times",
+          "ok": true
+        },
+        {
+          "name": "setup ready by 16:00",
+          "ok": true
+        },
+        {
+          "name": "native shows",
+          "ok": true
+        },
+        {
+          "name": "both quoted show charges saved",
+          "ok": true
+        },
+        {
+          "name": "single timed prep",
+          "ok": true
+        },
+        {
+          "name": "room prep is not a purchased show",
+          "ok": true
+        },
+        {
+          "name": "characters and after-show instructions",
+          "ok": true
+        },
+        {
+          "name": "cake has one native charge and no duplicate extra",
+          "ok": true
+        },
+        {
+          "name": "deposit claim did not create a receipt",
+          "ok": true
+        },
+        {
+          "name": "cake saved",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "reapplyAgreed": true,
+  "savedFieldsAgreed": true,
+  "quote": {
+    "run": 1,
+    "seconds": 9.7,
+    "flowSeconds": 13.3,
+    "approval": 200,
+    "checks": [
+      {
+        "name": "party headcount",
+        "ok": true
+      },
+      {
+        "name": "package and set menu selected",
+        "ok": true
+      },
+      {
+        "name": "kids Margherita 2 included",
+        "ok": true
+      },
+      {
+        "name": "kids vegetables 2 included",
+        "ok": true
+      },
+      {
+        "name": "kids fries 3 included",
+        "ok": true
+      },
+      {
+        "name": "kids waffles 2 included",
+        "ok": true
+      },
+      {
+        "name": "kids fruit 1 included",
+        "ok": true
+      },
+      {
+        "name": "kids schnitzel 1 included",
+        "ok": true
+      },
+      {
+        "name": "adults own list",
+        "ok": true
+      },
+      {
+        "name": "adults included schnitzel",
+        "ok": true
+      },
+      {
+        "name": "adults included pepperoni",
+        "ok": true
+      },
+      {
+        "name": "adults included fruit skewers",
+        "ok": true
+      },
+      {
+        "name": "paid adults fruit skewers",
+        "ok": true
+      },
+      {
+        "name": "paid adults chicken roll",
+        "ok": true
+      },
+      {
+        "name": "paid adults falafel roll",
+        "ok": true
+      },
+      {
+        "name": "paid adults burrata",
+        "ok": true
+      },
+      {
+        "name": "cheese platter price pending",
+        "ok": true
+      },
+      {
+        "name": "water without ice included",
+        "ok": true
+      },
+      {
+        "name": "berry drink included",
+        "ok": true
+      },
+      {
+        "name": "apple juice included",
+        "ok": true
+      },
+      {
+        "name": "three service times",
+        "ok": true
+      },
+      {
+        "name": "setup ready by 16:00",
+        "ok": true
+      },
+      {
+        "name": "native shows",
+        "ok": true
+      },
+      {
+        "name": "both quoted show charges saved",
+        "ok": true
+      },
+      {
+        "name": "single timed prep",
+        "ok": true
+      },
+      {
+        "name": "room prep is not a purchased show",
+        "ok": true
+      },
+      {
+        "name": "characters and after-show instructions",
+        "ok": true
+      },
+      {
+        "name": "cake has one native charge and no duplicate extra",
+        "ok": true
+      },
+      {
+        "name": "deposit claim did not create a receipt",
+        "ok": true
+      },
+      {
+        "name": "till total matches the 23882 THB quote",
+        "ok": true
+      },
+      {
+        "name": "no optional room charge",
+        "ok": true
+      },
+      {
+        "name": "till produced an unpaid quote",
+        "ok": true
+      },
+      {
+        "name": "till charged the cake once",
+        "ok": true
+      },
+      {
+        "name": "till billed each show once",
+        "ok": true
+      },
+      {
+        "name": "included portions and pending platter stayed off charges",
+        "ok": true
+      },
+      {
+        "name": "cake saved",
+        "ok": true
+      }
+    ],
+    "paidSatang": 0,
+    "totalSatang": 2388200,
+    "chargedLines": [
+      [
+        "After School Birthday Package, Central (10 kids)",
+        1,
+        1090000,
+        1090000
+      ],
+      [
+        "Park birthday cake",
+        1,
+        250000,
+        250000
+      ],
+      [
+        "Birthday entertainment program",
+        1,
+        300000,
+        300000
+      ],
+      [
+        "Neon party",
+        1,
+        550000,
+        550000
+      ],
+      [
+        "additional Fruit Skewers",
+        1,
+        30200,
+        30200
+      ],
+      [
+        "Grilled chicken wrap",
+        2,
+        76000,
+        38000
+      ],
+      [
+        "Falafel wrap",
+        1,
+        33000,
+        33000
+      ],
+      [
+        "Burrata & parma ham",
+        1,
+        59000,
+        59000
+      ]
+    ]
+  },
+  "quotePicture": {
+    "run": 1,
+    "seconds": 9.6,
+    "flowSeconds": 12.8,
+    "approval": 200,
+    "checks": [
+      {
+        "name": "party headcount",
+        "ok": true
+      },
+      {
+        "name": "package and set menu selected",
+        "ok": true
+      },
+      {
+        "name": "kids Margherita 2 included",
+        "ok": true
+      },
+      {
+        "name": "kids vegetables 2 included",
+        "ok": true
+      },
+      {
+        "name": "kids fries 3 included",
+        "ok": true
+      },
+      {
+        "name": "kids waffles 2 included",
+        "ok": true
+      },
+      {
+        "name": "kids fruit 1 included",
+        "ok": true
+      },
+      {
+        "name": "kids schnitzel 1 included",
+        "ok": true
+      },
+      {
+        "name": "adults own list",
+        "ok": true
+      },
+      {
+        "name": "adults included schnitzel",
+        "ok": true
+      },
+      {
+        "name": "adults included pepperoni",
+        "ok": true
+      },
+      {
+        "name": "adults included fruit skewers",
+        "ok": true
+      },
+      {
+        "name": "paid adults fruit skewers",
+        "ok": true
+      },
+      {
+        "name": "paid adults chicken roll",
+        "ok": true
+      },
+      {
+        "name": "paid adults falafel roll",
+        "ok": true
+      },
+      {
+        "name": "paid adults burrata",
+        "ok": true
+      },
+      {
+        "name": "cheese platter price pending",
+        "ok": true
+      },
+      {
+        "name": "water without ice included",
+        "ok": true
+      },
+      {
+        "name": "berry drink included",
+        "ok": true
+      },
+      {
+        "name": "apple juice included",
+        "ok": true
+      },
+      {
+        "name": "three service times",
+        "ok": true
+      },
+      {
+        "name": "setup ready by 16:00",
+        "ok": true
+      },
+      {
+        "name": "native shows",
+        "ok": true
+      },
+      {
+        "name": "both quoted show charges saved",
+        "ok": true
+      },
+      {
+        "name": "single timed prep",
+        "ok": true
+      },
+      {
+        "name": "room prep is not a purchased show",
+        "ok": true
+      },
+      {
+        "name": "characters and after-show instructions",
+        "ok": true
+      },
+      {
+        "name": "cake has one native charge and no duplicate extra",
+        "ok": true
+      },
+      {
+        "name": "deposit claim did not create a receipt",
+        "ok": true
+      },
+      {
+        "name": "till total matches the 23882 THB quote",
+        "ok": true
+      },
+      {
+        "name": "no optional room charge",
+        "ok": true
+      },
+      {
+        "name": "till produced an unpaid quote",
+        "ok": true
+      },
+      {
+        "name": "till charged the cake once",
+        "ok": true
+      },
+      {
+        "name": "till billed each show once",
+        "ok": true
+      },
+      {
+        "name": "included portions and pending platter stayed off charges",
+        "ok": true
+      },
+      {
+        "name": "cake saved",
+        "ok": true
+      }
+    ]
+  },
+  "pdf": {
+    "test booking": true,
+    "timed room preparation": true,
+    "classic programme": true,
+    "neon disco": true,
+    "cake": true,
+    "adult dishes": true,
+    "pending platter": true,
+    "no ice instruction": true
+  },
+  "regressionReads": [
+    {
+      "label": "m2-en",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        },
+        {
+          "label": "T-Rex at 12:30",
+          "ok": true
+        }
+      ],
+      "seconds": 5.2
+    },
+    {
+      "label": "m2-ru",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        },
+        {
+          "label": "T-Rex at 12:30",
+          "ok": true
+        }
+      ],
+      "seconds": 5.5
+    },
+    {
+      "label": "m2-th",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        },
+        {
+          "label": "T-Rex at 12:30",
+          "ok": true
+        }
+      ],
+      "seconds": 5.9
+    },
+    {
+      "label": "m1-en",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        }
+      ],
+      "seconds": 8.9
+    },
+    {
+      "label": "m1-ru",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        }
+      ],
+      "seconds": 9.1
+    },
+    {
+      "label": "m1-th",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        }
+      ],
+      "seconds": 9.7
+    },
+    {
+      "label": "m3-en",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        }
+      ],
+      "seconds": 4.6
+    },
+    {
+      "label": "m3-ru",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        }
+      ],
+      "seconds": 5
+    },
+    {
+      "label": "m3-th",
+      "checks": [
+        {
+          "label": "kids",
+          "ok": true
+        },
+        {
+          "label": "adults",
+          "ok": true
+        },
+        {
+          "label": "package",
+          "ok": true
+        },
+        {
+          "label": "show count",
+          "ok": true
+        },
+        {
+          "label": "cake type",
+          "ok": true
+        },
+        {
+          "label": "kids menu count",
+          "ok": true
+        },
+        {
+          "label": "adults menu count",
+          "ok": true
+        },
+        {
+          "label": "bar count",
+          "ok": true
+        },
+        {
+          "label": "source lines placed",
+          "ok": true
+        }
+      ],
+      "seconds": 5.3
+    },
+    {
+      "label": "C01",
+      "checks": [
+        {
+          "label": "outside magician at 15:00",
+          "ok": true
+        },
+        {
+          "label": "allergy kept",
+          "ok": true
+        },
+        {
+          "label": "family cake at 16:00",
+          "ok": true
+        }
+      ],
+      "seconds": 2.6
+    },
+    {
+      "label": "C09",
+      "checks": [
+        {
+          "label": "agreed bubble show",
+          "ok": true
+        },
+        {
+          "label": "unanswered drinks left blank",
+          "ok": true
+        }
+      ],
+      "seconds": 2.3
+    }
+  ],
+  "cleanup": [
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ],
+    [
+      204,
+      404
+    ]
+  ]
+}
