@@ -54,11 +54,24 @@ function component(node: ts.JsxSelfClosingElement) {
 function requiredRole(node: ts.JsxSelfClosingElement): string[] | undefined {
   const value = attribute(node, 'requiredRole');
   if (!value) return undefined;
+  if (ts.isStringLiteral(value)) return [value.text];
   expect(ts.isJsxExpression(value) && value.expression && ts.isArrayLiteralExpression(value.expression)).toBe(true);
   return [...((value as ts.JsxExpression).expression as ts.ArrayLiteralExpression).elements].map(node => {
     expect(ts.isStringLiteral(node)).toBe(true);
     return (node as ts.StringLiteral).text;
   });
+}
+
+function protectedRouteGuard() {
+  const bodies = (tree: ts.SourceFile, names: string[]) => names.map(name => {
+    const found = matches(tree, ts.isFunctionDeclaration, node => node.name?.text === name);
+    expect(found).toHaveLength(1);
+    return found[0]!.getText(tree).replace(/^export /, '');
+  });
+  return [
+    ...bodies(managerHrAccess, ['hasManagerHrRestrictions', 'hasAccountantAccess']),
+    ...bodies(app, ['userHasAccess', 'managerMayOpenPage', 'ProtectedRoute']),
+  ].join('\n');
 }
 
 describe('SCRUM-633 unsupported navigation release review', () => {
@@ -72,15 +85,8 @@ describe('SCRUM-633 unsupported navigation release review', () => {
   it('keeps the actual sign-in, password-change and original Studio role gates on the old addresses', () => {
     // SCRUM-1115: the guard also holds a manager to the pages of daily work,
     // through the app's shared rule, so the rule is read as it is.
-    expect(appText).toContain('import { hasManagerHrRestrictions } from "@shared/manager-hr-access";');
-    const restriction = matches(managerHrAccess, ts.isFunctionDeclaration, node => node.name?.text === 'hasManagerHrRestrictions');
-    expect(restriction).toHaveLength(1);
-    const guard = [restriction[0]!.getText(managerHrAccess).replace(/^export /, ''),
-      ...['userHasAccess', 'managerMayOpenPage', 'ProtectedRoute'].map(name => {
-        const found = matches(app, ts.isFunctionDeclaration, node => node.name?.text === name);
-        expect(found).toHaveLength(1);
-        return found[0]!.getText(app);
-      })].join('\n');
+    expect(appText).toMatch(/import \{[^}]*hasManagerHrRestrictions[^}]*\} from "@shared\/manager-hr-access";/);
+    const guard = protectedRouteGuard();
     for (const [path] of oldAddresses) {
       const roles = requiredRole(route(path));
       expect(roles).toEqual(path.startsWith('/studio/') ? ['manager', 'admin'] : undefined);
@@ -101,10 +107,7 @@ describe('SCRUM-633 unsupported navigation release review', () => {
   });
 
   it('SCRUM-1128: the guard lets a manager open My Payslips and keeps every other payroll page closed to them', () => {
-    const guard = [matches(managerHrAccess, ts.isFunctionDeclaration, node => node.name?.text === 'hasManagerHrRestrictions')[0]!
-      .getText(managerHrAccess).replace(/^export /, ''),
-    ...['userHasAccess', 'managerMayOpenPage', 'ProtectedRoute'].map(name =>
-      matches(app, ts.isFunctionDeclaration, node => node.name?.text === name)[0]!.getText(app))].join('\n');
+    const guard = protectedRouteGuard();
     const pages = ['/payroll', '/payroll/setup', '/payroll/people', '/payroll/people/:employeeId', '/payroll/setup/rewards/clauses',
       '/payroll/setup/rewards', '/payroll/month-end', '/payroll/history', '/payroll/statutory',
       '/payroll/downloads/:entityId/:month/:version', '/payroll/me/payslips'];
@@ -130,6 +133,24 @@ describe('SCRUM-633 unsupported navigation release review', () => {
         AuthPage: 'AuthPage', useAuth: () => ({ user: { role: 'manager' }, isLoading: false }), useLocation: () => [path], console: { log() {} },
       });
       expect(manager.props.children, path).toEqual([{ type: 'AccessDenied', props: {} }]);
+    }
+  });
+
+  it('lets Accountants with all-branch access open payroll and contracts while keeping administrative pages closed', () => {
+    const guard = protectedRouteGuard();
+    const user = { role: 'manager', accountantAccount: true, hasAllBranchesAccess: true, tenantId: 'ZZ TEST' };
+    for (const [path, allowed] of [
+      ['/payroll/setup', true], ['/payroll/people', true], ['/contracts', true],
+      ['/contracts/:id', true], ['/contracts/new', false], ['/users', false],
+    ] as const) {
+      const roles = requiredRole(route(path));
+      const rendered = evaluate(`${guard}
+        ProtectedRoute({path:${JSON.stringify(path)},requiredRole:${JSON.stringify(roles)},component:()=>null});`, {
+        AuthPage: 'AuthPage', useAuth: () => ({ user, isLoading: false }),
+        useLocation: () => [path], console: { log() {} },
+      });
+      if (allowed) expect(typeof rendered.props.component, path).toBe('function');
+      else expect(rendered.props.children, path).toEqual([{ type: 'AccessDenied', props: {} }]);
     }
   });
 
