@@ -4430,6 +4430,8 @@ export interface paths {
                                 service: "drop_off" | "nanny" | "none";
                                 /** Format: uuid */
                                 nannyId?: string;
+                                /** @enum {string} */
+                                arrival?: "now" | "later";
                             };
                             serviceFee?: {
                                 label: string;
@@ -4667,6 +4669,8 @@ export interface paths {
                                 service: "drop_off" | "nanny" | "none";
                                 /** Format: uuid */
                                 nannyId?: string;
+                                /** @enum {string} */
+                                arrival?: "now" | "later";
                             };
                             serviceFee?: {
                                 label: string;
@@ -4838,6 +4842,8 @@ export interface paths {
                                     service: "drop_off" | "nanny" | "none";
                                     /** Format: uuid */
                                     nannyId?: string;
+                                    /** @enum {string} */
+                                    arrival?: "now" | "later";
                                 };
                                 serviceFee?: {
                                     label: string;
@@ -5348,6 +5354,8 @@ export interface paths {
                                 service: "drop_off" | "nanny" | "none";
                                 /** Format: uuid */
                                 nannyId?: string;
+                                /** @enum {string} */
+                                arrival?: "now" | "later";
                             };
                             serviceFee?: {
                                 label: string;

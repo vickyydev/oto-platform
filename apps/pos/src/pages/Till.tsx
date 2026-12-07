@@ -2142,6 +2142,7 @@ export default function Till() {
             ticketType,
             dropOff: {
               ...l.dropOff,
+              arrival: update.arrival ?? l.dropOff.arrival,
               service,
               hours: ticketType.hours,
               lengthChosen,
@@ -3716,6 +3717,7 @@ export default function Till() {
         g.entries.push({
           checkInId: d.checkInId,
           childName: d.childName,
+          arrival: d.arrival,
           service: d.service,
           input,
         });
@@ -3723,7 +3725,24 @@ export default function Till() {
       // Booked play-start time for the "leave as booked" path: now (the booking
       // moment), surfaced on the drop-off board's Schedule list.
       bookedScheduledForRef.current = nowISO;
-      setPendingCheckInChoices([...byReg.values()]);
+      const groups = [...byReg.values()];
+      const arriving = new Set(dropOffLines.filter(l => l.dropOff?.arrival === 'now').map(l => l.dropOff!.checkInId));
+      if (arriving.size === 0) setPendingCheckInChoices(groups);
+      else void getSale(saleId).then(detail => {
+        if (completedPaymentRef.current !== saleId || staffLocked.current) return;
+        const childByLine = new Map(detail.lines.filter(l => arriving.has(l.cartLineId)).map(l => [l.id, l]));
+        const bands = (detail.bands ?? []).flatMap(b => {
+          const line = b.saleLineId ? childByLine.get(b.saleLineId) : undefined;
+          return line && b.kind === 'kid' && b.status === 'active' && b.printedJobId
+            ? [{ id: b.id, checkinId: line.cartLineId, childName: b.childName ?? line.childName ?? '', shortCode: b.shortCode }] : [];
+        });
+        const issued = new Set(bands.map(b => b.checkinId));
+        setCheckedInBands({ saleId, bands });
+        const pending = groups.map(g => ({ ...g, entries: g.entries.filter(e => !issued.has(e.checkInId)) })).filter(g => g.entries.length);
+        setPendingCheckInChoices(pending.length ? pending : null);
+      }).catch(() => {
+        if (completedPaymentRef.current === saleId && !staffLocked.current) setPendingCheckInChoices(groups);
+      });
     }
     return true;
   };

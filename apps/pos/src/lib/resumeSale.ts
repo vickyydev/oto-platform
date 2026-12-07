@@ -246,7 +246,8 @@ function cartLineOf(
       ...(stay && service ? { dropOff: {
         registrationId: stay.registrationId, checkInId: stay.id, childName: stay.childName, childAge: stay.childAge,
         service, serviceFeeTHB: toBaht(fee?.baseSatang ?? 0), hours: childRow?.stayHours ?? ticketType.hours,
-        lengthChosen: true, nannyId: service === 'nanny' ? childRow?.doorChoice?.nannyId ?? stay.nannyId ?? undefined : undefined,
+        lengthChosen: true, arrival: childRow?.doorChoice?.arrival,
+        nannyId: service === 'nanny' ? childRow?.doorChoice?.nannyId ?? stay.nannyId ?? undefined : undefined,
       } } : {}),
       recordedBreakdown: rows.map(row => {
         const kind = row.kind === 'kids' || row.kind === 'socks' ? row.kind

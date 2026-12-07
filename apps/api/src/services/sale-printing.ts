@@ -71,6 +71,8 @@ import { tillVoucherDocumentOf } from './voucher-promotions';
 import { maskedVoucherLineLabel, saleVoucherCodes } from './vouchers';
 import { issuedVouchersOfSale } from './voucher-sale-issue';
 import type { Exec, Tx } from './tx';
+import { checkInNow } from './checkin';
+import type { SaleLinePayload } from './sale';
 
 /**
  * S2-11 — what a finalised sale puts on paper, and the paper History asks for
@@ -478,6 +480,23 @@ export async function routeSalePrinting(
         dispatch: opts.dispatch ?? 'box',
       };
       const notes: string[] = [];
+
+      const arrivals = lines.flatMap(line => {
+        const door = (line.payload as SaleLinePayload | null)?.doorChoice;
+        return line.kind === 'kids' && door?.arrival === 'now' && (door.service === 'drop_off' || door.service === 'nanny')
+          ? [{ checkinId: line.cartLineId, service: door.service, nannyId: door.nannyId }] : [];
+      });
+      if (arrivals.length) {
+        const accountId = opts.actorAccountId ?? saleRow.createdByAccountId;
+        if (accountId) {
+          try {
+            await sp.transaction(inner => checkInNow(inner, { accountId, operatorId: saleRow.operatorId, actionId: opts.actionId },
+              { saleId: saleRow.id, entries: arrivals }, now, { issueForEntrance: true }));
+          } catch {
+            notes.push('Payment received. The supervised wristbands still need to be issued at reception.');
+          }
+        } else notes.push('Reception must issue the supervised wristbands for this sale.');
+      }
 
       // SCRUM-804 — a party's admission lines owe bands as a ticket line does.
       const ticketLines = lines.filter((l) => l.ticketPackageId !== null || isPartyTicketLine(l.payload));

@@ -198,6 +198,7 @@ export function makeDropOffLine(args: {
       mayOrderFood: ci.mayOrderFood,
       foodRestrictions: ci.foodRestrictions,
       foodProvision: ci.foodProvision,
+      arrival: 'now',
       service,
       hours,
       lengthChosen,

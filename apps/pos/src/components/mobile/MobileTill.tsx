@@ -1188,6 +1188,7 @@ export default function MobileTill() {
             ticketType,
             dropOff: {
               ...l.dropOff,
+              arrival: update.arrival ?? l.dropOff.arrival,
               service,
               hours: ticketType.hours,
               lengthChosen,
@@ -1931,10 +1932,16 @@ export default function MobileTill() {
      * payment recorded and the "Complete check-in" retry on screen.
      */
     checkInBusyRef.current = true;
-    void checkinApi
-      .checkInNow({
+    const booked = dropOffLines.filter(l => l.dropOff!.arrival === 'later');
+    const arriving = dropOffLines.filter(l => l.dropOff!.arrival !== 'later');
+    const finishAdmissions = async () => {
+      if (booked.length) await checkinApi.leaveAsBooked({
+        saleId: recorded.id, entries: booked.map(l => ({ checkinId: l.dropOff!.checkInId })),
+      });
+      if (!arriving.length) return { bands: [], notes: [] };
+      return checkinApi.checkInNow({
         saleId: recorded.id,
-        entries: dropOffLines.map((l) => {
+        entries: arriving.map((l) => {
           const d = l.dropOff!;
           return {
             checkinId: d.checkInId,
@@ -1942,7 +1949,9 @@ export default function MobileTill() {
             service: d.service,
           };
         }),
-      })
+      });
+    };
+    void finishAdmissions()
       .then((done) => {
         if (saleEpochRef.current !== epoch || paymentScopeRef.current.scope !== scope) return;
         // With the link down the box answers and names each band's short
@@ -1950,7 +1959,7 @@ export default function MobileTill() {
         const codes = done.bands.map((b) => b.shortCode).filter((c): c is string => !!c);
         if (codes.length > 0 || done.notes.length > 0) {
           toast({
-            title: 'Checked in',
+            title: 'Admission wristbands',
             description: [
               `${dropOffLines.map((l) => l.dropOff!.childName).join(', ')} — band(s) issued${codes.length ? `: ${codes.join(', ')}` : ''}.`,
               ...done.notes,

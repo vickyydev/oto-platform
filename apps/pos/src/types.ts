@@ -559,6 +559,7 @@ export interface BenefitAuditEntry {
 // Backed by a registration (checkInId) so the signed consent form is on file —
 // on payment the child is checked into the park as part of the same sale.
 export interface DropOffLine {
+  arrival?: 'now' | 'later';
   registrationId: string;
   checkInId: string;
   childName: string;

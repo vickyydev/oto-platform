@@ -21,6 +21,7 @@ import { bahtText } from '@/lib/bahtText';
 // Semantic patch the till applies to a drop-off line (it recomputes the fee +
 // lineTotal). Keeps pricing logic in one place (handleUpdateDropOffLine).
 export interface DropOffLineUpdate {
+  arrival?: 'now' | 'later';
   ticketType?: TicketType;
   service?: DropOffServiceType;
   nannyId?: string;
@@ -154,6 +155,17 @@ export function DropOffLineConfig({
 
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-6 pr-1">
         {/* Play ticket — staff must pick a length (no default). */}
+        {d.arrival && <fieldset className="space-y-2">
+          <legend className="font-semibold">When will this child enter?</legend>
+          <div className="flex gap-2">
+            {(['now', 'later'] as const).map(choice => (
+              <Button key={choice} variant={d.arrival === choice ? 'default' : 'outline'} aria-pressed={d.arrival === choice}
+                onClick={() => onUpdate(line.id, { arrival: choice })}>
+                {choice === 'now' ? 'Here now' : 'Book for later'}
+              </Button>
+            ))}
+          </div>
+        </fieldset>}
         <div>
           <h3 className="text-xl font-semibold mb-1">Play ticket length</h3>
           <p className="text-sm text-muted-foreground mb-3">

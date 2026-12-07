@@ -221,7 +221,7 @@ export interface ApiSaleLine {
   supervised?: boolean;
   pickupStay?: { status: 'registered' | 'in_park' | 'out' | 'cancelled'; service: 'drop_off' | 'nanny' | 'none'; childAge: number; nannyName: string | null };
   supervisedStay?: { id: string; registrationId: string; childName: string; childAge: number; service: 'drop_off' | 'nanny' | 'none'; nannyId: string | null };
-  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
   /**
    * SCRUM-934 — the drop-off or nanny child this line is for, by the name on
    * the stay its cart line is; null on every other line. Optional: an older

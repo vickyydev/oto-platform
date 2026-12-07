@@ -8166,6 +8166,13 @@
                             "nannyId": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "arrival": {
+                              "type": "string",
+                              "enum": [
+                                "now",
+                                "later"
+                              ]
                             }
                           },
                           "required": [
@@ -8884,6 +8891,13 @@
                             "nannyId": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "arrival": {
+                              "type": "string",
+                              "enum": [
+                                "now",
+                                "later"
+                              ]
                             }
                           },
                           "required": [
@@ -9591,6 +9605,13 @@
                                 "nannyId": {
                                   "type": "string",
                                   "format": "uuid"
+                                },
+                                "arrival": {
+                                  "type": "string",
+                                  "enum": [
+                                    "now",
+                                    "later"
+                                  ]
                                 }
                               },
                               "required": [
@@ -10989,6 +11010,13 @@
                             "nannyId": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "arrival": {
+                              "type": "string",
+                              "enum": [
+                                "now",
+                                "later"
+                              ]
                             }
                           },
                           "required": [

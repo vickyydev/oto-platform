@@ -19,6 +19,7 @@ export interface DoorCheckInGroup {
   entries: {
     checkInId: string;
     childName: string;
+    arrival?: 'now' | 'later';
     service: DropOffServiceType;
     input: CheckInPaymentInput;
   }[];
@@ -76,8 +77,9 @@ export function DoorCheckInChoiceModal({
             </p>
           )}
           <DialogDescription>
-            Payment is complete. For each registration, choose whether to check the
-            child in now or leave them booked for later.
+            {groups?.some(g => g.entries.some(e => e.arrival))
+              ? 'Payment is complete. Issue a wristband for entry, or leave the child booked for later.'
+              : 'Payment is complete. For each registration, choose whether to check the child in now or leave them booked for later.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -119,7 +121,7 @@ export function DoorCheckInChoiceModal({
                   onClick={() => onCheckInNow(group)}
                 >
                   <LogIn className="h-4 w-4" />
-                  Check in now
+                  {group.entries.every(e => e.arrival) ? 'Issue wristband' : 'Check in now'}
                 </Button>
               </div>
             </div>

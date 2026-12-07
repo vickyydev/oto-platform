@@ -262,7 +262,7 @@ export interface CartLineInput {
   socks?: number;
   addOns?: CartAddOnInput[];
   /** Drop-off / nanny fee (S2-13 owns where the number comes from). */
-  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
   serviceFee?: { label: string; amountSatang: number } | null;
   foodProvision?: { mode: 'prepaid_items' | 'prepaid_credit'; paidSatang: number } | null;
   promoItem?: { itemId: string; itemKind: 'menu' | 'merch'; name: string; priceSatang: number } | null;
@@ -888,7 +888,7 @@ async function resolveTier(
  */
 export interface SaleLinePayload {
   /** The service and assigned nanny selected before holding this supervised counter sale. */
-  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string };
+  doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
   /** Non-null when this unit's price came from the till rather than the catalogue. */
   priceSource?: 'till_snapshot';
   /** The chosen options, in the order the item asks its groups, with the per-unit delta each added. */

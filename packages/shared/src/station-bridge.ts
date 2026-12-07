@@ -509,6 +509,11 @@ const DiscountComponentTargetSchema = z.union([
 
 const BridgeCartLineSchema = z.object({
   id: z.string().uuid(),
+  doorChoice: z.object({
+    service: z.enum(['drop_off', 'nanny', 'none']),
+    nannyId: z.string().uuid().optional(),
+    arrival: z.enum(['now', 'later']).optional(),
+  }).optional(),
   packageId: z.string().uuid(),
   packageName: z.string().max(160).optional(),
   tier: z.string().max(40).optional(),

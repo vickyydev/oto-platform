@@ -97,6 +97,7 @@ import { pgErrorOf } from '../lib/scrub';
 import type { BranchReach } from './access-control';
 import { audit } from './audit';
 import { withBandGateDetails } from './band-gate-details';
+import { startStayOnEntry } from './gate-checkin';
 import { childChangeWritten } from './child-change';
 import {
   childAuditView,
@@ -2513,6 +2514,7 @@ const HANDLERS: Record<string, EventHandler> = {
           createdAt: event.occurredAt,
         })
         .onConflictDoNothing({ target: bandEvent.id });
+      await startStayOnEntry(tx, scope.auth, payload);
       await audit.record(tx, {
         actorAccountId: null,
         operatorId: scope.auth.operatorId,

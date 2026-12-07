@@ -1265,6 +1265,8 @@ export async function checkInNow(
   now: Date = new Date(),
   opts: {
     event?: 'check_in_now' | 'check_in_booked';
+    /** The payment print run issues this band. Entrance starts the stay. */
+    issueForEntrance?: boolean;
     /**
      * S2-20 K1 — the station the person checking the child in is standing at.
      * Read only for a sale the self-service kiosk rang up: that child is
@@ -1284,7 +1286,7 @@ export async function checkInNow(
     .where(and(inArray(checkin.id, ids), eq(checkin.operatorId, actor.operatorId)));
   if (
     current.length === ids.length &&
-    current.every((s) => s.status === 'in_park' && s.saleId === input.saleId && !!s.bandId)
+    current.every((s) => (s.status === 'in_park' || (s.status === 'registered' && !s.scheduledFor)) && s.saleId === input.saleId && !!s.bandId)
   ) {
     return {
       saleId: input.saleId,
@@ -1320,10 +1322,12 @@ export async function checkInNow(
     const service = serviceOf(s);
     // Plain drop-off has no nanny: the table holds one on nanny-service stays only.
     const nannyId = service === 'nanny' ? (nannyByEntry.get(s.id) ?? s.nannyId) : null;
+    const arrival = (line.payload as { doorChoice?: { arrival?: string } } | null)?.doorChoice?.arrival;
+    const waitForEntry = opts.issueForEntrance || arrival === 'now' || arrival === 'later';
     const patch = {
-      status: 'in_park' as const,
-      checkedInAt: now,
-      checkedInByAccountId: actor.accountId,
+      status: waitForEntry ? 'registered' as const : 'in_park' as const,
+      checkedInAt: waitForEntry ? null : now,
+      checkedInByAccountId: waitForEntry ? null : actor.accountId,
       scheduledFor: null,
       bookedMinutes: line.stayHours && line.stayHours > 0 ? line.stayHours * 60 : s.bookedMinutes,
       service,
@@ -1352,14 +1356,14 @@ export async function checkInNow(
       // `scheduledFor: null` because the write above clears it: the audit
       // after has to say what the row now holds (S2-13 round 4, audit fix).
       after: {
-        status: 'in_park',
+        status: patch.status,
         saleId: saleRow.id,
         service,
         nannyId,
         scheduledFor: null,
         bookedMinutes: patch.bookedMinutes,
-        checkedInAt: now.toISOString(),
-        event,
+        checkedInAt: patch.checkedInAt?.toISOString() ?? null,
+        event: waitForEntry ? 'band_issued_for_entry' : event,
       },
     });
   }
@@ -1377,7 +1381,7 @@ export async function checkInNow(
         { stationId: stationRow?.id ?? null, boxId: stationRow?.boxId ?? null, now },
         { checkins: stays.map((s) => ({ id: s.id, childId: s.childId })) },
       )
-    ).minted;
+    ).bands;
   } catch (err) {
     if (err instanceof BandKeyMissingError) {
       throw new AppError(503, 'BAND_KEY_MISSING', 'No band can be issued on this deployment, so nobody was checked in — leave them as booked or try again later.');
@@ -1419,7 +1423,7 @@ export async function checkInNow(
     await loadChildIncludedCredit(tx, walletActor, { stay: s, saleRow, bandCode, now });
   }
 
-  const printed = await queueCheckinBandPrints(tx, saleRow, stays.map((s) => bandOf.get(s.id)!), {
+  const printed = opts.issueForEntrance ? { jobs: [], notes: [] } : await queueCheckinBandPrints(tx, saleRow, stays.map((s) => bandOf.get(s.id)!), {
     actorAccountId: actor.accountId,
     actionId: actor.actionId,
     requestId: actor.requestId,

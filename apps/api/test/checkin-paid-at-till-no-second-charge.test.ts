@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, band, branch, checkin, paymentAttempt, sale, station, ticketPackage } from '@oto/db';
 import { newId } from '@oto/shared';
 import { checkinCacheItem } from '../src/services/sync-checkin';
+import { startStayOnEntry } from '../src/services/gate-checkin';
 import { RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 
 /**
@@ -83,7 +84,7 @@ async function registeredChild(name = 'ZZ TEST Mint'): Promise<{ registrationId:
 }
 
 /** The till's cart for a drop-off line: the line takes the stay's id. */
-const ringUp = (stayId: string, saleId = newId()) =>
+const ringUp = (stayId: string, saleId = newId(), arrival?: 'now' | 'later') =>
   ctx.app.inject({
     method: 'POST',
     url: '/sales',
@@ -98,15 +99,16 @@ const ringUp = (stayId: string, saleId = newId()) =>
           kids: 1,
           adults: 0,
           serviceFee: { label: 'Drop-off service', amountSatang: 5_000 },
+          ...(arrival ? { doorChoice: { service: 'drop_off', arrival } } : {}),
         },
       ],
     },
   });
 
 /** Rung up and paid in cash: the money is taken, nothing chosen after it yet. */
-async function paidAtTill(stayId: string): Promise<{ saleId: string; receiptNumber: string }> {
+async function paidAtTill(stayId: string, arrival?: 'now' | 'later'): Promise<{ saleId: string; receiptNumber: string }> {
   const saleId = newId();
-  const commit = await ringUp(stayId, saleId);
+  const commit = await ringUp(stayId, saleId, arrival);
   expect(commit.statusCode, commit.body).toBe(200);
   const fin = await ctx.app.inject({
     method: 'POST',
@@ -183,6 +185,36 @@ it('keeps the existing registration and the chosen service when reception recall
   expect(childLine).toMatchObject({ supervisedStay: { id: stayId, registrationId, childAge: 6, service: 'drop_off' },
     doorChoice: { service: 'drop_off' } });
   expect(Object.keys(childLine.supervisedStay).sort()).toEqual(['childAge','childName','id','nannyId','registrationId','service','status'].sort());
+});
+
+describe('a child arriving at the counter', () => {
+  it('issues the paid band while waiting and begins the timer only on the first credited Entrance passage', async () => {
+    const { stayId } = await registeredChild();
+    const { saleId } = await paidAtTill(stayId, 'now');
+    const read = async () => (await ctx.db.select().from(checkin).where(eq(checkin.id, stayId)))[0]!;
+    const waiting = await read();
+    expect(waiting).toMatchObject({ status: 'registered', saleId, checkedInAt: null, scheduledFor: null });
+    expect(waiting.bandId).toBeTruthy();
+    const [issued] = await ctx.db.select().from(band).where(eq(band.id, waiting.bandId!));
+    expect(issued!.printedJobId).toBeTruthy();
+    const at = new Date().toISOString();
+    const credit = { eventId: newId(), bandId: issued!.id, kind: 'entry' as const, direction: 'entry' as const, side: 'left' as const, occurredAt: at };
+    await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, { ...credit, kind: 'denied' }));
+    await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId: newId() }, credit));
+    expect((await read()).checkedInAt).toBeNull();
+    await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, credit));
+    await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, { ...credit, eventId: newId(), occurredAt: new Date(Date.parse(at) + 60_000).toISOString() }));
+    expect(await read()).toMatchObject({ status: 'in_park', checkedInAt: new Date(at), bandId: issued!.id });
+  });
+
+  it('defers the band and timer when the parent books for later', async () => {
+    const { stayId } = await registeredChild();
+    const { saleId } = await paidAtTill(stayId, 'later');
+    const filed = await leaveAsBooked(saleId, stayId);
+    expect(filed.statusCode).toBe(200);
+    const [waiting] = await ctx.db.select().from(checkin).where(eq(checkin.id, stayId));
+    expect(waiting).toMatchObject({ status: 'registered', bandId: null, checkedInAt: null, saleId });
+  });
 });
 
 describe('a child paid for at the till and left as booked', () => {
