@@ -50,6 +50,34 @@ beforeEach(() => {
 });
 
 describe('useNannyRoster', () => {
+  it('two mounted tills refresh from a change signal and a closed till unsubscribes', async () => {
+    class Stream {
+      static opened: Stream[] = [];
+      onmessage?: () => void;
+      close = vi.fn();
+      constructor(readonly url: string) { Stream.opened.push(this); }
+    }
+    vi.stubGlobal('EventSource', Stream);
+    let rows: ApiNanny[] = [];
+    config.mockImplementation(async () => answer(rows));
+    const first = renderHook(() => useNannyRoster('hkt-central'));
+    const second = renderHook(() => useNannyRoster('hkt-central'));
+    try {
+      await settle();
+      expect(Stream.opened.map(s => s.url)).toEqual(Array(2).fill('/api/checkin/nannies/events?branchId=' + HKT_CENTRAL));
+      rows = ROSTER;
+      for (const stream of Stream.opened) stream.onmessage?.();
+      await settle();
+      expect(first.result.current).toEqual(ROSTER);
+      expect(second.result.current).toEqual(ROSTER);
+      first.unmount();
+      expect(Stream.opened[0]!.close).toHaveBeenCalledOnce();
+      rows = [];
+      Stream.opened[1]!.onmessage?.();
+      await settle();
+      expect(second.result.current).toEqual([]);
+    } finally { second.unmount(); vi.unstubAllGlobals(); }
+  });
   it("a screen that passes no roster gets the platform's, read by the platform's branch id", async () => {
     config.mockResolvedValueOnce(answer(ROSTER));
     const hook = renderHook(() => useNannyRoster('hkt-central'));

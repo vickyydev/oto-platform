@@ -1,3 +1,4 @@
+import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
 import { clearTicketGateDraft, readTicketGateDraft, writeTicketGateDraft } from '@/lib/ticketGateDraft';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
@@ -58,7 +59,7 @@ import { refreshSellableStock } from '@/api/stock';
 import { cartStockShortfalls } from '@/lib/stockPrecheck';
 import { getDiscountReasons, recordSale, getTicketTypes, getDropOffPricing, getDefaultTier, getSupervisionPolicy, getDiscountByCode, incrementPromoUsage, ensureSaleGrantWallet, issueWalkInBands, type CheckInPaymentInput, type NewEventAttendeeInput } from '@/mockApi';
 import { useBranch } from '@/branch/BranchContext';
-import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, photoReuseRefused, photoUrlOf, TILL_NOT_LINKED, waitingStaysOf, type ApiNanny } from '@/api/checkin';
+import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, photoReuseRefused, photoUrlOf, TILL_NOT_LINKED, waitingStaysOf } from '@/api/checkin';
 import { validatePromoCode, resolveFreeItem } from '@/lib/promoVoucher';
 import { SavedChildrenReview } from '@/components/shared/SavedChildrenReview';
 import { LanguageProvider, tFor, useLanguage, type TFunction } from '@/i18n/LanguageContext';
@@ -715,24 +716,7 @@ export default function Till() {
    * the nanny a drop-off line names is a roster row the check-in records and
    * the band prints. Re-read when the gate opens, so who is on shift is now.
    */
-  const [nannyRoster, setNannyRoster] = useState<ApiNanny[]>([]);
-  const refreshNannyRoster = () => {
-    // The park in the PLATFORM's id — `branch.id` is the catalogue slug
-    // (finding R1). A till with no platform branch has no roster to read.
-    const platformBranchId = apiBranchIdForSlug(branch.id);
-    if (!platformBranchId) {
-      setNannyRoster([]);
-      return;
-    }
-    void checkinApi
-      .config(platformBranchId)
-      .then((config) => setNannyRoster(config.nannies))
-      .catch(() => setNannyRoster([]));
-  };
-  useEffect(() => {
-    refreshNannyRoster();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read only when the park changes
-  }, [branch?.id]);
+  const { roster: nannyRoster, refreshNannyRoster } = useLiveNannyRoster(branch.id, !locked && !!operator && can('pos:checkin:read'));
 
   /**
    * S2-13 — the ids this gate writes under, minted once per gate (OD-12): the
@@ -2213,7 +2197,7 @@ export default function Till() {
         l.id !== activeLineId &&
         l.dropOff &&
         (!l.dropOff.lengthChosen ||
-          (l.dropOff.service === 'nanny' && !l.dropOff.nannyId)),
+          (l.dropOff.service === 'nanny' && !isNannyOnShift(nannyRoster, l.dropOff.nannyId))),
     );
     if (nextUnconfigured) {
       setActiveLineId(nextUnconfigured.id);
@@ -3138,7 +3122,7 @@ export default function Till() {
 
     // Nanny kids still need a nanny — reuse the existing step-3 config. Otherwise
     // go straight to payment (consent already replaces the customer input step).
-    const firstNanny = dropLines.find((d) => d.dropOff!.service === 'nanny' && !d.dropOff!.nannyId);
+    const firstNanny = dropLines.find((d) => d.dropOff!.service === 'nanny' && !isNannyOnShift(nannyRoster, d.dropOff!.nannyId));
     if (firstNanny) {
       setActiveLineId(firstNanny.id);
       setStep(3);
@@ -3356,7 +3340,7 @@ export default function Till() {
     const lengthsOk = dropOffs.every((l) => l.dropOff!.lengthChosen);
     const nanniesOk = dropOffs
       .filter((l) => l.dropOff!.service === 'nanny')
-      .every((l) => !!l.dropOff!.nannyId);
+      .every((l) => isNannyOnShift(nannyRoster, l.dropOff!.nannyId));
     if (!lengthsOk || !nanniesOk) {
       toast({
         title: 'Finish drop-off setup',
@@ -3965,7 +3949,7 @@ export default function Till() {
   const dropOffCartLines = lines.filter((l) => l.dropOff);
   const allLengthsChosen = dropOffCartLines.every((l) => l.dropOff!.lengthChosen);
   const nannyDropOffLines = lines.filter((l) => l.dropOff?.service === 'nanny');
-  const allNanniesAssigned = nannyDropOffLines.every((l) => !!l.dropOff!.nannyId);
+  const allNanniesAssigned = nannyDropOffLines.every((l) => isNannyOnShift(nannyRoster, l.dropOff!.nannyId));
   /**
    * S2-10b — THE VOUCHER ON THIS CART, AS THE PLATFORM PRICED IT, and whether
    * that holds Pay back. A voucher is charged only at the platform's own figure,

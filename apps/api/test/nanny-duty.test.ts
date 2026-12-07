@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { liveNannyRosters } from '../src/services/live-nanny-roster';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { account, auditLog, branch, employee, nanny, nannyShift, nannySync, type Db } from '@oto/db';
 import { newId } from '@oto/shared';
@@ -652,4 +653,38 @@ describe('the morning job', () => {
     expect(again.synced).toBe(0);
     expect(again.notDue).toBe(again.branches);
   });
+});
+
+it('updates two open tills on committed schedule edits and leaves a third branch alone', async () => {
+  const date = '2030-06-04';
+  const now = new Date(date + 'T11:00:00+07:00');
+  const [person] = await db.select({ id: nanny.id }).from(nanny).where(and(eq(nanny.branchId, branchId), eq(nanny.appEmployeeId, fahAppId)));
+  await exec(sql`update otoapp.schedule_shift_rows set start_time = '12:00' where id = ${nannyRow}`);
+  const id = await assign(fahAppId, { date });
+  const errors: unknown[] = [];
+  const live = liveNannyRosters(db, error => errors.push(error), () => now);
+  const first = vi.fn(), second = vi.fn(), other = vi.fn();
+  live.subscribe(operatorId, branchId, first);
+  live.subscribe(operatorId, branchId, second);
+  live.subscribe(operatorId, chalongId, other);
+  try {
+    await vi.waitFor(() => { expect(first).toHaveBeenCalled(); expect(second).toHaveBeenCalled(); expect(other).toHaveBeenCalled(); });
+    first.mockClear(); second.mockClear(); other.mockClear();
+    // A rolled-back write must not change what either till sees.
+    await expect(db.transaction(async tx => {
+      await tx.execute(sql`update otoapp.schedule_shift_rows set start_time = '10:00' where id = ${nannyRow}`);
+      throw new Error('discard schedule edit');
+    })).rejects.toThrow('discard schedule edit');
+    expect((await nannyRosterOf(db, branchId, now)).some(n => n.id === person!.id && n.onShift)).toBe(false);
+    first.mockClear(); second.mockClear();
+    await exec(sql`update otoapp.schedule_shift_rows set start_time = '10:00' where id = ${nannyRow}`);
+    await vi.waitFor(() => { expect(first).toHaveBeenCalled(); expect(second).toHaveBeenCalled(); }, { timeout: 5_000 });
+    expect((await nannyRosterOf(db, branchId, now)).some(n => n.id === person!.id && n.onShift)).toBe(true);
+    first.mockClear(); second.mockClear();
+    await exec(sql`delete from otoapp.schedule_assignments where id = ${id}`);
+    await vi.waitFor(() => { expect(first).toHaveBeenCalled(); expect(second).toHaveBeenCalled(); }, { timeout: 5_000 });
+    expect((await nannyRosterOf(db, branchId, now)).some(n => n.id === person!.id && n.onShift)).toBe(false);
+    expect(other).not.toHaveBeenCalled();
+    expect(errors).toEqual([]);
+  } finally { live.close(); }
 });

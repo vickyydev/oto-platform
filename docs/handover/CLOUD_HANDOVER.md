@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, live nanny shifts on open tills (SCRUM-1186).** A committed HR schedule edit signals open tills for the affected park. Each till reads its current roster again. A 30-second recovery check covers lost signals and shift boundaries. An off-shift selection returns the cashier to nanny selection before payment. Historical shift start times follow the existing attendance rules. Two subscribers in a local database test followed an edited shift and a removal while a different branch stayed unchanged. Staging deployment and a two-browser staging check are pending.
+
 **Central reader health (SCRUM-1183).** Both Central readers sent scans after the reader destination was corrected. A standalone reader without a configured direction was shown offline because it never reported its unused side. The box now tracks the directions that serial has reported. If an observed direction stops answering, or a reader is never heard from after the startup allowance, it reports offline. The staging API serves the child-entry change. The new reader software and a real child-band scan remain pending at Central.
 
 **7 December, Central child pickup and guest keyboard (SCRUM-1184 and SCRUM-1185).** A child-only sale includes a separate pickup QR on the receipt roll. Scanning it at the cashier opens the children on that sale. The guest keyboard opens for the second child's name and for country-code search. Local browser checks covered a search by country name and by calling code, closing the keyboard, and tapping the search box to reopen it. Park paper, the physical touchscreen and pickup scanning still need a floor check.

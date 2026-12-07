@@ -46,6 +46,7 @@ import {
   type Actor,
 } from '../services/checkin';
 import { lastChildPhoto } from '../services/photo-reuse';
+import { liveNannyRosters } from '../services/live-nanny-roster';
 import { buildNoticeSender, type SmsSender } from '../services/sms';
 import { opCtx, withTx } from '../services/tx';
 
@@ -78,6 +79,28 @@ function actorOf(req: FastifyRequest): Actor {
 }
 
 export async function checkinRoutes(app: App): Promise<void> {
+  const rosters = liveNannyRosters(app.db, err => app.log.warn({ err }, 'Could not refresh the live nanny roster'));
+  app.addHook('onClose', async () => { rosters.close(); });
+  app.get('/nannies/events', {
+    config: { permission: 'pos:checkin:read', target: { branchId: 'query.branchId' } },
+    schema: { querystring: z.object({ branchId: z.string().uuid() }), description: 'Notifications when this branch’s current nanny roster changes. Read the roster through check-in config.' },
+  }, async (req, reply) => {
+    const { operatorId } = req.requireAuth();
+    const { branchId } = req.query;
+    await assertBranchOfOperator(app, operatorId, branchId);
+    reply.hijack();
+    const raw = reply.raw;
+    if (req.raw.aborted || raw.destroyed) return;
+    raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+    raw.write(': connected\n\n');
+    const unsubscribe = rosters.subscribe(operatorId, branchId, () => {
+      if (!raw.destroyed && !raw.writableEnded) raw.write('data: changed\n\n');
+    });
+    const heartbeat = setInterval(() => raw.write(': heartbeat\n\n'), 15_000);
+    // Reconnecting checks the session and branch permission again.
+    const expires = setTimeout(() => raw.end(), 300_000);
+    raw.once('close', () => { clearInterval(heartbeat); clearTimeout(expires); unsubscribe(); });
+  });
   app.get(
     '/config',
     {

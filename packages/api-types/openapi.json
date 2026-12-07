@@ -60754,6 +60754,27 @@
         }
       }
     },
+    "/checkin/nannies/events": {
+      "get": {
+        "description": "Notifications when this branch’s current nanny roster changes. Read the roster through check-in config.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "query",
+            "name": "branchId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/checkin/config": {
       "get": {
         "description": "The branch's supervision policy, confirmations, drop-off pricing and nanny roster",

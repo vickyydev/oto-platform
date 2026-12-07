@@ -35,6 +35,10 @@ Run one arriving child with drop-off, one child without drop-off, siblings witho
 
 During an agreed physical gate test, verify the Entrance and Exit heartbeats before scanning. Check first entry, repeated entry, child-only Exit refusal and the usual supervised collection. Compare the times of payment, first entry and release with the stay and headcount.
 
+## Live HR schedule changes
+
+**7 December, live nanny shifts on open tills (SCRUM-1186).** A committed HR schedule edit signals open tills for the affected park. Each till reads its current roster again. A 30-second recovery check covers lost signals and shift boundaries. An off-shift selection returns the cashier to nanny selection before payment. Historical shift start times follow the existing attendance rules. Two subscribers in a local database test followed an edited shift and a removal while a different branch stayed unchanged. Staging deployment and a two-browser staging check are pending.
+
 ## Child-only pickup and guest keyboard verification
 
 **7 December, Central child pickup and guest keyboard (SCRUM-1184 and SCRUM-1185).** A child-only sale includes a separate pickup QR on the receipt roll. Scanning it at the cashier opens the children on that sale. The guest keyboard opens for the second child's name and for country-code search. Local browser checks covered a search by country name and by calling code, closing the keyboard, and tapping the search box to reopen it. Park paper, the physical touchscreen and pickup scanning still need a floor check.

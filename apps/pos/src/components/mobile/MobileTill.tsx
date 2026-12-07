@@ -1,3 +1,4 @@
+import { isNannyOnShift, useLiveNannyRoster } from '@/lib/nannyRoster';
 import { IdentifyCoach } from '@/components/till/IdentifyCoach';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -49,7 +50,7 @@ import { useOperator } from '@/auth/OperatorContext';
 import { useBranch } from '@/branch/BranchContext';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { ApiError, isMissingRoute } from '@/api/client';
-import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, TILL_NOT_LINKED, waitingStaysOf, type ApiNanny } from '@/api/checkin';
+import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, TILL_NOT_LINKED, waitingStaysOf } from '@/api/checkin';
 import { membersApi } from '@/api/platform';
 import { getSale } from '@/api/history';
 import { closedOnBox, EXTRA_CREDIT_NEEDS_INTERNET, laneSale } from '@/api/boxSales';
@@ -474,23 +475,7 @@ export default function MobileTill() {
    * counter till reads it: a nanny already assigned on a handed-over
    * registration is named from it. Re-read when the gate opens.
    */
-  const [nannyRoster, setNannyRoster] = useState<ApiNanny[]>([]);
-  const refreshNannyRoster = () => {
-    // The park in the PLATFORM's id — `branch.id` is the catalogue slug.
-    const platformBranchId = apiBranchIdForSlug(branch.id);
-    if (!platformBranchId) {
-      setNannyRoster([]);
-      return;
-    }
-    void checkinApi
-      .config(platformBranchId)
-      .then((config) => setNannyRoster(config.nannies))
-      .catch(() => setNannyRoster([]));
-  };
-  useEffect(() => {
-    refreshNannyRoster();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read only when the park changes
-  }, [branch?.id]);
+  const { roster: nannyRoster, refreshNannyRoster } = useLiveNannyRoster(branch.id, !locked && !!operator && can('pos:checkin:read'));
 
   /**
    * The ids the gate writes under, minted once per gate (OD-12): the
@@ -1249,7 +1234,7 @@ export default function MobileTill() {
       (l) =>
         l.id !== activeLineId &&
         l.dropOff &&
-        (!l.dropOff.lengthChosen || (l.dropOff.service === 'nanny' && !l.dropOff.nannyId)),
+        (!l.dropOff.lengthChosen || (l.dropOff.service === 'nanny' && !isNannyOnShift(nannyRoster, l.dropOff.nannyId))),
     );
     if (nextUnconfigured) {
       setActiveLineId(nextUnconfigured.id);
@@ -1646,7 +1631,7 @@ export default function MobileTill() {
     setLines(normalizeDropOffFees([...residual, ...dropLines], dropOffPricing));
     setSupervisionResolved(true);
 
-    const firstNanny = dropLines.find((d) => d.dropOff!.service === 'nanny' && !d.dropOff!.nannyId);
+    const firstNanny = dropLines.find((d) => d.dropOff!.service === 'nanny' && !isNannyOnShift(nannyRoster, d.dropOff!.nannyId));
     if (firstNanny) {
       setActiveLineId(firstNanny.id);
       setMStep('dropoff-config');
@@ -1785,7 +1770,7 @@ export default function MobileTill() {
     const lengthsOk = dropOffs.every((l) => l.dropOff!.lengthChosen);
     const nanniesOk = dropOffs
       .filter((l) => l.dropOff!.service === 'nanny')
-      .every((l) => !!l.dropOff!.nannyId);
+      .every((l) => isNannyOnShift(nannyRoster, l.dropOff!.nannyId));
     if (!lengthsOk || !nanniesOk) {
       toast({
         title: 'Finish drop-off setup',
@@ -2377,7 +2362,7 @@ export default function MobileTill() {
   const dropOffCartLines = lines.filter((l) => l.dropOff);
   const allLengthsChosen = dropOffCartLines.every((l) => l.dropOff!.lengthChosen);
   const nannyDropOffLines = lines.filter((l) => l.dropOff?.service === 'nanny');
-  const allNanniesAssigned = nannyDropOffLines.every((l) => !!l.dropOff!.nannyId);
+  const allNanniesAssigned = nannyDropOffLines.every((l) => isNannyOnShift(nannyRoster, l.dropOff!.nannyId));
   // SCRUM-1048 — extra food credit is sold online only, as on the counter:
   // on the box lane Pay waits, and says why, until the line is removed or the
   // link is back.

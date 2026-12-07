@@ -7,7 +7,7 @@ import { getInventoryItem } from '@/store/catalogStore';
 import { socksAddOnOf } from '@/api/menu';
 import { lineExtrasCharge, priceForTier, setAddOnQty, setAddOnVariants } from '@/lib/pricing';
 import { resolveDropOffPricing } from '@/lib/dropoff';
-import { useNannyRoster } from '@/lib/nannyRoster';
+import { isNannyOnShift, useNannyRoster } from '@/lib/nannyRoster';
 import { tFor } from '@/i18n/LanguageContext';
 import { resolveRateToday } from '@/lib/pricingMode';
 import { Button } from '@/components/ui/button';
@@ -118,7 +118,7 @@ export function DropOffLineConfig({
   // in yet, so her own nanny is never counted against herself.
 
   const lengthChosen = d.lengthChosen;
-  const nannyMissing = d.service === 'nanny' && !d.nannyId;
+  const nannyMissing = d.service === 'nanny' && !isNannyOnShift(roster, d.nannyId);
   const softMax = pricing.nannyRatioSoftMax;
 
   // Projected load for a nanny if SHE supervised this child too (park-wide active
@@ -263,7 +263,10 @@ export function DropOffLineConfig({
               })}
             </div>
 
-            {d.nannyId && (
+            {d.nannyId && nannyMissing && (
+              <p role="status" className="text-sm text-amber-300">The selected nanny is off shift. Choose an on-shift nanny to continue.</p>
+            )}
+            {d.nannyId && !nannyMissing && (
               <div className="space-y-2 pt-1">
                 {overRatio && (
                   <div className="flex items-start gap-2 text-sm text-amber-300 bg-amber-300/10 rounded-lg px-3 py-2">
