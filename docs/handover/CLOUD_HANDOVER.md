@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, Central guardian contact warning verified on staging (SCRUM-1182).** Till 2 and a temporary paired browser showed the cashier and guest warnings for a synthetic family on a one-hour child ticket. Payment stayed blocked. Correcting the number cleared both messages. The temporary display credential was revoked. The original guest display remained paired, the station returned to identification, and no sale was taken. The park camera was outside this check.
+
 **7 December, Central nanny roster at 20:36 Bangkok (SCRUM-1085).** The morning import ran at 10:01. After the park edited the schedule, the till still reported zero on-shift nannies. Sync now imported four shifts. The staging POS immediately returned two on-shift nannies through 21:38. [Nanny roster readback](../progress/plans/park-live-test/CENTRAL_ADMISSION_AND_PICKUP.md#central-nanny-roster-on-7-december).
 
 **7 December, 20:22 Bangkok, Central gate (SCRUM-1183).** The adult band sold at 19:55 generated an Exit authorization at 20:14. The 19:55 child reached both readers. Entrance refused it at 20:21:57 with KID_BAND. Its Exit refusal was expected. The 19:26 child has no recorded scan. Keep the existing reader destinations and retest after the child-entry build is installed. [Reader and sale evidence](../progress/plans/park-live-test/CENTRAL_ADMISSION_AND_PICKUP.md#central-gate-diagnosis-on-7-december).
