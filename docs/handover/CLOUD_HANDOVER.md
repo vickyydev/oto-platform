@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, Central Floresta floor-test preparation (SCRUM-1085).** Both physical Pi tills, the Epson, and both band printers reported. Card and PromptPay appeared on both staging checkouts. Staff tablets, kitchen and bar printing, and gate-reader heartbeats still need floor attention. Six old stations and two unused boxes were archived, and five unpaid test registrations were cancelled. See the [floor checks, opening figures and remaining records](../progress/plans/park-live-test/PARK_CHECKPOINT_2026-12-07.md).
+
 **7 December, SCRUM-1180 role recurrence corrected.** The waiter profile had Barista as its sole job role. It has Waiter now and keeps its five scheduled Service shifts. Three Nanny templates accepted Entertainer. The correction kept Nanny and Activity Host eligible and preserved all 195 saved Nanny assignments. Staging and production were independently checked. [Verification](../qa/jira-comments/attachments/SCRUM-1180/README.md#reported-december-21-and-24-cases).
 
 **7 December, SCRUM-1170 staff walkthrough replay.** Staging passed all 30 saved-field checks and repeated them on reapply. The original 11-adult booking still has no POS quote because the package lacks an extra-adult price. The 10-adult control quoted THB 23,882. The kids’ package default, the family-choice status and the typed line for additional Fruit Skewers still differ from staff expectations. [Comparison and screenshots](../qa/proof-2026-12-04/SCRUM-1170/staff-walkthrough-recheck.md).
