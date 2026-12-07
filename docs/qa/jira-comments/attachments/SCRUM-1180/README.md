@@ -46,3 +46,64 @@ HR revision a600b4fcef45d62903be6535c0d9994754ad0a5c. Production settings update
 fresh read job-dcb6hrtg1s2s73aruf9g and date-specific eligibility check job-dcb6i1h7lnhs73dpd4f0.
 Staging and production use their existing HR builds. The rollout changed
 shift settings only.
+
+## Restaurant follow-up, 7 December
+
+Several restaurant shifts listed Barista and Waiter as qualifying roles. This
+gave a Waiter-only employee Barista options and a Barista employee Service
+options. Barista shifts now require Barista at both branches. Central
+Floresta's Service shifts and Robinson Chalong's Waitress shifts require
+Waiter. A qualified person with both roles can still cover both kinds of
+shift where the department scope permits.
+
+Central Floresta has two Service Opening choices and two Service Closing
+choices with the same hours. One choice in each pair allows qualified staff
+from any department. The other is specific to the Waiter department. Both
+scopes have saved assignments. The picker displays their scope and keeps
+their original shifts and duty labels.
+
+### Staging proof
+
+| Branch | Shift settings checked | Eligibility checks | Mismatched saves refused | Qualified saves accepted |
+| --- | ---: | ---: | ---: | ---: |
+| Central Floresta | 9 | 27 | 2 | 3 |
+| Robinson Chalong | 4 | 12 | 2 | 3 |
+
+The Central browser checked Waiter-only, Barista-only and dual-role profiles.
+The six invented employees, test shifts, generated breaks and temporary week
+plans were removed. A fresh read confirmed all 516 original assignments across
+these shifts were preserved.
+
+- [Waiter picker with the two Service scopes](restaurant-waiter-picker.png)
+- [Barista picker with the two Barista scopes](restaurant-barista-picker.png)
+
+Staging served `d222a522549846589e2adf9bced118d9a4fcd135` in Render
+`dep-dcb7pg2vcj2c73ccgn70`. The settings update was
+`job-dcb7ntqvcj2c73ccc4og`, the test cleanup was
+`job-dcb7sb3rjlhs73cbc2vg` and the independent read was
+`job-dcb7sgu7bikc73cqc2lg`.
+
+### Production settings
+
+The production settings update removed 12 extra role links from 11 shifts.
+A fresh read checked 12 restaurant shifts and all 696 existing assignments,
+including 81 dated today or later. The five already-scheduled Service cover
+assignments stayed on the rota. The reported Waiter profile now matches four
+Service choices. The reported Head Barista profile matches three Barista choices.
+
+Settings update `job-dcb7sgp7lnhs73dtibg0`, initial independent read
+`job-dcb7t5dg1s2s73b03bs0` and reported-date check
+`job-dcb7srjrjlhs73cbdo80`.
+
+Production serves `b81deb66b4962a81cd66913dd6336aed1bd73d52` in Render
+`dep-dcb7so5g1s2s73b028g0`. HR returned HTTP 200 and its live scheduling
+bundle serves the scope labels. Final settings read `job-dcb7uenlk1mc73cllnrg`.
+
+### Source for the next HR release
+
+The picker change is commit `29e3e80a50cabca3bdeca39ad7224e5ceef1b16d`
+on `lane/restaurant-shift-roles-20261207`. The local app build and the
+typecheck limit passed. The same picker patch was applied to the running
+staging and production base revisions separately. This keeps the BEO preview
+in the staging build. Include the picker commit when preparing the next
+shared HR release.
