@@ -33,6 +33,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**7 December, SCRUM-1179 Accountant access live.** HR shows company payroll, payroll setup and employment contracts to the Accountant role with the account's existing All Branches access. The staging test checked read access, refused writes, and reversed the role on an invented account. The named live account was changed and read back as Accountant. Its other fields, suite sign-in link and branch scope were preserved. [Verification](../qa/jira-comments/attachments/SCRUM-1179/README.md).
+
 **6 December, SCRUM-1170 park review pending.** The current staging build `61c590bd8` passed two fresh BEO checks, 37/37 for the Central Floresta T-Rex package and 73/73 for the Robinson Chalong workshop. Both test parties were removed. The previous build passed all 450 fixture checks. The owner reported outstanding feedback from the park review. Resume from the demonstration video and reproduce the expected fields before asking the park to repeat acceptance. Jira remains Deployed for the shipped build. [Park review checkpoint](../qa/proof-2026-12-04/SCRUM-1170/README.md#6-december-2026--park-review-checkpoint).
 
 **5 December, staff checklist cover live at both branches.** Production HR `b9c6bae54` went live at 16:39 Bangkok after the eight staff-screen cases passed on staging. The saved December roster now gives all 12 previously missed Central shifts the correct checklist. Robinson Reception and Waitress follow their own Morning and Evening duty names. Production HR is healthy. [Verification and screenshots](../qa/proof-2026-12-05/hr-operations/README.md#shift-cover-follow-up).

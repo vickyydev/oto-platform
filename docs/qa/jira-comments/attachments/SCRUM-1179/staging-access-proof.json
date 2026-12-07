@@ -1,0 +1,20 @@
+{
+  "source": "c00c9a4affc4d6c09f63f8a8ddb15e20bec3e62e",
+  "deploy": "dep-dcb5rktg1s2s73apk48g",
+  "checks": {
+    "managerPayroll": 403,
+    "managerContracts": 403,
+    "accountDetailsAndBranchesPreserved": true,
+    "accountantSetupRead": 200,
+    "payrollProfiles": 200,
+    "contracts": 200,
+    "dailyBranches": 200,
+    "noSetupWrites": 403,
+    "noContractWrites": 403,
+    "noGeneralSettings": 403,
+    "noUserAdministration": 403,
+    "roleReversal": true
+  },
+  "createJob": "job-dcb5trl9el5s73bjr6kg",
+  "cleanupJob": "job-dcb5tvt9el5s73bjrko0"
+}
