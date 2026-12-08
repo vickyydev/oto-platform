@@ -147,6 +147,16 @@ export function looksLikeVoucherCode(raw: string): boolean {
   return verifyBoothCode(code).ok || isLegacyBoothCode(code);
 }
 
+export function isVoucherWebLink(raw: string): boolean {
+  return /^(?:https?:\/\/|www\.)/i.test(raw.trim());
+}
+
+export function unsupportedVoucherMessage(raw: string): string | null {
+  if (isVoucherWebLink(raw)) return 'This QR contains a web link. Scan the QR on an OTO voucher or enter the voucher code printed on the slip.';
+  if (normaliseBoothCode(raw).length > 64) return 'This code is too long for an OTO voucher. Scan the voucher QR or enter the code printed on the slip.';
+  return null;
+}
+
 /** A printed band wins in the shared entry; explicit voucher scans keep their own reader. */
 export function looksLikeTypedFnbVoucher(raw: string): boolean {
   return parseBandShortCode(raw) === null && looksLikeVoucherCode(raw);
@@ -493,6 +503,11 @@ export function useTillVoucher(options: {
     async (raw: string, blockedBy?: string | null): Promise<boolean> => {
       const code = normaliseBoothCode(raw);
       if (!code || busyRef.current) return false;
+      const unsupported = unsupportedVoucherMessage(raw);
+      if (unsupported) {
+        setRefusal({ code: 'UNSUPPORTED_VOUCHER_INPUT', message: unsupported, voucherCode: '' });
+        return false;
+      }
       if (blockedBy) {
         setRefusal({ code: 'TILL_REFUSED', message: blockedBy, voucherCode: code });
         return false;

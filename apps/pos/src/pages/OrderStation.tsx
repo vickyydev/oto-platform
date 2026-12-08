@@ -40,6 +40,7 @@ import {
   VOUCHER_AFTER_SALE,
   VOUCHER_BEING_PRICED,
   VOUCHER_NOT_COMBINABLE,
+  isVoucherWebLink,
   looksLikeVoucherCode,
   looksLikeTypedFnbVoucher,
   useTillVoucher,
@@ -49,6 +50,7 @@ import {
 import { vouchersApi } from '@/api/vouchers';
 import {
   RedeemVoucherEntry,
+  UnsupportedVoucherAlert,
   TillRefusalNotice,
   VoucherCard,
   VoucherFreeItemLine,
@@ -905,7 +907,7 @@ export default function OrderStation() {
   const redeemScannedVoucher = (code: string) => {
     if (staffLocked.current) return;
     if (stage === 'confirmation') {
-      toast({ title: VOUCHER_AFTER_SALE, description: code, variant: 'destructive' });
+      toast({ title: VOUCHER_AFTER_SALE, description: isVoucherWebLink(code) ? undefined : code, variant: 'destructive' });
       return;
     }
     if (stage === 'payment') {
@@ -1640,7 +1642,7 @@ export default function OrderStation() {
                       heldCode={voucher.held?.code ?? null}
                       busy={voucher.busy}
                     />
-                    {voucher.refusal && (
+                    {voucher.refusal && voucher.refusal.code !== 'UNSUPPORTED_VOUCHER_INPUT' && (
                       <VoucherRefusalCard
                         refusal={voucher.refusal}
                         onDismiss={voucher.dismiss}
@@ -1720,6 +1722,7 @@ export default function OrderStation() {
 
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background overflow-hidden">
+      <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
       {/* Test-harness banner */}
       <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
         <div className="flex items-center gap-2 min-w-0">

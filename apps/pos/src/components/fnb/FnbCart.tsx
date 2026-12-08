@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { bandShortCode } from '@oto/shared';
 import { ChargeTarget, FnbOrderLine, ManualDiscount, Wristband } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -174,14 +175,14 @@ export function FnbCart({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="font-bold leading-tight truncate">{wristband.customerNickname}</div>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
                   <Wallet className="w-3 h-3" />
-                  <span className="tabular-nums">฿{bahtText(wristband.creditBalanceTHB)} credit</span>
+                  <span className="whitespace-nowrap tabular-nums">฿{bahtText(wristband.creditBalanceTHB)} credit</span>
                   <span className="opacity-50">•</span>
-                  <span className="font-mono">#{wristband.code}</span>
+                  <span className="min-w-0 max-w-full break-all font-mono" data-testid="fnb-band-reference">#{bandShortCode(wristband.code) ?? wristband.code}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 {ledger && ledger.length > 0 && (
                   <Button
                     variant="ghost"

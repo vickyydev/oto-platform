@@ -123,6 +123,7 @@ import {
   VOUCHER_BEING_PRICED,
   VOUCHER_NOT_COMBINABLE,
   isMenuItemVoucher,
+  isVoucherWebLink,
   looksLikeVoucherCode,
   ticketTillVoucherBlock,
   useTillVoucher,
@@ -133,6 +134,7 @@ import {
   IssueVoucherEntry,
   LeftBehindSaleNotice,
   RedeemVoucherEntry,
+  UnsupportedVoucherAlert,
   TillRefusalNotice,
   VoucherCard,
   VoucherFreeItemLine,
@@ -1904,7 +1906,7 @@ export default function Till() {
   const redeemScannedVoucher = (code: string) => {
     if (step === 6) {
       // The finished sale's screen has no cart to put it on.
-      toast({ title: VOUCHER_AFTER_SALE, description: code, variant: 'destructive' });
+      toast({ title: VOUCHER_AFTER_SALE, description: isVoucherWebLink(code) ? undefined : code, variant: 'destructive' });
       return;
     }
     void redeemVoucher(code).then((held) => {
@@ -4842,7 +4844,7 @@ export default function Till() {
                     disabled={step === 5}
                   />
                 )}
-                {voucher.refusal && (
+                {voucher.refusal && voucher.refusal.code !== 'UNSUPPORTED_VOUCHER_INPUT' && (
                   <VoucherRefusalCard
                     refusal={voucher.refusal}
                     onDismiss={voucher.dismiss}
@@ -4898,6 +4900,7 @@ export default function Till() {
 
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-background">
+      <UnsupportedVoucherAlert refusal={voucher.refusal} onDismiss={voucher.dismiss} />
       {/* Test-harness banner */}
       <div className="shrink-0 flex items-center justify-between gap-4 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
         <div className="flex items-center gap-2 min-w-0">

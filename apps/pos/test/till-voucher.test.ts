@@ -156,6 +156,23 @@ describe('a voucher on this cart', () => {
     expect(result.current.refusal).toBeNull();
   });
 
+  it('refuses outside links before lookup and keeps an already applied voucher', async () => {
+    const { result } = mountTill();
+    await result.current.redeem(CODE);
+    const applied = result.current.held;
+    for (const input of ['https://external.invalid/v/workshop', 'HTTPS://EXTERNAL.INVALID/' + 'A'.repeat(90), 'A'.repeat(65)]) {
+      expect(await result.current.redeem(input)).toBe(false);
+      expect(result.current.refusal).toMatchObject({ code: 'UNSUPPORTED_VOUCHER_INPUT', voucherCode: '' });
+      expect(result.current.held).toEqual(applied);
+    }
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(hold).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+    result.current.dismiss();
+    expect(result.current.refusal).toBeNull();
+    expect(result.current.held).toEqual(applied);
+  });
+
   it('sends a second voucher for the same sale id, so the platform answers "only one" in its own words', async () => {
     const { result } = mountTill();
     await result.current.redeem(CODE);

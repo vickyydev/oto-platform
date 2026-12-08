@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { boothStaffLabel } from '@oto/shared';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Ban, CheckCircle2, Gift, Printer, ShieldX, Ticket, Trash2, Wallet, X } from 'lucide-react';
 import {
@@ -15,6 +16,7 @@ import type { QuotedVoucher } from '@/api/sales';
 import {
   RECENT_SALE_MS,
   formatVoucherStamp,
+  unsupportedVoucherMessage,
   type HeldVoucher,
   type RungUpSale,
   type VoucherRefusal,
@@ -100,6 +102,19 @@ interface RedeemVoucherEntryProps {
   disabled?: boolean;
 }
 
+export function UnsupportedVoucherAlert({ refusal, onDismiss }: { refusal: VoucherRefusal | null; onDismiss: () => void }) {
+  if (refusal?.code !== 'UNSUPPORTED_VOUCHER_INPUT') return null;
+  return <AlertDialog open onOpenChange={open => { if (!open) onDismiss(); }}>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Voucher not accepted</AlertDialogTitle>
+        <AlertDialogDescription>{refusal.message}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter><AlertDialogAction>Back to sale</AlertDialogAction></AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>;
+}
+
 /** The typed entry, under the promo code box and built like it. */
 export function RedeemVoucherEntry({ onRedeem, heldCode, busy, disabled }: RedeemVoucherEntryProps) {
   const [input, setInput] = useState('');
@@ -110,7 +125,7 @@ export function RedeemVoucherEntry({ onRedeem, heldCode, busy, disabled }: Redee
     const code = input.trim();
     if (!code || busy || disabled) return;
     void onRedeem(code).then((held) => {
-      if (held) setInput('');
+      if (held || unsupportedVoucherMessage(code)) setInput('');
     });
   };
   return (
@@ -124,6 +139,7 @@ export function RedeemVoucherEntry({ onRedeem, heldCode, busy, disabled }: Redee
         }}
         placeholder="Voucher code…"
         aria-label="Redeem voucher"
+        data-reads-scans
         autoComplete="off"
         spellCheck={false}
         className="flex-1 h-9 rounded-xl border border-foreground/10 bg-black/20 px-3 text-sm font-mono uppercase tracking-wide placeholder:normal-case placeholder:tracking-normal text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors"

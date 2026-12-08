@@ -6,6 +6,7 @@ import { bandShortCode, mintBandCode, mintBookingQr, mintBoothCode } from '@oto/
 import { renderHook, type RenderedHook } from './support/hooks';
 import {
   SCAN_PACE_GAP_MS,
+  SCAN_PACE_MAX_LENGTH,
   SCAN_PACE_QUIET_MS,
   classifyScannedCode,
   createPageScanner,
@@ -214,6 +215,21 @@ describe('what a code is: the shared shape tests the rest of the till uses', () 
 describe('who takes it', () => {
   const commit = (code: string, focus: 'none' | 'field' = 'none'): PageScanCommit => ({ code, focus, byEnter: true });
   const routes = () => ({ tab: vi.fn(), voucher: vi.fn(), booking: vi.fn() });
+
+  it('routes one long outside voucher link without treating its tail as a second scan', () => {
+    const link = 'https://outside.example/v/' + 'a'.repeat(SCAN_PACE_MAX_LENGTH) + VOUCHER;
+    const scanner = createPageScanner();
+    const typed = keys(link, 8);
+    typed.forEach(key => scanner.push(key));
+    const scan = scanner.push({ key: 'Enter', at: typed.at(-1)!.at + 8, focus: 'none' }).commit!;
+    const route = routes();
+    planPageScan(scan, route)!();
+    expect(route.voucher).toHaveBeenCalledOnce();
+    expect(route.voucher.mock.calls[0][0].toLowerCase()).toBe(link.slice(0, SCAN_PACE_MAX_LENGTH).toLowerCase());
+    expect(route.tab).not.toHaveBeenCalled();
+    expect(scanner.settle()).toBeNull();
+    expect(planPageScan(commit(link, 'field'), route)).toBeNull();
+  });
 
   it('delivers a pickup reference only to a screen that can look up its sale', () => {
     const id = '018f0000-0000-7000-8000-0000005a1e01';
@@ -633,7 +649,9 @@ describe('the screens are wired to it', () => {
     expect(source('pages/MerchStation.tsx')).toContain('usePageScanRoute({ tab: tabScan.take }, !locked);');
     expect(source('pages/History.tsx')).toContain('usePageScanRoute({ tab: hearTabScan }, !locked);');
     const till = source('pages/Till.tsx');
-    expect(till).toContain('tab: (tabScan) => toast(ticketTillTabScanWords(tabScan)),');
+    expect(till).toContain('tab: handleTicketTabScan,');
+    expect(till).toContain('setWearer({ scan, scope: draftScope });');
+    expect(till).toContain('else toast(ticketTillTabScanWords(scan));');
     expect(till).toContain('voucher: redeemScannedVoucher,');
     expect(till).toMatch(/booking: showRedeemModal\s+\? undefined/);
   });

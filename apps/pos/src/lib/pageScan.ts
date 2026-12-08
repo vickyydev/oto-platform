@@ -13,7 +13,7 @@ import {
 import { looksLikeBookingQr } from '@/api/bookings';
 import type { TabScan } from '@/lib/scanChannel';
 import { NO_PACED_RUN, nextPacedKey, noteScannerUse, pacedLikeScanner, type PacedRun } from '@/lib/scannerUse';
-import { looksLikeVoucherCode } from '@/lib/tillVoucher';
+import { isVoucherWebLink, looksLikeVoucherCode } from '@/lib/tillVoucher';
 
 /**
  * SCRUM-766 — ONE SCANNER LISTENER FOR THE WHOLE TILL.
@@ -155,6 +155,11 @@ export function createPageScanner(): PageScanner {
       // Focus that moved mid-run starts a new one where it went.
       if (buffer.length > 0 && where !== focus) clear();
       if (buffer.length >= SCAN_PACE_MAX_LENGTH) {
+        // Keep only the prefix of a voucher link so a long URL cannot turn into a different code.
+        if (isVoucherWebLink(buffer)) {
+          lastAt = at;
+          return waiting();
+        }
         // Something leaning on a key: nothing it typed is a code.
         clear();
         lastAt = at;
@@ -266,7 +271,7 @@ export function planPageScan(commit: PageScanCommit, route: PageScanRoute | null
     return id ? () => take(id) : null;
   }
   if (commit.focus !== 'none') return null;
-  if (kind === 'voucher' && route.voucher) {
+  if ((kind === 'voucher' || isVoucherWebLink(commit.code)) && route.voucher) {
     const take = route.voucher;
     return () => take(commit.code);
   }
