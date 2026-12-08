@@ -503,6 +503,31 @@ test('a prep reconnect tick retries only its waiting role, preserves long outage
   assert.equal(device.slips(), 1);
 });
 
+test('the running box reconnects a kitchen ticket on its three-second timer without a heartbeat', async () => {
+  const cloud = fakeBoxCloud(tillBundle());
+  const box = await openTestAgent(cloud);
+  try {
+    await box.agent.start();
+    const printing = box.agent.printing()!;
+    assert.ok(printing.setFault(TILL_KITCHEN_PRINTER, 'unreachable'));
+    await printing.jobs.submit({ ...request(KITCHEN_JOB), kind: 'kitchen_ticket', role: 'kitchen', job: KITCHEN_TICKET });
+    const waitUntil = async (ready: () => boolean) => {
+      const limit = Date.now() + 9_000;
+      while (!ready() && Date.now() < limit) await new Promise(resolve => setTimeout(resolve, 40));
+      assert.ok(ready());
+    };
+    await waitUntil(() => printing.jobs.pending().some(p => p.id === KITCHEN_JOB && p.attempts >= 2));
+    const secondAttempt = Date.now();
+    assert.ok(printing.clearFaults(TILL_KITCHEN_PRINTER));
+    await waitUntil(() => printing.jobs.pending().length === 0);
+    const interval = Date.now() - secondAttempt;
+    assert.ok(interval >= 2_600 && interval < 5_000, `reconnected in ${interval} ms`);
+    assert.equal(printing.printouts(TILL_KITCHEN_PRINTER).length, 1);
+  } finally {
+    box.close();
+  }
+});
+
 test('a sale’s receipt, kids band and kitchen ticket print from the platform’s documents, dot for dot', async () => {
   const bundle = tillBundle();
   const cloud = fakeBoxCloud(bundle);

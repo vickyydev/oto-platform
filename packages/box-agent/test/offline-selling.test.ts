@@ -545,7 +545,8 @@ test('cash on the box lane: numbered from the mark, banded with the park key, pr
       'ABBREVIATED TAX INVOICE',
       'OTO · HKT Central',
     ]);
-    assert.equal(receipt.bandCodes?.length, 3);
+    assert.equal(receipt.bandCodes, undefined, 'admission codes are printed on the bands');
+    assert.equal(logged!.snapshot!.bands.length, 3);
     assert.ok(receipt.tenders?.some((t) => t.label === 'Change'));
 
     // SCRUM-762 — the box keeps the member's own number, as the cart named no

@@ -1,3 +1,5 @@
+**8 December 2026, Central staffed session closed.** Both park Pis reported the three-second reconnect release `c245e7d4e`. Both local print queues were empty, and Till 1 was listening for the gates. The park completed a real 1-baht PromptPay payment and five regular, full-price food-and-drink cash sales with pickup codes 721 to 725. All fifteen jobs for those five sales completed. SCRUM-1194 covers the deployed retry. SCRUM-1195 remains open for intermittent kitchen/bar print-port availability and a post-update physical order. The old POS stayed running. [Session report, payment and printer timings, and next physical checks](plans/park-live-test/PARK_CHECKPOINT_2026-12-08.md).
+
 # Live testing phase — the one page to read first
 
 Started 30 November 2026, when the owner began final testing at the park with the real
