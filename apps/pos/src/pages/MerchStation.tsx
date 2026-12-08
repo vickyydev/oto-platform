@@ -1,3 +1,4 @@
+import { useBandHandoff } from '@/lib/bandHandoff';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { DISPLAY_HANDOVER_WAIT } from '@/lib/displaySession';
 import { paymentOrderIdentity } from '@/lib/paymentScope';
@@ -362,6 +363,7 @@ export default function MerchStation() {
    * from the same form, and only on the first screen.
    */
   const tabScan = useCounterTabScan({ stage, held: wristband, locked, noun: 'sale' });
+  useBandHandoff('/merch-station', station?.stationId, branch.id, locked, tabScan.take);
   // SCRUM-766 — and the same from the scanner in the iPad, heard anywhere on
   // this screen (the shell's one listener, `lib/pageScan.ts`).
   usePageScanRoute({ tab: tabScan.take }, !locked);

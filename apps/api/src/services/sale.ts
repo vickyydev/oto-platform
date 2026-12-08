@@ -6072,14 +6072,14 @@ export async function getSaleDetail(
   // A supervised cart line names its existing stay, including a zero-fee stay.
   const supervisedLines = lines.length === 0 ? [] : await db.select({
     id: checkin.id, childName: checkin.childName, registrationId: checkin.registrationId, childAge: checkin.childAgeYears,
-    service: checkin.service, nannyId: checkin.nannyId, status: checkin.status, nannyName: nanny.name,
+    service: checkin.service, nannyId: checkin.nannyId, status: checkin.status, nannyName: nanny.name, photoFileId: checkin.photoFileId,
   }).from(checkin)
     .leftJoin(nanny, and(eq(nanny.id, checkin.nannyId), eq(nanny.branchId, row.branchId), eq(nanny.operatorId, operatorId)))
     .where(and(inArray(checkin.id, [...new Set(lines.map((line) => line.cartLineId))]),
       eq(checkin.operatorId, operatorId), eq(checkin.branchId, row.branchId)));
-  const stayById = new Map(supervisedLines.map(({ nannyName: _name, ...stay }) => [stay.id, stay]));
-  const pickupByStayId = new Map(supervisedLines.map(({ id, status, service, childAge, nannyName }) =>
-    [id, { status, service, childAge, nannyName }] as const));
+  const stayById = new Map(supervisedLines.map(({ nannyName: _name, photoFileId: _photo, ...stay }) => [stay.id, stay]));
+  const pickupByStayId = new Map(supervisedLines.map(({ id, status, service, childAge, nannyName, photoFileId }) =>
+    [id, { status, service, childAge, nannyName, photoFileId }] as const));
   // SCRUM-934 — the child a supervised line is for, by the name on its stay.
   const stayChildName = new Map(supervisedLines.map((stay) => [stay.id, stay.childName]));
   const holderIds = [...new Set(lines.map((line) => (line.payload as SaleLinePayload | null)?.holder?.checkinId).filter((id): id is string => !!id))];

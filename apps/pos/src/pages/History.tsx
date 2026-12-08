@@ -1,3 +1,4 @@
+import { useBandHandoff } from '@/lib/bandHandoff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearch } from 'wouter';
 import { StationHeader } from '@/components/shared/StationHeader';
@@ -412,6 +413,7 @@ export default function History() {
     if (scan) hearTabScan(scan);
   });
   usePageScanRoute({ tab: hearTabScan }, !locked);
+  useBandHandoff('/history', station?.stationId, branch.id, locked, hearTabScan);
 
   /** The search box asking the platform, when what it holds is a band code or a phone. */
   const lookup = useSearchLookup(query, branchApiId, reread);

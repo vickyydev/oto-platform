@@ -179,6 +179,8 @@ import { ManualDiscountModal } from '@/components/shared/ManualDiscountModal';
 import { VerifyTierModal } from '@/components/shared/VerifyTierModal';
 import { CustomerDisplay, CustomerStage } from '@/components/till/CustomerDisplay';
 import { SupervisionGate, slotAge, type SupervisedSlot } from '@/components/till/SupervisionGate';
+import { WristbandLookup } from '@/components/till/WristbandLookup';
+import { handoffBand, type BandRead } from '@/lib/bandHandoff';
 import { ChildPickupLookup } from '@/components/till/ChildPickupLookup';
 import { ConsentCapture, ConsentTicksStatus } from '@/components/till/ConsentCapture';
 import { PublicConsentCapture } from '@/components/till/PublicConsentCapture';
@@ -687,11 +689,16 @@ export default function Till() {
   /** SCRUM-1020 — reception's "Edit details" on the drop-off form: add a child, correct details, ticks kept. */
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const [pickup, setPickup] = useState<{ saleId: string; scope: string } | null>(null);
+  const [wearer, setWearer] = useState<{ scan: BandRead; scope: string } | null>(null);
+  useEffect(() => {
+    if (locked || step !== 1 || wearer && wearer.scope !== draftScope) setWearer(null);
+  }, [locked, step, wearer, draftScope]);
   const pickupBranch = apiBranchIdForSlug(branch.id);
   useEffect(() => {
     if (locked || pickup && pickup.scope !== draftScope) setPickup(null);
   }, [locked, pickup, draftScope]);
   const openPickup = (saleId: string) => {
+    setWearer(null);
     if (!locked && draftScope && pickupBranch && can('pos:sale:read')) setPickup({ saleId, scope: draftScope });
   };
   const [consentCompletedScope, setConsentCompletedScope] = useState<string | null>(null);
@@ -1907,6 +1914,12 @@ export default function Till() {
       }
     });
   };
+  const handleTicketTabScan = (scan: NonNullable<ReturnType<typeof readTabScan>>) => {
+    if (step === 1 && scan.ok && scan.what === 'band' && draftScope && pickupBranch && station?.stationId && !locked) {
+      setPickup(null);
+      setWearer({ scan, scope: draftScope });
+    } else toast(ticketTillTabScanWords(scan));
+  };
   useStationScans(locked ? undefined : station?.stationId, (event: StationScanEvent) => {
     if (event.handler === 'child-pickup' && event.codeKind === 'child_pickup' && event.outcome === 'handled'
       && typeof event.detail?.saleId === 'string' && childPickupReference(event.detail.saleId)) {
@@ -1924,7 +1937,7 @@ export default function Till() {
     }
     // SCRUM-731 — a wristband or a credit voucher means nothing to this sale, and says so.
     const tabScan = readTabScan(event);
-    if (tabScan) toast(ticketTillTabScanWords(tabScan));
+    if (tabScan) handleTicketTabScan(tabScan);
   });
   // SCRUM-766 — a scanner on this device rather than the box's, heard anywhere
   // on the till by the shell's one listener (`lib/pageScan.ts`): a voucher and a
@@ -1933,7 +1946,7 @@ export default function Till() {
   usePageScanRoute(
     {
       childPickup: openPickup,
-      tab: (tabScan) => toast(ticketTillTabScanWords(tabScan)),
+      tab: handleTicketTabScan,
       voucher: redeemScannedVoucher,
       booking: showRedeemModal
         ? undefined
@@ -5025,6 +5038,14 @@ export default function Till() {
           (the owner's answer of 19 November): add a child, or correct a
           child's or the guardian's details, without clearing anything already
           chosen. The family's ticks are shown, never changed, here. */}
+      {wearer && wearer.scope === draftScope && pickupBranch && station?.stationId && !locked && step === 1 && (
+        <WristbandLookup key={wearer.scan.code || wearer.scan.key} branchId={pickupBranch} scan={wearer.scan}
+          onClose={() => setWearer(null)} onOpen={target => {
+            handoffBand({ target, scan: wearer.scan, stationId: station.stationId, branchId: branch.id });
+            setWearer(null);
+            navigate(target);
+          }} />
+      )}
       {pickup && pickup.scope === draftScope && pickupBranch && !locked && can('pos:sale:read') && (
         <ChildPickupLookup key={pickup.saleId} saleId={pickup.saleId} branchId={pickupBranch} onClose={() => setPickup(null)} />
       )}

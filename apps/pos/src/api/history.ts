@@ -219,7 +219,7 @@ export interface ApiSaleLine {
   /** SCRUM-1048 — on an extra food credit line: the child's ticket line and place. Absent from an older platform. */
   creditFor?: { cartLineId: string; kidOrdinal: number } | null;
   supervised?: boolean;
-  pickupStay?: { status: 'registered' | 'in_park' | 'out' | 'cancelled'; service: 'drop_off' | 'nanny' | 'none'; childAge: number; nannyName: string | null };
+  pickupStay?: { status: 'registered' | 'in_park' | 'out' | 'cancelled'; service: 'drop_off' | 'nanny' | 'none'; childAge: number; nannyName: string | null; photoFileId?: string | null };
   supervisedStay?: { id: string; registrationId: string; childName: string; childAge: number; service: 'drop_off' | 'nanny' | 'none'; nannyId: string | null };
   doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
   /**

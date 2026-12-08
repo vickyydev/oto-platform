@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { auditLog, band, branch, checkin, paymentAttempt, sale, station, ticketPackage } from '@oto/db';
+import { auditLog, band, branch, checkin, fileObject, paymentAttempt, sale, station, ticketPackage } from '@oto/db';
 import { newId } from '@oto/shared';
 import { checkinCacheItem } from '../src/services/sync-checkin';
 import { startStayOnEntry } from '../src/services/gate-checkin';
@@ -217,6 +217,27 @@ describe('a child arriving at the counter', () => {
     expect(gateBand?.validUntil).toBe(new Date(Date.parse(at) + 120 * 60_000).toISOString());
   });
 
+  it('opens the same saved drop-off photo from the receipt and the band before Entrance', async () => {
+    const { registrationId, stayId } = await registeredChild();
+    const photo = newId();
+    await ctx.db.insert(fileObject).values({ id: photo, operatorId, bucket: 'test', contentType: 'image/jpeg',
+      objectKey: `${registrationId}/${photo}.jpg`, ownerEntityType: 'registration', ownerEntityId: registrationId });
+    const attach = await ctx.app.inject({ method: 'POST', url: `/checkin/registrations/${registrationId}/photo`,
+      headers: { cookie: reception, 'idempotency-key': newId() }, payload: { fileId: photo, checkinIds: [stayId] } });
+    expect(attach.statusCode).toBe(200);
+    const { saleId } = await paidAtTill(stayId, 'now');
+    const details = await ctx.app.inject({ method: 'GET', url: `/sales/${saleId}`, headers: { cookie: reception } });
+    const kid = details.json().lines.find((l: { kind: string }) => l.kind === 'kids');
+    expect(kid.pickupStay.photoFileId).toBe(photo);
+    const [issued] = await ctx.db.select().from(band).where(eq(band.saleId, saleId));
+    const lookup = await ctx.app.inject({ method: 'GET', url: '/sales/band-holder',
+      query: { band: issued!.code, branchId }, headers: { cookie: reception } });
+    expect(lookup.statusCode).toBe(200);
+    expect(lookup.json()).toMatchObject({ found: true, kind: 'kid', name: kid.childName, photoFileId: photo });
+    const anonymous = await ctx.app.inject({ method: 'GET', url: '/sales/band-holder', query: { band: issued!.code, branchId } });
+    expect(anonymous.statusCode).toBe(401);
+  });
+
   it('defers the band and timer when the parent books for later', async () => {
     const { stayId } = await registeredChild();
     const { saleId } = await paidAtTill(stayId, 'later');
@@ -246,7 +267,7 @@ describe('a child paid for at the till and left as booked', () => {
     const read = await ctx.app.inject({ method: 'GET', url: `/sales/${paid.saleId}`, headers: { cookie: reception } });
     expect(read.statusCode).toBe(200);
     const kid = read.json().lines.find((line: { kind: string }) => line.kind === 'kids');
-    expect(kid.pickupStay).toEqual({ status: 'registered', service: 'drop_off', childAge: 6, nannyName: null });
+    expect(kid.pickupStay).toEqual({ status: 'registered', service: 'drop_off', childAge: 6, nannyName: null, photoFileId: null });
     expect(kid.supervisedStay).toBeUndefined();
     expect(await waitingChild(registrationId, stayId)).toMatchObject({
       status: 'registered',

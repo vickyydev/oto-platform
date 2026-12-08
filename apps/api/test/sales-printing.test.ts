@@ -284,7 +284,7 @@ describe('a finalised ticket sale prints its receipt and its signed bands', () =
     expect(receipt.job.data.taxRows.some((r: { kind: string }) => r.kind === 'tax_included')).toBe(true);
     expect(receipt.job.data.memberNickname).toBe('Mali');
     expect(receipt.job.data.tenders[0]).toMatchObject({ label: 'Cash' });
-    expect(receipt.job.data.bandCodes.sort()).toEqual(bands.map((b) => bandShortCode(b.code)).sort());
+    expect(receipt.job.data.bandCodes).toBeUndefined();
     // The adult's credit, on the receipt: the figure, the wallet's QR and the
     // adult band it is paired with — what the separate voucher used to carry.
     const adultBand = bands.find((b) => b.kind === 'adult')!;

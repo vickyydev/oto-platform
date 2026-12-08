@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNull, like } from 'drizzle-orm';
-import { band, bandEvent, checkin, child, saleLine, ticketPackage, visitChild, type sale } from '@oto/db';
+import { band, bandEvent, checkin, child, eventCheckin, saleLine, ticketPackage, visitChild, type sale } from '@oto/db';
 import {
   BAND_CODE_BODY_LENGTH,
   BAND_CODE_SIGNATURE_LENGTH,
@@ -430,13 +430,15 @@ export async function findBandsByCode(
   db: Exec,
   operatorId: string,
   raw: string,
+  branchId?: string,
 ): Promise<BandRow[]> {
+  const scope = and(eq(band.operatorId, operatorId), branchId ? eq(band.branchId, branchId) : undefined);
   const parsed = parseBandCode(raw);
   if (parsed) {
     return db
       .select()
       .from(band)
-      .where(and(eq(band.operatorId, operatorId), eq(band.code, normaliseBandCode(raw))))
+      .where(and(scope, eq(band.code, normaliseBandCode(raw))))
       .limit(5);
   }
   const short = parseBandShortCode(raw);
@@ -452,9 +454,34 @@ export async function findBandsByCode(
   return db
     .select()
     .from(band)
-    .where(and(eq(band.operatorId, operatorId), like(band.code, pattern)))
+    .where(and(scope, like(band.code, pattern)))
     .orderBy(asc(band.createdAt))
     .limit(20);
+}
+
+/** A counter identifies one wearer in its branch. A sale's buyer can be someone else. */
+export async function readBandHolder(db: Exec, operatorId: string, branchId: string, key: string, mayReadEvents: boolean) {
+  const matches = await findBandsByCode(db, operatorId, key, branchId);
+  if (matches.length !== 1) return { found: false as const, ambiguous: matches.length > 1 };
+  const row = matches[0]!;
+  let name: string | null = null;
+  let photoFileId: string | null = null;
+  if (row.eventCheckinId && mayReadEvents) {
+    const [event] = await db.select({ child: eventCheckin.childName, parent: eventCheckin.parentName })
+      .from(eventCheckin).where(and(eq(eventCheckin.id, row.eventCheckinId),
+        eq(eventCheckin.branchId, branchId), eq(eventCheckin.operatorId, operatorId)));
+    name = (row.kind === 'kid' ? event?.child : event?.parent) ?? null;
+  } else if (row.kind === 'kid') {
+    const [stay] = await db.select({ name: checkin.childName, photoFileId: checkin.photoFileId })
+      .from(checkin).where(and(eq(checkin.bandId, row.id), eq(checkin.operatorId, operatorId), eq(checkin.branchId, branchId)));
+    name = stay?.name ?? null;
+    photoFileId = stay?.photoFileId ?? null;
+    if (!name && row.childId) {
+      const [holder] = await db.select({ name: child.name }).from(child).where(eq(child.id, row.childId));
+      name = holder?.name ?? null;
+    }
+  }
+  return { found: true as const, kind: row.kind, status: row.status, name, photoFileId };
 }
 
 /** Mark a band's paper replaced by a new print job: the band, its id and its code stay. */

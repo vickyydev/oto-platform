@@ -295,14 +295,21 @@ test('a wristband scanned with no box selected opens on F&B, the shop, History a
   await expect(page.getByText(`#${short}`)).toHaveCount(0);
   await expect(search).toHaveValue(bandCode);
 
-  // --- The ticket till, nothing selected: it says where the band opens; the sale is untouched. ---
+  // The ticket home identifies the exact band and passes it to each counter.
+  for (const target of ['F&B', 'Shop', 'History']) {
+    await page.goto('/');
+    await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await selectNothing(page);
+    await scan(page, bandCode);
+    const wearer = page.getByTestId('wristband-lookup');
+    await expect(wearer).toContainText(short);
+    await expect(wearer).toContainText(CHILD);
+    await wearer.getByRole('button', { name: target, exact: true }).click();
+    if (target === 'History') await expect(page.getByText(`#${short}`)).toBeVisible();
+    else await expect(page.getByText(CHILD).first()).toBeVisible();
+  }
   await page.goto('/');
-  await expect(page.getByText('Membership Check', { exact: true })).toBeVisible({ timeout: 20_000 });
-  await selectNothing(page);
-  await scan(page, bandCode);
-  await expect(page.getByText(`That is wristband ${short}`).first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Membership Check', { exact: true })).toBeVisible();
-  await shot('5-ticket-till-says-where-the-band-opens');
 
   await selectNothing(page);
   await scan(page, childPickupReference(saleId)!);

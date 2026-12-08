@@ -152,12 +152,6 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
     }
   }
 
-  if (data.bandCodes?.length) {
-    blocks.push(divider(T.ruleDots));
-    blocks.push(text('Bands issued', { ...T.small, tracking: 1 }));
-    for (const code of data.bandCodes) blocks.push(text(`• ${code}`, T.small));
-  }
-
   if (fieldOn(template, 'receipt', 'voucherInfo') && data.creditGrants?.length) {
     blocks.push(divider(T.ruleDots));
     blocks.push(text('Credit issued', { ...T.small, tracking: 1 }));
@@ -171,13 +165,19 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
 
   const credits = data.creditVouchers ?? [];
   for (const credit of credits) {
+    if (credit.bandCode) {
+      if (fieldOn(creditTemplate, 'credit_voucher', 'creditVoucherBalance')) {
+        blocks.push(moneyRow('Wristband credit', credit.balance, false, T));
+      }
+      continue;
+    }
     blocks.push(space(8));
     blocks.push(divider(T.ruleDots));
     blocks.push(text('CREDIT VOUCHER', T.title, 'center'));
     blocks.push(...creditVoucherSection(creditTemplate, credit, T));
   }
   // The voucher's own footer said it once per slip; on one receipt, once.
-  if (credits.length > 0 && creditTemplate?.footerText) {
+  if (credits.some(credit => !credit.bandCode) && creditTemplate?.footerText) {
     blocks.push(text(creditTemplate.footerText, T.small, 'center'));
   }
 

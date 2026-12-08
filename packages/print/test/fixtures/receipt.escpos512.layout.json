@@ -1,6 +1,6 @@
 {
   "widthDots": 512,
-  "heightDots": 1487,
+  "heightDots": 975,
   "overflow": [],
   "items": [
     {
@@ -421,46 +421,12 @@
       "w": 165,
       "sizeDots": 24,
       "weight": "bold",
-      "text": "Bands issued"
-    },
-    {
-      "k": "text",
-      "x": 8,
-      "baselineY": 848,
-      "w": 140,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "• HKT1-4821"
-    },
-    {
-      "k": "text",
-      "x": 8,
-      "baselineY": 870,
-      "w": 140,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "• HKT1-4822"
-    },
-    {
-      "k": "dashes",
-      "x": 8,
-      "y": 874,
-      "w": 496,
-      "t": 2
-    },
-    {
-      "k": "text",
-      "x": 8,
-      "baselineY": 898,
-      "w": 165,
-      "sizeDots": 24,
-      "weight": "bold",
       "text": "Credit issued"
     },
     {
       "k": "text",
       "x": 8,
-      "baselineY": 921,
+      "baselineY": 849,
       "w": 146,
       "sizeDots": 24,
       "weight": "bold",
@@ -469,143 +435,41 @@
     {
       "k": "text",
       "x": 8,
-      "baselineY": 945,
+      "baselineY": 873,
       "w": 289,
       "sizeDots": 24,
       "weight": "bold",
       "text": "• 2× Grip socks to collect"
     },
     {
-      "k": "dashes",
-      "x": 8,
-      "y": 962,
-      "w": 496,
-      "t": 2
-    },
-    {
       "k": "text",
-      "x": 141,
-      "baselineY": 985,
-      "w": 229,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "CREDIT VOUCHER"
-    },
-    {
-      "k": "dashes",
       "x": 8,
-      "y": 989,
-      "w": 496,
-      "t": 2
-    },
-    {
-      "k": "text",
-      "x": 149,
-      "baselineY": 1019,
-      "w": 214,
+      "baselineY": 907,
+      "w": 266,
       "sizeDots": 32,
       "weight": "bold",
-      "text": "Credit loaded"
+      "text": "Wristband credit"
     },
     {
       "k": "text",
-      "x": 205,
-      "baselineY": 1057,
-      "w": 101,
-      "sizeDots": 44,
+      "x": 430,
+      "baselineY": 907,
+      "w": 74,
+      "sizeDots": 32,
       "weight": "bold",
       "text": "฿100"
     },
     {
-      "k": "text",
-      "x": 12,
-      "baselineY": 1082,
-      "w": 487,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "Scan wristband or QR at the F&B counter"
-    },
-    {
-      "k": "text",
-      "x": 201,
-      "baselineY": 1109,
-      "w": 111,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "to spend."
-    },
-    {
-      "k": "text",
-      "x": 117,
-      "baselineY": 1145,
-      "w": 278,
-      "sizeDots": 32,
-      "weight": "bold",
-      "text": "For Walk-in guest"
-    },
-    {
-      "k": "text",
-      "x": 128,
-      "baselineY": 1181,
-      "w": 256,
-      "sizeDots": 32,
-      "weight": "bold",
-      "text": "Band HKT1-4822"
-    },
-    {
       "k": "dashes",
       "x": 8,
-      "y": 1185,
-      "w": 496,
-      "t": 2
-    },
-    {
-      "k": "qr",
-      "x": 181,
-      "y": 1190,
-      "moduleDots": 6,
-      "modules": 25,
-      "version": 2,
-      "ecc": "M"
-    },
-    {
-      "k": "text",
-      "x": 72,
-      "baselineY": 1361,
-      "w": 367,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "QR-7KMQ4XB9TZ2D5HVR8NWC"
-    },
-    {
-      "k": "text",
-      "x": 47,
-      "baselineY": 1388,
-      "w": 419,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "Scan QR or wristband at the F&B or"
-    },
-    {
-      "k": "text",
-      "x": 109,
-      "baselineY": 1415,
-      "w": 293,
-      "sizeDots": 24,
-      "weight": "bold",
-      "text": "merch counter to spend."
-    },
-    {
-      "k": "dashes",
-      "x": 8,
-      "y": 1424,
+      "y": 912,
       "w": 496,
       "t": 2
     },
     {
       "k": "text",
       "x": 76,
-      "baselineY": 1448,
+      "baselineY": 936,
       "w": 360,
       "sizeDots": 24,
       "weight": "bold",
@@ -614,7 +478,7 @@
     {
       "k": "text",
       "x": 167,
-      "baselineY": 1475,
+      "baselineY": 963,
       "w": 178,
       "sizeDots": 24,
       "weight": "bold",

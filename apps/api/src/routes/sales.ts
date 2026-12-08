@@ -28,7 +28,7 @@ import type { App } from '../app';
 import { AppError, errors } from '../lib/errors';
 import { PermissionDeniedError } from '../plugins/session';
 import { branchReach } from '../services/access-control';
-import { findBandsByCode } from '../services/bands';
+import { findBandsByCode, readBandHolder } from '../services/bands';
 import { refundsOfSale } from '../services/refund-slices';
 import { refundSale, settleGatewayRefunds, type RefundActor } from '../services/refunds';
 import { reprintSale } from '../services/sale-printing';
@@ -1116,6 +1116,15 @@ export async function saleRoutes(app: App): Promise<void> {
       });
     },
   );
+
+  app.get('/band-holder', {
+    config: { permission: 'pos:checkin:read', target: { branchId: 'query.branchId' } },
+    schema: { querystring: z.object({ branchId: z.string().uuid(), band: z.string().trim().min(1).max(128) }) },
+  }, async req => {
+    const { branchId, band } = req.query;
+    const mayReadEvents = await req.requirePermission('pos:event:read', { branchId }).then(() => true, () => false);
+    return readBandHolder(app.db, req.requireAuth().operatorId, branchId, band, mayReadEvents);
+  });
 
   /**
    * S2-11 — History's search box, for the two things a guest hands over at the

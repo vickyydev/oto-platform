@@ -1,3 +1,4 @@
+import { useBandHandoff } from '@/lib/bandHandoff';
 import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { DISPLAY_HANDOVER_WAIT } from '@/lib/displaySession';
 import { paymentOrderIdentity } from '@/lib/paymentScope';
@@ -920,6 +921,7 @@ export default function OrderStation() {
   // SCRUM-731 — a wristband or a credit voucher at this counter's scanner opens
   // what a typed code opens, from the same form, and only on the first screen.
   const tabScan = useCounterTabScan({ stage, held: wristband, locked, noun: 'order' });
+  useBandHandoff('/order-station', station?.stationId, branch.id, locked, tabScan.take);
   useStationScans(locked ? undefined : station?.stationId, (event: StationScanEvent) => {
     if (tabScan.hear(event)) return;
     // S2-21 round 3 — a staff benefit QR at this counter's scanner, checked by

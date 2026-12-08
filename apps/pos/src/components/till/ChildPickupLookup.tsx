@@ -3,6 +3,8 @@ import { childOnlyAdmission } from '@oto/shared';
 import { getSale, type ApiSaleDetail } from '@/api/history';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
+import { DropOffPhoto } from './DropOffPhoto';
+
 interface Props {
   saleId: string;
   branchId: string;
@@ -17,8 +19,9 @@ export function ChildPickupLookup({ saleId, branchId, onClose }: Props) {
     let active = true;
     void getSale(saleId).then(result => {
       if (!active) return;
-      if (result.sale.branchId !== branchId || !childOnlyAdmission(result.lines.filter(line => line.ticketPackageId))) {
-        setMessage('No child-only admission was found for this receipt at this branch.');
+      if (result.sale.branchId !== branchId || !childOnlyAdmission(result.lines.filter(line => line.ticketPackageId)) ||
+        !result.lines.some(line => line.kind === 'kids' && line.pickupStay?.service === 'drop_off')) {
+        setMessage('No child-only drop-off admission was found for this receipt at this branch.');
         return;
       }
       setDetail(result);
@@ -36,7 +39,7 @@ export function ChildPickupLookup({ saleId, branchId, onClose }: Props) {
       </DialogHeader>
       {detail && <>
         {(detail.sale.status === 'refunded' || detail.refundStatus === 'refunded') && <p role="status">This admission was refunded.</p>}
-        <ul className="space-y-3">{detail.lines.filter(line => line.kind === 'kids' && line.quantity > 0).map(line => {
+        <ul className="space-y-3">{detail.lines.filter(line => line.kind === 'kids' && line.quantity > 0 && line.pickupStay?.service === 'drop_off').map(line => {
           const bands = (detail.bands ?? []).filter(band => band.kind === 'kid' && band.saleLineId === line.id && band.status === 'active');
           const stay = line.pickupStay;
           const status = stay && { in_park: 'In park', registered: 'Booked', out: 'Checked out', cancelled: 'Cancelled' }[stay.status];
@@ -50,6 +53,9 @@ export function ChildPickupLookup({ saleId, branchId, onClose }: Props) {
                 {stay?.service === 'nanny' && ` · Nanny${stay.nannyName ? ` ${stay.nannyName}` : ''}`}
                 {band?.shortCode ? ` · Band ${band.shortCode}` : ''}</p>;
             })}
+            {stay && (stay.photoFileId
+              ? <DropOffPhoto key={stay.photoFileId} fileId={stay.photoFileId} name={line.childName || 'this child'} />
+              : <p className="text-sm text-muted-foreground">No drop-off photo recorded for this child.</p>)}
           </li>;
         })}</ul>
         <p className="text-sm text-muted-foreground">Verify the collecting guardian through the usual pickup procedure.</p>

@@ -28,8 +28,8 @@ const ADULT_QR = 'QR-7KMQ4XB9TZ2D5HVR8NWC';
 const KID_QR = 'QR-C9P5Q3RTVW2X4Y6Z8A0B';
 
 const CREDITS: CreditVoucherData[] = [
-  { balance: '฿350', qrCode: ADULT_QR, holderName: 'Walk-in guest', bandCode: 'T1-A7K3M1' },
-  { balance: '฿1,300', qrCode: KID_QR, holderName: 'Walk-in guest', bandCode: 'T1-B8N4P2' },
+  { balance: '฿350', qrCode: ADULT_QR, holderName: 'Walk-in guest' },
+  { balance: '฿1,300', qrCode: KID_QR, holderName: 'Walk-in guest' },
 ];
 
 function receipt(extra: Partial<ReceiptData> = {}): ReceiptData {
@@ -72,6 +72,17 @@ function qrValues(job: ReturnType<typeof renderJob>): string[] {
 }
 
 describe('a sale that loads F&B credit prints one receipt', () => {
+  it('keeps a band-linked wallet QR and wristband identifiers off the main receipt', () => {
+    const reference = 'OTO-PICKUP:018f0000-0000-7000-8000-0000005a1e01';
+    for (const device of [escpos512, escpos576]) {
+      const creditVouchers = [{ ...CREDITS[0]!, bandCode: 'T1-A7K3M1' }];
+      const print = (pickup?: string) => renderJob({ kind: 'receipt', data: receipt({ creditVouchers, childPickupReference: pickup }) }, { device, templates: TEMPLATES });
+      expect(qrValues(print())).toEqual([]);
+      expect(qrValues(print(reference))).toEqual([reference]);
+      expect(texts(print()).join(' ')).not.toMatch(/Walk-in guest|Bands issued|T1-A7K3M1/);
+      expect(texts(print())).toContain('Wristband credit');
+    }
+  });
   it('ends a numbered receipt with the child pickup QR, one cut and one drawer kick', () => {
     const reference = 'OTO-PICKUP:018f0000-0000-7000-8000-0000005a1e01';
     const finish = { drawerKick: { pin: 0 as const, onMs: 50, offMs: 500 } };
@@ -100,7 +111,7 @@ describe('a sale that loads F&B credit prints one receipt', () => {
     for (const credit of CREDITS) {
       expect(lines).toContain(credit.balance);
       expect(lines).toContain(credit.qrCode);
-      expect(lines).toContain(`Band ${credit.bandCode}`);
+      expect(lines).not.toContain('Bands issued');
     }
     // The QRs are the wallets' keys, in the order the wallets were granted.
     expect(qrValues(job)).toEqual([ADULT_QR, KID_QR]);

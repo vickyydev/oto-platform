@@ -125,10 +125,12 @@ const snapshot = (over: Partial<SalePrintSnapshot> = {}): SalePrintSnapshot => (
 describe('the receipt', () => {
   it('issues one opaque lookup for a numbered child-only sale and reproduces it on reprint', () => {
     const base = snapshot();
-    const kids = base.lines[0]!;
+    const walkIn = base.lines[0]!;
+    const kids = { ...walkIn, payload: { doorChoice: { service: 'drop_off' } } };
     const adult = base.lines[1]!;
     const food = base.lines[3]!;
     const receipt = (lines: typeof base.lines, copy = false) => saleReceiptDocument({ ...base, lines }, copy);
+    expect(receipt([walkIn, food]).childPickupReference).toBeUndefined();
     const reference = receipt([kids, food]).childPickupReference!;
     expect(childPickupSaleId(reference)).toBe(base.saleId);
     expect(receipt([kids, food], true).childPickupReference).toBe(reference);
@@ -162,8 +164,7 @@ describe('the receipt', () => {
       { label: 'Cash tendered', amount: '฿1,000' },
       { label: 'Change', amount: '฿95' },
     ]);
-    expect(receipt.bandCodes).toHaveLength(2);
-    for (const code of receipt.bandCodes ?? []) expect(code).toMatch(/^T1-[0-9A-Z]{6}$/);
+    expect(receipt.bandCodes).toBeUndefined();
     expect(receipt.creditGrants).toEqual(['2× Grip Socks to collect']);
     expect(receipt.orderNote).toBe('Birthday table');
     expect(receipt.vat).toBe('฿59.21');

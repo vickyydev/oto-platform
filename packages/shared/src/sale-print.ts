@@ -62,6 +62,7 @@ export interface SalePrintLine {
     note?: string;
     prepStation?: string;
     pickupCode?: string;
+    doorChoice?: { service: string };
   } | null;
   stayHours: number | null;
   stayDurationLabel: string | null;
@@ -576,6 +577,8 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
     ],
     receiptNumber: snapshot.receiptNumber ?? undefined,
     ...(snapshot.receiptNumber && childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
+      && (snapshot.lines.some(line => line.ticket && line.kind === 'kids' && line.quantity > 0 && line.payload?.doorChoice?.service === 'drop_off')
+        || snapshot.bands.some(band => band.kind === 'kid' && band.supervisionBadge === 'DROP-OFF'))
       ? { childPickupReference: childPickupReference(snapshot.saleId) ?? undefined } : {}),
     dateTime: stampIn(new Date(snapshot.at), snapshot.timezone),
     staffName: snapshot.staffName ?? undefined,
@@ -589,9 +592,6 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
     vat: included > 0 ? formatTHB(included) : undefined,
     total: formatTHB(snapshot.grossSatang),
     tenders,
-    bandCodes: snapshot.bands
-      .map((b) => bandShortCode(b.code))
-      .filter((c): c is string => c !== null),
     creditGrants: vouchers.map((v) => `${v.quantity}× ${v.label} to collect`),
     ...(snapshot.credits?.length ? { creditVouchers: snapshot.credits.map(receiptCreditVoucher) } : {}),
     ...(snapshot.walletsLeft?.length ? { creditLeft: snapshot.walletsLeft.map(receiptCreditLeftRow) } : {}),
