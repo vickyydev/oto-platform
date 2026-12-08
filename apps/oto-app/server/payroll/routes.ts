@@ -34,7 +34,7 @@
  */
 import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import { canViewCompanyPayroll, type HrSalarySubject } from "@shared/hr-salary-permission";
-import { canConfirmPayroll, canDraftPayrollProfiles, canLockPayroll, canManagePayroll } from "@shared/payroll-config";
+import { canEditPayrollProfile, canConfirmPayroll, canDraftPayrollProfiles, canLockPayroll, canManagePayroll } from "@shared/payroll-config";
 import { parkGroupOf, parkGroupOnly, type CallerParkGroup } from "../lib/routeFences";
 import {
   PayrollRefusal,
@@ -69,7 +69,7 @@ import { ewfSurcharge, loadStatutoryView, openDocumentFile, recordFiling, render
 import { loadDownloads } from "./outputs";
 import { loadPayrollMonthStatus } from "./month-status";
 
-export type PayrollPermission = "hr.view_salary" | "hr.manage_payroll" | "payroll.draft_profiles" | "payroll.confirm" | "payroll.lock" | "payroll.own_payslips";
+export type PayrollPermission = "hr.view_salary" | "hr.manage_payroll" | "payroll.edit_profile" | "payroll.draft_profiles" | "payroll.confirm" | "payroll.lock" | "payroll.own_payslips";
 
 interface PayrollRouteDependencies {
   requireAuth: RequestHandler;
@@ -86,6 +86,7 @@ export function payrollAllows(permission: PayrollPermission, subject: HrSalarySu
   if (permission === "payroll.own_payslips") return !!role;
   if (!canViewCompanyPayroll(subject)) return false;
   if (permission === "hr.view_salary") return true;
+  if (permission === "payroll.edit_profile") return canEditPayrollProfile(subject);
   if (permission === "hr.manage_payroll") return canManagePayroll(subject);
   if (permission === "payroll.confirm") return canConfirmPayroll(subject);
   if (permission === "payroll.lock") return canLockPayroll(subject);
@@ -199,12 +200,12 @@ export function registerPayrollRoutes(app: Express, { requireAuth, callerParkGro
 
   // ── Profiles ──
   app.get("/api/payroll/profiles", requireAuth, payroll("hr.view_salary"), fence, answer(200, async (req, res) =>
-    ({ ...(await loadRoster(parkGroupOf(res), asOfOf(req))), canManage: canManagePayroll(subject(req)), canDraft: canDraftPayrollProfiles(subject(req)) })));
+    ({ ...(await loadRoster(parkGroupOf(res), asOfOf(req))), canManage: canEditPayrollProfile(subject(req)), canDraft: canDraftPayrollProfiles(subject(req)) })));
   app.post("/api/payroll/profiles/drafts", requireAuth, payroll("payroll.draft_profiles"), fence, answer(200, (req, res) =>
     draftProfiles(parkGroupOf(res), actorOf(req), body(req))));
   app.get("/api/payroll/profiles/:employeeId", requireAuth, payroll("hr.view_salary"), fence, answer(200, async (req, res) =>
-    ({ ...(await loadProfileView(parkGroupOf(res), req.params.employeeId, asOfOf(req))), canManage: canManagePayroll(subject(req)) })));
-  app.put("/api/payroll/profiles/:employeeId", requireAuth, payroll("hr.manage_payroll"), fence, answer(200, (req, res) =>
+    ({ ...(await loadProfileView(parkGroupOf(res), req.params.employeeId, asOfOf(req))), canManage: canEditPayrollProfile(subject(req)) })));
+  app.put("/api/payroll/profiles/:employeeId", requireAuth, payroll("payroll.edit_profile"), fence, answer(200, (req, res) =>
     saveProfile(parkGroupOf(res), actorOf(req), req.params.employeeId, body(req))));
 
   // ── Month inputs (R3) ──

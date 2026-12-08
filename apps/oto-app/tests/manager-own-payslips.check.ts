@@ -169,7 +169,7 @@ try {
     console.log(`      refused to a manager: ${refused.length} routes`);
   });
 
-  await ok("Accountant role switch changes only the role and opens read-only payroll and contracts for the park group", async () => {
+  await ok("Accountant role switch changes only the role and opens payroll profile edits and contract reads for the park group", async () => {
     const id = A.accounts.manager.id;
     const rolePath = "/api/users/" + id;
     const snapshot = async () => ({
@@ -185,6 +185,17 @@ try {
     const setup = await call(A, "manager", "GET", "/api/payroll/setup");
     assert.equal(setup.status, 200);
     assert.equal(setup.body.canManage, false);
+    const person = "/api/payroll/profiles/" + Y;
+    const current = (await call(A, "manager", "GET", person)).body;
+    assert.equal(current.canManage, true);
+    const changed = { ...current.profile, jobTitle: "ZZ TEST Profile edit",
+      bankDetails: { ...current.profile.bankDetails, accountNumber: "0012345678" } };
+    await must(A, "manager", "PUT", person, { profile: changed, revision: current.revision, reason });
+    const saved = (await call(A, "manager", "GET", person)).body;
+    assert.equal(saved.profile.bankDetails.accountNumber, "0012345678");
+    assert.equal(saved.profile.jobTitle, changed.jobTitle);
+    assert.equal(saved.revision, current.revision + 1);
+    assert.equal((await call(A, "manager", "PUT", "/api/payroll/profiles/" + Z, { profile: changed, revision: 0, reason })).status, 404);
     assert.equal((await call(A, "manager", "GET", "/api/payroll/profiles")).status, 200);
     assert.equal((await call(A, "manager", "GET", "/api/payroll/history")).status, 200);
     assert.equal((await call(A, "manager", "GET", "/api/branches")).status, 200);
