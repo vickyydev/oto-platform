@@ -1765,3 +1765,33 @@ test('separate display streams till changes and customer answers, then holds and
     try { await fixture.releaseLease(); } finally { await fixture.cleanup(); await clearStaffPage(page); }
   }
 });
+
+test('reception hands child review back to the paired guest on the same sale', async ({ page, browser, baseURL }) => {
+  test.setTimeout(150_000);
+  requireLocalFixture(baseURL);
+  await page.goto('/');
+  await signIn(page);
+  const fixture = await pairedDisplay(browser, page, baseURL);
+  try {
+    await typePhone(fixture.display, MEMBER_PHONE);
+    await fixture.display.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await page.getByRole('heading', { name: 'Thai', exact: true }).click();
+    await page.getByRole('heading', { name: '1 Hour Play', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove one Adults', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    const review = fixture.display.getByTestId('display-child-review');
+    for (let turn = 0; turn < 2; turn++) {
+      await expect(review).toBeVisible({ timeout: 20_000 });
+      await expect(review.getByRole('button', { name: 'Continue on staff screen' })).toBeVisible();
+      await review.getByRole('button', { name: 'Continue on staff screen' }).click();
+      const handBack = page.getByRole('button', { name: 'Continue on customer display' });
+      await expect(handBack).toBeEnabled({ timeout: 20_000 });
+      await expect(fixture.display.getByRole('heading', { name: 'Our staff will help you at the counter' })).toBeVisible({ timeout: 20_000 });
+      await handBack.click();
+      await expect(review).toBeVisible({ timeout: 20_000 });
+    }
+  } finally {
+    try { await fixture.releaseLease(); } finally { await fixture.cleanup(); await clearStaffPage(page); }
+  }
+});

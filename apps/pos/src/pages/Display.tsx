@@ -737,7 +737,7 @@ export default function Display() {
       {(busy || !!answer) && <p role="status" className="shrink-0 text-center py-3">{busy ? t('display.sending') : t('display.thankYouWait')}</p>}
     </> : <main className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-5">
       <Monitor className="h-14 w-14 text-primary" />
-      <h1 className="text-3xl font-bold">{t('display.idle.title')}</h1>
+      <h1 className="text-3xl font-bold">{document?.stage === 'input' ? t('till.welcome.staffHelp') : t('display.idle.title')}</h1>
       <p className="text-xl">{t('display.idle.followStaff')}</p>
       <p className="text-sm text-muted-foreground">{session.station.name} · {session.device.name}</p>
     </main>}

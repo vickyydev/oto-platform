@@ -317,6 +317,10 @@ test('a wristband scanned with no box selected opens on F&B, the shop, History a
   await expect(pickup).toContainText(CHILD);
   await expect(pickup).toContainText('In park');
   await expect(pickup).toContainText('Drop-off');
+  await expect(pickup).toContainText('Pickup due');
+  await expect(pickup).toContainText('Booked time');
+  await expect(pickup).toContainText('120 min');
+  await expect(pickup).toContainText('Remaining time');
   await expect(pickup).toContainText(short);
   await page.keyboard.press('Escape');
   await expect(pickup).toBeHidden();

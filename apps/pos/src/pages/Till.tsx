@@ -4276,9 +4276,9 @@ export default function Till() {
   consentContext.current = { scope: consentScope, signature: consentSignature, consent, online: displayOnline, step };
   // SCRUM-1014 — a place with no saved child in it goes to the display too:
   // the family names the new child there, as on the prototype's customer screen.
-  const childReview = step === 8 && displayOnline && !reviewStaffOnly && !!member && superSlots.length > 0
-    && ChildReviewPromptSchema.safeParse({ ...reviewCandidate, kind: 'child_review', requestId: 'validation' }).success
-    ? reviewCandidate : undefined;
+  const reviewReadyForDisplay = step === 8 && displayOnline && !!member && superSlots.length > 0
+    && ChildReviewPromptSchema.safeParse({ ...reviewCandidate, kind: 'child_review', requestId: 'validation' }).success;
+  const childReview = reviewReadyForDisplay && !reviewStaffOnly ? reviewCandidate : undefined;
   reviewContext.current.eligible = !!childReview;
   const linkedDisplay = useTicketDisplay(station?.stationId ?? null, {
     stage: savingAfterBack && consent ? 'input' : customerStage, step: savingAfterBack && consent ? 7 : step,
@@ -4626,7 +4626,13 @@ export default function Till() {
             )}
           </>)}
           {step === 8 && tier && (
-            <>{reviewDisplayChange && <p className="mx-6 mt-3 text-sm text-muted-foreground" role="status"
+            <>{reviewStaffOnly && <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-2" role="status">
+              <span>Staff is helping with the child details.</span>
+              <Button variant="outline" disabled={locked || !linkedDisplay.connected.length || !reviewReadyForDisplay || reviewSave.save.status !== 'idle'}
+                onClick={() => { setReviewStaffOnly(false); setReviewRevision(revision => revision + 1); }}>
+                Continue on customer display
+              </Button>
+            </div>}{reviewDisplayChange && <p className="mx-6 mt-3 text-sm text-muted-foreground" role="status"
               data-testid="review-display-change">{reviewDisplayChange}</p>}
             {reviewSaveNotice(tFor('en'))}<SavedChildrenReview
               slots={superSlots}
@@ -4659,6 +4665,11 @@ export default function Till() {
                     ? 'The family asked for help: fill the form here with them. The agreement ticks stay theirs, on the display.'
                     : 'Following the guest’s form.'}</p>
                 <div className="flex flex-wrap gap-2">
+                  {consentStaffOnly && <Button variant="outline" className="min-h-11"
+                    disabled={locked || !consent || gateSaving || !!consentFinishing || consentCandidate.completed}
+                    onClick={() => { setConsentStaffOnly(false); setStaffChecksOpen(false); }}>
+                    Continue on customer display
+                  </Button>}
                   {consentMirror && <Button variant="outline" className="min-h-11" aria-pressed={staffChecksOpen}
                     onClick={() => setStaffChecksOpen(open => !open)}>{staffChecksOpen ? 'Return to guest form' : 'Staff checks'}</Button>}
                   {/* SCRUM-1020 — reception's "Edit details", beside the private details. */}
@@ -5047,7 +5058,7 @@ export default function Till() {
           }} />
       )}
       {pickup && pickup.scope === draftScope && pickupBranch && !locked && can('pos:sale:read') && (
-        <ChildPickupLookup key={pickup.saleId} saleId={pickup.saleId} branchId={pickupBranch} onClose={() => setPickup(null)} />
+        <ChildPickupLookup key={pickup.saleId} saleId={pickup.saleId} branchId={pickupBranch} timezone={branch.timezone} onClose={() => setPickup(null)} />
       )}
       <Dialog open={step === 7 && editDetailsOpen} onOpenChange={setEditDetailsOpen}>
         <DialogContent className="max-w-4xl h-[90dvh] min-h-0 flex flex-col p-0 overflow-hidden" data-testid="edit-details">
