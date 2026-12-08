@@ -1,4 +1,6 @@
 import { partyExtrasOf, partyExtraWords } from "@shared/beoPartyExtras";
+import { BEO_HOST_GROUPS, BEO_HOST_LABELS, beoHostKey } from "@shared/beoSupportingHosts";
+import { SupportingHostsPicker } from "@/components/beo/SupportingHostsPicker";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, CircleAlert, Pencil, X } from "lucide-react";
@@ -240,6 +242,13 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
   const heldBackupName = typeof read.partyHost?.backupEmployeeName === "string" ? read.partyHost.backupEmployeeName : null;
   const staffKeys = new Set(staff.map((p) => `${staffType}:${p.id}`));
   const roleKeys = new Set((roles.data ?? []).map((r) => `role:${r.id}`));
+  const changeLead = (group: "birthday" | "program", value: string) => {
+    const field = group === "birthday" ? "host" : "host2";
+    const additional = draft.supportingHosts[group];
+    update(additional?.some((person) => beoHostKey(person) === value)
+      ? { [field]: value, supportingHosts: { ...draft.supportingHosts, [group]: additional.filter((person) => beoHostKey(person) !== value) } }
+      : { [field]: value });
+  };
 
   // ─── Rooms ───
   const roomList = rooms.data ?? [];
@@ -484,8 +493,8 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="br-win-col">
-          <Field label="Party host" attention={ea.host} htmlFor="ew-host">
-            <Picker id="ew-host" label="Party host" value={draft.host} onChange={(value) => update({ host: value })} testId="ew-host">
+          <Field label={birthday ? "Lead Birthday Host" : "Party host"} attention={ea.host} htmlFor="ew-host">
+            <Picker id="ew-host" label={birthday ? "Lead Birthday Host" : "Party host"} value={draft.host} onChange={(value) => changeLead("birthday", value)} testId="ew-host">
               <option value="">Not set</option>
               {draft.host && !staffKeys.has(draft.host) && !roleKeys.has(draft.host) ? <option value={draft.host}>{heldHostName || "The party's host"}</option> : null}
               <optgroup label="Staff">
@@ -498,13 +507,26 @@ export function EventWindow({ onClose }: { onClose: () => void }) {
               ) : null}
             </Picker>
           </Field>
-          <Field label="Second host" htmlFor="ew-host2">
-            <Picker id="ew-host2" label="Second host" value={draft.host2} onChange={(value) => update({ host2: value })} testId="ew-host2">
+          <Field label={birthday ? "Lead Program Host" : "Second host"} htmlFor="ew-host2">
+            <Picker id="ew-host2" label={birthday ? "Lead Program Host" : "Second host"} value={draft.host2} onChange={(value) => changeLead("program", value)} testId="ew-host2">
               <option value="">Not set</option>
               {draft.host2 && !staffKeys.has(draft.host2) ? <option value={draft.host2}>{heldBackupName || "The party's second host"}</option> : null}
               {staff.map((p) => <option key={p.id} value={`${staffType}:${p.id}`}>{personName(p)}</option>)}
             </Picker>
           </Field>
+          {birthday && BEO_HOST_GROUPS.map((group) => (
+            <SupportingHostsPicker
+              key={group}
+              label={group === "activity" ? BEO_HOST_LABELS[group] : `Additional ${BEO_HOST_LABELS[group]}s`}
+              staff={staff}
+              source={staffType}
+              lead={group === "birthday" ? draft.host : group === "program" ? draft.host2 : undefined}
+              value={draft.supportingHosts[group] ?? []}
+              saved={read.partyHost?.supportingHosts?.[group]}
+              names={read.partyHost?.supportingHostNames?.[group]}
+              onChange={(people) => update({ supportingHosts: { ...draft.supportingHosts, [group]: people } })}
+            />
+          ))}
           <div className="br-fld">
             <div className="br-fld-row">
               <Field label="Booking name" attention={ea.booking} htmlFor="ew-booking">

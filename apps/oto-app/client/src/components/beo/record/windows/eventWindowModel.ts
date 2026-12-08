@@ -26,6 +26,7 @@ import { isSocksArrangement, SOCKS_NOTE_MAX } from "@shared/beoGuestsSocks";
 import { bahtOfSatang } from "@shared/tillBilling";
 import { needsStartTimeLine, START_TIME_NOT_A_TIME } from "@shared/eventStartTime";
 import type { PartVersions } from "../useWindowDraft";
+import { BEO_HOST_GROUPS, beoHostKey, type BeoSupportingHosts, type BeoSupportingHostNames } from "@shared/beoSupportingHosts";
 
 // ─── What the window reads ──────────────────────────────────────────────────
 
@@ -90,6 +91,8 @@ export interface EventRead {
     assignedRoleId?: string | null;
     backupEmployeeId?: string | null;
     backupUserId?: string | null;
+    supportingHosts?: BeoSupportingHosts | null;
+    supportingHostNames?: BeoSupportingHostNames;
   } | null;
   packageSnapshot?: {
     templateId?: string | null;
@@ -139,6 +142,7 @@ export interface EventDraft {
   /** "employee:<id>", "user:<id>", "role:<id>", or "" (no host). */
   host: string;
   host2: string;
+  supportingHosts: BeoSupportingHosts;
   /** The package's template id, or "" for none. A change is applied at Save. */
   pkg: string;
   /** Copy the same package again at Save (it changed in Settings since it was applied). */
@@ -223,6 +227,7 @@ export function eventDraftOf(beo: EventRead): EventDraft {
     colour: text(beo.color),
     host: hostKeyOf(beo.partyHost),
     host2: secondHostKeyOf(beo.partyHost),
+    supportingHosts: beo.partyHost?.supportingHosts ?? {},
     pkg: text(beo.packageSnapshot?.templateId),
     reapply: false,
     addOns: {},
@@ -249,6 +254,7 @@ export const EVENT_FIELD_WORDS: Readonly<Record<keyof EventDraft, string>> = {
   colour: "calendar colour",
   host: "party host",
   host2: "second host",
+  supportingHosts: "birthday hosts",
   pkg: "package",
   reapply: "package copied again",
   addOns: "add-ons and extras",
@@ -446,6 +452,15 @@ export function eventBodyOf(input: {
   if (differs("host2")) {
     const second = hostOfKey(draft.host2);
     body.secondHost = second && second.type !== "role" ? second : null;
+  }
+  if (birthday && differs("supportingHosts")) {
+    const changes = Object.fromEntries(BEO_HOST_GROUPS.flatMap((group) => {
+      const held = seed.supportingHosts[group] ?? [];
+      const chosen = draft.supportingHosts[group] ?? [];
+      const same = held.length === chosen.length && chosen.every((person, index) => beoHostKey(person) === beoHostKey(held[index]!));
+      return same ? [] : [[group, chosen]];
+    }));
+    if (Object.keys(changes).length) body.supportingHosts = changes;
   }
 
   const fresh = draft.pkg !== seed.pkg || draft.reapply;

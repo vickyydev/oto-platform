@@ -6,7 +6,6 @@ import {
   beoKitchenPlans,
   beoPackageSnapshotItems,
   beoPackageSnapshots,
-  beoPartyHostAssignments,
   beoSetMenuSelections,
   beoSetMenuTemplates,
   beoSetupPlans,
@@ -38,6 +37,7 @@ import {
 import { syncApprovedBeoAdditions, type AdditionalBillingResult } from "./lib/beoAdditionalBilling";
 import { whatsappColumnsOf } from "./lib/beoAiApprove";
 import { applyPackageSnapshot } from "./lib/packageSnapshot";
+import { supportingHostsAreInScope, writeBeoHosts } from "./lib/beoSupportingHosts";
 import { paidBeoQuantitiesOf } from "./lib/beoPaidLinesRead";
 import { currentDeposit, writePartyDeposit } from "./lib/partyDeposit";
 import {
@@ -254,9 +254,15 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
       await tx.update(coreEvents).set({ ...columns, updatedAt: new Date(), updatedByUserId: userId }).where(eq(coreEvents.id, party.id));
     }
 
-    if (body.partyHost !== undefined || body.secondHost !== undefined) {
+    if (body.partyHost !== undefined || body.secondHost !== undefined || body.supportingHosts !== undefined) {
       if (body.partyHost) await checkHost(tx, req, party, body.partyHost, "party host");
       if (body.secondHost) await checkHost(tx, req, party, body.secondHost, "second host");
+      if (body.supportingHosts !== undefined) {
+        if (party.eventType !== "birthday") refuse(400, "These host roles are for birthday events.");
+        if (!await supportingHostsAreInScope(tx, body.supportingHosts, party.tenantId, req.userWithAccess?.operatorId ?? null)) {
+          refuse(400, "Choose birthday hosts from the park's staff list.");
+        }
+      }
       const host = body.partyHost === undefined
         ? {}
         : {
@@ -271,9 +277,7 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
             backupEmployeeId: body.secondHost?.type === "employee" ? body.secondHost.id : null,
             backupUserId: body.secondHost?.type === "user" ? body.secondHost.id : null,
           };
-      const [held] = await tx.select({ id: beoPartyHostAssignments.id }).from(beoPartyHostAssignments).where(eq(beoPartyHostAssignments.eventId, party.id));
-      if (held) await tx.update(beoPartyHostAssignments).set({ ...host, ...second, updatedAt: new Date() }).where(eq(beoPartyHostAssignments.id, held.id));
-      else await tx.insert(beoPartyHostAssignments).values({ eventId: party.id, ...host, ...second });
+      await writeBeoHosts(tx, party.id, { ...host, ...second }, body.supportingHosts);
     }
 
     // The package applied, changed or removed with the window's Save, as the package module did at once.

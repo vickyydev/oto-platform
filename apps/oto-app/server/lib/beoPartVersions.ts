@@ -182,6 +182,7 @@ export async function readEventPart(ex: DbExecutor, eventId: string) {
           assignedRoleId: partyHost.assignedRoleId,
           backupEmployeeId: partyHost.backupEmployeeId,
           backupUserId: partyHost.backupUserId,
+          ...(partyHost.supportingHosts ? { supportingHosts: partyHost.supportingHosts } : {}),
         }
       : null,
     packageSnapshot,
