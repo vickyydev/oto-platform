@@ -2,15 +2,15 @@ import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { band, checkin, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
 import { bandValidUntil, readGuestLanguage, type BandGateDetails } from '@oto/shared';
 import type { Exec } from './tx';
-import type { SaleLinePayload } from './sale';
+import { firstBandEntries } from './band-entry-times';
 
 type BandRow = typeof band.$inferSelect;
 
 /**
  * SCRUM-68 — the `bands` scope's rows with what the gate shows and checks:
  * the ticket's name, the stay label, and `validUntil`, computed with
- * the band print's own rule (`bandValidUntil` in `@oto/shared`): the sale's
- * close (else when it was rung up), plus the line's stay hours, plus the
+ * the band print's own rule (`bandValidUntil` in `@oto/shared`): the first credited
+ * entrance, plus the line's stay hours, plus the
  * extra play applied to THAT band and not taken back (SCRUM-861, as
  * `sale-printing.ts` reads it for the paper).
  *
@@ -39,7 +39,6 @@ export async function withBandGateDetails(
           label: saleLine.label,
           packageName: ticketPackage.name,
           packageGateAccess: ticketPackage.gateAccess,
-          payload: saleLine.payload,
           saleId: saleLine.saleId,
           kind: saleLine.kind,
           stayHours: saleLine.stayHours,
@@ -53,8 +52,6 @@ export async function withBandGateDetails(
     ? await db
         .select({
           id: sale.id,
-          finalisedAt: sale.finalisedAt,
-          occurredAt: sale.occurredAt,
           guestLanguage: sale.guestLanguage,
           status: sale.status,
           branchId: sale.branchId,
@@ -82,7 +79,7 @@ export async function withBandGateDetails(
   const stayByBand = new Map(stays.map(row => [row.bandId, row]));
   const lineOf = new Map(lines.map((l) => [l.id, l]));
   const paidBranch = new Map(sales.filter(s => s.status === 'finalised').map(s => [s.id, s.branchId]));
-  const startOf = new Map(sales.map((s) => [s.id, s.finalisedAt ?? s.occurredAt]));
+  const entries = await firstBandEntries(db, rows.map(row => row.id));
   const languageOf = new Map(sales.map((s) => [s.id, readGuestLanguage(s.guestLanguage)]));
   const extraOf = new Map<string, number>();
   for (const e of extra) extraOf.set(e.bandId, (extraOf.get(e.bandId) ?? 0) + e.minutes);
@@ -90,9 +87,7 @@ export async function withBandGateDetails(
   return rows.map((r) => {
     const line = r.saleLineId ? lineOf.get(r.saleLineId) : undefined;
     const stay = stayByBand.get(r.id);
-    const arrival = (line?.payload as SaleLinePayload | null)?.doorChoice?.arrival;
-    const paidAt = r.saleId ? startOf.get(r.saleId) : undefined;
-    const start = arrival && stay && stay.saleId === r.saleId ? stay.checkedInAt ?? r.createdAt : paidAt;
+    const start = r.saleId && line?.saleId === r.saleId ? entries.get(r.id) : undefined;
     const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : null;
     const stayLabel =
       line?.stayDurationLabel ??
@@ -104,6 +99,7 @@ export async function withBandGateDetails(
         ? { childEntryAllowed: true } : {}),
       ticketLabel: line ? (line.packageName ?? line.label) : null,
       stayLabel,
+      ...(line?.stayHours && line.stayHours > 0 ? { playMinutes: line.stayHours * 60 + (extraOf.get(r.id) ?? 0) } : {}),
       validUntil: until ? until.toISOString() : null,
       guestLanguage: r.saleId ? (languageOf.get(r.saleId) ?? null) : null,
     };

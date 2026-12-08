@@ -2489,6 +2489,7 @@ const HANDLERS: Record<string, EventHandler> = {
         throw new RefuseEvent('poison', 'SYNC_BAND_NOT_OURS', 'That band belongs to another operator');
       }
       const detail: Record<string, unknown> = {
+        clockTrusted: event.clockTrust === 'trusted',
         direction: payload.direction,
         side: payload.side,
         occurredAt: payload.occurredAt,
@@ -2514,7 +2515,7 @@ const HANDLERS: Record<string, EventHandler> = {
           createdAt: event.occurredAt,
         })
         .onConflictDoNothing({ target: bandEvent.id });
-      await startStayOnEntry(tx, scope.auth, payload);
+      if (event.clockTrust === 'trusted') await startStayOnEntry(tx, scope.auth, { ...payload, occurredAt: event.occurredAt.toISOString() });
       await audit.record(tx, {
         actorAccountId: null,
         operatorId: scope.auth.operatorId,

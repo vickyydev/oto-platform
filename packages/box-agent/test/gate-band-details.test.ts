@@ -66,6 +66,7 @@ type Row = {
   ticketLabel?: string | null;
   stayLabel?: string | null;
   validUntil?: string | null;
+  playMinutes?: number;
 };
 
 interface Rig {
@@ -380,4 +381,23 @@ test('online, the gate pulls its band copy on its own period; offline it does no
   await r.host.tick();
   assert.equal(r.platform.pulls, 1, 'once a period, not every tick');
   await r.host.stop();
+});
+
+test('one-hour ticket counts from its first credited entry and keeps that time offline across re-entry', async () => {
+  const r = await rig();
+  const b = band(r, { ticketLabel: 'One hour', validUntil: null, playMinutes: 60 });
+  r.clock.v += 30 * MIN;
+  const enteredAt = r.clock.v;
+  const first = await scan(r, b.code, '0');
+  assert.equal(first.code, '1');
+  assert.ok(first.message.includes('until ' + hhmm(enteredAt + 60 * MIN)));
+  r.clock.v += 20 * MIN;
+  const exit = await scan(r, b.code, '1');
+  assert.equal(exit.code, '1');
+  r.clock.v += 5 * MIN;
+  const second = await scan(r, b.code, '0');
+  assert.equal(second.code, '1');
+  assert.ok(second.message.includes('35 min left'));
+  assert.deepEqual(kinds(r), ['entry', 'exit', 'entry']);
+  r.host.stop();
 });

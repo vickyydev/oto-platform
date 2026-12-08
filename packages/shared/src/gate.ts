@@ -96,6 +96,8 @@ export type GateEventPayload = z.infer<typeof GateEventPayloadSchema>;
 export interface BandGateDetails {
   /** A paid child admission may operate Entrance only. Absent on older band copies. */
   childEntryAllowed?: boolean;
+  /** Purchased timed play including paid extensions. The clock starts at first entry. */
+  playMinutes?: number;
   /** The ticket line's label ("2 Hours Play"); null for a band with no line. */
   ticketLabel?: string | null;
   /** The stay as the band prints it ("2 Hours"); null when the line sells none. */

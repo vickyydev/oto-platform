@@ -13,6 +13,7 @@ import {
   planLedgerBands,
   ulidFromUuid,
 } from '@oto/shared';
+import { firstBandEntries } from './band-entry-times';
 import type { Exec, Tx } from './tx';
 
 /**
@@ -481,7 +482,12 @@ export async function readBandHolder(db: Exec, operatorId: string, branchId: str
       name = holder?.name ?? null;
     }
   }
-  return { found: true as const, kind: row.kind, status: row.status, name, photoFileId };
+  const [line] = row.saleLineId ? await db.select({ hours: saleLine.stayHours }).from(saleLine)
+    .where(eq(saleLine.id, row.saleLineId)) : [];
+  const timed = Boolean(line?.hours && line.hours > 0);
+  const entry = timed ? (await firstBandEntries(db, [row.id])).get(row.id) : null;
+  return { found: true as const, kind: row.kind, status: row.status, name, photoFileId, timed,
+    entryAt: entry?.toISOString() ?? null };
 }
 
 /** Mark a band's paper replaced by a new print job: the band, its id and its code stay. */

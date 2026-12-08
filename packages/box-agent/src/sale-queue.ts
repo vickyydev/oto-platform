@@ -900,7 +900,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
                 medicalNotes: b.medicalNotes,
                 dietary: b.dietary,
                 supervisionBadge: b.supervisionBadge,
-                ...(b.entryStartedAt === null ? { issuedAt: at, entryStartedAt: null } : {}),
+                issuedAt: at, entryStartedAt: b.entryStartedAt ?? null,
                 nannyName: b.nannyName,
               })),
             }
@@ -1247,7 +1247,7 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
             medicalNotes: b.medicalNotes,
             dietary: b.dietary,
             supervisionBadge: b.supervisionBadge,
-            ...(b.entryStartedAt === null ? { issuedAt: at, entryStartedAt: null } : {}),
+            issuedAt: at, entryStartedAt: b.entryStartedAt ?? null,
             nannyName: b.nannyName,
           })),
           orderChildren: [],

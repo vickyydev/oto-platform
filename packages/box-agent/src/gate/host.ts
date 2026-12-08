@@ -103,6 +103,7 @@ export interface BandCopy {
 export function bandCopyFrom(
   bandItems: readonly unknown[],
   denyItems: readonly unknown[],
+  firstEntryOf?: (id: string) => number | undefined,
 ): BandCopy {
   const flag = (value: unknown): { gateAccess?: boolean } =>
     typeof value === 'boolean' ? { gateAccess: value } : {};
@@ -115,6 +116,10 @@ export function bandCopyFrom(
     if (typeof r.id !== 'string') continue;
     if (r.kind !== 'kid' && r.kind !== 'adult') continue;
     const details = bandDetailsOf(row);
+    const firstEntry = firstEntryOf?.(r.id.toLowerCase());
+    if (details?.playMinutes && details.validUntil === undefined && Number.isFinite(firstEntry)) {
+      details.validUntil = firstEntry! + details.playMinutes * 60_000;
+    }
     active.set(r.id.toLowerCase(), {
       kind: r.kind,
       status: typeof r.status === 'string' ? r.status : 'active',
@@ -169,7 +174,7 @@ export function bandCopyFrom(
  * chose at the till, only when it is one of the five.
  */
 function bandDetailsOf(row: unknown): BandDetails | undefined {
-  const r = row as { ticketLabel?: unknown; stayLabel?: unknown; validUntil?: unknown; guestLanguage?: unknown; childEntryAllowed?: unknown };
+  const r = row as { ticketLabel?: unknown; stayLabel?: unknown; playMinutes?: unknown; validUntil?: unknown; guestLanguage?: unknown; childEntryAllowed?: unknown };
   const text = (v: unknown): string | undefined =>
     typeof v === 'string' && v.trim() ? v.trim() : undefined;
   const ticketLabel = text(r.ticketLabel);
@@ -177,6 +182,7 @@ function bandDetailsOf(row: unknown): BandDetails | undefined {
   const at = typeof r.validUntil === 'string' ? Date.parse(r.validUntil) : Number.NaN;
   const guestLanguage = readGuestLanguage(r.guestLanguage);
   const details: BandDetails = {
+    ...(typeof r.playMinutes === 'number' && Number.isFinite(r.playMinutes) && r.playMinutes > 0 ? { playMinutes: r.playMinutes } : {}),
     ...(r.childEntryAllowed === true ? { childEntryAllowed: true } : {}),
     ...(ticketLabel ? { ticketLabel } : {}),
     ...(stayLabel ? { stayLabel } : {}),
@@ -199,7 +205,7 @@ export const GATE_PASSAGES_KEY = 'gate.passages';
 const PASSAGE_RETAIN_MS = 36 * 60 * 60 * 1000;
 
 interface PassageState {
-  bands: Record<string, { inside: boolean; at: number }>;
+  bands: Record<string, { inside: boolean; at: number; firstEntryAt?: number }>;
   count: number;
 }
 
@@ -501,7 +507,8 @@ export function createGateHost(deps: GateHostDeps): GateHost {
     const held = await deps.readCopy().catch(() => ({ bands: [], deny: [] }));
     const passages = await readPassages();
     const inside = (id: string): boolean => passages.bands[id.toLowerCase()]?.inside === true;
-    const firstCopy = bandCopyFrom(held.bands, held.deny);
+    const firstEntryOf = (id: string) => passages.bands[id]?.firstEntryAt;
+    const firstCopy = bandCopyFrom(held.bands, held.deny, firstEntryOf);
     const first = decideGate({
       code,
       direction,
@@ -521,7 +528,7 @@ export function createGateHost(deps: GateHostDeps): GateHost {
     if (!askAgain || !online || !deps.refreshBands) return { decision: first, lookup: firstCopy.lookup };
     if (!(await refreshWithinBudget())) return { decision: first, lookup: firstCopy.lookup };
     const again = await deps.readCopy().catch(() => held);
-    const copy = bandCopyFrom(again.bands, again.deny);
+    const copy = bandCopyFrom(again.bands, again.deny, firstEntryOf);
     return {
       decision: decideGate({
         code,
@@ -565,18 +572,21 @@ export function createGateHost(deps: GateHostDeps): GateHost {
    * its time and (on a grant) its credit (`screen.ts`). The facts are kept
    * beside it for the park's own wording (SCRUM-1078, `withScreen`).
    */
-  async function present(code: string, decided: Decided, lead: string): Promise<Presented> {
+  async function present(code: string, decided: Decided, lead: string, direction: GateDirection): Promise<Presented> {
     const d = decided.decision;
     if (!d.bandId) return { message: lead };
     const known = decided.lookup(d.bandId);
     if (known.state === 'unknown') return { message: lead };
     const details = known.state === 'active' ? known.details : undefined;
     const language = details?.guestLanguage ? { language: details.guestLanguage } : {};
+    const now = deps.now();
+    const until = details?.validUntil ?? (d.open && direction === 'entry' && details?.playMinutes
+      ? now + details.playMinutes * 60_000 : undefined);
     const facts: GateScreenFacts = {
-      now: deps.now(),
+      now,
       ...(known.kind ? { kind: known.kind } : {}),
       ...(details?.ticketLabel ? { ticketLabel: details.ticketLabel } : {}),
-      ...(details?.validUntil !== undefined ? { validUntil: details.validUntil } : {}),
+      ...(until !== undefined ? { validUntil: until } : {}),
       ...(deps.timezone ? { timezone: deps.timezone } : {}),
     };
     if (d.open) {
@@ -700,10 +710,10 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       if (lane.config.readerOnly) readerOnlyNote(lane, s.direction, 'refused', decision.reason);
       refusalNote(lane, s.direction, decision.reason);
       await journalDenied(lane, decision, s.direction, !online);
-      const refused = await present(s.code, decided, decision.message);
+      const refused = await present(s.code, decided, decision.message, s.direction);
       return withScreen({ code: '0', message: refused.message }, decision.reason, refused.facts, refused.language);
     }
-    const granted = await present(s.code, decided, decision.message);
+    const granted = await present(s.code, decided, decision.message, s.direction);
     const greeting: GateMessageCase = s.direction === 'exit' ? 'goodbye' : 'welcome';
     const side = sideFor(s.direction, lane.config.entrySide);
     const ready = lane.opener.ready();
@@ -812,7 +822,8 @@ export function createGateHost(deps: GateHostDeps): GateHost {
       const wasInside = state.bands[key]?.inside === true;
       if (direction === 'entry' && wasInside) return null;
       const result = commitPassage(wasInside, direction, state.count, decision.childEntry);
-      state.bands[key] = { inside: result.inside, at: deps.now() };
+      const at = deps.now();
+      state.bands[key] = { inside: result.inside, at, firstEntryAt: state.bands[key]?.firstEntryAt ?? (direction === 'entry' ? at : undefined) };
       state.count = result.count;
       return result;
     });
@@ -857,7 +868,8 @@ export function createGateHost(deps: GateHostDeps): GateHost {
               state.count,
               p.childEntry,
             );
-            state.bands[key] = { inside: result.inside, at: deps.now() };
+            const at = deps.now();
+            state.bands[key] = { inside: result.inside, at, firstEntryAt: state.bands[key]?.firstEntryAt ?? (p.direction === 'entry' ? at : undefined) };
             state.count = result.count;
             return result;
           });

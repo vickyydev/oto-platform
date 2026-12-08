@@ -132,7 +132,7 @@ export interface SalePrintBand {
    * offline snapshot until round 4 carries it.
    */
   supervisionBadge?: 'DROP-OFF' | 'NANNY' | null;
-  /** Omitted for sale-timed bands. Null until the first credited Entrance passage. */
+  /** Older print snapshots omit this field. Current admissions wait for a confirmed Entrance. */
   entryStartedAt?: string | null;
   issuedAt?: string;
   nannyName?: string | null;
@@ -660,8 +660,8 @@ function extraPlayLabel(minutes: number): string {
 }
 
 /**
- * When a band's play ends — the band print's "valid until": the sale's close
- * (else when it was rung up), plus the line's stay hours, plus the extra play
+ * When a band's play ends — the band print's "valid until": the admission start
+ * plus the line's stay hours, plus the extra play
  * paid for that band since (SCRUM-861). Null when the line sells no stay
  * hours: such a band has no end time. The gate reads the same instant from
  * its bands copy (SCRUM-68), so the paper and the gate cannot disagree.

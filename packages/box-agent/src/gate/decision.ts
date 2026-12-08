@@ -63,6 +63,7 @@ export interface BandDetails {
   stayLabel?: string;
   /** When the band's play ends, epoch ms — the band print's "valid until". */
   validUntil?: number;
+  playMinutes?: number;
   /**
    * SCRUM-1077 — the language the guest chose at the till for the band's
    * sale. Wording only: `decideGate` never reads it; the reader's screen does

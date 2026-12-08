@@ -1,3 +1,4 @@
+import { firstBandEntries } from './band-entry-times';
 import { assertPartyDepositHistory, partyRefundBalanceOf } from './party-deposit-balance';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import {
@@ -1472,7 +1473,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
    * the i-th kid band minted on that line, oldest first).
    */
   const cartLineOf = new Map(lines.map((l) => [l.id, l.cartLineId?.toLowerCase() ?? null]));
-  const entranceTimedLines = new Set(lines.filter(line => (line.payload as SaleLinePayload | null)?.doorChoice?.arrival).map(line => line.id));
+  const entryTimes = await firstBandEntries(db, bandRows.map(row => row.band.id));
   const kidBandsByCartLine = new Map<string, (typeof bandRows)[number][]>();
   for (const row of bandRows) {
     const cartLineId = row.band.kind === 'kid' && row.band.saleLineId ? cartLineOf.get(row.band.saleLineId) : null;
@@ -1533,6 +1534,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
       // THIS stay — the check-in's snapshot — and falls back to the saved
       // record for anything the stay left blank. A walk-in whose guardian left
       // no number has no saved record, and the stay is all there is.
+      const timing = { issuedAt: b.createdAt.toISOString(), entryStartedAt: entryTimes.get(b.id)?.toISOString() ?? null };
       const badge = stay?.service ? supervisionBadgeOf(stay.service) : null;
       if (b.kind === 'kid' && stay?.childName) {
         return {
@@ -1545,8 +1547,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
           medicalNotes: b.childId ? medicalNotes : null,
           dietary: stay.foodRestrictions ?? (b.childId ? dietary : null),
           supervisionBadge: badge,
-          ...(b.saleLineId && entranceTimedLines.has(b.saleLineId)
-            ? { issuedAt: b.createdAt.toISOString(), entryStartedAt: stay.checkedInAt?.toISOString() ?? null } : {}),
+          ...timing,
           nannyName: badge === 'NANNY' ? (nannyName ?? null) : null,
           ...extraOf(b.id),
         };
@@ -1556,6 +1557,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
         kind: b.kind,
         code: b.code,
         saleLineId: b.saleLineId,
+        ...timing,
         childName: b.childId ? childName : null,
         allergies: b.childId ? allergies : null,
         medicalNotes: b.childId ? medicalNotes : null,

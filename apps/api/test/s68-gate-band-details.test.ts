@@ -1,7 +1,8 @@
+import { salePrintSnapshotOf } from '../src/services/sale-printing';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { band, box, branch, sale, saleLine, station, ticketPackage, type Db } from '@oto/db';
-import { bandValidUntil, newId } from '@oto/shared';
+import { band, bandEvent, box, branch, sale, saleLine, station, ticketPackage, type Db } from '@oto/db';
+import { bandValidUntil, newId, saleBandDocument } from '@oto/shared';
 import {
   createBoxAgent,
   memoryCredentialStore,
@@ -150,7 +151,15 @@ describe('the bands scope carries each band its ticket, stay and end (SCRUM-68)'
     const [s] = await db.select().from(sale).where(eq(sale.id, saleId));
     const [line] = await db.select().from(saleLine).where(eq(saleLine.id, rows[0]!.saleLineId!));
     expect(line!.stayHours).toBeGreaterThan(0);
-    const start = s!.finalisedAt ?? s!.occurredAt;
+    const paidAt = s!.finalisedAt ?? s!.occurredAt;
+    const start = new Date(paidAt.getTime() + 30 * 60_000);
+    const waiting = await withBandGateDetails(db, rows);
+    expect(waiting.every(row => row.validUntil === null && row.playMinutes === line!.stayHours! * 60)).toBe(true);
+    for (const row of rows) {
+      for (const at of [new Date(start.getTime() + 15 * 60_000), start]) {
+        await db.insert(bandEvent).values({ id: newId(), bandId: row.id, stationId, kind: 'entry', detail: { direction: 'entry' }, createdAt: at });
+      }
+    }
     const plain = bandValidUntil(start, line!.stayHours, 0)!.toISOString();
 
     const before = await withBandGateDetails(db, rows);
@@ -169,6 +178,26 @@ describe('the bands scope carries each band its ticket, stay and end (SCRUM-68)'
     const after = new Map((await withBandGateDetails(db, rows)).map((r) => [r.id, r]));
     expect(after.get(adult.id)!.validUntil).toBe(new Date(Date.parse(plain) + 60 * 60_000).toISOString());
     expect(after.get(rows.find((r) => r.kind === 'kid')!.id)!.validUntil).toBe(plain);
+  });
+
+  it('prints the full stay before confirmation and only credits the wearer who actually entered', async () => {
+    const id = await admission();
+    const [paid] = await db.select().from(sale).where(eq(sale.id, id));
+    const snapshot = await salePrintSnapshotOf(db, paid!);
+    for (const worn of snapshot.bands) expect(saleBandDocument(snapshot, worn).timeRange).toBe('Starts at entry');
+    const adult = snapshot.bands.find(b => b.kind === 'adult')!;
+    const at = new Date();
+    await db.insert(bandEvent).values({ id: newId(), bandId: adult.id, stationId, kind: 'entry',
+      detail: { direction: 'entry', clockTrusted: false }, createdAt: new Date(at.getTime() - 1800000) });
+    const pending = await salePrintSnapshotOf(db, paid!);
+    expect(pending.bands.find(b => b.id === adult.id)?.entryStartedAt).toBeNull();
+    await db.insert(bandEvent).values({ id: newId(), bandId: adult.id, stationId, kind: 'timeout',
+      detail: { direction: 'entry' }, createdAt: new Date(at.getTime() - 1000) });
+    await db.insert(bandEvent).values({ id: newId(), bandId: adult.id, stationId, kind: 'entry',
+      detail: { direction: 'entry' }, createdAt: at });
+    const reopened = await salePrintSnapshotOf(db, paid!);
+    expect(reopened.bands.find(b => b.id === adult.id)?.entryStartedAt).toBe(at.toISOString());
+    expect(reopened.bands.find(b => b.kind === 'kid')?.entryStartedAt).toBeNull();
   });
 
   it('a band with no line or no sale has no end and no ticket made up; no stay hours, no end', async () => {
@@ -191,6 +220,7 @@ describe('the bands scope carries each band its ticket, stay and end (SCRUM-68)'
     const saleId = await admission();
     const rows = await db.select().from(band).where(eq(band.saleId, saleId));
     const adult = rows.find((r) => r.kind === 'adult')!;
+    await db.insert(bandEvent).values({ id: newId(), bandId: adult.id, stationId, kind: 'entry', detail: { direction: 'entry' }, createdAt: new Date() });
     await agent.syncCache();
     const held = await store.readBundle(agent.state.boxId!, 'bands');
     const items = (held?.payload as { items: Array<{ id: string; validUntil?: string; ticketLabel?: string }> }).items;
