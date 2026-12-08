@@ -220,10 +220,20 @@ export async function registerRoutes(
   app.get("/api/spin-wheel/report", async (req, res, next) => {
     try {
       const token = req.radar!.token;
-      const keys = await readableKeys(token);
-      if (keys.length === 0) return res.json({ rewards: [], capacity: null, lastRolledUpAt: null });
+      const available = await readableKeys(token);
+      const selection = req.query.branches;
+      const keys = selection === undefined ? available : String(selection).split(",").filter(isRadarBranchKey);
+      if (selection !== undefined && (keys.length === 0 || keys.join(",") !== selection)) {
+        return res.status(400).json({ message: "Unknown branch selection." });
+      }
+      if (keys.some((key) => !available.includes(key))) return res.status(403).json({ message: "Branch access required." });
       const to = bangkokToday();
-      const report = await readBoothReport(token, keys, addDays(to, -364), to);
+      const range = req.query.start !== undefined || req.query.end !== undefined
+        ? rangeParams(req, res)
+        : { from: addDays(to, -364), to };
+      if (!range) return;
+      if (keys.length === 0) return res.json({ rewards: [], capacity: null, lastRolledUpAt: null });
+      const report = await readBoothReport(token, keys, range.from, range.to);
       res.json(spinReportOf(report));
     } catch (err) {
       figuresError(res, err, next);

@@ -18,19 +18,20 @@ export type SpinWheelReport = {
 };
 
 type SpinWheelReportProps = {
+  title?: string;
   report?: SpinWheelReport;
   isLoading: boolean;
   error?: unknown;
   onRefresh: () => void;
 };
 
-export function SpinWheelReport({ report, isLoading, error, onRefresh }: SpinWheelReportProps) {
+export function SpinWheelReport({ title, report, isLoading, error, onRefresh }: SpinWheelReportProps) {
   return (
     <section aria-labelledby="spin-wheel-report-heading" className="rounded-xl border bg-card">
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <BarChart3 className="h-4 w-4 shrink-0 text-sky-600" aria-hidden />
-          <h2 id="spin-wheel-report-heading" className="truncate text-sm font-bold">Booth report — last 12 months</h2>
+          <h2 id="spin-wheel-report-heading" className="truncate text-sm font-bold">{title ?? "Booth report — last 12 months"}</h2>
         </div>
         <Button
           type="button"
@@ -56,8 +57,8 @@ export function SpinWheelReport({ report, isLoading, error, onRefresh }: SpinWhe
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2">
               <Metric label="Won" value={report.rewards.reduce((sum, reward) => sum + reward.won, 0)} />
-              <Metric label="Redeemed" value={report.rewards.reduce((sum, reward) => sum + reward.redeemed, 0)} />
-              <Metric label="Outstanding" value={report.rewards.reduce((sum, reward) => sum + reward.outstanding, 0)} />
+              <Metric label="Linked redemptions" value={report.rewards.reduce((sum, reward) => sum + reward.redeemed, 0)} />
+              <Metric label="Issued without a linked redemption" value={report.rewards.reduce((sum, reward) => sum + reward.outstanding, 0)} />
             </div>
 
             <div className="overflow-x-auto rounded-lg border">
@@ -67,8 +68,8 @@ export function SpinWheelReport({ report, isLoading, error, onRefresh }: SpinWhe
                   <tr>
                     <th scope="col" className="px-3 py-2 font-semibold">Prize</th>
                     <th scope="col" className="px-3 py-2 text-right font-semibold">Won</th>
-                    <th scope="col" className="px-3 py-2 text-right font-semibold">Redeemed</th>
-                    <th scope="col" className="px-3 py-2 text-right font-semibold">Outstanding</th>
+                    <th scope="col" className="px-3 py-2 text-right font-semibold">Linked redemptions</th>
+                    <th scope="col" className="px-3 py-2 text-right font-semibold">Issued without a linked redemption</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">

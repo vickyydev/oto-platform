@@ -1,3 +1,4 @@
+import { SpinWheelReport, type SpinWheelReport as BoothReport } from "@/components/spin-wheel-report";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import QRCode from "qrcode";
@@ -102,6 +103,7 @@ type TimeSeries = {
 };
 
 export type CampaignsTabProps = {
+  branches: string;
   periodStart: string;
   periodEnd: string;
   periodLabel: string;
@@ -219,6 +221,7 @@ function formatBucketLabel(bucket: string, granularity: Granularity): string {
 }
 
 export default function CampaignsTab({
+  branches,
   periodStart,
   periodEnd,
   periodLabel,
@@ -384,6 +387,15 @@ export default function CampaignsTab({
   const periodTotals = series?.totals ?? { scanned: 0, saved: 0, redeemed: 0 };
   const compareTotals = compareSeries?.totals ?? null;
 
+  const boothReport = useQuery<BoothReport>({
+    queryKey: ["/api/spin-wheel/report", branches, periodStart, periodEnd],
+    queryFn: async () => {
+      const query = new URLSearchParams({ branches, start: periodStart, end: periodEnd });
+      return (await apiRequest("GET", "/api/spin-wheel/report?" + query)).json();
+    },
+    refetchInterval: 30_000,
+  });
+
   // Spin & Win prize claims pushed in by the game app.
   const { data: boothData } = useQuery<BoothClaimsSummary>({
     queryKey: ["/api/booth/claims"],
@@ -436,7 +448,10 @@ export default function CampaignsTab({
         <StatCard icon={<BarChart3 className="h-5 w-5" />} label="Conversion" value={pct(totals.redeemed, totals.clicks)} testId="stat-conversion" />
       </div>
 
-      <Card data-testid="card-booth-claims">
+      <SpinWheelReport title="Booth vouchers" report={boothReport.data} error={boothReport.error}
+        isLoading={boothReport.isLoading} onRefresh={() => void boothReport.refetch()} />
+
+      {boothClaims.length > 0 && <Card data-testid="card-booth-claims">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -444,7 +459,7 @@ export default function CampaignsTab({
                 <Gift className="h-4 w-4" />
               </div>
               <div>
-                <CardTitle className="text-base">Spin &amp; Win prizes</CardTitle>
+                <CardTitle className="text-base">Legacy Spin &amp; Win claims</CardTitle>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Sent automatically by the Spin &amp; Win game — no manual entry needed
                 </p>
@@ -512,7 +527,7 @@ export default function CampaignsTab({
             </>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
       <Card data-testid="card-campaign-analytics">
         <CardHeader className="space-y-3 pb-3">

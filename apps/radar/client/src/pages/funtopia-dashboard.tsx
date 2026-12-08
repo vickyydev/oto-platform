@@ -7287,6 +7287,15 @@ function TrendsTab({ activeBranches }: { activeBranches: ActiveBranches }) {
   );
 }
 
+function FiguresUnavailable({ retry }: { retry: () => void }) {
+  return (
+    <div className="neu-card p-8 text-center" role="alert">
+      <p className="text-sm font-medium">Revenue figures are unavailable for this period.</p>
+      <button type="button" className="mt-2 underline" onClick={retry}>Try again</button>
+    </div>
+  );
+}
+
 function IntelligenceCalendarTab({ activeBranches }: { activeBranches: ActiveBranches }) {
   const [noteDialogOpen, setNoteDialogOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
@@ -7319,7 +7328,7 @@ function IntelligenceCalendarTab({ activeBranches }: { activeBranches: ActiveBra
     }
   }, [chalongOnly, heatmapMode]);
 
-  const { data: yearData, isLoading } = useQuery<{
+  const { data: yearData, isLoading, isError: calendarFailed, refetch: retryCalendar } = useQuery<{
     dailyRevenue: Array<{ date: string; revenue: number; orders: number }>;
     cashReportsDailyTotals: Array<{ date: string; revenue: number; florestaRevenue?: number }>;
   }>({
@@ -7328,8 +7337,8 @@ function IntelligenceCalendarTab({ activeBranches }: { activeBranches: ActiveBra
     queryKey: ["/api/calendar/range-slim", branchKey, startDate, endDate, "yearly-heatmap"],
     queryFn: async () => {
       const fetchers: Promise<any>[] = [];
-      if (hasFloresta) fetchers.push(fetch(`/api/figures/calendar?branch=floresta&start=${startDate}&end=${endDate}`).then(r => r.json()));
-      if (hasChalong) fetchers.push(fetch(`/api/figures/calendar?branch=chalong&start=${startDate}&end=${endDate}`).then(r => r.json()));
+      if (hasFloresta) fetchers.push(apiRequest("GET", `/api/figures/calendar?branch=floresta&start=${startDate}&end=${endDate}`).then(r => r.json()));
+      if (hasChalong) fetchers.push(apiRequest("GET", `/api/figures/calendar?branch=chalong&start=${startDate}&end=${endDate}`).then(r => r.json()));
       const results = await Promise.all(fetchers);
       // Merge slim shapes by date: sum revenue + orders across branches.
       const byDate = new Map<string, { date: string; revenue: number; orders: number }>();
@@ -7751,6 +7760,8 @@ function IntelligenceCalendarTab({ activeBranches }: { activeBranches: ActiveBra
       </DialogContent>
     </Dialog>
   );
+
+  if (calendarFailed) return <FiguresUnavailable retry={() => void retryCalendar()} />;
 
   if (selectedMonth) {
     return (
@@ -8762,6 +8773,7 @@ export default function FuntopiaDashboard() {
   const {
     data: todayData,
     isLoading: todayLoading,
+    isError: todayFailed,
     refetch: refetchToday,
     isFetching: todayFetching,
   } = useQuery<DashboardSummaryData>({
@@ -8769,7 +8781,8 @@ export default function FuntopiaDashboard() {
     queryFn: fetchBranchToday,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    placeholderData: (previousData) => previousData,
+    refetchOnWindowFocus: true,
+    retry: 1,
   });
 
   const todayPeriodDates = useMemo(
@@ -8779,6 +8792,7 @@ export default function FuntopiaDashboard() {
   const {
     data: periodData,
     isLoading: periodLoading,
+    isError: periodFailed,
     isFetching: periodFetching,
     refetch: refetchPeriod,
   } = useQuery<DashboardSummaryData>({
@@ -8792,7 +8806,8 @@ export default function FuntopiaDashboard() {
     enabled: todayPeriod !== "today" || dateOffset !== 0,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    placeholderData: (previousData) => previousData,
+    refetchOnWindowFocus: true,
+    retry: 1,
   });
 
   const compareDates = useMemo(() => {
@@ -9888,6 +9903,8 @@ export default function FuntopiaDashboard() {
                 <MetricCardSkeleton />
               </div>
             </div>
+          ) : (isLiveToday ? todayFailed : periodFailed) ? (
+            <FiguresUnavailable retry={() => void (isLiveToday ? refetchToday() : refetchPeriod())} />
           ) : !hasData ? (
             <div className="neu-card p-8 text-center">
               <img src={otoLoadingPath} alt="OTO" className="h-16 w-16 mx-auto mb-3 opacity-60" draggable={false} />
@@ -10267,6 +10284,7 @@ export default function FuntopiaDashboard() {
         <TabsContent value="campaigns" className="mt-4">
           <Suspense fallback={<div className="flex items-center justify-center py-16 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
           <CampaignsTab
+            branches={branchKey}
             periodStart={todayPeriodDates.start}
             periodEnd={todayPeriodDates.end}
             periodLabel={todayPeriodDates.label}
