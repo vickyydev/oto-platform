@@ -185,7 +185,8 @@ describe('the check-in feed', () => {
     expect(msgs[0]).toMatchObject({
       direction: 'outbound',
       authorKind: 'system',
-      providerStatus: 'sent',
+      providerStatus: null,
+      sentAt: null,
       source: 'checkin.contact',
       sourceId: regId,
     });

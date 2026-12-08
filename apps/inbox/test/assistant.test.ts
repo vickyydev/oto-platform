@@ -137,6 +137,15 @@ describe('the withdrawn bubble (§A.3)', () => {
     expect(html).not.toContain('bg-mint text-teal');
   });
 
+  it('shows historical console receipts and new local notices as unsent', () => {
+    for (const providerStatus of ['sent', null] as const) {
+      const m = msg({ direction: 'outbound', authorKind: 'system', source: 'checkin.contact', providerStatus });
+      const html = renderToStaticMarkup(createElement(MessageBubble, { m, me, now: new Date() }));
+      expect(html).toContain('Recorded only. No message was sent.');
+      expect(html).not.toMatch(/Sent automatically|lucide-check/);
+    }
+  });
+
   it('leaves a sent AI line as it was, with the correction control when offered', () => {
     const html = renderToStaticMarkup(
       createElement(MessageBubble, {

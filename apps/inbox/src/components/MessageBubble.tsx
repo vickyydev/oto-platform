@@ -226,6 +226,7 @@ export function MessageBubble({
   const isCustomer = m.authorKind === 'customer';
   const isAi = m.authorKind === 'ai';
   const isSystem = m.authorKind === 'system';
+  const localNotice = isSystem && (m.source === 'checkin.contact' || m.source === 'booking.confirmation');
   const isStaff = !isCustomer && !isAi && !isSystem;
   const withdrawn = m.providerStatus === 'withdrawn' || withdrawnNote !== undefined;
   // SCRUM-824: a customer's voice note shows its words under the audio.
@@ -252,7 +253,7 @@ export function MessageBubble({
             <AssistantLabel />
           </span>
         ) : isSystem ? (
-          <span className="px-1 text-caption font-bold text-ink-soft">Sent automatically</span>
+          <span className="px-1 text-caption font-bold text-ink-soft">{localNotice ? 'Till notice' : 'Sent automatically'}</span>
         ) : isStaff ? (
           <span className="px-1 text-caption font-bold text-ink-soft">
             {personChip(m.id, m.authorAccountId, m.authorName, me).name}
@@ -298,7 +299,7 @@ export function MessageBubble({
               short, "Correct the assistant" takes its own line above them (SCRUM-1043). */}
           <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
             <span>{bubbleTime(m.sentAt ?? m.createdAt, now)}</span>
-            {m.direction === 'outbound' && <Delivery status={m.providerStatus} />}
+            {localNotice ? <span>Recorded only. No message was sent.</span> : m.direction === 'outbound' && <Delivery status={m.providerStatus} />}
           </span>
         </span>
         {withdrawn && (

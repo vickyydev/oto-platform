@@ -628,7 +628,7 @@ export function eventText(e: InboxEvent, ctx: PillContext): string | null {
     case 'sla_breached':
       return 'Waiting longer than usual';
     case 'notice_mirrored':
-      return 'Check-in notice sent from the till';
+      return 'Notice recorded by the till';
     case 'send_failed':
       // The channel's own refusal word, as the send job recorded it.
       return str(p.refusal) ? `Reply not sent · ${str(p.refusal)}` : 'Reply not sent';
