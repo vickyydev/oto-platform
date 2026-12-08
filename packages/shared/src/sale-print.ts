@@ -44,6 +44,12 @@ import { summarizeTax, type TaxBreakdown } from './tax';
 
 // --- What a sale is, for printing ------------------------------------------------
 
+export interface PickupStayTiming {
+  checkedInAt: string | null;
+  bookedMinutes: number | null;
+  scheduledFor: string | null;
+}
+
 /** One line of the sale as the ledger files it: one priced unit. */
 export interface SalePrintLine {
   /** The sale line's id (`deriveSaleLineId`), so a band and a voucher can name it. */
@@ -62,8 +68,9 @@ export interface SalePrintLine {
     note?: string;
     prepStation?: string;
     pickupCode?: string;
-    doorChoice?: { service: string };
+    doorChoice?: { service: string; arrival?: string };
   } | null;
+  pickupStay?: PickupStayTiming;
   stayHours: number | null;
   stayDurationLabel: string | null;
   /**
@@ -259,6 +266,7 @@ export interface SalePrintedLine {
 
 export interface SaleReceiptDocument {
   childPickupReference?: string;
+  childPickupTimes?: string[];
   title: string;
   taxInvoiceLines?: string[];
   receiptNumber?: string;
@@ -544,14 +552,29 @@ function printedMemberName(snapshot: Pick<SalePrintSnapshot, 'memberNickname'>):
   return name && !nameIsPhoneNumber(name) ? snapshot.memberNickname! : undefined;
 }
 
-/**
- * The receipt, as the abbreviated tax invoice the park prints.
- *
- * The Thai title is the document's name under the Revenue Code; the seller's
- * tax id is the park's own footer line on the receipt template. The band codes
- * are the SHORT ones: a staff member matches a band to its sale by them, and a
- * receipt carrying the signed code would be a second gate credential.
- */
+/** Each drop-off stay can start at a different Entrance scan. */
+function childPickupTimes(snapshot: SalePrintSnapshot): string[] {
+  const times = snapshot.lines.flatMap(line => {
+    if (!line.ticket || line.kind !== 'kids' || line.quantity <= 0) return [];
+    const bands = snapshot.bands.filter(b => b.saleLineId === line.id && b.supervisionBadge === 'DROP-OFF');
+    if (!line.pickupStay && line.payload?.doorChoice?.service !== 'drop_off' && !bands.length) return [];
+    return Array.from({ length: line.quantity }, (_, i) => {
+      const band = bands[i];
+      const minutes = line.pickupStay?.bookedMinutes ?? ((line.stayHours ?? 0) * 60 + (band?.extraMinutes ?? 0));
+      if (minutes <= 0) return 'Ask reception for the pickup time.';
+      const entered = line.pickupStay?.checkedInAt ?? band?.entryStartedAt;
+      const scheduled = line.pickupStay?.scheduledFor;
+      const duration = extraPlayLabel(minutes);
+      if (!entered && !scheduled && line.payload?.doorChoice?.arrival === 'later') return `${duration} after entry`;
+      const start = new Date(entered ?? scheduled ?? snapshot.at);
+      const due = new Date(start.getTime() + minutes * 60_000);
+      const time = `${hhmm(due, snapshot.timezone)} (${bandDayLabel(isoDateInTz(due, snapshot.timezone))})`;
+      return entered ? time : `Estimated ${time} - ${duration} after entry`;
+    });
+  });
+  return times.every(time => time === times[0]) ? times.slice(0, 1) : times.map((time, i) => `Child ${i + 1}: ${time}`);
+}
+
 export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): SaleReceiptDocument {
   const rows = summarizeTax(snapshot.taxBreakdown);
   const included = rows.filter((r) => r.kind === 'tax_included').reduce((sum, r) => sum + r.amount, 0);
@@ -566,6 +589,8 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
   }
   const hasFnb = snapshot.lines.some((l) => l.kind === 'fnb_item');
   const vouchers = saleItemVoucherGroups(snapshot.lines);
+  const pickupTimes = snapshot.receiptNumber && childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
+    ? childPickupTimes(snapshot) : [];
   const named = snapshot.operatorName && snapshot.branchName;
   return {
     title: copy ? 'Receipt (copy)' : 'Receipt',
@@ -576,10 +601,7 @@ export function saleReceiptDocument(snapshot: SalePrintSnapshot, copy = false): 
       ...(included > 0 ? ['VAT included'] : []),
     ],
     receiptNumber: snapshot.receiptNumber ?? undefined,
-    ...(snapshot.receiptNumber && childOnlyAdmission(snapshot.lines.filter(line => line.ticket))
-      && (snapshot.lines.some(line => line.ticket && line.kind === 'kids' && line.quantity > 0 && line.payload?.doorChoice?.service === 'drop_off')
-        || snapshot.bands.some(band => band.kind === 'kid' && band.supervisionBadge === 'DROP-OFF'))
-      ? { childPickupReference: childPickupReference(snapshot.saleId) ?? undefined } : {}),
+    ...(pickupTimes.length ? { childPickupReference: childPickupReference(snapshot.saleId) ?? undefined, childPickupTimes: pickupTimes } : {}),
     dateTime: stampIn(new Date(snapshot.at), snapshot.timezone),
     staffName: snapshot.staffName ?? undefined,
     memberNickname: printedMemberName(snapshot),

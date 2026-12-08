@@ -11,6 +11,7 @@ import {
   type PrintKind,
   type SalePrintRequest,
   type SalePrintSnapshot,
+  type PickupStayTiming,
   type SaleReprintKind,
 } from '@oto/shared';
 import {
@@ -294,7 +295,7 @@ export interface SaleQueue {
   reprint(
     saleId: string,
     kind: SaleReprintKind,
-    opts: { today: string; reason?: string | null; actionId?: string | null },
+    opts: { today: string; reason?: string | null; actionId?: string | null; pickupTimes?: () => Promise<Map<string, PickupStayTiming>> },
   ): Promise<{ jobs: SalePrintLogJob[]; notes: string[] }>;
   /**
    * Whether a print job is one of the box's own for a sale it recorded, and if
@@ -1102,7 +1103,15 @@ export function createSaleQueue(deps: SaleQueueDeps): SaleQueue {
           'Only today’s sales can be reprinted at this counter while it is offline — reprint older ones from History when the connection is back',
         );
       }
-      const snapshot = sale.snapshot;
+      let snapshot = sale.snapshot;
+      if (kind === 'receipt' && opts.pickupTimes && snapshot.bands.some(b => b.supervisionBadge === 'DROP-OFF')) {
+        const byBand = await opts.pickupTimes();
+        const byLine = new Map(snapshot.bands.flatMap(b => {
+          const stay = byBand.get(b.id);
+          return b.saleLineId && stay ? [[b.saleLineId, stay] as const] : [];
+        }));
+        snapshot = { ...snapshot, lines: snapshot.lines.map(l => byLine.has(l.id) ? { ...l, pickupStay: byLine.get(l.id) } : l) };
+      }
       const wanted = salePrintRequests(snapshot).filter((r) =>
         kind === 'receipt' || kind === 'merch_receipt'
           ? r.kind === 'receipt'

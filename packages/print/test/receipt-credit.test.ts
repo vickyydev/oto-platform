@@ -98,6 +98,10 @@ describe('a sale that loads F&B credit prints one receipt', () => {
       expect(job.layout.items.at(-1)?.k).toBe('qr');
       expect(job.bitmap.height).toBeGreaterThan(base.bitmap.height);
       expect(texts(job).slice(0, texts(base).length + 1)).toEqual([...texts(base), 'Child pickup']);
+      const timed = renderJob({ kind: 'receipt', data: receipt({ childPickupReference: reference, childPickupTimes: ['15:05 (30 Sep)'] }) }, { device, finish });
+      const below = timed.layout.items.slice(timed.layout.items.findIndex(i => i.k === 'qr') + 1);
+      expect(below.flatMap(i => i.k === 'text' ? [i.text] : [])).toEqual(['Pickup time', '15:05 (30 Sep)']);
+      expect(parseEscpos(timed.bytes, device.widthDots).cuts).toBe(1);
       const draft = receipt({ receiptNumber: '', childPickupReference: reference });
       expect(qrValues(renderJob({ kind: 'receipt', data: draft }, { device }))).toEqual([]);
       expect(job.overflow).toEqual(base.overflow);

@@ -1,7 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { auditLog, band, branch, checkin, fileObject, paymentAttempt, sale, station, ticketPackage } from '@oto/db';
-import { newId } from '@oto/shared';
+import { newId, saleReceiptDocument } from '@oto/shared';
+import { salePrintSnapshotOf } from '../src/services/sale-printing';
 import { checkinCacheItem } from '../src/services/sync-checkin';
 import { startStayOnEntry } from '../src/services/gate-checkin';
 import { withBandGateDetails } from '../src/services/band-gate-details';
@@ -196,6 +197,10 @@ describe('a child arriving at the counter', () => {
     const waiting = await read();
     expect(waiting).toMatchObject({ status: 'registered', saleId, checkedInAt: null, scheduledFor: null });
     expect(waiting.bandId).toBeTruthy();
+    const [paidSale] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    const pickupTimes = async () => saleReceiptDocument(await salePrintSnapshotOf(ctx.db, paidSale!), true).childPickupTimes;
+    expect(await pickupTimes()).toEqual([expect.stringMatching(/2 hours after entry/)]);
+
     const staleBooking = await leaveAsBooked(saleId, stayId);
     expect(staleBooking.statusCode).toBe(409);
     expect(staleBooking.json().error.code).toBe('CHECKIN_BAND_ALREADY_ISSUED');
@@ -213,6 +218,10 @@ describe('a child arriving at the counter', () => {
     await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, credit));
     await ctx.db.transaction(tx => startStayOnEntry(tx, { operatorId, branchId }, { ...credit, eventId: newId(), occurredAt: new Date(Date.parse(at) + 60_000).toISOString() }));
     expect(await read()).toMatchObject({ status: 'in_park', checkedInAt: new Date(at), bandId: issued!.id });
+    const due = new Date(Date.parse(at) + 120 * 60_000);
+    const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }).format(due);
+    expect(await pickupTimes()).toEqual([expect.stringMatching(new RegExp('^' + clock))]);
+
     const [gateBand] = await withBandGateDetails(ctx.db, [issued!]);
     expect(gateBand?.validUntil).toBe(new Date(Date.parse(at) + 120 * 60_000).toISOString());
   });

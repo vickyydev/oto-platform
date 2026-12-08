@@ -166,7 +166,7 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
   const credits = data.creditVouchers ?? [];
   for (const credit of credits) {
     if (credit.bandCode) {
-      if (fieldOn(creditTemplate, 'credit_voucher', 'creditVoucherBalance')) {
+      if (credit.balance && fieldOn(creditTemplate, 'credit_voucher', 'creditVoucherBalance')) {
         blocks.push(moneyRow('Wristband credit', credit.balance, false, T));
       }
       continue;
@@ -190,6 +190,10 @@ export function buildReceipt({ template, creditTemplate, data, device }: Receipt
       space(12),
       { k: 'qr', value: data.childPickupReference, moduleDots: 6, ecc: 'M', align: 'center' },
     );
+    if (data.childPickupTimes?.length) {
+      blocks.push(space(8), text('Pickup time', T.heading, 'center'));
+      for (const time of data.childPickupTimes) blocks.push(text(time, T.body, 'center'));
+    }
   }
 
   return {

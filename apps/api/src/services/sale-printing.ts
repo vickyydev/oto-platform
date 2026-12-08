@@ -1346,6 +1346,13 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
   // beyond what was left for the child) was not served, so no paper lists it:
   // not the prep ticket, not the receipt (it is ฿0, the totals stand).
   const lines = (await linesOf(db, saleRow.id)).filter((l) => !isPrepaidSetAside(l));
+  const kids = lines.filter(line => line.kind === 'kids' && line.ticketPackageId).map(line => line.cartLineId);
+  const dropOffs = kids.length ? await db.select({ id: checkin.id, checkedInAt: checkin.checkedInAt,
+    bookedMinutes: checkin.bookedMinutes, scheduledFor: checkin.scheduledFor })
+    .from(checkin).where(and(inArray(checkin.id, kids), eq(checkin.service, 'drop_off'),
+      eq(checkin.operatorId, saleRow.operatorId), eq(checkin.branchId, saleRow.branchId))) : [];
+  const timing = new Map(dropOffs.map(stay => [stay.id, { checkedInAt: stay.checkedInAt?.toISOString() ?? null,
+    bookedMinutes: stay.bookedMinutes, scheduledFor: stay.scheduledFor?.toISOString() ?? null }]));
   // SCRUM-765 — each line's product code, so socks picked from the add-ons
   // (`AO-SOCKS`) print on the receipt only, as the socks count's lines do.
   const productIds = [...new Set(lines.map((l) => l.productId).filter((id): id is string => !!id))];
@@ -1501,6 +1508,7 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
         grossSatang: l.grossSatang,
         // SCRUM-804 — a party's admission lines print as a ticket line's do.
         ticket: l.ticketPackageId !== null || isPartyTicketLine(l.payload),
+        ...(l.kind === 'kids' && timing.has(l.cartLineId) ? { pickupStay: timing.get(l.cartLineId) } : {}),
         payload: (l.payload ?? null) as SalePrintSnapshot['lines'][number]['payload'],
         stayHours: l.stayHours,
         stayDurationLabel: l.stayDurationLabel,

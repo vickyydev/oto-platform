@@ -141,6 +141,17 @@ describe('the receipt', () => {
     expect(childPickupSaleId(reference + '/')).toBeNull();
     expect(childPickupSaleId(base.saleId)).toBeNull();
   });
+  it('prints a pickup estimate before entry and each recorded due time after entry in branch time', () => {
+    const base = snapshot();
+    const kid = { ...base.lines[0]!, quantity: 1, stayHours: 1, payload: { doorChoice: { service: 'drop_off', arrival: 'now' } } };
+    const receipt = (lines: typeof base.lines) => saleReceiptDocument({ ...base, lines });
+    expect(receipt([kid]).childPickupTimes).toEqual(['Estimated 15:05 (30 Sep) - 1 hour after entry']);
+    const stay = { checkedInAt: '2026-09-30T16:50:00Z', bookedMinutes: 90, scheduledFor: null };
+    expect(receipt([{ ...kid, pickupStay: stay }, { ...kid, id: 'another', pickupStay: { ...stay, bookedMinutes: 60 } }]).childPickupTimes)
+      .toEqual(['Child 1: 01:20 (1 Oct)', 'Child 2: 00:50 (1 Oct)']);
+    expect(receipt([{ ...kid, payload: { doorChoice: { service: 'drop_off', arrival: 'later' } } }]).childPickupTimes)
+      .toEqual(['1 hour after entry']);
+  });
   it('is the abbreviated tax invoice, with the ledger’s lines, the change, the short band codes and what is owed', () => {
     const receipt = saleReceiptDocument(snapshot());
     expect(receipt.title).toBe('Receipt');

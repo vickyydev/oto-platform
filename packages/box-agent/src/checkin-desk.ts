@@ -57,6 +57,7 @@ import {
   type OfflineWaiverCreated,
   type PhotoTarget,
   type PickupView,
+  type PickupStayTiming,
   type PrepaidReconciliation,
   type ReleaseView,
   type SupervisionPolicy,
@@ -415,6 +416,19 @@ export class CheckinDesk {
       releases,
       photoOf,
     };
+  }
+
+  async pickupTimesByBand(saleId: string): Promise<Map<string, PickupStayTiming>> {
+    const times = new Map<string, PickupStayTiming>();
+    const { families } = await this.view();
+    for (const family of families.values()) {
+      for (const child of family.children) {
+        if (child.saleId === saleId && child.service === 'drop_off' && child.bandId) {
+          times.set(child.bandId, { bookedMinutes: child.bookedMinutes, checkedInAt: child.checkedInAt, scheduledFor: child.scheduledFor });
+        }
+      }
+    }
+    return times;
   }
 
   private findStay(view: DeskView, checkinId: string): { family: BridgeCheckinFamily; child: BridgeCheckinChild } | null {
