@@ -1,0 +1,40 @@
+{
+  "source": "0745c1b936360ed35a0789f8cf255ebb14f6483e",
+  "deploy": "dep-dcbpliu8bjmc739v2odg",
+  "checks": {
+    "accountDetailsAndBranchesPreserved": true,
+    "accountantSetupRead": 200,
+    "visibleTabs": [
+      "Company & bank accounts",
+      "Branch payroll details",
+      "Staff roster",
+      "Statutory rates",
+      "Deduction rules",
+      "Welfare fund",
+      "Revenue streams",
+      "Change history"
+    ],
+    "employeeProfileEditable": true,
+    "emptySaveRejectedWithoutWriting": 400,
+    "payrollProfiles": 200,
+    "contracts": 200,
+    "dailyBranches": 200,
+    "noSetupWrites": 403,
+    "noContractWrites": 403,
+    "noAdvisorFinance": 403,
+    "noLegacyPayroll": 403,
+    "roleReversal": true,
+    "ordinaryAdvisorPayroll": 403,
+    "ordinaryAdvisorContracts": 403
+  },
+  "createJob": "job-dcbpnmlg1s2s73abfm80",
+  "cleanupJob": "job-dcbpo6jrjlhs73cag8j0",
+  "production": {
+    "source": "231ea59a2c54df1a3d145698991a3ebc8c830b51",
+    "deploy": "dep-dcbpn1brjlhs73cac7pg",
+    "assignmentJob": "job-dcbpoic9v7es73c60ov0",
+    "additionalRolesInserted": 1,
+    "confirmedAfterCommit": true,
+    "originalAdvisorAndBranchAccessPreserved": true
+  }
+}
