@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, branch, device, station, stationDevice } from '@oto/db';
+import { auditLog, boxCommand, branch, device, printJob, station, stationDevice } from '@oto/db';
 import { newId } from '@oto/shared';
 import { printerReading } from '../src/services/printer-reading';
 import { ADMIN, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
@@ -81,6 +81,20 @@ async function addressedRows() {
 }
 
 describe('SCRUM-952 — the platform reads a printer with no address as not set up', () => {
+  it('counts jobs the printer can still receive, including box-local jobs', async () => {
+    const queued = async () => ((await get(`/stations/${tillId}/printers`)).json().printers as
+      { deviceId: string; queued: number }[]).find(row => row.deviceId === bareId)!.queued;
+    const baseline = await queued();
+    const jobs = [newId(), newId(), newId()];
+    await ctx.db.insert(printJob).values(jobs.map(id => ({ id, operatorId, branchId, boxId,
+      stationId: tillId, deviceId: bareId, role: 'receipt', kind: 'receipt' as const, status: 'queued' as const })));
+    await ctx.db.insert(boxCommand).values([
+      { id: newId(), boxId, kind: 'test_print', state: 'expired', payload: { printJobId: jobs[0] } },
+      { id: newId(), boxId, kind: 'test_print', state: 'queued', payload: { printJobId: jobs[1] } },
+    ]);
+    expect(await queued()).toBe(baseline + 2);
+  });
+
   it('the box’s device list: not set up, never "reachable" and "paper ok"', async () => {
     const res = await get(`/boxes/${boxId}/devices`);
     expect(res.statusCode, res.body).toBe(200);

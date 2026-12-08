@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lt, notExists, sql } from 'drizzle-orm';
 import {
   box,
   boxCommand,
@@ -1148,6 +1148,13 @@ export async function listStationPrinters(
       and(
         eq(printJob.stationId, stationId),
         eq(printJob.status, 'queued'),
+        // An expired dispatch that never reached the box cannot produce paper.
+        // Keep the historical job and count locally queued jobs with no command.
+        notExists(db.select({ id: boxCommand.id }).from(boxCommand).where(and(
+          eq(boxCommand.boxId, printJob.boxId), eq(boxCommand.kind, 'test_print'),
+          eq(boxCommand.state, 'expired'), eq(boxCommand.attempts, 0), isNull(boxCommand.claimedAt),
+          sql`${boxCommand.payload}->>'printJobId' = ${printJob.id}::text`,
+        ))),
         inArray(printJob.deviceId, printers.map((p) => p.device.id)),
       ),
     )
