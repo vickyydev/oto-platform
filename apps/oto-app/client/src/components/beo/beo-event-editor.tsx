@@ -1,3 +1,5 @@
+import { BEO_HOST_LABELS, type BeoSupportingHosts, type BeoSupportingHostNames } from "@shared/beoSupportingHosts";
+import { SupportingHostsPicker } from "@/components/beo/SupportingHostsPicker";
 import { beoQuantityOf, stepBeoQuantity } from "@shared/beoQuantity";
 import { parkDayOf } from "@shared/beoDate";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
@@ -770,6 +772,8 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
 
   const [eventData, setEventData] = useState<Partial<Event>>({});
   const [partyHost, setPartyHost] = useState<Partial<BeoPartyHostAssignment>>({});
+  const [supportingHostEdits, setSupportingHostEdits] = useState<BeoSupportingHosts>({});
+  useEffect(() => setSupportingHostEdits({}), [eventId]);
   const [packageName, setPackageName] = useState("");
   // SCRUM-822: kept as saved (no input types it any more): the till prices the party.
   const [packageBasePrice, setPackageBasePrice] = useState<number>(0);
@@ -1327,6 +1331,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       const payload = {
         event: { ...eventData, locationText },
         partyHost,
+        ...(Object.keys(supportingHostEdits).length ? { supportingHosts: supportingHostEdits } : {}),
         entertainment: { entertainmentRequired: false },
         setupPlan: {
           setupRequired: setupTasks.length > 0 || !!setupReadyBy,
@@ -1381,6 +1386,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
       return res.json();
     },
     onSuccess: (saved: { additionalBilling?: AdditionalBillingResult; oneDeposit?: OneDeposit; depositSave?: DepositSaveNote; paidLinesKept?: BeoPaidLineKept[] } | null) => {
+      setSupportingHostEdits({});
       // The deposit as it stands after the Save: the field shows it at once, and the read that
       // follows brings the rest of the form.
       if (saved?.oneDeposit) {
@@ -1716,35 +1722,69 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
 
   const handlePartyHostChange = useCallback((values: AssignmentValue[]) => {
     if (values.length === 0) {
-      setPartyHost(prev => ({ ...prev, assignedEmployeeId: undefined, assignedUserId: undefined, assignedRoleId: undefined, assignmentMode: "INDIVIDUAL" }));
+      setPartyHost(prev => ({ ...prev, assignedEmployeeId: null, assignedUserId: null, assignedRoleId: null, assignmentMode: "INDIVIDUAL" }));
     } else {
       const last = values[values.length - 1];
       if (last.type === "employee") {
         if (partyHostSource === "user") {
-          setPartyHost(prev => ({ ...prev, assignedUserId: last.id, assignedEmployeeId: undefined, assignedRoleId: undefined, assignmentMode: "INDIVIDUAL" }));
+          setPartyHost(prev => ({ ...prev, assignedUserId: last.id, assignedEmployeeId: null, assignedRoleId: null, assignmentMode: "INDIVIDUAL" }));
         } else {
-          setPartyHost(prev => ({ ...prev, assignedEmployeeId: last.id, assignedUserId: undefined, assignedRoleId: undefined, assignmentMode: "INDIVIDUAL" }));
+          setPartyHost(prev => ({ ...prev, assignedEmployeeId: last.id, assignedUserId: null, assignedRoleId: null, assignmentMode: "INDIVIDUAL" }));
         }
       } else if (last.type === "role") {
-        setPartyHost(prev => ({ ...prev, assignedRoleId: last.id, assignedEmployeeId: undefined, assignedUserId: undefined, assignmentMode: "ROLE" }));
+        setPartyHost(prev => ({ ...prev, assignedRoleId: last.id, assignedEmployeeId: null, assignedUserId: null, assignmentMode: "ROLE" }));
       }
     }
   }, [partyHostSource]);
 
   const handleEntertainmentHostChange = useCallback((values: AssignmentValue[]) => {
     if (values.length === 0) {
-      setPartyHost(prev => ({ ...prev, backupEmployeeId: undefined, backupUserId: undefined }));
+      setPartyHost(prev => ({ ...prev, backupEmployeeId: null, backupUserId: null }));
     } else {
       const last = values[values.length - 1];
       if (last.type === "employee") {
         if (partyHostSource === "user") {
-          setPartyHost(prev => ({ ...prev, backupUserId: last.id, backupEmployeeId: undefined }));
+          setPartyHost(prev => ({ ...prev, backupUserId: last.id, backupEmployeeId: null }));
         } else {
-          setPartyHost(prev => ({ ...prev, backupEmployeeId: last.id, backupUserId: undefined }));
+          setPartyHost(prev => ({ ...prev, backupEmployeeId: last.id, backupUserId: null }));
         }
       }
     }
   }, [partyHostSource]);
+
+  // The first chip is the lead. Every further person picked in Add more stays on the same event.
+  function birthdayHostPicker(group: "birthday" | "program", lead: AssignmentValue[], changeLead: (value: AssignmentValue[]) => void) {
+    const saved = beoData?.partyHost as (BeoPartyHostAssignment & { supportingHostNames?: BeoSupportingHostNames }) | null;
+    const extra = supportingHostEdits[group] ?? saved?.supportingHosts?.[group] ?? [];
+    const savedNames = new Map(saved?.supportingHosts?.[group]?.map((p, i) =>
+      [p.type + ":" + p.id, saved.supportingHostNames?.[group]?.[i]]));
+    const chips: AssignmentValue[] = extra.map(p => {
+      const staff = p.type === partyHostSource ? allEmployees?.find(e => e.id === p.id) : undefined;
+      return { type: p.type === "user" ? "advisor" : "employee", id: p.id,
+        label: staff?.nickname || staff?.fullName || savedNames.get(p.type + ":" + p.id) || "Unavailable staff member" };
+    });
+    const primary = lead.map(p => p.type === "employee" && (group === "birthday" ? partyHost.assignedUserId : partyHost.backupUserId)
+      ? { ...p, type: "advisor" as const } : p);
+    return <AssignmentSearchBar
+      value={[...primary, ...chips]}
+      employees={partyHostSource === "employee" ? allEmployees || [] : []}
+      advisors={partyHostSource === "user" ? allEmployees?.map(p => ({ ...p, preferredName: p.nickname })) : []}
+      roles={group === "birthday" && !primary.length && !chips.length ? allRoles || [] : []}
+      showEveryone={false}
+      placeholder="Search for a host..."
+      onChange={values => {
+        const [first, ...rest] = values;
+        if (!first || first.id !== primary[0]?.id || first.type !== primary[0]?.type) {
+          if (!first || first.type === "role") changeLead(first ? [first] : []);
+          else if (group === "birthday") setPartyHost(p => ({ ...p, assignedRoleId: null, assignmentMode: "INDIVIDUAL",
+            assignedUserId: first.type === "advisor" ? first.id : null, assignedEmployeeId: first.type === "employee" ? first.id : null }));
+          else setPartyHost(p => ({ ...p, backupUserId: first.type === "advisor" ? first.id : null, backupEmployeeId: first.type === "employee" ? first.id : null }));
+        }
+        setSupportingHostEdits(prev => ({ ...prev, [group]: rest.map(p => ({ type: p.type === "advisor" ? "user" : "employee", id: p.id })) }));
+        aiTouched(group === "birthday" ? "team:partyHost" : "team:entertainmentHost");
+      }}
+    />;
+  }
 
   const MandatoryLabel = ({ children }: { children: React.ReactNode }) => (
     <Label className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -2605,8 +2645,9 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                   aside={<><StatusIcon status={getSectionStatus("party-host")} />{aiSectionMark("party-host")}</>}
                 >
                   <div className="space-y-1">
-                    <MandatoryLabel>Assigned Party Host{aiMark("team:partyHost")}</MandatoryLabel>
-                    <AssignmentSearchBar
+                    <MandatoryLabel>{beoData.eventType === "birthday" ? "Birthday Hosts" : "Assigned Party Host"}{aiMark("team:partyHost")}</MandatoryLabel>
+                    {beoData.eventType === "birthday" ? birthdayHostPicker("birthday", partyHostAssignmentValue, handlePartyHostChange) : (
+<AssignmentSearchBar
                       value={partyHostAssignmentValue}
                       onChange={(values) => { handlePartyHostChange(values); aiTouched("team:partyHost"); }}
                       employees={allEmployees || []}
@@ -2614,6 +2655,7 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                       placeholder="Search employees or roles..."
                       showEveryone={false}
                     />
+                    )}
                   </div>
                 </SectionPart>
 
@@ -3887,15 +3929,24 @@ export function BeoEventEditor({ eventId, onClose, onSave, readOnly = false, aut
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground flex items-center gap-1">Entertainment Host (Optional){aiMark("team:entertainmentHost")}</Label>
-                      <AssignmentSearchBar
+                      <Label className="text-xs text-muted-foreground flex items-center gap-1">{beoData.eventType === "birthday" ? "Program Hosts" : "Entertainment Host (Optional)"}{aiMark("team:entertainmentHost")}</Label>
+                      {beoData.eventType === "birthday" ? birthdayHostPicker("program", entertainmentHostAssignmentValue, handleEntertainmentHostChange) : (
+<AssignmentSearchBar
                         value={entertainmentHostAssignmentValue}
                         onChange={(values) => { handleEntertainmentHostChange(values); aiTouched("team:entertainmentHost"); }}
                         employees={(allEmployees || []).filter(e => e.id !== partyHost.assignedEmployeeId)}
                         placeholder="Search employees to assign as entertainment host..."
                         showEveryone={false}
                       />
+                    )}
                     </div>
+                    {beoData.eventType === "birthday" && (
+                      <SupportingHostsPicker label={BEO_HOST_LABELS.activity} staff={allEmployees ?? []} source={partyHostSource}
+                        value={supportingHostEdits.activity ?? partyHost.supportingHosts?.activity ?? []}
+                        saved={partyHost.supportingHosts?.activity}
+                        names={(beoData.partyHost as { supportingHostNames?: BeoSupportingHostNames } | null)?.supportingHostNames?.activity}
+                        onChange={activity => setSupportingHostEdits(edits => ({ ...edits, activity }))} />
+                    )}
                   </div>
                 </SectionPart>
 

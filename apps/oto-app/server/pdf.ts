@@ -1,4 +1,5 @@
 import { beoQuantityOf } from "@shared/beoQuantity";
+import { beoHostNames, type BeoSupportingHostNames } from "@shared/beoSupportingHosts";
 import puppeteer from "puppeteer";
 import path from "path";
 import fs from "fs";
@@ -512,6 +513,7 @@ export async function generateSignedLetterPdf(
 }
 
 export interface BeoPdfData {
+  eventType?: string;
   eventTitle: string;
   eventDate: string;
   startTime: string;
@@ -543,6 +545,7 @@ export interface BeoPdfData {
   partyHost?: {
     assignedName?: string;
     backupName?: string;
+    supportingHostNames?: BeoSupportingHostNames;
     roleName?: string;
     responsibilities?: string[];
     notes?: string;
@@ -791,9 +794,10 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
     fact('Kid Turning Age', data.kidTurningAge ?? undefined),
     fact('Children', data.numChildren || undefined),
     fact('Adults', data.numAdults || undefined),
-    fact('Party Host', host?.assignedName),
+    fact('Party Host', beoHostNames(host?.assignedName, host?.supportingHostNames?.birthday)),
     host?.roleName && !host.assignedName ? fact('Host role', host.roleName) : '',
-    fact('Backup', host?.backupName),
+    fact('Program hosts', beoHostNames(host?.backupName, host?.supportingHostNames?.program)),
+    fact('Activity hosts', beoHostNames(undefined, host?.supportingHostNames?.activity)),
     fact('Booking Name', data.bookingName),
     fact('Parent', data.parentName),
     fact('WhatsApp', data.whatsappPhone),

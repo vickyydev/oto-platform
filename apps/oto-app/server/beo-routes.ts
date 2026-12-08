@@ -1,4 +1,6 @@
 import { Express } from "express";
+import { supportingHostsSchema, type BeoSupportingHostNames } from "@shared/beoSupportingHosts";
+import { supportingHostNamesOf, supportingHostsAreInScope, writeBeoHosts } from "./lib/beoSupportingHosts";
 import { requireAuth } from "./auth";
 import { canUserAccessBranch, requireManager } from "./auth-middleware";
 import { db } from "./db";
@@ -1007,15 +1009,18 @@ export function registerBeoRoutes(app: Express) {
       }
 
       // Resolve party host names
-      let partyHostWithNames = partyHost ? { ...partyHost } as any : null;
+      const partyHostWithNames: (typeof partyHost & { assignedEmployeeName?: string; resolvedUserName?: string; backupEmployeeName?: string; assignedRoleName?: string; supportingHostNames?: BeoSupportingHostNames }) | null = partyHost ? {
+        ...partyHost,
+        supportingHostNames: await supportingHostNamesOf(db, partyHost.supportingHosts, event.tenantId),
+      } : null;
       if (partyHost?.assignedEmployeeId) {
         const [employee] = await db.select().from(employees).where(eq(employees.id, partyHost.assignedEmployeeId));
         if (partyHostWithNames) {
           partyHostWithNames.assignedEmployeeName = employee?.nickname || employee?.fullName || "";
           partyHostWithNames.resolvedUserName = employee?.nickname || employee?.fullName || "";
         }
-      } else if (partyHost?.resolvedUserId) {
-        const [user] = await db.select().from(users).where(eq(users.id, partyHost.resolvedUserId));
+      } else if (partyHost?.assignedUserId || partyHost?.resolvedUserId) {
+        const [user] = await db.select().from(users).where(eq(users.id, (partyHost.assignedUserId || partyHost.resolvedUserId)!));
         if (partyHostWithNames) {
           partyHostWithNames.resolvedUserName = user?.fullName || "";
         }
@@ -1025,6 +1030,9 @@ export function registerBeoRoutes(app: Express) {
         if (partyHostWithNames) {
           partyHostWithNames.backupEmployeeName = backupEmployee?.nickname || backupEmployee?.fullName || "";
         }
+      } else if (partyHost?.backupUserId && partyHostWithNames) {
+        const [backupUser] = await db.select().from(users).where(eq(users.id, partyHost.backupUserId));
+        partyHostWithNames.backupEmployeeName = backupUser?.preferredName || backupUser?.fullName || "";
       }
       if (partyHost?.assignedRoleId) {
         const [role] = await db.select().from(roles).where(eq(roles.id, partyHost.assignedRoleId));
@@ -1134,19 +1142,22 @@ export function registerBeoRoutes(app: Express) {
       if (!(await verifyEventAccess(eventId, req.userWithAccess))) {
         return res.status(404).json({ error: "Event not found" });
       }
+      // This legacy endpoint edits the primary fields only. Supporting hosts use
+      // the versioned Event save, or the full editor's scoped save.
+      const { supportingHosts: _supporting, supportingHostNames: _hostNames, ...legacyHost } = req.body ?? {};
       
       const [existing] = await db.select().from(beoPartyHostAssignments)
         .where(eq(beoPartyHostAssignments.eventId, eventId));
       
       if (existing) {
         const [updated] = await db.update(beoPartyHostAssignments)
-          .set({ ...req.body, eventId, updatedAt: new Date() })
+          .set({ ...legacyHost, eventId, updatedAt: new Date() })
           .where(eq(beoPartyHostAssignments.eventId, eventId))
           .returning();
         return res.json(updated);
       }
       
-      const parsed = insertBeoPartyHostAssignmentSchema.parse({ ...req.body, eventId });
+      const parsed = insertBeoPartyHostAssignmentSchema.parse({ ...legacyHost, eventId });
       const [created] = await db.insert(beoPartyHostAssignments).values(parsed).returning();
       res.status(201).json(created);
     } catch (error) {
@@ -1771,7 +1782,8 @@ export function registerBeoRoutes(app: Express) {
       const user = req.user!;
       const { eventId } = req.params;
       const rawBody = req.body;
-      const partyHost = sanitizeBeoData(rawBody.partyHost);
+      const { supportingHosts: _heldSupporting, supportingHostNames: _hostNames, ...legacyHost } = sanitizeBeoData(rawBody.partyHost) ?? {};
+      const partyHost = rawBody.partyHost ? legacyHost : undefined;
       const entertainment = sanitizeBeoData(rawBody.entertainment);
       const setupPlan = sanitizeBeoData(rawBody.setupPlan);
       const kitchenPlan = sanitizeBeoData(rawBody.kitchenPlan);
@@ -1788,6 +1800,11 @@ export function registerBeoRoutes(app: Express) {
       }
       if (eventUpdates && ("tenantId" in eventUpdates || "branchId" in eventUpdates)) {
         return res.status(400).json({ error: "Event tenant and branch cannot be changed from BEO" });
+      }
+      const supporting = supportingHostsSchema.optional().safeParse(rawBody.supportingHosts);
+      if (!supporting.success || (supporting.data !== undefined && (existingEvent.eventType !== "birthday" ||
+          !await supportingHostsAreInScope(db, supporting.data, existingEvent.tenantId, req.userWithAccess.operatorId ?? null)))) {
+        return res.status(400).json({ error: "Choose birthday hosts from the park's staff list." });
       }
       
       // SCRUM-836: a start time named by the form is a clock time. An emptied one is refused in
@@ -1889,18 +1906,8 @@ export function registerBeoRoutes(app: Express) {
       }
       
       // Upsert party host
-      if (partyHost !== undefined) {
-        const [existingHost] = await db.select().from(beoPartyHostAssignments)
-          .where(eq(beoPartyHostAssignments.eventId, eventId));
-        
-        if (existingHost) {
-          await db.update(beoPartyHostAssignments)
-            .set({ ...partyHost, updatedAt: new Date() })
-            .where(eq(beoPartyHostAssignments.eventId, eventId));
-        } else if (partyHost) {
-          await db.insert(beoPartyHostAssignments)
-            .values({ ...partyHost, eventId });
-        }
+      if (partyHost !== undefined || supporting.data !== undefined) {
+        await writeBeoHosts(db, eventId, partyHost ?? {}, supporting.data);
       }
       
       // Upsert entertainment
@@ -2954,6 +2961,7 @@ export function registerBeoRoutes(app: Express) {
         partyHost: partyHost ? {
           assignedName: partyHostEmployeeName || partyHostUserName || undefined,
           backupName: backupHostEmployeeName || undefined,
+          supportingHostNames: await supportingHostNamesOf(db, partyHost.supportingHosts, event.tenantId),
           roleName: partyHostRoleName || undefined,
           responsibilities: (partyHost.responsibilities as string[]) || undefined,
           notes: partyHost.notes || undefined,

@@ -1,3 +1,4 @@
+import { beoHostNames } from "@shared/beoSupportingHosts";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -370,7 +371,11 @@ export function BeoViewOnly({ eventId, showHeader = true }: BeoViewOnlyProps) {
   // Party Details' lines are descriptive; nothing typed in them is added up (SCRUM-822).
   const packageItems = partyDetails?.items || [];
 
-  const hasPartyHost = partyHost && (partyHost.assignedEmployeeId || partyHost.assignedUserId || partyHost.assignedRoleId || partyHost.resolvedUserName || partyHost.assignedEmployeeName);
+  const hostNames = partyHost?.supportingHostNames;
+  const birthdayHosts = beoHostNames(partyHost?.assignedEmployeeName || partyHost?.resolvedUserName, hostNames?.birthday);
+  const programHosts = beoHostNames(partyHost?.backupEmployeeName, hostNames?.program);
+  const activityHosts = beoHostNames(undefined, hostNames?.activity);
+  const hasPartyHost = partyHost && (partyHost.assignedEmployeeId || partyHost.assignedUserId || partyHost.assignedRoleId || birthdayHosts || programHosts || activityHosts);
   const hasEntertainment = entertainment && (entertainment.entertainmentRequired || entertainment.vendorName || entertainment.assignedUserId);
 
   const setupTasksData = setupPlan?.setupTasks as any;
@@ -524,12 +529,13 @@ export function BeoViewOnly({ eventId, showHeader = true }: BeoViewOnlyProps) {
             </AccordionTrigger>
             <AccordionContent className="pb-4">
               <div className="space-y-2">
-                {(partyHost.assignedEmployeeName || partyHost.resolvedUserName) && (
-                  <InfoRow icon={User} label="Assigned To" value={partyHost.assignedEmployeeName || partyHost.resolvedUserName} />
+                {birthdayHosts && (
+                  <InfoRow icon={User} label={beoData.eventType === "birthday" ? "Birthday hosts" : "Assigned To"} value={birthdayHosts} />
                 )}
-                {partyHost.backupEmployeeName && (
-                  <InfoRow icon={User} label="Entertainment Host" value={partyHost.backupEmployeeName} />
+                {programHosts && (
+                  <InfoRow icon={User} label={beoData.eventType === "birthday" ? "Program hosts" : "Entertainment Host"} value={programHosts} />
                 )}
+                {activityHosts && <InfoRow icon={Users} label="Activity hosts" value={activityHosts} />}
                 {partyHost.assignedRoleName && !partyHost.resolvedUserName && !partyHost.assignedEmployeeName && (
                   <InfoRow icon={Users} label="Role" value={partyHost.assignedRoleName} />
                 )}

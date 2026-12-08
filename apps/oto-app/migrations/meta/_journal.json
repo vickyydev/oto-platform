@@ -442,6 +442,13 @@
       "when": 1795684386291,
       "tag": "0072_advisor_accountant_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796716800001,
+      "tag": "0073_beo_supporting_hosts",
+      "breakpoints": true
     }
   ]
 }
