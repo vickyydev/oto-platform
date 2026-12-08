@@ -91,6 +91,7 @@ import {
   PLATFORM_DOCUMENT,
   PrinterError,
   createPrinting,
+  PREP_CONNECTION_RETRY_MS,
   routeTo,
   printDocumentPath,
   readPlatformPrintDocument,
@@ -1057,6 +1058,8 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
   let cacheCheckedAt: string | null = null;
   const cacheScopesHeld = new Set<string>();
   let bundle: BoxConfigBundle | null = null;
+  let prepRetryTimer: ReturnType<typeof setInterval> | null = null;
+  const retryingPrepRoles = new Set<'kitchen' | 'bar'>();
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
   let cacheRefreshTimer: ReturnType<typeof setInterval> | null = null;
@@ -3466,7 +3469,7 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
     });
     // And give anything waiting on a printer that was out of paper a go, so a
     // cleared fault prints without waiting for a separate timer.
-    await printing?.jobs.tick().catch((err) => {
+    await printing?.jobs.tick(prepRetryTimer ? 'heartbeat' : undefined).catch((err) => {
       note('error', 'the print retry tick failed', { err: String(err) });
       return [];
     });
@@ -4696,6 +4699,19 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
       return 0;
     });
     outbox?.start();
+    if (printing) {
+      // Separate lanes let a slow bar connection leave the kitchen's cadence intact.
+      prepRetryTimer = setInterval(() => {
+        for (const role of ['kitchen', 'bar'] as const) {
+          if (!printing || retryingPrepRoles.has(role)) continue;
+          retryingPrepRoles.add(role);
+          void printing.jobs.tick(role)
+            .catch((err) => note('error', 'prep printer retry failed', { role, err: String(err) }))
+            .finally(() => retryingPrepRoles.delete(role));
+        }
+      }, PREP_CONNECTION_RETRY_MS);
+      prepRetryTimer.unref?.();
+    }
     heartbeatTimer = setInterval(() => {
       void heartbeat().catch((err) => note('error', 'heartbeat tick failed', { err: String(err) }));
     }, heartbeatIntervalMs);
@@ -4730,6 +4746,8 @@ export function createBoxAgent(options: BoxAgentOptions): BoxAgent {
   }
 
   function stop(): void {
+    if (prepRetryTimer) clearInterval(prepRetryTimer);
+    prepRetryTimer = null;
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     if (pollTimer) clearInterval(pollTimer);
     if (cacheRefreshTimer) clearInterval(cacheRefreshTimer);

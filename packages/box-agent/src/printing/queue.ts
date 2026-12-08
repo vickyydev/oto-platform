@@ -451,7 +451,7 @@ export interface PrintSubsystem {
    * drawer pulse or a press arriving during a tick still waits behind at most
    * one attempt: the tick takes a printer's lock for one job at a time.
    */
-  tick(): Promise<PrintJobOutcome[]>;
+  tick(schedule?: 'heartbeat' | 'kitchen' | 'bar'): Promise<PrintJobOutcome[]>;
   /**
    * Pick the durable queue back up after a restart (S2-07a).
    *
@@ -501,6 +501,15 @@ export interface PrintSubsystem {
 
 const RETRY_DELAY_MS = 30_000;
 const MAX_ATTEMPTS = 20;
+export const PREP_CONNECTION_RETRY_MS = 3_000;
+// Preserve the existing twenty-minute recovery window when reconnect attempts run more often.
+const PREP_RECOVERY_WINDOW_MS = 20 * 60_000;
+const PREP_CONNECTION_ATTEMPT_CAP = Math.ceil(PREP_RECOVERY_WINDOW_MS / PREP_CONNECTION_RETRY_MS);
+
+function prepRole(p: PendingJob): 'kitchen' | 'bar' | null {
+  const role = p.request.role ?? ROLE_FOR_KIND[p.request.kind];
+  return role === 'kitchen' || role === 'bar' ? role : null;
+}
 
 /**
  * How an attempt ends when the printer answered nothing to it: a status read
@@ -1060,7 +1069,12 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       const error = asPrinterError(err);
       noteFailure(routed.device.id, error);
       pending.lastError = error.code;
-      const giveUp = !error.retryable || error.partial || pending.attempts >= maxAttempts;
+      const exhausted = pending.attempts >= maxAttempts && (
+        options.maxAttempts !== undefined || !prepRole(pending) ||
+        now().getTime() - Date.parse(pending.queuedAt) >= PREP_RECOVERY_WINDOW_MS ||
+        pending.attempts >= PREP_CONNECTION_ATTEMPT_CAP
+      );
+      const giveUp = !error.retryable || error.partial || exhausted;
       return {
         ...base,
         status: giveUp ? 'failed' : 'queued',
@@ -1510,7 +1524,7 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
       log('info', 'a print-now set came out whole', { jobs: requests.length, printed });
       return { complete: true, printed, outcomes, fault: null };
     },
-    async tick() {
+    async tick(schedule) {
       await ensureResumed();
       // A held slip is left alone until its hold is over (`hold`), however
       // due its retry time says it is.
@@ -1518,7 +1532,13 @@ export function createPrintSubsystem(options: PrintSubsystemOptions): PrintSubsy
         p.running === null &&
         queue.includes(p) &&
         !heldBack(p, now().getTime()) &&
-        retryDue(p, now().getTime());
+        dueOnSchedule(p);
+      function dueOnSchedule(p: PendingJob): boolean {
+        const reconnect = p.lastError === 'PRINTER_UNREACHABLE' ? prepRole(p) : null;
+        if (schedule === 'bar' || schedule === 'kitchen') return reconnect === schedule;
+        if (schedule === 'heartbeat' && reconnect) return false;
+        return retryDue(p, now().getTime());
+      }
       const due = queue.filter(isDue);
       const outcomes: PrintJobOutcome[] = [];
       /**

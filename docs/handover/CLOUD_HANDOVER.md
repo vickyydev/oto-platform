@@ -47,6 +47,9 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**8 December 2026, Central shared prep printers (SCRUM-1194).** All fourteen prep tickets across ten staging cash orders timed out on their first connection. Seven kitchen slips cleared between 18:42:06 and 18:43:04 and seven bar slips between 18:45:00 and 18:45:07. Both printer status pages were online. A standalone connection from Till 1 to the bar print port waited twelve seconds without connecting while the kitchen port answered in four milliseconds. The owner kept the old POS running. The box change retries safe pre-write connection failures for each prep printer on a separate three-second schedule. Partial writes keep their duplicate-slip protection.
+
+
 **8 December 2026, Central voucher scans and kitchen dispatch (SCRUM-1193).** The till warns about outside voucher links and keeps an applied voucher on the sale. The F&B cart displays the printed band reference beside the wallet balance. For receipt PI1-000045 the kitchen printer initially timed out. The original job retried and the box acknowledged printing at 16:36 Bangkok, three minutes and fifteen seconds after checkout, on attempt four. Both tills then reported the kitchen reachable with empty queues. Both staging POS sites served 97531ca14. Till 2 browser checks covered the outside QR from Tickets and the voucher field on an F&B order. A synthetic 350-baht wallet on the staging screen verified the readable reference and both controls at 1280 and 1660 pixels. All 96 scanner and voucher tests passed, along with POS typechecking and touched-file lint.
 
 

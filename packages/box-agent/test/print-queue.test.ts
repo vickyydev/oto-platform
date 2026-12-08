@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { renderPreviewPng, type PrintJob } from '@oto/print';
 import type { BoxCommandHandout, BoxConfigBundle } from '../src/protocol';
 import type { PrintJobRecord } from '../src/store';
-import type { ChannelFactory } from '../src/printing/channel';
+import { PrinterError, type ChannelFactory } from '../src/printing/channel';
 import {
   createPrintSubsystem,
   profileFor,
@@ -469,6 +469,39 @@ function saleCommand(jobId: string, kind: string, role: string, deviceId: string
 function deviceIn(bundle: BoxConfigBundle, deviceId: string) {
   return bundle.stations.flatMap((s) => s.devices).find((d) => d.id === deviceId)!;
 }
+
+test('a prep reconnect tick retries only its waiting role, preserves long outages and prints once', async () => {
+  let connected = false;
+  let clock = Date.parse(AT);
+  const device = countingPrinter();
+  const queue = createPrintSubsystem({
+    bundle: () => tillBundle(),
+    templates: () => [],
+    now: () => new Date(clock),
+    open: async target => {
+      if (!connected) throw new PrinterError('PRINTER_UNREACHABLE', 'connection timed out', { retryable: true });
+      return device.open(target);
+    },
+  });
+  const job: PrintRequest = { ...request(KITCHEN_JOB), kind: 'kitchen_ticket', role: 'kitchen', job: KITCHEN_TICKET };
+  assert.equal((await queue.submit(job)).status, 'queued');
+  for (let i = 0; i < 25; i++) {
+    clock += 3_000;
+    assert.deepEqual(await queue.tick('bar'), []);
+    assert.deepEqual(await queue.tick('heartbeat'), []);
+    assert.equal((await queue.tick('kitchen'))[0]?.status, 'queued');
+  }
+  connected = true;
+  clock += 3_000;
+  assert.equal((await queue.tick('kitchen'))[0]?.status, 'printed');
+  assert.equal(device.slips(), 1);
+  assert.deepEqual(await queue.tick('kitchen'), []);
+
+  device.paper(false);
+  assert.equal((await queue.submit({ ...job, id: 'prep-paper-out' })).errorCode, 'PRINTER_PAPER_OUT');
+  assert.deepEqual(await queue.tick('kitchen'), []);
+  assert.equal(device.slips(), 1);
+});
 
 test('a sale’s receipt, kids band and kitchen ticket print from the platform’s documents, dot for dot', async () => {
   const bundle = tillBundle();
