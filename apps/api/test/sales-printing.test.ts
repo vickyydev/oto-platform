@@ -313,7 +313,7 @@ describe('a finalised ticket sale prints its receipt and its signed bands', () =
     expect(kid.job.data).not.toHaveProperty('holderName');
     expect(JSON.stringify(kid.job.data)).not.toContain(holder.name);
     if (holder.allergies) expect(kid.job.data.allergy).toContain(holder.allergies);
-    expect(kid.job.data.duration).toMatch(/valid until \d{2}:\d{2}$/);
+    expect(kid.job.data.duration).toMatch(/from entry$/);
   });
 
   it('refuses a print document the asking box does not own', async () => {
@@ -910,10 +910,8 @@ describe('SCRUM-1109 — what the platform hands the box for a band', () => {
       const doc = (await documentOf(jobsOf(done, kind)[0]!.id)).json();
       expect(doc.job.data.plan).toBe('2 Hours Play');
       expect(doc.job.data.date).toMatch(/^\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/);
-      expect(doc.job.data.timeRange).toMatch(/^\d{2}:\d{2} – \d{2}:\d{2}$/);
-      // The window's end is the old duration's "valid until".
-      const until = doc.job.data.timeRange.split(' – ')[1];
-      expect(doc.job.data.duration).toMatch(new RegExp(`valid until ${until}$`));
+      expect(doc.job.data.timeRange).toBe('Starts at entry');
+      expect(doc.job.data.duration).toMatch(/from entry$/);
       // No name and no receipt number in a name's place: the short code
       // under the QR is the band's only reference.
       expect(doc.job.data).not.toHaveProperty('holderName');

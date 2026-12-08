@@ -3,6 +3,8 @@
 **Status: proposal, 2 December 2026. Nothing is built, installed or changed. Every step below
 waits for the owner's go.** Parent work: SCRUM-68 (gate control and status).
 
+**8 December field check.** The 23 November visit identifies the photographed Exit board. Its Android browser can display a page from Till 1. The park normally scans while BingdieGateMac is visible. The next on-site comparison uses the same non-ticket QR with the supplier app visible, then with the browser visible. Correlate the two Exit scan requests on Till 1 and return the reader to the supplier app. A heartbeat alone cannot establish that scans still arrive. Success would establish background scan delivery in this test. Installation, a non-focusable overlay and restart behaviour each require their own test.
+
 ## 1. What the owner asked for
 
 The gate's Android screen should show our own layout, full screen, with our logo and our own

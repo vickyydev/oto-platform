@@ -273,6 +273,9 @@ describe('an Add time prints the extended bands again, with the new leave time',
     const closed = await ctx.app.inject({ method: 'POST', url: `/sales/${id}/finalise`, headers: { cookie }, payload: { actionId: newId() } });
     expect(closed.statusCode, closed.body).toBe(200);
     const bands = await ctx.db.select().from(band).where(eq(band.saleId, id)).orderBy(asc(band.createdAt), asc(band.id));
+    // This suite extends a session already in progress.
+    for (const wearer of bands) await ctx.db.insert(bandEvent).values({ id: newId(),
+      bandId: wearer.id, stationId, kind: 'entry', detail: { direction: 'entry' }, createdAt: new Date() });
     return { id, bands };
   }
 
@@ -348,6 +351,8 @@ describe('an Add time prints the extended bands again, with the new leave time',
     const { saleId } = await paidSaleFor([{ checkinId: mint, feeSatang: 22_500 }], { adults: 1, packageId: oneHourId });
     await checkInNow(saleId, [{ checkinId: mint }]);
     const mintBand = await bandOfStay(mint);
+    await ctx.db.insert(bandEvent).values({ id: newId(), bandId: mintBand, stationId,
+      kind: 'entry', detail: { direction: 'entry' }, createdAt: new Date() });
     const before = await bandDocument(saleId, mintBand, 'kids_wristband');
     const validUntil = before.duration!.match(/valid until (\d\d:\d\d)$/)![1]!;
 
