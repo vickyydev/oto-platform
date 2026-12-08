@@ -18,7 +18,11 @@ import { canPerformAction, type PermissionRole } from "./permissions";
 import { hasAccountantAccess } from "./manager-hr-access";
 import { canViewHrSalary, type HrSalarySubject } from "./hr-salary-permission";
 
-const roleOf = (subject: HrSalarySubject) => typeof subject === "string" ? subject : subject?.role;
+function roleOf(subject: HrSalarySubject) {
+  if (typeof subject === "string") return subject;
+  // Payroll uses the additional Accountant role. The Advisor's admin role still applies elsewhere.
+  return subject?.advisorAccount && hasAccountantAccess(subject) ? "manager" : subject?.role;
+}
 
 // ─── Permissions ─────────────────────────────────────────────────────────────
 

@@ -195,6 +195,13 @@ export const users = pgTable("users", {
   check("users_access_mode_check", sql`${table.accessMode} IN ('full', 'pay_only')`),
 ]);
 
+// An Advisor can also hold the Accountant role within one park group.
+export const advisorAccountantGrants = pgTable("advisor_accountant_grants", {
+  userId: varchar("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  tenantId: uuid("tenant_id").notNull().references(() => tenants.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 // Durable app-to-platform disable notifications. These identity snapshots have
 // no user FK: unlink/delete must neither erase an event nor gain a new blocker.
 export const loginLifecycleStates = ["pending", "delivered", "superseded"] as const;
