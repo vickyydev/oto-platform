@@ -24,6 +24,7 @@ export type HrSalarySubject = string | null | undefined | {
   role?: string | null;
   platformRoleMapping?: unknown;
   accountantAccount?: boolean;
+  advisorAccount?: boolean;
   hasAllBranchesAccess?: boolean;
   tenantId?: string | null;
 };

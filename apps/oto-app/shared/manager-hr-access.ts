@@ -1,6 +1,7 @@
 type ManagerHrSubject = {
   role?: string | null;
   accountantAccount?: boolean;
+  advisorAccount?: boolean;
   hasAllBranchesAccess?: boolean;
   tenantId?: string | null;
   platformRoleMapping?: unknown;
@@ -8,7 +9,7 @@ type ManagerHrSubject = {
 
 /** The assigned local Accountant role keeps the effective Manager role and its branch scope. */
 export function hasAccountantAccess(user: ManagerHrSubject | null | undefined): boolean {
-  return user?.role === "manager" && user.accountantAccount === true
+  return !!user && (user.role === "manager" || (user.advisorAccount === true && user.role === "admin")) && user.accountantAccount === true
     && user.hasAllBranchesAccess === true && !!user.tenantId && user.platformRoleMapping === undefined;
 }
 

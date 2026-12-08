@@ -32,7 +32,7 @@ import { createServer as _createServer, type Server } from "http";
 import { storage, assertScheduleDeleteScope, resolveFixReportStatusFilter, type ActivityParkGroup, type AttentionReadScope } from "./storage";
 import { registerSopRoutes, canReadSopArticle } from "./sop-routes";
 import { registerCampRegistrationRoutes } from "./camp-registration-routes";
-import { managerHrFence, managerRosterMember } from "./lib/managerHrAccess";
+import { accountantHrApiAllowed, managerHrFence, managerRosterMember } from "./lib/managerHrAccess";
 import { setupAuth, requireAuth, hashPassword } from "./auth";
 import { loadUserWithAccess, requireRole, requireAdmin, requireManager, requireGlobalAdmin, requireAction, isGlobalAdmin, filterByUserBranches as _filterByUserBranches, canUserAccessBranch, directoryApiRateLimit, getAllowedOperatorAndBranchIds, requireModule } from "./auth-middleware";
 import { generatePdf, generateSignedPdf, generateSignedLetterPdf, wrapContentInDocument } from "./pdf";
@@ -930,9 +930,11 @@ export async function registerRoutes(
       const sessionUser = req.user as { id?: string } | undefined;
       if (sessionUser?.id) {
         const blockedPrefixes = ["/api/contracts", "/api/schedule", "/api/rota", "/api/payroll", "/api/auth/xero", "/api/finance"];
-        if (blockedPrefixes.some((p) => req.path.startsWith(p))) {
+        if (blockedPrefixes.some((p) => req.path.toLowerCase().startsWith(p))) {
           const rawUser = await storage.getUser(sessionUser.id);
           if (rawUser?.role === "advisor") {
+            const user = req.userWithAccess;
+            if (user?.advisorAccount && hasAccountantAccess(user) && accountantHrApiAllowed(req.method, req.path)) return next();
             return res.status(403).json({ message: "This feature is not available to advisor accounts" });
           }
         }
@@ -26620,6 +26622,7 @@ ${context}`;
 
   app.use('/api/payroll', requireAuth, async (req, res, next) => {
     try {
+      if (req.userWithAccess?.advisorAccount) return res.status(403).json({ message: "Legacy payroll is unavailable to advisor accounts" });
       const tenantId = req.user?.id ? await managedUserTenant(req.user.id) : undefined;
       if (!tenantId || tenantId !== req.userWithAccess?.tenantId) return res.status(403).json({ message: 'Payroll park-group access required' });
       next();

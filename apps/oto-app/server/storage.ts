@@ -2,6 +2,7 @@ import { attendanceChanged } from "./attendance-updates";
 import { assertScheduleSnapshotScope, assertScheduleWriteScope, ScheduleScopeError, scheduleParkPredicate } from "./schedule-scope";
 import {
         users,
+        advisorAccountantGrants,
         type User,
         type InsertUser,
         type UserWithBranchAccess,
@@ -2452,6 +2453,13 @@ export class DatabaseStorage implements IStorage {
                 // the frontend mode-switcher work correctly without a branch/contract/schedule
                 // requirement.
 
+                const advisorGrant = user.role === "advisor" && user.isActive && user.accessMode === "full" && tenantId
+                        && branchAccess.some(row => row.accessScope === "all_branches")
+                        && branchAccess.every(row => row.tenantId === tenantId)
+                        ? await db.select({ userId: advisorAccountantGrants.userId }).from(advisorAccountantGrants)
+                                .where(and(eq(advisorAccountantGrants.userId, id), eq(advisorAccountantGrants.tenantId, tenantId))).limit(1)
+                        : [];
+
                 let effectiveRole: User["role"] = user.role === "accountant" ? "manager" : user.role;
                 let effectiveHasAllBranchesAccess = hasAllBranchesAccess;
                 let effectiveAllowedBranchIds = allowedBranchIds;
@@ -2492,7 +2500,7 @@ export class DatabaseStorage implements IStorage {
                 return {
                         ...user,
                         role: effectiveRole,
-                        ...(user.role === "accountant" && user.isActive && tenantId &&
+                        ...((advisorGrant.length > 0 || user.role === "accountant") && user.isActive && tenantId &&
                             branchAccess.every(row => row.tenantId === tenantId)
                             ? { accountantAccount: true as const } : {}),
                         ...(user.role === "advisor" ? { advisorAccount: true as const } : {}),

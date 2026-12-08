@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import { build } from "esbuild";
 import ts from "typescript";
+import { canEditPayrollProfile, canManagePayroll, canConfirmPayroll, canLockPayroll } from "../shared/payroll-config";
+import { hasAccountantAccess } from "../shared/manager-hr-access";
+import { accountantHrApiAllowed } from "../server/lib/managerHrAccess";
 import { PLATFORM_SESSION_COOKIE } from "../server/lib/platformSession";
 
 const appRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -74,7 +77,7 @@ function rawAdvisorGuard(storage: ReturnType<typeof fixture>["storage"]): Handle
   const code = ts.transpileModule("const guard = " + guards[0].getText(tree) + ";", {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  return new Function("storage", code + "\nreturn guard;")(storage);
+  return new Function("storage", "hasAccountantAccess", "accountantHrApiAllowed", code + "\nreturn guard;")(storage, hasAccountantAccess, accountantHrApiAllowed);
 }
 async function moduleAt(entry: string, f: ReturnType<typeof fixture>, exchangeContext: unknown = context) {
   const passport: any = { initialize: () => (_q: unknown, _s: unknown, next: () => void) => next(),
@@ -172,6 +175,24 @@ await check("deserialization, userWithAccess middleware and api/user share the s
   assert.equal(res.body.role, "manager"); assert.equal(res.body.platformRoleMapping.permissions["hr:salary:view"], false);
   assert.equal(JSON.stringify(res.body).includes("sealedToken"), false);
   const guard = rawAdvisorGuard(f.storage);
+  const assigned = { role: "admin", advisorAccount: true, accountantAccount: true, hasAllBranchesAccess: true, tenantId: context.tenantId };
+  assert.equal(canEditPayrollProfile(assigned), true);
+  assert.equal(canManagePayroll(assigned), false);
+  assert.equal(canConfirmPayroll(assigned), false);
+  assert.equal(canLockPayroll(assigned), false);
+  for (const restricted of [{ ...assigned, hasAllBranchesAccess: false }, { ...assigned, tenantId: undefined },
+    { ...assigned, platformRoleMapping: context }, { ...assigned, accountantAccount: false }]) {
+    assert.equal(hasAccountantAccess(restricted), false);
+  }
+  for (const [method, path, allowed] of [
+    ["GET", "/api/payroll/setup", true], ["PUT", "/api/payroll/profiles/example", true],
+    ["PATCH", "/api/payroll/setup/accounts/example", false], ["GET", "/api/schedule", false],
+    ["GET", "/api/finance", false], ["POST", "/api/contracts", false],
+  ] as const) {
+    const reply = response(); let passed = false;
+    await guard({ user: { id: context.userId }, userWithAccess: assigned, method, path }, reply, () => { passed = true; });
+    assert.equal(passed, allowed, method + " " + path);
+  }
   for (const salaryView of [false, true]) for (const original of [deserialized, req.userWithAccess, res.body]) {
     const user = { ...original, platformRoleMapping: { ...original.platformRoleMapping, permissions: { "hr:salary:view": salaryView } } };
     for (const path of ["/api/contracts", "/api/schedule", "/api/rota", "/api/payroll", "/api/auth/xero", "/api/finance"]) {

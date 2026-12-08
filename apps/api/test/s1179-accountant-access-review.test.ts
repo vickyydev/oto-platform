@@ -16,6 +16,16 @@ describe('SCRUM-1179 Accountant access', () => {
     expect(switchRole).not.toMatch(/setUserBranchAccess|updateEmployee|updateData/);
   });
 
+  it('requires an active Advisor and an explicit Accountant grant in the same park group', () => {
+    const storage = appSource('server/storage.ts');
+    const grant = storage.slice(storage.indexOf('const advisorGrant ='), storage.indexOf('let effectiveRole:'));
+    expect(grant).toContain('user.role === "advisor" && user.isActive && user.accessMode === "full"');
+    expect(grant).toContain('branchAccess.some(row => row.accessScope === "all_branches")');
+    expect(grant).toContain('branchAccess.every(row => row.tenantId === tenantId)');
+    expect(grant).toContain('eq(advisorAccountantGrants.userId, id), eq(advisorAccountantGrants.tenantId, tenantId)');
+    expect(routes).toContain('Legacy payroll is unavailable to advisor accounts');
+  });
+
   it('keeps the manager fence and withholds contract signing links from an Accountant', () => {
     const fence = appSource('server/lib/managerHrAccess.ts');
     const contracts = routes.slice(routes.indexOf('const contractForReader'), routes.indexOf('// Delete a contract'));
