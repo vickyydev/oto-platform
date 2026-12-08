@@ -15,6 +15,7 @@
  * the world loader (server/payroll/world.ts) maps onto the engine's world.
  */
 import { canPerformAction, type PermissionRole } from "./permissions";
+import { hasAccountantAccess } from "./manager-hr-access";
 import { canViewHrSalary, type HrSalarySubject } from "./hr-salary-permission";
 
 const roleOf = (subject: HrSalarySubject) => typeof subject === "string" ? subject : subject?.role;
@@ -37,6 +38,11 @@ export function canManagePayroll(subject: HrSalarySubject): boolean {
     HR_MANAGE_PAYROLL_ACTION,
     "hr",
   ).allowed;
+}
+
+/** Accountants maintain individual employee profiles within their existing park group. */
+export function canEditPayrollProfile(subject: HrSalarySubject): boolean {
+  return canManagePayroll(subject) || hasAccountantAccess(typeof subject === "object" ? subject : undefined);
 }
 
 export const PAYROLL_CONFIRM_ACTION = "payroll.confirm";

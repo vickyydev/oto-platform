@@ -47,8 +47,9 @@ export function managerHrApiAllowed(method: string, path: string, body: unknown,
   }
 }
 
-/** The reads added to daily work for an Accountant. The payroll and contract routes enforce park-group scope. */
+/** Accountant payroll profile edits and reads still pass the destination route's park-group checks. */
 export function accountantHrApiAllowed(method: string, path: string): boolean {
+  if (method === "PUT") return /^\/api\/payroll\/profiles\/[^/]+\/?$/i.test(path);
   if (method !== "GET" && method !== "HEAD") return false;
   return /^\/api\/(?:payroll(?:\/|$)|contracts(?:\/[^/]+(?:\/(?:pdf|download-signed-pdf-auth|signed-pdf))?)?\/?$)/i.test(path);
 }
