@@ -35,7 +35,7 @@ import {
   resolveTemplate,
 } from './templates/model';
 import type { PrintKind, PrintTemplate } from './templates/model';
-import { buildChildPickupSlip, buildReceipt } from './templates/receipt';
+import { buildReceipt } from './templates/receipt';
 import { buildPrepTicket } from './templates/prep';
 import { buildBand } from './templates/band';
 import { buildCreditVoucher, buildItemVoucher } from './templates/voucher';
@@ -155,15 +155,6 @@ export function renderJob(job: PrintJob, options: RenderJobOptions): RenderedJob
       : emitEscpos(bitmap, { device, finish: document.finish });
 
   const overflow = document.notes?.length ? [...document.notes, ...layout.overflow] : layout.overflow;
-  if (job.kind === 'receipt' && job.data.childPickupReference && job.data.receiptNumber && device.language !== 'tspl2') {
-    const slip = buildChildPickupSlip(job.data.childPickupReference, job.data.receiptNumber, device);
-    const slipLayout = layoutDocument(slip, options);
-    const pickupBytes = emitEscpos(render(slipLayout), { device, finish: slip.finish });
-    const paper = new Uint8Array(bytes.length + pickupBytes.length);
-    paper.set(bytes);
-    paper.set(pickupBytes, bytes.length);
-    return { kind: job.kind, template, document, layout, bitmap, bytes: paper, overflow: [...overflow, ...slipLayout.overflow] };
-  }
   return { kind: job.kind, template, document, layout, bitmap, bytes, overflow };
 }
 

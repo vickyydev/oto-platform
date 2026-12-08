@@ -72,17 +72,23 @@ function qrValues(job: ReturnType<typeof renderJob>): string[] {
 }
 
 describe('a sale that loads F&B credit prints one receipt', () => {
-  it('cuts a separate child pickup slip on a numbered receipt and kicks the drawer once', () => {
+  it('ends a numbered receipt with the child pickup QR, one cut and one drawer kick', () => {
     const reference = 'OTO-PICKUP:018f0000-0000-7000-8000-0000005a1e01';
     const finish = { drawerKick: { pin: 0 as const, onMs: 50, offMs: 500 } };
     for (const device of [escpos512, escpos576]) {
       const job = renderJob({ kind: 'receipt', data: receipt({ childPickupReference: reference }) }, { device, finish });
       const base = renderJob({ kind: 'receipt', data: receipt() }, { device, finish });
       const parsed = parseEscpos(job.bytes, device.widthDots);
-      expect(parsed.cuts).toBe(2);
+      expect(parsed.cuts).toBe(1);
       expect(parsed.drawerKicks).toEqual(device.hasDrawer === false ? [] : [finish.drawerKick]);
       expect(parsed.unknown).toEqual([]);
-      expect(job.bytes.subarray(0, base.bytes.length)).toEqual(base.bytes);
+      expect(parsed.bitmap.data).toEqual(job.bitmap.data);
+      expect(qrValues(job)).toEqual([reference]);
+      expect(job.layout.items.at(-1)?.k).toBe('qr');
+      expect(job.bitmap.height).toBeGreaterThan(base.bitmap.height);
+      expect(texts(job).slice(0, texts(base).length + 1)).toEqual([...texts(base), 'Child pickup']);
+      const draft = receipt({ receiptNumber: '', childPickupReference: reference });
+      expect(qrValues(renderJob({ kind: 'receipt', data: draft }, { device }))).toEqual([]);
       expect(job.overflow).toEqual(base.overflow);
     }
   });

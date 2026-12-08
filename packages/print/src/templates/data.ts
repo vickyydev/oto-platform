@@ -20,7 +20,7 @@ export interface PrintLine {
 }
 
 export interface ReceiptData {
-  /** A separate, read-only pickup slip follows the fiscal receipt. */
+  /** Staff lookup QR printed at the bottom of a child-only sale receipt. */
   childPickupReference?: string;
   /** The caps sub-title under the header, e.g. "Receipt". */
   title: string;
