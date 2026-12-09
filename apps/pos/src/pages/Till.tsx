@@ -5146,7 +5146,8 @@ export default function Till() {
       {/* SCRUM-1204 — the Drop-Off fee for a child already inside, after the form. */}
       {additionCharge && station?.stationId && <SupervisionAdditionPayment key={additionCharge.checkinId}
         handoff={additionCharge.handoff} registrationId={additionCharge.registrationId} checkinId={additionCharge.checkinId}
-        childName={additionCharge.childName} stationId={station.stationId} onClose={() => setAdditionCharge(null)} />}
+        childName={additionCharge.childName} stationId={station.stationId} onClose={() => setAdditionCharge(null)}
+        displayHandoff={linkedDisplay.handover} />}
       {/* SCRUM-1020 — reception's "Edit details" in the middle of a check-in
           (the owner's answer of 19 November): add a child, or correct a
           child's or the guardian's details, without clearing anything already

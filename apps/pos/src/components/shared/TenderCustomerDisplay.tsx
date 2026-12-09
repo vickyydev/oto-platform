@@ -8,7 +8,9 @@ import { bahtText } from '@/lib/bahtText';
 export function TenderCustomerDisplay({ cart, payment }: { cart: DisplayTenderCart; payment: DisplayPayment }) {
   const { t } = useLanguage();
   const subject = t(cart.subject === 'event_pass' ? 'book.eventPasses.eventPass'
-    : cart.subject === 'extra_hour' ? 'display.tender.extraHour' : 'display.tender.partyBalance');
+    : cart.subject === 'extra_hour' ? 'display.tender.extraHour'
+      // SCRUM-1204 — the Drop-Off fee for a child already inside.
+      : cart.subject === 'drop_off' ? 'display.row.dropOffService' : 'display.tender.partyBalance');
   const waiting = payment.online && !payment.offline && payment.status === 'pending';
   const note = payment.status === 'paid' ? t('display.tender.confirmed')
     : payment.status === 'blocked' || payment.status === 'failed' || !payment.online || payment.offline

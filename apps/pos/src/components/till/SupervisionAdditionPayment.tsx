@@ -12,6 +12,8 @@ import { useOperator } from '@/auth/OperatorContext';
 import { usePaymentStage } from '@/lib/usePaymentStage';
 import { getEnabledPaymentMethods, paymentMethodIcon } from '@/lib/payments';
 import type { SaleWriteOutcome } from '@/lib/saleWriter';
+import type { StationDisplayHandoff } from '@/lib/displaySession';
+import { useTenderPresentation } from '@/lib/tenderDisplay';
 import type { SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
 import { satangText } from '@/lib/bahtText';
 import { toast } from '@/hooks/use-toast';
@@ -40,6 +42,7 @@ export function SupervisionAdditionPayment({
   childName,
   stationId,
   onClose,
+  displayHandoff,
 }: {
   handoff: SupervisionAdditionHandoff;
   registrationId: string;
@@ -47,6 +50,8 @@ export function SupervisionAdditionPayment({
   childName: string;
   stationId: string;
   onClose: () => void;
+  /** The station's customer display: a QR or card tender shows there, as Add time's does. */
+  displayHandoff?: StationDisplayHandoff | undefined;
 }) {
   const { offlineUnlock, locked: operatorLocked } = useOperator();
   const bodyRef = useRef<SupervisionAdditionBody | null>(null);
@@ -124,6 +129,8 @@ export function SupervisionAdditionPayment({
       if (current.current) onClose();
     },
   });
+  useTenderPresentation(displayHandoff, 'drop_off', stage.state.method, stage.display, Boolean(charge),
+    charge ? [{ label: service, qty: 1, lineTotal: totalSatang / 100 }] : undefined);
   const busy = preparing || stage.busy || stage.locked;
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy && stage.canBack) onClose(); }}>
