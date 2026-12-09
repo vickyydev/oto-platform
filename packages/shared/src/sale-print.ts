@@ -70,7 +70,7 @@ export interface SalePrintLine {
     pickupCode?: string;
     doorChoice?: { service: string; arrival?: string };
     /** SCRUM-1203 — the campaign the line was sold under (api `services/campaigns.ts`). */
-    campaign?: { name?: string; voucherRequired?: boolean };
+    campaign?: { name?: string; voucherRequired?: boolean; mode?: string };
   } | null;
   pickupStay?: PickupStayTiming;
   stayHours: number | null;
@@ -455,11 +455,19 @@ function lineNote(line: SalePrintLine): string | undefined {
     ? [`On band ${line.creditBand.shortCode}${line.creditBand.childName ? ` · ${line.creditBand.childName}` : ''}`]
     : [];
   // SCRUM-1203 — a campaign ticket sold against a physical voucher: the
-  // collected voucher is attached to this receipt for accounting.
+  // collected voucher is attached to this receipt for accounting, one voucher
+  // per child.
   const voucher = line.kind === 'kids' && line.payload?.campaign?.voucherRequired
-    ? ['Attach the collected voucher to this receipt']
+    ? [line.quantity > 1
+        ? `Attach the ${line.quantity} collected vouchers to this receipt (one per child)`
+        : 'Attach the collected voucher to this receipt']
     : [];
-  const parts = [...(note ? [note] : []), ...codes, ...band, ...voucher];
+  // A group admission (School, International): the number of children and the
+  // price per child, under the ticket's name.
+  const group = line.kind === 'kids' && line.payload?.campaign?.mode === 'group' && line.quantity > 0
+    ? [`${line.quantity} ${line.quantity === 1 ? 'child' : 'children'} × ${formatTHB(Math.round(line.grossSatang / line.quantity))} per child`]
+    : [];
+  const parts = [...(note ? [note] : []), ...codes, ...band, ...group, ...voucher];
   return parts.length > 0 ? parts.join('\n  ') : undefined;
 }
 

@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { and, asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { band, branch, sale, saleLine, station, ticketPackage } from '@oto/db';
-import { businessDate, newId, parseDayStart, type TicketCampaign } from '@oto/shared';
+import { analyticsSaleRevenueV1, businessDate, newId, parseDayStart, summariseAnalyticsDayV1, type TicketCampaign } from '@oto/shared';
 import { ADMIN, CENTRAL_BRANCH_CODE, RECEPTION, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 import { planBands } from '../src/services/bands';
 import { saleFactsOf } from '../src/services/analytics-rollup';
@@ -209,6 +209,11 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     expect(row!.customerPhone).toBeNull();
     const facts = (await saleFactsOf(ctx.db, branchId, row!.businessDate)).find((f) => f.saleId === saleId);
     expect(facts).toMatchObject({ kids: 12, adults: 0 });
+    // Admission revenue, not merchandise: a ticket sale, counted under Tickets
+    // on Today and the Reports, its children counted as guests.
+    expect(facts!.kind).toBe('ticket');
+    expect(analyticsSaleRevenueV1(facts!)).toMatchObject({ bucket: 'tickets', amountSatang: 12 * 20000 });
+    expect(summariseAnalyticsDayV1([facts!])).toMatchObject({ ticketsSatang: 12 * 20000, merchSatang: 0, guestsKids: 12 });
 
     const withAdult = await quote({ tier: 'tourist', lines: [{ id: newId(), packageId: group, kids: 3, adults: 1 }] });
     expect(withAdult.statusCode, withAdult.body).toBe(400);

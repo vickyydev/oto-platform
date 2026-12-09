@@ -51,6 +51,25 @@ describe('SCRUM-1203 — the voucher line on the receipt', () => {
     expect(saleReceiptDocument(snapshot([noVoucher])).lines[0]!.note).toBeUndefined();
   });
 
+  it('one voucher per child: a voucher ticket for several children asks for each voucher', () => {
+    const three = { ...ticketLine({ campaign: { name: 'Thai Kid Voucher', voucherRequired: true } }), quantity: 3, grossSatang: 60_000 };
+    expect(saleReceiptDocument(snapshot([three])).lines[0]!.note)
+      .toBe('Attach the 3 collected vouchers to this receipt (one per child)');
+  });
+
+  it('a group admission names the ticket, the number of children and the price per child', () => {
+    const school = {
+      ...ticketLine({ campaign: { name: 'School Admission Ticket', voucherRequired: false, mode: 'group' } }),
+      label: 'School Admission Ticket', quantity: 12, grossSatang: 12 * 20_000,
+    };
+    const printed = saleReceiptDocument(snapshot([school])).lines[0]!;
+    expect(printed).toMatchObject({ qty: 12, name: 'School Admission Ticket' });
+    expect(printed.note).toBe('12 children × ฿200 per child');
+    // A standard campaign ticket prints no group line.
+    const emirates = ticketLine({ campaign: { name: 'Emirates Campaign', voucherRequired: false, mode: 'standard' } });
+    expect(saleReceiptDocument(snapshot([emirates])).lines[0]!.note).toBeUndefined();
+  });
+
   it('the campaign shape is the one both campaign lanes build to', () => {
     expect(TicketCampaignSchema.parse({
       name: 'Golden Ticket Entry', mode: 'standard', validFrom: null, validUntil: null,
