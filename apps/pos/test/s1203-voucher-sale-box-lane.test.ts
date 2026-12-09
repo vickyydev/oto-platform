@@ -23,7 +23,7 @@ vi.mock('@/store/catalogStore', async (importOriginal) => ({
   ],
 }));
 
-const { VOUCHER_SALE_NEEDS_INTERNET, cartSellsVoucherForLater, finaliseOnBox, rungUpOnBox } = await import('@/api/boxSales');
+const { VOUCHER_SALE_NEEDS_INTERNET, cartSellsVoucherForLater, finaliseOnBox, rungUpOnBox, spendWalletOnBox } = await import('@/api/boxSales');
 
 const ticketLine = (extra: Record<string, unknown> = {}) => ({
   id: 'zz-line', packageId: 'zz-package', kids: 1, adults: 1, socks: 0, addOns: [], lineTotalSatang: 0, ...extra,
@@ -45,6 +45,13 @@ describe('SCRUM-1203 — the Golden Ticket on an offline counter', () => {
     expect(VOUCHER_SALE_NEEDS_INTERNET).toBe(
       'Selling a Golden Ticket or another voucher needs the internet — this counter is offline and cannot make its code. Take this sale when the connection is back.',
     );
+  });
+
+  it('credit that would close, on the box, a sale rung up online with the gift for later is refused too', async () => {
+    const cart = cartOf([], [{ id: 'zz-item', productId: GIFT, quantity: 1, modifiers: [], lineTotalSatang: 150_000 }]);
+    await expect(
+      spendWalletOnBox({ ...saleOf(cart), lane: 'platform', answer: null }, { key: 'zz-band', actionId: 'zz-credit' }),
+    ).rejects.toThrow(VOUCHER_SALE_NEEDS_INTERNET);
   });
 
   it('the gift as an add-on of a line that is not sold and entered now is refused too', () => {

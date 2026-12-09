@@ -303,6 +303,8 @@ export async function spendWalletOnBox(
   sale: BoxLaneSale,
   wallet: { key: string; actionId: string },
 ): Promise<BridgeWalletSpendAnswer> {
+  // SCRUM-1203 — credit can close the sale on the box: the same refusal as the box's cash.
+  refuseVoucherSaleOnBox(sale.cart);
   const answer = await bridgeApi.intent<BridgeWalletSpendAnswer>(
     sale.stationId,
     BRIDGE_WALLET_INTENTS.spend,
