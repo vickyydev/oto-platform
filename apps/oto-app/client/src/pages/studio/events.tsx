@@ -73,7 +73,9 @@ import { campCreationExcludedDays } from "@/lib/camp-days";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format, parseISO } from "date-fns";
-import type { Event, InsertEvent, Department, Branch, EventStatus, BeoLocation } from "@shared/schema";
+import type { CalendarHost } from "@shared/beoSupportingHosts";
+import AssignmentSearchBar, { type AssignmentValue } from "@/components/core/AssignmentSearchBar";
+import type { Event as StoredEvent, InsertEvent, Department, Branch, EventStatus, BeoLocation } from "@shared/schema";
 import type { DepositSaveNote, OneDeposit } from "@shared/partyDeposit";
 import { APP_ESTIMATE, EVENT_MONEY_FROM_THE_POS, partyMoneyIsThePos } from "@shared/beoDepositManager";
 import type { PosMoneyReading } from "@shared/tillBilling";
@@ -133,6 +135,21 @@ interface PendingTask {
   requiresPhotoEvidence: boolean;
   requiresQuestionsAnswered: boolean;
   isExisting?: boolean; // true if this task already exists on the server
+}
+
+type Event = StoredEvent & { assignedHosts?: CalendarHost[] };
+
+function CalendarHostTags({ event }: { event: Event }) {
+  const distinct = new Map(event.assignedHosts?.map(host => [host.type + ":" + host.id, host]));
+  if (!distinct.size) return null;
+  return <div className="flex flex-wrap gap-1 pt-0.5" data-testid={`calendar-hosts-${event.id}`}>
+    {Array.from(distinct, ([key, host]) => (
+      <span key={key} className="inline-flex max-w-full items-center gap-0.5 rounded bg-black/15 px-1 text-[10px]">
+        <UserRound className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+        <span className="whitespace-normal break-words">{host.name}</span>
+      </span>
+    ))}
+  </div>;
 }
 
 type EventFormData = Omit<InsertEvent, "id" | "branchId" | "tenantId" | "createdByUserId" | "updatedByUserId" | "updatedAt" | "whatsappPhoneE164" | "whatsappParseValid" | "whatsappParseError"> & {
@@ -294,6 +311,11 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
   }, [activeBranchId]);
   
   // One-off event form state (simple form, no wizard)
+  const [oneOffHosts, setOneOffHosts] = useState<AssignmentValue[]>([]);
+  const [hostsEdited, setHostsEdited] = useState(false);
+  const hostDirectory = useQuery<{ source: "employee" | "user"; items: { id: string; fullName: string; nickname?: string | null }[] }>({
+    queryKey: ["/api/beo/party-hosts"], enabled: showOneOffWizard,
+  });
   const [oneOffFormData, setOneOffFormData] = useState({
     title: "",
     eventDate: format(new Date(), "yyyy-MM-dd"),
@@ -1137,6 +1159,8 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
 
   // One-off event helper functions
   const resetOneOffForm = (eventType: "studio_event" | "workshop" = "studio_event") => {
+    setOneOffHosts([]);
+    setHostsEdited(false);
     setOneOffEventType(eventType);
     setOneOffFormData({
       title: "",
@@ -1162,6 +1186,10 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
   // Open the one-off event edit form, reusing whatever details/tasks are
   // already loaded for the quick-view dialog (studioEventDetails/studioEventTasks)
   const openOneOffEditor = (event: Event) => {
+    setOneOffHosts((event.assignedHosts ?? []).filter(host => host.role === "activity").map(host => ({
+      id: host.id, type: host.type === "user" ? "advisor" : "employee", label: host.name,
+    })));
+    setHostsEdited(false);
     setOneOffEventType(event.eventType === "workshop" ? "workshop" : "studio_event");
     setOneOffFormData({
       title: event.title,
@@ -2362,12 +2390,6 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                         const hasDeposit = billing?.depositPaid;
                         const isCamp = event.eventType === "camp";
                         const campEnd = (event as any).campEndDate;
-                        const assignedHosts = (event as Event & {
-                          assignedHosts?: Array<{ name: string; role: "host" | "entertainment" }>;
-                        }).assignedHosts;
-                        const hostSummary = assignedHosts
-                          ?.map((host) => host.name)
-                          .join(" · ");
                         // Determine where this day falls in the camp's span
                         const isStart = dateKey === event.eventDate;
                         const isEnd = !campEnd || dateKey === campEnd || campEnd === event.eventDate;
@@ -2395,7 +2417,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                             >
                               {isNameDay ? (
                                 <div className="flex items-center justify-center w-full px-1">
-                                  <span className="font-medium truncate text-center">{event.title}</span>
+                                  <div className="min-w-0"><span className="font-medium truncate text-center">{event.title}</span><CalendarHostTags event={event} /></div>
                                 </div>
                               ) : (
                                 <div className="h-3" />
@@ -2429,16 +2451,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                               {hasDeposit && <CircleCheck className="h-2.5 w-2.5 flex-shrink-0" />}
                               <span className="truncate">{event.startTime} {event.title}</span>
                             </div>
-                            {(event.eventType === "birthday" || event.eventType === "private_event") && hostSummary ? (
-                              <div
-                                className="flex items-center gap-1 text-xs opacity-80 truncate"
-                                title={hostSummary}
-                                data-testid={`calendar-hosts-${event.id}`}
-                              >
-                                <UserRound className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
-                                <span className="truncate">{hostSummary}</span>
-                              </div>
-                            ) : null}
+                            <CalendarHostTags event={event} />
                             {showingMultipleBranches && event.branchId && (
                               <div className="text-[9px] opacity-80 truncate">{getBranchName(event.branchId)}</div>
                             )}
@@ -3214,6 +3227,15 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                   data-testid="input-oneoff-description"
                 />
               </div>
+              <div className="space-y-2" data-testid="oneoff-hosts">
+                <Label>Event hosts</Label>
+                <AssignmentSearchBar value={oneOffHosts} showEveryone={false} placeholder="Search staff to add a host"
+                  employees={hostDirectory.data?.source === "employee" ? hostDirectory.data.items : []}
+                  advisors={hostDirectory.data?.source === "user" ? hostDirectory.data.items.map(person => ({ ...person, preferredName: person.nickname })) : []}
+                  onChange={people => { setOneOffHosts(people); setHostsEdited(true); }} />
+                {hostDirectory.isError && <Button type="button" variant="outline" onClick={() => hostDirectory.refetch()}>Retry staff list</Button>}
+              </div>
+
               {oneOffEventType === "studio_event" && (
               <div className="space-y-2">
                 <Label>Calendar Color</Label>
@@ -3320,7 +3342,11 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
               onClick={async () => {
                 setSavingOneOffEvent(true);
                 try {
+                  const selectedHosts: CalendarHost[] = oneOffHosts.map(person => ({
+                    id: person.id, type: person.type === "advisor" ? "user" : "employee", role: "activity", name: person.label,
+                  }));
                   const eventPayload = {
+                    ...(hostsEdited ? { eventHosts: selectedHosts.map(({ type, id }) => ({ type, id })) } : {}),
                     eventType: oneOffEventType,
                     title: oneOffFormData.title,
                     eventDate: oneOffFormData.eventDate,
@@ -3339,6 +3365,9 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                     savedEvent = await eventRes.json();
                   }
 
+                  savedEvent = { ...savedEvent, assignedHosts: selectedHosts };
+                  // A retry after the details request fails must update the same event.
+                  setEditingOneOffEvent(savedEvent);
                   // Save studio details including custom info fields
                   await apiRequest("PUT", `/api/events/${savedEvent.id}/studio-details`, {
                     description: oneOffFormData.description || null,
@@ -3825,6 +3854,7 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
             <Button 
               variant="default" 
               size="sm"
+              disabled={loadingStudioData}
               onClick={() => viewingStudioEvent && openOneOffEditor(viewingStudioEvent)}
               data-testid="button-open-beo-editor-top"
             >
