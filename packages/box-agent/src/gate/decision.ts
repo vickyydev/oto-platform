@@ -136,8 +136,10 @@ export interface GateDecisionInput {
 export type GateRefusal = GateDenyReason | 'OVER_TIME' | 'OVER_TIME_EXIT';
 
 /**
- * SCRUM-68 — minutes past a band's "valid until" before the gate refuses it
- * on time. 0: the end printed on the band is the end at the gate.
+ * SCRUM-68 — minutes past a band's "valid until" before the ENTRANCE refuses
+ * it on time. 0: the end printed on the band is the end at the entrance. The
+ * exit has its own grace, `GATE_EXIT_GRACE_MINUTES` in `@oto/shared`
+ * (SCRUM-1205).
  */
 export const GATE_OVERTIME_GRACE_MINUTES = 0;
 
