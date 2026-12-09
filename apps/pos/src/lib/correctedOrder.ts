@@ -4,6 +4,7 @@ import { computeLineTotal } from '@/lib/pricing';
 import { resolveRateToday } from '@/lib/pricingMode';
 import { fnbLineTotal } from '@/lib/cartWire';
 import { CartLine, CustomerTier, FnbOrderLine, Wristband, Member } from '@/types';
+import type { OrderAdditionTarget } from '@/lib/orderAddition';
 
 // Cross-route handoff for "Start corrected order" after a refund. When staff
 // choose to redo a botched transaction, History stashes a prefill payload here
@@ -20,6 +21,8 @@ export interface TicketCorrection {
   notice?: string;
   customerPhone?: string;
   customerNickname?: string;
+  /** SCRUM-1204 — "Add to this order": the sale written next is linked to this paid order. */
+  addTo?: OrderAdditionTarget;
 }
 
 export interface FnbCorrection {
@@ -29,14 +32,31 @@ export interface FnbCorrection {
   notice?: string;
   lines: FnbOrderLine[];
   wristband?: Wristband;
+  /** SCRUM-1204 — "Add to this order": the sale written next is linked to this paid order. */
+  addTo?: OrderAdditionTarget;
 }
 
-export type Correction = TicketCorrection | FnbCorrection;
+/** SCRUM-1204 — "Add to this order" at the shop: an empty cart whose sale is linked to the paid order. */
+export interface ShopAddition {
+  kind: 'shop';
+  branchId?: string;
+  addTo: OrderAdditionTarget;
+}
+
+export type Correction = TicketCorrection | FnbCorrection | ShopAddition;
 
 let pending: Correction | null = null;
 
 export const setCorrectedOrder = (correction: Correction): void => {
   pending = correction;
+};
+
+/** SCRUM-1204 — the shop takes only its own hand-over, leaving any other for the screen it was meant for. */
+export const takeShopAddition = (): ShopAddition | null => {
+  if (pending?.kind !== 'shop') return null;
+  const current = pending;
+  pending = null;
+  return current;
 };
 
 // Returns the pending correction (if any) and clears it so it's consumed once.

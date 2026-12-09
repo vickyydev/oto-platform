@@ -10,6 +10,7 @@ import { useStation } from '@/station/StationContext';
 import { announceSalePrinting, dispatchPlatformPrinting, dispatchPrintJobs, promptSetupStation, ticketPrintJobs } from '@/lib/printRouting';
 import { announceBookingRedemption, redeemBookingOnPlatform, redeemedOutcome } from '@/lib/bookingRedemption';
 import { takeCorrectedOrder } from '@/lib/correctedOrder';
+import { useAddedSaleLink } from '@/lib/orderAddition';
 import { takeBookingRedeemHandoff, takeDropOffHandoff } from '@/lib/dropoffHandoff';
 import { useCustomerDisplayPref } from '@/lib/customerDisplayPref';
 import { childReviewPatch, useChildReviewSave, useTicketDisplay } from '@/lib/displaySession';
@@ -239,6 +240,8 @@ export default function Till() {
    * reads one set of totals.
    */
   const saleWriter = useSaleWriter();
+  // SCRUM-1204 — "Add to this order" from History: the next sale this till finishes is linked to that order.
+  const addedSaleLink = useAddedSaleLink(saleWriter.state, toast);
   const recordedPayments = useRecordedPaymentScope();
   const completedPaymentRef = useRef<string | null>(null);
   const [completionRetry, setCompletionRetry] = useState<{
@@ -775,13 +778,14 @@ export default function Till() {
       return;
     }
     setMember(correction.member ?? null);
-    if (correction.notice) toast({ title: 'Complete the corrected order', description: correction.notice, duration: 20000 });
+    addedSaleLink.arm(correction.addTo);
+    if (correction.notice) toast({ title: correction.addTo ? 'Add to this order' : 'Complete the corrected order', description: correction.notice, duration: 20000 });
     setTier(correction.tier);
     setLines(correction.lines.map((l) => ({ ...l, id: Math.random().toString(36).substring(7) })));
     if (correction.customerPhone) setCustomerPhone(correction.customerPhone);
     if (correction.customerNickname) setCustomerNickname(correction.customerNickname);
     setStep(3);
-  }, [branch.apiId]);
+  }, [branch.apiId, addedSaleLink]);
 
   // Shared helper: load a drop-off registration into the till as drop-off lines.
   // Used by both the handoff useEffect and the booking redemption "Check in now" flow.
@@ -1062,6 +1066,8 @@ export default function Till() {
 
   const resetSale = () => {
     saleEpochRef.current += 1;
+    // SCRUM-1204 — an "Add to this order" cart that is cancelled links nothing.
+    addedSaleLink.clear();
     // SCRUM-1204 — a Drop-Off form for a child already inside never outlives its sale.
     additionRef.current = null;
     saleWriter.reset();

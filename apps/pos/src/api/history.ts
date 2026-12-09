@@ -1253,3 +1253,30 @@ export const createSupervisionAddition = (saleId: string, body: SupervisionAddit
     `/sales/${encodeURIComponent(saleId)}/supervision-additions`, body,
     { idempotencyKey: `supervision-addition:${saleId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } },
   );
+
+// SCRUM-1204 — "Edit order": a sale added to a paid order. The added sale is
+// written and paid as any sale is; this records which order it belongs to.
+export interface SaleAddedItem {
+  label: string;
+  quantity: number;
+}
+export interface SaleAddedSale {
+  saleId: string;
+  receiptNumber: string | null;
+  status: string;
+  finalisedAt: string | null;
+  totalSatang: number;
+  refundedSatang: number;
+  items: SaleAddedItem[];
+}
+export interface SaleAdditionsRead {
+  addedTo: { saleId: string; receiptNumber: string | null; status: string; finalisedAt: string | null } | null;
+  added: SaleAddedSale[];
+}
+export const readSaleAdditions = (saleId: string) =>
+  api.get<SaleAdditionsRead>(`/sales/${encodeURIComponent(saleId)}/additions`);
+export const linkSaleAddition = (sourceSaleId: string, body: { actionId: string; addedSaleId: string }) =>
+  api.post<{ addition: { id: string; sourceSaleId: string; addedSaleId: string; createdAt: string }; replay: boolean }>(
+    `/sales/${encodeURIComponent(sourceSaleId)}/additions`, body,
+    { idempotencyKey: `sale-addition:${body.addedSaleId}:${body.actionId}`, headers: { 'x-oto-action-id': body.actionId } },
+  );
