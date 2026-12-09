@@ -35030,6 +35030,263 @@
         }
       }
     },
+    "/stations/{id}/printing": {
+      "get": {
+        "description": "This station’s printers as their box last reported them, whether each confirms what it prints, and the station’s print jobs of the last hour (and any still waiting) with whether the box has taken each — the till’s Printing panel",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "printers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "deviceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "reachability": {
+                            "type": "string"
+                          },
+                          "paperStatus": {
+                            "type": "string"
+                          },
+                          "lastError": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lastSeenAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "queued": {
+                            "type": "integer"
+                          },
+                          "family": {
+                            "type": "string",
+                            "enum": [
+                              "band",
+                              "receipt"
+                            ]
+                          },
+                          "confirms": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "deviceId",
+                          "label",
+                          "role",
+                          "kind",
+                          "reachability",
+                          "paperStatus",
+                          "lastError",
+                          "lastSeenAt",
+                          "queued",
+                          "family",
+                          "confirms"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "deviceId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "deviceLabel": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "role": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "receipt",
+                              "kitchen_ticket",
+                              "bar_ticket",
+                              "kids_wristband",
+                              "adult_wristband",
+                              "credit_voucher",
+                              "item_voucher",
+                              "booth_voucher",
+                              "test_page"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "errorCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "errorMessage": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reprintOf": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "subjectType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "subjectId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "attempts": {
+                            "type": "integer"
+                          },
+                          "queuedAt": {
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "finishedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "dispatch": {
+                            "type": "string",
+                            "enum": [
+                              "not_taken",
+                              "taken",
+                              "never_collected",
+                              "cancelled",
+                              "none"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "deviceId",
+                          "deviceLabel",
+                          "role",
+                          "kind",
+                          "status",
+                          "errorCode",
+                          "errorMessage",
+                          "reprintOf",
+                          "subjectType",
+                          "subjectId",
+                          "attempts",
+                          "queuedAt",
+                          "startedAt",
+                          "finishedAt",
+                          "dispatch"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "printers",
+                    "jobs"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stations/{id}/printers/{deviceId}/clear-waiting": {
+      "post": {
+        "description": "Clear the jobs waiting on one of this station’s printers that the box has not taken yet. A job the box already holds (on a printer in a fault) cannot be withdrawn and is counted in `heldByBox`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "deviceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cleared": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "heldByBox": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "cleared",
+                    "heldByBox"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/branches/{branchId}/print-jobs": {
       "get": {
         "description": "What has been printed at this branch, newest first",
