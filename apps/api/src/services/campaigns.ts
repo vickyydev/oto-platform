@@ -136,6 +136,12 @@ export interface SaleLineCampaign {
   voucherCollected: boolean;
   fixedTier: TicketCampaign['fixedTier'];
   goldenOption: TicketCampaign['goldenOption'];
+  /**
+   * A Golden Ticket entry only: what the same people would have paid on the
+   * branch's regular ticket of the same length (`priceCart`), and that ticket.
+   */
+  forgoneSatang?: number;
+  forgoneBasisPackageId?: string;
 }
 
 export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineInput): SaleLineCampaign {

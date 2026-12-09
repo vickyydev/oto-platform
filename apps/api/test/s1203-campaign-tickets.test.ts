@@ -244,8 +244,10 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
       'ZZ TEST Golden Child + Adult',
       campaignOf({ name: 'ZZ TEST Golden Ticket Entry', voucherRequired: true, goldenOption: 'child_adult' }),
       {
-        hours: 8,
-        durationLabel: 'Full Day',
+        // The regular ticket of the same length (2 Hours Play) is what the
+        // forgone value is read from; the real entry is a Full Day.
+        hours: 2,
+        durationLabel: '2 Hours',
         prices: { tourist: flat(0), expat: flat(0), thai: flat(0) },
         adultRules: {
           tourist: { kind: 'free_adults', freeAdults: 1, overflow: 'same_as_kid' },
@@ -257,6 +259,21 @@ describe('SCRUM-1203 — the sale rules a campaign adds', () => {
     const ok = await quote({ lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
     expect(ok.statusCode, ok.body).toBe(200);
     expect(Number(ok.json().totals.grossSatang)).toBe(0);
+
+    // Sold: nothing charged, and what it gave away is recorded on the line.
+    const regular = await quote({ lines: [{ id: newId(), packageId: regularId, kids: 1, adults: 1 }] });
+    expect(regular.statusCode, regular.body).toBe(200);
+    const saleId = newId();
+    const rung = await commit({ id: saleId, lines: [{ id: newId(), packageId: golden, kids: 1, adults: 1, voucherCollected: true }] });
+    expect(rung.statusCode, rung.body).toBe(200);
+    const kidsRow = (await linesOf(saleId)).find((l) => l.kind === 'kids')!;
+    expect(kidsRow.payload).toMatchObject({
+      campaign: {
+        goldenOption: 'child_adult',
+        forgoneSatang: Number(regular.json().totals.subtotalSatang),
+        forgoneBasisPackageId: regularId,
+      },
+    });
     const twoKids = await quote({ lines: [{ id: newId(), packageId: golden, kids: 2, adults: 1, voucherCollected: true }] });
     expect(twoKids.statusCode, twoKids.body).toBe(400);
   });

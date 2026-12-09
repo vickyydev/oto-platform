@@ -1971,6 +1971,50 @@ export async function priceCart(
     };
     // Priced here, from the catalogue, at this rate mode. Never from the body.
     cartLine.lineTotal = priceCartLine(cartLine, ctx);
+    /**
+     * SCRUM-1203 — what a Golden Ticket entry gave away: the same people on the
+     * branch's regular ticket of the same length, at this rate, with the
+     * drop-off fee the till showed. Recorded on the line, never charged.
+     */
+    const sold = campaign?.goldenOption ? campaignLines.get(line.id) : undefined;
+    if (sold && campaign?.goldenOption) {
+      const [regular] = await db
+        .select()
+        .from(ticketPackage)
+        .where(
+          and(
+            eq(ticketPackage.branchId, scope.branchId),
+            eq(ticketPackage.hours, pkg.hours),
+            eq(ticketPackage.active, true),
+            isNull(ticketPackage.archivedAt),
+            isNull(ticketPackage.campaign),
+          ),
+        )
+        .orderBy(asc(ticketPackage.createdAt))
+        .limit(1);
+      const regularPrices = (regular?.prices ?? null) as Record<string, { weekday: number; weekend: number }> | null;
+      if (regular && regularPrices?.[lineTier]) {
+        const value = priceCartLine(
+          {
+            id: `${line.id}:forgone`,
+            packageId: regular.id,
+            package: { prices: regularPrices, adultRules: regular.adultRules as never, freebies: null },
+            tier: lineTier,
+            kids: line.kids,
+            adults: line.adults,
+            socks: 0,
+            addOns: [],
+            ...(campaign.goldenOption === 'child_dropoff' && line.serviceFee
+              ? { serviceFee: { label: line.serviceFee.label, amount: line.serviceFee.amountSatang } }
+              : {}),
+            lineTotal: 0,
+          },
+          ctx,
+        );
+        sold.forgoneSatang = Math.max(0, value - cartLine.lineTotal);
+        sold.forgoneBasisPackageId = regular.id;
+      }
+    }
     // The till's own figure for the line, reconciled rather than trusted: a
     // disagreement means the till is holding a stale price and the guest was
     // quoted something the platform will not charge.
