@@ -233,7 +233,8 @@ const emptyBuckets = () => ({ tickets: 0, fnb: 0, merch: 0, parties: 0, dropoff:
 /**
  * The day, formula version 1. Every counted sale is one transaction (a fully
  * refunded sale and a 100% comp included). Guests and the ticket mix come from
- * ticket sales only, as the prototype's come from `recordedSales` only.
+ * ticket sales only, as the prototype's come from `recordedSales` only, and
+ * not from a ticket sale refunded in whole (nobody it admitted is inside).
  * Parties are zero: the platform takes no party payments yet (plan §6).
  */
 export function summariseAnalyticsDayV1(sales: readonly AnalyticsSaleFacts[]): AnalyticsDayFigures {
@@ -254,7 +255,11 @@ export function summariseAnalyticsDayV1(sales: readonly AnalyticsSaleFacts[]): A
     const revenue = analyticsSaleRevenueV1(sale);
     buckets[revenue.bucket] += revenue.amountSatang;
     creditPaid += revenue.creditPaidSatang;
-    if (sale.kind === 'ticket') {
+    // Walk 2, X12 — a ticket sale refunded in whole let nobody in (its bands
+    // are void): its guests and its mix are not counted. It stays a
+    // transaction, and its money is already netted above.
+    const refundedWhole = sale.grossSatang > 0 && sale.refundedSatang >= sale.grossSatang;
+    if (sale.kind === 'ticket' && !refundedWhole) {
       kids += sale.kids;
       adults += sale.adults;
       mix1h += sale.mixOneHour;
