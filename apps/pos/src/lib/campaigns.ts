@@ -169,6 +169,17 @@ export function buildCampaignLine(
 }
 
 /**
+ * SCRUM-1203 — REDEEMED ON THE TICKET'S CODE: the same Golden Ticket Entry
+ * line, with no "collected" tick; the line is the gift's (`voucherGift`) and
+ * the cart carries the code, held for it, which the sale uses up when it closes.
+ */
+export function withGoldenCode(line: CartLine): CartLine {
+  const rest = { ...line };
+  delete rest.voucherCollected;
+  return { ...rest, voucherGift: true };
+}
+
+/**
  * GOLDEN TICKET ENTRY'S LINE: "Child + Adult" is one child with one adult;
  * "Child + Drop-Off" is one child and no adult, which is what sends it through
  * the Drop-Off form. The free child socks are the ticket's own free items

@@ -116,6 +116,8 @@ describe('the Campaigns door', () => {
     expect(byTestId('golden-nanny-notice')?.textContent).toBe('A child this age is looked after by a Nanny: included.');
     expect(host.textContent).not.toContain('No Nanny');
     expect((byTestId('golden-confirm') as HTMLButtonElement).disabled).toBe(true);
+    // SCRUM-1203 — the Redeem screen asks first which ticket this is; a paper ticket keeps the tick.
+    press(byTestId('golden-kind-paper'));
     press(byTestId('voucher-collected-tick'));
     press(byTestId('golden-confirm'));
     expect(h.onGolden).toHaveBeenCalledWith(groups[2], goldenDrop, 3);

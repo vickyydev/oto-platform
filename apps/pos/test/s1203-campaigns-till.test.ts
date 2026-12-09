@@ -252,7 +252,10 @@ describe('Golden Ticket Entry', () => {
     expect(html).toContain('Full Day');
     expect(html).toContain('Free child socks');
     expect(html).toContain('More children need their own tickets');
-    expect(html).toContain('Golden Ticket collected');
+    // SCRUM-1203 — the screen asks first which ticket this is; the collected tick comes with a paper ticket.
+    expect(html).toContain('Which ticket is this?');
+    expect(html).toContain('The ticket has a code');
+    expect(html).toContain('An older paper ticket with no code');
     expect(html).not.toContain('No Nanny');
     expect(html).not.toMatch(/both free|, free</);
   });

@@ -31,6 +31,7 @@ import {
   buildCampaignLine,
   buildGoldenLine,
   buildGroupLine,
+  withGoldenCode,
   goldenGiftItem,
   groupCampaigns,
   isGoldenLine,
@@ -2194,13 +2195,24 @@ export default function Till() {
     childAgeYears: number | null,
     /** Sell and enter now: the Golden Ticket itself, rung up on this sale at its price. */
     soldNow: { item: MerchItem; unitTHB: number } | null = null,
+    /** SCRUM-1203 — redeemed on the ticket's code: held for this sale, used up when it closes. */
+    code: string | null = null,
+    /** The code once it is held for this sale: the entry goes on the cart only then. */
+    heldCode: string | null = null,
   ) => {
     if (!ticket.campaign) return;
+    if (code && !soldNow && !heldCode) {
+      void voucher.redeem(code, null, { goldenFromCampaigns: true }).then((held) => {
+        if (held) handleCampaignGolden(group, ticket, childAgeYears, null, null, code);
+      });
+      return;
+    }
     const option = ticket.campaign.goldenOption;
     // A child whose age needs a Nanny goes on: the Drop-Off form gives the
     // child the Nanny Service, included in the ticket.
     const orderTier = tier ?? getDefaultTier().id;
-    const line = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow);
+    const built = buildGoldenLine(ticket, orderTier, campaignLineId(), soldNow);
+    const line = heldCode ? withGoldenCode(built) : built;
     const next = [line];
     setCampaign(group);
     setTier(orderTier);
@@ -5135,7 +5147,7 @@ export default function Till() {
                   />
                 )}
                 {/* SCRUM-798 — the Golden Ticket: the child's age, the family's choice, the socks. */}
-                {voucher.held && isGiftTicket(voucher.held) && (
+                {voucher.held && isGiftTicket(voucher.held) && !lines.some((l) => l.voucherGift && l.ticketType.campaign) && (
                   <GoldenTicketCard
                     key={voucher.held.code}
                     held={voucher.held}
