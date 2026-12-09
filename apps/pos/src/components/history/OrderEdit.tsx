@@ -147,9 +147,13 @@ export function useOrderEdit({
     setError(null);
     try {
       const target = additionTargetOf(detail, read);
-      const member = (destination === 'till' || destination === 'shop') && detail.sale.memberId
+      const member = destination === 'till' && detail.sale.memberId
         ? apiMemberToMember((await membersApi.get(detail.sale.memberId)).member)
-        : null;
+        : destination === 'shop' && detail.sale.memberId
+          // The shop opened without reading the member before: a member it cannot read
+          // still carries over by id, and never stops the addition.
+          ? await membersApi.get(detail.sale.memberId).then((r) => apiMemberToMember(r.member), () => null)
+          : null;
       if (activeSale.current !== saleId) return;
       setCorrectedOrder(additionHandoff(detail, destination, target, member));
       setLocation(path);

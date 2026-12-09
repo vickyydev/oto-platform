@@ -33,7 +33,9 @@ describe('W12a — the Shop takes the order\'s customer', () => {
     expect(src('components/merch/MerchConfirmation.tsx')).toContain("order.customerName ? ` • ${order.customerName}` : ' • Guest'");
   });
 
-  it('History reads the member for the shop as for the till', () => {
-    expect(src('components/history/OrderEdit.tsx')).toContain("(destination === 'till' || destination === 'shop') && detail.sale.memberId");
+  it('History reads the member for the shop, and a failed read never stops the addition', () => {
+    const edit = src('components/history/OrderEdit.tsx');
+    expect(edit).toContain("destination === 'shop' && detail.sale.memberId");
+    expect(edit).toContain('await membersApi.get(detail.sale.memberId).then((r) => apiMemberToMember(r.member), () => null)');
   });
 });
