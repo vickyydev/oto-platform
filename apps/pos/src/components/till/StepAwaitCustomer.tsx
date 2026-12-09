@@ -1,15 +1,18 @@
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatStoredPhone } from '@/lib/phoneUtils';
-import { Smartphone, User, Loader2 } from 'lucide-react';
+import { Smartphone, User, Loader2, Monitor } from 'lucide-react';
 
 interface StepAwaitCustomerProps {
   phone: string;
   nickname: string;
   onBack: () => void;
+  /** SCRUM-1203 — set when no separate display can take this step and the
+   *  customer half is hidden: staff press it to show the customer's screen. */
+  onShowCustomerScreen?: () => void;
 }
 
-export function StepAwaitCustomer({ phone, nickname, onBack }: StepAwaitCustomerProps) {
+export function StepAwaitCustomer({ phone, nickname, onBack, onShowCustomerScreen }: StepAwaitCustomerProps) {
   return (
     <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300">
       <div className="mb-8">
@@ -54,10 +57,19 @@ export function StepAwaitCustomer({ phone, nickname, onBack }: StepAwaitCustomer
         </div>
       </div>
 
-      <div className="mt-auto pt-6">
+      <div className="mt-auto pt-6 flex flex-wrap items-center gap-3">
         <Button variant="outline" size="lg" className="w-32 h-16" onClick={onBack}>
           Back
         </Button>
+        {onShowCustomerScreen && (
+          <div className="flex flex-wrap items-center gap-3" data-testid="await-customer-show-display">
+            <span className="text-muted-foreground">The customer needs their screen for this step.</span>
+            <Button variant="outline" size="lg" className="h-16 px-8 flex items-center gap-2" onClick={onShowCustomerScreen}>
+              <Monitor className="w-5 h-5" />
+              Show customer display
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

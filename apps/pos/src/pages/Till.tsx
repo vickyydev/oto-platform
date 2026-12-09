@@ -4787,7 +4787,7 @@ export default function Till() {
               phone={customerPhone}
               nickname={customerNickname}
               member={member}
-              onShowCustomerScreen={!showCustomerDisplay && linkedDisplay.connected.length === 0
+              onShowCustomerScreen={!showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)
                 ? () => setShowCustomerDisplay(true) : undefined}
               onRedeemBooking={() => {
                 setScannedBooking(null);
@@ -4854,6 +4854,8 @@ export default function Till() {
             <StepAwaitCustomer
               phone={customerPhone}
               nickname={customerNickname}
+              onShowCustomerScreen={!showCustomerDisplay && (!linkedDisplay.connected.length || !linkedDisplay.supported || !!linkedDisplay.error)
+                ? () => setShowCustomerDisplay(true) : undefined}
               onBack={() => setStep(3)}
             />
           )}
