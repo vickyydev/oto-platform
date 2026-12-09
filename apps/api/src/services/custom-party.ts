@@ -107,6 +107,12 @@ export interface CustomPricingInput {
   withFood: boolean;
   /** The lines as stored before a change: an unchanged agreed price keeps who set it. */
   before?: readonly CustomPartyLine[];
+  /**
+   * The guest rate the lines were stored at (a change only). D1.3: a booked price-list line sent
+   * back unchanged on the same rate keeps its stored price; a later price-list change touches no
+   * booked party.
+   */
+  beforeGuestRate?: string;
 }
 
 export interface PricedCustomBuild {
@@ -259,7 +265,21 @@ export async function priceCustomBuild(db: Exec, input: CustomPricingInput): Pro
 
     let unit = line.unitSatang;
     let setBy: string | null = null;
-    if (line.priceBasis === 'catalogue') {
+    // D1.3: a booked price-list line sent back as stored (same line, source, rate and price) keeps
+    // its booked price and figure. Only new lines, or lines staff changed, meet today's price list.
+    const stored = before.get(line.id.toLowerCase());
+    const keptAsBooked =
+      line.priceBasis === 'catalogue' &&
+      input.beforeGuestRate !== undefined &&
+      input.beforeGuestRate === input.guestRate &&
+      stored !== undefined &&
+      stored.priceBasis === 'catalogue' &&
+      stored.source.kind === line.source.kind &&
+      (stored.source.ref ?? '').toLowerCase() === (line.source.ref ?? '').toLowerCase() &&
+      stored.unitSatang === line.unitSatang;
+    if (keptAsBooked) {
+      catalogue = stored.catalogueUnitSatang ?? stored.unitSatang;
+    } else if (line.priceBasis === 'catalogue') {
       if (catalogue === null) throw invalid(`"${line.name}" has no fixed price. Type the agreed price.`, line.id);
       if (line.unitSatang !== catalogue) {
         throw new AppError(409, CUSTOM_PARTY_REFUSALS.priceChanged.code, CUSTOM_PARTY_REFUSALS.priceChanged.message, {
@@ -590,6 +610,7 @@ export async function changeCustomPartyLines(
     setByName,
     withFood: false,
     before: before.lines,
+    beforeGuestRate: read.body.custom.guestRate,
   });
   const { food: _food, ...custom } = priced.directory;
   void _food;

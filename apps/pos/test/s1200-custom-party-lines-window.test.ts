@@ -129,6 +129,22 @@ describe('Change lines on a Custom Party', () => {
     expect(closed).toHaveBeenCalledWith(false);
   });
 
+  it('D1.3: opens on the booked prices after the price list moved, and sends them back unchanged', async () => {
+    // Booked when the Thai weekend kid price was 600 baht; the price list now says 650.
+    const booked = stored(false);
+    booked.lines[0] = { ...booked.lines[0]!, unitSatang: 60_000, catalogueUnitSatang: 60_000 };
+    answer = booked;
+    draw();
+    await settle();
+    // 3 kids at ฿600 as booked, 1 adult at ฿500, the free decoration, the food at ฿300 × 2: nothing re-priced on opening.
+    expect(byTestId('custom-lines-total')!.textContent).toBe('฿2900');
+    await press(document.querySelector('[aria-label="Add one adult"]'));
+    await press(byTestId('custom-lines-save'));
+    await settle();
+    const [, body] = change.mock.calls[0]!;
+    expect(body.lines[0]).toMatchObject({ unitSatang: 60_000, catalogueUnitSatang: 60_000, priceBasis: 'catalogue' });
+  });
+
   it('a settled party says so and offers no Save', async () => {
     answer = stored(true);
     draw();

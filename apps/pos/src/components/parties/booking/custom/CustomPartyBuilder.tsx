@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import {
   customPartyAdmissionOf,
@@ -56,6 +56,7 @@ export function CustomPartyBuilder({
   branchId,
   withFood = true,
   readOnlyRate = false,
+  repriceOnOpen = true,
 }: {
   draft: CustomPartyDraft | null;
   onChange: (d: CustomPartyDraft) => void;
@@ -64,6 +65,11 @@ export function CustomPartyBuilder({
   branchId: string | null;
   withFood?: boolean;
   readOnlyRate?: boolean;
+  /**
+   * False on "Change lines" (D1.3): a booked party opens on the prices it was booked at, and a
+   * later price-list change touches none of them; only a change of rate re-prices.
+   */
+  repriceOnOpen?: boolean;
 }) {
   const catalog = useCatalogStore();
   const tiers = useMemo(() => [...catalog.tiers].sort((a, b) => a.sortOrder - b.sortOrder), [catalog.tiers]);
@@ -155,8 +161,10 @@ export function CustomPartyBuilder({
 
   // Another date with another rate (staff went back to Date and time): the price-list lines follow it,
   // agreed and free lines stay. A Build opened on the same rate changes nothing.
+  const openedOnRate = useRef(rateMode);
   useEffect(() => {
     if (!draft || !ticket) return;
+    if (!repriceOnOpen && rateMode === openedOnRate.current) return;
     const find = (ref: string | null) =>
       catalog.menuItems.find((m) => m.id === ref) ?? catalog.addOns.find((a) => a.id === ref) ?? catalog.merchItems.find((m) => m.id === ref) ?? null;
     const next = withGuestRate(draft, draft.guestRate, rateMode, ticket, (l) => {

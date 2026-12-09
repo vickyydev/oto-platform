@@ -150,6 +150,7 @@ export function CustomPartyLinesWindow({
               pkg={pkg}
               branchId={branchId}
               withFood={false}
+              repriceOnOpen={false}
             />
           )}
         </div>
