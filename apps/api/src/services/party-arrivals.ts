@@ -89,14 +89,17 @@ export async function partyArrivalsViewOf(db: Exec, branchId: string, event: Sea
   const counts = await partyArrivalCountsOf(db, event.id);
   const { plan } = await readPartyPlan(db, { branchId, eventId: event.id });
   const pkg = plan?.package ?? null;
+  // SCRUM-1200 — a Custom Party (no kids included, a ฿0 package: CUSTOM_PARTY_CONTRACT §5.4) includes no guests:
+  // every guest is on its own line, so "extra" is measured against what was booked, not against 0. Words only.
+  const custom = !!pkg && pkg.kidsIncluded === 0 && pkg.priceWeekdaySatang === 0 && pkg.priceWeekendSatang === 0;
   return {
     eventId: event.id,
     kidsArrived: counts.kids,
     adultsArrived: counts.adults,
     kidsBooked: plan?.counts.kidsExpected ?? event.expectedKids ?? pkg?.kidsIncluded ?? null,
     adultsBooked: plan?.counts.adultsExpected ?? event.expectedAdults ?? pkg?.adultsIncluded ?? null,
-    kidsIncluded: pkg?.kidsIncluded ?? null,
-    adultsIncluded: pkg?.adultsIncluded ?? null,
+    kidsIncluded: custom ? null : (pkg?.kidsIncluded ?? null),
+    adultsIncluded: custom ? null : (pkg?.adultsIncluded ?? null),
   };
 }
 
