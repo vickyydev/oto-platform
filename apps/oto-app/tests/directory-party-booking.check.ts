@@ -34,7 +34,7 @@ import { directoryPartyBookingRouter } from "../server/directory/partyBookingRou
 import { createPartyBooking, type PartyBookingInput } from "../server/directory/partyBookings";
 import { approvalCoversPartySlot } from "../server/lib/approvalCoversPartySlot";
 import { generateDirectoryKey, hashDirectoryKey } from "../server/directory/clientAuth";
-import { partyBookingLabelOf, whenDepositUsedUpLineOf } from "../shared/partyBookingLabel";
+import { partyBookingLabelOf, guestOrdersPaidByLineOf } from "../shared/partyBookingLabel";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -97,7 +97,7 @@ const booking = (over: Partial<PartyBookingInput> & Record<string, unknown> = {}
   kids: 10,
   adults: 8,
   note: "ZZ TEST note",
-  whenDepositUsedUp: "host_pays",
+  guestOrdersPaidBy: "host_pays",
   createdByName: "ZZ TEST Reception",
   ...over,
 });
@@ -151,8 +151,8 @@ try {
     assert.equal((await post(booking(), null)).status, 401, "no key");
     assert.equal((await post(booking(), keys.noScope)).status, 403, "a key without events:write");
     assert.equal((await post({ ...booking(), extra: true })).status, 400, "a body it does not take");
-    assert.equal((await post(booking({ whenDepositUsedUp: "nobody" as never }))).status, 400, "the answer is one of two");
-    const { whenDepositUsedUp: _left, ...noAnswer } = booking();
+    assert.equal((await post(booking({ guestOrdersPaidBy: "nobody" as never }))).status, 400, "the answer is one of two");
+    const { guestOrdersPaidBy: _left, ...noAnswer } = booking();
     assert.equal((await post(noAnswer)).status, 400, "the answer is required");
     assert.equal(await count("core_events where tenant_id = $1", [tenants.park]), 0);
   });
@@ -199,7 +199,7 @@ try {
     assert.equal(event.endTime, "17:00", "start + the package's 3 hours");
     assert.equal(event.packageTemplateId, templates.party);
     assert.equal(event.packageName, "ZZ TEST Party 10");
-    assert.equal(event.whenDepositUsedUp, "host_pays");
+    assert.equal(event.guestOrdersPaidBy, "host_pays");
     assert.ok(!Number.isNaN(Date.parse(event.createdAt)));
     const row = (await pool.query(`select * from core_events where id = $1`, [first.id])).rows[0];
     assert.equal(row.event_type, "birthday");
@@ -214,7 +214,7 @@ try {
     assert.equal(row.whatsapp_phone_e164, "+66800000001");
     assert.equal(row.whatsapp_parse_valid, true);
     assert.equal(row.internal_staff_notes, "ZZ TEST note");
-    assert.equal(row.when_deposit_used_up, "host_pays");
+    assert.equal(row.guest_orders_paid_by, "host_pays");
     assert.equal(row.pos_created_by_name, "ZZ TEST Reception");
     assert.equal(row.prepayment_amount, null, "no deposit at booking");
     assert.equal(await count("event_statuses where tenant_id = $1", [tenants.park]), 4, "the board's four defaults");
@@ -224,9 +224,9 @@ try {
     assert.equal(snap[0].template_id, templates.party);
     assert.equal(snap[0].price_weekday, 1200000);
     assert.equal(snap[0].price_weekend, 1500000);
-    const view = (await pool.query(`select booking_number, when_deposit_used_up, type, deposit_satang from otoapp_v.events where id = $1`, [first.id])).rows[0];
+    const view = (await pool.query(`select booking_number, guest_orders_paid_by, type, deposit_satang from otoapp_v.events where id = $1`, [first.id])).rows[0];
     assert.equal(view.booking_number, firstNumber, "the view shows the booking number");
-    assert.equal(view.when_deposit_used_up, "host_pays", "and the host's answer");
+    assert.equal(view.guest_orders_paid_by, "host_pays", "and the host's answer");
     assert.equal(view.type, "party");
     assert.equal(Number(view.deposit_satang), 0);
   });
@@ -401,10 +401,10 @@ try {
       assert.equal(of(eventType, "upcoming", 0), null, String(eventType));
     }
     assert.equal(of("birthday", "upcoming", Number.NaN), "pending_deposit");
-    assert.equal(whenDepositUsedUpLineOf("host_pays"), "When the deposit is used up: the host pays");
-    assert.equal(whenDepositUsedUpLineOf("guests_pay"), "When the deposit is used up: the guests who order pay");
-    assert.equal(whenDepositUsedUpLineOf(null), null);
-    assert.equal(whenDepositUsedUpLineOf("other"), null);
+    assert.equal(guestOrdersPaidByLineOf("host_pays"), "Who pays for what guests order during the party? The host (on the party bill)");
+    assert.equal(guestOrdersPaidByLineOf("guests_pay"), "Who pays for what guests order during the party? Each guest pays their own order");
+    assert.equal(guestOrdersPaidByLineOf(null), null);
+    assert.equal(guestOrdersPaidByLineOf("other"), null);
   });
 
   await check("print", async () => {
@@ -416,10 +416,10 @@ try {
     process.env.SESSION_SECRET ??= randomUUID() + randomUUID();
     const { beoPdfHtml } = await import("../server/pdf");
     const party = { eventTitle: "ZZ TEST print", eventDate: "2099-12-05", startTime: "11:00", status: "upcoming", eventType: "birthday" };
-    const booked = await beoPdfHtml({ ...party, bookingNumber: "B-1001", whenDepositUsedUp: "host_pays" });
+    const booked = await beoPdfHtml({ ...party, bookingNumber: "B-1001", guestOrdersPaidBy: "host_pays" });
     const line = /data-fact="pos-booking"><span class="info-label">([^<]*)<\/span><span class="info-value">([^<]*)<\/span>/.exec(booked);
     assert.ok(line, "the Party block's POS booking line");
-    assert.deepEqual([line![1], line![2]], ["Booked at the POS:", "B-1001 · When the deposit is used up: the host pays"]);
+    assert.deepEqual([line![1], line![2]], ["Booked at the POS:", "B-1001 · Who pays for what guests order during the party? The host (on the party bill)"]);
     assert.equal((await beoPdfHtml(party)).includes('data-fact="pos-booking"'), false, "a party not booked at a till prints no line");
   });
 } finally {

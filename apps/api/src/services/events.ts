@@ -326,7 +326,7 @@ function eventView(
             depositDate: e.depositDate,
             // SCRUM-1200 — a party booked at the POS: its booking number and the host's answer.
             bookingNumber: e.bookingNumber ?? null,
-            whenDepositUsedUp: e.whenDepositUsedUp ?? null,
+            guestOrdersPaidBy: e.guestOrdersPaidBy ?? null,
             walkUpCharges,
             // S2-20 E4 — the party tab: the POS's ledgers, the till's edit
             // stamp and the bill. Read wherever the attendees are (a day's

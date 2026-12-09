@@ -6,14 +6,14 @@
 --   booking_number        "B-<n>", n from core_event_booking_number_seq: short,
 --                         readable, read out to the host; unique per park group
 --                         (the sequence is global, the index per tenant);
---   when_deposit_used_up  the host's answer to "When the deposit is used up,
---                         who pays for further orders?": guests_pay or
+--   guest_orders_paid_by  the host's answer to "Who pays for what guests order
+--                         during the party?": guests_pay or
 --                         host_pays. Asked and shown in wave 1, applied to the
 --                         party's orders in wave 2;
 --   pos_created_by_name   the display name of the POS account that booked it.
 --
 -- otoapp_v.events is restated exactly as 0045 wrote it, with booking_number
--- and when_deposit_used_up APPENDED after updated_at (CREATE OR REPLACE VIEW
+-- and guest_orders_paid_by APPENDED after updated_at (CREATE OR REPLACE VIEW
 -- only accepts new columns at the end; it keeps the view's grants and the
 -- views built on it). The api reads both through to_jsonb(ev), so an api
 -- deployed before this migration keeps working. Expand-only.
@@ -21,10 +21,10 @@ CREATE SEQUENCE IF NOT EXISTS core_event_booking_number_seq START 1001;
 --> statement-breakpoint
 ALTER TABLE "core_events" ADD COLUMN IF NOT EXISTS "booking_number" text;
 --> statement-breakpoint
--- Postgres names this column check core_events_when_deposit_used_up_check, the
+-- Postgres names this column check core_events_guest_orders_paid_by_check, the
 -- name server/db/coreSchema.ts declares.
-ALTER TABLE "core_events" ADD COLUMN IF NOT EXISTS "when_deposit_used_up" text
-  CHECK ("when_deposit_used_up" IS NULL OR "when_deposit_used_up" IN ('guests_pay', 'host_pays'));
+ALTER TABLE "core_events" ADD COLUMN IF NOT EXISTS "guest_orders_paid_by" text
+  CHECK ("guest_orders_paid_by" IS NULL OR "guest_orders_paid_by" IN ('guests_pay', 'host_pays'));
 --> statement-breakpoint
 ALTER TABLE "core_events" ADD COLUMN IF NOT EXISTS "pos_created_by_name" text;
 --> statement-breakpoint
@@ -86,7 +86,7 @@ SELECT
   e.created_at AT TIME ZONE 'UTC' AS created_at,
   e.updated_at AT TIME ZONE 'UTC' AS updated_at,
   e.booking_number,
-  e.when_deposit_used_up
+  e.guest_orders_paid_by
 FROM core_events e
 JOIN branches b ON b.id = e.branch_id AND b.tenant_id = e.tenant_id
 LEFT JOIN beo_event_billing bl ON bl.event_id = e.id

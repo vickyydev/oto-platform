@@ -39,21 +39,21 @@ export const PARTY_BOOKING_LABEL_WORDS: Record<PartyBookingLabel, string> = {
   confirmed: "Confirmed",
 };
 
-/** The host's answer to "When the deposit is used up, who pays for further orders?". */
-export const WHEN_DEPOSIT_USED_UP_VALUES = ["guests_pay", "host_pays"] as const;
-export type WhenDepositUsedUp = (typeof WHEN_DEPOSIT_USED_UP_VALUES)[number];
+/** The host's answer to "Who pays for what guests order during the party?". */
+export const GUEST_ORDERS_PAID_BY_VALUES = ["guests_pay", "host_pays"] as const;
+export type GuestOrdersPaidBy = (typeof GUEST_ORDERS_PAID_BY_VALUES)[number];
 
-export const WHEN_DEPOSIT_USED_UP_QUESTION = "When the deposit is used up, who pays for further orders?";
+export const GUEST_ORDERS_PAID_BY_QUESTION = "Who pays for what guests order during the party?";
 
 /** The answer as the POS offered it. */
-export const WHEN_DEPOSIT_USED_UP_WORDS: Record<WhenDepositUsedUp, string> = {
-  guests_pay: "The guests who order",
-  host_pays: "The host",
+export const GUEST_ORDERS_PAID_BY_WORDS: Record<GuestOrdersPaidBy, string> = {
+  guests_pay: "Each guest pays their own order",
+  host_pays: "The host (on the party bill)",
 };
 
-/** The line the BEO and its print show: "When the deposit is used up: the host pays". Null when not asked. */
-export function whenDepositUsedUpLineOf(value: string | null | undefined): string | null {
-  if (value === "host_pays") return "When the deposit is used up: the host pays";
-  if (value === "guests_pay") return "When the deposit is used up: the guests who order pay";
+/** The line the BEO and its print show: "Who pays for what guests order during the party? The host (on the party bill)". Null when not asked. */
+export function guestOrdersPaidByLineOf(value: string | null | undefined): string | null {
+  if (value === "host_pays") return `${GUEST_ORDERS_PAID_BY_QUESTION} ${GUEST_ORDERS_PAID_BY_WORDS.host_pays}`;
+  if (value === "guests_pay") return `${GUEST_ORDERS_PAID_BY_QUESTION} ${GUEST_ORDERS_PAID_BY_WORDS.guests_pay}`;
   return null;
 }

@@ -26,7 +26,7 @@ import { withTx, type Exec, type OpContext } from './tx';
  * food counter staff scan it before taking an order:
  *
  *   - `resolvePartyBand` (`GET /parties/band`) names the party and who pays
- *     by default, from the host's answer at booking (`whenDepositUsedUp`; none:
+ *     by default, from the host's answer at booking (`guestOrdersPaidBy`; none:
  *     the host). A band of no party answers `not_party` and changes nothing; a
  *     band no longer active, or a party cancelled or completed, is refused in
  *     plain words;
@@ -64,7 +64,7 @@ export async function resolvePartyBand(
   }
   const closed = partyClosedRefusal(event);
   if (closed) return { status: 'refused', code: closed, message: PARTY_BAND_REFUSALS[closed], eventId: event.id };
-  const whenDepositUsedUp = event.whenDepositUsedUp ?? null;
+  const guestOrdersPaidBy = event.guestOrdersPaidBy ?? null;
   return {
     status: 'party',
     band: {
@@ -79,8 +79,8 @@ export async function resolvePartyBand(
       date: event.startDate,
       startTime: event.startTime,
       endTime: event.endTime,
-      whenDepositUsedUp,
-      payer: partyOrderPayerOf(whenDepositUsedUp),
+      guestOrdersPaidBy,
+      payer: partyOrderPayerOf(guestOrdersPaidBy),
     },
   };
 }

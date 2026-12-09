@@ -52,7 +52,7 @@ describe('PartyBookingBodySchema', () => {
     startTime: '14:00',
     packageTemplateId: '0193f9a0-0000-7000-8000-000000000003',
     contactPhone: '081 234 5678',
-    whenDepositUsedUp: 'host_pays',
+    guestOrdersPaidBy: 'host_pays',
   };
 
   it('takes the required fields alone', () => {
@@ -60,9 +60,9 @@ describe('PartyBookingBodySchema', () => {
   });
 
   it('requires the host answer, one of the two, with no third', () => {
-    const { whenDepositUsedUp: _omit, ...missing } = ok;
+    const { guestOrdersPaidBy: _omit, ...missing } = ok;
     expect(PartyBookingBodySchema.safeParse(missing).success).toBe(false);
-    expect(PartyBookingBodySchema.safeParse({ ...ok, whenDepositUsedUp: 'no' }).success).toBe(false);
+    expect(PartyBookingBodySchema.safeParse({ ...ok, guestOrdersPaidBy: 'no' }).success).toBe(false);
     expect(Object.keys(PARTY_DEPOSIT_RULE_WORDS)).toEqual(['guests_pay', 'host_pays']);
   });
 

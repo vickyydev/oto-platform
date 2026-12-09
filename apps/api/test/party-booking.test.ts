@@ -120,7 +120,7 @@ const directory: OtoAppDirectory = {
           endTime: '16:00',
           packageTemplateId: body.packageTemplateId,
           packageName: 'ZZ TEST Birthday Package',
-          whenDepositUsedUp: body.whenDepositUsedUp,
+          guestOrdersPaidBy: body.guestOrdersPaidBy,
           createdAt: new Date().toISOString(),
         },
         overlapCount: 2,
@@ -141,7 +141,7 @@ const bookingBody = (o: Record<string, unknown> = {}) => ({
   childName: 'ZZ TEST Child',
   kids: 12,
   adults: 8,
-  whenDepositUsedUp: 'guests_pay',
+  guestOrdersPaidBy: 'guests_pay',
   ...o,
 });
 
@@ -220,7 +220,7 @@ describe('POST /parties/bookings', () => {
       id: payload.id,
       coreBranchId: central,
       contactPhone: '+66812345678',
-      whenDepositUsedUp: 'guests_pay',
+      guestOrdersPaidBy: 'guests_pay',
       kids: 12,
       adults: 8,
     });
@@ -235,7 +235,7 @@ describe('POST /parties/bookings', () => {
   });
 
   it('answers the same id again as a replay and records nothing new', async () => {
-    const payload = bookingBody({ whenDepositUsedUp: 'host_pays' });
+    const payload = bookingBody({ guestOrdersPaidBy: 'host_pays' });
     expect((await book(reception, payload)).status).toBe(201);
     const again = await book(reception, payload, newId());
     expect(again.status).toBe(200);
@@ -252,7 +252,7 @@ describe('POST /parties/bookings', () => {
   });
 
   it('refuses a booking without the host answer', async () => {
-    const { whenDepositUsedUp: _omit, ...payload } = bookingBody();
+    const { guestOrdersPaidBy: _omit, ...payload } = bookingBody();
     const { status } = await book(reception, payload);
     expect(status).toBe(400);
     expect(bookingCalls).toHaveLength(0);

@@ -75,11 +75,11 @@ export interface SeamEvent {
   updatedAt?: Date | null;
   /**
    * SCRUM-1200 — the OTO App's booking number (`B-1001`) and the host's answer
-   * to "when the deposit is used up, who pays?", for a party booked at the POS.
+   * to "who pays for what guests order during the party?", for a party booked at the POS.
    * Optional so a seam event built by hand still types.
    */
   bookingNumber?: string | null;
-  whenDepositUsedUp?: 'guests_pay' | 'host_pays' | null;
+  guestOrdersPaidBy?: 'guests_pay' | 'host_pays' | null;
 }
 
 export interface SeamAttendee {
@@ -237,7 +237,7 @@ type EventRow = {
   updated_at: Date | string | null;
   /** SCRUM-1200 — read tolerantly (`to_jsonb(ev) ->> …`): null before the OTO App's migration 0074. */
   booking_number: string | null;
-  when_deposit_used_up: string | null;
+  guest_orders_paid_by: string | null;
 };
 
 const EVENT_COLUMNS =
@@ -247,7 +247,7 @@ const EVENT_COLUMNS =
   parent_name, parent_phone, activities, decoration, total_value_satang, deposit_satang, deposit_date,
   updated_at,
   to_jsonb(ev) ->> 'booking_number' as booking_number,
-  to_jsonb(ev) ->> 'when_deposit_used_up' as when_deposit_used_up`);
+  to_jsonb(ev) ->> 'guest_orders_paid_by' as guest_orders_paid_by`);
 
 /**
  * S2-20 E5 (closing audit, f; the plan's robustness note) — A STRAY DATE DROPS
@@ -293,8 +293,8 @@ const toEvent = (r: EventRow): SeamEvent => ({
   depositDate: r.deposit_date,
   updatedAt: r.updated_at === null ? null : new Date(r.updated_at),
   bookingNumber: r.booking_number ?? null,
-  whenDepositUsedUp:
-    r.when_deposit_used_up === 'guests_pay' || r.when_deposit_used_up === 'host_pays' ? r.when_deposit_used_up : null,
+  guestOrdersPaidBy:
+    r.guest_orders_paid_by === 'guests_pay' || r.guest_orders_paid_by === 'host_pays' ? r.guest_orders_paid_by : null,
 });
 
 /**

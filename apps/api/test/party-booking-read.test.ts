@@ -74,7 +74,7 @@ describe('a POS booking on the party read', () => {
     expect(parties.map((p) => p.id).sort()).toEqual([booked, paid].sort());
     for (const p of parties) {
       expect(p.party?.bookingNumber ?? null).toBeNull();
-      expect(p.party?.whenDepositUsedUp ?? null).toBeNull();
+      expect(p.party?.guestOrdersPaidBy ?? null).toBeNull();
     }
   });
 
@@ -87,19 +87,19 @@ describe('a POS booking on the party read', () => {
        where table_schema = 'otoapp_v' and table_name = 'events' and column_name = 'booking_number'`);
     if (published.rows.length === 0) {
       await ctx.db.execute(sql`alter table otoapp.core_events add column if not exists booking_number text`);
-      await ctx.db.execute(sql`alter table otoapp.core_events add column if not exists when_deposit_used_up text`);
+      await ctx.db.execute(sql`alter table otoapp.core_events add column if not exists guest_orders_paid_by text`);
       await ctx.db.execute(sql`alter view otoapp_v.events rename to events_before_1200`);
       await ctx.db.execute(sql`
         create view otoapp_v.events as
-          select b.*, e.booking_number, e.when_deposit_used_up
+          select b.*, e.booking_number, e.guest_orders_paid_by
             from otoapp_v.events_before_1200 b
             join otoapp.core_events e on e.id = b.id`);
     }
-    await ctx.db.execute(sql`update otoapp.core_events set booking_number = 'B-1001', when_deposit_used_up = 'host_pays' where id = ${booked}`);
+    await ctx.db.execute(sql`update otoapp.core_events set booking_number = 'B-1001', guest_orders_paid_by = 'host_pays' where id = ${booked}`);
 
     const parties = await dayParties();
     const tillBooking = parties.find((p) => p.id === booked)!;
-    expect(tillBooking.party).toMatchObject({ bookingNumber: 'B-1001', whenDepositUsedUp: 'host_pays' });
+    expect(tillBooking.party).toMatchObject({ bookingNumber: 'B-1001', guestOrdersPaidBy: 'host_pays' });
     expect(partyBookingLabelOf({ appEventType: tillBooking.appEventType, appStatus: tillBooking.appStatus, depositSatang: tillBooking.party!.depositSatang })).toBe('pending_deposit');
 
     const withDeposit = parties.find((p) => p.id === paid)!;

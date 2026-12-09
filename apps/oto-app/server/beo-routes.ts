@@ -346,7 +346,7 @@ async function beoPrintDataOf(event: typeof coreEvents.$inferSelect): Promise<Be
     parentName: event.parentName || undefined,
     bookingName: event.bookingName || undefined,
     bookingNumber: event.bookingNumber,
-    whenDepositUsedUp: event.whenDepositUsedUp,
+    guestOrdersPaidBy: event.guestOrdersPaidBy,
     whatsappPhone: event.whatsappPhoneRaw || undefined,
     kidTurningAge: event.kidTurningAge ?? undefined,
     numChildren: event.numChildren || undefined,

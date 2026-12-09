@@ -1,7 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { WHEN_DEPOSIT_USED_UP_VALUES } from "@shared/partyBookingLabel";
+import { GUEST_ORDERS_PAID_BY_VALUES } from "@shared/partyBookingLabel";
 import { directoryClientOf, requireDirectoryClient } from "./clientAuth";
 import { createPartyBooking, listBirthdayPackages, type BookingOutcome } from "./partyBookings";
 
@@ -45,7 +45,7 @@ export const partyBookingBodySchema = z
     kids: count,
     adults: count,
     note: optionalText(2000),
-    whenDepositUsedUp: z.enum(WHEN_DEPOSIT_USED_UP_VALUES),
+    guestOrdersPaidBy: z.enum(GUEST_ORDERS_PAID_BY_VALUES),
     createdByName: z.string().trim().min(1).max(255),
     approvalRequestId: z.string().uuid().nullish(),
   })

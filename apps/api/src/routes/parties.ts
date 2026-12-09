@@ -98,7 +98,7 @@ export async function partyRoutes(app: App): Promise<void> {
           "SCRUM-1200 — a wristband scanned at the food counter, resolved to its party at this branch: a party band is " +
           "a band of one of the party's event check-ins. Answers the party (its booking number, date and times), the " +
           "band in words and who pays for a guest's order by default, from the host's answer at booking " +
-          '(`whenDepositUsedUp`: `host_pays` or no answer — the host; `guests_pay` — the guest). `not_party` for any ' +
+          '(`guestOrdersPaidBy`: `host_pays` or no answer — the host; `guests_pay` — the guest). `not_party` for any ' +
           'other band, which changes nothing; `refused` with plain words for a band no longer active or a party ' +
           'cancelled or completed. Writes nothing.',
         querystring: PartyBandQuerySchema,

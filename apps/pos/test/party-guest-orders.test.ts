@@ -24,7 +24,7 @@ const hit = (payer: PartyOrderPayer): Hit => ({
     date: '2099-07-11',
     startTime: '14:00',
     endTime: '16:00',
-    whenDepositUsedUp: payer === 'guest' ? 'guests_pay' : 'host_pays',
+    guestOrdersPaidBy: payer === 'guest' ? 'guests_pay' : 'host_pays',
     payer,
   },
 });

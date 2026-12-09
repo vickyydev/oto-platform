@@ -205,12 +205,12 @@ check("SCRUM-1200: a birthday's chip is its booking label from the deposit paid;
   assert.deepEqual(birthday("cancelled", 3000).state, { words: "Cancelled", tone: "red" }, "a cancelled party keeps its status");
   assert.deepEqual(birthday("completed", 0).state, { words: "Completed", tone: "green" });
   assert.deepEqual(birthday("in_progress", 0).state, { words: "In progress", tone: "neutral" });
-  const booked = birthday("upcoming", 0, { bookingNumber: "B-1001", whenDepositUsedUp: "guests_pay", inboxConversationId: null });
-  assert.deepEqual(booked.status, ["Birthday party", "Pending deposit", "Booking B-1001", "When the deposit is used up: the guests who order pay", "Added 22 Nov"]);
-  assert.deepEqual(booked.rest, ["Booking B-1001", "When the deposit is used up: the guests who order pay", "Added 22 Nov"]);
+  const booked = birthday("upcoming", 0, { bookingNumber: "B-1001", guestOrdersPaidBy: "guests_pay", inboxConversationId: null });
+  assert.deepEqual(booked.status, ["Birthday party", "Pending deposit", "Booking B-1001", "Who pays for what guests order during the party? Each guest pays their own order", "Added 22 Nov"]);
+  assert.deepEqual(booked.rest, ["Booking B-1001", "Who pays for what guests order during the party? Each guest pays their own order", "Added 22 Nov"]);
   assert.deepEqual(
-    birthday("upcoming", 3000, { bookingNumber: "B-1002", whenDepositUsedUp: "host_pays" }).rest.slice(0, 2),
-    ["Booking B-1002", "When the deposit is used up: the host pays"],
+    birthday("upcoming", 3000, { bookingNumber: "B-1002", guestOrdersPaidBy: "host_pays" }).rest.slice(0, 2),
+    ["Booking B-1002", "Who pays for what guests order during the party? The host (on the party bill)"],
   );
 });
 

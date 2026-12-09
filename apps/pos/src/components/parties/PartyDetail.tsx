@@ -1051,10 +1051,10 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
               {party.kidAge ? ` · turning ${party.kidAge}` : ''} · {party.startTime}–{party.endTime} ·{' '}
               {party.location}
             </p>
-            {party.whenDepositUsedUp && (
+            {party.guestOrdersPaidBy && (
               <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1 text-sm" data-testid="party-deposit-rule">
                 <span className="text-muted-foreground">{PARTY_DEPOSIT_RULE_QUESTION}</span>
-                <span className="font-semibold">{PARTY_DEPOSIT_RULE_WORDS[party.whenDepositUsedUp]}</span>
+                <span className="font-semibold">{PARTY_DEPOSIT_RULE_WORDS[party.guestOrdersPaidBy]}</span>
               </p>
             )}
             {party.bookingLabel && <BookingConfirmationCard eventId={party.id} branchId={apiBranchIdForSlug(party.branchId)} />}

@@ -578,8 +578,8 @@ export const EventPartyViewSchema = z.object({
   additionalBills: z.array(PartyAdditionalBillSchema).optional(),
   /** SCRUM-1200 — the OTO App's booking number (`B-1001`), given to a party booked at the POS; null for the rest. */
   bookingNumber: z.string().nullable().optional(),
-  /** SCRUM-1200 — the host's answer at booking: who pays for further orders once the deposit is used up. */
-  whenDepositUsedUp: z.enum(['guests_pay', 'host_pays']).nullable().optional(),
+  /** SCRUM-1200 — the host's answer at booking: who pays for what guests order during the party. */
+  guestOrdersPaidBy: z.enum(['guests_pay', 'host_pays']).nullable().optional(),
   /** SCRUM-1200 — the guests' own orders (paid at the counter), apart from the party bill. */
   guestOrders: z.array(PartyGuestOrderViewSchema).optional(),
 });

@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
 import { applyPackageSnapshot, type DbExecutor } from "../lib/packageSnapshot";
 import { approvalCoversPartySlot, type ApprovalCoversPartySlot } from "../lib/approvalCoversPartySlot";
-import type { WhenDepositUsedUp } from "@shared/partyBookingLabel";
+import type { GuestOrdersPaidBy } from "@shared/partyBookingLabel";
 import { DEFAULT_EVENT_STATUSES, inTransaction } from "./eventWrites";
 
 /**
@@ -19,8 +19,8 @@ import { DEFAULT_EVENT_STATUSES, inTransaction } from "./eventWrites";
  * till is at, in the status the board shows as Upcoming, with the package the
  * host chose applied exactly as the BEO's package module applies one
  * (`applyPackageSnapshot`), an empty BEO billing row, the host's phone, a
- * booking number ("B-1001") and the host's answer to "When the deposit is used
- * up, who pays for further orders?". No deposit: the till takes it afterwards
+ * booking number ("B-1001") and the host's answer to "Who pays for what guests
+ * order during the party?". No deposit: the till takes it afterwards
  * through the platform's own counter deposit.
  *
  * THREE AT A TIME. Parties at one branch on one day are counted under one
@@ -72,7 +72,7 @@ export interface PartyBookingInput {
   kids?: number | null;
   adults?: number | null;
   note?: string | null;
-  whenDepositUsedUp: WhenDepositUsedUp;
+  guestOrdersPaidBy: GuestOrdersPaidBy;
   createdByName: string;
   approvalRequestId?: string | null;
 }
@@ -89,7 +89,7 @@ export interface PartyBookingEvent {
   endTime: string | null;
   packageTemplateId: string | null;
   packageName: string | null;
-  whenDepositUsedUp: WhenDepositUsedUp | null;
+  guestOrdersPaidBy: GuestOrdersPaidBy | null;
   createdAt: string;
 }
 
@@ -252,7 +252,7 @@ interface StoredBooking {
   start_time: string;
   end_time: string | null;
   whatsapp_phone_e164: string | null;
-  when_deposit_used_up: string | null;
+  guest_orders_paid_by: string | null;
   pos_created_by_name: string | null;
   template_id: string | null;
   package_name: string | null;
@@ -265,7 +265,7 @@ async function storedBooking(tx: PoolClient, id: string): Promise<StoredBooking 
             (select s.name from event_statuses s
               where s.tenant_id = e.tenant_id and s.value = e.status
               order by s.sort_order limit 1) as status_name,
-            e.event_date, e.start_time, e.end_time, e.whatsapp_phone_e164, e.when_deposit_used_up,
+            e.event_date, e.start_time, e.end_time, e.whatsapp_phone_e164, e.guest_orders_paid_by,
             e.pos_created_by_name, s.template_id::text as template_id, s.package_name,
             e.created_at at time zone 'UTC' as created_at
        from core_events e
@@ -290,7 +290,7 @@ function bookingShape(row: StoredBooking, coreBranchId: string): PartyBookingEve
     endTime: row.end_time,
     packageTemplateId: row.template_id,
     packageName: row.package_name,
-    whenDepositUsedUp: row.when_deposit_used_up === "guests_pay" || row.when_deposit_used_up === "host_pays" ? row.when_deposit_used_up : null,
+    guestOrdersPaidBy: row.guest_orders_paid_by === "guests_pay" || row.guest_orders_paid_by === "host_pays" ? row.guest_orders_paid_by : null,
     createdAt: new Date(row.created_at).toISOString(),
   };
 }
@@ -305,7 +305,7 @@ function sameBooking(row: StoredBooking, tenantId: string, input: PartyBookingIn
     minuteOfClock(row.start_time) === minuteOfClock(input.startTime) &&
     (row.template_id ?? "").toLowerCase() === input.packageTemplateId.toLowerCase() &&
     row.whatsapp_phone_e164 === (input.contactPhone ?? null) &&
-    row.when_deposit_used_up === input.whenDepositUsedUp
+    row.guest_orders_paid_by === input.guestOrdersPaidBy
   );
 }
 
@@ -427,7 +427,7 @@ export async function createPartyBooking(
            (id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
             num_children, num_adults, child_name, booking_name, parent_name,
             whatsapp_phone_raw, whatsapp_phone_e164, whatsapp_parse_valid, internal_staff_notes, status,
-            booking_number, when_deposit_used_up, pos_created_by_name)
+            booking_number, guest_orders_paid_by, pos_created_by_name)
          values ($1, $2, $3, 'birthday', $4, $5, $6, $7, $8, $9, $10, $11, $11, $12, $12, true, $13, $14,
                  'B-' || nextval('core_event_booking_number_seq'), $15, $16)`,
         [
@@ -445,7 +445,7 @@ export async function createPartyBooking(
           phone,
           blank(booking.note),
           status,
-          booking.whenDepositUsedUp,
+          booking.guestOrdersPaidBy,
           booking.createdByName.trim(),
         ],
       );

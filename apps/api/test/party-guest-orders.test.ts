@@ -73,7 +73,7 @@ async function appParty(id: string, title: string, rule: 'host_pays' | 'guests_p
     insert into otoapp.core_events (
       id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
       total_value, prepayment_amount, child_name, parent_name, num_children, num_adults, status, created_at, updated_at,
-      booking_number, when_deposit_used_up)
+      booking_number, guest_orders_paid_by)
     values (
       ${id}, ${appTenant}, ${appCentral}, 'birthday', ${title}, ${DATE}, '14:00', '16:00',
       10000, 2000, 'ZZ TEST Child', 'ZZ TEST Host', 10, 4, ${status},
@@ -191,7 +191,7 @@ describe('a party wristband at the food counter', () => {
     expect(host.status).toBe(200);
     expect(host.body).toMatchObject({
       status: 'party',
-      party: { eventId: hostParty, bookingNumber: 'B-2001', date: DATE, startTime: '14:00', whenDepositUsedUp: 'host_pays', payer: 'host' },
+      party: { eventId: hostParty, bookingNumber: 'B-2001', date: DATE, startTime: '14:00', guestOrdersPaidBy: 'host_pays', payer: 'host' },
       band: { id: bandsOf[hostParty]!.kid.id, kind: 'kid' },
     });
     expect((host.body as Extract<PartyBandAnswer, { status: 'party' }>).band.label).toContain('ZZ TEST Guest Child');
@@ -202,7 +202,7 @@ describe('a party wristband at the food counter', () => {
 
     // No stored answer: the host pays, as parties always have.
     const plain = await resolve(bandsOf[plainParty]!.kid.code);
-    expect(plain.body).toMatchObject({ status: 'party', party: { whenDepositUsedUp: null, payer: 'host' } });
+    expect(plain.body).toMatchObject({ status: 'party', party: { guestOrdersPaidBy: null, payer: 'host' } });
   });
 
   it('changes nothing for an ordinary band, and refuses a revoked band and a cancelled party in plain words', async () => {

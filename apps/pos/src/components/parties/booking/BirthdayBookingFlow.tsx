@@ -97,8 +97,8 @@ const SLOT_WARNING = 'Three parties are already booked at this time. A manager m
  *
  * Date and start time (with the parties already booked that day), one of the
  * OTO App's packages at that date's price, the host's details, ONE phone
- * number (required before Save) and the host's answer to "When the deposit is
- * used up, who pays for further orders?" (no default). The summary shows the
+ * number (required before Save) and the host's answer to "Who pays for what
+ * guests order during the party?" (no default). The summary shows the
  * package and its price, then Total, Paid and Balance. Save makes the party in
  * the OTO App, where it appears at once on the Events calendar and as a BEO,
  * reading "Pending deposit" until a deposit is paid. Then "Take deposit now"
@@ -197,7 +197,7 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
   const stepProblems = (s: Step) => {
     if (s === 'when') return whenProblems(draft, today);
     if (s === 'package') return problems.filter((p) => p.field === 'package');
-    if (s === 'details') return problems.filter((p) => ['kids', 'adults', 'phone', 'whenDepositUsedUp'].includes(p.field));
+    if (s === 'details') return problems.filter((p) => ['kids', 'adults', 'phone', 'guestOrdersPaidBy'].includes(p.field));
     return problems;
   };
   const next = (to: Step) => {
@@ -446,15 +446,15 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
                   <Button
                     key={rule}
                     type="button"
-                    variant={draft.whenDepositUsedUp === rule ? 'default' : 'outline'}
+                    variant={draft.guestOrdersPaidBy === rule ? 'default' : 'outline'}
                     className="h-12"
-                    onClick={() => set('whenDepositUsedUp', rule)}
+                    onClick={() => set('guestOrdersPaidBy', rule)}
                   >
                     {PARTY_DEPOSIT_RULE_WORDS[rule]}
                   </Button>
                 ))}
               </div>
-              {problemOf('whenDepositUsedUp') && <p className="text-xs text-destructive">{problemOf('whenDepositUsedUp')}</p>}
+              {problemOf('guestOrdersPaidBy') && <p className="text-xs text-destructive">{problemOf('guestOrdersPaidBy')}</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="booking-note">Note (optional)</Label>
@@ -474,8 +474,8 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
                 <SummaryRow label="Guests" value={`${draft.kidsText.trim() || '0'} kids · ${draft.adultsText.trim() || '0'} adults`} />
               )}
               <SummaryRow
-                label="When the deposit is used up, who pays"
-                value={draft.whenDepositUsedUp ? PARTY_DEPOSIT_RULE_WORDS[draft.whenDepositUsedUp] : '—'}
+                label="Who pays for what guests order during the party"
+                value={draft.guestOrdersPaidBy ? PARTY_DEPOSIT_RULE_WORDS[draft.guestOrdersPaidBy] : '—'}
               />
             </div>
             <div className="rounded-xl border p-4 space-y-1.5">
@@ -531,7 +531,7 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
             <p className="text-3xl font-black tabular-nums" data-testid="booking-number">{saved.bookingNumber ?? '—'}</p>
             <p className="text-sm mt-3">
               <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
-              until a deposit is paid. Cash, QR or card.
+              until a deposit is paid. Cash, card or bank transfer.
             </p>
             <BookingConfirmationCard eventId={saved.eventId} branchId={branchId} />
           </div>

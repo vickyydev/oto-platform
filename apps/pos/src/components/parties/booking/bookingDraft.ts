@@ -28,7 +28,7 @@ export interface BookingDraft {
   note: string;
   phone: string;
   /** The host's answer; no default, so staff must ask. */
-  whenDepositUsedUp: PartyDepositRule | null;
+  guestOrdersPaidBy: PartyDepositRule | null;
 }
 
 export function newBookingDraft(id: string, date: string): BookingDraft {
@@ -43,11 +43,11 @@ export function newBookingDraft(id: string, date: string): BookingDraft {
     adultsText: '',
     note: '',
     phone: '',
-    whenDepositUsedUp: null,
+    guestOrdersPaidBy: null,
   };
 }
 
-export type BookingField = 'date' | 'startTime' | 'package' | 'kids' | 'adults' | 'phone' | 'whenDepositUsedUp';
+export type BookingField = 'date' | 'startTime' | 'package' | 'kids' | 'adults' | 'phone' | 'guestOrdersPaidBy';
 
 export interface BookingProblem {
   field: BookingField;
@@ -84,7 +84,7 @@ export function bookingDraftProblems(d: BookingDraft, today: string): BookingPro
   if (guestCountOf(d.adultsText) === 'invalid') out.push({ field: 'adults', message: 'Adults is a whole number.' });
   if (!d.phone.trim()) out.push({ field: 'phone', message: "Type the host's phone number. One number is required." });
   else if (!normalizePhone(d.phone)) out.push({ field: 'phone', message: PARTY_BOOKING_REFUSALS.phone.message });
-  if (!d.whenDepositUsedUp) out.push({ field: 'whenDepositUsedUp', message: `Ask the host: ${PARTY_DEPOSIT_RULE_QUESTION}` });
+  if (!d.guestOrdersPaidBy) out.push({ field: 'guestOrdersPaidBy', message: `Ask the host: ${PARTY_DEPOSIT_RULE_QUESTION}` });
   return out;
 }
 
@@ -100,7 +100,7 @@ export function bookingBodyOf(d: BookingDraft, branchId: string, approvalRequest
     startTime: d.startTime,
     packageTemplateId: d.packageTemplateId ?? '',
     contactPhone: d.phone.trim(),
-    whenDepositUsedUp: d.whenDepositUsedUp ?? 'guests_pay',
+    guestOrdersPaidBy: d.guestOrdersPaidBy ?? 'guests_pay',
   };
   const hostName = text(d.hostName);
   const childName = text(d.childName);

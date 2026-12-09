@@ -59,8 +59,8 @@ Party day:
 | 6 | Confirmation | WhatsApp message (there is always a number) |
 | 7 | Party wristband | Valid at the gate the full day |
 | 8 | Cancelled booking | A manager decides each time what happens to the deposit. This replaces the earlier answer on SCRUM-1126. Built in wave 2 |
-| 9 | Deposit | The party's credit: money paid in advance that comes off the final bill |
-| 10 | When the deposit is used up | The host's deposit is the party's credit: orders during the party are taken from it. At booking the POS asks the host one required question: "When the deposit is used up, who pays for further orders?" Two answers: "The guests who order" (`guests_pay`) or "The host" (`host_pays`); there is no third answer. Wave 1 asks, stores and shows it on the POS party page and on the BEO; applying it to orders on party day is wave 2 |
+| 9 | Deposit | A payment towards the party bill, not a credit: money paid in advance that comes off the final bill |
+| 10 | Who pays for guests' orders | At booking the POS asks the host one required question: "Who pays for what guests order during the party?" Two answers: "The host (on the party bill)" (`host_pays`) or "Each guest pays their own order" (`guests_pay`); there is no third answer. Wave 1 asks, stores and shows it on the POS party page and on the BEO; applying it to orders on party day is wave 2 |
 | 12 | Deposit tender | Optional, any amount, taken with the POS's own payment methods: cash, QR and card |
 | 11 | Manager approval | The staff member's request, with a reason, reaches the manager in the OTO App as a bell notification and a popup to approve or refuse |
 
@@ -84,12 +84,12 @@ issued.
   outcome and continues only on approval. Wave 1 request type: a fourth party
   at the same time. Wave 2: cancelling a booking that holds a deposit (the
   manager chooses keep, or hand back an amount).
-- **When the deposit is used up** (owner, 9 December 2026): the deposit is the
-  party's credit and orders during the party come off it. The booking stores the
-  host's answer, `guests_pay` or `host_pays`, asked once at booking and shown on
-  the POS party page and the BEO. Wave 2 applies it on party day: with
-  `guests_pay` an order beyond the deposit is that guest's own bill; with
-  `host_pays` it goes on the party's bill.
+- **Who pays for guests' orders** (owner, 9 December 2026): the deposit is only
+  a payment towards the party bill, not a credit. The booking stores the host's
+  answer to "Who pays for what guests order during the party?", `host_pays` or
+  `guests_pay`, asked once at booking and shown on the POS party page and the
+  BEO. Wave 2 applies it on party day: with `host_pays` a guest's order goes on
+  the party bill; with `guests_pay` each guest pays their own order.
 - **Pending deposit label.** Derived, never stored: a birthday party that is not
   cancelled, completed or in progress reads "Pending deposit" with nothing paid
   and "Confirmed" with any deposit paid. A booking made at the POS is stored
@@ -158,11 +158,11 @@ Does not exist:
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| A (wave 1) | Booking at the POS for the three fixed packages: Birthday Sale door, calendar with booked parties, package and price, the required "when the deposit is used up" question, required phone, summary, optional deposit in cash, QR or card, booking number, write to the OTO App, Pending deposit / Confirmed on the POS, the OTO App calendar and the BEO | given 9 December 2026 |
+| A (wave 1) | Booking at the POS for the three fixed packages: Birthday Sale door, calendar with booked parties, package and price, the required "who pays for what guests order during the party" question, required phone, summary, optional deposit in cash, QR or card, booking number, write to the OTO App, Pending deposit / Confirmed on the POS, the OTO App calendar and the BEO | given 9 December 2026 |
 | B (wave 1) | Approval requests: request with reason from the POS, bell and popup in the OTO App, fourth party | given 9 December 2026; runs beside A |
 | B2 (wave 2) | Cancelling a booking that holds a deposit, through an approval request | A and B |
 | C | Party day: open by booking number, band per arrival with a count, full-day validity, extras at the package's extra price, Completed at final payment | A; extra prices for the After School packages |
-| D (wave 2) | Applying the stored "when the deposit is used up" answer to orders on party day, payer on a guest's bill, several guest bills open at once | A |
+| D (wave 2) | Applying the stored "who pays for what guests order" answer to orders on party day, payer on a guest's bill, several guest bills open at once | A |
 | E | WhatsApp confirmation with check and Send | A; an approved message template |
 | F | Custom Party and minimum spend | the operations lead's rules and figures |
 
@@ -171,8 +171,8 @@ the next starts. Production follows only on the owner's word.
 
 ## 6. Settled with the owner on 9 December 2026
 
-1. When the deposit is used up: one required question at booking, `guests_pay`
-   or `host_pays` (decision 10).
+1. Who pays for guests' orders: one required question at booking, `host_pays`
+   or `guests_pay` (decision 10).
 2. The Birthday Sale door: on the till's first screen beside Redeem Booking, and
    as "New booking" on the Events tab.
 3. Deposit tender: the POS's own payment methods, cash, QR and card (decision 12).

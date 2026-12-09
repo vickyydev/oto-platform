@@ -52,14 +52,14 @@ Request (zod `.strict()`):
   "kids": "int 0..100000, optional",
   "adults": "int 0..100000, optional",
   "note": "string max 2000, optional",
-  "whenDepositUsedUp": "guests_pay | host_pays (required)",
+  "guestOrdersPaidBy": "guests_pay | host_pays (required)",
   "createdByName": "string 1..255 (the POS account's display name)",
   "approvalRequestId": "uuid, optional"
 }
 ```
 
 What is written, in one transaction (`inTransaction` as `createInboxBirthdayEvent`):
-- `core_events`: `event_type 'birthday'`; `title` = `"<childName>'s birthday"` when a child name is given, else `"Birthday – <hostName>"`, else `"Birthday party"`; `event_date`, `start_time`; `end_time` = start + template `hours` (2 when the template has none), `HH:mm`; `num_children` / `num_adults`; `child_name`; `booking_name` and `parent_name` = `hostName`; `whatsapp_phone_raw` = `whatsapp_phone_e164` = `contactPhone`, `whatsapp_parse_valid true`; `internal_staff_notes` = `note`; `status` = the upcoming status value (below); `booking_number` and `when_deposit_used_up` (3.4); `pos_created_by_name` = `createdByName`; no prepayment (the deposit is taken afterwards through the existing `POST /parties/:id/deposits`).
+- `core_events`: `event_type 'birthday'`; `title` = `"<childName>'s birthday"` when a child name is given, else `"Birthday – <hostName>"`, else `"Birthday party"`; `event_date`, `start_time`; `end_time` = start + template `hours` (2 when the template has none), `HH:mm`; `num_children` / `num_adults`; `child_name`; `booking_name` and `parent_name` = `hostName`; `whatsapp_phone_raw` = `whatsapp_phone_e164` = `contactPhone`, `whatsapp_parse_valid true`; `internal_staff_notes` = `note`; `status` = the upcoming status value (below); `booking_number` and `guest_orders_paid_by` (3.4); `pos_created_by_name` = `createdByName`; no prepayment (the deposit is taken afterwards through the existing `POST /parties/:id/deposits`).
 - The package: `applyPackageSnapshot(tx, { eventId, template })` (`server/lib/packageSnapshot.ts`), exactly as the BEO's package module applies it, so the BEO and `otoapp_v.event_packages` read it at once.
 - Upcoming status value: the tenant's `event_statuses` row with `value = 'upcoming'`, else the one named "Upcoming" (case and spaces aside), else make the four defaults the way `tentativeStatusValue` does and use `'upcoming'`.
 
@@ -86,7 +86,7 @@ Response `201` (replay `200`, same body, `replayed: true`; the same id with a di
     "endTime": "16:00",
     "packageTemplateId": "uuid",
     "packageName": "Birthday Package",
-    "whenDepositUsedUp": "host_pays",
+    "guestOrdersPaidBy": "host_pays",
     "createdAt": "ISO timestamp"
   },
   "overlapCount": 2,
@@ -146,7 +146,7 @@ Rows: `is_active`, this tenant, `branch_id is null or = app branch`, ordered by 
 | Route | Permission (target `branchId`) | Body / query | Answer |
 |---|---|---|---|
 | `GET /parties/booking/packages` | `pos:party:book` (query `branchId`) | `?branchId=<uuid>&date=yyyy-MM-dd` | `{ "date", "rateMode": "weekday"｜"weekend", "packages": [{ "templateId", "name", "description", "includedSummary", "kidsIncluded", "adultsIncluded", "hours", "priceSatang", "extraChildSatang", "extraAdultSatang" }] }` (prices for that date's rate) |
-| `POST /parties/bookings` | `pos:party:book` (`body.branchId`) | `{ "id", "branchId", "eventDate", "startTime", "packageTemplateId", "contactPhone" (as typed), "hostName"?, "childName"?, "kids"?, "adults"?, "note"?, "whenDepositUsedUp", "approvalRequestId"? }` | `201 { "eventId", "bookingNumber", "overlapCount", "replayed" }`; replay under `x-oto-replay` |
+| `POST /parties/bookings` | `pos:party:book` (`body.branchId`) | `{ "id", "branchId", "eventDate", "startTime", "packageTemplateId", "contactPhone" (as typed), "hostName"?, "childName"?, "kids"?, "adults"?, "note"?, "guestOrdersPaidBy", "approvalRequestId"? }` | `201 { "eventId", "bookingNumber", "overlapCount", "replayed" }`; replay under `x-oto-replay` |
 
 Every write: zod request and response schemas, the guard, the id the POS minted as the idempotency key (as `POST /parties/:id/deposits`), `audit.record` action `party.booking.create`, entity `party` / the event id, `after` = the body without the phone's digits beyond the last four. The deposit is then taken through the existing `POST /parties/:id/deposits`; the POS's parties of the day come from the existing events-of-the-day read.
 
@@ -155,8 +155,8 @@ Every write: zod request and response schemas, the guard, the id the POS minted 
 ```sql
 CREATE SEQUENCE IF NOT EXISTS core_event_booking_number_seq START 1001;
 ALTER TABLE core_events ADD COLUMN IF NOT EXISTS booking_number text;
-ALTER TABLE core_events ADD COLUMN IF NOT EXISTS when_deposit_used_up text
-  CHECK (when_deposit_used_up IS NULL OR when_deposit_used_up IN ('guests_pay', 'host_pays'));
+ALTER TABLE core_events ADD COLUMN IF NOT EXISTS guest_orders_paid_by text
+  CHECK (guest_orders_paid_by IS NULL OR guest_orders_paid_by IN ('guests_pay', 'host_pays'));
 ALTER TABLE core_events ADD COLUMN IF NOT EXISTS pos_created_by_name text;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_core_events_tenant_booking_number
   ON core_events (tenant_id, booking_number) WHERE booking_number IS NOT NULL;
@@ -164,7 +164,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_core_events_tenant_booking_number
 
 - Format `B-<n>`, `n = nextval('core_event_booking_number_seq')`: short, readable, unique per tenant (the sequence is global, the index per tenant).
 - Given only to a booking made at the POS in wave 1. Existing events keep `null`; nothing is backfilled.
-- Drizzle: `bookingNumber: text("booking_number")`, `whenDepositUsedUp: text("when_deposit_used_up")`, `posCreatedByName: text("pos_created_by_name")` on `coreEvents`.
+- Drizzle: `bookingNumber: text("booking_number")`, `guestOrdersPaidBy: text("guest_orders_paid_by")`, `posCreatedByName: text("pos_created_by_name")` on `coreEvents`.
 
 ### 3.5 View columns the POS reads (APP, same migration)
 
@@ -173,9 +173,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_core_events_tenant_booking_number
 | Column | Type | Source |
 |---|---|---|
 | `booking_number` | text | `e.booking_number` |
-| `when_deposit_used_up` | text | `e.when_deposit_used_up` |
+| `guest_orders_paid_by` | text | `e.guest_orders_paid_by` |
 
-TILL reads them tolerantly, so an api deployed before the app's migration (and every api test fixture that builds its own `otoapp_v.events`) keeps working: in `otoapp-events.ts` select `to_jsonb(ev) ->> 'booking_number' as booking_number, to_jsonb(ev) ->> 'when_deposit_used_up' as when_deposit_used_up` from `otoapp_v.events ev`, never the bare column names. `EventPartyViewSchema` gains `bookingNumber: z.string().nullable().optional()` and `whenDepositUsedUp: z.enum(['guests_pay','host_pays']).nullable().optional()`.
+TILL reads them tolerantly, so an api deployed before the app's migration (and every api test fixture that builds its own `otoapp_v.events`) keeps working: in `otoapp-events.ts` select `to_jsonb(ev) ->> 'booking_number' as booking_number, to_jsonb(ev) ->> 'guest_orders_paid_by' as guest_orders_paid_by` from `otoapp_v.events ev`, never the bare column names. `EventPartyViewSchema` gains `bookingNumber: z.string().nullable().optional()` and `guestOrdersPaidBy: z.enum(['guests_pay','host_pays']).nullable().optional()`.
 
 ### 3.6 The api's directory client (TILL)
 
@@ -184,7 +184,7 @@ TILL reads them tolerantly, so an api deployed before the app's migration (and e
 ### 3.7 POS screens (TILL)
 
 - "Birthday Sale" door on `StepIdentify.tsx` beside "Redeem Booking"; "New booking" on `Events.tsx`. Both open `components/parties/booking/BirthdayBookingFlow.tsx`.
-- Steps: date and start time with the day's parties listed; package with the date's price; details (host, child, kids, adults, note); the required question "When the deposit is used up, who pays for further orders?" with "The guests who order" (`guests_pay`) and "The host" (`host_pays`), no default; phone (required before Save); summary (Total = package price for the date, Paid, Balance); Save; then the optional deposit through the existing counter deposit.
+- Steps: date and start time with the day's parties listed; package with the date's price; details (host, child, kids, adults, note); the required question "Who pays for what guests order during the party?" with "The host (on the party bill)" (`host_pays`) and "Each guest pays their own order" (`guests_pay`), no default; phone (required before Save); summary (Total = package price for the date, Paid, Balance); Save; then the optional deposit through the existing counter deposit.
 - On `PARTY_SLOT_NEEDS_APPROVAL` the flow opens `ApprovalRequestDialog` (4.4) and, on approval, saves again with the same `id` plus `approvalRequestId`.
 
 ## 4. Seam B: approvals (APPROVALS provides, the joining step consumes)

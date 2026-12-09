@@ -7,8 +7,8 @@ import { z } from 'zod';
  * Reception or restaurant staff book a party at the till: the date and start
  * time, one of the OTO App's birthday packages at that date's price, the
  * host's details, one phone number (required before saving) and the host's
- * answer to one required question: "When the deposit is used up, who pays for
- * further orders?". The party is the OTO App's record (made through its
+ * answer to one required question: "Who pays for what guests order during the
+ * party?". The party is the OTO App's record (made through its
  * directory API, with its booking number); the deposit is then taken at the
  * counter through the party deposit the till already has.
  *
@@ -20,17 +20,17 @@ const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /** `HH:mm`, 00:00 to 23:59. */
 const ClockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
-/** The host's answer, stored on the party (`core_events.when_deposit_used_up`). */
+/** The host's answer, stored on the party (`core_events.guest_orders_paid_by`). */
 export const PARTY_DEPOSIT_RULES = ['guests_pay', 'host_pays'] as const;
 export type PartyDepositRule = (typeof PARTY_DEPOSIT_RULES)[number];
 
 /** The one required question at booking, as the till and the BEO say it. */
-export const PARTY_DEPOSIT_RULE_QUESTION = 'When the deposit is used up, who pays for further orders?';
+export const PARTY_DEPOSIT_RULE_QUESTION = 'Who pays for what guests order during the party?';
 
 /** The two answers, in the words staff read to the host. There is no third. */
 export const PARTY_DEPOSIT_RULE_WORDS: Record<PartyDepositRule, string> = {
-  guests_pay: 'The guests who order',
-  host_pays: 'The host',
+  guests_pay: 'Each guest pays their own order',
+  host_pays: 'The host (on the party bill)',
 };
 
 // --- The derived label (CONTRACT §6) -----------------------------------------
@@ -112,7 +112,7 @@ export const PartyBookingBodySchema = z
     kids: z.number().int().min(0).max(100_000).optional(),
     adults: z.number().int().min(0).max(100_000).optional(),
     note: z.string().trim().max(2000).optional(),
-    whenDepositUsedUp: z.enum(PARTY_DEPOSIT_RULES),
+    guestOrdersPaidBy: z.enum(PARTY_DEPOSIT_RULES),
     /** A manager's approval of a fourth party at the same time (CONTRACT §4). */
     approvalRequestId: z.string().uuid().optional(),
   })

@@ -28,7 +28,7 @@ const complete = (o: Partial<BookingDraft> = {}): BookingDraft => ({
   startTime: '14:00',
   packageTemplateId: PACKAGE,
   phone: '081 234 5678',
-  whenDepositUsedUp: 'guests_pay',
+  guestOrdersPaidBy: 'guests_pay',
   ...o,
 });
 const fields = (d: BookingDraft) => bookingDraftProblems(d, TODAY).map((p) => p.field);
@@ -40,8 +40,8 @@ describe('what stops Save', () => {
 
   it('a new booking asks for the time, the package, the phone and the host answer, with no default answer', () => {
     const fresh = newBookingDraft(ID, TODAY);
-    expect(fresh.whenDepositUsedUp).toBeNull();
-    expect(fields(fresh)).toEqual(['startTime', 'package', 'phone', 'whenDepositUsedUp']);
+    expect(fresh.guestOrdersPaidBy).toBeNull();
+    expect(fields(fresh)).toEqual(['startTime', 'package', 'phone', 'guestOrdersPaidBy']);
   });
 
   it('requires one phone number, readable as a phone', () => {
@@ -52,8 +52,8 @@ describe('what stops Save', () => {
   });
 
   it('asks the host the deposit question in its own words', () => {
-    const problem = bookingDraftProblems(complete({ whenDepositUsedUp: null }), TODAY)[0]!;
-    expect(problem.field).toBe('whenDepositUsedUp');
+    const problem = bookingDraftProblems(complete({ guestOrdersPaidBy: null }), TODAY)[0]!;
+    expect(problem.field).toBe('guestOrdersPaidBy');
     expect(problem.message).toContain(PARTY_DEPOSIT_RULE_QUESTION);
   });
 
@@ -74,7 +74,7 @@ describe('the body Save sends', () => {
       startTime: '14:00',
       packageTemplateId: PACKAGE,
       contactPhone: '081 234 5678',
-      whenDepositUsedUp: 'guests_pay',
+      guestOrdersPaidBy: 'guests_pay',
       hostName: 'ZZ TEST Host',
       kids: 12,
     });

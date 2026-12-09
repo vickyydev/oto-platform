@@ -170,7 +170,7 @@ export async function createPartyBooking(
         ...(body.kids === undefined ? {} : { kids: body.kids }),
         ...(body.adults === undefined ? {} : { adults: body.adults }),
         ...optional('note'),
-        whenDepositUsedUp: body.whenDepositUsedUp,
+        guestOrdersPaidBy: body.guestOrdersPaidBy,
         createdByName,
         ...(body.approvalRequestId ? { approvalRequestId: body.approvalRequestId } : {}),
       })

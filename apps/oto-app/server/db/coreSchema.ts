@@ -1985,11 +1985,11 @@ export const coreEvents = pgTable(
     // SCRUM-1200 (birthday booking at the POS, app migration 0074): a party
     // booked at a till carries a short booking number ("B-1001", from the
     // sequence core_event_booking_number_seq, unique per park group), the
-    // host's answer to "When the deposit is used up, who pays for further
-    // orders?" (guests_pay | host_pays) and the display name of the POS
+    // host's answer to "Who pays for what guests order during the party?"
+    // (guests_pay | host_pays) and the display name of the POS
     // account that booked it. Every other event keeps all three null.
     bookingNumber: text("booking_number"),
-    whenDepositUsedUp: text("when_deposit_used_up"),
+    guestOrdersPaidBy: text("guest_orders_paid_by"),
     posCreatedByName: text("pos_created_by_name"),
   },
   (t) => [
@@ -2001,8 +2001,8 @@ export const coreEvents = pgTable(
       .on(t.tenantId, t.bookingNumber)
       .where(sql`${t.bookingNumber} IS NOT NULL`),
     check(
-      "core_events_when_deposit_used_up_check",
-      sql`${t.whenDepositUsedUp} IS NULL OR ${t.whenDepositUsedUp} IN ('guests_pay', 'host_pays')`,
+      "core_events_guest_orders_paid_by_check",
+      sql`${t.guestOrdersPaidBy} IS NULL OR ${t.guestOrdersPaidBy} IN ('guests_pay', 'host_pays')`,
     ),
     check(
       "core_events_entry_price_check",

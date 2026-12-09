@@ -30881,8 +30881,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "when_deposit_used_up": {
-          "name": "when_deposit_used_up",
+        "guest_orders_paid_by": {
+          "name": "guest_orders_paid_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -31048,9 +31048,9 @@
           "name": "core_events_socks_arrangement_check",
           "value": "\"core_events\".\"socks_arrangement\" IS NULL OR \"core_events\".\"socks_arrangement\" IN ('birthday_parent', 'guests', 'other')"
         },
-        "core_events_when_deposit_used_up_check": {
-          "name": "core_events_when_deposit_used_up_check",
-          "value": "\"core_events\".\"when_deposit_used_up\" IS NULL OR \"core_events\".\"when_deposit_used_up\" IN ('guests_pay', 'host_pays')"
+        "core_events_guest_orders_paid_by_check": {
+          "name": "core_events_guest_orders_paid_by_check",
+          "value": "\"core_events\".\"guest_orders_paid_by\" IS NULL OR \"core_events\".\"guest_orders_paid_by\" IN ('guests_pay', 'host_pays')"
         }
       },
       "isRLSEnabled": false

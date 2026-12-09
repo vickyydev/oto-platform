@@ -28,7 +28,7 @@ import { adultsModeOf } from "@shared/kitchenAdults";
 import { NO_ALLERGY_RECORDED, type BeoAllergy } from "@shared/beoAllergy";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
 import { posDepositSatangOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
-import { PARTY_BOOKING_LABEL_WORDS, partyBookingLabelOf, whenDepositUsedUpLineOf } from "@shared/partyBookingLabel";
+import { PARTY_BOOKING_LABEL_WORDS, partyBookingLabelOf, guestOrdersPaidByLineOf } from "@shared/partyBookingLabel";
 import type { RecordTone } from "./recordTones";
 
 // ─── The parts ──────────────────────────────────────────────────────────────
@@ -83,9 +83,9 @@ export interface BeoRead {
   locationId?: string | null;
   locationText?: string | null;
   inboxConversationId?: string | null;
-  /** SCRUM-1200: a party booked at a till: "B-1001", and the host's answer for when the deposit is used up. */
+  /** SCRUM-1200: a party booked at a till: "B-1001", and the host's answer to who pays for what guests order during the party. */
   bookingNumber?: string | null;
-  whenDepositUsedUp?: string | null;
+  guestOrdersPaidBy?: string | null;
   beoStepsDoneAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -328,7 +328,7 @@ export function headerOf(reads: RecordReads): RecordHeaderWords {
   }
   const rest: string[] = [];
   if (!blank(beo.bookingNumber)) rest.push(`Booking ${String(beo.bookingNumber).trim()}`);
-  const depositRule = whenDepositUsedUpLineOf(beo.whenDepositUsedUp);
+  const depositRule = guestOrdersPaidByLineOf(beo.guestOrdersPaidBy);
   if (depositRule) rest.push(depositRule);
   const created = asDate(beo.createdAt);
   if (created) rest.push(beo.inboxConversationId ? `Booked from the inbox, ${parkDayWords(created, now, tz)}` : `Added ${parkDayWords(created, now, tz)}`);

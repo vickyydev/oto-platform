@@ -5,7 +5,7 @@ import { PartyGuestOrderViewSchema } from './events';
  * SCRUM-1200 (wave 2) — GUESTS' ORDERS DURING A PARTY, BY THE HOST'S CHOICE.
  *
  * At booking the host answers "Who pays for what guests order during the
- * party?" (stored on the party as `whenDepositUsedUp`):
+ * party?" (stored on the party as `guestOrdersPaidBy`):
  *
  *   - `host_pays` — a guest's order goes on the party bill (`POST
  *     /parties/:id/charges`, the path the party page uses), recording which
@@ -22,8 +22,8 @@ export const PARTY_ORDER_PAYERS = ['host', 'guest'] as const;
 export type PartyOrderPayer = (typeof PARTY_ORDER_PAYERS)[number];
 
 /** Who pays for a guest's order by default, from the host's answer at booking. No answer: the host. */
-export function partyOrderPayerOf(whenDepositUsedUp: string | null | undefined): PartyOrderPayer {
-  return whenDepositUsedUp === 'guests_pay' ? 'guest' : 'host';
+export function partyOrderPayerOf(guestOrdersPaidBy: string | null | undefined): PartyOrderPayer {
+  return guestOrdersPaidBy === 'guests_pay' ? 'guest' : 'host';
 }
 
 /** The banner's words for who pays. */
@@ -72,7 +72,7 @@ export const PartyBandAnswerSchema = z.discriminatedUnion('status', [
       date: z.string(),
       startTime: z.string().nullable(),
       endTime: z.string().nullable(),
-      whenDepositUsedUp: z.enum(['guests_pay', 'host_pays']).nullable(),
+      guestOrdersPaidBy: z.enum(['guests_pay', 'host_pays']).nullable(),
       /** The default payer, from the host's answer (none: the host). */
       payer: z.enum(PARTY_ORDER_PAYERS),
     }),

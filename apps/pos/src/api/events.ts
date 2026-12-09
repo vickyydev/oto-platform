@@ -221,7 +221,7 @@ export function toOtoEvent(v: EventView, branchSlug: string): OtoEvent {
     ...(v.party.settlement ? { settlement: v.party.settlement } : {}),
     // SCRUM-1200 — a party booked at the POS: its booking number, the host's answer, and the derived label.
     ...(v.party.bookingNumber ? { bookingNumber: v.party.bookingNumber } : {}),
-    ...(v.party.whenDepositUsedUp ? { whenDepositUsedUp: v.party.whenDepositUsedUp } : {}),
+    ...(v.party.guestOrdersPaidBy ? { guestOrdersPaidBy: v.party.guestOrdersPaidBy } : {}),
     ...bookingLabelOf(v),
     // SCRUM-1200 (wave 2) — guests' own orders, and which band ordered each party bill order.
     ...(v.party.guestOrders?.length ? { guestOrders: v.party.guestOrders } : {}),

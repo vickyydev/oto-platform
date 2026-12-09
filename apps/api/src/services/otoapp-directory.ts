@@ -329,7 +329,7 @@ export interface DirectoryPartyBookingBody {
   kids?: number;
   adults?: number;
   note?: string;
-  whenDepositUsedUp: 'guests_pay' | 'host_pays';
+  guestOrdersPaidBy: 'guests_pay' | 'host_pays';
   createdByName: string;
   approvalRequestId?: string;
 }
@@ -348,7 +348,7 @@ export interface DirectoryPartyBookingAnswer {
     endTime: string | null;
     packageTemplateId: string;
     packageName: string;
-    whenDepositUsedUp: 'guests_pay' | 'host_pays';
+    guestOrdersPaidBy: 'guests_pay' | 'host_pays';
     createdAt: string;
   };
   overlapCount: number;
