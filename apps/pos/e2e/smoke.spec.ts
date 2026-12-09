@@ -1607,8 +1607,15 @@ test('separate display guest shop uses captured sizes, lock retention, disconnec
     await unlock(page);
     await expect(page.getByRole('button', { name: `Charge ฿${document.totals.total}`, exact: true })).toBeVisible();
 
+    // SCRUM-1203 — the customer half is never drawn on a staff screen by
+    // itself: when the separate display drops, the till stops calling it
+    // connected and the fallback is staff pressing Show customer display,
+    // which draws the same captured line (name with its size) inline.
     await fixture.display.context().setOffline(true);
-    await expect(page.getByTestId('merch-display-line')).toHaveCount(1, { timeout: 25_000 });
+    await expect(page.getByText(/Display connected:/)).toHaveCount(0, { timeout: 25_000 });
+    await expect(page.getByTestId('merch-display-line')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show customer display', exact: true }).click();
+    await expect(page.getByTestId('merch-display-line')).toHaveCount(1);
     await expect(page.getByTestId('merch-display-line').getByText(line.name, { exact: true })).toBeVisible();
     await captureLocalCheck(page, 'shop-display-disconnected-inline-local.png');
     const reconnected = shopSession('order', 2);
@@ -1679,14 +1686,17 @@ test('SCRUM-929 separate display takes the till Display theme live and keeps it 
   const screen = () => fixture.display.getByTestId('separate-display');
   const look = (theme: 'light' | 'dark') => (theme === 'light' ? /(^|\s)light(\s|$)/ : /(^|\s)dark(\s|$)/);
   try {
-    // Never told: the display is dark, and the till's switch shows what it shows.
-    await expect(screen()).toHaveClass(look('dark'));
+    // SCRUM-1203 — never told: the customer screen starts light, and the
+    // till's switch shows what the display shows, so the first press is to
+    // dark. Dark is the told look from here on: unlike light it cannot be the
+    // display's own default, so each check below proves the told look held.
+    await expect(screen()).toHaveClass(look('light'));
     await page.getByRole('button', { name: 'Theme settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Switch display theme to light', exact: true }).click();
-    await expect(screen()).toHaveClass(look('light'), { timeout: 10_000 });
+    await page.getByRole('button', { name: 'Switch display theme to dark', exact: true }).click();
+    await expect(screen()).toHaveClass(look('dark'), { timeout: 10_000 });
     await page.keyboard.press('Escape');
     await expect(fixture.display.getByRole('button', { name: 'Continue', exact: true })).toBeVisible({ timeout: 20_000 });
-    await captureLocalCheck(fixture.display, 'scrum929-phone-light.png');
+    await captureLocalCheck(fixture.display, 'scrum929-phone-dark.png');
     const lookup = page.waitForResponse(response => response.url().includes('/api/members/lookup?') && response.status() === 200);
     await typePhone(fixture.display, MEMBER_PHONE);
     await fixture.display.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -1695,36 +1705,36 @@ test('SCRUM-929 separate display takes the till Display theme live and keeps it 
     const greeting = fixture.display.getByRole('heading', { level: 1 });
     await expect.poll(() => greeting.evaluate(element => Number(getComputedStyle(element.closest('.animate-in') ?? element).opacity)),
       { timeout: 10_000 }).toBeGreaterThan(0.99);
-    await captureLocalCheck(fixture.display, 'scrum929-after-lookup-light.png');
+    await captureLocalCheck(fixture.display, 'scrum929-after-lookup-dark.png');
     await page.getByRole('dialog').getByRole('button', { name: 'Skip for now', exact: true }).click();
     await page.getByRole('button', { name: 'F&B', exact: true }).click();
     await expect(fixture.display.getByTestId('display-fnb').getByRole('heading', { name: 'Order here', exact: true })).toBeVisible();
-    await expect(screen()).toHaveClass(look('light'));
-    await captureLocalCheck(fixture.display, 'scrum929-fnb-welcome-light.png');
+    await expect(screen()).toHaveClass(look('dark'));
+    await captureLocalCheck(fixture.display, 'scrum929-fnb-welcome-dark.png');
 
     // A reload comes back in the look it was told, from its own browser.
     await fixture.display.reload();
-    await expect(screen()).toHaveClass(look('light'));
-    expect(await fixture.display.evaluate(() => localStorage.getItem('oto.display.theme'))).toBe('light');
+    await expect(screen()).toHaveClass(look('dark'));
+    expect(await fixture.display.evaluate(() => localStorage.getItem('oto.display.theme'))).toBe('dark');
     await expect(fixture.display.getByTestId('display-fnb')).toBeVisible({ timeout: 20_000 });
     await fixture.display.context().setOffline(true);
     await expect(fixture.display.getByText('Reconnecting', { exact: true })).toBeVisible();
-    await captureLocalCheck(fixture.display, 'scrum929-reconnecting-light.png');
+    await captureLocalCheck(fixture.display, 'scrum929-reconnecting-dark.png');
     await fixture.display.context().setOffline(false);
     await expect(fixture.display.getByTestId('display-fnb')).toBeVisible({ timeout: 20_000 });
 
     // And back and forth from the F&B screen, with nothing else on the order changed.
     await page.getByRole('button', { name: 'Theme settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Switch display theme to dark', exact: true }).click();
-    await expect(screen()).toHaveClass(look('dark'), { timeout: 10_000 });
     await page.getByRole('button', { name: 'Switch display theme to light', exact: true }).click();
     await expect(screen()).toHaveClass(look('light'), { timeout: 10_000 });
+    await page.getByRole('button', { name: 'Switch display theme to dark', exact: true }).click();
+    await expect(screen()).toHaveClass(look('dark'), { timeout: 10_000 });
     await page.keyboard.press('Escape');
     // Unpaired, the setup screen keeps the look it remembers.
     await fixture.revoke();
     await expect(fixture.display.getByRole('heading', { name: 'Set up this display' })).toBeVisible({ timeout: 20_000 });
-    await expect(screen()).toHaveClass(look('light'));
-    await captureLocalCheck(fixture.display, 'scrum929-pairing-light.png');
+    await expect(screen()).toHaveClass(look('dark'));
+    await captureLocalCheck(fixture.display, 'scrum929-pairing-dark.png');
     await fixture.releaseLease();
     await signOut(page);
   } finally {
