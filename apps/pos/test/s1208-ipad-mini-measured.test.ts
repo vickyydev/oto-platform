@@ -138,6 +138,39 @@ describe.skipIf(!browser)('SCRUM-1200 on an iPad mini: the birthday booking cale
   }
 });
 
+/**
+ * SCRUM-1203 — Redeem with everything open: "An older paper ticket", "Child
+ * left with us", the age picker with an age that needs the Nanny Service, and
+ * the collected tick. Each reachable in the screen's scroll, whole, and the
+ * Ring up button on screen.
+ */
+describe.skipIf(!browser)('SCRUM-1203 on an iPad mini: Redeem a Golden Ticket with its age picker and collected tick', () => {
+  for (const size of IPAD_LANDSCAPE) {
+    it(`golden-entry opened, ${size.width}x${size.height}`, async () => {
+      await harness.read('screen=golden-entry&split=0', size);
+      const page = harness.page;
+      await page.getByText('An older paper ticket', { exact: false }).first().click();
+      await page.getByTestId('golden-option-child_dropoff').click();
+      await page.getByLabel("Child's age").selectOption('2');
+      const tick = page.getByTestId('voucher-collected-tick');
+      await tick.scrollIntoViewIfNeeded({ timeout: 5_000 });
+      await tick.check();
+      const r = await page.evaluate(() => window.__readSplitFix!());
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `golden-entry-open-${size.width}x${size.height}.png`) });
+      expect(r.faults.filter((f) => f.kind !== 'brokenWord').map((f) => `${f.kind}: ${f.text} — ${f.detail}`)).toEqual([]);
+      for (const testId of ['golden-nanny-notice', 'voucher-collected-tick']) {
+        const el = page.getByTestId(testId);
+        await el.scrollIntoViewIfNeeded({ timeout: 5_000 });
+        const box = (await el.boundingBox())!;
+        expect(box.y + box.height, `${testId} inside the window`).toBeLessThanOrEqual(size.height);
+      }
+      const ring = (await page.getByTestId('golden-confirm').boundingBox())!;
+      expect(ring.y + ring.height, 'Ring up on screen').toBeLessThanOrEqual(size.height);
+      expect(await page.getByTestId('golden-confirm').isEnabled()).toBe(true);
+    }, 120_000);
+  }
+});
+
 describe.skipIf(!browser)('SCRUM-1203 at a desk (1280 and wider): the Golden Ticket choices stand as before', () => {
   for (const size of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
     it(`two cards a row, nothing scrolling, ${size.width}x${size.height}`, async () => {
