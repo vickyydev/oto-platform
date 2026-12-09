@@ -1057,6 +1057,15 @@ export default function OrderStation() {
   const chargeToParty = async () => {
     const hit = partyOrder.party;
     if (!hit || !partyBranchId || partyCharging || lines.length === 0) return;
+    // A voucher, a promo code or a staff benefit is used up only by a paid sale.
+    if (voucher.held || benefit || promoCodes.length > 0) {
+      toast({
+        title: 'Not for the party bill',
+        description: 'A voucher, a promo code or a staff benefit works only on an order paid here. Remove it, or switch this order to Guest pays.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setPartyCharging(true);
     const outcome = await chargeOrderToParty({
       branchId: partyBranchId,
@@ -1330,16 +1339,21 @@ export default function OrderStation() {
     // SCRUM-1200 — the guest paid their own order: record it under the party.
     const guestOf = partyOrder.party;
     if (guestOf && partyOrder.payer === 'guest' && partyBranchId) {
-      void linkGuestOrderToParty({
+      const link = {
         branchId: partyBranchId,
         eventId: guestOf.party.eventId,
         bandId: guestOf.band.id,
         saleId: written.id,
         stationId: station.stationId,
-      }).then((linked) => {
-        if (!linked.ok) {
-          toast({ title: 'Paid, but not recorded under the party', description: linked.message, variant: 'destructive' });
-        }
+        // One id for the link and its one retry: the same link, never two.
+        linkId: newId(),
+      };
+      const said = (linked: { ok: false; message: string }) =>
+        toast({ title: 'Paid, but not recorded under the party', description: linked.message, variant: 'destructive' });
+      void linkGuestOrderToParty(link).then((linked) => {
+        if (linked.ok) return;
+        if (!linked.retryable) return said(linked);
+        setTimeout(() => void linkGuestOrderToParty(link).then((again) => { if (!again.ok) said(again); }), 3000);
       });
     }
 
