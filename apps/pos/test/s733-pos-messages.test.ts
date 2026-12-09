@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/api/client';
 import {
   KIND_LABEL,
+  guestLastRefusal,
   guestsOf,
   lastTillRefusal,
   posMessagesApi,
@@ -53,6 +54,22 @@ describe('SCRUM-733 — states are told honestly', () => {
     expect(lastTillRefusal([refused, msg({ id: 'b' })])).toBe(refused);
     expect(lastTillRefusal([msg({ id: 'c' }), refused])).toBeNull();
     expect(lastTillRefusal([msg({ id: 'd', kind: 'dropoff', state: 'not_sent' })])).toBeNull();
+  });
+
+  it("speaks above the composer only of the open guest's own last text", () => {
+    const mine = (over: Partial<PosMessage>) => msg({ contactId: '0192f000-0000-7000-8000-0000000000c1', ...over });
+    // The thread arrives oldest first; another guest's refusal is never in it.
+    expect(guestLastRefusal([mine({ id: '1' }), mine({ id: '2' })])).toBeNull();
+    const refused = mine({ id: '3', state: 'not_sent', reason: 'This number cannot receive text messages.' });
+    expect(guestLastRefusal([mine({ id: '1' }), refused])).toBe(refused);
+    expect(guestLastRefusal([refused, mine({ id: '4' })])).toBeNull();
+    expect(guestLastRefusal([refused, mine({ id: '5', kind: 'dropoff', state: 'no_report' })])).toBe(refused);
+    expect(guestLastRefusal([])).toBeNull();
+    const page = src('pages/Messages.tsx');
+    expect(page).toContain('guestLastRefusal(thread)');
+    expect(page).not.toContain('lastTillRefusal(list)');
+    expect(page).toContain('The last text to this guest was not sent:');
+    expect(page).not.toContain('The last text from this till was not sent');
   });
 
   it('a send refused because the number is no member says so', () => {

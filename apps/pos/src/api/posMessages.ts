@@ -103,3 +103,12 @@ export function lastTillRefusal(messages: readonly PosMessage[]): PosMessage | n
   const newest = messages.find((m) => m.kind === 'till');
   return newest?.state === 'not_sent' ? newest : null;
 }
+
+/**
+ * The open guest's own newest text from this tab, when it was refused: what
+ * the composer says above itself. `thread` is that guest's messages oldest
+ * first; another guest's refusal is never told as this guest's.
+ */
+export function guestLastRefusal(thread: readonly PosMessage[]): PosMessage | null {
+  return lastTillRefusal([...thread].reverse());
+}

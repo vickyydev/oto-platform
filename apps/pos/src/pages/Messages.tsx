@@ -11,8 +11,8 @@ import { membersApi } from '@/api/platform';
 import {
   KIND_LABEL,
   POS_MESSAGE_MAX,
+  guestLastRefusal,
   guestsOf,
-  lastTillRefusal,
   posMessagesApi,
   recipientChanged,
   sendFailure,
@@ -347,7 +347,7 @@ export function PosMessagesView() {
   }, []);
 
   const guests = useMemo(() => guestsOf(list), [list]);
-  const refusal = useMemo(() => lastTillRefusal(list), [list]);
+  const refusal = useMemo(() => guestLastRefusal(thread), [thread]);
 
   const openGuest = (g: PosGuest) => {
     setOpenKey(g.key);
@@ -481,7 +481,7 @@ export function PosMessagesView() {
                   {refusal && (
                     <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 px-3 py-2 text-xs">
                       <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                      The last text from this till was not sent: {refusal.reason ?? 'the provider refused it.'}
+                      The last text to this guest was not sent: {refusal.reason ?? 'the provider refused it.'}
                     </p>
                   )}
                   <div className="flex items-end gap-2">
