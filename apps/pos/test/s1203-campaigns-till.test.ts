@@ -7,7 +7,7 @@ import type { TicketCampaign } from '@oto/shared';
 import { buildCartPayload, localQuote, type CartIdentity } from '@/api/sales';
 import { apiPackageToTicketType } from '@/api/mappers';
 import type { ApiTicketPackage } from '@/api/platform';
-import { ReceptionDoors } from '@/components/till/campaigns/ReceptionDoors';
+import { StepIdentify } from '@/components/till/StepIdentify';
 import { CampaignsDoor, GoldenEntry, GroupSale } from '@/components/till/campaigns/CampaignsDoor';
 import { StepAddTicket } from '@/components/till/StepAddTicket';
 import {
@@ -132,13 +132,27 @@ describe('the catalogue grouped into campaigns', () => {
 });
 
 describe('the doors', () => {
-  it('the start screen offers Park Admission, Campaigns and Birthday Sale, and asks no phone', () => {
-    const html = markup(createElement(ReceptionDoors, { onParkAdmission: noop, onCampaigns: noop, campaignCount: 5 }));
-    const order = ['Park Admission', 'Campaigns', 'Birthday Sale'].map((label) => html.indexOf(label));
+  it('Park Admission offers Redeem Booking, Birthday Sale and Campaigns at its foot, with the number on sale', () => {
+    const html = markup(createElement(StepIdentify, {
+      phone: '', nickname: '', member: null, onRedeemBooking: noop, onCampaigns: noop, campaignCount: 5,
+    }));
+    expect(html).toContain('Membership Check');
+    const order = ['Redeem Booking', 'Birthday Sale', 'Campaigns'].map((label) => html.indexOf(label));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).toContain('5 campaigns on sale today. No phone number needed.');
-    expect(html).not.toContain('Waiting for the customer');
+    expect(html).toContain('title="5 campaigns on sale today. No phone number needed."');
+    expect(html).toMatch(/data-testid="campaigns-count"[^>]*>5</);
+    expect(html).not.toContain('New Sale');
+  });
+
+  it('with no campaign on sale the button stays and says so, as the start screen’s door did; without a handler it is not drawn', () => {
+    const none = markup(createElement(StepIdentify, { phone: '', nickname: '', member: null, onCampaigns: noop, campaignCount: 0 }));
+    expect(none).toContain('data-testid="campaigns-door"');
+    expect(none).toContain('title="No campaign is on sale today."');
+    expect(none).not.toContain('data-testid="campaigns-count"');
+    const one = markup(createElement(StepIdentify, { phone: '', nickname: '', member: null, onCampaigns: noop, campaignCount: 1 }));
+    expect(one).toContain('title="1 campaign on sale today. No phone number needed."');
+    expect(markup(createElement(StepIdentify, { phone: '', nickname: '', member: null }))).not.toContain('campaigns-door');
   });
 
   it('a campaign goes where its rules say', () => {
@@ -160,15 +174,19 @@ describe('the doors', () => {
     expect(markup(createElement(CampaignsDoor, { ...props, campaigns: [] }))).toContain('No campaign is on sale today');
   });
 
-  it('the till shows the doors first, Park Admission’s phone step behind its door, and the display asks no phone before it', () => {
+  it('the till rests on Park Admission with the display on its language screen; Campaigns opens with no phone and Back returns', () => {
     const till = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'Till.tsx'), 'utf8');
-    expect(till).toMatch(/useState<ReceptionDoor>\(recovered \? 'admission' : 'start'\)/);
-    expect(till).toMatch(/\{step === 1 && door === 'start' && \(\s*<ReceptionDoors/);
-    expect(till).toMatch(/\{step === 1 && door === 'campaigns' && \(\s*<CampaignsDoor/);
+    expect(till).toContain("useState<'admission' | 'campaigns'>('admission')");
+    expect(till).not.toContain('<ReceptionDoors');
+    expect(till).toMatch(/\{step === 1 && door === 'campaigns' && \(\s*<CampaignsDoor\s*campaigns=\{campaignsToday\}\s*onBack=\{\(\) => \{ setCampaign\(null\); setDoor\('admission'\); \}\}/);
     expect(till).toMatch(/\{step === 1 && door === 'admission' && \(\s*<StepIdentify/);
-    expect(till).toMatch(/else if \(step === 1 && door === 'admission'\) customerStage = 'identify';\s*else if \(step === 1\) customerStage = 'welcome';/);
-    // Every new sale starts at the doors; a campaign sale goes to payment with no details step.
-    expect(till).toMatch(/setStep\(1\);\s*\/\/ SCRUM-1203[^\n]*\n\s*setDoor\('start'\);\s*setCampaign\(null\);/);
+    // The button on Park Admission, offered while no number is in (as the start screen's door was).
+    expect(till).toContain("onCampaigns={!customerPhone && !member ? () => { setCampaign(null); setDoor('campaigns'); } : undefined}");
+    expect(till).toContain('campaignCount={campaignsToday.length}');
+    // At rest the display asks for the language then the phone, as before the doors; Campaigns keeps its welcome.
+    expect(till).toMatch(/else if \(step === 1 && door === 'campaigns'\) customerStage = 'welcome';\s*else if \(step === 1\) customerStage = 'identify';/);
+    // Every new sale starts on Park Admission; a campaign sale goes to payment with no details step.
+    expect(till).toMatch(/setStep\(1\);\s*\/\/ SCRUM-1203[^\n]*\n\s*setDoor\('admission'\);\s*setCampaign\(null\);/);
     expect(till).toMatch(/const proceedToPayment = \(\) => \{[\s\S]{0,220}if \(campaign\) \{\s*setStep\(5\);\s*return;\s*\}/);
   });
 });
