@@ -19,6 +19,7 @@ import { BRANCH_MANAGER, RECEPTION, createTestContext, signInAs, takeStation, te
 let ctx: TestContext;
 let reception: string;
 let manager: string;
+let stationless: string;
 let tillId: string;
 let receiptPrinterId: string;
 let counterTwoId: string;
@@ -30,6 +31,7 @@ beforeAll(async () => {
   ctx = await createTestContext();
   reception = await signInAs(ctx.app, RECEPTION.phone, RECEPTION.password);
   manager = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
+  stationless = await signInAs(ctx.app, BRANCH_MANAGER.phone, BRANCH_MANAGER.password);
   const [hkt] = await ctx.db.select().from(branch).where(eq(branch.code, 'hkt-central'));
   operatorId = hkt!.operatorId;
   const [till] = await ctx.db.select().from(station).where(and(eq(station.branchId, hkt!.id), eq(station.codePrefix, 'T1')));
@@ -41,6 +43,8 @@ beforeAll(async () => {
     .from(stationDevice)
     .where(and(eq(stationDevice.stationId, tillId), eq(stationDevice.role, 'receipt')));
   receiptPrinterId = receipt!.deviceId;
+  // The manager makes refunds standing at Reception Till 1, as at the counter.
+  await takeStation(ctx.app, manager, tillId);
   await ctx.db.insert(stationDevice).values({ id: newId(), stationId: tillId, role: 'bar', deviceId: receiptPrinterId });
   const [mali] = await ctx.db.select().from(member).where(eq(member.phone, '+66811111111'));
   maliId = mali!.id;
@@ -162,6 +166,15 @@ describe('SCRUM-1209 — the refund receipt is queued with the refund', () => {
     const jobs = await receiptJobsOf(res.json().refund.id);
     expect(jobs).toHaveLength(1);
     expect(jobs[0]!.stationId).toBe(counterTwoId);
+  });
+
+  it('a refund from a session at no till records the refund and queues no paper anywhere', async () => {
+    const saleId = await cashSale();
+    const res = await refundOf(saleId, { mode: 'whole', reason: 'Guest left', actionId: newId() }, stationless);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().refundStatus).toBe('refunded');
+    expect(res.json().printing).toEqual({ notes: [] });
+    expect(await receiptJobsOf(res.json().refund.id)).toEqual([]);
   });
 
   it('the same press again, by its action id, answers the refund and queues no second receipt', async () => {

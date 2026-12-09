@@ -312,7 +312,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
               state.setRequests([]);
             }}
           />
-          <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} />
+          <RefundHistory refunds={detail?.refunds ?? []} fmt={fmt} jobs={detail?.printJobs ?? []} />
           <MissedPrepNotice key={sale.id} saleId={sale.id} jobs={detail?.printJobs ?? []} mayReprint={state.mayReprint} onChange={state.refresh} />
           <ReprintHistory
             jobs={detail?.printJobs ?? []}

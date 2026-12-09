@@ -26,6 +26,9 @@ import type { Tx } from './tx';
  * printed offline (`PRINTED_ON_BOX`), and a refund receipt is not that sale's
  * first print.
  *
+ * A session at no till prints nothing and says nothing; the refund's card in
+ * History then shows no refund receipt line.
+ *
  * A station with no box, or no receipt printer: the refund stands, the job is
  * `skipped` where there is a box, and the note says no refund receipt was
  * printed, as a sale's printing notes do. Under a savepoint and never
@@ -55,9 +58,9 @@ export async function queueRefundReceipt(
     now: Date;
   },
 ): Promise<RefundReceiptOutcome> {
-  if (!q.stationId) {
-    return { job: null, note: 'Refund receipt not printed — this session is not at a till' };
-  }
+  // A session at no till (a manager away from the counter) has no printer of
+  // its own, and paper at some other till nobody is standing at helps nobody.
+  if (!q.stationId) return { job: null, note: null };
   try {
     return await tx.transaction(async (sp): Promise<RefundReceiptOutcome> => {
       const [first] = await sp
