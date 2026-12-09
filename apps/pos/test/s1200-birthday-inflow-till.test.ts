@@ -170,7 +170,8 @@ describe('the flow inside the till', () => {
     expect(flow).toContain('<BookingConfirmationCard');
     // The deposit's own methods and call, as the deposit window takes it.
     const deposit = read('../src/components/parties/booking/BirthdayDepositStep.tsx');
-    expect(deposit).toContain('getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind))');
+    // QR is left to the deposit window, which records it only once the gateway confirms.
+    expect(deposit).toContain("getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind) && m.kind !== 'qr')");
     expect(deposit).toContain('takePartyDepositOnPlatform');
     // The hand-over is held above the till's lock.
     const till = read('../src/pages/Till.tsx');

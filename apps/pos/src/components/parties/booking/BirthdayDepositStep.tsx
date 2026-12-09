@@ -54,7 +54,10 @@ interface BirthdayDepositStepProps {
  * the middle of it loses nothing.
  */
 export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPay, deposit, onChange, onClose }: BirthdayDepositStepProps) {
-  const methods = useMemo(() => getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind)), []);
+  // A QR deposit is recorded only once the payment gateway confirms it, which
+  // the deposit window does (`usePartyTender`); this step records on "Deposit
+  // received", so it offers the window's other methods and never QR.
+  const methods = useMemo(() => getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind) && m.kind !== 'qr'), []);
   const { station } = useStation();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
