@@ -51,14 +51,16 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
           {holder.status === 'active' && <><Button onClick={() => onOpen('/order-station')}>F&amp;B</Button>
             <Button onClick={() => onOpen('/merch-station')}>Shop</Button></>}
           <Button variant="outline" onClick={() => onOpen('/history')}>History</Button>
-          {/* SCRUM-1204 — the parent is leaving: this child stays on Drop-Off, same wristband. */}
-          {holder.kind === 'kid' && holder.status === 'active' && holder.saleId && onAddDropOff &&
+          {/* SCRUM-1204 — the parent is leaving: a child of this band's sale stays on Drop-Off, same wristband.
+              Any active band of the sale opens it; a child's own band is chosen for staff. */}
+          {holder.status === 'active' && holder.saleId && onAddDropOff &&
             <Button variant="outline" disabled={offline} title={offline ? SUPERVISION_ADDITION_REFUSALS.offline : undefined}
               onClick={() => setAddingDropOff(true)} data-testid="wristband-add-dropoff">Add Drop-Off</Button>}
         </div>
-        {offline && holder.kind === 'kid' && holder.status === 'active' && holder.saleId &&
+        {offline && holder.status === 'active' && holder.saleId && onAddDropOff &&
           <p role="status" className="text-sm text-muted-foreground">{SUPERVISION_ADDITION_REFUSALS.offline}</p>}
-        {addingDropOff && holder.saleId && <AddDropOffChooser saleId={holder.saleId} preselectBandId={holder.bandId}
+        {addingDropOff && holder.saleId && <AddDropOffChooser saleId={holder.saleId}
+          preselectBandId={holder.kind === 'kid' ? holder.bandId : null}
           offline={offline} onClose={() => setAddingDropOff(false)} {...(onAddDropOff ? { onHandoff: onAddDropOff } : {})} />}
       </>}
     </DialogContent>

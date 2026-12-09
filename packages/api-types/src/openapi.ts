@@ -14808,7 +14808,7 @@ export interface paths {
                                         /** @enum {boolean} */
                                         supported: true;
                                         /** @enum {string} */
-                                        subject: "event_pass" | "party_balance" | "extra_hour";
+                                        subject: "event_pass" | "party_balance" | "extra_hour" | "drop_off";
                                         /** @enum {string} */
                                         method: "qr" | "card";
                                         lines?: {

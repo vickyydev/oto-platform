@@ -33099,7 +33099,8 @@
                                       "enum": [
                                         "event_pass",
                                         "party_balance",
-                                        "extra_hour"
+                                        "extra_hour",
+                                        "drop_off"
                                       ]
                                     },
                                     "method": {
