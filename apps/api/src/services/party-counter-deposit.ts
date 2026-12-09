@@ -65,6 +65,10 @@ import { withTx, type Exec, type OpContext } from './tx';
  * since the till showed it; a cancelled, archived or settled party. The same
  * deposit id again answers what it took, and takes nothing (an offline retry,
  * a double press).
+ *
+ * SCRUM-1200 — the deposit prints its slip on this counter's receipt printer,
+ * once (`printPartyDepositSlip`, inside this transaction, never undoing the
+ * money); a counter with no receipt printer answers why in `receiptNotes`.
  */
 
 export interface PartyDepositResult {

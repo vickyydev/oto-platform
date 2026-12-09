@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, ne } from 'drizzle-orm';
 import { branch, operator, partyPayment, paymentAttempt, paymentMethod, printJob, station } from '@oto/db';
 import {
   PAYMENT_ATTEMPT_TAKEN_STATUSES,
@@ -6,6 +6,7 @@ import {
   partyDepositSlipDocument,
   partySettleFormDefaults,
   receiptTenderLabel,
+  reprintRootOf,
   type PartyDepositSlipReprintAnswer,
   type PartyDepositSlipReprintBody,
 } from '@oto/shared';
@@ -288,8 +289,9 @@ export async function printPartyDepositSlip(
  * `POST /parties/:id/deposits/:paymentId/slip` — "Print again" on the party
  * page's line of a deposit: a copy of the slip as it was composed, on the
  * receipt printer of the till pressing it. A deposit recorded before slips
- * existed gets its first slip here. The same action id again answers the job
- * it made and prints nothing.
+ * existed gets its first slip here, and one whose slip never reached a printer
+ * (taken at a till with none) prints it as the first slip, not a copy. The
+ * same action id again answers the job it made and prints nothing.
  */
 export async function reprintPartyDepositSlip(
   db: Exec,
@@ -348,6 +350,20 @@ export async function reprintPartyDepositSlip(
       if (first.status === 'failed') throw errors.conflict('PARTY_DEPOSIT_SLIP_FAILED', first.note ?? 'The slip could not be made');
       return { replayed: false, printed: first.status === 'printed', printJobId: first.printJobId, note: first.note };
     }
+    // A copy once a slip has gone to a printer; until then (no printer where it
+    // was taken) this is the family's first slip, and it says no "(copy)".
+    const [sent] = await tx
+      .select({ id: printJob.id, reprintOf: printJob.reprintOf })
+      .from(printJob)
+      .where(
+        and(
+          eq(printJob.subjectType, PARTY_DEPOSIT_SLIP_SUBJECT),
+          eq(printJob.subjectId, deposit.id),
+          ne(printJob.status, 'skipped'),
+        ),
+      )
+      .orderBy(asc(printJob.queuedAt), asc(printJob.id))
+      .limit(1);
     const job = await queueSlip(tx, {
       operatorId: deposit.operatorId,
       branchId: deposit.branchId,
@@ -357,8 +373,7 @@ export async function reprintPartyDepositSlip(
       actionId,
       ...(actor.requestId ? { requestId: actor.requestId } : {}),
       now,
-      reprintOf: stored.printJobId,
-      reprintReason: 'Print again from the party page',
+      ...(sent ? { reprintOf: reprintRootOf(sent), reprintReason: 'Print again from the party page' } : {}),
     });
     const printed = job?.status === 'queued';
     await audit.record(tx, {

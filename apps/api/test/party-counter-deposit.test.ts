@@ -930,7 +930,15 @@ describe('SCRUM-1200 — a deposit prints its slip on the counter receipt printe
     const here = await printAgain(depositId);
     expect(here.status, JSON.stringify(here.body)).toBe(200);
     expect(here.body).toMatchObject({ printed: true, note: null });
-    expect((await slipOf(here.body.printJobId!)).tenders.find((t) => t.label === 'Paid so far')?.amount).toBe(formatTHB(500_000));
+    // Nothing reached a printer before: this is the family's first slip, not a copy.
+    const firstPaper = await slipOf(here.body.printJobId!);
+    expect(firstPaper.title).toBe('Party deposit');
+    expect(firstPaper.tenders.find((t) => t.label === 'Paid so far')?.amount).toBe(formatTHB(500_000));
+    const copy = await printAgain(depositId);
+    expect(copy.body).toMatchObject({ printed: true });
+    expect((await slipOf(copy.body.printJobId!)).title).toBe('Party deposit (copy)');
+    const [copyJob] = await ctx.db.select().from(printJob).where(eq(printJob.id, copy.body.printJobId!));
+    expect(copyJob!.reprintOf).toBe(here.body.printJobId);
   });
 
   it('Print again for a deposit that is not this party\'s is 404', async () => {
