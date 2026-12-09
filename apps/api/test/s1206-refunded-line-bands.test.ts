@@ -133,6 +133,26 @@ describe('a ticket line refunded by item', () => {
   });
 });
 
+describe('"Print wristbands" on a band-less sale refunded by item', () => {
+  it('issues the bands of the line still standing and none for the refunded line', async () => {
+    const { saleId, ofA, kidsA, kidsB } = await twoLineSale(true);
+    expect(await bandsOf(saleId)).toHaveLength(0);
+    const refunded = await refundItems(saleId, ofA.map((l) => l.id));
+    expect(refunded.statusCode, refunded.body).toBe(200);
+    for (const kind of ['kids_bands', 'adult_bands'] as const) {
+      const pressed = await ctx.app.inject({
+        method: 'POST', url: `/sales/${saleId}/reprints`, headers: { cookie: till }, payload: { kind, actionId: newId() },
+      });
+      expect(pressed.statusCode, pressed.body).toBe(200);
+    }
+    const bands = await bandsOf(saleId);
+    const aIds = new Set(ofA.map((l) => l.id));
+    expect(bands.some((b) => b.kind === 'kid' && b.saleLineId === kidsB.id)).toBe(true);
+    expect(bands.filter((b) => b.saleLineId === kidsA.id)).toHaveLength(0);
+    expect(bands.filter((b) => b.saleLineId && aIds.has(b.saleLineId))).toHaveLength(0);
+  });
+});
+
 describe('a band that was never scanned', () => {
   it('has no end while its sale\'s day lasts, and stops at that day\'s end', async () => {
     const { saleId } = await twoLineSale(false);
