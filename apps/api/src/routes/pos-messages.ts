@@ -70,7 +70,7 @@ export async function posMessageRoutes(app: App): Promise<void> {
   app.post(
     '/',
     {
-      config: { permission: 'pos:member:update', stationTrading: true },
+      config: { permission: 'pos:member:update' },
       schema: {
         description:
           'Send a text to a registered member from the till (SMS through the guest sender); stored in their Inbox thread with the provider’s answer',

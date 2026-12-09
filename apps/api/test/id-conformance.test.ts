@@ -332,6 +332,9 @@ const PLATFORM_NAMED: Record<string, string> = {
     'a Console decision on a fingerprint, online only; a fresh mute supersedes the one in force, one press per Idempotency-Key',
   'POST /parties/:id/booking-confirmation':
     "SCRUM-1200: an Inbox line the platform queues (as a staff reply's), online only; one press per Idempotency-Key, Send again is a new line",
+  // SCRUM-733: a text from the till's Messages tab is an Inbox line the platform writes, as the booking confirmation's.
+  'POST /pos-messages':
+    "SCRUM-733: an Inbox line the platform writes after the send, online only; one press per Idempotency-Key, a new text is a new line",
   'POST /menu/categories': NEXT_PASS,
   'POST /menu/discounts': NEXT_PASS,
   'POST /menu/modifier-groups': NEXT_PASS,
