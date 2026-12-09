@@ -4,6 +4,7 @@ import { apiBranchIdForSlug } from '@/api/catalogBridge';
 import { partyArrivalsApi } from '@/api/partyArrivals';
 import { useOperator } from '@/auth/OperatorContext';
 import { ApiError } from '@/api/client';
+import { EVENTS_NOT_LINKED } from '@/api/events';
 import {
   previewSettlementOnPlatform,
   settlePartyOnPlatform,
@@ -316,7 +317,8 @@ export function PartySettleModal({ open, onOpenChange, party, plan, stationId, r
         }
         // SCRUM-1200 — no answer, or the platform's own fault (a 5xx): asked once more by itself
         // after a second, then said in plain words with Try again. A refusal (409) is its own words.
-        const passing = outcome.status === undefined || outcome.status >= 500;
+        // A branch not linked to the platform is no passing fault: its own words stay, with no retry.
+        const passing = outcome.status === undefined ? outcome.message !== EVENTS_NOT_LINKED : outcome.status >= 500;
         if (passing && !retried) {
           retried = true;
           timer = setTimeout(ask, 1000);
