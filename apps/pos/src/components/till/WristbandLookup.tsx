@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { BandDestination, BandRead } from '@/lib/bandHandoff';
 import { AddDropOffChooser } from '@/components/history/SupervisionAdditions';
-import type { SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
+import { lookupAddDropOffRefusal, type SupervisionAdditionHandoff } from '@/lib/supervisionAddition';
+import { readSupervisionAdditions, type SupervisionAdditionsRead } from '@/api/history';
 import { SUPERVISION_ADDITION_REFUSALS } from '@oto/shared';
 import { DropOffPhoto } from './DropOffPhoto';
 import { TouchText } from './TouchText';
@@ -86,7 +87,18 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
   const [holder, setHolder] = useState<ApiResponse<'/sales/band-holder', 'get'> | null>(null);
   const [error, setError] = useState(false);
   const [addingDropOff, setAddingDropOff] = useState(false);
+  // SCRUM-1204 — the sale's child wristbands as History's Add Drop-Off reads them, for the button's rule.
+  const [additions, setAdditions] = useState<SupervisionAdditionsRead | null>(null);
   const { can } = useOperator();
+  const additionSaleId = holder?.found && holder.status === 'active' && onAddDropOff && !offline ? holder.saleId : null;
+  useEffect(() => {
+    let current = true;
+    setAdditions(null);
+    if (!additionSaleId) return;
+    readSupervisionAdditions(additionSaleId).then(answer => { if (current) setAdditions(answer); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [additionSaleId]);
+  const dropOffRefusal = holder?.found ? lookupAddDropOffRefusal(additions, holder.kind === 'kid' ? holder.bandId : null) : null;
   useEffect(() => {
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -123,11 +135,14 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen, offline = fal
           {/* SCRUM-1204 — the parent is leaving: a child of this band's sale stays on Drop-Off, same wristband.
               Any active band of the sale opens it; a child's own band is chosen for staff. */}
           {holder.status === 'active' && holder.saleId && onAddDropOff &&
-            <Button variant="outline" disabled={offline} title={offline ? SUPERVISION_ADDITION_REFUSALS.offline : undefined}
+            <Button variant="outline" disabled={offline || dropOffRefusal !== null}
+              title={offline ? SUPERVISION_ADDITION_REFUSALS.offline : (dropOffRefusal ?? undefined)}
               onClick={() => setAddingDropOff(true)} data-testid="wristband-add-dropoff">Add Drop-Off</Button>}
         </div>
         {offline && holder.status === 'active' && holder.saleId && onAddDropOff &&
           <p role="status" className="text-sm text-muted-foreground">{SUPERVISION_ADDITION_REFUSALS.offline}</p>}
+        {!offline && dropOffRefusal && holder.status === 'active' && holder.saleId && onAddDropOff &&
+          <p role="status" className="text-sm text-muted-foreground" data-testid="wristband-add-dropoff-refusal">{dropOffRefusal}</p>}
         {addingDropOff && holder.saleId && <AddDropOffChooser saleId={holder.saleId}
           preselectBandId={holder.kind === 'kid' ? holder.bandId : null}
           offline={offline} onClose={() => setAddingDropOff(false)} {...(onAddDropOff ? { onHandoff: onAddDropOff } : {})} />}

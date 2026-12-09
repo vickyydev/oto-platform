@@ -1,10 +1,11 @@
 import { and, eq, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, band, box, branch, eventAttendeeLink, eventCheckin, partySettlement, station } from '@oto/db';
+import { auditLog, band, box, branch, eventAttendeeLink, eventCheckin, partySettlement, sale, station } from '@oto/db';
 import {
   businessDate,
   businessDayEndsAt,
+  eventListedOn,
   newId,
   parseDayStart,
   partyArrivalsDisplay,
@@ -24,6 +25,7 @@ import type {
   OtoAppDirectory,
 } from '../src/services/otoapp-directory';
 import { withBandGateDetails } from '../src/services/band-gate-details';
+import { mintSaleBands } from '../src/services/bands';
 import { CENTRAL_BRANCH_CODE, RECEPTION, branchIdByCode, createTestContext, signInAs, teardownAll, type TestContext } from './helpers';
 
 /**
@@ -286,6 +288,33 @@ describe('POST /parties/:id/arrivals — one band for one arriving guest', () =>
     expect(details!.validUntil).toBe(dayEnds.toISOString());
   });
 
+  it("a party's kids band opens the entrance by itself on the party's day, never after it, never revoked; the adult band is unchanged", async () => {
+    const [row] = await ctx.db.select().from(band).where(eq(band.id, kidBandId));
+    // Today (the party's day), and a minute before the day ends.
+    expect((await withBandGateDetails(ctx.db, [row!]))[0]!.childEntryAllowed).toBe(true);
+    expect((await withBandGateDetails(ctx.db, [row!], new Date(dayEnds.getTime() - 60_000)))[0]!.childEntryAllowed).toBe(true);
+    // The day after: no entry by itself.
+    expect((await withBandGateDetails(ctx.db, [row!], new Date(dayEnds.getTime() + 60_000)))[0]!.childEntryAllowed).toBeUndefined();
+    // A revoked or replaced band, or one at another branch: none.
+    const [revoked, replaced, elsewhere] = await withBandGateDetails(ctx.db, [
+      { ...row!, status: 'revoked' },
+      { ...row!, status: 'replaced' },
+      { ...row!, branchId: newId() },
+    ]);
+    for (const r of [revoked, replaced, elsewhere]) expect(r!.childEntryAllowed).toBeUndefined();
+    // The party's adult band: gate access on its own flag, as before; never a child's entry.
+    const adults = await ctx.db
+      .select({ b: band })
+      .from(band)
+      .innerJoin(eventCheckin, eq(eventCheckin.id, band.eventCheckinId))
+      .where(and(eq(eventCheckin.otoappEventId, party), eq(band.kind, 'adult')));
+    expect(adults.length).toBeGreaterThan(0);
+    for (const a of await withBandGateDetails(ctx.db, adults.map((x) => x.b))) {
+      expect(a).toMatchObject({ gateAccess: true, validUntil: dayEnds.toISOString() });
+      expect(a.childEntryAllowed).toBeUndefined();
+    }
+  });
+
   it('guests beyond the package are counted as extra, not charged at the door', async () => {
     await arrive(party, 'kid');
     const third = await arrive(party, 'kid');
@@ -339,6 +368,101 @@ describe('POST /parties/:id/arrivals — one band for one arriving guest', () =>
     expect((fin.json() as { finalised: boolean }).finalised).toBe(true);
     // Every guest already wears a band: the close prints none.
     expect(await ctx.db.select().from(band).where(eq(band.saleId, settled.body.sale.id))).toHaveLength(0);
+  });
+});
+
+// =============================================================================
+// A party's kids bands at the entrance gate
+// =============================================================================
+
+describe("a party's kids bands open the entrance by themselves, as its adult bands do", () => {
+  const settleParty = async (eventId: string) => {
+    await appParty(eventId);
+    await appPlan(eventId, { kids: 2, adults: 1 });
+    const counts = { branchId: central, stationId: till, kids: 2, adults: 1, socksGiven: 0, addOnIds: [], entertainmentIds: [] };
+    const preview = await call<PartySettlePreviewAnswer>('POST', `/parties/${eventId}/settle/preview`, counts);
+    expect(preview.status, JSON.stringify(preview.body)).toBe(200);
+    const settled = await call<PartySettleAnswer>('POST', `/parties/${eventId}/settle`, {
+      ...counts,
+      settlementId: newId(),
+      saleId: newId(),
+      expectedTotalSatang: preview.body.quote.totalSatang,
+    });
+    expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+    return settled.body.sale;
+  };
+  /** The bands the settlement owes, printed while its balance is still open. */
+  const printOpen = async (saleId: string) => {
+    const [row] = await ctx.db.select().from(sale).where(eq(sale.id, saleId));
+    return ctx.db.transaction((tx) => mintSaleBands(tx, row!, 'T1', { stationId: till, boxId: null, now: new Date() }));
+  };
+
+  it('a kids band of an open (unpaid) settlement has the entry; the adult band keeps its own gate access', async () => {
+    const open = await settleParty(newId());
+    expect(open.status).toBe('tendering');
+    const { minted } = await printOpen(open.id);
+    const kid = minted.find((b) => b.kind === 'kid')!;
+    const adult = minted.find((b) => b.kind === 'adult')!;
+    expect(kid).toMatchObject({ gateAccess: false, status: 'active' });
+    expect(adult).toMatchObject({ gateAccess: true, status: 'active' });
+    const [k, a] = await withBandGateDetails(ctx.db, [kid, adult]);
+    expect(k!.childEntryAllowed).toBe(true);
+    expect(a!.childEntryAllowed).toBeUndefined();
+    const [revoked, elsewhere] = await withBandGateDetails(ctx.db, [{ ...kid, status: 'revoked' }, { ...kid, branchId: newId() }]);
+    expect(revoked!.childEntryAllowed).toBeUndefined();
+    expect(elsewhere!.childEntryAllowed).toBeUndefined();
+  });
+
+  it('a kids band of a voided settlement has none', async () => {
+    const open = await settleParty(newId());
+    const { minted } = await printOpen(open.id);
+    const kid = minted.find((b) => b.kind === 'kid')!;
+    const voided = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${open.id}/void`,
+      payload: { reason: 'ZZ TEST party moved' },
+      headers: { cookie: reception, 'idempotency-key': newId() },
+    });
+    expect(voided.statusCode, voided.body).toBe(200);
+    const [stored] = await ctx.db.select().from(band).where(eq(band.id, kid.id));
+    // As stored, and even were the band still active: the voided sale admits nobody.
+    const [asStored, stillActive] = await withBandGateDetails(ctx.db, [stored!, { ...stored!, status: 'active' }]);
+    expect(asStored!.childEntryAllowed).toBeUndefined();
+    expect(stillActive!.childEntryAllowed).toBeUndefined();
+  });
+
+  it('a kids band of a settlement paid at the close has the entry', async () => {
+    const open = await settleParty(newId());
+    const fin = await ctx.app.inject({
+      method: 'POST',
+      url: `/sales/${open.id}/finalise`,
+      payload: { method: 'cash', tenderedSatang: open.grossSatang },
+      headers: { cookie: reception, 'x-oto-action-id': newId() },
+    });
+    expect(fin.statusCode, fin.body).toBe(200);
+    const bands = await ctx.db.select().from(band).where(eq(band.saleId, open.id));
+    expect(bands.filter((b) => b.kind === 'kid')).toHaveLength(2);
+    for (const d of await withBandGateDetails(ctx.db, bands)) {
+      if (d.kind === 'kid') {
+        expect(d.childEntryAllowed).toBe(true);
+      } else {
+        expect(d.gateAccess).toBe(true);
+        expect(d.childEntryAllowed).toBeUndefined();
+      }
+    }
+  });
+
+  it('a kids band whose party check-in was checked out has no entry by itself', async () => {
+    const eventId = newId();
+    await appParty(eventId);
+    await appPlan(eventId, { kids: 2, adults: 1 });
+    const id = newId();
+    const res = await arrive(eventId, 'kid', id);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const [row] = await ctx.db.select().from(band).where(eq(band.eventCheckinId, id));
+    expect((await withBandGateDetails(ctx.db, [row!]))[0]!.childEntryAllowed).toBe(true);
+    await ctx.db.update(eventCheckin).set({ checkedOutAt: new Date() }).where(eq(eventCheckin.id, id));
+    expect((await withBandGateDetails(ctx.db, [row!]))[0]!.childEntryAllowed).toBeUndefined();
   });
 });
 
@@ -418,5 +542,53 @@ describe('discarding a party band issued by mistake', () => {
     expect(next.status, JSON.stringify(next.body)).toBe(200);
     expect(next.body.arrivals).toMatchObject({ kidsArrived: 2 });
     void first;
+  });
+});
+
+// =============================================================================
+// SCRUM-1200 — "today" is the branch's business day, not the calendar's
+// =============================================================================
+
+describe("SCRUM-1200: a party is on today by the branch's business day", () => {
+  const party = (date: string) => ({ type: 'party' as const, startDate: date, endDate: date });
+  const BANGKOK = 'Asia/Bangkok';
+
+  it('a party dated today is on in the evening; one dated tomorrow is not', () => {
+    const evening = new Date('2026-12-09T11:30:00Z'); // 18:30 in Phuket
+    expect(businessDate(evening, BANGKOK, 0)).toBe('2026-12-09');
+    expect(eventListedOn(party('2026-12-09'), businessDate(evening, BANGKOK, 0))).toBe(true);
+    expect(eventListedOn(party('2026-12-10'), businessDate(evening, BANGKOK, 0))).toBe(false);
+  });
+
+  it("after midnight, a day that starts at midnight has moved on; a day the branch keeps open past it has not", () => {
+    const afterMidnight = new Date('2026-12-09T17:30:00Z'); // 00:30 on 10 December in Phuket
+    expect(eventListedOn(party('2026-12-09'), businessDate(afterMidnight, BANGKOK, 0))).toBe(false);
+    expect(eventListedOn(party('2026-12-10'), businessDate(afterMidnight, BANGKOK, 0))).toBe(true);
+    // A branch whose day starts at 02:00: 00:30 is still the 9th.
+    expect(eventListedOn(party('2026-12-09'), businessDate(afterMidnight, BANGKOK, 120))).toBe(true);
+    expect(eventListedOn(party('2026-12-10'), businessDate(afterMidnight, BANGKOK, 120))).toBe(false);
+  });
+
+  it("the route reads the branch's own day start: with the old day still open, its party is on and the next day's is not", async () => {
+    const [hkt] = await ctx.db.select().from(branch).where(eq(branch.id, central));
+    const calendarToday = businessDate(new Date(), hkt!.timezone, 0);
+    const yesterday = new Date(`${calendarToday}T00:00:00Z`);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    const oldDay = yesterday.toISOString().slice(0, 10);
+    const onOldDay = newId();
+    const onCalendarDay = newId();
+    await appParty(onOldDay, { date: oldDay });
+    await appParty(onCalendarDay, { date: calendarToday });
+    // The branch's day starts at 23:59, so until then the old day is still open.
+    await ctx.db.update(branch).set({ businessDayStart: '23:59' }).where(eq(branch.id, central));
+    try {
+      const open = await arrive(onOldDay, 'kid');
+      expect(open.status, JSON.stringify(open.body)).toBe(200);
+      const next = await arrive(onCalendarDay, 'kid');
+      expect(next.status).toBe(409);
+      expect(next.body.error?.code).toBe('PARTY_ARRIVAL_NOT_TODAY');
+    } finally {
+      await ctx.db.update(branch).set({ businessDayStart: hkt!.businessDayStart }).where(eq(branch.id, central));
+    }
   });
 });

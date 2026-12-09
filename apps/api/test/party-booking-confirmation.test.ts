@@ -39,6 +39,8 @@ import {
 
 const INBOX_SECRET = 'zz-test-inbox-simulator-secret-1200-0123456789';
 const DATE = '2099-07-18';
+/** A Wednesday: a package's weekday price. */
+const WEEKDAY = '2099-07-15';
 
 let ctx: TestContext;
 let operatorId: string;
@@ -228,6 +230,45 @@ describe('preview, then Send, through the Inbox send path (simulator)', () => {
     const p = await okPreview(eventId);
     expect(p.text).toContain('Your birthday party booking is confirmed.');
     expect(p.text).toContain('Paid: ฿3,000');
+  });
+
+  it('a booking priced by its package, with a deposit: Total, Paid and Balance are the party page figures, by WhatsApp and by SMS', async () => {
+    // As the till books it: no total on the event, the price in its package
+    // (16,900 on a weekday for ten children and four adults), and 100 paid.
+    const phone = await familyWrites();
+    const eventId = newId();
+    await ctx.db.execute(sql`
+      insert into otoapp.core_events (
+        id, tenant_id, branch_id, event_type, title, event_date, start_time, end_time,
+        total_value, prepayment_amount, child_name, parent_name, whatsapp_phone_e164, num_children, num_adults,
+        status, booking_number, created_at, updated_at)
+      values (
+        ${eventId}, ${appTenant}, ${appCentral}, 'birthday', 'ZZ TEST priced by its package', ${WEEKDAY}, '14:00', '16:00',
+        0, 100, 'ZZ TEST Child', 'ZZ TEST Host', ${phone}, 10, 4,
+        'upcoming', ${`B-${(numberSeq += 1)}`}, (now() at time zone 'UTC'), (now() at time zone 'UTC'))`);
+    const snapshot = newId();
+    await ctx.db.execute(sql`
+      insert into otoapp.beo_package_snapshots (
+        id, event_id, package_name, base_price, kids_included, adults_included, socks_included, hours,
+        price_weekday, price_weekend, extra_child_weekday, extra_child_weekend, extra_adult_weekday, extra_adult_weekend, slips_time)
+      values (
+        ${snapshot}, ${eventId}, 'ZZ TEST Floresta Birthday', 1690000, 10, 4, -1, 3,
+        1690000, 2090000, 130000, 150000, 35000, 50000, '11:00'::time)`);
+
+    const p = await okPreview(eventId);
+    expect(p.text).toContain('Total: ฿16,900');
+    expect(p.text).toContain('Paid: ฿100');
+    expect(p.text).toContain('Balance: ฿16,800');
+    expect(p.text).not.toContain('Total: ฿0');
+
+    const sms = await ctx.app.inject({
+      method: 'POST',
+      url: `/parties/${eventId}/booking-confirmation/sms/prepare`,
+      headers: { cookie: reception, 'idempotency-key': newId() },
+      payload: { branchId: central },
+    });
+    expect(sms.statusCode, sms.body).toBe(200);
+    expect((sms.json() as { text: string }).text).toContain('Paid 100 THB, balance 16,800 THB.');
   });
 
   it('a booking changed since the preview: Send is refused and nothing is written', async () => {

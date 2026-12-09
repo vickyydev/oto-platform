@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   account, band, checkin, child, employee, paymentAttempt, registration, sale, saleLine, saleSupervisionAddition, station,
+  ticketPackage,
 } from '@oto/db';
 import {
   additionStayClock, bandShortCode, computeTaxBreakdown, newId, PAYMENT_ATTEMPT_TAKEN_STATUSES, PRICING_ENGINE_VERSION,
@@ -123,6 +124,15 @@ export async function readSupervisionAdditions(db: Exec, actor: ActorContext, so
   const stayNames = rows.length ? await db.select({ id: checkin.id, childName: checkin.childName, status: checkin.status })
     .from(checkin).where(inArray(checkin.id, rows.map((row) => row.checkinId))) : [];
   const stayOf = new Map(stayNames.map((row) => [row.id, row]));
+  // The receipt each linked charge was given, for History's "Drop-Off added" card.
+  const charges = rows.length ? await db.select({ id: sale.id, receiptNumber: sale.receiptNumber }).from(sale)
+    .where(inArray(sale.id, rows.map((row) => row.chargeSaleId))) : [];
+  const receiptOf = new Map(charges.map((row) => [row.id, row.receiptNumber]));
+  // The chooser names each child's ticket as it was sold ("2 Hours Play"), not the line's "Kids".
+  const packageIds = [...new Set(lines.flatMap((line) => (line.ticketPackageId ? [line.ticketPackageId] : [])))];
+  const packages = packageIds.length ? await db.select({ id: ticketPackage.id, name: ticketPackage.name }).from(ticketPackage)
+    .where(inArray(ticketPackage.id, packageIds)) : [];
+  const packageName = new Map(packages.map((row) => [row.id, row.name]));
   const bands = open ? facts.rows.map((row) => {
     const line = row.saleLineId ? lineOf.get(row.saleLineId) : undefined;
     const entryAt = facts.entries.get(row.id) ?? null;
@@ -134,7 +144,8 @@ export async function readSupervisionAdditions(db: Exec, actor: ActorContext, so
     return {
       id: row.id, shortCode: bandShortCode(row.code), status: row.status, childId: row.childId,
       childName: (row.childId ? facts.childName.get(row.childId) : undefined) ?? facts.supervisedBy.get(row.id)?.childName ?? null,
-      ticketLabel: line?.label ?? null, stayHours: line?.stayHours ?? null,
+      ticketLabel: (line?.ticketPackageId ? packageName.get(line.ticketPackageId) : undefined) ?? line?.label ?? null,
+      stayHours: line?.stayHours ?? null,
       enteredAt: entryAt?.toISOString() ?? null,
       endsAt: clock?.ok && clock.endsAt ? clock.endsAt.toISOString() : null,
       eligible: refusal === null, refusal,
@@ -146,6 +157,7 @@ export async function readSupervisionAdditions(db: Exec, actor: ActorContext, so
     bands,
     additions: rows.map((row) => ({
       ...supervisionAdditionView(row),
+      receiptNumber: receiptOf.get(row.chargeSaleId) ?? null,
       childName: stayOf.get(row.checkinId)?.childName ?? null,
       stayStatus: stayOf.get(row.checkinId)?.status ?? null,
       paymentMethods: [...new Set(tenders.filter((entry) => entry.saleId === row.chargeSaleId).map((entry) => entry.methodCode ?? entry.method))],

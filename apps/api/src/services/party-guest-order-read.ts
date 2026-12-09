@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { band, eventCheckin, partyGuestSale, sale } from '@oto/db';
+import { band, eventCheckin, partyGuestSale, partySettlement, sale } from '@oto/db';
 import { PARTY_BAND_REFUSALS, bandShortCode, type PartyGuestOrderView } from '@oto/shared';
 import { errors } from '../lib/errors';
 import type { Exec } from './tx';
@@ -76,20 +76,61 @@ export function guestOrdersPaidSatang(orders: readonly PartyGuestOrderView[]): n
   return orders.filter((o) => o.state === 'paid').reduce((sum, o) => sum + o.totalSatang, 0);
 }
 
-/** The event check-in behind a party band, and the band. */
-export async function bandWithCheckin(db: Exec, operatorId: string, branchId: string, bandId: string) {
-  const [row] = await db
-    .select({ band, checkin: eventCheckin })
-    .from(band)
-    .innerJoin(eventCheckin, eq(eventCheckin.id, band.eventCheckinId))
-    .where(and(eq(band.id, bandId), eq(band.operatorId, operatorId), eq(eventCheckin.branchId, branchId)))
-    .limit(1);
-  return row ?? null;
+/** A party wristband, however it was issued, and the event it belongs to. */
+export interface PartyBandRow {
+  band: typeof band.$inferSelect;
+  /** The OTO App's event the band belongs to (a party's, for a settlement's band). */
+  eventId: string;
+  /** The check-in that issued it, for the wearer's names and allergy; null on a settlement's band. */
+  checkin: Pick<typeof eventCheckin.$inferSelect, 'childName' | 'parentName' | 'allergy'> | null;
+  /** Whether it can still order: active, and its check-in (if any) neither undone nor checked out. */
+  active: boolean;
 }
 
-/** Whether a band can still order: active, and its check-in neither undone nor checked out. */
-export function bandActive(row: { band: typeof band.$inferSelect; checkin: typeof eventCheckin.$inferSelect }): boolean {
-  return row.band.status === 'active' && !row.checkin.undoneAt && !row.checkin.checkedOutAt;
+/**
+ * SCRUM-1200 — THE ONE ANSWER TO "WHICH PARTY IS THIS WRISTBAND'S", used by
+ * the band look-up, the charge, the guest-order link and the kitchen ticket.
+ *
+ * A party band is either a band of one of the event's check-ins
+ * (`pos.band.event_checkin_id`: issued as guests arrive, or to named roster
+ * guests) or a band of the sale that settled the party (`pos.band.sale_id` →
+ * `pos.party_settlement`: printed when the party is settled). A settlement's
+ * band whose sale was voided or refunded, or whose settlement a later one
+ * replaced, is no party's. Null: no event band at this branch.
+ */
+export async function partyBandRowOf(db: Exec, operatorId: string, branchId: string, bandId: string): Promise<PartyBandRow | null> {
+  const [held] = await db
+    .select({ band, checkin: eventCheckin })
+    .from(band)
+    .leftJoin(eventCheckin, eq(eventCheckin.id, band.eventCheckinId))
+    .where(and(eq(band.id, bandId), eq(band.operatorId, operatorId)))
+    .limit(1);
+  if (!held) return null;
+  if (held.band.eventCheckinId) {
+    const c = held.checkin;
+    if (!c || c.branchId !== branchId) return null;
+    return {
+      band: held.band,
+      eventId: c.otoappEventId,
+      checkin: c,
+      active: held.band.status === 'active' && !c.undoneAt && !c.checkedOutAt,
+    };
+  }
+  if (!held.band.saleId) return null;
+  const [settled] = await db
+    .select({ eventId: partySettlement.otoappEventId, releasedAt: partySettlement.releasedAt, saleStatus: sale.status })
+    .from(partySettlement)
+    .innerJoin(sale, eq(sale.id, partySettlement.saleId))
+    .where(
+      and(
+        eq(partySettlement.saleId, held.band.saleId),
+        eq(partySettlement.operatorId, operatorId),
+        eq(partySettlement.branchId, branchId),
+      ),
+    )
+    .limit(1);
+  if (!settled || settled.releasedAt || settled.saleStatus === 'voided' || settled.saleStatus === 'refunded') return null;
+  return { band: held.band, eventId: settled.eventId, checkin: null, active: held.band.status === 'active' };
 }
 
 /**
@@ -101,13 +142,13 @@ export async function partyBandOf(
   db: Exec,
   q: { operatorId: string; branchId: string; eventId: string; bandId: string },
 ): Promise<typeof band.$inferSelect> {
-  const row = await bandWithCheckin(db, q.operatorId, q.branchId, q.bandId);
-  if (!row || row.checkin.otoappEventId.toLowerCase() !== q.eventId.toLowerCase()) {
+  const row = await partyBandRowOf(db, q.operatorId, q.branchId, q.bandId);
+  if (!row || row.eventId.toLowerCase() !== q.eventId.toLowerCase()) {
     throw errors.conflict('PARTY_BAND_NOT_OF_PARTY', 'That wristband is not one of this party\'s wristbands.', {
       bandId: q.bandId,
     });
   }
-  if (!bandActive(row)) throw errors.conflict('BAND_NOT_ACTIVE', PARTY_BAND_REFUSALS.BAND_NOT_ACTIVE, { bandId: q.bandId });
+  if (!row.active) throw errors.conflict('BAND_NOT_ACTIVE', PARTY_BAND_REFUSALS.BAND_NOT_ACTIVE, { bandId: q.bandId });
   return row.band;
 }
 

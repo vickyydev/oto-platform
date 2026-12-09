@@ -10,7 +10,8 @@ export function TenderCustomerDisplay({ cart, payment }: { cart: DisplayTenderCa
   const subject = t(cart.subject === 'event_pass' ? 'book.eventPasses.eventPass'
     : cart.subject === 'extra_hour' ? 'display.tender.extraHour'
       // SCRUM-1204 — the Drop-Off fee for a child already inside.
-      : cart.subject === 'drop_off' ? 'display.row.dropOffService' : 'display.tender.partyBalance');
+      : cart.subject === 'drop_off' ? 'display.row.dropOffService'
+      : cart.subject === 'party_deposit' ? 'display.tender.partyDeposit' : 'display.tender.partyBalance');
   const waiting = payment.online && !payment.offline && payment.status === 'pending';
   const note = payment.status === 'paid' ? t('display.tender.confirmed')
     : payment.status === 'blocked' || payment.status === 'failed' || !payment.online || payment.offline

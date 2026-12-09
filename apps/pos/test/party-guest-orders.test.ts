@@ -37,6 +37,7 @@ const stateOf = (party: Hit | null, payer: PartyOrderPayer, refusal: PartyOrderS
   chargesToParty: party !== null && payer === 'host',
   chargeIds: () => ({ id: 'a', actionId: 'b' }),
   forgetChargeIds: vi.fn(),
+  hostPaysHere: true,
 });
 
 const banner = (state: PartyOrderState) => renderToStaticMarkup(React.createElement(PartyOrderBanner, { state }));
@@ -61,6 +62,19 @@ describe('the party banner at the food counter', () => {
     expect(switched).toContain('Each guest pays their own order');
     expect(switched).toContain('Changed for this order only');
     expect(switched).toContain('Nothing is paid here');
+  });
+
+  it('at the shop: no switch, the guest pays here, and the host-paid items go on at the party page', () => {
+    const shop = banner({ ...stateOf(hit('host'), 'guest'), chargesToParty: false, hostPaysHere: false });
+    expect(shop).toContain('Party B-2001');
+    expect(shop).toContain('The host pays for guests&#x27; orders');
+    expect(shop).toContain('At the shop the guest pays here');
+    expect(shop).toContain('go on the party bill from the party page');
+    expect(shop).not.toContain('radiogroup');
+    expect(shop).not.toContain('Changed for this order only');
+    expect(shop).not.toContain('Nothing is paid here');
+    // The food counter's banner carries no shop line.
+    expect(banner(stateOf(hit('host'), 'host'))).not.toContain('At the shop');
   });
 
   it('shows a refusal in plain words, and nothing for a band of no party', () => {

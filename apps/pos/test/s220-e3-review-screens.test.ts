@@ -54,7 +54,7 @@ describe("the prototype's words where E3 builds the action", () => {
     const reprint = handler(board, 'handleEventReprint');
     expect(reprint).toContain("title: 'No printer'");
     expect(reprint).toContain("description: 'No station configured — band not reprinted.'");
-    expect(reprint).toContain("title: 'Band reprinted'");
+    expect(reprint).toContain("title: 'Band sent to the printer again'");
     // Only while in and not out — the prototype's guard, kept.
     expect(reprint).toContain('if (!ev || !attendee || !record?.checkedInAt || record.checkedOutAt) return;');
 

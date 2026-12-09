@@ -1,6 +1,13 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
-import { band, branch, checkin, eventCheckin, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
-import { bandValidUntil, businessDayEndsAt, parseDayStart, readGuestLanguage, type BandGateDetails } from '@oto/shared';
+import { band, branch, checkin, eventCheckin, partySettlement, sale, saleExtensionBand, saleLine, ticketPackage } from '@oto/db';
+import {
+  bandValidUntil,
+  businessDayEndsAt,
+  isPartyTicketLine,
+  parseDayStart,
+  readGuestLanguage,
+  type BandGateDetails,
+} from '@oto/shared';
 import type { Exec } from './tx';
 import { firstBandEntries } from './band-entry-times';
 import { exitPassesOf } from './band-exit-pass';
@@ -26,10 +33,25 @@ type BandRow = typeof band.$inferSelect;
  * SCRUM-1205 — and a staff "Allow exit" pass that is still valid and not yet
  * followed by an exit (`exitPassesOf`), as `exitPassFrom` / `exitPassUntil`.
  * Only on a band that holds one: every other row is exactly as before.
+ *
+ * `childEntryAllowed` (a kids band may open the ENTRANCE by itself; the box
+ * never lets one open the exit) is given to an active kids band that is:
+ *   - a kids line of a finalised ticket sale with gate access, at the band's
+ *     branch, whose stay is not out or cancelled; or
+ *   - SCRUM-1200 — a kids line of a birthday party's settlement sale
+ *     (`pos.party_settlement`), at the band's branch, while that sale is open
+ *     or finalised (a party pays its balance at the end), on the same stay
+ *     test. The party's adult bands open the gate on the party's admission
+ *     line (`planBands`: `owesPartyBands`), and so do its kids; or
+ *   - SCRUM-1200 — a band of a party's event check-in (an arrival, or a named
+ *     guest of the roster) at the band's branch, not checked out or taken
+ *     back, until the end of the party's day: the end the party's adult bands
+ *     carry as `validUntil` (`partyBandDays`).
  */
 export async function withBandGateDetails(
   db: Exec,
   rows: readonly BandRow[],
+  now: Date = new Date(),
 ): Promise<Array<BandRow & BandGateDetails>> {
   if (rows.length === 0) return [];
   const lineIds = [...new Set(rows.flatMap((r) => (r.saleLineId ? [r.saleLineId] : [])))];
@@ -48,6 +70,7 @@ export async function withBandGateDetails(
           kind: saleLine.kind,
           stayHours: saleLine.stayHours,
           stayDurationLabel: saleLine.stayDurationLabel,
+          payload: saleLine.payload,
         })
         .from(saleLine)
         .leftJoin(ticketPackage, eq(ticketPackage.id, saleLine.ticketPackageId))
@@ -84,25 +107,43 @@ export async function withBandGateDetails(
   const stayByBand = new Map(stays.map(row => [row.bandId, row]));
   const lineOf = new Map(lines.map((l) => [l.id, l]));
   const paidBranch = new Map(sales.filter(s => s.status === 'finalised').map(s => [s.id, s.branchId]));
+  // SCRUM-1200 — a party's settlement sale admits its kids while it is open or
+  // finalised: not once it is voided or fully refunded.
+  const settlementSales = saleIds.length
+    ? await db.select({ saleId: partySettlement.saleId }).from(partySettlement).where(inArray(partySettlement.saleId, saleIds))
+    : [];
+  const settlementIds = new Set(settlementSales.map((s) => s.saleId));
+  const partySaleBranch = new Map(
+    sales
+      .filter((s) => settlementIds.has(s.id) && (s.status === 'tendering' || s.status === 'paid' || s.status === 'finalised'))
+      .map((s) => [s.id, s.branchId]),
+  );
   const entries = await firstBandEntries(db, rows.map(row => row.id));
   const passes = await exitPassesOf(db, rows.map(row => row.id));
   const languageOf = new Map(sales.map((s) => [s.id, readGuestLanguage(s.guestLanguage)]));
   const extraOf = new Map<string, number>();
   for (const e of extra) extraOf.set(e.bandId, (extraOf.get(e.bandId) ?? 0) + e.minutes);
-  const partyDayEnds = await partyBandDayEnds(db, rows);
+  const partyDays = await partyBandDays(db, rows);
 
   return rows.map((r) => {
     const line = r.saleLineId ? lineOf.get(r.saleLineId) : undefined;
     const stay = stayByBand.get(r.id);
+    const partyDay = partyDays.get(r.id);
     const start = r.saleId && line?.saleId === r.saleId ? entries.get(r.id) : undefined;
-    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : (partyDayEnds.get(r.id) ?? null);
+    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : (partyDay?.end ?? null);
     const stayLabel =
       line?.stayDurationLabel ??
       (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : null);
+    // The band's own kids line of its own sale, its stay not out or cancelled.
+    const kidsLineInPlay = !!r.saleId && line?.saleId === r.saleId && line.kind === 'kids'
+      && stay?.status !== 'out' && stay?.status !== 'cancelled';
+    const paidTicketKid = kidsLineInPlay && paidBranch.get(r.saleId!) === r.branchId && line?.packageGateAccess === true;
+    const partySaleKid = kidsLineInPlay && partySaleBranch.get(r.saleId!) === r.branchId && isPartyTicketLine(line?.payload);
+    const partyDayKid = !r.saleId && !!partyDay && partyDay.branchId === r.branchId && !partyDay.left
+      && now.getTime() <= partyDay.end.getTime();
     return {
       ...r,
-      ...(r.kind === 'kid' && r.status === 'active' && r.saleId && paidBranch.get(r.saleId) === r.branchId
-        && stay?.status !== 'out' && stay?.status !== 'cancelled' && line?.saleId === r.saleId && line.kind === 'kids' && line.packageGateAccess === true
+      ...(r.kind === 'kid' && r.status === 'active' && (paidTicketKid || partySaleKid || partyDayKid)
         ? { childEntryAllowed: true } : {}),
       ticketLabel: line ? (line.packageName ?? line.label) : null,
       stayLabel,
@@ -123,25 +164,46 @@ export async function withBandGateDetails(
  * day's start on the branch's wall clock), so the gate refuses it after the
  * party's day (the box's `playTimeEnded`), where before it had no end time.
  * A camp's or an event's band is left as it was.
+ *
+ * With the end: the check-in's branch, and whether the guest has left it
+ * (checked out, or the check-in taken back), for the kids band's entry.
  */
-async function partyBandDayEnds(db: Exec, rows: readonly BandRow[]): Promise<Map<string, Date>> {
+interface PartyBandDay {
+  end: Date;
+  branchId: string;
+  left: boolean;
+}
+
+async function partyBandDays(db: Exec, rows: readonly BandRow[]): Promise<Map<string, PartyBandDay>> {
   const checkinIds = [...new Set(rows.flatMap((r) => (r.eventCheckinId && !r.saleId ? [r.eventCheckinId] : [])))];
   if (checkinIds.length === 0) return new Map();
   const days = await db
     .select({
       id: eventCheckin.id,
       date: eventCheckin.attendanceDate,
+      branchId: eventCheckin.branchId,
+      checkedOutAt: eventCheckin.checkedOutAt,
+      undoneAt: eventCheckin.undoneAt,
       timezone: branch.timezone,
       dayStart: branch.businessDayStart,
     })
     .from(eventCheckin)
     .innerJoin(branch, eq(branch.id, eventCheckin.branchId))
     .where(and(inArray(eventCheckin.id, checkinIds), eq(eventCheckin.eventType, 'party')));
-  const endOf = new Map(days.map((d) => [d.id, businessDayEndsAt(d.date, d.timezone, parseDayStart(d.dayStart))]));
-  const ends = new Map<string, Date>();
+  const dayOf = new Map<string, PartyBandDay>(
+    days.map((d) => [
+      d.id,
+      {
+        end: businessDayEndsAt(d.date, d.timezone, parseDayStart(d.dayStart)),
+        branchId: d.branchId,
+        left: d.checkedOutAt !== null || d.undoneAt !== null,
+      },
+    ]),
+  );
+  const out = new Map<string, PartyBandDay>();
   for (const r of rows) {
-    const end = r.eventCheckinId ? endOf.get(r.eventCheckinId) : undefined;
-    if (end) ends.set(r.id, end);
+    const day = r.eventCheckinId ? dayOf.get(r.eventCheckinId) : undefined;
+    if (day) out.set(r.id, day);
   }
-  return ends;
+  return out;
 }

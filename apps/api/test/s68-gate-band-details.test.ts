@@ -15,6 +15,7 @@ import {
 import { RECEPTION, createTestContext, signInAs, takeStation, teardownAll, type TestContext } from './helpers';
 import { boxAuthFromRow, provisionVirtualBox } from '../src/services/box';
 import { withBandGateDetails } from '../src/services/band-gate-details';
+import { mintSaleBands } from '../src/services/bands';
 import { cacheBundle } from '../src/services/sync';
 
 /**
@@ -138,6 +139,28 @@ describe('the bands scope carries each band its ticket, stay and end (SCRUM-68)'
       ]);
       for (const row of [unlinked, wrongBranch, revoked]) expect(row?.childEntryAllowed).toBeUndefined();
       await db.update(ticketPackage).set({ gateAccess: false }).where(eq(ticketPackage.id, twoHoursId));
+      expect((await withBandGateDetails(db, [kid]))[0]?.childEntryAllowed).toBeUndefined();
+    } finally {
+      await db.update(ticketPackage).set({ gateAccess: pkg!.gateAccess }).where(eq(ticketPackage.id, twoHoursId));
+    }
+  });
+
+  it('SCRUM-1200: a kids band of an ordinary sale not yet paid gets no entry, even on a gate-enabled ticket', async () => {
+    await takeStation(ctx.app, cookie, stationId);
+    const made = await ctx.app.inject({
+      method: 'POST',
+      url: '/sales',
+      headers: { cookie },
+      payload: { stationId, id: newId(), lines: [{ id: newId(), packageId: twoHoursId, kids: 1, adults: 1 }] },
+    });
+    expect(made.statusCode, made.body).toBe(200);
+    const [open] = await db.select().from(sale).where(eq(sale.id, made.json().sale.id as string));
+    expect(open!.status).not.toBe('finalised');
+    const [pkg] = await db.select().from(ticketPackage).where(eq(ticketPackage.id, twoHoursId));
+    try {
+      await db.update(ticketPackage).set({ gateAccess: true }).where(eq(ticketPackage.id, twoHoursId));
+      const { minted } = await db.transaction((tx) => mintSaleBands(tx, open!, 'T1', { stationId, boxId: null, now: new Date() }));
+      const kid = minted.find((row) => row.kind === 'kid')!;
       expect((await withBandGateDetails(db, [kid]))[0]?.childEntryAllowed).toBeUndefined();
     } finally {
       await db.update(ticketPackage).set({ gateAccess: pkg!.gateAccess }).where(eq(ticketPackage.id, twoHoursId));

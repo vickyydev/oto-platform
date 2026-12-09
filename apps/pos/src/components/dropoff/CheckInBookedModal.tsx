@@ -13,6 +13,7 @@ import { CameraCapture } from '@/components/shared/CameraCapture';
 import type { DisplayPhotoOffer } from '@/lib/displayPhoto';
 import { CheckIn } from '@/types';
 import { nannyChoicesFor, type ApiNanny } from '@/api/checkin';
+import { checkInButtonLabel } from '@/lib/dropoff';
 import {
   UserCheck,
   Baby,
@@ -21,6 +22,7 @@ import {
   Camera,
   ShieldCheck,
   UtensilsCrossed,
+  BadgeCheck,
 } from 'lucide-react';
 
 // One child's resolved check-in input — built locally and handed up on confirm.
@@ -162,6 +164,16 @@ export function CheckInBookedModal({
                   <UtensilsCrossed className="w-3 h-3" />
                   {foodSummary(c)}
                 </div>
+                {/* SCRUM-1204 — a Drop-Off added to the band this child already wears: no band is printed. */}
+                {c.keepsBand && (
+                  <div
+                    className="flex items-center gap-1.5 mt-2 rounded-lg bg-emerald-500/10 px-2 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400"
+                    data-testid="keeps-band"
+                  >
+                    <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
+                    This child keeps the wristband they already have. No new band is printed.
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -265,7 +277,7 @@ export function CheckInBookedModal({
 
           <Button className="w-full h-14 text-lg gap-2" disabled={!canConfirm} onClick={handleConfirm}>
             <ShieldCheck className="w-5 h-5" />
-            Check in &amp; issue band{family.length > 1 ? 's' : ''}
+            {checkInButtonLabel(family)}
           </Button>
         </div>
       </DialogContent>

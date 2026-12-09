@@ -995,10 +995,10 @@ export function useStationDisplay(stationId: string | null, state: StationDispla
         adoptReply(document, deliveredBefore);
         document = documentCache!;
         // SCRUM-929 — a box that keeps a display's look says so with the field
-        // (null until a till tells one, when the display shows dark). Until
-        // somebody presses Display here, this till's switch shows that look.
+        // (null until a till tells one, when the display shows light, SCRUM-1203).
+        // Until somebody presses Display here, this till's switch shows that look.
         const keepsTheme = 'theme' in document;
-        if (keepsTheme) customerDisplayTheme.adopt(document.theme ?? (seen !== 'unknown' && seen.length > 0 ? 'dark' : null));
+        if (keepsTheme) customerDisplayTheme.adopt(document.theme ?? (seen !== 'unknown' && seen.length > 0 ? 'light' : null));
         const latest = current.current;
         const key = latest.state.key;
         if (key !== channel.promptKey) {

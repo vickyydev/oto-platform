@@ -9,6 +9,8 @@ import {
   newId,
   normalizePhone,
   partyBookingConfirmationText,
+  partySettleFormDefaults,
+  partySettlementLive,
   type PartyConfirmationCannotSend,
   type PartyConfirmationPreview,
   type PartyConfirmationRecord,
@@ -22,6 +24,8 @@ import { maskPhone } from './inbox/handover-notice';
 import { sendAfterCommit } from './inbox/send';
 import { getEventPackage } from './otoapp-events';
 import { liveBill } from './parties';
+import { readPartyPlan } from './party-plan';
+import { quotePartySettlement } from './party-settlement';
 import { withTx, type Exec, type OpContext } from './tx';
 
 /**
@@ -139,6 +143,56 @@ async function threadOf(
   return { thread: { conv: chosen.conv, account: line }, cannotSend: null };
 }
 
+/**
+ * The booking's Total, Paid and Balance, the figures the party page shows for
+ * it (`partyBillShown` on the POS): before settlement, the package at the
+ * party's day price as the Settle form's preview prices it
+ * (`quotePartySettlement` on `partySettleFormDefaults`, as the OTO App's
+ * billing reads it) plus what is on the party's bill; paid is the deposit and
+ * every payment; the balance is what is still to pay. A settlement open or
+ * paid holds the party: its sale's figures with the tab's. Where the party has
+ * no price yet (no package, or counts the preview refuses) the tab's own
+ * figures, as before.
+ */
+export async function partyConfirmationMoneyOf(
+  db: Exec,
+  q: { operatorId: string; branchId: string; eventId: string; now: Date },
+): Promise<{ party: Awaited<ReturnType<typeof liveBill>>['party']; totalSatang: number; paidSatang: number; balanceSatang: number }> {
+  const { party, ledgers, bill } = await liveBill(db, q.branchId, q.eventId);
+  const settlement = ledgers.settlement;
+  if (settlement && partySettlementLive(settlement)) {
+    return {
+      party,
+      totalSatang: settlement.grossSatang + bill.totalSatang,
+      paidSatang: settlement.paidSatang + bill.depositSatang + bill.paidSatang,
+      balanceSatang: settlement.outstandingSatang + bill.outstandingSatang,
+    };
+  }
+  const tab = { party, totalSatang: bill.totalSatang, paidSatang: bill.depositSatang + bill.paidSatang, balanceSatang: bill.outstandingSatang };
+  const { plan } = await readPartyPlan(db, { branchId: q.branchId, eventId: party.id }).catch(() => ({ plan: null }));
+  if (!plan) return tab;
+  try {
+    const form = partySettleFormDefaults(plan, party);
+    const quote = await quotePartySettlement(
+      db,
+      { accountId: null, operatorId: q.operatorId, branchId: q.branchId },
+      { branchId: q.branchId, event: party, plan, body: { branchId: q.branchId, ...form } },
+      q.now,
+    );
+    const totalSatang = quote.totalSatang + bill.chargesSatang;
+    return {
+      party,
+      totalSatang,
+      paidSatang: quote.depositSatang + bill.paidSatang,
+      balanceSatang: Math.max(0, totalSatang - quote.depositSatang - bill.paidSatang),
+    };
+  } catch (err) {
+    // The preview's own refusal of these counts: no price yet, so the tab's figures.
+    if (err instanceof AppError && err.statusCode === 409) return tab;
+    throw err;
+  }
+}
+
 function fingerprintOf(parts: Record<string, unknown>): string {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 20);
 }
@@ -155,19 +209,18 @@ async function prepare(
     .where(and(eq(branch.id, q.branchId), eq(branch.operatorId, q.operatorId), isNull(branch.archivedAt)))
     .limit(1);
   if (!park) throw errors.notFound('Branch not found');
-  const { party, bill } = await liveBill(db, q.branchId, q.eventId);
+  const { party, totalSatang, paidSatang, balanceSatang } = await partyConfirmationMoneyOf(db, q);
   if (party.archived) throw errors.notFound('Party not found');
   const plan = await getEventPackage(db, { branchId: q.branchId, eventId: party.id }).catch(() => null);
-  const paidSatang = bill.depositSatang + bill.paidSatang;
   const text = partyBookingConfirmationText({
     parkName: park.name,
     eventDate: party.startDate,
     startTime: party.startTime,
     packageName: packageNameOf(plan?.row?.package),
     bookingNumber: party.bookingNumber ?? null,
-    totalSatang: bill.totalSatang,
+    totalSatang,
     paidSatang,
-    balanceSatang: bill.outstandingSatang,
+    balanceSatang,
   });
   const phone = normalizePhone(party.parentPhone ?? '');
   const found = phone

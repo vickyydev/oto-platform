@@ -68,6 +68,36 @@ export function initialAdditionBand(bands: readonly SupervisionAdditionBand[], p
   return eligible.length === 1 ? eligible[0]!.id : null;
 }
 
+/**
+ * The heading of the Drop-Off form opened from Add Drop-Off: a parent is
+ * leaving and this child stays, on the wristband they already wear. (The
+ * fresh sale's form is headed "Children playing alone".)
+ */
+export function additionFormHeading(handoff: Pick<SupervisionAdditionHandoff, 'childName' | 'bandShortCode'>): { title: string; subtitle: string } {
+  const who = handoff.childName?.trim() || 'This child';
+  return {
+    title: 'A parent is leaving, this child stays',
+    subtitle: `${who} stays in the park and keeps wristband ${handoff.bandShortCode}. Confirm their age so we know whether they need Drop-Off or a Nanny.`,
+  };
+}
+
+/**
+ * SCRUM-1204 — why the wristband lookup's Add Drop-Off cannot be pressed for
+ * the scanned band, in the chooser's own words, or null. A child wristband
+ * that cannot take a Drop-Off (already under a Drop-Off or Nanny stay, time
+ * ended, no longer active) says why; any other band of the sale is refused
+ * only when no child wristband of the sale can take one, as History's button
+ * is. Unread yet, nothing is refused: the chooser reads it again.
+ */
+export function lookupAddDropOffRefusal(read: SupervisionAdditionsRead | null, scannedBandId: string | null): string | null {
+  if (!read) return null;
+  if (!read.open) return read.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.notTicketSale;
+  const scanned = scannedBandId ? read.bands.find((band) => band.id === scannedBandId) : undefined;
+  if (scanned) return scanned.eligible ? null : (scanned.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.bandInactive);
+  if (read.bands.some((band) => band.eligible)) return null;
+  return read.bands[0]?.refusal?.message ?? SUPERVISION_ADDITION_REFUSALS.noKidBand;
+}
+
 /** What the chooser says for one band: who it is and, when it cannot take a Drop-Off, why. */
 export function additionBandLine(band: SupervisionAdditionBand): { title: string; note: string | null } {
   const title = band.childName ? `${band.childName} · ${band.shortCode}` : band.shortCode;

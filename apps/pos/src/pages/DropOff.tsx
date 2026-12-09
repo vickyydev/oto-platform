@@ -287,7 +287,7 @@ export default function DropOff() {
     }
     dispatchPlatformPrinting(printJobsOf(outcome.answer), outcome.answer.notes);
     toast({
-      title: 'Band reprinted',
+      title: 'Band sent to the printer again',
       description: `${attendee.name} — ${bandLineOf(outcome.answer)}`,
     });
     refreshEvents();

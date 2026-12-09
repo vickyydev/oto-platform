@@ -172,7 +172,9 @@ describe('a gate run whose sale was cancelled while it saved', () => {
   });
 
   it('changes the cart only for its own sale, and says nothing of a failure on the next one', () => {
-    expect(gate).toMatch(/if \(!ownSale\(\)\) return \{ ok: false, message: SALE_MOVED_ON \};\s*\/\/ A source line fully converts/);
+    // SCRUM-1204 — the Add Drop-Off form's own close (one child, no cart to
+    // sell) sits after the same own-sale check, before the cart is changed.
+    expect(gate).toMatch(/if \(!ownSale\(\)\) return \{ ok: false, message: SALE_MOVED_ON \};\s*(?:\/\/ SCRUM-1204 — a child already inside[\s\S]*?resetSale\(\);\s*return \{ ok: true \};\s*\}\s*)?\/\/ A source line fully converts/);
     expect(gate.match(/\} catch \(err\) \{\s*if \(!ownSale\(\)\) return \{ ok: false, message: SALE_MOVED_ON \};\s*toast\(/g)).toHaveLength(2);
   });
 });

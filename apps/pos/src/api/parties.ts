@@ -26,6 +26,7 @@ import {
   receiptTenderLabel,
   type EventDetailAnswer,
   type PartyDepositBody,
+  type PartyDepositTenderBody,
   type PartyDetailAnswer,
   type PartyEditFields,
   type PartyKitchenChange,
@@ -108,6 +109,12 @@ export const partiesApi = {
   startTender: (partyId: string, body: PartyTenderBody) =>
     api.post<ApiResponse<'/parties/{id}/payments/tender', 'post'>>(`/parties/${encodeURIComponent(partyId)}/payments/tender`, body, {
       idempotencyKey: `party-tender:${body.paymentId}`,
+      ...(body.actionId ? { headers: { 'x-oto-action-id': body.actionId } } : {}),
+    }),
+  /** SCRUM-1200 — a deposit by QR through the payment gateway; recorded only once the gateway confirms it. */
+  startDepositTender: (partyId: string, body: PartyDepositTenderBody) =>
+    api.post<ApiResponse<'/parties/{id}/deposits/tender', 'post'>>(`/parties/${encodeURIComponent(partyId)}/deposits/tender`, body, {
+      idempotencyKey: `party-deposit-tender:${body.paymentId}`,
       ...(body.actionId ? { headers: { 'x-oto-action-id': body.actionId } } : {}),
     }),
 };
@@ -381,11 +388,64 @@ export const PARTY_DEPOSIT_NOT_CONFIRMED = {
 };
 
 /**
- * The tenders a deposit is taken in at the POS: cash, the park's "Other" tenders
- * such as a bank transfer, and (SCRUM-1200) a card with the approval code and
- * TID off the terminal's slip. A QR deposit is paid through the payment link.
+ * The tenders a deposit is taken in at the POS (SCRUM-1200): QR through the
+ * payment gateway, the park's main way to pay; cash; the park's "Other" tenders
+ * such as a bank transfer; and a card with the approval code and TID off the
+ * terminal's slip.
  */
-export const isPartyDepositTender = (kind: string): boolean => kind === 'cash' || kind === 'other' || kind === 'card';
+export const isPartyDepositTender = (kind: string): boolean => kind === 'qr' || kind === 'cash' || kind === 'other' || kind === 'card';
+
+/** The deposit window's order: QR first, as the park's main payment method; the rest as configured. */
+export const partyDepositTenderOrder = <T extends { kind: string }>(methods: readonly T[]): T[] =>
+  [...methods].filter((m) => isPartyDepositTender(m.kind)).sort((a, b) => (a.kind === 'qr' ? 0 : 1) - (b.kind === 'qr' ? 0 : 1));
+
+/**
+ * How a deposit can be paid, in the deposit window's own words at this till:
+ * the labels of the methods it offers, in its order ("QR, Cash or Card"), never
+ * a fixed list. Empty when the till offers none.
+ */
+export const partyDepositMethodWords = (methods: readonly { kind: string; label: string }[]): string => {
+  const labels = partyDepositTenderOrder(methods).map((m) => m.label);
+  return labels.length <= 1 ? (labels[0] ?? '') : `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
+};
+
+/**
+ * SCRUM-1200 — a deposit by QR: the amount and the deposit shown, frozen as
+ * "Take deposit" froze them. This records nothing: the deposit is recorded
+ * once the gateway confirms the money, and `/deposits` under the same ids then
+ * answers it (`takePartyDepositOnPlatform`).
+ */
+export async function startPartyDepositTenderOnPlatform(args: {
+  party: PartyBooking;
+  /** Whole baht. */
+  amount: number;
+  method: PartyPaymentMethod;
+  /** The deposit the till showed when staff typed the amount, in baht. */
+  shownDeposit: number;
+  stationId: string | null | undefined;
+  ids: PartyWriteIds;
+}): Promise<PartyTenderOutcome> {
+  const branchId = apiBranchIdForSlug(args.party.branchId);
+  if (!branchId) return { ok: false, message: EVENTS_NOT_LINKED, retryable: false };
+  if (!args.stationId || !UUID.test(args.stationId)) {
+    return { ok: false, message: 'This device is not set up as a till on the platform, so it cannot show a QR.', retryable: false };
+  }
+  try {
+    const answer = await partiesApi.startDepositTender(args.party.id, {
+      branchId,
+      stationId: args.stationId,
+      paymentId: args.ids.id,
+      actionId: args.ids.actionId,
+      amountSatang: satang(args.amount),
+      tender: { method: args.method, kind: paymentMethodKind(args.method) },
+      expectedDepositSatang: satang(args.shownDeposit),
+    });
+    return { ok: true, answer };
+  } catch (err) {
+    const failure = failureOf(err);
+    return err instanceof ApiError ? { ...failure, code: err.code, details: err.details } : failure;
+  }
+}
 
 /** What staff are told while a routed tender does the collecting. */
 export const PARTY_TENDER_HINT = {

@@ -465,7 +465,7 @@ export function deskReasonOf(
   const children = (n: number) => `${n} supervised child${n === 1 ? '' : 'ren'}`;
   if (entry.outcome === 'handed_off') {
     return entry.bandsIssued > 0
-      ? `Regular bands printed at the kiosk; ${children(entry.supervisedChildren)} to check in here.`
+      ? `Regular bands sent to the kiosk's printer; ${children(entry.supervisedChildren)} to check in here.`
       : `Drop-off or nanny booking (${children(entry.supervisedChildren)}): nothing was issued at the kiosk.`;
   }
   const why = failedReasonOf(reason);

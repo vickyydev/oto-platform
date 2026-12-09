@@ -171,6 +171,8 @@ export function configurePartyDeposit(next: PartyDepositHooks | null): void {
 }
 
 const directoryNow = (): OtoAppDirectory | null => hooks?.directory() ?? null;
+/** SCRUM-1200 — the OTO App's directory as the jobs hold it, for a QR deposit's write-back after its settlement. */
+export const partyDirectoryNow = directoryNow;
 const senderNow = (): PartyMessageSender | null => hooks?.sender() ?? null;
 
 /** SCRUM-996: the same send path and bell for the pre-booking deposit's notices (`inbox/prebooking.ts`). */

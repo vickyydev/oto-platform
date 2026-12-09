@@ -12,9 +12,20 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PartyBooking, PartyPaymentMethod } from '@/types';
-import { isPartyDepositTender, type PartySlip } from '@/api/parties';
+import {
+  PARTY_TENDER_HINT,
+  partyDepositMethodWords,
+  partyDepositTenderOrder,
+  startPartyDepositTenderOnPlatform,
+  type PartySlip,
+  type PartyWriteIds,
+} from '@/api/parties';
 import { getEnabledPaymentMethods, paymentMethodIcon, paymentMethodKind, paymentMethodLabel } from '@/lib/payments';
 import { bahtText } from '@/lib/bahtText';
+import { partyTenderShown, usePartyTender } from '@/lib/usePartyTender';
+import { useTenderPresentation } from '@/lib/tenderDisplay';
+import type { StationDisplayHandoff } from '@/lib/displaySession';
+import { PaymentTenderPanel, paymentSubmitLabel } from '@/components/till/PaymentTenderPanel';
 
 /** What came of "Deposit received": recorded (with the amount the platform took), or not, and whether the same press may go again. */
 export type PartyDepositConfirmation = { recorded: true; amount: number } | { recorded: false; retry: boolean };
@@ -35,14 +46,24 @@ interface PartyDepositModalProps {
     reference: string,
     /** SCRUM-1200 — a card's approval code and TID, off the terminal's slip. */
     slip?: PartySlip,
+    /** SCRUM-1200 — a QR the gateway confirmed: the ids it was opened under, whose deposit the platform recorded. */
+    ids?: PartyWriteIds,
   ) => Promise<PartyDepositConfirmation>;
+  /** SCRUM-1200 — the counter a QR deposit is shown at, through its payment gateway. */
+  stationId?: string | null;
+  /** The staff lock is up: a QR waiting for its answer is not polled meanwhile. */
+  paused?: boolean;
+  /** The customer display the QR is shown on, as a sale's QR is. */
+  displayHandoff?: StationDisplayHandoff;
 }
 
 /**
  * SCRUM-1100 (H1, D32 A) — "TAKE A DEPOSIT" on the POS party page: a deposit
  * paid in cash or by bank transfer before the party is settled, taken at this
  * counter. SCRUM-1200 — or by card on the counter's terminal, recorded with
- * the approval code and TID off its slip, as the till records a card by hand.
+ * the approval code and TID off its slip, as the till records a card by hand;
+ * or by QR, first in the list, shown through the payment gateway as a sale's
+ * QR is and recorded only once the gateway confirms the money.
  * The money is counted where the cash is: cash opens the drawer, End
  * of Day counts it on the party prepayments line on the day it is taken, and
  * the BEO shows it as part of the party's one deposit ("at the POS"). Settle
@@ -55,8 +76,22 @@ interface PartyDepositModalProps {
  * "Deposit (paid in advance)". A press nothing answered stays on the collect
  * step and the same press goes again, never taking the deposit twice.
  */
-export function PartyDepositModal({ open, onOpenChange, party, operatorName, deposit, stillToPay, onConfirm }: PartyDepositModalProps) {
-  const methods = useMemo(() => getEnabledPaymentMethods().filter((m) => isPartyDepositTender(m.kind)), []);
+export function PartyDepositModal({
+  open,
+  onOpenChange,
+  party,
+  operatorName,
+  deposit,
+  stillToPay,
+  onConfirm,
+  stationId,
+  paused,
+  displayHandoff,
+}: PartyDepositModalProps) {
+  // SCRUM-1200 — QR first: the park's main way to pay.
+  const methods = useMemo(() => partyDepositTenderOrder(getEnabledPaymentMethods()), []);
+  // What this window offers at this till, in its own words: never a fixed list.
+  const methodWords = useMemo(() => partyDepositMethodWords(methods), [methods]);
   const [stage, setStage] = useState<'form' | 'collect' | 'done'>('form');
   const [amountText, setAmountText] = useState('');
   const [method, setMethod] = useState<PartyPaymentMethod | ''>('');
@@ -95,6 +130,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
               : null;
   const isCash = method !== '' && paymentMethodKind(method) === 'cash';
   const isCard = method !== '' && paymentMethodKind(method) === 'card';
+  const isQr = method !== '' && paymentMethodKind(method) === 'qr';
 
   const toCollect = () => {
     if (problem || typed === null || !method) return;
@@ -102,7 +138,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
       amount: typed,
       method,
       deposit,
-      reference: isCash || isCard ? '' : reference.trim(),
+      reference: isCash || isCard || isQr ? '' : reference.trim(),
       ...(isCard ? { slip: { approvalCode: approvalCode.trim(), tid: tid.trim() } } : {}),
     });
     setStage('collect');
@@ -124,8 +160,47 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
     }
   };
 
+  /**
+   * SCRUM-1200 — A QR DEPOSIT: the same collection a party balance's QR takes
+   * (`usePartyTender`, the payment step's panel, the customer display's QR),
+   * opened as a deposit. Nothing is recorded until the gateway confirms the
+   * money; then the platform has recorded the deposit and "Deposit received"
+   * reads it back under the same ids. A cancel or an expiry records nothing.
+   */
+  const qrFrozen = frozen !== null && paymentMethodKind(frozen.method) === 'qr';
+  const tender = usePartyTender({
+    scope: `party-deposit:${party.id}:${frozen ? `${frozen.method}:${frozen.amount}:${frozen.deposit}` : 'none'}`,
+    active: open && stage === 'collect' && qrFrozen,
+    paused: Boolean(paused),
+    party,
+    stationId,
+    amount: frozen?.amount ?? 0,
+    method: frozen?.method ?? null,
+    outstanding: frozen?.deposit ?? 0,
+    start: (args) =>
+      startPartyDepositTenderOnPlatform({
+        party: args.party,
+        amount: args.amount,
+        method: args.method,
+        shownDeposit: args.outstanding,
+        stationId: args.stationId,
+        ids: args.ids,
+      }),
+    record: async (press) =>
+      frozen ? onConfirm(frozen.amount, frozen.method, frozen.deposit, '', undefined, press.ids) : { recorded: false, retry: false },
+    onRecorded: (amount) => {
+      setRecorded(amount);
+      setStage('done');
+    },
+    onRefused: () => setStage('form'),
+  });
+  // Staff cannot leave a QR that is waiting for its answer, as at the ticket till.
+  const collecting = open && stage === 'collect' && qrFrozen && tender.locked;
+  const shownQr = qrFrozen && frozen ? partyTenderShown(tender, frozen.amount, frozen.method) : null;
+  useTenderPresentation(displayHandoff, 'party_deposit', shownQr?.method ?? null, tender.display, open && stage === 'collect' && qrFrozen);
+
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
+    <Dialog open={open} onOpenChange={(next) => { if (!busy && (next || !collecting)) onOpenChange(next); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -133,8 +208,8 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
             Take a deposit
           </DialogTitle>
           <DialogDescription>
-            {party.title} · by {operatorName}. Cash, bank transfer or card, before the party is settled. It is added to the
-            party&apos;s deposit in the BEO and counted at End of Day today.
+            {party.title} · by {operatorName}. {methodWords ? `By ${methodWords}, before` : 'Before'} the party is settled. It
+            is added to the party&apos;s deposit in the BEO and counted at End of Day today.
           </DialogDescription>
         </DialogHeader>
 
@@ -169,7 +244,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
             <div className="space-y-1.5">
               <p className="text-sm font-medium text-muted-foreground">How it was paid</p>
               {methods.length === 0 ? (
-                <p className="text-sm text-muted-foreground">This park has no cash, bank transfer or card tender set up.</p>
+                <p className="text-sm text-muted-foreground">This park has no QR, cash, card or bank transfer tender set up.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   {methods.map((m) => {
@@ -203,7 +278,7 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
                 </div>
               </div>
             )}
-            {method !== '' && !isCash && !isCard && (
+            {method !== '' && !isCash && !isCard && !isQr && (
               <div className="space-y-1.5">
                 <Label htmlFor="party-deposit-reference">Transfer reference (optional)</Label>
                 <Input
@@ -218,7 +293,17 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
           </div>
         )}
 
-        {stage === 'collect' && frozen && (
+        {stage === 'collect' && frozen && qrFrozen && shownQr && (
+          <div className="flex flex-col items-center text-center py-2">
+            <div className="text-4xl font-black tabular-nums mb-2">฿{bahtText(shownQr.amount)}</div>
+            <p className="text-muted-foreground mb-3">{PARTY_TENDER_HINT.qr}</p>
+            <div className="w-full text-left">
+              <PaymentTenderPanel stage={tender} showSubmit={false} fixedAmount />
+            </div>
+          </div>
+        )}
+
+        {stage === 'collect' && frozen && !qrFrozen && (
           <div className="flex flex-col items-center text-center py-2">
             <div className="text-4xl font-black tabular-nums mb-2">฿{bahtText(frozen.amount)}</div>
             <p className="text-muted-foreground">
@@ -261,7 +346,26 @@ export function PartyDepositModal({ open, onOpenChange, party, operatorName, dep
               </Button>
             </>
           )}
-          {stage === 'collect' && (
+          {stage === 'collect' && qrFrozen && (
+            <>
+              <Button
+                variant="outline"
+                className="gap-2"
+                disabled={!tender.canBack && !tender.canCancel}
+                onClick={() => {
+                  if (tender.canCancel) void tender.cancel();
+                  else setStage('form');
+                }}
+              >
+                <ArrowLeft className="w-4 h-4" />
+                {tender.canCancel ? 'Cancel QR' : 'Back'}
+              </Button>
+              <Button className="gap-2" disabled={!tender.canSubmit} onClick={() => void tender.submit()}>
+                {paymentSubmitLabel(tender)}
+              </Button>
+            </>
+          )}
+          {stage === 'collect' && !qrFrozen && (
             <>
               <Button variant="outline" className="gap-2" disabled={busy} onClick={() => setStage('form')}>
                 <ArrowLeft className="w-4 h-4" />

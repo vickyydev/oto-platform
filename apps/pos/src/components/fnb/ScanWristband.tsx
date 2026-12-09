@@ -56,6 +56,12 @@ interface ScanWristbandProps {
   /** When set, an unknown code calls back here instead of showing the inline error. */
   onUnknownCode?: (code: string) => void;
   /**
+   * SCRUM-1200 — when set (and `onUnknownCode` is not), a code no tab knows is
+   * asked here as a party wristband: a band it answers opens as a tab does; no
+   * answer shows the inline error as before.
+   */
+  findPartyBand?: (code: string) => Promise<Wristband | null>;
+  /**
    * SCRUM-731 — a key the counter's scanner read (`useCounterTabScan`), looked
    * up exactly as a code typed here and handed back through `onScannedTaken`.
    */
@@ -69,6 +75,7 @@ export function ScanWristband({
   title = 'Scan Wristband',
   subtitle = "Scan or type a wristband code to load the customer's tab.",
   onUnknownCode,
+  findPartyBand,
   scanned,
   onScannedTaken,
 }: ScanWristbandProps) {
@@ -102,7 +109,7 @@ export function ScanWristband({
     }
     inFlight.current = true;
     setLooking(true);
-    const found = await loadScannedTab(value);
+    const found = await loadTabOrPartyBand(value, onUnknownCode ? undefined : findPartyBand);
     inFlight.current = false;
     setLooking(false);
     if (!onScreen.current || (fromScanner && screenHidden())) return;
@@ -337,6 +344,21 @@ export async function loadScannedTab(value: string): Promise<{ wristband: Wristb
       : 'Could not reach the platform to look this band up — check the connection and scan again.' };
   }
   return { wristband: local ? withoutLocalCredit(local) : null, error: null };
+}
+
+/**
+ * SCRUM-1200 — the tab a code opens, or, when no tab knows it (no wallet, no
+ * stay, no error), the party wristband `findPartyBand` answers for it. With no
+ * `findPartyBand`, exactly `loadScannedTab`.
+ */
+export async function loadTabOrPartyBand(
+  value: string,
+  findPartyBand?: (code: string) => Promise<Wristband | null>,
+): Promise<{ wristband: Wristband | null; error: string | null }> {
+  const looked = await loadScannedTab(value);
+  if (looked.error || looked.wristband || !findPartyBand) return looked;
+  const party = await findPartyBand(value.trim());
+  return party ? { wristband: party, error: null } : looked;
 }
 
 /**

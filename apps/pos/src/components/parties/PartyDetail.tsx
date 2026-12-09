@@ -376,6 +376,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     shownDeposit: number,
     reference: string,
     slip?: PartySlip,
+    // SCRUM-1200 — a QR the gateway confirmed: read back under the ids it was opened with.
+    qrIds?: PartyWriteIds,
   ): Promise<PartyDepositConfirmation> => {
     const blocked = blockerOf(true);
     if (!operator || blocked || !station) {
@@ -390,7 +392,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
       ...(reference ? { reference } : {}),
       ...(slip ? { slip } : {}),
       stationId: station.stationId,
-      ids: idsFor('deposit', partyDepositPress(amount, method, shownDeposit, reference, slip)),
+      ids: qrIds ?? idsFor('deposit', partyDepositPress(amount, method, shownDeposit, reference, slip)),
     });
     if (!settled('deposit', outcome, 'Deposit not taken', PARTY_DEPOSIT_NOT_CONFIRMED) || !outcome.ok) {
       return { recorded: false, retry: !outcome.ok && outcome.retryable };
@@ -704,6 +706,14 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {dashed ? '—' : `฿${bahtText(bill.outstanding)}`}
           </span>
         </div>
+        {/* SCRUM-1200 — the tab's own charges are owed beside the settlement: said, so they are never missed. */}
+        {!dashed && takesSettlement && bill.outstanding > bill.settlementOwed && (
+          <p className="text-xs text-amber-400 mt-2" data-testid="party-bill-tab-owed">
+            {`Of this, ฿${bahtText(bill.settlementOwed)} is the party's settlement and ฿${bahtText(
+              Math.round((bill.outstanding - bill.settlementOwed) * 100) / 100,
+            )} is on the party's tab. Take the tab with Take balance once the settlement is paid.`}
+          </p>
+        )}
         {noQuote ? (
           <p className="text-xs text-muted-foreground mt-2">{noQuote.reason}</p>
         ) : (
@@ -1200,7 +1210,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
 
       {/* Body */}
       <ScrollArea className="flex-1 -mx-1 px-1">
-        <PartyArrivals party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} />
+        <PartyArrivals party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} mayReprint={can('pos:print:reprint')} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-2">
           <div className="space-y-4">
             {leftColumn.map((node, i) => (
@@ -1234,6 +1244,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         deposit={party.deposit}
         stillToPay={bill.outstanding}
         onConfirm={handleTakeDeposit}
+        stationId={station?.stationId ?? null}
+        paused={operatorLocked}
+        displayHandoff={linkedDisplay.handover}
       />
       <PartyFnbModal
         open={showFnb}

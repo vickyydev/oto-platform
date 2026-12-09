@@ -183,6 +183,74 @@ describe('adding Drop-Off to a child already inside', () => {
     expect(await stayOf(f.checkinId)).toMatchObject({ status: 'in_park', checkedInAt: at });
   });
 
+  it('a band not yet through the entrance is checked in from the board on that band, with no new band', async () => {
+    const source = await admission();
+    const f = await form();
+    const made = await add(source.id, source.kid.id, f);
+    expect(made.statusCode, made.body).toBe(200);
+    const chargeId = made.json().sale.id as string;
+    expect((await finalise(chargeId)).statusCode).toBe(200);
+
+    // The board names it as a child who keeps the wristband they wear.
+    const board = await ctx.app.inject({ method: 'GET', url: `/checkin/board?branchId=${branchId}`, headers: { cookie } });
+    expect(board.statusCode, board.body).toBe(200);
+    const onBoard = (board.json().families as Array<{ children: Array<{ id: string; keepsBand?: boolean; status: string }> }>)
+      .flatMap((family) => family.children).find((c) => c.id === f.checkinId);
+    expect(onBoard).toMatchObject({ status: 'registered', keepsBand: true });
+
+    const checked = await ctx.app.inject({ method: 'POST', url: '/checkin/check-in-booked', headers: { cookie },
+      payload: { entries: [{ checkinId: f.checkinId }] } });
+    expect(checked.statusCode, checked.body).toBe(200);
+    expect(checked.json().bands).toEqual([{ id: source.kid.id, checkinId: f.checkinId, childName: 'ZZ TEST Child' }]);
+    expect(checked.json().printJobs).toEqual([]);
+    expect((checked.json().notes as string[]).join(' ')).toContain('keeps the wristband they already have');
+    const stay = await stayOf(f.checkinId);
+    expect(stay).toMatchObject({ status: 'in_park', saleId: chargeId, bandId: source.kid.id });
+    expect(stay.checkedInAt).not.toBeNull();
+    // No band minted on either sale; the admission's bands are as they were.
+    expect(await ctx.db.select().from(band).where(eq(band.saleId, chargeId))).toEqual([]);
+    const after = await ctx.db.select().from(band).where(eq(band.saleId, source.id)).orderBy(asc(band.createdAt), asc(band.id));
+    expect(after.map((b) => [b.id, b.code, b.status])).toEqual(source.bands.map((b) => [b.id, b.code, b.status]));
+    const events = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityType, 'checkin'), eq(auditLog.entityId, f.checkinId)));
+    expect(events.some((row) => (row.after as { keptBand?: boolean } | null)?.keptBand === true)).toBe(true);
+
+    // The band's later first entrance keeps the moment the park took the child over.
+    const startedAt = stay.checkedInAt;
+    await passage(source.kid.id, new Date(Date.now() - 1_000));
+    expect((await stayOf(f.checkinId)).checkedInAt).toEqual(startedAt);
+    // A second press is refused as a child already in the park, and mints nothing.
+    const again = await ctx.app.inject({ method: 'POST', url: '/checkin/check-in-booked', headers: { cookie },
+      payload: { entries: [{ checkinId: f.checkinId }] } });
+    expect(again.statusCode).toBe(409);
+    expect(await ctx.db.select().from(band).where(eq(band.saleId, chargeId))).toEqual([]);
+  });
+
+  it("the till's Check in now on the charge starts the stay on the worn band too, and mints none", async () => {
+    const source = await admission();
+    const f = await form();
+    const made = await add(source.id, source.kid.id, f);
+    const chargeId = made.json().sale.id as string;
+    expect((await finalise(chargeId)).statusCode).toBe(200);
+    const now = await ctx.app.inject({ method: 'POST', url: '/checkin/check-in-now', headers: { cookie },
+      payload: { saleId: chargeId, entries: [{ checkinId: f.checkinId }] } });
+    expect(now.statusCode, now.body).toBe(200);
+    expect(now.json().bands).toEqual([{ id: source.kid.id, checkinId: f.checkinId, childName: 'ZZ TEST Child' }]);
+    expect(await stayOf(f.checkinId)).toMatchObject({ status: 'in_park', bandId: source.kid.id });
+    expect(await ctx.db.select().from(band).where(eq(band.saleId, chargeId))).toEqual([]);
+  });
+
+  it("the chooser names the ticket as sold, and History's card names the charge's receipt", async () => {
+    const source = await admission();
+    const listed = await read(source.id);
+    expect(listed.json().bands[0]).toMatchObject({ ticketLabel: '2 Hours Play' });
+    const made = await add(source.id, source.kid.id, await form());
+    const chargeId = made.json().sale.id as string;
+    expect((await finalise(chargeId)).statusCode).toBe(200);
+    const [charge] = await ctx.db.select().from(sale).where(eq(sale.id, chargeId));
+    expect(charge!.receiptNumber).toBeTruthy();
+    expect((await read(source.id)).json().additions[0]).toMatchObject({ chargeSaleId: chargeId, receiptNumber: charge!.receiptNumber });
+  });
+
   it('a form cancelled while its charge waits is not paid for', async () => {
     const source = await admission();
     const f = await form();

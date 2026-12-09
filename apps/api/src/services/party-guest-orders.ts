@@ -12,7 +12,7 @@ import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { findBandsByCode } from './bands';
 import { getBranchEvent, type SeamEvent } from './otoapp-events';
-import { bandActive, bandWithCheckin, guestOrdersOf, partyBandLabelOf, partyBandOf } from './party-guest-order-read';
+import { guestOrdersOf, partyBandLabelOf, partyBandOf, partyBandRowOf, type PartyBandRow } from './party-guest-order-read';
 import { lockParty } from './party-tab';
 import { branchClockOf, partyOf, seamRead, stationAt, type PartyDeps } from './parties';
 import type { ActorContext } from './sale';
@@ -22,8 +22,10 @@ import { withTx, type Exec, type OpContext } from './tx';
  * SCRUM-1200 (wave 2) — GUESTS' ORDERS DURING A PARTY, BY THE HOST'S CHOICE.
  *
  * A party wristband is a band of one of the party's event check-ins
- * (`pos.band.event_checkin_id` → `pos.event_checkin.otoapp_event_id`). At the
- * food counter staff scan it before taking an order:
+ * (`pos.band.event_checkin_id` → `pos.event_checkin.otoapp_event_id`), or a
+ * band of the sale that settled the party (`pos.band.sale_id` →
+ * `pos.party_settlement`), resolved in one place (`partyBandRowOf`). At the
+ * food counter and the shop staff scan it before taking an order:
  *
  *   - `resolvePartyBand` (`GET /parties/band`) names the party and who pays
  *     by default, from the host's answer at booking (`guestOrdersPaidBy`; none:
@@ -52,14 +54,20 @@ export async function resolvePartyBand(
   db: Exec,
   q: { operatorId: string; branchId: string; band: string },
 ): Promise<PartyBandAnswer> {
-  const matches = (await findBandsByCode(db, q.operatorId, q.band, q.branchId)).filter((b) => !!b.eventCheckinId);
-  // No event band, or a short code that names more than one: an ordinary order.
-  if (matches.length !== 1) return { status: 'not_party' };
-  const row = await bandWithCheckin(db, q.operatorId, q.branchId, matches[0]!.id);
-  if (!row) return { status: 'not_party' };
-  const event = await seamRead(() => getBranchEvent(db, { branchId: q.branchId, eventId: row.checkin.otoappEventId }));
+  // An event check-in's band, or a band of the sale that settled a party
+  // (`partyBandRowOf`); any other band is no party's.
+  const found = await findBandsByCode(db, q.operatorId, q.band, q.branchId);
+  const rows: PartyBandRow[] = [];
+  for (const b of found) {
+    const held = await partyBandRowOf(db, q.operatorId, q.branchId, b.id);
+    if (held) rows.push(held);
+  }
+  // No party band, or a short code that names more than one: an ordinary order.
+  if (rows.length !== 1) return { status: 'not_party' };
+  const row = rows[0]!;
+  const event = await seamRead(() => getBranchEvent(db, { branchId: q.branchId, eventId: row.eventId }));
   if (!event || event.type !== 'party') return { status: 'not_party' };
-  if (!bandActive(row)) {
+  if (!row.active) {
     return { status: 'refused', code: 'BAND_NOT_ACTIVE', message: PARTY_BAND_REFUSALS.BAND_NOT_ACTIVE, eventId: event.id };
   }
   const closed = partyClosedRefusal(event);

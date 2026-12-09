@@ -1711,3 +1711,82 @@ describe('SCRUM-990 HIGH: independent additional bills after a paid main receipt
     }
   });
 });
+
+// =============================================================================
+// SCRUM-1200 — the till's evening sequence: a deposit, food on the tab, socks short
+// =============================================================================
+
+describe("SCRUM-1200: the till's sequence — After School, a 3,000 deposit, 230 of food on the tab, socks 5 then 0", () => {
+  it('previews name the socks short; a stale total is refused; the total of the bill for the form settles; the 230 stays owed on the tab', async () => {
+    const party = newId();
+    await appParty(party, 'ZZ TEST 1200 after school', WEEKDAY, 10_900, 3_000);
+    await appPlan(party, WEEKDAY, AFTER_SCHOOL_10, { kids: 7, adults: 4, depositSatang: 300_000, setMenu: [] });
+    // One food item on the party's tab before it is settled (Add F&B to party).
+    const charged = await call('POST', reception, `/parties/${party}/charges`, {
+      branchId: central,
+      stationId: till,
+      chargeId: newId(),
+      kind: 'fnb',
+      totalSatang: 23_000,
+      items: [{ name: 'ZZ TEST porridge', qty: 1, lineTotalSatang: 23_000 }],
+    });
+    expect(charged.status, JSON.stringify(charged.body)).toBe(200);
+
+    // The Regular Socks shelf is empty at the branch.
+    const levels = await ctx.db.select().from(stockLevel).where(eq(stockLevel.stockItemId, socksItemId));
+    await ctx.db.update(stockLevel).set({ quantity: 0 }).where(eq(stockLevel.stockItemId, socksItemId));
+    try {
+      const five = await preview(party, { kids: 7, adults: 4, socksGiven: 5 });
+      expect(five.status, JSON.stringify(five.body)).toBe(200);
+      expect(five.body.quote).toMatchObject({
+        packageSatang: 1_090_000,
+        paidSocks: 5,
+        totalSatang: 1_090_000 + 5 * socksPriceSatang,
+        depositSatang: 300_000,
+        stockShort: [{ name: 'Regular Socks', requested: 5, available: 0, socks: true }],
+      });
+      // Confirm on that bill: refused by stock, nothing saved (the till now says so before Confirm).
+      const short = await settle(party, { kids: 7, adults: 4, socksGiven: 5, expectedTotalSatang: five.body.quote.totalSatang });
+      expect(short.status).toBe(409);
+      expect((short.body as unknown as { error: { code: string } }).error.code).toBe('STOCK_SHORT');
+
+      const none = await preview(party, { kids: 7, adults: 4, socksGiven: 0 });
+      expect(none.status).toBe(200);
+      expect(none.body.quote).toMatchObject({ totalSatang: 1_090_000, depositSatang: 300_000, balanceSatang: 790_000 });
+      expect(none.body.quote.stockShort).toBeUndefined();
+      // The food on the tab is not part of the settlement sale's bill.
+      expect(none.body.quote.lines.some((l) => l.label.includes('porridge'))).toBe(false);
+
+      // Socks 0 sent with a total from a bill worked out for another form: the platform refuses it.
+      const stale = await settle(party, { kids: 7, adults: 4, socksGiven: 0, expectedTotalSatang: 1_090_000 + socksPriceSatang });
+      expect(stale.status).toBe(409);
+      expect((stale.body as unknown as { error: { code: string; details: unknown } }).error).toMatchObject({
+        code: 'SALE_TOTAL_MISMATCH',
+        details: { expectedTotalSatang: 1_090_000 + socksPriceSatang, quotedTotalSatang: 1_090_000 },
+      });
+      // The total of the bill worked out for exactly this form: settled.
+      const settled = await settle(party, { kids: 7, adults: 4, socksGiven: 0, expectedTotalSatang: none.body.quote.totalSatang });
+      expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+      expect(settled.body.sale).toMatchObject({ grossSatang: 1_090_000, outstandingSatang: 790_000 });
+    } finally {
+      for (const level of levels) {
+        await ctx.db.update(stockLevel).set({ quantity: level.quantity }).where(eq(stockLevel.id, level.id));
+      }
+    }
+
+    // The 230 of food is owed on the party's tab beside the settlement, and taken there.
+    const after = await detail(party);
+    expect(after.body.event.party!.settlement).toMatchObject({ state: 'open', outstandingSatang: 790_000 });
+    expect(after.body.event.party!.bill).toMatchObject({ outstandingSatang: 23_000 });
+    const paid = await call('POST', reception, `/parties/${party}/payments`, {
+      branchId: central,
+      stationId: till,
+      paymentId: newId(),
+      amountSatang: 23_000,
+      expectedOutstandingSatang: 23_000,
+      tender: { method: 'cash' },
+    });
+    expect(paid.status, JSON.stringify(paid.body)).toBe(200);
+    expect((await detail(party)).body.event.party!.bill).toMatchObject({ outstandingSatang: 0 });
+  });
+});

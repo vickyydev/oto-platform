@@ -367,6 +367,32 @@ export const PartyDepositBodySchema = z.object({
 });
 export type PartyDepositBody = z.infer<typeof PartyDepositBodySchema>;
 
+/**
+ * SCRUM-1200 — `POST /parties/:id/deposits/tender`: a party's deposit by QR,
+ * shown through the payment gateway as a sale's QR is, with no sale behind it.
+ * Nothing is recorded until the gateway confirms the money; then the deposit
+ * is recorded exactly as a cash deposit is (`pos_deposit` fact, audit, End of
+ * Day's party prepayments line), and `POST /parties/:id/deposits` under the
+ * same payment id answers what it took.
+ */
+export const PartyDepositTenderBodySchema = z.object({
+  branchId: z.string().uuid(),
+  /** The deposit's id, minted by the till: the same id again is the same QR. */
+  paymentId: z.string().uuid(),
+  stationId: z.string().uuid(),
+  /** Satang; refused in words unless whole baht and at least ฿1, never more than what is still to pay. */
+  amountSatang: z.number().int().min(-10_000_000_000).max(10_000_000_000),
+  tender: z.object({
+    /** The QR payment method's token. */
+    method: z.string().min(1).max(40),
+    kind: z.string().max(20).optional(),
+  }),
+  /** The deposit the till showed. Compared, never charged. */
+  expectedDepositSatang: z.number().int().min(0).optional(),
+  actionId: z.string().min(1).max(200).optional(),
+});
+export type PartyDepositTenderBody = z.infer<typeof PartyDepositTenderBodySchema>;
+
 /** The refusals of `POST /parties/:id/deposits`, each in the words the till shows. */
 export const PARTY_DEPOSIT_TAKE_REFUSALS = {
   AMOUNT: { code: 'PARTY_DEPOSIT_AMOUNT', message: 'A deposit is whole baht, at least ฿1. Nothing was taken.' },
@@ -380,7 +406,12 @@ export const PARTY_DEPOSIT_TAKE_REFUSALS = {
   TENDER: {
     code: 'PARTY_DEPOSIT_TENDER',
     message:
-      "A deposit at the POS is taken in cash, by bank transfer, or by card with the approval code off the card slip. A QR deposit is paid through the payment link for now. Nothing was taken.",
+      'A deposit at the POS is taken by QR (the deposit window shows the code), in cash, by bank transfer, or by card with the approval code off the card slip. Nothing was taken.',
+  },
+  /** SCRUM-1200 — a QR deposit is shown through the payment gateway only. */
+  QR_ROUTE: {
+    code: 'PARTY_DEPOSIT_QR_ROUTE',
+    message: 'This counter does not take QR through the payment gateway, so a QR deposit cannot be taken here. Nothing was taken.',
   },
   CHANGED: { code: 'PARTY_DEPOSIT_CHANGED', message: 'The deposit changed since it was shown. Nothing was taken: check it and take the deposit again.' },
   ID_IN_USE: { code: 'PAYMENT_ID_IN_USE', message: 'That deposit id already belongs to another payment' },

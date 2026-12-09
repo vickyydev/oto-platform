@@ -19282,6 +19282,33 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "stockShort": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "integer"
+                              },
+                              "available": {
+                                "type": "integer"
+                              },
+                              "socks": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "requested",
+                              "available",
+                              "socks"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -33499,7 +33526,8 @@
                                         "event_pass",
                                         "party_balance",
                                         "extra_hour",
-                                        "drop_off"
+                                        "drop_off",
+                                        "party_deposit"
                                       ]
                                     },
                                     "method": {
@@ -35337,6 +35365,263 @@
                   },
                   "required": [
                     "printers"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stations/{id}/printing": {
+      "get": {
+        "description": "This station’s printers as their box last reported them, whether each confirms what it prints, and the station’s print jobs of the last hour (and any still waiting) with whether the box has taken each — the till’s Printing panel",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "printers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "deviceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "reachability": {
+                            "type": "string"
+                          },
+                          "paperStatus": {
+                            "type": "string"
+                          },
+                          "lastError": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lastSeenAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "queued": {
+                            "type": "integer"
+                          },
+                          "family": {
+                            "type": "string",
+                            "enum": [
+                              "band",
+                              "receipt"
+                            ]
+                          },
+                          "confirms": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "deviceId",
+                          "label",
+                          "role",
+                          "kind",
+                          "reachability",
+                          "paperStatus",
+                          "lastError",
+                          "lastSeenAt",
+                          "queued",
+                          "family",
+                          "confirms"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "deviceId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "deviceLabel": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "role": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "receipt",
+                              "kitchen_ticket",
+                              "bar_ticket",
+                              "kids_wristband",
+                              "adult_wristband",
+                              "credit_voucher",
+                              "item_voucher",
+                              "booth_voucher",
+                              "test_page"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "errorCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "errorMessage": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reprintOf": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "subjectType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "subjectId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "attempts": {
+                            "type": "integer"
+                          },
+                          "queuedAt": {
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "finishedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "dispatch": {
+                            "type": "string",
+                            "enum": [
+                              "not_taken",
+                              "taken",
+                              "never_collected",
+                              "cancelled",
+                              "none"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "deviceId",
+                          "deviceLabel",
+                          "role",
+                          "kind",
+                          "status",
+                          "errorCode",
+                          "errorMessage",
+                          "reprintOf",
+                          "subjectType",
+                          "subjectId",
+                          "attempts",
+                          "queuedAt",
+                          "startedAt",
+                          "finishedAt",
+                          "dispatch"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "printers",
+                    "jobs"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stations/{id}/printers/{deviceId}/clear-waiting": {
+      "post": {
+        "description": "Clear the jobs waiting on one of this station’s printers that the box has not taken yet. A job the box already holds (on a printer in a fault) cannot be withdrawn and is counted in `heldByBox`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "deviceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cleared": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "heldByBox": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "cleared",
+                    "heldByBox"
                   ],
                   "additionalProperties": false
                 }
@@ -81259,6 +81544,33 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "stockShort": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "integer"
+                              },
+                              "available": {
+                                "type": "integer"
+                              },
+                              "socks": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "requested",
+                              "available",
+                              "socks"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -81626,6 +81938,33 @@
                               "unitSatang",
                               "totalSatang",
                               "charged"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "stockShort": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "integer"
+                              },
+                              "available": {
+                                "type": "integer"
+                              },
+                              "socks": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "requested",
+                              "available",
+                              "socks"
                             ],
                             "additionalProperties": false
                           }
@@ -85228,7 +85567,7 @@
     },
     "/parties/{id}/deposits": {
       "post": {
-        "description": "SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured \"Other\" tender such as the park's bank transfer, or (SCRUM-1200) a card with the approval code and TID off its slip, as a party payment by card keys them, at a counter. A real tender with no sale behind it (cash opens the drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so the bill, the settle quote and the BEO read the same figure, the settlement records it as \"Deposit (paid in advance)\" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR, or a card with no approval code: the payment link takes those), PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, and takes nothing. Needs pos:party:payment at the branch.",
+        "description": "SCRUM-1100 (H1) — take a party's DEPOSIT at the POS before it is settled: cash, or a configured \"Other\" tender such as the park's bank transfer, or (SCRUM-1200) a card with the approval code and TID off its slip, as a party payment by card keys them, at a counter. A real tender with no sale behind it (cash opens the drawer), counted by End of Day on the party prepayments line on the day it is taken, never on the cash line. It is added to the party's one deposit in the OTO App (a `pos_deposit` fact written back through the party edit path, which never lowers the deposit the app holds; `edit.syncState` says whether the app has it), so the bill, the settle quote and the BEO read the same figure, the settlement records it as \"Deposit (paid in advance)\" and never as tab money, and a refund of the settlement keeps it with the party. Refused in words with nothing taken: 400 PARTY_DEPOSIT_AMOUNT (not whole baht, under ฿1), 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_TENDER (a QR: it goes by /deposits/tender; or a card with no approval code), PARTY_DEPOSIT_CHANGED (the deposit moved since `expectedDepositSatang`), PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers what it took, under x-oto-replay, and takes nothing; a QR deposit, once the gateway has confirmed it, answers here under its own id. Needs pos:party:payment at the branch.",
         "requestBody": {
           "required": true,
           "content": {
@@ -86931,6 +87270,272 @@
                   "required": [
                     "replayed",
                     "party"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{id}/deposits/tender": {
+      "post": {
+        "description": "SCRUM-1200 — a party's DEPOSIT by QR at a counter: the same payment gateway path a sale's QR and a party balance's QR take, opened with no sale behind it, at a counter whose QR goes through the gateway (else 409 PARTY_DEPOSIT_QR_ROUTE, or STATION_QR_DISABLED). The answer is the attempt the till then polls on GET /payments/attempts/:id, with the QR to show; POST /payments/attempts/:id/cancel takes it down. NOTHING is recorded as a deposit until the gateway confirms the money: then, in the settlement's own transaction, it is recorded exactly as a cash deposit is (the party_payment deposit row, the pos_deposit fact to the OTO App, the party.deposit audit) with QR as its tender, End of Day counts it on the party prepayments line, and POST /parties/:id/deposits under the same payment id answers it. A cancel or an expiry records nothing; money the gateway reports after either is flagged for a person, as a sale's late QR is. Refused in words before any QR is shown, as a cash deposit is: 400 PARTY_DEPOSIT_AMOUNT, 409 PARTY_DEPOSIT_TOO_MUCH (more than is still to pay, less what tenders still waiting have asked for), PARTY_DEPOSIT_NOTHING_OWED, PARTY_DEPOSIT_CHANGED, PARTY_DEPOSIT_SETTLED, PARTY_DEPOSIT_CANCELLED, EVENT_ARCHIVED. The same payment id again answers the same QR, under x-oto-replay. Needs pos:party:payment at the branch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "paymentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "stationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "amountSatang": {
+                    "type": "integer",
+                    "minimum": -10000000000,
+                    "maximum": 10000000000
+                  },
+                  "tender": {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "kind": {
+                        "type": "string",
+                        "maxLength": 20
+                      }
+                    },
+                    "required": [
+                      "method"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "expectedDepositSatang": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "paymentId",
+                  "stationId",
+                  "amountSatang",
+                  "tender"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "route": {
+                      "type": "string",
+                      "enum": [
+                        "card_terminal",
+                        "manual",
+                        "gateway"
+                      ]
+                    },
+                    "attempt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "saleId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "card",
+                            "qr",
+                            "wallet",
+                            "voucher",
+                            "transfer",
+                            "other"
+                          ]
+                        },
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "simulator",
+                            "ghl",
+                            "digio",
+                            "2c2p",
+                            "manual"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "sent_to_terminal",
+                            "approved",
+                            "declined",
+                            "cancelled",
+                            "unknown",
+                            "inquiring",
+                            "not_found",
+                            "awaiting_staff_confirmation",
+                            "awaiting_settlement"
+                          ]
+                        },
+                        "amountSatang": {
+                          "type": "integer"
+                        },
+                        "tenderedSatang": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "changeSatang": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "terminalRef": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "inquirySupported": {
+                          "type": "boolean"
+                        },
+                        "reversalPending": {
+                          "type": "boolean"
+                        },
+                        "tid": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "approvalCode": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "last4": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "invoiceNo": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "tranRef": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "actionId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "offline": {
+                          "type": "boolean"
+                        },
+                        "paidAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "partyDeposit": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "saleId",
+                        "method",
+                        "provider",
+                        "status",
+                        "amountSatang",
+                        "tenderedSatang",
+                        "changeSatang",
+                        "terminalRef",
+                        "tid",
+                        "approvalCode",
+                        "last4",
+                        "invoiceNo",
+                        "tranRef",
+                        "actionId",
+                        "offline",
+                        "paidAt",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "outstandingSatang": {
+                      "type": "integer"
+                    },
+                    "qrPayload": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "qrImageUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "expiryTimerMs": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "route",
+                    "attempt",
+                    "replayed",
+                    "outstandingSatang",
+                    "qrPayload",
+                    "qrImageUrl",
+                    "expiresAt",
+                    "expiryTimerMs"
                   ],
                   "additionalProperties": false
                 }

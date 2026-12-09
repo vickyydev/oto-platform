@@ -8,6 +8,7 @@ import {
   partySettlement,
   product,
   sale,
+  stockItem,
   type Db,
 } from '@oto/db';
 import {
@@ -44,6 +45,7 @@ import { linksOfEvents } from './event-writes';
 import { resolveItemTaxCategories } from './menu';
 import { eventPackagesNotGranted, type SeamEvent } from './otoapp-events';
 import { readPartyPlan } from './party-plan';
+import { assertCartStock } from './stock';
 import { partyArrivalCountsOf } from './party-arrivals';
 import type { OtoAppDirectory } from './otoapp-directory';
 import { branchClockOf, partyOf, pushPartyEdit, stationAt } from './parties';
@@ -693,7 +695,53 @@ export async function previewPartySettlement(
 ): Promise<PartySettlePreviewAnswer> {
   const db = deps.db;
   const { branchId, event, plan } = await partyAndPlan(db, actor, body, partyId);
-  return { quote: await quotePartySettlement(db, actor, { branchId, event, plan, body }, now) };
+  return { quote: await quotePartySettlement(db, actor, { branchId, event, plan, body }, now, { stock: true }) };
+}
+
+type PartyStockShort = NonNullable<PartySettleQuote['stockShort']>;
+
+/**
+ * SCRUM-1200 — the stock the settlement would take that the branch does not
+ * hold, read as the commit's own guard reads it (`assertCartStock`) and
+ * written nowhere, so Settle party names it at its row before Confirm rather
+ * than the commit refusing it after. Only a shortage is reported here: every
+ * other stock refusal stays the commit's.
+ */
+async function stockShortOf(
+  db: Exec,
+  branchId: string,
+  lines: readonly Pick<PricedLine, 'kind' | 'productId' | 'quantity' | 'label' | 'payload'>[],
+  socksProductId: string | null,
+): Promise<PartyStockShort> {
+  try {
+    await assertCartStock(
+      db,
+      branchId,
+      lines.map((l) => ({ kind: l.kind, productId: l.productId, quantity: l.quantity, label: l.label, payload: l.payload })),
+    );
+    return [];
+  } catch (err) {
+    if (!(err instanceof AppError) || err.code !== 'STOCK_SHORT') return [];
+    const shortages = ((err.details as { shortages?: unknown } | undefined)?.shortages ?? []) as {
+      stockItemId: string;
+      name: string;
+      requested: number;
+      available: number;
+    }[];
+    if (shortages.length === 0) return [];
+    const socksItems = socksProductId
+      ? await db
+          .select({ id: stockItem.id })
+          .from(stockItem)
+          .where(and(eq(stockItem.productId, socksProductId), inArray(stockItem.id, shortages.map((s) => s.stockItemId))))
+      : [];
+    return shortages.map((s) => ({
+      name: s.name,
+      requested: s.requested,
+      available: Math.max(0, s.available),
+      socks: socksItems.some((i) => i.id === s.stockItemId),
+    }));
+  }
 }
 
 /**
@@ -709,6 +757,7 @@ export async function quotePartySettlement(
   actor: SaleActor,
   q: { branchId: string; event: SeamEvent; plan: PartyPlan; body: PartySettlePreviewBody },
   now: Date = new Date(),
+  opts: { stock?: boolean } = {},
 ): Promise<PartySettleQuote> {
   const { branchId, event, plan, body } = q;
   // A preview's ids are its own: nothing is written under them.
@@ -722,7 +771,10 @@ export async function quotePartySettlement(
   // SCRUM-1100 (H1): a deposit taken at the POS (or paid by link) whose write-back waits is the deposit already.
   const recordedSatang = depositWithFacts(built.plan.settlement.depositSatang, await waitingDepositFactsOf(db, event.id));
   built.plan = { ...built.plan, settlement: { ...built.plan.settlement, depositSatang: await availablePartyDeposit(db, { branchId, eventId: event.id, recordedSatang }) } };
-  return quoteOf(built, priced.lines, priced.money.grossSatang, walkUps);
+  const quote = quoteOf(built, priced.lines, priced.money.grossSatang, walkUps);
+  // SCRUM-1200: the till's preview names the stock it would run short of; the OTO App's quote does not ask.
+  const stockShort = opts.stock ? await stockShortOf(db, branchId, priced.lines, built.socksProductId) : [];
+  return stockShort.length > 0 ? { ...quote, stockShort } : quote;
 }
 
 // --- The settlement --------------------------------------------------------------------------

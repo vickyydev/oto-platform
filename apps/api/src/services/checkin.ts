@@ -18,6 +18,7 @@ import {
   registration,
   sale,
   saleLine,
+  saleSupervisionAddition,
   station,
   supervisionPolicy,
   supervisionWaiver,
@@ -40,6 +41,7 @@ import {
   prepaidPaidMismatchRefusal,
   requirementLabel,
   resolveRequirement,
+  SUPERVISION_ADDITION_REFUSALS,
   waiverRefusal,
   type CreateRegistrationInput,
   type CreateWaiverInput,
@@ -1218,6 +1220,122 @@ export interface CheckInNowResult {
   notes: string[];
 }
 
+// --- SCRUM-1204: a Drop-Off added to a wristband the child already wears ---------
+
+/**
+ * The waiting stays among these that a Drop-Off ADDED TO A VISIT ALREADY
+ * INSIDE holds (`sale-supervision-additions.ts`): its paid charge tied the stay
+ * to the wristband the child already wears, which had not passed the entrance
+ * yet. Such a stay is never given a band: checking it in starts it on that
+ * band (`startOnWornBands`), and nothing is printed.
+ */
+async function wornBandStaysOf(
+  db: Exec,
+  stays: readonly Pick<CheckinRow, 'id' | 'status' | 'bandId' | 'saleId'>[],
+): Promise<Set<string>> {
+  const waiting = stays.filter((s) => s.status === 'registered' && !!s.bandId && !!s.saleId);
+  if (waiting.length === 0) return new Set();
+  const rows = await db
+    .select({
+      checkinId: saleSupervisionAddition.checkinId,
+      bandId: saleSupervisionAddition.bandId,
+      chargeSaleId: saleSupervisionAddition.chargeSaleId,
+    })
+    .from(saleSupervisionAddition)
+    .where(
+      and(
+        inArray(
+          saleSupervisionAddition.checkinId,
+          waiting.map((s) => s.id),
+        ),
+        eq(saleSupervisionAddition.status, 'applied'),
+      ),
+    );
+  return new Set(
+    waiting
+      .filter((s) => rows.some((r) => r.checkinId === s.id && r.bandId === s.bandId && r.chargeSaleId === s.saleId))
+      .map((s) => s.id),
+  );
+}
+
+/** What a stay that keeps its worn band needs before it starts: still waiting, the band still active, a nanny on shift. */
+async function checkWornBandStay(tx: Tx, s: CheckinRow, nannyId: string | null, now: Date): Promise<void> {
+  if (s.status !== 'registered') throw notWaitingRefusal(s);
+  const [worn] = await tx.select({ status: band.status }).from(band).where(eq(band.id, s.bandId!)).limit(1);
+  if (worn?.status !== 'active') {
+    throw errors.conflict('SUPERVISION_ADDITION_BAND_INACTIVE', `${s.childName}: ${SUPERVISION_ADDITION_REFUSALS.bandInactive}`, {
+      checkinId: s.id,
+    });
+  }
+  if (s.service === 'nanny') {
+    const id = nannyId ?? s.nannyId;
+    if (!id) throw errors.conflict('NANNY_REQUIRED', `Assign a nanny to ${s.childName} before checking them in.`);
+    await checkNannyFor(tx, s.branchId, id, s.id, now);
+  }
+}
+
+/**
+ * The check-in of a stay that keeps its worn band: in the park from now on
+ * the band the child already wears. No band is minted and none is printed;
+ * the stay's sale (the Drop-Off charge) and its booked minutes stay as paid.
+ */
+async function startOnWornBands(
+  tx: Tx,
+  actor: Actor,
+  stays: readonly CheckinRow[],
+  nannyOf: ReadonlyMap<string, string | null>,
+  now: Date,
+  event: 'check_in_now' | 'check_in_booked',
+): Promise<CheckInNowResult> {
+  for (const s of stays) {
+    const nannyId = s.service === 'nanny' ? (nannyOf.get(s.id) ?? s.nannyId) : null;
+    const patch = {
+      status: 'in_park' as const,
+      checkedInAt: now,
+      checkedInByAccountId: actor.accountId,
+      scheduledFor: null,
+      nannyId,
+      updatedAt: now,
+    };
+    await tx.update(checkin).set(patch).where(eq(checkin.id, s.id));
+    await audit.record(tx, {
+      actorAccountId: actor.accountId,
+      operatorId: actor.operatorId,
+      branchId: s.branchId,
+      action: 'checkin.update',
+      entityType: 'checkin',
+      entityId: s.id,
+      requestId: actor.requestId,
+      actionId: actor.actionId ?? null,
+      before: { status: s.status, nannyId: s.nannyId, scheduledFor: s.scheduledFor?.toISOString() ?? null, bandId: s.bandId },
+      after: {
+        status: patch.status,
+        nannyId,
+        scheduledFor: null,
+        bandId: s.bandId,
+        checkedInAt: now.toISOString(),
+        event,
+        keptBand: true,
+      },
+    });
+  }
+  const after = await tx
+    .select()
+    .from(checkin)
+    .where(inArray(checkin.id, stays.map((s) => s.id)))
+    .orderBy(asc(checkin.createdAt), asc(checkin.id));
+  const names = nameList(stays.map((s) => s.childName));
+  return {
+    saleId: stays[0]?.saleId ?? '',
+    children: after.map(checkinViewOf),
+    bands: stays.map((s) => ({ id: s.bandId!, checkinId: s.id, childName: s.childName })),
+    printJobs: [],
+    notes: [
+      `${names} ${stays.length === 1 ? 'keeps the wristband they already have' : 'keep the wristbands they already have'}. No new band was printed.`,
+    ],
+  };
+}
+
 /**
  * S2-20 K1 — WHERE A SUPERVISED CHILD'S BAND PRINTS when the self-service
  * kiosk rang their sale up.
@@ -1292,6 +1410,24 @@ export async function checkInNow(
     .select()
     .from(checkin)
     .where(and(inArray(checkin.id, ids), eq(checkin.operatorId, actor.operatorId)));
+  // SCRUM-1204 — a Drop-Off added to a band the child already wears starts on
+  // that band: never a band minted for it, never one printed.
+  const worn = await wornBandStaysOf(tx, current);
+  if (worn.size > 0) {
+    if (worn.size !== ids.length || new Set(ids).size !== ids.length) {
+      throw errors.conflict(
+        'CHECKIN_KEEPS_BAND',
+        'A child who keeps the wristband they already have is checked in on their own, from the Drop-Off board. Nobody was checked in.',
+      );
+    }
+    const locked = await tx.select().from(checkin).where(inArray(checkin.id, ids)).for('update');
+    const nannyOf = new Map(input.entries.map((e) => [e.checkinId, e.nannyId ?? null]));
+    for (const s of locked) {
+      if (s.saleId !== input.saleId) throw errors.conflict('CHECKIN_OTHER_SALE', `${s.childName} was paid for on another sale.`);
+      await checkWornBandStay(tx, s, nannyOf.get(s.id) ?? null, now);
+    }
+    return startOnWornBands(tx, actor, locked, nannyOf, now, event);
+  }
   if (
     current.length === ids.length &&
     current.every((s) => (s.status === 'in_park' || (s.status === 'registered' && !s.scheduledFor)) && s.saleId === input.saleId && !!s.bandId)
@@ -1545,6 +1681,12 @@ export interface BoardChild extends Omit<CheckinView, 'status'> {
    * for a stay that is for today, or not waiting; absent outside the board.
    */
   bookedForDate?: string | null;
+  /**
+   * SCRUM-1204 — true on a waiting stay a Drop-Off added to the wristband the
+   * child already wears: its check-in starts on that band and prints none.
+   * Absent on every other stay.
+   */
+  keepsBand?: true;
 }
 
 export interface BoardFamily {
@@ -1790,16 +1932,19 @@ export async function boardOf(db: Exec, operatorId: string, branchId: string, no
     return date === day.date ? null : date;
   };
 
+  const worn = await wornBandStaysOf(db, stays);
+
   const families: BoardFamily[] = regs.map((r) => {
-    const children = (byReg.get(r.id) ?? []).map((s) =>
-      boardChildOf(
+    const children = (byReg.get(r.id) ?? []).map((s) => {
+      const child = boardChildOf(
         s,
         s.nannyId ? (names.get(s.nannyId) ?? null) : null,
         paidOnline.get(s.id) ?? null,
         paidAtTill.get(s.id) ?? null,
         otherDayOf(s),
-      ),
-    );
+      );
+      return worn.has(s.id) ? { ...child, keepsBand: true as const } : child;
+    });
     return {
       registrationId: r.id,
       branchId: r.branchId,
@@ -2371,9 +2516,16 @@ export async function checkInBooked(
   // have filed it.
   const paidAtTill = await paidAtTillStaysOf(tx, actor.operatorId, stays.filter((s) => !s.saleId && s.status === 'registered'));
   const saleOfStay = (s: CheckinRow): string | null => s.saleId ?? paidAtTill.get(s.id)?.saleId ?? null;
+  // SCRUM-1204 — a Drop-Off added to a band the child already wears: checked
+  // in on that band, with no band minted or printed (`startOnWornBands`).
+  const worn = await wornBandStaysOf(tx, stays);
 
   // --- Validate all before committing any ---
   for (const s of stays) {
+    if (worn.has(s.id)) {
+      await checkWornBandStay(tx, s, nannyOf.get(s.id) ?? null, now);
+      continue;
+    }
     if (s.status !== 'registered') throw notWaitingRefusal(s);
     requireUnissuedBand(s);
     // SCRUM-730 — booked and paid: the sale the band is minted on is the
@@ -2423,6 +2575,7 @@ export async function checkInBooked(
   }
   const bySale = new Map<string, { checkinId: string; nannyId: string | null }[]>();
   for (const s of stays) {
+    if (worn.has(s.id)) continue;
     const entry = { checkinId: s.id, nannyId: s.service === 'nanny' ? (nannyOf.get(s.id) ?? s.nannyId) : null };
     const paidOn = saleOfStay(s)!;
     const list = bySale.get(paidOn);
@@ -2446,6 +2599,14 @@ export async function checkInBooked(
     result.children.push(...done.children);
     result.bands.push(...done.bands);
     result.printJobs.push(...done.printJobs);
+    result.notes.push(...done.notes);
+  }
+  const kept = stays.filter((s) => worn.has(s.id));
+  if (kept.length > 0) {
+    const done = await startOnWornBands(tx, actor, kept, nannyOf, now, 'check_in_booked');
+    for (const s of kept) if (!result.saleIds.includes(s.saleId!)) result.saleIds.push(s.saleId!);
+    result.children.push(...done.children);
+    result.bands.push(...done.bands);
     result.notes.push(...done.notes);
   }
   result.saleId = result.saleIds[0] ?? '';
