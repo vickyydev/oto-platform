@@ -12017,6 +12017,14 @@
                         "entryAt": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "validUntil": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "exitGraceUntil": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -12026,7 +12034,9 @@
                         "name",
                         "photoFileId",
                         "timed",
-                        "entryAt"
+                        "entryAt",
+                        "validUntil",
+                        "exitGraceUntil"
                       ],
                       "additionalProperties": false
                     }

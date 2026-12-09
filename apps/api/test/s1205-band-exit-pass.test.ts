@@ -75,6 +75,13 @@ describe('Allow exit (SCRUM-1205)', () => {
     expect(anonymous.statusCode).toBe(401);
   });
 
+  it('the band lookup names no play end for a band without stay hours', async () => {
+    const res = await ctx.app.inject({ method: 'GET', url: '/sales/band-holder',
+      query: { band: adultCode, branchId }, headers: { cookie: reception } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ found: true, kind: 'adult', timed: false, validUntil: null, exitGraceUntil: null });
+  });
+
   it('requires a reason', async () => {
     expect((await allow(reception, { branchId, band: adultCode, reason: '   ' })).statusCode).toBe(400);
     expect((await allow(reception, { branchId, band: adultCode })).statusCode).toBe(400);

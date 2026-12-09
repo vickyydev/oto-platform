@@ -5691,6 +5691,8 @@ export interface paths {
                             photoFileId: string | null;
                             timed: boolean;
                             entryAt: string | null;
+                            validUntil: string | null;
+                            exitGraceUntil: string | null;
                         };
                     };
                 };

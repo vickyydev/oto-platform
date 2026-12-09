@@ -1125,7 +1125,9 @@ export async function saleRoutes(app: App): Promise<void> {
       response: { 200: z.discriminatedUnion('found', [
         z.object({ found: z.literal(false), ambiguous: z.boolean() }),
         z.object({ found: z.literal(true), kind: z.enum(['kid', 'adult']), status: z.string(),
-          name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable() }),
+          name: z.string().nullable(), photoFileId: z.string().nullable(), timed: z.boolean(), entryAt: z.string().nullable(),
+          // SCRUM-1205 — when the play ends, and until when the exit lets the guest out without paying.
+          validUntil: z.string().nullable(), exitGraceUntil: z.string().nullable() }),
       ]) },
     },
   }, async req => {

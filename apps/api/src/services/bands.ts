@@ -1,9 +1,11 @@
-import { and, asc, eq, inArray, isNull, like } from 'drizzle-orm';
-import { band, bandEvent, checkin, child, eventCheckin, saleLine, ticketPackage, visitChild, type sale } from '@oto/db';
+import { and, asc, eq, inArray, isNotNull, isNull, like } from 'drizzle-orm';
+import { band, bandEvent, checkin, child, eventCheckin, saleExtensionBand, saleLine, ticketPackage, visitChild, type sale } from '@oto/db';
 import {
   BAND_CODE_BODY_LENGTH,
   BAND_CODE_SIGNATURE_LENGTH,
+  GATE_EXIT_GRACE_MINUTES,
   bandShortCode,
+  bandValidUntil,
   isPartyTicketLine,
   mintBandCode,
   newId,
@@ -486,8 +488,19 @@ export async function readBandHolder(db: Exec, operatorId: string, branchId: str
     .where(eq(saleLine.id, row.saleLineId)) : [];
   const timed = Boolean(line?.hours && line.hours > 0);
   const entry = timed ? (await firstBandEntries(db, [row.id])).get(row.id) : null;
+  // SCRUM-1205 — when the play ends (the gate's rule: first entrance, stay
+  // hours, extra time applied to this band) and until when the exit still
+  // lets the guest out without paying: the shared exit grace after it.
+  let validUntil: Date | null = null;
+  if (timed && entry) {
+    const extra = await db.select({ minutes: saleExtensionBand.minutesAdded }).from(saleExtensionBand)
+      .where(and(eq(saleExtensionBand.bandId, row.id), isNotNull(saleExtensionBand.appliedAt), isNull(saleExtensionBand.revokedAt)));
+    validUntil = bandValidUntil(entry, line?.hours, extra.reduce((sum, e) => sum + e.minutes, 0));
+  }
   return { found: true as const, kind: row.kind, status: row.status, name, photoFileId, timed,
-    entryAt: entry?.toISOString() ?? null };
+    entryAt: entry?.toISOString() ?? null,
+    validUntil: validUntil?.toISOString() ?? null,
+    exitGraceUntil: validUntil ? new Date(validUntil.getTime() + GATE_EXIT_GRACE_MINUTES * 60_000).toISOString() : null };
 }
 
 /** Mark a band's paper replaced by a new print job: the band, its id and its code stay. */

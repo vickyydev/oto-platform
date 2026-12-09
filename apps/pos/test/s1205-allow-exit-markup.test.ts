@@ -29,6 +29,11 @@ describe('Allow exit on the band lookup', () => {
     expect(source).toContain('{ idempotencyKey: key }');
   });
 
+  it('says when the play ends and what the exit gate does after the grace', () => {
+    expect(source).toContain('The guest can still leave by the exit gate until {clock(exitGraceUntil)}.');
+    expect(source).toContain('The exit gate asks for the extra time to be paid, or staff can allow the exit.');
+  });
+
   it('keeps the lookup’s existing buttons', () => {
     expect(source).toContain("onClick={() => onOpen('/order-station')}>F&amp;B</Button>");
     expect(source).toContain("onClick={() => onOpen('/merch-station')}>Shop</Button>");

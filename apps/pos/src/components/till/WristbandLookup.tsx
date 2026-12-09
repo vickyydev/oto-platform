@@ -13,6 +13,22 @@ import { TouchText } from './TouchText';
  * once within ten minutes, whatever its play time, with a reason. Never the
  * entrance. Shown only to an account holding `pos:gate:allow_exit`.
  */
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+/** SCRUM-1205 — when the play ends, and what the exit gate does after it. */
+function PlayEnd({ validUntil, exitGraceUntil }: { validUntil: string; exitGraceUntil: string }) {
+  const now = Date.now();
+  if (now <= Date.parse(validUntil)) return <p role="status" data-testid="play-end">Play time ends at {clock(validUntil)}.</p>;
+  if (now <= Date.parse(exitGraceUntil)) {
+    return <p role="status" className="rounded border border-amber-400 p-2" data-testid="play-end">
+      Play time ended at {clock(validUntil)}. The guest can still leave by the exit gate until {clock(exitGraceUntil)}.
+    </p>;
+  }
+  return <p role="status" className="rounded border border-amber-400 p-2" data-testid="play-end">
+    Play time ended at {clock(validUntil)}. The exit gate asks for the extra time to be paid, or staff can allow the exit.
+  </p>;
+}
+
 function AllowExit({ band, branchId }: { band: string; branchId: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -22,7 +38,7 @@ function AllowExit({ band, branchId }: { band: string; branchId: string }) {
   const [key] = useState(() => idemKey());
   if (done) {
     return <p role="status" className="rounded border border-emerald-400 p-2" data-testid="allow-exit-done">
-      Exit allowed until {new Date(done).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. The guest can scan out once at the exit gate.
+      Exit allowed until {clock(done)}. The guest can scan out once at the exit gate.
     </p>;
   }
   if (!open) {
@@ -90,6 +106,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen }: {
           {holder.entryAt ? `Play started at ${new Date(holder.entryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
             : 'Awaiting Entrance confirmation from the gate box. The play timer has not started.'}
         </p>}
+        {holder.validUntil && holder.exitGraceUntil && <PlayEnd validUntil={holder.validUntil} exitGraceUntil={holder.exitGraceUntil} />}
         <div className="flex flex-wrap gap-2">
           {holder.status === 'active' && <><Button onClick={() => onOpen('/order-station')}>F&amp;B</Button>
             <Button onClick={() => onOpen('/merch-station')}>Shop</Button></>}
