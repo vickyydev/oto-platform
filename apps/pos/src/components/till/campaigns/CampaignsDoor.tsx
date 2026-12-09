@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, Gift, Megaphone, Users, Baby, User, HandHeart, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -278,6 +278,12 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
   const nannyNotice = choice === 'child_dropoff' && age !== null ? goldenNannyNotice(requirementForAge(age)) : null;
   const held = soldNow !== null || (kind === 'paper' && ticked) || (kind === 'code' && checkedCode !== null);
   const ready = ticket !== null && held && (choice !== 'child_dropoff' || age !== null);
+  // On an iPad held sideways the part above Ring up is a short strip: once
+  // the code is checked (or the paper ticket chosen) the two choices, with the
+  // answer over them, are brought into view (`nearest`: only where they are not).
+  const choicesRef = useRef<HTMLDivElement>(null);
+  const answered = checkedCode !== null || kind === 'paper';
+  useEffect(() => { if (answered) choicesRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [answered]);
   const option = (value: 'child_adult' | 'child_dropoff', t: TicketType | null, icon: typeof User, title: string, text: string) => {
     if (!t) return null;
     const Icon = icon;
@@ -308,7 +314,7 @@ export function GoldenEntry({ group, onBack, onConfirm, requirementForAge, giftP
             onKind={(next) => { setKind(next); setCheckedCode(null); setTicked(false); }}
             onChecked={setCheckedCode} />
         )}
-        <div className="grid grid-cols-2 gap-4">
+        <div ref={choicesRef} className="grid grid-cols-2 gap-4">
           {option('child_adult', childAdult, User, 'Child + Adult', 'One child with one adult, both included')}
           {option('child_dropoff', childDropOff, HandHeart, 'Child left with us', 'Drop-Off or Nanny included: the form is filled next')}
         </div>
