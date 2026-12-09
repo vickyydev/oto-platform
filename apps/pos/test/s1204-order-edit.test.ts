@@ -39,7 +39,13 @@ describe('Add to this order', () => {
   it('opens the food station or the shop empty, linked to the order', () => {
     const target = additionTargetOf(detail(), null);
     expect(additionHandoff(detail(), 'fnb', target)).toMatchObject({ kind: 'fnb', lines: [], addTo: target });
-    expect(additionHandoff(detail(), 'shop', target)).toEqual({ kind: 'shop', branchId: BRANCH, addTo: target });
+    // The shop carries the order's customer over, as the window says.
+    expect(additionHandoff(detail(), 'shop', target, member)).toEqual({
+      kind: 'shop', branchId: BRANCH, addTo: target,
+      customer: { memberId: MEMBER, name: 'ZZ TEST Parent', phone: '+66800000000' },
+    });
+    // A walk-in's order has nobody to carry over.
+    expect(additionHandoff(detail({ memberId: null }), 'shop', target)).toEqual({ kind: 'shop', branchId: BRANCH, addTo: target });
   });
 
   it('adds to the original when the sale on screen was itself added', () => {
@@ -60,7 +66,7 @@ describe('Add to this order', () => {
     expect(takeShopAddition()).toBeNull();
     expect(takeCorrectedOrder()).toMatchObject({ kind: 'ticket', addTo: target });
     setCorrectedOrder(additionHandoff(detail(), 'shop', target));
-    expect(takeShopAddition()).toEqual({ kind: 'shop', branchId: BRANCH, addTo: target });
+    expect(takeShopAddition()).toEqual({ kind: 'shop', branchId: BRANCH, addTo: target, customer: { memberId: MEMBER, name: null, phone: null } });
     expect(takeCorrectedOrder()).toBeNull();
   });
 });

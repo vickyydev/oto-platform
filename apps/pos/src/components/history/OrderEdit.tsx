@@ -143,7 +143,7 @@ export function useOrderEdit({
     setError(null);
     try {
       const target = additionTargetOf(detail, read);
-      const member = destination === 'till' && detail.sale.memberId
+      const member = (destination === 'till' || destination === 'shop') && detail.sale.memberId
         ? apiMemberToMember((await membersApi.get(detail.sale.memberId)).member)
         : null;
       if (activeSale.current !== saleId) return;

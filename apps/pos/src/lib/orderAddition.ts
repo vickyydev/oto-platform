@@ -53,7 +53,13 @@ export function additionHandoff(
 ): Correction {
   const branchId = detail.sale.branchId;
   const notice = `Adding to order ${target.receiptNumber ?? ''}`.trim() + '. Choose what to add, then take payment as usual.';
-  if (destination === 'shop') return { kind: 'shop', ...(branchId ? { branchId } : {}), addTo: target };
+  if (destination === 'shop') {
+    // The order's customer goes with it, as the window says: no wristband to scan, no guest.
+    const customer = detail.sale.memberId
+      ? { memberId: detail.sale.memberId, name: member?.nickname || null, phone: member?.phone || null }
+      : null;
+    return { kind: 'shop', ...(branchId ? { branchId } : {}), addTo: target, ...(customer ? { customer } : {}) };
+  }
   if (destination === 'fnb') return { kind: 'fnb', ...(branchId ? { branchId } : {}), lines: [], notice, addTo: target };
   return {
     kind: 'ticket',

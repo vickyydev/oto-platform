@@ -1371,6 +1371,8 @@ export interface MerchOrder {
   /** Physical park location where this order was recorded. Stamped by recordMerchOrder(). */
   branchId?: string;
   wristband?: Wristband;
+  /** SCRUM-1204 — the order's customer when this sale was added to their order with no wristband. */
+  customerName?: string;
   lines: MerchOrderLine[];
   manualDiscounts: ManualDiscount[];
   /**

@@ -18,7 +18,7 @@ import { usePageScanRoute } from '@/lib/pageScan';
 import { validateItemPromoCode } from '@/lib/itemPromo';
 import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteOutcome } from '@/lib/saleWriter';
-import { takeShopAddition } from '@/lib/correctedOrder';
+import { takeShopAddition, type ShopAdditionCustomer } from '@/lib/correctedOrder';
 import { shopListedItems, takeCampaignShopSale } from '@/lib/campaigns';
 import { useAddedSaleLink } from '@/lib/orderAddition';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
@@ -97,6 +97,8 @@ export default function MerchStation() {
     if (!locked && stage === 'scan') void refreshSellableStock();
   }, [branch.id, locked, stage]);
   const [wristband, setWristband] = useState<Wristband | null>(null);
+  /** SCRUM-1204 — "Add to this order": the order's customer, whose sale this is. */
+  const [orderCustomer, setOrderCustomer] = useState<ShopAdditionCustomer | null>(null);
   /**
    * SCRUM-1200 — a party wristband on this sale: the guest pays here and the
    * sale is recorded under the party. Never on the party bill from the shop:
@@ -139,6 +141,13 @@ export default function MerchStation() {
       return;
     }
     addedSaleLink.arm(handoff.addTo);
+    // The order's customer is carried over: no wristband to scan, no guest sale.
+    if (handoff.customer) {
+      setOrderCustomer(handoff.customer);
+      setWristband(null);
+      setUseCredit(true);
+      setStage('order');
+    }
     toast({
       title: 'Add to this order',
       description: `Adding to order ${handoff.addTo.receiptNumber ?? ''}`.trim() + '. Choose what to add, then take payment as usual.',
@@ -230,13 +239,14 @@ export default function MerchStation() {
       // A merch row is flat-priced from its catalogue row; no tier reads it.
       tier: getDefaultTier()?.id ?? 'tourist',
       channel: 'shop',
-      memberId: null,
-      customerPhone: null,
-      customerNickname: null,
+      // SCRUM-1204 — an addition to an order is that order's customer's sale.
+      memberId: orderCustomer?.memberId ?? null,
+      customerPhone: orderCustomer?.phone ?? null,
+      customerNickname: orderCustomer?.name ?? null,
       accountId: operator.id,
       accountName: operator.name,
     };
-  }, [branch.id, station?.stationId, operator]);
+  }, [branch.id, station?.stationId, operator, orderCustomer]);
 
   /**
    * THE PRICE THE PLATFORM QUOTES FOR THIS SALE. The prototype totalled the
@@ -597,6 +607,7 @@ export default function MerchStation() {
     setRecovered(null);
     setStage('scan');
     setWristband(null);
+    setOrderCustomer(null);
     setUseCredit(true);
     setCart([]);
     setManualDiscounts([]);
@@ -754,6 +765,7 @@ export default function MerchStation() {
       operatorId: operator.id,
       operatorName: operator.name,
       wristband: paidWristband ?? undefined,
+      ...(!paidWristband && orderCustomer?.name ? { customerName: orderCustomer.name } : {}),
       lines: displayLines,
       manualDiscounts,
       // SCRUM-373 — the codes the commit carried, so the till's reports and
@@ -886,6 +898,7 @@ export default function MerchStation() {
             <div className={`shrink-0 bg-sidebar ${mobile ? 'w-full p-4' : 'w-[380px] p-6 overflow-y-auto'}`}>
               <MerchCart
                 wristband={wristband}
+                customerName={orderCustomer?.name ?? null}
                 lines={displayLines}
                 total={total}
                 manualDiscounts={manualDiscounts}

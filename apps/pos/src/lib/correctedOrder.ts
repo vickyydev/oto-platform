@@ -41,6 +41,15 @@ export interface ShopAddition {
   kind: 'shop';
   branchId?: string;
   addTo: OrderAdditionTarget;
+  /** The order's customer, carried over: the shop sale is theirs, with no wristband asked for. */
+  customer?: ShopAdditionCustomer;
+}
+
+/** The member an order belongs to, as the shop's sale carries them. */
+export interface ShopAdditionCustomer {
+  memberId: string;
+  name: string | null;
+  phone: string | null;
 }
 
 export type Correction = TicketCorrection | FnbCorrection | ShopAddition;

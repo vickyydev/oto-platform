@@ -67,7 +67,7 @@ export function MerchConfirmation({
           )}
           <p className="text-muted-foreground mt-1">
             Sale #{order.id}
-            {order.wristband ? ` • ${order.wristband.customerNickname}` : ' • Guest'}
+            {order.wristband ? ` • ${order.wristband.customerNickname}` : order.customerName ? ` • ${order.customerName}` : ' • Guest'}
           </p>
           {receiptNumber && (
             <p className="mt-1 text-sm font-semibold tabular-nums text-foreground/80">
