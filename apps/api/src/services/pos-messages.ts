@@ -28,6 +28,8 @@ import type { Exec, Tx } from './tx';
 export const POS_MESSAGE_ACTION = 'pos.message.send';
 const NOTICE_MIRROR_ACTION = 'inbox.notice_mirror';
 const TILL_ACTIONS = [NOTICE_MIRROR_ACTION, POS_MESSAGE_ACTION];
+/** The channels the Inbox lays a notice account for (mirror.ts `NOTICE_CHANNELS`). */
+const FILED_CHANNELS: readonly string[] = ['whatsapp', 'line', 'telegram'];
 
 /** A text the tab writes is one SMS-sized message or a few; never an essay. */
 export const POS_MESSAGE_MAX = 600;
@@ -260,7 +262,9 @@ export async function sendPosMessage(
   const mirrored = await mirrorNotice(tx, {
     operatorId: actor.operatorId,
     branchId: actor.branchId,
-    channel: m.channel ?? 'whatsapp',
+    // A member may prefer a channel with no notice account (Instagram): the
+    // text has already gone by SMS, so it is filed on WhatsApp's, never lost.
+    channel: m.channel && FILED_CHANNELS.includes(m.channel) ? m.channel : 'whatsapp',
     phone,
     displayName: m.nickname || m.name,
     body,

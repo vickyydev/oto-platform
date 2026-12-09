@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { auditLog, branch, message, station } from '@oto/db';
+import { auditLog, branch, member, message, station } from '@oto/db';
 import { newId } from '@oto/shared';
 import { configureGuestSms } from '../src/services/sms';
 import { notSentReason, stateOf } from '../src/services/pos-messages';
@@ -159,6 +159,20 @@ describe('SCRUM-733 — one press is one text', () => {
       expect(stored).toHaveLength(1);
     } finally {
       configureGuestSms({});
+    }
+  });
+});
+
+describe('SCRUM-733 — a member whose channel has no notice account', () => {
+  it('a member who prefers Instagram is still filed (on WhatsApp), never sent and lost', async () => {
+    await ctx.db.update(member).set({ preferredChannel: 'instagram' }).where(eq(member.id, memberId));
+    try {
+      configureGuestSms({});
+      const res = await send('ZZ TEST insta');
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().message).toMatchObject({ state: 'not_sent', body: 'ZZ TEST insta' });
+    } finally {
+      await ctx.db.update(member).set({ preferredChannel: null }).where(eq(member.id, memberId));
     }
   });
 });
