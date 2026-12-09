@@ -254,7 +254,8 @@ describe('the words: every line with the slip\'s marks, the bar, the cake', () =
 
   it('the plan read carries the kitchen plan when the platform answers one', async () => {
     const read = await readPartyPlanOnPlatform({ id: PARTY, branchId: 'hkt-central' });
-    expect(read).toEqual({ plan: null, status: 'no_package', kitchenPlan: KITCHEN });
+    // SCRUM-1200 — with the slips the same answer carries (here none), so the page reads the party once.
+    expect(read).toEqual({ plan: null, status: 'no_package', kitchenPlan: KITCHEN, slips: null });
   });
 });
 

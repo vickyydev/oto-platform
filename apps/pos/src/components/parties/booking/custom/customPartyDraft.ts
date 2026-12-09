@@ -57,6 +57,8 @@ export interface CustomItemOption {
   /** Socks go on a party only as free pairs (paid pairs are counted at settlement). */
   freeOnly?: boolean;
   hint?: string | null;
+  /** Shown on the card only: the shelf holds none today (the party is on its own day). */
+  outOfStock?: boolean;
 }
 
 const toSatang = (baht: number | undefined | null) => Math.round((Number(baht) || 0) * 100);

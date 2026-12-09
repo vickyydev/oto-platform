@@ -137,7 +137,8 @@ export function CustomPartyLinesWindow({
             Until the bill is settled. Food and drinks change through the kitchen plan or the party&apos;s tab.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
+        {/* Below a desk's width the builder's panes scroll on their own; at a desk this area scrolls as before. */}
+        <div className="flex-1 min-h-0 -mx-1 px-1 flex flex-col overflow-hidden xl:block xl:overflow-y-auto">
           {!answer && !error && (
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Reading the party&apos;s lines…
@@ -210,7 +211,12 @@ export function CustomPartyLinesSummary({ eventId, branchId, nonce = 0 }: { even
         <div key={l.id} className="flex items-start justify-between gap-2">
           <span className="min-w-0 break-words">
             {l.name} × {l.quantity}
-            {l.priceBasis === 'free' ? ' · Free as agreed' : l.priceBasis === 'agreed' ? ` · Agreed price${l.priceSetByName ? `, set by ${l.priceSetByName}` : ''}` : ''}
+            {/* An agreed price back at the line's list price is the list price: no "Agreed price, set by". */}
+            {l.priceBasis === 'free'
+              ? ' · Free as agreed'
+              : l.priceBasis === 'agreed' && l.unitSatang !== l.catalogueUnitSatang
+                ? ` · Agreed price${l.priceSetByName ? `, set by ${l.priceSetByName}` : ''}`
+                : ''}
           </span>
           <span className="tabular-nums shrink-0">฿{satangText(l.totalSatang)}</span>
         </div>

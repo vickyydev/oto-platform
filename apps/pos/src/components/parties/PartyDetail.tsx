@@ -114,6 +114,7 @@ import {
   PiggyBank,
   Printer,
   ListPlus,
+  Loader2,
 } from 'lucide-react';
 import { paymentMethodLabel, paymentMethodIcon, paymentMethodKind } from '@/lib/payments';
 import { bahtText, satangText } from '@/lib/bahtText';
@@ -271,6 +272,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   // SCRUM-967 — the plan moved (a kitchen change) and its price is being read
   // again: Take balance waits for the new figure, never pressed at the old one.
   const requoting = plannedQuote.state === 'reading' && plan !== null;
+  // SCRUM-1200 — the bill is on its way from the platform: the page says so, never a bare dash.
+  const readingBill = plannedQuote.state === 'reading' && (unpriced !== null || requoting);
+  const READING_BILL = 'Reading the bill…';
   // SCRUM-1139 — a settled party's own figures, from its sale (the tab's bill, which Take balance
   // takes, zeroes the package and the deposit); a refunded settlement's refund and kept deposit.
   const settlementSale = usePartySettlementSale(settlement);
@@ -711,7 +715,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
             {refundedLine && <InfoRow icon={ReceiptText} label={refundedLine.label} value={refundedLine.value} />}
             <InfoRow
               label={plan?.package.name ?? party.packageName ?? 'Base package'}
-              value={dashed ? '—' : planned ? `฿${satangText(planned.packageSatang)}` : `฿${bahtText(party.basePrice)}`}
+              value={readingBill ? '…' : dashed ? '—' : planned ? `฿${satangText(planned.packageSatang)}` : `฿${bahtText(party.basePrice)}`}
             />
             {/* SCRUM-936 — what Settle party adds to the package as planned. */}
             {planned && planned.totalSatang > planned.packageSatang && (
@@ -744,7 +748,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         <div className="flex items-center justify-between py-1.5 font-semibold border-t mt-1 pt-2">
           <span>Total</span>
           <span className="tabular-nums">
-            {noQuote ? PARTY_NO_PRICE_YET : unpriced ? '—' : `฿${bahtText(settledBill?.total ?? bill.total)}`}
+            {noQuote ? PARTY_NO_PRICE_YET : readingBill ? '…' : unpriced ? '—' : `฿${bahtText(settledBill?.total ?? bill.total)}`}
           </span>
         </div>
         {party.depositReviewRequired && <p role="alert" className="text-sm text-amber-500">This party has an unresolved deposit refund. Review its payment records before settling it.</p>}
@@ -755,20 +759,33 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
           : bill.paid > 0 && <InfoRow label="Payments taken" value={`−฿${bahtText(bill.paid)}`} />}
         <div className="flex items-center justify-between mt-2 pt-3 border-t">
           <span className="font-bold">Outstanding</span>
+          {/* SCRUM-1200 — a cancelled party has nothing to collect; its deposits stay listed as paid above. */}
+          {partyCancelled ? (
+            <span className="text-lg font-bold text-muted-foreground" data-testid="party-outstanding-cancelled">
+              Party cancelled
+            </span>
+          ) : (
           <span
             className={`text-3xl font-black tabular-nums ${
               dashed ? 'text-muted-foreground' : bill.outstanding > 0 ? 'text-amber-400' : 'text-emerald-400'
             }`}
           >
-            {dashed ? '—' : `฿${bahtText(bill.outstanding)}`}
+            {readingBill ? '…' : dashed ? '—' : `฿${bahtText(bill.outstanding)}`}
           </span>
+          )}
         </div>
         {/* SCRUM-1200 — the tab's own charges are owed beside the settlement: said, so they are never missed. */}
-        {!dashed && takesSettlement && bill.outstanding > bill.settlementOwed && (
+        {!dashed && !partyCancelled && takesSettlement && bill.outstanding > bill.settlementOwed && (
           <p className="text-xs text-amber-400 mt-2" data-testid="party-bill-tab-owed">
             {`Of this, ฿${bahtText(bill.settlementOwed)} is the party's settlement and ฿${bahtText(
               Math.round((bill.outstanding - bill.settlementOwed) * 100) / 100,
             )} is on the party's tab. Take the tab with Take balance once the settlement is paid.`}
+          </p>
+        )}
+        {readingBill && !partyCancelled && (
+          <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5" data-testid="party-bill-reading">
+            <Loader2 className="w-3 h-3 animate-spin" />
+            {READING_BILL}
           </p>
         )}
         {noQuote ? (
@@ -1067,7 +1084,16 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
   );
 
   // SCRUM-805 — the party's kitchen and bar slips, beside its bar plan.
-  const slipsSection = <PartySlipsCard party={party} />;
+  // SCRUM-1200 — the slips come with the page's own read of the party (also while it is on its way); a read
+  // that failed, or a platform before it, leaves the block to read them itself.
+  const slipsSection = (
+    <PartySlipsCard
+      party={party}
+      cancelled={party.status === 'cancelled'}
+      fromPageRead={planRead === undefined || (planRead !== null && planRead.slips !== undefined)}
+      pageSlips={planRead?.slips ?? null}
+    />
+  );
 
   // F&B surface leads with kitchen/bar/timeline; reception leads with bill/contact.
   const leftColumn =
@@ -1091,6 +1117,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         kitchenChoices={kitchenChoices}
         mayEditMoney={mayEditMoney}
         customParty={customParty}
+        planPackageName={plan?.package.name || null}
       />
     );
   }
@@ -1243,11 +1270,15 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 Change lines
               </Button>
             )}
+            {/* SCRUM-1200 — nothing is added to a cancelled party's tab. */}
             <Button
               variant="outline"
               size="lg"
               className="gap-2 h-12"
+              disabled={partyCancelled}
+              title={partyCancelled ? PARTY_CANCELLED_NOTE : undefined}
               onClick={() => openUnlessBlocked(() => setShowFnb(true))}
+              data-testid="party-add-fnb"
             >
               <GlassWater className="w-5 h-5" />
               Add F&amp;B to party
@@ -1260,7 +1291,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
                 size="lg"
                 className="gap-2 h-12"
                 disabled={depositOff}
-                title={depositNeedsPrice ? PARTY_DEPOSIT_NEEDS_PRICE : undefined}
+                title={depositNeedsPrice ? PARTY_DEPOSIT_NEEDS_PRICE : readingBill ? READING_BILL : undefined}
                 onClick={() => openUnlessBlocked(() => setShowDeposit(true), true)}
               >
                 <PiggyBank className="w-5 h-5" />
@@ -1294,7 +1325,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
               <Wallet className="w-5 h-5" />
               {cannotSettle
                 ? PARTY_CANNOT_SETTLE_YET
-                : unpriced || requoting
+                : readingBill
+                  ? READING_BILL
+                  : unpriced || requoting
                   ? 'Take balance —'
                   : bill.outstanding > 0
                     ? `Take balance ฿${bahtText(takesSettlement ? bill.settlementOwed : outstanding)}`

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { CUSTOM_PARTY_CATEGORY_WORDS, type CustomPartyLine } from '@oto/shared';
+import { CUSTOM_PARTY_CATEGORY_WORDS, customPartyUnitPriceProblemOf, type CustomPartyLine } from '@oto/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
@@ -33,6 +33,8 @@ export function CustomPartyLineRow({
   useEffect(() => {
     if (line.priceBasis === 'agreed') setAgreedText((t) => (Number(t) * 100 === line.unitSatang ? t : String(line.unitSatang / 100)));
   }, [line.priceBasis, line.unitSatang]);
+  // A price outside its bounds is never taken: the field says why, and the line keeps the price it had.
+  const typedProblem = agreedText.trim() === '' ? null : customPartyUnitPriceProblemOf(Math.round(Number(agreedText) * 100));
   const admission = line.category === 'admission';
   const programme = line.category === 'programme';
   const basisButton = (basis: CustomPartyLine['priceBasis'], label: string, disabled = false) => (
@@ -42,7 +44,7 @@ export function CustomPartyLineRow({
       variant={line.priceBasis === basis ? 'default' : 'outline'}
       className="h-8 px-2 text-xs"
       disabled={readOnly || disabled}
-      onClick={() => onPrice(basis, basis === 'agreed' ? Number(agreedText) || line.unitSatang / 100 : undefined)}
+      onClick={() => onPrice(basis, basis === 'agreed' ? (!typedProblem && Number(agreedText)) || line.unitSatang / 100 : undefined)}
       data-testid={`custom-line-${basis}`}
     >
       {label}
@@ -57,7 +59,9 @@ export function CustomPartyLineRow({
             {admission ? (line.audience === 'kids' ? 'Kids' : 'Adults') : CUSTOM_PARTY_CATEGORY_WORDS[line.category]}
             {line.catalogueUnitSatang !== null ? ` · price list ฿${satangText(line.catalogueUnitSatang)}` : ''}
             {line.audience === 'adults' && freeAdults > 0 ? ` · ${Math.min(freeAdults, line.quantity)} free with the kids` : ''}
-            {line.priceSetByName && line.priceBasis !== 'catalogue' ? ` · set by ${line.priceSetByName}` : ''}
+            {line.priceSetByName && line.priceBasis !== 'catalogue' && !(line.priceBasis === 'agreed' && line.unitSatang === line.catalogueUnitSatang)
+              ? ` · set by ${line.priceSetByName}`
+              : ''}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -99,15 +103,21 @@ export function CustomPartyLineRow({
             value={agreedText}
             placeholder="Type the price"
             className="h-9 w-32 tabular-nums"
+            aria-invalid={typedProblem ? true : undefined}
             onChange={(e) => {
               setAgreedText(e.target.value);
               const n = Number(e.target.value);
-              if (Number.isFinite(n) && n >= 0) onPrice('agreed', n);
+              if (e.target.value.trim() !== '' && !customPartyUnitPriceProblemOf(Math.round(n * 100))) onPrice('agreed', n);
             }}
             data-testid="custom-line-agreed-price"
           />
           <span className="text-[11px] text-muted-foreground">per {line.audience === 'kids' ? 'kid' : line.audience === 'adults' ? 'adult' : 'item'}</span>
         </div>
+      )}
+      {line.priceBasis === 'agreed' && !readOnly && typedProblem && (
+        <p className="text-xs text-destructive" role="alert" data-testid="custom-line-price-problem">
+          {typedProblem} The line keeps ฿{satangText(line.unitSatang)}.
+        </p>
       )}
     </div>
   );

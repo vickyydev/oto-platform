@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CustomPartyBuildSchema,
   CustomPartyLineSchema,
+  CUSTOM_PARTY_UNIT_MAX_SATANG,
+  customPartyUnitPriceProblemOf,
   customPartyAdmissionOf,
   customPartyAdultRuleOf,
   customPartyAdultsIncludedOf,
@@ -137,6 +139,19 @@ describe('Custom Party checks', () => {
 
   it('bounds a unit price against a typo', () => {
     expect(CustomPartyLineSchema.safeParse({ ...admission('thai', 'weekday', 1, 0)[0]!, unitSatang: 20_000_001 }).success).toBe(false);
+  });
+
+  it('says in words when a unit price is below ฿0 or above the ceiling, for the till and the platform alike', () => {
+    expect(customPartyUnitPriceProblemOf(0)).toBeNull();
+    expect(customPartyUnitPriceProblemOf(CUSTOM_PARTY_UNIT_MAX_SATANG)).toBeNull();
+    expect(customPartyUnitPriceProblemOf(-5_000)).toBe('A price cannot be below ฿0.');
+    expect(customPartyUnitPriceProblemOf(CUSTOM_PARTY_UNIT_MAX_SATANG + 1)).toBe('A price can be at most ฿200,000 a unit. Check the price.');
+    expect(customPartyUnitPriceProblemOf(Number.NaN)).toBe('Type the price in baht.');
+    // The walk's 99,999,999 baht on a decoration: refused by the lines' own check, in words.
+    const base = admission('thai', 'weekday', 1, 0);
+    const huge = line({ category: 'decoration', source: { kind: 'package_line_template', ref: 'pl-1' }, name: 'ZZ TEST Decoration', unitSatang: 9_999_999_900, priceBasis: 'agreed', catalogueUnitSatang: 400_000 });
+    expect(customPartyLinesProblemOf([...base, huge])).toEqual({ lineId: huge.id, message: '"ZZ TEST Decoration": A price can be at most ฿200,000 a unit. Check the price.' });
+    expect(customPartyLinesProblemOf([...base, { ...huge, unitSatang: -5_000 }])?.message).toBe('"ZZ TEST Decoration": A price cannot be below ฿0.');
   });
 
   it('the booking body takes a build; a fixed package reads as before', () => {

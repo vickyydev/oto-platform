@@ -3,6 +3,7 @@ import { Loader2, Plus } from 'lucide-react';
 import {
   customPartyAdmissionOf,
   customPartyKidUnitOf,
+  customPartyUnitPriceProblemOf,
   type CustomPartyCategory,
   type PartyBookingPackage,
   type PartyBookingProgramme,
@@ -13,6 +14,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { useCatalogStore } from '@/store/CatalogStoreContext';
+import { inventoryFor, useSellableStockVersion, withPlatformStock } from '@/api/stock';
+import { shopListedItems } from '@/lib/campaigns';
+import { isOutOfStock } from '@/lib/merch';
 import { satangText } from '@/lib/bahtText';
 import { CustomPartyCategoryList } from './CustomPartyCategoryList';
 import { CustomPartyLineRow } from './CustomPartyLineRow';
@@ -80,6 +84,7 @@ export function CustomPartyBuilder({
   const [programmesError, setProgrammesError] = useState<string | null>(null);
   const [menuTab, setMenuTab] = useState<string | null>(null);
   const [typed, setTyped] = useState({ name: '', qty: 1, price: '' });
+  const typedPriceProblem = typed.price.trim() === '' ? null : customPartyUnitPriceProblemOf(Math.round(Number(typed.price) * 100));
 
   useEffect(() => {
     if (!branchId || programmes) return;
@@ -118,7 +123,12 @@ export function CustomPartyBuilder({
     return [...party, ...tops.filter((c) => !party.includes(c))];
   }, [catalog.menuCategories]);
   const parentOf = (catId: string) => catalog.menuCategories.find((c) => c.id === catId)?.parentId ?? catId;
-  const chosenMenuTab = menuTab ?? topMenu[0]?.id ?? null;
+  // Food & Drinks opens on the first top category that has something in it (an empty "Party" tab
+  // said "Nothing is set up here yet" while Food held the menu); every tab stays to choose.
+  const firstMenuWithItems = topMenu.find((c) => catalog.menuItems.some((m) => UUID.test(m.id) && !!m.code && parentOf(m.category) === c.id));
+  const chosenMenuTab = menuTab ?? firstMenuWithItems?.id ?? topMenu[0]?.id ?? null;
+  // The shelf's counts, re-read after every sale the till closes.
+  useSellableStockVersion();
 
   const itemsOf = (c: CustomPartyCategory): CustomItemOption[] => {
     switch (c) {
@@ -146,11 +156,20 @@ export function CustomPartyBuilder({
             .filter((a) => UUID.test(a.id))
             .map((a) => {
               const socks = /sock/i.test(a.name);
-              return { category: 'shop' as const, kind: 'shop_product' as const, ref: a.id, name: a.name, unitSatang: priceOf(a.price), freeOnly: socks, hint: socks ? 'Free pairs as agreed; paid pairs are counted at settlement' : null };
+              const inv = inventoryFor(a.inventoryItemId);
+              return {
+                category: 'shop' as const, kind: 'shop_product' as const, ref: a.id, name: a.name, unitSatang: priceOf(a.price), freeOnly: socks,
+                hint: socks ? 'Free pairs as agreed; paid pairs are counted at settlement' : null,
+                outOfStock: !!inv && inv.variants.reduce((sum, v) => sum + v.stock, 0) <= 0,
+              };
             }),
-          ...catalog.merchItems
+          // As the Shop lists them: an item sold from Campaigns only (the Golden Ticket) is not a party line.
+          ...shopListedItems(catalog.merchItems)
             .filter((m) => m.active && UUID.test(m.id))
-            .map((m) => ({ category: 'shop' as const, kind: 'shop_product' as const, ref: m.id, name: m.name, unitSatang: priceOf(m.price) })),
+            .map((m) => ({
+              category: 'shop' as const, kind: 'shop_product' as const, ref: m.id, name: m.name, unitSatang: priceOf(m.price),
+              outOfStock: isOutOfStock(withPlatformStock(m)),
+            })),
         ];
       default:
         return [];
@@ -181,17 +200,21 @@ export function CustomPartyBuilder({
   // After booking, food and drinks are shown read-only: they change through the kitchen plan.
   const lines = d.lines;
 
+  // Below a desk's width (the counter's iPad minis held sideways) the builder fills the height it is
+  // given: the guest rate in one row, then the categories, the catalogue and the party's lines side by
+  // side, each scrolling on its own, so neither hides under the buttons below. At a desk (xl and wider)
+  // it stands as before: the catalogue, then the lines under it.
   return (
-    <div className="space-y-3" data-testid="custom-party-builder">
-      <div className="rounded-xl border p-3 space-y-2">
-        <Label>Guest rate</Label>
-        <div className="grid grid-cols-3 gap-2">
+    <div className="h-full min-h-0 flex flex-col gap-2 xl:block xl:h-auto xl:space-y-3" data-testid="custom-party-builder">
+      <div className="shrink-0 rounded-xl border px-3 py-2 flex items-center gap-3 xl:block xl:p-3 xl:space-y-2">
+        <Label className="shrink-0">Guest rate</Label>
+        <div className="flex-1 grid grid-cols-3 gap-2">
           {tiers.map((t) => (
             <Button
               key={t.id}
               type="button"
               variant={d.guestRate === t.id ? 'default' : 'outline'}
-              className="h-11"
+              className="h-10 xl:h-11"
               disabled={readOnlyRate}
               onClick={() => setRate(t.id)}
               data-testid={`custom-rate-${t.id}`}
@@ -202,13 +225,18 @@ export function CustomPartyBuilder({
         </div>
       </div>
 
-      <div className="grid grid-cols-[150px_minmax(0,1fr)] gap-3">
-        <CustomPartyCategoryList chosen={category} counts={counts} onChoose={setCategory} />
-        <div className="rounded-xl border p-3 min-h-[180px] max-h-[300px] overflow-y-auto" data-testid="custom-items">
+      <div
+        className="flex-1 min-h-0 grid grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-2 xl:grid-cols-[150px_minmax(0,1fr)] xl:grid-rows-none xl:gap-3"
+        data-testid="custom-build-panes"
+      >
+        <div className="min-h-0 overflow-y-auto xl:overflow-visible">
+          <CustomPartyCategoryList chosen={category} counts={counts} onChoose={setCategory} />
+        </div>
+        <div className="rounded-xl border p-3 min-h-0 overflow-y-auto xl:min-h-[180px] xl:max-h-[300px]" data-testid="custom-items">
           {category === 'admission' && (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">One kids&apos; ticket for the party. Adults follow that ticket&apos;s adult price at this rate.</p>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 grid-cols-1 xl:grid-cols-2">
                 {tickets.map((t) => (
                   <button
                     key={t.id}
@@ -258,8 +286,8 @@ export function CustomPartyBuilder({
             </p>
           )}
           {category === 'other' && (
-            <div className="grid grid-cols-[minmax(0,1fr)_90px_110px_auto] gap-2 items-end">
-              <div className="space-y-1">
+            <div className="grid grid-cols-2 xl:grid-cols-[minmax(0,1fr)_90px_110px_auto] gap-2 items-end">
+              <div className="space-y-1 col-span-2 xl:col-span-1">
                 <Label htmlFor="custom-typed-name">Item</Label>
                 <Input id="custom-typed-name" value={typed.name} maxLength={200} onChange={(e) => setTyped({ ...typed, name: e.target.value })} className="h-10" />
               </div>
@@ -274,7 +302,7 @@ export function CustomPartyBuilder({
               <Button
                 type="button"
                 className="h-10 gap-1"
-                disabled={!typed.name.trim() || !(Number(typed.price) >= 0) || typed.price === ''}
+                disabled={!typed.name.trim() || typed.price.trim() === '' || !!typedPriceProblem}
                 onClick={() => {
                   onChange(withTypedLine(d, typed.name, typed.qty, Number(typed.price)));
                   setTyped({ name: '', qty: 1, price: '' });
@@ -283,10 +311,15 @@ export function CustomPartyBuilder({
               >
                 <Plus className="w-4 h-4" /> Add
               </Button>
+              {typedPriceProblem && (
+                <p className="col-span-full text-xs text-destructive" role="alert" data-testid="custom-typed-price-problem">
+                  {typedPriceProblem}
+                </p>
+              )}
             </div>
           )}
           {category !== 'admission' && category !== 'other' && !(category === 'food' && !withFood) && (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 grid-cols-1 xl:grid-cols-2">
               {itemsOf(category).map((item) => (
                 <button
                   key={`${item.kind}:${item.ref}`}
@@ -303,6 +336,11 @@ export function CustomPartyBuilder({
                     </span>
                   </div>
                   {item.hint && <div className="text-[11px] text-muted-foreground mt-0.5">{item.hint}</div>}
+                  {item.outOfStock && (
+                    <div className="text-[11px] text-destructive mt-0.5" data-testid="custom-item-out">
+                      Out of stock now
+                    </div>
+                  )}
                 </button>
               ))}
               {itemsOf(category).length === 0 && (category !== 'programme' || programmes) && (
@@ -312,9 +350,9 @@ export function CustomPartyBuilder({
           )}
           {!kids && category !== 'admission' && <p className="text-xs text-amber-500 mt-2">Choose the kids&apos; ticket under Admission first.</p>}
         </div>
-      </div>
 
-      <div className="space-y-2" data-testid="custom-lines">
+        <div className="min-h-0 overflow-y-auto space-y-2 xl:col-span-2 xl:overflow-visible" data-testid="custom-lines">
+
         {lines.map((l) => (
           <CustomPartyLineRow
             key={l.id}
@@ -327,6 +365,7 @@ export function CustomPartyBuilder({
             onRemove={() => onChange(withoutLine(d, l.id))}
           />
         ))}
+        </div>
       </div>
     </div>
   );

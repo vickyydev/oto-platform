@@ -33,10 +33,13 @@ export function PartySlipsBlock({
   slips,
   busy,
   onPrint,
+  cancelled = false,
 }: {
   slips: PartySlipsView;
   busy: boolean;
   onPrint: () => void;
+  /** SCRUM-1200 — a cancelled party's slips are not printed from its page. */
+  cancelled?: boolean;
 }) {
   return (
     <Card className="p-5 bg-card/50">
@@ -59,36 +62,64 @@ export function PartySlipsBlock({
           {PARTY_SLIPS_NO_STATION}
         </p>
       )}
-      <Button variant="outline" size="lg" className="gap-2 h-12 w-full mt-3" disabled={busy} onClick={onPrint}>
+      <Button variant="outline" size="lg" className="gap-2 h-12 w-full mt-3" disabled={busy || cancelled} onClick={onPrint} data-testid="party-slips-print">
         <Printer className="w-5 h-5" />
         Print party slips now
       </Button>
+      {cancelled && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="party-slips-cancelled">
+          Party cancelled
+        </p>
+      )}
     </Card>
   );
 }
 
 /** The block for one party: read on opening, printed again on a press. */
-export function PartySlipsCard({ party }: { party: Pick<PartyBooking, 'id' | 'branchId'> }) {
-  const [slips, setSlips] = useState<PartySlipsView | null>(null);
+export function PartySlipsCard({
+  party,
+  cancelled = false,
+  fromPageRead = false,
+  pageSlips = null,
+}: {
+  party: Pick<PartyBooking, 'id' | 'branchId'>;
+  cancelled?: boolean;
+  /**
+   * SCRUM-1200 — the page's own read of the party (`GET /parties/:id`) carries the slips: the block
+   * shows them and never reads the party a second time (two of the same read on every open slowed
+   * the page's first bill). Without it the block reads them itself, as before.
+   */
+  fromPageRead?: boolean;
+  pageSlips?: PartySlipsView | null;
+}) {
+  const [own, setOwn] = useState<PartySlipsView | null>(null);
   const [busy, setBusy] = useState(false);
   // A press nothing answered keeps its id, so pressing again is the same run.
   const pending = useRef<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    setSlips(null);
+    setOwn(null);
     pending.current = null;
+    if (fromPageRead) return;
     void readPartySlipsOnPlatform({ id: party.id, branchId: party.branchId }).then((read) => {
-      if (live) setSlips(read);
+      if (live) setOwn(read);
     });
     return () => {
       live = false;
     };
-  }, [party.id, party.branchId]);
+  }, [party.id, party.branchId, fromPageRead]);
+  // The page's next read holds what a press printed: it takes over from the press's own answer.
+  useEffect(() => {
+    if (fromPageRead) setOwn(null);
+  }, [fromPageRead, pageSlips]);
+  const slips = fromPageRead ? (own ?? pageSlips) : own;
+  const setSlips = setOwn;
 
   if (!slips) return null;
 
   const print = async () => {
+    if (cancelled) return;
     const blocked = partyWriteBlocker({ branchSlug: party.branchId });
     if (blocked) {
       toast(blocked);
@@ -119,5 +150,5 @@ export function PartySlipsCard({ party }: { party: Pick<PartyBooking, 'id' | 'br
     }
   };
 
-  return <PartySlipsBlock slips={slips} busy={busy} onPrint={() => void print()} />;
+  return <PartySlipsBlock slips={slips} busy={busy} cancelled={cancelled} onPrint={() => void print()} />;
 }

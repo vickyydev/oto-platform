@@ -185,6 +185,40 @@ describe('the Edit form on a Custom Party (SCRUM-1200, D3.3)', () => {
     expect(partyEditOf(partyOf(), onSave.mock.calls[0]![0]).fields).toEqual({ title: 'ZZ TEST Mila (room 2)' });
   });
 
+  it('shows the package as Custom Party, no base price and no Add line item, and points to Change lines (walk 2, X5)', () => {
+    const { host, onSave } = custom(true);
+    expect(inputOf(host.result.current, 'Package name').props).toMatchObject({ value: 'Custom Party', readOnly: true, disabled: true });
+    expect(() => inputOf(host.result.current, 'Base price (฿)')).toThrow(/no field/);
+    expect(buttonIn(host.result.current, 'Add line item')).toBeNull();
+    expect(textOf(host.result.current).replace(/\s+/g, ' ')).toContain('lines and their prices change in Change lines on the party page.');
+    // The deposit stays where it was.
+    expect(inputOf(host.result.current, 'Deposit paid (฿)').props.value).toBe(3_000);
+    save(host as never);
+    expect(partyEditOf(partyOf(), onSave.mock.calls[0]![0]).fields).toEqual({});
+  });
+
+  it('Edit opened before the plan said Custom Party: what was typed in the fields it then hides is never sent', () => {
+    const { host, onSave } = custom(false);
+    type(host as never, 'Base price (฿)', '1');
+    type(host as never, 'Package name', 'ZZ TEST typed');
+    (buttonIn(host.result.current, 'Add line item')!.props.onClick as () => void)();
+    type(host as never, 'Party title', 'ZZ TEST Mila (room 2)');
+    // The plan's read lands: the form is a Custom Party's, with no base price, package name or line items to edit.
+    host.rerender({ party: partyOf(), onSave, onCancel: vi.fn(), kitchenPlan: null, mayEditKitchen: false, kitchenChoices: null, mayEditMoney: true, customParty: true });
+    expect(buttonIn(host.result.current, 'Add line item')).toBeNull();
+    save(host as never);
+    expect(partyEditOf(partyOf(), onSave.mock.calls[0]![0]).fields).toEqual({ title: 'ZZ TEST Mila (room 2)' });
+  });
+
+  it('a fixed package booked at the till shows its name read-only from the plan; its base price stays as it was', () => {
+    const onSave = vi.fn<(patch: PartyEditPatch, changes: unknown[]) => void>();
+    const props = { party: { ...partyOf(), packageName: undefined }, onSave, onCancel: vi.fn(), kitchenPlan: null, mayEditKitchen: false, kitchenChoices: null, mayEditMoney: false, planPackageName: 'ZZ TEST After School 10 kids' };
+    const host = renderHook((p: typeof props) => PartyEditForm(p), props);
+    expect(inputOf(host.result.current, 'Package name').props).toMatchObject({ value: 'ZZ TEST After School 10 kids', readOnly: true, disabled: true });
+    expect(inputOf(host.result.current, 'Base price (฿)').props).toMatchObject({ readOnly: true, disabled: true });
+    expect(buttonIn(host.result.current, 'Add line item')).not.toBeNull();
+  });
+
   it('a fixed party keeps its counts editable, as before', () => {
     const { host, onSave } = custom(false);
     expect(inputOf(host.result.current, 'Expected kids').props.readOnly).toBe(false);

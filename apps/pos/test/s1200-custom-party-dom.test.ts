@@ -192,6 +192,19 @@ describe('the Custom Party in the booking', () => {
     expect(panelTotal()).toBe('฿4950');
     expect(byTestId('custom-credit-note')!.textContent).toContain('Food credit is not applied yet');
 
+    // A typed line above the unit ceiling, or below 0, is refused in words and the total stays.
+    await press(byTestId('custom-category-other'));
+    await setValue(document.getElementById('custom-typed-name') as HTMLInputElement, 'ZZ TEST Banner');
+    await setValue(document.getElementById('custom-typed-price') as HTMLInputElement, '99999999');
+    expect((byTestId('custom-typed-add') as HTMLButtonElement).disabled).toBe(true);
+    expect(byTestId('custom-typed-price-problem')!.textContent).toBe('A price can be at most ฿200,000 a unit. Check the price.');
+    await setValue(document.getElementById('custom-typed-price') as HTMLInputElement, '-50');
+    expect((byTestId('custom-typed-add') as HTMLButtonElement).disabled).toBe(true);
+    expect(byTestId('custom-typed-price-problem')!.textContent).toBe('A price cannot be below ฿0.');
+    await setValue(document.getElementById('custom-typed-price') as HTMLInputElement, '');
+    expect(byTestId('custom-typed-price-problem')).toBeNull();
+    expect(panelTotal()).toBe('฿4950');
+
     // Host and guests: the counts from the admission, read-only, with Change.
     await press(byTestId('birthday-next'));
     expect(byTestId('booking-custom-guests')!.textContent).toContain('3 kids · 4 adults');
