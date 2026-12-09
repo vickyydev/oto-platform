@@ -8277,6 +8277,9 @@
                         "voucherCollected": {
                           "type": "boolean"
                         },
+                        "goldenSoldNow": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9005,6 +9008,9 @@
                         "voucherCollected": {
                           "type": "boolean"
                         },
+                        "goldenSoldNow": {
+                          "type": "boolean"
+                        },
                         "creditFor": {
                           "type": "object",
                           "properties": {
@@ -9720,6 +9726,9 @@
                               "type": "boolean"
                             },
                             "voucherCollected": {
+                              "type": "boolean"
+                            },
+                            "goldenSoldNow": {
                               "type": "boolean"
                             },
                             "creditFor": {
@@ -11128,6 +11137,9 @@
                           "type": "boolean"
                         },
                         "voucherCollected": {
+                          "type": "boolean"
+                        },
+                        "goldenSoldNow": {
                           "type": "boolean"
                         },
                         "creditFor": {

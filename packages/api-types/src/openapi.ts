@@ -4454,6 +4454,7 @@ export interface paths {
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
                             voucherCollected?: boolean;
+                            goldenSoldNow?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4694,6 +4695,7 @@ export interface paths {
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
                             voucherCollected?: boolean;
+                            goldenSoldNow?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;
@@ -4868,6 +4870,7 @@ export interface paths {
                                 stayDurationLabel?: string;
                                 voucherGift?: boolean;
                                 voucherCollected?: boolean;
+                                goldenSoldNow?: boolean;
                                 creditFor?: {
                                     /** Format: uuid */
                                     cartLineId: string;
@@ -5381,6 +5384,7 @@ export interface paths {
                             stayDurationLabel?: string;
                             voucherGift?: boolean;
                             voucherCollected?: boolean;
+                            goldenSoldNow?: boolean;
                             creditFor?: {
                                 /** Format: uuid */
                                 cartLineId: string;

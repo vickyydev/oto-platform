@@ -98,6 +98,7 @@ import {
 import { errors } from '../lib/errors';
 import { audit } from './audit';
 import { assertCampaignLine, readCampaign, saleLineCampaignOf, type SaleLineCampaign } from './campaigns';
+import { assertGoldenSoldNow } from './golden-sold-now';
 import { paidOnlineRefusal, paidOnlineStaysOf } from './booking-supervision';
 import { bindFoodNumber } from './food-pickup';
 import { refusePaidAtTillStays, refuseTenderOnStaysPaidAtTill } from './checkin-paid-at-till';
@@ -278,6 +279,12 @@ export interface CartLineInput {
    * line (`services/campaigns.ts`). Read only for a campaign ticket that needs one.
    */
   voucherCollected?: boolean;
+  /**
+   * SCRUM-1203 — a Golden Ticket Entry on a Golden Ticket bought on this same
+   * sale (sell and enter now): the cart carries the gift item for it, and the
+   * code that item mints is used up when the sale closes (`golden-sold-now.ts`).
+   */
+  goldenSoldNow?: boolean;
   /**
    * SCRUM-1048 — extra food credit for one child on a ticket line of this
    * cart: this line carries the credit (`foodProvision`, prepaid credit) and
@@ -1883,6 +1890,8 @@ export async function priceCart(
       // counter with nobody to ask: it is recorded as sold, never refused.
       if (sizes !== 'file') assertCampaignLine(campaign, pkg, line, scope.businessDate, voucherScope.mode);
       campaignLines.set(line.id, saleLineCampaignOf(campaign, line));
+    } else if (line.goldenSoldNow === true && sizes !== 'file') {
+      throw errors.badRequest('Only a Golden Ticket Entry can be sold and entered now', { cartLineId: line.id });
     }
     const lineTier = campaign?.fixedTier ?? resolvedTier.code;
     // A tier the package does not price would resolve to 0 in the engine (the
@@ -2477,6 +2486,11 @@ export async function priceCart(
     : built;
   // SCRUM-804 — a party's lines say what each is for, in the receipt's words.
   const partied = party ? passed.map((line) => partyLineOf(line, party)) : passed;
+  // SCRUM-1203 — sell and enter now: each such entry is paid by a Golden Ticket on this cart.
+  if (sizes !== 'file') {
+    const goldenLineIds = new Set([...campaignLines].filter(([, c]) => !!c.goldenOption).map(([id]) => id));
+    await assertGoldenSoldNow(db, actor.operatorId, input.lines ?? [], goldenLineIds, input.items ?? []);
+  }
   // SCRUM-1203 — a campaign line's units say which campaign sold them: a group
   // sale's owe no band (`planBands`), and a voucher's print the reminder to
   // attach it (`lineNote`, `@oto/shared` sale-print).

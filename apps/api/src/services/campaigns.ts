@@ -65,6 +65,8 @@ export interface CampaignLineInput {
   kids: number;
   adults: number;
   voucherCollected?: boolean;
+  /** A Golden Ticket Entry on a Golden Ticket bought on this same sale (`golden-sold-now.ts`). */
+  goldenSoldNow?: boolean;
   doorChoice?: { service: 'drop_off' | 'nanny' | 'none' } | null;
 }
 
@@ -88,7 +90,11 @@ export function assertCampaignLine(
       { packageId: pkg.id, cartLineId: line.id, validFrom: campaign.validFrom, validUntil: campaign.validUntil },
     );
   }
-  if (stage === 'commit' && campaign.voucherRequired && line.voucherCollected !== true) {
+  if (line.goldenSoldNow === true && !campaign.goldenOption) {
+    throw errors.badRequest('Only a Golden Ticket Entry can be sold and entered now', { packageId: pkg.id, cartLineId: line.id });
+  }
+  // A Golden Ticket sold and entered on at once is on this sale: nothing to collect.
+  if (stage === 'commit' && campaign.voucherRequired && line.voucherCollected !== true && line.goldenSoldNow !== true) {
     throw errors.conflict(
       VOUCHER_NOT_COLLECTED,
       `"${pkg.name}" needs the guest's physical voucher. Collect it first. Nothing was saved.`,
@@ -141,6 +147,8 @@ export interface SaleLineCampaign {
    */
   forgoneSatang?: number;
   forgoneBasisPackageId?: string;
+  /** SCRUM-1203 — the entry is on a Golden Ticket bought on this same sale. */
+  goldenSoldNow?: true;
 }
 
 export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineInput): SaleLineCampaign {
@@ -151,5 +159,6 @@ export function saleLineCampaignOf(campaign: TicketCampaign, line: CampaignLineI
     voucherCollected: line.voucherCollected === true,
     fixedTier: campaign.fixedTier,
     goldenOption: campaign.goldenOption,
+    ...(line.goldenSoldNow === true && campaign.goldenOption ? { goldenSoldNow: true as const } : {}),
   };
 }

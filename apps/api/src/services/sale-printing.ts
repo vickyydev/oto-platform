@@ -1463,7 +1463,8 @@ export async function salePrintSnapshotOf(db: Exec, saleRow: SaleRow): Promise<S
    */
   const codesByItem = new Map<string, string[]>();
   for (const sold of await issuedVouchersOfSale(db, saleRow.id)) {
-    if (!sold.productId) continue;
+    // SCRUM-1203 — a Golden Ticket used on the sale that sold it gives nothing to print.
+    if (!sold.productId || sold.usedOnIssuingSale) continue;
     codesByItem.set(sold.productId, [...(codesByItem.get(sold.productId) ?? []), sold.code]);
   }
   const voucherCodesOf = (l: SaleLineRow): string[] | undefined => {
