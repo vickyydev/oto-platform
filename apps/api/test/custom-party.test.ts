@@ -430,6 +430,31 @@ describe('a booked Custom Party: its lines read and changed', () => {
     expect(rate.body.error?.code).toBe('CUSTOM_PARTY_PRICE_CHANGED');
   });
 
+  it('refuses a change saved on lines read before another change, and writes nothing', async () => {
+    const first = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    expect(first.body.version).toMatch(/^[0-9a-f]{32}$/);
+    const lines = first.body.lines.filter((l) => l.category !== 'food');
+    const adults = lines.find((l) => l.audience === 'adults')!;
+    // Till A saves on what it read.
+    const a = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: first.body.version,
+      lines: lines.map((l) => (l.id === adults.id ? { ...l, quantity: l.quantity + 1 } : l)),
+    });
+    expect(a.status, JSON.stringify(a.body)).toBe(200);
+    expect(a.body.version).not.toBe(first.body.version);
+    const calls = changeCalls.length;
+    // Till B, still on the first read, is refused: its lines would undo till A's.
+    const b = await call<CustomPartyLinesAnswer>('PUT', `/parties/${eventId}/custom-lines`, {
+      branchId: central, changeId: newId(), guestRate: 'thai', expectedVersion: first.body.version, lines,
+    });
+    expect(b.status).toBe(409);
+    expect(b.body.error?.code).toBe('CUSTOM_PARTY_LINES_STALE');
+    expect(changeCalls).toHaveLength(calls);
+    // The same lines on a fresh read are saved.
+    const again = await call<CustomPartyLinesAnswer>('GET', `/parties/${eventId}/custom-lines?branchId=${central}`);
+    expect(again.body.version).toBe(a.body.version);
+  });
+
   it("D3.3: Edit party leaves a Custom Party's kids and adults to Change lines; a fixed party's counts change as before", async () => {
     const partyWith = async (custom: boolean) => {
       const id = newId();

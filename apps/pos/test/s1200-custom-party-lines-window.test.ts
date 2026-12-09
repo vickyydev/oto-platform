@@ -133,6 +133,7 @@ describe('Change lines on a Custom Party', () => {
     // Booked when the Thai weekend kid price was 600 baht; the price list now says 650.
     const booked = stored(false);
     booked.lines[0] = { ...booked.lines[0]!, unitSatang: 60_000, catalogueUnitSatang: 60_000 };
+    booked.version = 'zz-test-version-1';
     answer = booked;
     draw();
     await settle();
@@ -143,6 +144,8 @@ describe('Change lines on a Custom Party', () => {
     await settle();
     const [, body] = change.mock.calls[0]!;
     expect(body.lines[0]).toMatchObject({ unitSatang: 60_000, catalogueUnitSatang: 60_000, priceBasis: 'catalogue' });
+    // The save names the lines as this window read them, so a change made elsewhere since is refused.
+    expect(body.expectedVersion).toBe('zz-test-version-1');
   });
 
   it('a settled party says so and offers no Save', async () => {
