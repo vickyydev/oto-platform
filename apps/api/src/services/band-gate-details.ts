@@ -205,16 +205,21 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
   // SCRUM-1200 — a party's settlement sale admits its kids while it is open or
   // finalised: not once it is voided or fully refunded.
   const settlementSales = saleIds.length
-    ? await db.select({ saleId: partySettlement.saleId }).from(partySettlement).where(inArray(partySettlement.saleId, saleIds))
+    ? await db
+        .select({ saleId: partySettlement.saleId, partyDate: partySettlement.partyDate })
+        .from(partySettlement)
+        .where(inArray(partySettlement.saleId, saleIds))
     : [];
   const settlementIds = new Set(settlementSales.map((s) => s.saleId));
+  // SCRUM-1200 — a settlement sale's bands admit until the end of the party's own day.
+  const partyDateOfSale = new Map(settlementSales.map((s) => [s.saleId, s.partyDate]));
   const partySaleBranch = new Map(
     sales
       .filter((s) => settlementIds.has(s.id) && (s.status === 'tendering' || s.status === 'paid' || s.status === 'finalised'))
       .map((s) => [s.id, s.branchId]),
   );
   const partyDays = await partyBandDays(db, rows);
-  return { lines, sales, lineOf, stayByBand, paidBranch, partySaleBranch, partyDays, refundedLines };
+  return { lines, sales, lineOf, stayByBand, paidBranch, partySaleBranch, partyDays, refundedLines, partyDateOfSale };
 }
 
 /**
@@ -222,13 +227,19 @@ async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
  * trading day, or of the day the band itself was issued when that is later
  * (a stay checked in on its booked day, "Print wristbands" pressed later), on
  * the day start and zone frozen on the sale. Undefined for a band of no sale.
+ *
+ * SCRUM-1200 — a party's settlement sale's band: the end of the PARTY's own
+ * day when that is later still, so a party settled and banded before its day
+ * is admitted on it. Every other sale's band is as before.
  */
 function saleBandDayEnd(r: BandRow, facts: ChildEntryFacts): Date | undefined {
   const s = r.saleId ? facts.sales.find((row) => row.id === r.saleId) : undefined;
   if (!s) return undefined;
   const dayStart = parseDayStart(s.businessDayStart);
   const issued = businessDate(r.createdAt, s.timezone, dayStart);
-  return businessDayEndsAt(issued > s.businessDate ? issued : s.businessDate, s.timezone, dayStart);
+  const partyDate = facts.partyDateOfSale.get(s.id);
+  const last = [issued, s.businessDate, ...(partyDate ? [partyDate] : [])].reduce((a, b) => (b > a ? b : a));
+  return businessDayEndsAt(last, s.timezone, dayStart);
 }
 
 /**
