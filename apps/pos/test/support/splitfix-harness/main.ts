@@ -17,7 +17,9 @@ import { HISTORY_SEARCH_PLACEHOLDER } from '@/lib/historyLookup';
 import { platformId, type TaxBreakdownBaht } from '@/lib/cartWire';
 import type { EodStrandedRow } from '@oto/shared';
 import type { CartLine, Member, MenuItem, MerchItem, MerchOrderLine, Sale, TicketType, Wristband } from '@/types';
-import type { TicketCampaign } from '@oto/shared';
+import type { EventCalendarItem, TicketCampaign } from '@oto/shared';
+import { PartyCalendar } from '@/components/parties/calendar/PartyCalendar';
+import { calendarGridOf } from '@/components/parties/calendar/partyCalendarDays';
 import type { CampaignGroup } from '@/lib/campaigns';
 import { CampaignsDoor, GoldenChoice, GoldenEntry, GroupSale, type GoldenGift } from '@/components/till/campaigns/CampaignsDoor';
 import { FoodSafetyBanner } from '@/components/fnb/FoodSafetyBanner';
@@ -243,6 +245,43 @@ function chromeAnd(chrome: number, staff: ReactNode, customer: ReactNode = null)
     h('div', { className: 'flex-1 flex min-h-0' },
       h('div', { className: `${split ? 'w-1/2 border-r border-foreground/10' : 'w-full'} h-full min-w-0` }, staff),
       split ? h('div', { className: 'w-1/2 h-full min-w-0' }, customer) : null));
+}
+
+/**
+ * SCRUM-1200's birthday booking, step 1 (Date and time), as far as it can be
+ * drawn without the branch, the operator and the platform's calendar read:
+ * the 30-day calendar (`PartyCalendar`) in `BirthdaySaleFlow`'s own frame
+ * (its main column beside the 360px booking panel, the heading, the scrolling
+ * step area and its `xl` two-column grid), three synthetic parties on
+ * 15 November. The day panel beside it is the flow's own markup, not drawn.
+ */
+function BirthdayWhenFrame() {
+  const windowStart = '2026-11-12';
+  const grid = calendarGridOf(windowStart);
+  const days = grid.weeks.flat().map((date) => ({ date, rateMode: (new Date(`${date}T00:00:00Z`).getUTCDay() % 6 === 0 ? 'weekend' : 'weekday') as 'weekday' | 'weekend' }));
+  const party = (id: string, start: string, end: string, label: 'pending_deposit' | 'confirmed'): EventCalendarItem => ({
+    id, date: '2026-11-15', type: 'party', appEventType: 'birthday', status: 'upcoming', title: `ZZ TEST party ${id}`, startTime: start, endTime: end,
+    packageName: 'Party Package A', kids: 12, adults: 10, label, bookingNumber: `PB-00${id}`,
+  } as EventCalendarItem);
+  const flow = h('div', { className: 'flex h-full w-full bg-background text-foreground overflow-hidden' },
+    h('div', { className: 'flex-1 flex flex-col border-r bg-card/30 min-w-0' },
+      h('div', { className: 'flex-1 min-h-0 flex flex-col p-6' },
+        h('div', { className: 'shrink-0 mb-4' },
+          h('h2', { className: 'text-3xl font-bold tracking-tight' }, 'Birthday Sale'),
+          h('ol', { className: 'mt-3 flex flex-wrap gap-2 text-xs' },
+            ...['1. Date and time', '2. Package', '3. Host and guests', '4. Summary'].map((s) => h('li', { key: s, className: 'rounded-full px-3 py-1 font-semibold bg-muted' }, s)))),
+        h('div', { id: 'region', className: 'flex-1 min-h-0 overflow-y-auto -mx-2 px-2' },
+          h('div', { className: 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]' },
+            h(PartyCalendar, {
+              windowStart, onWindowStartChange: noop, today: windowStart, selected: '2026-11-15', onSelect: noop, days,
+              events: [party('1', '10:00', '12:00', 'confirmed'), party('2', '13:00', '15:00', 'pending_deposit'), party('3', '16:00', '18:00', 'confirmed')],
+              loaded: true, error: null, isPickable: (date: string) => date >= windowStart,
+            }),
+            h('div', { className: 'rounded-xl border p-3', 'data-testid': 'birthday-day-panel' }, 'Start time'))),
+        h('div', { className: 'shrink-0 pt-4 flex items-center justify-end gap-2 flex-wrap' },
+          h(Button, { size: 'lg', className: 'h-14 px-8 gap-2' }, 'Next')))),
+    h('div', { className: 'w-[360px] min-w-0 bg-sidebar flex flex-col p-6 overflow-y-auto' }));
+  return chromeAnd(206, flow);
 }
 
 // --- F&B and the Shop ---------------------------------------------------------------
@@ -531,6 +570,8 @@ function Page() {
       return h(ConfirmFrame);
     case 'confirm-print':
       return h(ConfirmPrintFrame);
+    case 'birthday-when':
+      return h(BirthdayWhenFrame);
     case 'fnb-menu': {
       const items = seedMenu();
       return h(ItemFrame, { grid: h(MenuGrid, { items, quantities: { 'm-pancakes': 1 }, onAdd: noop }) });

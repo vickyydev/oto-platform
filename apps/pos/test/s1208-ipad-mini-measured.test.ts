@@ -116,6 +116,28 @@ describe.skipIf(!browser)('SCRUM-1203 on an iPad mini: Park Admission and the Ca
   }
 });
 
+/**
+ * SCRUM-1200 — the birthday booking's 30-day calendar in the flow's frame:
+ * every day's cell whole and inside the column, the page no wider than the
+ * window, Next on screen.
+ */
+describe.skipIf(!browser)('SCRUM-1200 on an iPad mini: the birthday booking calendar', () => {
+  for (const size of IPAD_LANDSCAPE) {
+    it(`birthday-when, ${size.width}x${size.height}`, async () => {
+      const r = await harness.read('screen=birthday-when&split=0', size);
+      if (SHOTS) await harness.page.screenshot({ path: path.join(SHOTS, `birthday-when-${size.width}x${size.height}.png`) });
+      // A day's party lines end in an ellipsis by design (`truncate`, the whole line on hover).
+      const partyLine = /^\d\d:\d\d · /;
+      expect(r.faults.filter((f) => f.kind !== 'brokenWord' && !partyLine.test(f.text)).map((f) => `${f.kind}: ${f.text} — ${f.detail}`)).toEqual([]);
+      expect(r.page.scrollWidth).toBeLessThanOrEqual(r.page.innerWidth);
+      expect(r.rightmost).toBeLessThanOrEqual(r.region.right + 1);
+      // Next stands under the scrolling step area, outside the region read.
+      const next = (await harness.page.getByRole('button', { name: 'Next', exact: true }).boundingBox())!;
+      expect(next.y + next.height, 'Next on screen').toBeLessThanOrEqual(size.height);
+    }, 120_000);
+  }
+});
+
 describe.skipIf(!browser)('SCRUM-1203 at a desk (1280 and wider): the Golden Ticket choices stand as before', () => {
   for (const size of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
     it(`two cards a row, nothing scrolling, ${size.width}x${size.height}`, async () => {

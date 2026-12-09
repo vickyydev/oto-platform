@@ -126,9 +126,12 @@ export function PartyCalendar({
                 !inWindow || !pickable ? 'opacity-45' : ''
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
+              {/* SCRUM-1200 — under 1280 wide (an iPad mini held sideways) a day is
+                  some 80px: "Today" or "9 Nov" and the rate ran into each other and
+                  out of the day, so the rate goes under them when both do not fit. */}
+              <div className="flex items-center justify-between gap-1 max-xl:flex-wrap">
                 <span
-                  className={`text-xs font-bold tabular-nums ${
+                  className={`text-xs font-bold tabular-nums max-xl:whitespace-nowrap ${
                     isToday ? 'rounded-full bg-primary text-primary-foreground px-1.5' : ''
                   }`}
                 >
