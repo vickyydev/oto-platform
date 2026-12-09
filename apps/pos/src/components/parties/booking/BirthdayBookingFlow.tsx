@@ -135,7 +135,11 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
     setApprovalAsk(null);
   }, [open]);
 
-  const set = <K extends keyof BookingDraft>(key: K, value: BookingDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const set = <K extends keyof BookingDraft>(key: K, value: BookingDraft[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    // Another date, time or package is another slot: an approval asked for the old one no longer applies.
+    if (key === 'date' || key === 'startTime' || key === 'packageTemplateId') setApprovalAsk(null);
+  };
 
   // The parties already booked that day, as the Events tab reads them.
   const { events: dayEvents, loaded: dayLoaded } = useEventsForDate(branch.id, draft.date);
@@ -244,7 +248,15 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
   const stepIndex = STEPS.findIndex((s) => s.key === step);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (saving) return;
+        // Closed after Save: the same as Done, so the host still reads the new party.
+        if (!next && saved) finish(false);
+        else onOpenChange(next);
+      }}
+    >
       <DialogContent className="max-w-2xl max-h-[92dvh] overflow-y-auto" data-testid="birthday-booking-flow">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
