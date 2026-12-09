@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { BandDestination, BandRead } from '@/lib/bandHandoff';
 import { DropOffPhoto } from './DropOffPhoto';
+import { BandScanDiscard } from './BandScanDiscard';
 
 type Holder = { found: false; ambiguous: boolean } |
   { found: true; name: string | null; kind: 'kid' | 'adult'; status: string; photoFileId: string | null; timed?: boolean; entryAt?: string | null };
@@ -46,6 +47,7 @@ export function WristbandLookup({ scan, branchId, onClose, onOpen }: {
             <Button onClick={() => onOpen('/merch-station')}>Shop</Button></>}
           <Button variant="outline" onClick={() => onOpen('/history')}>History</Button>
         </div>
+        <BandScanDiscard holder={holder} onDone={onClose} />
       </>}
     </DialogContent>
   </Dialog>;

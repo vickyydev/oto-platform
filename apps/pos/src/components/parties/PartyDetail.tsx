@@ -1193,7 +1193,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
 
       {/* Body */}
       <ScrollArea className="flex-1 -mx-1 px-1">
-        <PartyArrivals party={party} surface={surface} />
+        <PartyArrivals party={party} surface={surface} mayDiscardBands={can('pos:band:discard')} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-2">
           <div className="space-y-4">
             {leftColumn.map((node, i) => (

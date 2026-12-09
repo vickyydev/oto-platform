@@ -1,4 +1,5 @@
 import { FoodPickupHandoff } from '@/components/fnb/FoodPickupHandoff';
+import { SaleBandDiscards } from '@/components/history/SaleBandDiscards';
 import { MissedPrepNotice } from '@/components/fnb/MissedPrepNotice';
 import { useSaleExtensions } from '@/components/history/SaleExtensions';
 import { useState } from 'react';
@@ -319,6 +320,7 @@ export function MobileTransactionDetail(props: SaleDetailProps) {
             madeBy={state.madeBy}
             fmt={fmt}
           />
+          <SaleBandDiscards bands={detail?.bands ?? []} fmt={fmt} onChange={state.refresh} />
           {extensions.card}
           {extensions.dialogs}
 

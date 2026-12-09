@@ -80,6 +80,7 @@ import { StatusBadge } from './StatusBadge';
 import { LEDGER_ONLY_NOTICE } from './ledgerNotice';
 import { RefundModal, type RefundResult } from './RefundModal';
 import { ReprintModal } from './ReprintModal';
+import { SaleBandDiscards } from './SaleBandDiscards';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -1630,6 +1631,7 @@ export function SaleDetail(props: SaleDetailProps) {
             madeBy={madeBy}
             fmt={fmt}
           />
+          <SaleBandDiscards bands={detail?.bands ?? []} fmt={fmt} onChange={refresh} />
 
           {extensions.card}
           {extensions.dialogs}
