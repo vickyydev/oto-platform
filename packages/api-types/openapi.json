@@ -19282,6 +19282,33 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "stockShort": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "integer"
+                              },
+                              "available": {
+                                "type": "integer"
+                              },
+                              "socks": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "requested",
+                              "available",
+                              "socks"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -81517,6 +81544,33 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "stockShort": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "integer"
+                              },
+                              "available": {
+                                "type": "integer"
+                              },
+                              "socks": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "requested",
+                              "available",
+                              "socks"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -81884,6 +81938,33 @@
                               "unitSatang",
                               "totalSatang",
                               "charged"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "stockShort": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "integer"
+                              },
+                              "available": {
+                                "type": "integer"
+                              },
+                              "socks": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "requested",
+                              "available",
+                              "socks"
                             ],
                             "additionalProperties": false
                           }

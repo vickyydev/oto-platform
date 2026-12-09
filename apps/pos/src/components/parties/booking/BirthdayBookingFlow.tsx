@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { ApiError, NetworkError } from '@/api/client';
 import { ApprovalRequestDialog } from '@/components/approvals/ApprovalRequestDialog';
 import { apiBranchIdForSlug } from '@/api/catalogBridge';
@@ -41,6 +42,15 @@ import {
   type BookingDraft,
   type BookingField,
 } from './bookingDraft';
+
+/** SCRUM-1200 — what the Note is for: anything the counts cannot say. */
+export const BOOKING_NOTE_HINT = 'For example: more kids may come on the day, an allergy, a request for the room';
+
+/** SCRUM-1200 — a count as its stepper shows it: the number held, else 0 (nothing given yet). */
+export function countShown(text: string): number {
+  const n = Number(text.trim());
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
 
 /** What the host is told once the party is saved. */
 export interface BirthdayBookingResult {
@@ -420,13 +430,18 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
                 <Input id="booking-child" value={draft.childName} maxLength={200} onChange={(e) => set('childName', e.target.value)} />
               </div>
               <div className="space-y-1.5">
+                {/* SCRUM-1200 — counts are counted, with the ticket step's steppers, never typed as words. */}
                 <Label htmlFor="booking-kids">Kids</Label>
-                <Input id="booking-kids" inputMode="numeric" value={draft.kidsText} onChange={(e) => set('kidsText', e.target.value)} />
+                <div id="booking-kids">
+                  <QuantityStepper value={countShown(draft.kidsText)} onChange={(n) => set('kidsText', n > 0 ? String(n) : '')} max={500} ariaLabel="kid" />
+                </div>
                 {problemOf('kids') && <p className="text-xs text-destructive">{problemOf('kids')}</p>}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="booking-adults">Adults</Label>
-                <Input id="booking-adults" inputMode="numeric" value={draft.adultsText} onChange={(e) => set('adultsText', e.target.value)} />
+                <div id="booking-adults">
+                  <QuantityStepper value={countShown(draft.adultsText)} onChange={(n) => set('adultsText', n > 0 ? String(n) : '')} max={500} ariaLabel="adult" />
+                </div>
                 {problemOf('adults') && <p className="text-xs text-destructive">{problemOf('adults')}</p>}
               </div>
             </div>
@@ -462,7 +477,14 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="booking-note">Note (optional)</Label>
-              <Textarea id="booking-note" rows={2} maxLength={2000} value={draft.note} onChange={(e) => set('note', e.target.value)} />
+              <Textarea
+                id="booking-note"
+                rows={2}
+                maxLength={2000}
+                placeholder={BOOKING_NOTE_HINT}
+                value={draft.note}
+                onChange={(e) => set('note', e.target.value)}
+              />
             </div>
           </div>
         )}

@@ -5,6 +5,7 @@ import { auditLog, band, box, branch, eventAttendeeLink, eventCheckin, partySett
 import {
   businessDate,
   businessDayEndsAt,
+  eventListedOn,
   newId,
   parseDayStart,
   partyArrivalsDisplay,
@@ -541,5 +542,53 @@ describe('discarding a party band issued by mistake', () => {
     expect(next.status, JSON.stringify(next.body)).toBe(200);
     expect(next.body.arrivals).toMatchObject({ kidsArrived: 2 });
     void first;
+  });
+});
+
+// =============================================================================
+// SCRUM-1200 — "today" is the branch's business day, not the calendar's
+// =============================================================================
+
+describe("SCRUM-1200: a party is on today by the branch's business day", () => {
+  const party = (date: string) => ({ type: 'party' as const, startDate: date, endDate: date });
+  const BANGKOK = 'Asia/Bangkok';
+
+  it('a party dated today is on in the evening; one dated tomorrow is not', () => {
+    const evening = new Date('2026-12-09T11:30:00Z'); // 18:30 in Phuket
+    expect(businessDate(evening, BANGKOK, 0)).toBe('2026-12-09');
+    expect(eventListedOn(party('2026-12-09'), businessDate(evening, BANGKOK, 0))).toBe(true);
+    expect(eventListedOn(party('2026-12-10'), businessDate(evening, BANGKOK, 0))).toBe(false);
+  });
+
+  it("after midnight, a day that starts at midnight has moved on; a day the branch keeps open past it has not", () => {
+    const afterMidnight = new Date('2026-12-09T17:30:00Z'); // 00:30 on 10 December in Phuket
+    expect(eventListedOn(party('2026-12-09'), businessDate(afterMidnight, BANGKOK, 0))).toBe(false);
+    expect(eventListedOn(party('2026-12-10'), businessDate(afterMidnight, BANGKOK, 0))).toBe(true);
+    // A branch whose day starts at 02:00: 00:30 is still the 9th.
+    expect(eventListedOn(party('2026-12-09'), businessDate(afterMidnight, BANGKOK, 120))).toBe(true);
+    expect(eventListedOn(party('2026-12-10'), businessDate(afterMidnight, BANGKOK, 120))).toBe(false);
+  });
+
+  it("the route reads the branch's own day start: with the old day still open, its party is on and the next day's is not", async () => {
+    const [hkt] = await ctx.db.select().from(branch).where(eq(branch.id, central));
+    const calendarToday = businessDate(new Date(), hkt!.timezone, 0);
+    const yesterday = new Date(`${calendarToday}T00:00:00Z`);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    const oldDay = yesterday.toISOString().slice(0, 10);
+    const onOldDay = newId();
+    const onCalendarDay = newId();
+    await appParty(onOldDay, { date: oldDay });
+    await appParty(onCalendarDay, { date: calendarToday });
+    // The branch's day starts at 23:59, so until then the old day is still open.
+    await ctx.db.update(branch).set({ businessDayStart: '23:59' }).where(eq(branch.id, central));
+    try {
+      const open = await arrive(onOldDay, 'kid');
+      expect(open.status, JSON.stringify(open.body)).toBe(200);
+      const next = await arrive(onCalendarDay, 'kid');
+      expect(next.status).toBe(409);
+      expect(next.body.error?.code).toBe('PARTY_ARRIVAL_NOT_TODAY');
+    } finally {
+      await ctx.db.update(branch).set({ businessDayStart: hkt!.businessDayStart }).where(eq(branch.id, central));
+    }
   });
 });
