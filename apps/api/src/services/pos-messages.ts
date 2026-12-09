@@ -34,9 +34,6 @@ export const POS_MESSAGE_MAX = 600;
 export const POS_MESSAGES_PAGE_DEFAULT = 50;
 export const POS_MESSAGES_PAGE_MAX = 100;
 
-/** The synthetic provider id prefix of a text written on the Messages tab. */
-const POS_MESSAGE_EXTERNAL = 'pos.message:';
-
 export type PosMessageKind = 'dropoff' | 'booking' | 'till';
 export type PosMessageState = 'sent' | 'delivered' | 'not_sent' | 'no_report';
 
@@ -66,6 +63,7 @@ export function notSentReason(code: string | null | undefined): string {
     case null:
     case undefined:
     case '':
+    case 'refused':
       return 'The text message provider refused it.';
     case 'not_switched_on':
       return 'Text messages are not switched on for this till yet: nothing left the system.';
@@ -106,11 +104,11 @@ export function stateOf(row: {
   return { state: 'no_report', reason: null };
 }
 
-function kindOf(source: string, externalId: string | null): PosMessageKind {
+function kindOf(source: string): PosMessageKind {
   if (source === 'checkin.contact') return 'dropoff';
   if (source === 'booking.confirmation') return 'booking';
-  // A text from the Messages tab (`pos.message:` id), or anything else the till wrote.
-  return externalId?.startsWith(POS_MESSAGE_EXTERNAL) ? 'till' : 'till';
+  // A text from the Messages tab: the only other kind of row the till's audit names.
+  return 'till';
 }
 
 export interface ListQuery {
@@ -159,7 +157,6 @@ export async function listPosMessages(db: Exec, q: ListQuery): Promise<{ message
       id: message.id,
       body: message.body,
       source: message.source,
-      externalId: message.externalMessageId,
       providerStatus: message.providerStatus,
       deliveredAt: message.deliveredAt,
       error: message.error,
@@ -194,7 +191,7 @@ export async function listPosMessages(db: Exec, q: ListQuery): Promise<{ message
       memberId: erased ? null : r.memberId,
       guestName: erased ? null : (r.profileName ?? r.displayName ?? null),
       phone: erased ? null : r.phone,
-      kind: kindOf(r.source, r.externalId),
+      kind: kindOf(r.source),
       body: r.body,
       createdAt: r.createdAt.toISOString(),
       state,
