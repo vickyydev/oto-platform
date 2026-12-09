@@ -197,7 +197,7 @@ test('the wristband box loads the tab on a paste and on a scan with no Enter, an
   // --- A code that opens nothing stays selected: the next scan replaces it. ---
   const again = await atTheScanScreen(page);
   await page.keyboard.type('ZZ-NOT-A-BAND-9', { delay: 15 });
-  await expect(page.getByText(/No tab found for "ZZ-NOT-A-BAND-9"/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('notice').getByText(/No tab found for "ZZ-NOT-A-BAND-9"/)).toBeVisible({ timeout: 15_000 });
   await expect(again).toHaveValue('ZZ-NOT-A-BAND-9');
   await shot('4-unknown-code-stays-selected');
   await page.keyboard.type(bandCode, { delay: 15 });

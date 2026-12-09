@@ -127,6 +127,9 @@ export function ScanWristband({
     if (!wb) {
       if (onUnknownCode) {
         setError(null);
+        // The station asks on (a party wristband?) and says so itself when nothing answers: the
+        // code stays selected meanwhile, so the next scan replaces it here as well.
+        keepForReplacing();
         onUnknownCode(value.trim());
         return;
       }

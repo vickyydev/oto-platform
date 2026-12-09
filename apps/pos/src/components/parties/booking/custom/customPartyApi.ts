@@ -1,4 +1,5 @@
-import type { CustomPartyLinesAnswer, CustomPartyLinesChangeBody, PartyBookingProgrammesAnswer } from '@oto/shared';
+import type { ApiResponse } from '@oto/api-types';
+import type { CustomPartyLinesChangeBody } from '@oto/shared';
 import { api } from '@/api/client';
 
 /**
@@ -8,11 +9,11 @@ import { api } from '@/api/client';
  */
 export const customPartyApi = {
   programmes: (branchId: string) =>
-    api.get<PartyBookingProgrammesAnswer>(`/parties/booking/programmes?branchId=${encodeURIComponent(branchId)}`),
+    api.get<ApiResponse<'/parties/booking/programmes', 'get'>>(`/parties/booking/programmes?branchId=${encodeURIComponent(branchId)}`),
   lines: (eventId: string, branchId: string) =>
-    api.get<CustomPartyLinesAnswer>(`/parties/${encodeURIComponent(eventId)}/custom-lines?branchId=${encodeURIComponent(branchId)}`),
+    api.get<ApiResponse<'/parties/{id}/custom-lines', 'get'>>(`/parties/${encodeURIComponent(eventId)}/custom-lines?branchId=${encodeURIComponent(branchId)}`),
   change: (eventId: string, body: CustomPartyLinesChangeBody) =>
-    api.put<CustomPartyLinesAnswer>(`/parties/${encodeURIComponent(eventId)}/custom-lines`, body, {
+    api.put<ApiResponse<'/parties/{id}/custom-lines', 'put'>>(`/parties/${encodeURIComponent(eventId)}/custom-lines`, body, {
       idempotencyKey: `party-custom-lines:${body.changeId}`,
     }),
 };

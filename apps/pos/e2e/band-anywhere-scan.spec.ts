@@ -227,7 +227,7 @@ test('a wristband scanned with no box selected opens on F&B, the shop, History a
   await expect(page.getByRole('heading', { name: 'Scan Wristband' })).toBeVisible({ timeout: 20_000 });
   await selectNothing(page);
   await scan(page, 'T1-ZZZZZZ');
-  await expect(page.getByText('No tab found for "T1-ZZZZZZ"')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('notice').getByText('No tab found for "T1-ZZZZZZ"')).toBeVisible({ timeout: 15_000 });
   await expect(box).toHaveValue('T1-ZZZZZZ');
   await shot('2-fnb-unknown-band-shows-in-the-box');
 

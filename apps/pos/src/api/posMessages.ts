@@ -22,7 +22,7 @@ export const posMessagesApi = {
     if (query.cursor) params.set('cursor', query.cursor);
     if (query.limit) params.set('limit', String(query.limit));
     const qs = params.toString();
-    return api.get<PosMessagePage>(`${POS_MESSAGES_PATH}${qs ? `?${qs}` : ''}`);
+    return api.get<ApiResponse<'/pos-messages/', 'get'>>(`${POS_MESSAGES_PATH}${qs ? `?${qs}` : ''}`);
   },
   /** Only ever called from the check-and-send window's Send button. */
   send: (memberId: string, body: string, key: string = idemKey()) =>
