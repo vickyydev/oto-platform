@@ -326,6 +326,8 @@ export const PRINT_SUBJECT_TYPES = [
   'party_slip',
   /** SCRUM-861 — a void or updated-items slip prints one `pos.prep_slip_print` row. */
   'prep_slip',
+  /** SCRUM-1209 — a refund receipt prints one `pos.refund` row. */
+  'refund',
 ] as const;
 export type PrintSubjectType = (typeof PRINT_SUBJECT_TYPES)[number];
 

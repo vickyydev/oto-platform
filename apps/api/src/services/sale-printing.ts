@@ -20,6 +20,7 @@ import {
   printJob,
   printTemplate,
   product,
+  refund,
   sale,
   saleDiscount,
   saleExtension,
@@ -69,6 +70,7 @@ import { testPageDocumentOf } from './test-page';
 import { attachSaleBandKeys, creditVoucherDocumentOf, creditVoucherWalletsOf, saleCreditsOf, saleWalletsLeftOf } from './wallet';
 import { bandHolderOfSale, isPrepaidSetAside } from './band-food';
 import { endOfDayReceiptDocumentOf } from './end-of-day-receipt';
+import { refundReceiptDocumentOf } from './refund-receipt-document';
 import { tillVoucherDocumentOf } from './voucher-promotions';
 import { maskedVoucherLineLabel, saleVoucherCodes } from './vouchers';
 import { issuedVouchersOfSale } from './voucher-sale-issue';
@@ -225,7 +227,7 @@ export interface SalePrintingResult {
 export interface JobRequest {
   kind: PrintKind;
   /** SCRUM-805 — `party_slip`: one row of `pos.party_slip_print`, a party's kitchen or bar slip. */
-  subjectType: 'sale' | 'band' | 'sale_line' | 'wallet' | 'end_of_day' | 'party_slip' | 'prep_slip';
+  subjectType: 'sale' | 'band' | 'sale_line' | 'wallet' | 'end_of_day' | 'party_slip' | 'prep_slip' | 'refund';
   subjectId: string;
   reprintOf?: string | null;
   reprintReason?: string | null;
@@ -1173,7 +1175,12 @@ export async function printJobsOfSale(db: Exec, saleId: string): Promise<SalePri
     (l) => l.id,
   );
   const walletIds = await creditVoucherWalletsOf(db, saleId);
+  // SCRUM-1209 — each refund's own receipt, and its copies, beside the sale's paper.
+  const refundIds = (await db.select({ id: refund.id }).from(refund).where(eq(refund.saleId, saleId))).map((r) => r.id);
   const subjects = [and(eq(printJob.subjectType, 'sale'), eq(printJob.subjectId, saleId))];
+  if (refundIds.length) {
+    subjects.push(and(eq(printJob.subjectType, 'refund'), eq(printJob.kind, 'receipt'), inArray(printJob.subjectId, refundIds)));
+  }
   if (bandIds.length) subjects.push(and(eq(printJob.subjectType, 'band'), inArray(printJob.subjectId, bandIds)));
   if (lineIds.length) {
     subjects.push(and(eq(printJob.subjectType, 'sale_line'), inArray(printJob.subjectId, lineIds)));
@@ -1706,6 +1713,12 @@ export async function buildPrintDocument(
   /** S2-15a round 2 — the End of Day receipt prints one closed day, as it was locked. */
   if (row.subjectType === 'end_of_day' && row.kind === 'receipt' && row.subjectId) {
     const data = await endOfDayReceiptDocumentOf(db, row.subjectId, copy);
+    if (!data) throw noDocument();
+    return { ...base, job: data as RenderJob };
+  }
+  /** SCRUM-1209 — a refund receipt prints one refund, as it was recorded (`refundReceiptDocumentOf`). */
+  if (row.subjectType === 'refund' && row.kind === 'receipt' && row.subjectId) {
+    const data = await refundReceiptDocumentOf(db, row.operatorId, row.subjectId, copy);
     if (!data) throw noDocument();
     return { ...base, job: data as RenderJob };
   }

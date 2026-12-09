@@ -42,6 +42,7 @@ export * from './guest-language';
 export * from './occupancy';
 export * from './booking-qr';
 export * from './refund';
+export * from './refund-receipt';
 export * from './payments';
 export * from './simulator';
 export * from './station-bridge';
