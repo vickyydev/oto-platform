@@ -132,6 +132,7 @@ const ERROR_WORDS: Record<string, string> = {
   DEVICE_GONE: 'the printer was removed from this station',
   RENDER_FAILED: 'it could not be laid out',
   DOCUMENT_UNAVAILABLE: 'the box could not fetch what to print',
+  COMMAND_EXPIRED: 'the box never collected it',
 };
 
 function view(state: JobState, reason: string): JobStateView {
