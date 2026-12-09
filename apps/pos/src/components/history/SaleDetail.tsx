@@ -59,12 +59,13 @@ import { getDiscountReasons, getTicketTypes, getAddOns, getMenuItems } from '@/s
 import { tierLabel } from '@/lib/membership';
 import { RECENT_SALE_MS } from '@/lib/tillVoucher';
 import { dispatchPlatformPrinting } from '@/lib/printRouting';
-import { NO_ADDRESS_CODE, PRINT_KIND_LABEL } from '@/lib/salePrinting';
+import { NO_ADDRESS_CODE } from '@/lib/salePrinting';
 import { ROLES_OF_REPRINT, jobStateOf } from '@/lib/printingState';
 import { reprintsAwaitingPrinter } from '@/lib/salePrintStatus';
 import {
   PRINT_REFUND_RECEIPT_AGAIN,
   REFUND_RECEIPT_LABEL,
+  printJobLabel,
   refundReceiptStatus,
   refundReceiptsAwaitingPrinter,
 } from '@/lib/refundReceiptPrint';
@@ -753,7 +754,7 @@ export function ReprintHistory({
         {reprints.map((job) => {
           const original = job.reprintOf ? byId.get(job.reprintOf) : undefined;
           const band = job.subjectType === 'band' && job.subjectId ? bandOf.get(job.subjectId) : undefined;
-          const what = `${PRINT_KIND_LABEL[job.kind]}${band ? ` ${bandLabel(band)}` : ''}`;
+          const what = `${printJobLabel(job)}${band ? ` ${bandLabel(band)}` : ''}`;
           const state = status(job);
           // SCRUM-208 — the platform's own attribution first, so "by Som"
           // survives a reload; the name this screen just made a copy under is
@@ -774,7 +775,7 @@ export function ReprintHistory({
               </div>
               <div className="text-xs text-muted-foreground">
                 {original
-                  ? `Copy of the ${PRINT_KIND_LABEL[original.kind].toLowerCase()} requested ${fmt(original.queuedAt)}`
+                  ? `Copy of the ${printJobLabel(original).toLowerCase()} requested ${fmt(original.queuedAt)}`
                   : 'Copy of an earlier print'}
                 {job.reprintReason ? ` · ${job.reprintReason}` : ''}
                 {who ? ` · by ${who}` : ''}

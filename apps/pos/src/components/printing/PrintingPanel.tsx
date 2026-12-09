@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useStation } from '@/station/StationContext';
 import { useOperator } from '@/auth/OperatorContext';
 import { printApi, type ApiPanelJob, type ApiPanelPrinter } from '@/api/platform';
-import { PRINT_KIND_LABEL } from '@/lib/salePrinting';
+import { printJobLabel } from '@/lib/refundReceiptPrint';
 import { jobStateOf, printerFaultOf, type JobState } from '@/lib/printingState';
 import { OPEN_PRINTING_EVENT } from '@/lib/openPrinting';
 import { useReprintGuard } from './ReprintGuard';
@@ -128,7 +128,7 @@ export function PrintingPanel() {
       setNote(null);
       void printApi
         .reprintJob(job.id, 'Printed again from the Printing panel')
-        .then(() => setNote({ text: `${PRINT_KIND_LABEL[job.kind]} sent to ${p.label} again.`, bad: false }))
+        .then(() => setNote({ text: `${printJobLabel(job)} sent to ${p.label} again.`, bad: false }))
         .catch((err: unknown) =>
           setNote({ text: err instanceof Error ? err.message : 'It could not be sent again.', bad: true }),
         )
@@ -223,7 +223,7 @@ export function PrintingPanel() {
                         <div key={job.id} className="flex items-center gap-2 text-sm" data-testid="printing-job">
                           <span className="text-xs text-muted-foreground w-12 shrink-0">{time(job.queuedAt)}</span>
                           <span className="min-w-0 truncate flex-1">
-                            {PRINT_KIND_LABEL[job.kind]}
+                            {printJobLabel(job)}
                             {job.reprintOf ? ' (copy)' : ''}
                           </span>
                           <span className={`shrink-0 rounded border px-2 py-0.5 text-xs font-semibold ${TONE[view.state]}`} title={view.text}>

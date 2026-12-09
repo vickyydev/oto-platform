@@ -1,4 +1,6 @@
+import type { PrintKind } from '@oto/shared';
 import { jobStateOf, REPRINT_LOOKBACK_MS, type JobStateView, type PrintJobLike } from './printingState';
+import { PRINT_KIND_LABEL } from './salePrinting';
 
 /**
  * SCRUM-1209 — A REFUND'S RECEIPT, IN THE TILL'S PRINT WORDS.
@@ -13,6 +15,11 @@ import { jobStateOf, REPRINT_LOOKBACK_MS, type JobStateView, type PrintJobLike }
 
 export const REFUND_RECEIPT_LABEL = 'Refund receipt';
 export const PRINT_REFUND_RECEIPT_AGAIN = 'Print refund receipt again';
+
+/** What a print job is called on screen: a refund's receipt by its own name, anything else by its kind. */
+export function printJobLabel(job: { kind: PrintKind; subjectType?: string | null }): string {
+  return job.kind === 'receipt' && job.subjectType === 'refund' ? REFUND_RECEIPT_LABEL : PRINT_KIND_LABEL[job.kind];
+}
 
 export interface RefundJobLike extends PrintJobLike {
   subjectType: string | null;

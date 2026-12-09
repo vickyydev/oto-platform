@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiRefund, ApiSalePrintJob } from '@/api/history';
 import {
   PRINT_REFUND_RECEIPT_AGAIN,
+  printJobLabel,
   refundReceiptJobs,
   refundReceiptStatus,
   refundReceiptsAwaitingPrinter,
@@ -91,6 +92,12 @@ describe('SCRUM-1209 — a refund receipt in the till’s print words', () => {
     expect(status.view.text).toBe('Printed');
     expect(status.rootJobId).toBe('job-1');
     expect(status.copies).toBe(2);
+  });
+
+  it('the reprint list and the Printing panel call it a refund receipt, and every other paper by its kind', () => {
+    expect(printJobLabel({ kind: 'receipt', subjectType: 'refund' })).toBe('Refund receipt');
+    expect(printJobLabel({ kind: 'receipt', subjectType: 'sale' })).toBe('Receipt');
+    expect(printJobLabel({ kind: 'kitchen_ticket', subjectType: 'prep_slip' })).toBe('Kitchen ticket');
   });
 
   it('History reads the sale again while a refund receipt waits, and stops ten minutes on', () => {
