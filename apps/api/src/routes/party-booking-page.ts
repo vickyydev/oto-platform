@@ -103,21 +103,25 @@ export async function partyBookingPageRoutes(app: App): Promise<void> {
     handler,
   );
 
-  // The short form on the link's own host: https://<host>/<code>.
+  /**
+   * The short form on the link's own host: https://<host>/<code>. Always
+   * registered, so the route list is the same on every deployment; it answers
+   * only on the host of PARTY_LINK_BASE when that base has no path, and on no
+   * host at all otherwise (`.invalid` is a name that never resolves).
+   */
   const base = partyLinkBaseOf(app.env.PARTY_LINK_BASE);
-  const host = base ? new URL(base) : null;
-  if (host && (host.pathname === '/' || host.pathname === '')) {
-    app.get(
-      '/:code',
-      {
-        constraints: { host: host.host },
-        config: { ...ipLimited, public: true },
-        schema: {
-          description: `SCRUM-1207 — the same booking page at the root of the link's own host (${host.host}) only.`,
-          params: Params,
-        },
+  const url = base ? new URL(base) : null;
+  const linkHost = url && (url.pathname === '/' || url.pathname === '') ? url.host : 'party-link.invalid';
+  app.get(
+    '/:code',
+    {
+      constraints: { host: linkHost },
+      config: { ...ipLimited, public: true },
+      schema: {
+        description: "SCRUM-1207 — the same booking page at the root of the link's own host (PARTY_LINK_BASE) only.",
+        params: Params,
       },
-      handler,
-    );
-  }
+    },
+    handler,
+  );
 }
