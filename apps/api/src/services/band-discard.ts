@@ -12,7 +12,7 @@ import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { discardViewOf } from './bands';
 import { staffNameOf } from './event-writes';
-import { liveBill } from './parties';
+import { depositQrsWaiting, liveBill, waitingOn } from './parties';
 import { lockParty } from './party-tab';
 import { withTx, type Exec, type OpContext, type Tx } from './tx';
 
@@ -138,6 +138,12 @@ export async function discardBand(
  * while the tab's unpaid balance still holds it: the band issued in its place
  * is then charged once. Once Take balance has collected it, the charge stays
  * and the answer says a manager must refund it. Null for any other band.
+ *
+ * A payment still waiting for its answer on the party's bill (a Take balance
+ * QR or card, a deposit QR) may yet collect it: the tab's balance less what
+ * those payments hold must still cover the charge, read as Take balance reads
+ * it (the party's lock, then the bill, then what waits). Otherwise the charge
+ * stays and the answer says a payment is waiting.
  */
 async function takeTabChargeOff(
   tx: Tx,
@@ -155,8 +161,12 @@ async function takeTabChargeOff(
   if (!link || link.billing !== 'party_tab' || link.archivedAt || link.priceSnapshotSatang <= 0) return null;
   await lockParty(tx, arrival.eventId);
   const { bill } = await liveBill(tx, link.branchId, arrival.eventId);
+  const waiting = (await waitingOn(tx, link.branchId, arrival.eventId)).filter((a) => (a.additionalBillId ?? null) === null);
+  const depositQrs = await depositQrsWaiting(tx, link.branchId, arrival.eventId);
+  const reserved = [...waiting, ...depositQrs].reduce((sum, a) => sum + a.amountSatang, 0);
   const price = link.priceSnapshotSatang;
-  const takenOff = bill.outstandingSatang >= price;
+  const takenOff = bill.outstandingSatang - reserved >= price;
+  const paymentWaiting = !takenOff && bill.outstandingSatang >= price;
   if (takenOff) {
     await tx
       .update(eventAttendeeLink)
@@ -164,8 +174,15 @@ async function takeTabChargeOff(
       .where(eq(eventAttendeeLink.id, link.id));
   }
   return {
-    answer: { priceSatang: price, takenOff, note: bandDiscardTabNote(price, takenOff) },
-    audit: { eventId: arrival.eventId, linkId: link.id, priceSatang: price, takenOff, tabOutstandingSatang: bill.outstandingSatang },
+    answer: { priceSatang: price, takenOff, note: bandDiscardTabNote(price, takenOff, { paymentWaiting }) },
+    audit: {
+      eventId: arrival.eventId,
+      linkId: link.id,
+      priceSatang: price,
+      takenOff,
+      tabOutstandingSatang: bill.outstandingSatang,
+      ...(reserved > 0 ? { reservedSatang: reserved } : {}),
+    },
   };
 }
 

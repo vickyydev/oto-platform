@@ -56,12 +56,17 @@ export const BandDiscardAnswerSchema = z.object({
 });
 export type BandDiscardAnswer = z.infer<typeof BandDiscardAnswerSchema>;
 
-/** SCRUM-1200 — what a discard says about the band's charge on the party's tab, in the counter's words. */
-export function bandDiscardTabNote(priceSatang: number, takenOff: boolean): string {
+/**
+ * SCRUM-1200 — what a discard says about the band's charge on the party's tab, in the counter's words.
+ * `paymentWaiting`: the charge stays because a payment on the party is still waiting for its answer.
+ */
+export function bandDiscardTabNote(priceSatang: number, takenOff: boolean, o: { paymentWaiting?: boolean } = {}): string {
   const baht = `฿${(priceSatang / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-  return takenOff
-    ? `This band's ${baht} on the party's tab was taken off with it.`
-    : `This band's ${baht} on the party's tab was already taken with Take balance, so it stays on the bill. A manager must refund it.`;
+  if (takenOff) return `This band's ${baht} on the party's tab was taken off with it.`;
+  if (o.paymentWaiting) {
+    return `This band's ${baht} stays on the party's tab: a payment on the party is still waiting for its answer. Check the bill once that payment is finished.`;
+  }
+  return `This band's ${baht} on the party's tab was already taken with Take balance, so it stays on the bill. A manager must refund it.`;
 }
 
 /** The refusals a discard can meet, in the counter's words. */

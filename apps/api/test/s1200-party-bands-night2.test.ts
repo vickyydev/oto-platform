@@ -358,3 +358,61 @@ describe('n 10 — a late guest on the tab of a settlement that is then cancelle
     expect(kept).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: 25_000 });
   });
 });
+
+describe('n 12 — a discard while a payment that would cover the charge is waiting', () => {
+  it('keeps the charge and says a payment is waiting; once nothing waits, the charge comes off', async () => {
+    const party = newId();
+    await appParty(party);
+    await appPlan(party, { kids: 2, adults: 1 });
+    expect((await arrive(party, 'kid')).status).toBe(200);
+    expect((await arrive(party, 'kid')).status).toBe(200);
+    expect((await arrive(party, 'adult')).status).toBe(200);
+    const { settled } = await settle(party);
+    expect(settled.status, JSON.stringify(settled.body)).toBe(200);
+    await finalise(settled.body.sale.id, settled.body.sale.grossSatang);
+    const unit = await unitOf(party);
+    const late = await arrive(party, 'kid');
+    expect(late.status, JSON.stringify(late.body)).toBe(200);
+    const lateBand = (await ctx.db.select().from(band).where(eq(band.eventCheckinId, late.body.arrival.id)))[0]!;
+
+    // Take balance by QR on another till: the attempt is waiting for its answer.
+    const attemptId = newId();
+    await ctx.db.insert(paymentAttempt).values({
+      id: attemptId,
+      operatorId,
+      branchId: central,
+      saleId: null,
+      stationId: till,
+      businessDate: today,
+      method: 'qr',
+      methodCode: 'qr',
+      provider: 'manual',
+      status: 'created',
+      amountSatang: unit.kid,
+    });
+    await ctx.db.insert(partyPayment).values({ id: newId(), operatorId, branchId: central, otoappEventId: party, paymentAttemptId: attemptId, partyDate: today });
+
+    const res = await call<BandDiscardAnswer>('POST', `/bands/${lateBand.id}/discard`, { reason: 'ZZ TEST wrong kind' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.tabCharge).toEqual({ priceSatang: unit.kid, takenOff: false, note: bandDiscardTabNote(unit.kid, false, { paymentWaiting: true }) });
+    expect(res.body.tabCharge!.note).toContain('still waiting');
+    expect(await linkOfArrival(late.body.arrival.id)).toMatchObject({ billing: 'party_tab', priceSnapshotSatang: unit.kid });
+    const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityId, lateBand.id), eq(auditLog.action, 'band.discard')));
+    expect(audits[0]!.after).toMatchObject({ tabCharge: { priceSatang: unit.kid, takenOff: false, reservedSatang: unit.kid } });
+
+    // With nothing waiting, a discard takes its charge off as before.
+    await ctx.db.update(paymentAttempt).set({ status: 'cancelled' }).where(eq(paymentAttempt.id, attemptId));
+    const another = await arrive(party, 'kid');
+    const anotherBand = (await ctx.db.select().from(band).where(eq(band.eventCheckinId, another.body.arrival.id)))[0]!;
+    const off = await call<BandDiscardAnswer>('POST', `/bands/${anotherBand.id}/discard`, { reason: 'ZZ TEST wrong kind' });
+    expect(off.status, JSON.stringify(off.body)).toBe(200);
+    expect(off.body.tabCharge).toEqual({ priceSatang: unit.kid, takenOff: true, note: bandDiscardTabNote(unit.kid, true) });
+  });
+
+  it('the words for a charge kept because a payment is waiting', () => {
+    expect(bandDiscardTabNote(30_000, false, { paymentWaiting: true })).toBe(
+      "This band's ฿300 stays on the party's tab: a payment on the party is still waiting for its answer. Check the bill once that payment is finished.",
+    );
+    expect(bandDiscardTabNote(30_000, true)).toBe("This band's ฿300 on the party's tab was taken off with it.");
+  });
+});
