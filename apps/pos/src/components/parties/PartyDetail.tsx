@@ -373,6 +373,8 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
     shownDeposit: number,
     reference: string,
     slip?: PartySlip,
+    // SCRUM-1200 — a QR the gateway confirmed: read back under the ids it was opened with.
+    qrIds?: PartyWriteIds,
   ): Promise<PartyDepositConfirmation> => {
     const blocked = blockerOf(true);
     if (!operator || blocked || !station) {
@@ -387,7 +389,7 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
       ...(reference ? { reference } : {}),
       ...(slip ? { slip } : {}),
       stationId: station.stationId,
-      ids: idsFor('deposit', partyDepositPress(amount, method, shownDeposit, reference, slip)),
+      ids: qrIds ?? idsFor('deposit', partyDepositPress(amount, method, shownDeposit, reference, slip)),
     });
     if (!settled('deposit', outcome, 'Deposit not taken', PARTY_DEPOSIT_NOT_CONFIRMED) || !outcome.ok) {
       return { recorded: false, retry: !outcome.ok && outcome.retryable };
@@ -1228,6 +1230,9 @@ export function PartyDetail({ party: shown, surface, onBack, onChanged, startWit
         deposit={party.deposit}
         stillToPay={bill.outstanding}
         onConfirm={handleTakeDeposit}
+        stationId={station?.stationId ?? null}
+        paused={operatorLocked}
+        displayHandoff={linkedDisplay.handover}
       />
       <PartyFnbModal
         open={showFnb}

@@ -530,7 +530,7 @@ export function BirthdayBookingFlow({ open, onOpenChange, onFinished }: Birthday
             <p className="text-3xl font-black tabular-nums" data-testid="booking-number">{saved.bookingNumber ?? '—'}</p>
             <p className="text-sm mt-3">
               <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${LABEL_STYLE.pending_deposit}`}>{PARTY_BOOKING_LABEL_WORDS.pending_deposit}</span>{' '}
-              until a deposit is paid. Cash, QR or card.
+              until a deposit is paid. QR, cash, card or bank transfer.
             </p>
           </div>
         )}
