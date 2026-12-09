@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, PiggyBank } from 'lucide-react';
 import { newId } from '@oto/shared';
 import { Button } from '@/components/ui/button';
@@ -75,6 +75,14 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
   const isCash = deposit.method !== '' && paymentMethodKind(deposit.method) === 'cash';
   const isCard = deposit.method !== '' && paymentMethodKind(deposit.method) === 'card';
   const isQr = deposit.method !== '' && paymentMethodKind(deposit.method) === 'qr';
+  // On an iPad held sideways the step's area is short and "Take ฿… by …" stood
+  // under its foot, beside Done: the step is brought into view when it opens,
+  // and the button once it can be pressed (`nearest`: only where it is not).
+  const stepRef = useRef<HTMLDivElement>(null);
+  const takeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { stepRef.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
+  const takeReady = deposit.stage === 'form' && problem === null;
+  useEffect(() => { if (takeReady) takeRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [takeReady, deposit.method]);
 
   const toCollect = () => {
     if (problem || typed === null || !deposit.method) return;
@@ -212,7 +220,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
   }, []);
 
   return (
-    <div className="w-full rounded-xl border p-4 space-y-4 text-left" data-testid="birthday-deposit-step">
+    <div ref={stepRef} className="w-full rounded-xl border p-4 space-y-4 text-left" data-testid="birthday-deposit-step">
       <div className="flex items-center gap-2 font-semibold">
         <PiggyBank className="w-5 h-5 text-primary" />
         Take a deposit
@@ -291,7 +299,7 @@ export function BirthdayDepositStep({ eventId, branchSlug, partyTitle, stillToPa
           {problem && typed !== null && <p className="text-xs text-muted-foreground">{problem}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Not now</Button>
-            <Button disabled={problem !== null} onClick={toCollect} data-testid="birthday-deposit-take">
+            <Button ref={takeRef} disabled={problem !== null} onClick={toCollect} data-testid="birthday-deposit-take">
               {typed !== null && deposit.method && !problem
                 ? `Take ฿${bahtText(typed)} by ${paymentMethodLabel(deposit.method)}`
                 : 'Take deposit'}
