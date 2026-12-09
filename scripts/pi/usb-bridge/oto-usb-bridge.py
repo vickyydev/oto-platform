@@ -10,7 +10,10 @@
 # the USB printer status lines from the Linux driver (LPGETSTATUS, read-only)
 # and answers for the printer: 0x04 when it reports paper empty, 0x80 when it
 # raises its error line. A printer that is ready still gets no answer, exactly
-# as before. Only for the band printers (a device name containing "band").
+# as before. Only for the band printers (a device name containing "band"),
+# and only BEFORE a job: once band data has gone to the printer on a
+# connection, the bridge asks the USB lines nothing more, so a band that is
+# printing is never disturbed.
 import array, fcntl, os, select, socket, sys, threading, time
 port, dev = int(sys.argv[1]), sys.argv[2]
 ANSWER_FOR_BAND = "band" in os.path.basename(dev)
@@ -64,6 +67,7 @@ while True:
         t = threading.Thread(target=relay, daemon=True); t.start()
         total = 0
         answered_for = 0
+        job_started = False
         head = b""
         while True:
             try: chunk = conn.recv(65536)
@@ -74,7 +78,9 @@ while True:
             view = memoryview(chunk)
             while len(view):
                 n = os.write(fd, view[:4096]); view = view[n:]; total += n
-            if ANSWER_FOR_BAND and bytes(chunk) == STATUS_QUERY:
+            is_query = bytes(chunk) == STATUS_QUERY
+            if not is_query: job_started = True
+            if ANSWER_FOR_BAND and is_query and not job_started:
                 time.sleep(0.25)
                 if heard[0] < asked:
                     fault = usb_fault_byte(fd)
