@@ -24,8 +24,8 @@ export async function writeBeoHosts(
 
 export async function supportingHostDirectory(ex: DbExecutor, held: BeoSupportingHosts, tenantId: string, operatorId?: string | null) {
   const people = BEO_HOST_GROUPS.flatMap((group) => held[group] ?? []);
-  const employeeIds = people.filter((person) => person.type === "employee").map((person) => person.id);
-  const userIds = people.filter((person) => person.type === "user").map((person) => person.id);
+  const employeeIds = [...new Set(people.filter((person) => person.type === "employee").map((person) => person.id))];
+  const userIds = [...new Set(people.filter((person) => person.type === "user").map((person) => person.id))];
   const employeeRows = employeeIds.length
     ? await ex.select({ id: employees.id, preferred: employees.nickname, fullName: employees.fullName })
         .from(employees).where(and(eq(employees.tenantId, tenantId), inArray(employees.id, employeeIds)))
