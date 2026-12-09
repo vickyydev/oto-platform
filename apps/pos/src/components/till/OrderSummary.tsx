@@ -29,7 +29,7 @@ import {
 } from '@/lib/extraCredit';
 import { Ticket, User, Baby, Trash2, Tag, BadgePercent, Footprints, Minus, Plus, HandHeart, UserCheck, Pencil, AlertTriangle, ShoppingBag, PartyPopper, Gift, Wallet, type LucideIcon } from 'lucide-react';
 import { bahtText } from '@/lib/bahtText';
-import { FREE_SOCKS_NONE_IN_STOCK, freeSocksNoneInStock, isGoldenLine } from '@/lib/campaigns';
+import { FREE_SOCKS_NONE_IN_STOCK, freeSocksNoneInStock, goldenTicketLineName, isGoldenLine } from '@/lib/campaigns';
 import { socksInStock, socksLeftForCart } from '@/lib/stockPrecheck';
 import { getAddOns } from '@/store/catalogStore';
 
@@ -627,7 +627,7 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
                           <div className="flex items-center justify-between gap-2">
                             <span className="flex items-center gap-2 min-w-0">
                               <Ticket className="w-4 h-4 shrink-0" />
-                              <span className="truncate">{line.ticketType.name}</span>
+                              <span className="truncate">{goldenTicketLineName(line)}</span>
                             </span>
                             <span className="tabular-nums shrink-0">{ticketPriceText(line)}</span>
                           </div>

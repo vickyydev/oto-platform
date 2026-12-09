@@ -33,6 +33,7 @@ import {
   buildGoldenLine,
   buildGroupLine,
   withGoldenCode,
+  goldenCampaignSummary,
   goldenGiftItem,
   groupCampaigns,
   isGoldenLine,
@@ -5217,6 +5218,8 @@ export default function Till() {
                     // only ever its, so the card says why, in its words.
                     note={voucherUnpriced}
                     {...(voucherRungUp ? {} : { onRemove: () => void voucher.release() })}
+                    {...(voucher.held.view.effect.type === 'gift_ticket' && lines.some((l) => l.voucherGift && l.ticketType.campaign)
+                      ? { summary: goldenCampaignSummary(voucher.held.view.effect.package.name) } : {})}
                   />
                 )}
                 {/* SCRUM-798 — the Golden Ticket: the child's age, the family's choice, the socks. */}
