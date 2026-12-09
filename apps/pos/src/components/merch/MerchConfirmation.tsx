@@ -48,9 +48,16 @@ export function MerchConfirmation({
   const receiptTpl = getPrintTemplate('receipt');
   const showReceiptItems = receiptTpl ? !!receiptTpl.fields.itemizedLines : true;
 
+  /*
+   * On an iPad held sideways (a window 768 to 1279 wide) the heading block,
+   * the card's totals and New Sale left the items list no room: it showed its
+   * header alone. There the screen (its wrapper's own scroll) scrolls as one,
+   * the list at its own height, and New Sale stays at the foot. From 1280, and
+   * on a phone, as before.
+   */
   return (
-    <div className="flex flex-col items-center p-6 animate-in zoom-in-95 duration-400 h-full justify-center">
-      <div className="w-full max-w-xl flex flex-col h-full max-h-[640px]">
+    <div className="flex flex-col items-center p-6 animate-in zoom-in-95 duration-400 h-full justify-center md:max-xl:h-auto md:max-xl:min-h-full md:max-xl:pb-0">
+      <div className="w-full max-w-xl flex flex-col h-full max-h-[640px] md:max-xl:h-auto md:max-xl:max-h-none">
         <div className="flex flex-col items-center text-center mb-5 shrink-0">
           <div className="w-20 h-20 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center mb-3">
             <CheckCircle2 className="w-11 h-11" />
@@ -79,11 +86,11 @@ export function MerchConfirmation({
           </div>
         </div>
 
-        <Card className="p-5 flex flex-col bg-card/50 mb-4 min-h-0 flex-1">
+        <Card className="p-5 flex flex-col bg-card/50 mb-4 min-h-0 flex-1 md:max-xl:flex-none">
           <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-3 shrink-0">
             Items
           </div>
-          <ScrollArea className="-mx-2 px-2 flex-1">
+          <ScrollArea className="-mx-2 px-2 flex-1 md:max-xl:flex-none">
             {showReceiptItems ? (
               <div className="space-y-2">
                 {order.lines.map((line) => (
@@ -155,6 +162,8 @@ export function MerchConfirmation({
           </Card>
         )}
 
+        {/* `pb-6`: the screen's own padding, under New Sale where it stays. */}
+        <div className="shrink-0 md:max-xl:sticky md:max-xl:bottom-0 md:max-xl:z-10 md:max-xl:pb-6 md:max-xl:bg-background">
         <Button
           size="lg"
           className="w-full h-16 text-xl font-bold gap-2 shrink-0"
@@ -163,6 +172,7 @@ export function MerchConfirmation({
           <Plus className="w-6 h-6" />
           New Sale
         </Button>
+        </div>
       </div>
     </div>
   );

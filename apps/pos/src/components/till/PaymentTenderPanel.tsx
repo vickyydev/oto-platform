@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,6 +52,14 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
   useEffect(() => {
     setField(null); setText(null); setApprovalCode(''); setTid(''); setNote(''); setChecked(false);
   }, [state.saleId, state.attempt?.id, state.outstandingSatang, state.method]);
+  // On an iPad held sideways the methods, the amount and the cash fields fill
+  // the screen and the submit (the Shop's and F&B's "Record cash") stood under
+  // them: once a method is chosen it is scrolled into view, where it is not
+  // already (`nearest`).
+  const submitRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (showSubmit && state.method) submitRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [showSubmit, state.method]);
   const partial = Boolean(state.partial) && Boolean(stage.setPartial);
   const enter = (next: string) => {
     if (!field || !/^\d*(\.\d{0,2})?$/.test(next)) return;
@@ -137,6 +145,6 @@ export function PaymentTenderPanel({ stage, showSubmit = true, fixedAmount = fal
             <AlertDialogAction disabled={!checked || !note.trim()} onClick={() => { void stage.confirm(true, { note }); }}>{label('moneyTaken')}</AlertDialogAction>
           </AlertDialogFooter></AlertDialogContent></AlertDialog>}
     </div>
-    {showSubmit && <Button className="w-full h-16 text-xl font-bold" disabled={!stage.canSubmit} onClick={() => { void stage.submit(); }}>{paymentSubmitLabel(stage)}</Button>}
+    {showSubmit && <Button ref={submitRef} className="w-full h-16 text-xl font-bold" disabled={!stage.canSubmit} onClick={() => { void stage.submit(); }}>{paymentSubmitLabel(stage)}</Button>}
   </div>;
 }
