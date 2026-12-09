@@ -20,7 +20,7 @@ import type { ApiResponse } from '@oto/api-types';
 // puts the party tab on the platform (`api/parties.ts`).
 
 import { useEffect, useRef, useState } from 'react';
-import { BRIDGE_EVENT_INTENTS, EVENT_CHECKIN_REFUSALS, eventRosterStats, newId, type BridgeEventsDayAnswer, type EventAttendeeCreateBody, type EventAttendeeInput, type EventAttendeeView, type EventAttendeeWriteAnswer, type EventCheckinAnswer, type EventCheckinBody, type EventCheckinView, type EventCheckoutBody, type EventDayAnswer, type EventDropInPricing, type EventPartyWalkUpCharge, type EventPassOpenBody, type EventPassSellBody, type EventPassesAnswer, type EventReprintBody, type EventView, type EventsCacheItem, type PartyChargeView, type PartyKitchenPlan, type PartyPaymentView, partyBookingLabelOf, partySettlementLive } from '@oto/shared';
+import { BRIDGE_EVENT_INTENTS, EVENT_CHECKIN_REFUSALS, eventRosterStats, newId, type BridgeEventsDayAnswer, type EventAttendeeCreateBody, type EventAttendeeInput, type EventAttendeeView, type EventAttendeeWriteAnswer, type EventCheckinAnswer, type EventCheckinBody, type EventCheckinView, type EventCheckoutBody, type EventCalendarAnswer, type EventDayAnswer, type EventDropInPricing, type EventPartyWalkUpCharge, type EventPassOpenBody, type EventPassSellBody, type EventPassesAnswer, type EventReprintBody, type EventView, type EventsCacheItem, type PartyChargeView, type PartyKitchenPlan, type PartyPaymentView, partyBookingLabelOf, partySettlementLive } from '@oto/shared';
 import type { NewEventAttendeeInput } from '@/mockApi';
 import type { EventAttendee, EventAttendeeCheckin, OtoEvent, PartyBooking, PartyExtraCharge, PartyPayment } from '@/types';
 import { branchTradingDate, resolveRateToday, serverTradingDate } from '@/lib/pricingMode';
@@ -444,6 +444,11 @@ export const eventsApi = {
     ),
   passes: (branchId: string, date?: string) =>
     api.get<EventPassesAnswer>(`/events/passes?branchId=${branchId}${date ? `&date=${date}` : ''}`),
+  /** SCRUM-1200 — the branch's events between two dates, both counted (at most 42 days), for the calendar. */
+  calendar: (branchId: string, from: string, to: string) =>
+    api.get<ApiResponse<'/events/calendar', 'get'>>(
+      `/events/calendar?branchId=${encodeURIComponent(branchId)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    ),
   /**
    * S2-20 E2 — a party walk-up or a child on a free event. Keyed by the
    * till's attendee id, so a retry through a dropped connection replays.
@@ -941,6 +946,47 @@ export function useEventsForDate(branchSlug: string, date: string, refreshKey: u
       });
   }, [branchSlug, date, refreshKey]);
   return { events: state.events, loaded: state.loaded, error: state.error };
+}
+
+export interface EventCalendarRead {
+  days: EventCalendarAnswer['days'];
+  events: EventCalendarAnswer['events'];
+  /** False until the first answer (or refusal) for this branch and range has come back. */
+  loaded: boolean;
+  error: string | null;
+}
+
+/**
+ * SCRUM-1200 — THE CALENDAR'S DAYS AND EVENTS (`GET /events/calendar`) for
+ * the till's branch from `from` to `to`. Read again when `refreshKey`
+ * changes; an answer that arrives after a newer question is dropped, and the
+ * same range keeps its last answer while it refreshes.
+ */
+export function useEventCalendar(branchSlug: string, from: string, to: string, refreshKey: unknown = 0, enabled = true): EventCalendarRead {
+  const [state, setState] = useState<EventCalendarRead & { key: string }>({ key: '', days: [], events: [], loaded: false, error: null });
+  const asked = useRef(0);
+  useEffect(() => {
+    const key = `${branchSlug}|${from}|${to}`;
+    const branchId = apiBranchIdForSlug(branchSlug);
+    const ask = ++asked.current;
+    if (!enabled) return;
+    if (!branchId) {
+      setState({ key, days: [], events: [], loaded: true, error: EVENTS_NOT_LINKED });
+      return;
+    }
+    setState((s) => (s.key === key ? s : { key, days: [], events: [], loaded: false, error: null }));
+    eventsApi
+      .calendar(branchId, from, to)
+      .then((answer) => {
+        if (ask !== asked.current) return;
+        setState({ key, days: answer.days, events: answer.events as EventCalendarAnswer['events'], loaded: true, error: null });
+      })
+      .catch((err: unknown) => {
+        if (ask !== asked.current) return;
+        setState((s) => ({ ...s, key, loaded: true, error: messageOf(err) }));
+      });
+  }, [branchSlug, from, to, refreshKey, enabled]);
+  return { days: state.days, events: state.events, loaded: state.loaded, error: state.error };
 }
 
 /**

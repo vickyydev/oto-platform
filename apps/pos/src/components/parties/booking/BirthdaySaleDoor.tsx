@@ -1,40 +1,36 @@
-import { Suspense, lazy, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Cake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-// Loaded on the first press: the first screen imports nothing of the booking.
-const BirthdaySaleHost = lazy(() => import('./BirthdaySaleHost'));
+import { eventsToday } from '@/api/events';
+import { birthdaySale } from './birthdaySaleStore';
 
 /**
  * SCRUM-1200 — the "Birthday Sale" door on the till's first screen, beside
- * Redeem Booking. The till does not ask for the phone first: the booking flow
- * asks for it before Save. Its own component so the first screen keeps no
- * state of its own; the flow is loaded and mounted only once the door is
- * pressed.
+ * Redeem Booking. The till does not ask for the phone first: the booking asks
+ * for it before Save.
  *
- * SCRUM-1203 — the reception start screen draws its own door (`trigger`);
- * closing the flow returns to the screen it was opened from.
+ * The booking is a flow INSIDE THE TILL (`BirthdaySaleFlow`), in the till's
+ * own frame, not a window over it: the door opens it on today, or comes back
+ * to the booking being made at this till (`birthdaySaleStore`), and the till
+ * page draws it in place of its steps until it is Done or discarded.
+ *
+ * SCRUM-1203 — the reception start screen draws its own door (`trigger`).
  */
 export function BirthdaySaleDoor({ trigger }: { trigger?: (open: () => void) => ReactNode } = {}) {
-  const [open, setOpen] = useState(false);
+  const open = () => birthdaySale.open(eventsToday());
   return (
     <>
-      {trigger ? trigger(() => setOpen(true)) : (
+      {trigger ? trigger(open) : (
         <Button
           variant="outline"
           size="lg"
           className="h-16 px-6 flex items-center gap-2 border-primary/40 text-primary hover:bg-primary/5 hover:text-primary"
-          onClick={() => setOpen(true)}
+          onClick={open}
           data-testid="birthday-sale-door"
         >
           <Cake className="w-5 h-5" />
           Birthday Sale
         </Button>
-      )}
-      {open && (
-        <Suspense fallback={null}>
-          <BirthdaySaleHost onClose={() => setOpen(false)} />
-        </Suspense>
       )}
     </>
   );

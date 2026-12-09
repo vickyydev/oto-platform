@@ -8,6 +8,8 @@ import {
   EventCheckinParamsSchema,
   EventCheckoutBodySchema,
   EventReprintBodySchema,
+  EventCalendarAnswerSchema,
+  EventCalendarQuerySchema,
   EventDayAnswerSchema,
   EventDetailAnswerSchema,
   EventPassOpenAnswerSchema,
@@ -21,6 +23,7 @@ import {
 } from '@oto/shared';
 import type { App } from '../app';
 import { eventById, eventPassesFor, eventRoster, eventsForDay } from '../services/events';
+import { eventsCalendar } from '../services/events-calendar';
 import { addEventAttendee, openEventPass, readEventPass, sellEventPass } from '../services/event-writes';
 import { checkInEventAttendee, checkOutEventAttendee, reprintEventBands } from '../services/event-checkins';
 import { queueDrawerKick } from '../services/payments/drawer';
@@ -320,6 +323,32 @@ export async function eventRoutes(app: App): Promise<void> {
         date: req.query.date,
         type: req.query.type,
         now: new Date(),
+      });
+    },
+  );
+
+  app.get(
+    '/calendar',
+    {
+      config: { permission: 'pos:event:read', target: { branchId: 'query.branchId' } },
+      schema: {
+        description:
+          "SCRUM-1200 — the branch's events between two dates (both counted, at most 42 days): one row per day " +
+          'each is listed on (a camp on every day of its range), with its time, package name, kids and adults, ' +
+          'booking label and number, and every day with its weekday or weekend rate. The same source as the ' +
+          "day's list; cancelled rows included, archived events left out. No family's name, phone number or note.",
+        querystring: EventCalendarQuerySchema,
+        response: { 200: EventCalendarAnswerSchema },
+      },
+    },
+    async (req) => {
+      const auth = req.requireAuth();
+      return eventsCalendar(app.db, {
+        operatorId: auth.operatorId,
+        branchId: req.query.branchId,
+        from: req.query.from,
+        to: req.query.to,
+        ...(req.query.type ? { type: req.query.type } : {}),
       });
     },
   );

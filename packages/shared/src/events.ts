@@ -673,6 +673,70 @@ export const EventsDateQuerySchema = z.object({
   date: IsoDate.optional(),
 });
 
+// --- The calendar (SCRUM-1200) ----------------------------------------------
+
+/** The most days one calendar read covers, both ends counted: six week rows. */
+export const EVENT_CALENDAR_MAX_DAYS = 42;
+
+/** Days from `from` to `to`, both counted; 0 when `to` is before `from`. */
+export function eventCalendarSpanDays(from: string, to: string): number {
+  const ms = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`);
+  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 86_400_000) + 1 : 0;
+}
+
+/**
+ * SCRUM-1200 — `GET /events/calendar?branchId=&from=&to=`: the branch's
+ * events between two dates, both counted, at most `EVENT_CALENDAR_MAX_DAYS`
+ * (`eventCalendarRangeProblem`; the route answers 400 with its words).
+ */
+export const EventCalendarQuerySchema = z.object({
+  branchId: z.string().uuid(),
+  from: IsoDate,
+  to: IsoDate,
+  type: z.enum(OTO_EVENT_TYPES).optional(),
+});
+export type EventCalendarQuery = z.infer<typeof EventCalendarQuerySchema>;
+
+/** Why a calendar range is refused, or null when it may be read. */
+export function eventCalendarRangeProblem(from: string, to: string): string | null {
+  if (to < from) return '`to` is before `from`.';
+  if (eventCalendarSpanDays(from, to) > EVENT_CALENDAR_MAX_DAYS) return `At most ${EVENT_CALENDAR_MAX_DAYS} days at once.`;
+  return null;
+}
+
+/**
+ * One event on one day of the calendar: what a day's cell and its list need,
+ * and nothing about the family (no names, no phone numbers, no notes).
+ */
+export const EventCalendarItemSchema = z.object({
+  id: z.string(),
+  /** The day this row is listed on: a camp has one row per day of its range. */
+  date: IsoDate,
+  type: z.enum(OTO_EVENT_TYPES),
+  appEventType: z.string(),
+  status: z.enum(OTO_EVENT_STATUSES),
+  title: z.string(),
+  startTime: z.string(),
+  endTime: z.string().nullable(),
+  packageName: z.string().nullable(),
+  kids: z.number().int().nullable(),
+  adults: z.number().int().nullable(),
+  label: z.enum(['pending_deposit', 'confirmed']).nullable(),
+  bookingNumber: z.string().nullable(),
+});
+export type EventCalendarItem = z.infer<typeof EventCalendarItemSchema>;
+
+export const EventCalendarAnswerSchema = z.object({
+  branchId: z.string(),
+  from: IsoDate,
+  to: IsoDate,
+  /** Every day from `from` to `to`, with its rate: weekend on a Saturday, a Sunday or a branch holiday. */
+  days: z.array(z.object({ date: IsoDate, rateMode: z.enum(['weekday', 'weekend']) })),
+  /** Sorted by date, then start time. Cancelled rows are included; archived events are not. */
+  events: z.array(EventCalendarItemSchema),
+});
+export type EventCalendarAnswer = z.infer<typeof EventCalendarAnswerSchema>;
+
 // --- What a box holds --------------------------------------------------------
 
 /**

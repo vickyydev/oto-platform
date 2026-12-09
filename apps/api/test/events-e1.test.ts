@@ -2,8 +2,10 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { alert, box, branch, opsExpectation, opsLast, opsRun } from '@oto/db';
 import {
+  EventCalendarAnswerSchema,
   EventDayAnswerSchema,
   EventsCacheItemSchema,
+  type EventCalendarAnswer,
   addDaysToIsoDate,
   businessDate,
   newId,
@@ -386,6 +388,43 @@ describe('pos:event:read, branch-scoped like every platform route', () => {
   it('refuses a malformed date or branch rather than guessing', async () => {
     expect((await get(reception, `/events?branchId=${central}&date=7-10-2026`)).status).toBe(400);
     expect((await get(reception, `/events?branchId=hkt-central`)).status).toBe(400);
+  });
+});
+
+describe('SCRUM-1200 — the calendar read', () => {
+  it('lists each event on every day it is listed on, with only the basic details, and every day with its rate', async () => {
+    const D = (n: number) => addDaysToIsoDate(T, n);
+    const { status, body } = await get<EventCalendarAnswer>(reception, `/events/calendar?branchId=${central}&from=${D(-3)}&to=${D(8)}`);
+    expect(status).toBe(200);
+    expect(EventCalendarAnswerSchema.safeParse(body).success).toBe(true);
+    expect(body.days.map((d) => d.date)).toEqual(Array.from({ length: 12 }, (_, i) => D(i - 3)));
+    expect(body.days.every((d) => d.rateMode === 'weekday' || d.rateMode === 'weekend')).toBe(true);
+    // The camp on each day of its range; next week's event on its day; never another park's.
+    expect(body.events.filter((e) => e.id === ev.camp).map((e) => e.date)).toEqual([D(-2), D(-1), T, D(1), D(2)]);
+    expect(body.events.filter((e) => e.id === ev.nextWeek).map((e) => e.date)).toEqual([D(7)]);
+    expect(body.events.some((e) => e.id === ev.chalongCamp)).toBe(false);
+    const party = body.events.find((e) => e.id === ev.party)!;
+    expect(party).toMatchObject({ date: T, type: 'party', startTime: '11:00', endTime: '13:00', kids: 12, adults: 10, label: 'confirmed' });
+    // No family's name, phone number or note.
+    expect(JSON.stringify(body)).not.toMatch(/Nok|\+668|Party room/);
+    // Sorted by date, then start time.
+    const order = body.events.map((e) => `${e.date} ${e.startTime}`);
+    expect(order).toEqual([...order].sort());
+  });
+
+  it('narrows by type, and refuses a range back to front or longer than 42 days', async () => {
+    const D = (n: number) => addDaysToIsoDate(T, n);
+    const parties = await get<EventCalendarAnswer>(reception, `/events/calendar?branchId=${central}&from=${D(-3)}&to=${D(8)}&type=party`);
+    expect(parties.body.events.map((e) => e.id)).toEqual([ev.party]);
+    expect((await get(reception, `/events/calendar?branchId=${central}&from=${D(2)}&to=${D(1)}`)).status).toBe(400);
+    expect((await get(reception, `/events/calendar?branchId=${central}&from=${T}&to=${D(42)}`)).status).toBe(400);
+    expect((await get(reception, `/events/calendar?branchId=${central}&from=${T}&to=${D(41)}`)).status).toBe(200);
+  });
+
+  it('is guarded like the day list', async () => {
+    const D = (n: number) => addDaysToIsoDate(T, n);
+    expect((await get(null, `/events/calendar?branchId=${central}&from=${T}&to=${D(1)}`)).status).toBe(401);
+    expect((await get(chalongManager, `/events/calendar?branchId=${central}&from=${T}&to=${D(1)}`)).status).toBe(403);
   });
 });
 
