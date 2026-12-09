@@ -1,3 +1,5 @@
+**9 December 2026, SCRUM-1201 BEO deposit regression check.** The full App job on `3f2964594` reached a check that still looked for the former host database update. The BEO save route now writes hosts through `writeBeoHosts`. The deposit and extra-guest checks now verify that both validations run before the host write. All 11 deposit checks and all nine guest and socks checks pass locally.
+
 **9 December 2026, SCRUM-1202.** Event host tags and multi-host one-off and workshop assignments are live in staging and production. The combined main landing includes the SCRUM-1201 API contract and Inbox regression fixes. [Release details and images](../progress/STATUS.md).
 
 **9 December 2026, SCRUM-1201.** Both production App fixes are in main. Payroll preparation landed as #18 and warning letters as #19. The main repair covers the gate timer and the API, POS and BEO regression checks. See [STATUS](../progress/STATUS.md) and SCRUM-1201 for verification. Production App remains on `f570b430f`.

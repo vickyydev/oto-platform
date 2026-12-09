@@ -47,6 +47,8 @@ work is landed and proven, and the tools. Kept current at every landing._
 
 ## 2. Where the work stands
 
+**9 December 2026, SCRUM-1201 BEO deposit regression check.** The full App job on `3f2964594` reached a check that still looked for the former host database update. The BEO save route now writes hosts through `writeBeoHosts`. The deposit and extra-guest checks now verify that both validations run before the host write. All 11 deposit checks and all nine guest and socks checks pass locally.
+
 **9 December 2026, SCRUM-1202.** The production App serves `78b3a2469` and staging serves `e0b525632`. Both carry the calendar host tags and multi-host editor from their prior live release. [Verification](../progress/STATUS.md).
 
 **9 December 2026, SCRUM-1201.** The production App runs the combined warning-letter and payroll release `f570b430f`. Main contains both fixes after merges #18 and #19. [Main repair and verification](../progress/STATUS.md).

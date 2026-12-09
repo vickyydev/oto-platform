@@ -142,7 +142,7 @@ await check("the BEO's Save checks them before it writes anything; the print rou
   const refused = save.indexOf("const guestsSocksRefused = guestsSocksRefusal(eventUpdates as Record<string, unknown> | undefined);");
   assert.ok(refused > 0);
   assert.match(save, /if \(guestsSocksRefused\) return res\.status\(400\)\.json\(\{ error: guestsSocksRefused \}\);/);
-  for (const write of ["db.update(coreEvents)", "beoPartyHostAssignments", "lockKitchenPlanMutation", "writeBarPlanRow", "tx.update(beoEventBilling)"]) {
+  for (const write of ["db.update(coreEvents)", "await writeBeoHosts(", "lockKitchenPlanMutation", "writeBarPlanRow", "tx.update(beoEventBilling)"]) {
     assert.ok(save.indexOf(write) > refused, `checked before ${write}`);
   }
   // SCRUM-1098 (F2, F3): both papers read the party in one reader, beoPrintDataOf.
