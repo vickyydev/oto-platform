@@ -188,10 +188,30 @@ check("the header's status is a chip in its tone: tentative amber, confirmed and
   ] as const) {
     assert.equal(partyStatusToneOf(value, name), tone, `${value} / ${name}`);
   }
-  const header = headerOf(reads({ statuses: [{ value: "tentative", name: "Tentative" }] }, { status: "tentative" }));
-  assert.deepEqual([header.kind, header.state, header.rest], ["Birthday party", { words: "Tentative", tone: "amber" }, ["Booked from the inbox, 22 Nov"]]);
-  assert.deepEqual(header.status, ["Birthday party", "Tentative", "Booked from the inbox, 22 Nov"], "the words as before, for every reader of them");
-  assert.equal(headerOf(reads({}, { status: null })).state, null, "no status, no chip");
+  // SCRUM-1200: a birthday reads its booking label instead (the next check); every other party
+  // reads its stored status, as before.
+  const header = headerOf(reads({ statuses: [{ value: "tentative", name: "Tentative" }] }, { status: "tentative", eventType: "private_event" }));
+  assert.deepEqual([header.kind, header.state, header.rest], ["Private event", { words: "Tentative", tone: "amber" }, ["Booked from the inbox, 22 Nov"]]);
+  assert.deepEqual(header.status, ["Private event", "Tentative", "Booked from the inbox, 22 Nov"], "the words as before, for every reader of them");
+  assert.equal(headerOf(reads({}, { status: null, eventType: "private_event" })).state, null, "no status, no chip");
+});
+
+check("SCRUM-1200: a birthday's chip is its booking label from the deposit paid; the booking number and the host's answer follow", () => {
+  const birthday = (status: string, amountThb: number, over: Partial<PaneRead> = {}) =>
+    headerOf(reads({ statuses: null }, { status, oneDeposit: { amountThb, date: amountThb ? "2026-11-23" : null }, ...over }));
+  assert.deepEqual(birthday("upcoming", 0).state, { words: "Pending deposit", tone: "amber" });
+  assert.deepEqual(birthday("upcoming", 3000).state, { words: "Confirmed", tone: "green" });
+  assert.deepEqual(birthday("tentative", 3000).state, { words: "Confirmed", tone: "green" }, "any stored status but the three");
+  assert.deepEqual(birthday("cancelled", 3000).state, { words: "Cancelled", tone: "red" }, "a cancelled party keeps its status");
+  assert.deepEqual(birthday("completed", 0).state, { words: "Completed", tone: "green" });
+  assert.deepEqual(birthday("in_progress", 0).state, { words: "In progress", tone: "neutral" });
+  const booked = birthday("upcoming", 0, { bookingNumber: "B-1001", whenDepositUsedUp: "guests_pay", inboxConversationId: null });
+  assert.deepEqual(booked.status, ["Birthday party", "Pending deposit", "Booking B-1001", "When the deposit is used up: the guests who order pay", "Added 22 Nov"]);
+  assert.deepEqual(booked.rest, ["Booking B-1001", "When the deposit is used up: the guests who order pay", "Added 22 Nov"]);
+  assert.deepEqual(
+    birthday("upcoming", 3000, { bookingNumber: "B-1002", whenDepositUsedUp: "host_pays" }).rest.slice(0, 2),
+    ["Booking B-1002", "When the deposit is used up: the host pays"],
+  );
 });
 
 // ─── 4. The five key facts ───────────────────────────────────────────────────

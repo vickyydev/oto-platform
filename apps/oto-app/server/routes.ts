@@ -206,6 +206,7 @@ import { directoryEventRouter } from "./directory/eventRoutes";
 import { directoryKitchenPlanRouter } from "./directory/kitchenPlanRoutes";
 import { directoryJobRouter } from "./directory/jobRoutes";
 import { directoryNotificationRouter } from "./directory/notificationRoutes";
+import { directoryPartyBookingRouter } from "./directory/partyBookingRoutes";
 import { tenants, trainingModules, quizQuestions, moduleCompletions, quizAttempts, employees, employeeAssets, employeeOffboarding, employeeEngagements, employeeLetters, offboardingChecklist, eventStatuses, insertEventStatusSchema, branches, departments, operators, contractInstances, casualWorkers, users, staffCostAllocations, kioskDevices, timeEvents, timeEntries, timekeepingIssues, scheduleAssignments, scheduleShiftRows, scheduleShiftBreaks, dutyBlocks, scheduleShiftRowRoles, scheduleWeekPlans, employeeTimeOff, sickLeavePolicies, type LeaveType, scheduleAuditLog, activityLog, roles, roleBranchAssignments, employeeRoles, payrollEmployeeSummaries, payrollLineItems, payrollDayReconciliations, payrollExceptions, statutoryCalculationResults, employeePayrollProfiles, payslips, accessPolicies, accessItems, userPreferences, people, advisorEnrollmentSessions, advisorAttendanceSessions, advisorAttendanceCorrections, kioskAuthAttempts } from "@shared/schema";
 import { hashSessionToken, requireKioskPermission, requireKioskPermissionIfKiosk, requireKioskSession, validateKioskSession } from "./kiosk-auth";
 import { hashPin, verifyEmployeePin } from "./pin-utils";
@@ -15798,6 +15799,9 @@ OTO Company Limited`,
   // the GM) in the bell, under a `notifications:write` key
   // (server/directory/notificationRoutes.ts).
   app.use(directoryNotificationRouter(pool));
+  // SCRUM-1200: a birthday party booked at a till, and the packages a till offers, under the
+  // same `events:write` key (server/directory/partyBookingRoutes.ts).
+  app.use(directoryPartyBookingRouter(pool));
 
   // The platform's job runner running this app's night batches for one park
   // group at a time, under a `jobs:run` key; refused while OTOAPP_JOBS is

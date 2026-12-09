@@ -1981,12 +1981,29 @@ export const coreEvents = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
     createdByUserId: varchar("created_by_user_id").references(() => users.id),
     updatedByUserId: varchar("updated_by_user_id").references(() => users.id),
+
+    // SCRUM-1200 (birthday booking at the POS, app migration 0074): a party
+    // booked at a till carries a short booking number ("B-1001", from the
+    // sequence core_event_booking_number_seq, unique per park group), the
+    // host's answer to "When the deposit is used up, who pays for further
+    // orders?" (guests_pay | host_pays) and the display name of the POS
+    // account that booked it. Every other event keeps all three null.
+    bookingNumber: text("booking_number"),
+    whenDepositUsedUp: text("when_deposit_used_up"),
+    posCreatedByName: text("pos_created_by_name"),
   },
   (t) => [
     index("idx_core_events_tenant").on(t.tenantId),
     index("idx_core_events_branch").on(t.branchId),
     index("idx_core_events_date").on(t.eventDate),
     index("idx_core_events_archived").on(t.isArchived),
+    uniqueIndex("uq_core_events_tenant_booking_number")
+      .on(t.tenantId, t.bookingNumber)
+      .where(sql`${t.bookingNumber} IS NOT NULL`),
+    check(
+      "core_events_when_deposit_used_up_check",
+      sql`${t.whenDepositUsedUp} IS NULL OR ${t.whenDepositUsedUp} IN ('guests_pay', 'host_pays')`,
+    ),
     check(
       "core_events_entry_price_check",
       sql`(${t.entryPriceWeekdayThb} IS NULL OR ${t.entryPriceWeekdayThb} >= 0) AND (${t.entryPriceWeekendThb} IS NULL OR ${t.entryPriceWeekendThb} >= 0)`,

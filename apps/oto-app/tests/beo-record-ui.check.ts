@@ -279,9 +279,10 @@ await check("the switch on for the party's park: the record opens with one histo
   assert.equal(sideSheetOpen(), false, "the side sheet stays closed");
   assert.equal(textOf(byTestId("beo-record-title")), "ZZ TEST Mila turns 6");
   assert.equal(textOf(byTestId("beo-record-when")), "Sat 12 Dec 2099, 14:00–17:00");
-  // SCRUM-1116: the status is a chip in its tone beside the kind of party.
-  assert.match(textOf(byTestId("beo-record-status"))!, /^Birthday party Upcoming · Booked from the inbox, 22 Nov 2099 · Saved /);
-  assert.deepEqual([textOf(byTestId("beo-record-state")), byTestId("beo-record-state")!.getAttribute("data-tone")], ["Upcoming", "green"]);
+  // SCRUM-1116: the status is a chip in its tone beside the kind of party. SCRUM-1200: an upcoming
+  // birthday with a deposit paid reads its booking label, Confirmed.
+  assert.match(textOf(byTestId("beo-record-status"))!, /^Birthday party Confirmed · Booked from the inbox, 22 Nov 2099 · Saved /);
+  assert.deepEqual([textOf(byTestId("beo-record-state")), byTestId("beo-record-state")!.getAttribute("data-tone")], ["Confirmed", "green"]);
   assert.deepEqual(
     ["when", "guests", "allergy", "deposit", "still"].map((id) => cellWords(id)),
     [
