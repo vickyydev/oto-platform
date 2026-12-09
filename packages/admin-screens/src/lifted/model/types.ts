@@ -1110,6 +1110,9 @@ export interface MerchItem {
   // Absent or one entry = the item sells as it always has; two or more = the
   // shop grid asks which size before it adds a line.
   variants?: MerchVariant[];
+  // SCRUM-1203 — "Sold from Campaigns": kept off the Shop tab and sold from the
+  // ticket till's Campaigns door (`pos.product.campaign_only`).
+  campaignOnly?: boolean;
 }
 
 // One size of a shop item, as the platform defines it (S2-09b). `id` is what a

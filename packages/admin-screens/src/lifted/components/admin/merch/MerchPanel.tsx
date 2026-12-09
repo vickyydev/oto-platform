@@ -220,6 +220,11 @@ export function MerchPanelWithPorts({ ports }: { ports: MerchPanelPorts }) {
                       Retired
                     </span>
                   )}
+                  {item.campaignOnly && (
+                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary" data-testid="merch-campaign-only-badge">
+                      Sold from Campaigns
+                    </span>
+                  )}
                   {stockBadge(item)}
                 </div>
                 <div className="text-sm tabular-nums text-foreground/60">

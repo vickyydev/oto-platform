@@ -60,6 +60,8 @@ interface FormState {
   price: WeekdayWeekendPrice;
   cost: string;
   active: boolean;
+  /** SCRUM-1203 — sold from the till's Campaigns door, not listed on the Shop tab. */
+  campaignOnly: boolean;
   trackStock: boolean;
   taxCategoryOverride: string; // TaxableCategory or USE_DEFAULT sentinel
 }
@@ -82,6 +84,7 @@ const blankState = (): FormState => ({
   price: { weekday: 0, weekend: 0 },
   cost: '',
   active: true,
+  campaignOnly: false,
   // Physical merch is stock-tracked by default; the admin can opt out.
   trackStock: true,
   taxCategoryOverride: USE_DEFAULT,
@@ -101,6 +104,7 @@ const fromItem = (m: MerchItem): FormState => ({
   price: m.price,
   cost: m.cost != null ? String(m.cost) : '',
   active: m.active,
+  campaignOnly: !!m.campaignOnly,
   trackStock: !!m.inventoryItemId,
   taxCategoryOverride: m.taxCategoryOverride ?? USE_DEFAULT,
 });
@@ -253,6 +257,9 @@ export function MerchItemForm({ open, item, inventorySetup, onClose, onSave }: M
       ...(form.taxCategoryOverride !== USE_DEFAULT
         ? { taxCategoryOverride: form.taxCategoryOverride as TaxableCategory }
         : { taxCategoryOverride: undefined }),
+      // SCRUM-1203 — sent when set, or when an item that had it is saved, so
+      // an ordinary item's save is the same request it always was.
+      ...(form.campaignOnly || item?.campaignOnly ? { campaignOnly: form.campaignOnly } : {}),
     };
   };
 
@@ -436,6 +443,26 @@ export function MerchItemForm({ open, item, inventorySetup, onClose, onSave }: M
             <Label htmlFor="mi-active" className="cursor-pointer">
               Active (visible on the sell surface)
             </Label>
+          </div>
+
+          {/* SCRUM-1203 — Sold from Campaigns */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-3">
+              <input
+                id="mi-campaign-only"
+                type="checkbox"
+                checked={form.campaignOnly}
+                onChange={(e) => setField('campaignOnly', e.target.checked)}
+                className="h-4 w-4 rounded border-foreground/30 accent-primary"
+                data-testid="merch-campaign-only"
+              />
+              <Label htmlFor="mi-campaign-only" className="cursor-pointer">
+                Sold from Campaigns (not listed in the Shop)
+              </Label>
+            </div>
+            <p className="text-xs text-foreground/50">
+              Reception sells it from the Campaigns door, such as the Golden Ticket gift. The Shop tab does not list it.
+            </p>
           </div>
 
           {/* Stock tracking */}

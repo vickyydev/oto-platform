@@ -1127,6 +1127,12 @@ export interface MerchItem {
   // Absent or one entry = the item sells as it always has; two or more = the
   // shop grid asks which size before it adds a line.
   variants?: MerchVariant[];
+  // SCRUM-1203 — sold from the ticket till's Campaigns door and not listed on
+  // the Shop's grid (`pos.product.campaign_only`, "Sold from Campaigns").
+  campaignOnly?: boolean;
+  // SCRUM-1203 — the code of the voucher type a sale of this item mints
+  // (`golden-ticket` for the Golden Ticket gift sale). Absent = mints none.
+  soldVoucherCode?: string;
 }
 
 // One size of a shop item, as the platform defines it (S2-09b). `id` is what a

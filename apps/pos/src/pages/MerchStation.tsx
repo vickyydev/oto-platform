@@ -19,6 +19,7 @@ import { validateItemPromoCode } from '@/lib/itemPromo';
 import { useItemCartQuote } from '@/lib/cartQuote';
 import { useSaleWriter, type SaleWriteOutcome } from '@/lib/saleWriter';
 import { takeShopAddition } from '@/lib/correctedOrder';
+import { shopListedItems, takeCampaignShopSale } from '@/lib/campaigns';
 import { useAddedSaleLink } from '@/lib/orderAddition';
 import { usePaymentStage, type PaymentSettlement } from '@/lib/usePaymentStage';
 import { CANCELLED_AT_THE_TILL } from '@/lib/tillVoucher';
@@ -198,6 +199,8 @@ export default function MerchStation() {
     [catalogue.merchItems, catalogue.inventory, soldEpoch, stockVersion],
   );
   const shopFromPlatform = menuIsServerBacked();
+  /** SCRUM-1203 — what the grid lists: an item sold from Campaigns is left off it. */
+  const shopGridItems = useMemo(() => shopListedItems(merchItems), [merchItems]);
 
   const lines = cart;
 
@@ -409,7 +412,7 @@ export default function MerchStation() {
       });
       return;
     }
-    const item = merchItems.find((m) => m.id === scan.line.productId);
+    const item = shopGridItems.find((m) => m.id === scan.line.productId);
     if (!item) {
       toast({
         title: `${scanned} is not on this shop's grid`,
@@ -536,6 +539,33 @@ export default function MerchStation() {
     setUseCredit(true);
     setStage('order');
   };
+
+  /**
+   * SCRUM-1203 — "SELL A GOLDEN TICKET" FROM THE CAMPAIGNS DOOR: the gift item
+   * and how many arrive here once, on a guest sale, as if tapped on the grid
+   * that many times; Charge then takes it to this shop's own payment. The item
+   * is found in this shop's catalogue even when it is kept off the grid.
+   */
+  useEffect(() => {
+    const handoff = takeCampaignShopSale();
+    if (!handoff) return;
+    if (handoff.branchId && handoff.branchId !== apiBranchIdForSlug(branch.id)) {
+      toast({ title: 'Switch to the original park before selling this', variant: 'destructive' });
+      return;
+    }
+    const item = merchItems.find((m) => m.id === handoff.item.id) ?? handoff.item;
+    const available = availableMerchQuantity(item, undefined) ?? Infinity;
+    const qty = Math.min(handoff.quantity, available);
+    if (qty <= 0) {
+      toast({ title: `${item.name} is out of stock`, description: 'Nothing was added to the sale.', variant: 'destructive' });
+      return;
+    }
+    loadBand(null);
+    setCart([{ id: `mline-${lineCounter++}`, merchItem: item, qty, lineTotal: merchLineTotal(item, qty) }]);
+    toast({ title: `${item.name} × ${qty}`, description: 'Press Charge to take payment.' });
+    // Once, on arrival: the hand-over is taken and cleared by the first read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const resetOrder = () => {
     stockRequest.current++;
@@ -814,7 +844,7 @@ export default function MerchStation() {
                     <Button variant="link" onClick={rereadRefusedStock}>Refresh stock</Button>
                   </p>
                 )}
-                <MerchGrid items={merchItems} quantities={quantities} onAdd={handleAdd} stockConfirmed={stockRead === 'idle'} />
+                <MerchGrid items={shopGridItems} quantities={quantities} onAdd={handleAdd} stockConfirmed={stockRead === 'idle'} />
               </div>
             </div>
             {/* Scrolls as a column on a short screen, as the ticket till's panel does. */}

@@ -4,7 +4,7 @@ import { useRecordedPaymentScope } from '@/lib/recordedPaymentScope';
 import { formatStoredPhone } from '@/lib/phoneUtils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
+import { CustomerTier, CartLine, CheckIn, ContactChannel, Discount, ManualDiscount, MerchItem, Sale, SaleQuotedPricing, TicketType, Member, TierVerification, DropOffServiceType, SelectedAddOn } from '@/types';
 import type { DiscountComponentOption } from '@/components/shared/ManualDiscountModal';
 import { useStation } from '@/station/StationContext';
 import { announceSalePrinting, dispatchPlatformPrinting, dispatchPrintJobs, promptSetupStation, ticketPrintJobs } from '@/lib/printRouting';
@@ -33,14 +33,17 @@ import {
   buildGoldenLine,
   buildGroupLine,
   goldenDropOffRefusal,
+  goldenGiftItem,
   groupCampaigns,
   isGoldenLine,
   isGroupLine,
   lineTierFor,
   regularTickets,
+  setCampaignShopSale,
   unaccompaniedKids,
   type CampaignGroup,
 } from '@/lib/campaigns';
+import { merchLineTotal } from '@/lib/cartWire';
 import { ReceptionDoors, type ReceptionDoor } from '@/components/till/campaigns/ReceptionDoors';
 import { CampaignsDoor } from '@/components/till/campaigns/CampaignsDoor';
 import { gateChildPatch, saveGateChildren, type HeldWriteKey } from '@/lib/gateChildren';
@@ -75,7 +78,7 @@ import { rungUpSaleOf, setSaleAtStake, setSaleOpen, setSaleRungUp } from '@/pwa/
 import { getAddOns } from '@/store/catalogStore';
 import { refreshSellableStock } from '@/api/stock';
 import { cartStockShortfalls } from '@/lib/stockPrecheck';
-import { getDiscountReasons, recordSale, getTicketTypes, getDropOffPricing, getDefaultTier, getSupervisionPolicy, getDiscountByCode, incrementPromoUsage, ensureSaleGrantWallet, issueWalkInBands, type CheckInPaymentInput, type NewEventAttendeeInput } from '@/mockApi';
+import { getActiveMerchItems, getDiscountReasons, recordSale, getTicketTypes, getDropOffPricing, getDefaultTier, getSupervisionPolicy, getDiscountByCode, incrementPromoUsage, ensureSaleGrantWallet, issueWalkInBands, type CheckInPaymentInput, type NewEventAttendeeInput } from '@/mockApi';
 import { useBranch } from '@/branch/BranchContext';
 import { apiCheckinToCheckIn, checkinApi, foodProvisionToWire, photoReuseRefused, photoUrlOf, TILL_NOT_LINKED, waitingStaysOf } from '@/api/checkin';
 import { validatePromoCode, resolveFreeItem } from '@/lib/promoVoucher';
@@ -2210,6 +2213,19 @@ export default function Till() {
     if (option === 'child_dropoff') {
       openSupervisionGate({ lines: next, lineId: line.id, age: childAgeYears ?? 0 });
     }
+  };
+
+  /**
+   * SCRUM-1203 — SELL A GOLDEN TICKET from the Campaigns door: the Shop's own
+   * sale of the gift item. The item and how many are handed to the Shop, which
+   * puts them on a guest sale (no phone, no visit, no wristbands) and takes it
+   * to its payment exactly as from its grid: the same price, the same voucher
+   * minted and printed, the same revenue line.
+   */
+  const handleGoldenGiftSale = (item: MerchItem, quantity: number) => {
+    setCampaignShopSale({ branchId: apiBranchIdForSlug(branch.id) ?? undefined, item, quantity });
+    setDoor('start');
+    navigate('/merch-station');
   };
 
   /**
@@ -4742,6 +4758,11 @@ export default function Till() {
 
   // SCRUM-1203 — the campaigns on sale today, on the branch's own calendar.
   const campaignsToday = groupCampaigns(getTicketTypes(), serverTradingDate() ?? branchTradingDate());
+  // SCRUM-1203 — the Golden Ticket gift sale: the shop item whose sale mints
+  // the Golden Ticket voucher, at the Shop's own price today.
+  const giftItem = goldenGiftItem(getActiveMerchItems());
+  const goldenGift = giftItem ? { item: giftItem, unitTHB: merchLineTotal(giftItem, 1) } : null;
+  const campaignCardCount = campaignsToday.length + (goldenGift && !campaignsToday.some((group) => group.golden) ? 1 : 0);
 
   const staffTill = (
     <div className="flex h-full w-full bg-background text-foreground overflow-hidden">
@@ -4753,7 +4774,7 @@ export default function Till() {
             <ReceptionDoors
               onParkAdmission={() => { setCampaign(null); setDoor('admission'); }}
               onCampaigns={() => setDoor('campaigns')}
-              campaignCount={campaignsToday.length}
+              campaignCount={campaignCardCount}
               kioskDesk={
                 <KioskDeskPanel
                   branchId={apiBranchIdForSlug(branch.id)}
@@ -4771,6 +4792,8 @@ export default function Till() {
               onGroupSale={handleCampaignGroupSale}
               onGolden={handleCampaignGolden}
               requirementForAge={(age) => resolveRequirement(age, getSupervisionPolicy())}
+              goldenGift={goldenGift}
+              onGoldenGiftSale={handleGoldenGiftSale}
             />
           )}
           {step === 1 && door === 'admission' && !customerPhone && !member && (

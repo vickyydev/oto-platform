@@ -1,5 +1,5 @@
-import type { TicketCampaign } from '@oto/shared';
-import type { CartLine, CustomerTier, TicketType } from '@/types';
+import { GOLDEN_TICKET_DEFINITION_CODE, type TicketCampaign } from '@oto/shared';
+import type { CartLine, CustomerTier, MerchItem, TicketType } from '@/types';
 import { computeLineTotal } from '@/lib/pricing';
 
 export { readTicketCampaign } from '@/lib/campaignShape';
@@ -203,6 +203,49 @@ export function unaccompaniedKids(lines: readonly CartLine[]): boolean {
   const counted = lines.filter((line) => !line.dropOff && !isGroupLine(line));
   return counted.reduce((sum, line) => sum + line.adults, 0) === 0 && counted.reduce((sum, line) => sum + line.kids, 0) > 0;
 }
+
+/**
+ * THE GOLDEN TICKET GIFT SALE: the shop item whose sale mints the Golden
+ * Ticket voucher (`promo.voucher_sale_item` to the `golden-ticket` type, which
+ * the menu read names as `soldVoucherCode`). Found by that link, never by the
+ * item's name; the first live one in catalogue order. Null when the branch
+ * sells none, and the Golden Ticket campaign then offers the entry only.
+ */
+export function goldenGiftItem(items: readonly MerchItem[]): MerchItem | null {
+  return items.find((item) => item.active && item.soldVoucherCode === GOLDEN_TICKET_DEFINITION_CODE) ?? null;
+}
+
+/** What the Shop's grid lists: everything except the items sold from Campaigns. */
+export function shopListedItems<T extends Pick<MerchItem, 'campaignOnly'>>(items: readonly T[]): T[] {
+  return items.filter((item) => !item.campaignOnly);
+}
+
+/** The most Golden Tickets one gift sale takes: as many as a shop line, one by one. */
+export const GOLDEN_GIFT_MAX = 50;
+
+/**
+ * THE HAND-OVER FROM THE CAMPAIGNS DOOR TO THE SHOP: the gift item and how
+ * many, taken once by the Shop on mount, which puts them on a guest sale and
+ * sells them exactly as it sells them from its own grid. Module memory only,
+ * as History's "Add to this order" hand-over (`lib/correctedOrder.ts`).
+ */
+export interface CampaignShopSale {
+  branchId?: string;
+  item: MerchItem;
+  quantity: number;
+}
+
+let pendingShopSale: CampaignShopSale | null = null;
+
+export const setCampaignShopSale = (sale: CampaignShopSale): void => {
+  pendingShopSale = { ...sale, quantity: Math.max(1, Math.min(GOLDEN_GIFT_MAX, Math.floor(sale.quantity))) };
+};
+
+export const takeCampaignShopSale = (): CampaignShopSale | null => {
+  const current = pendingShopSale;
+  pendingShopSale = null;
+  return current;
+};
 
 /** Which tickets the ticket step offers: Park Admission the regular ones; a campaign its own, then regular ones once a line is on. */
 export function ticketsForStep(
