@@ -3,6 +3,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, band, box, branch, eventAttendeeLink, eventCheckin, partySettlement, sale, station } from '@oto/db';
 import {
+  bandDiscardTabNote,
   businessDate,
   businessDayEndsAt,
   eventListedOn,
@@ -10,7 +11,9 @@ import {
   parseDayStart,
   partyArrivalsDisplay,
   partySettleCountsFromArrivals,
+  type BandDiscardAnswer,
   type EventDetailAnswer,
+  type PartyWriteAnswer,
   type PartyArrivalAnswer,
   type PartyArrivalsAnswer,
   type PartySettleAnswer,
@@ -388,6 +391,50 @@ describe('POST /parties/:id/arrivals — one band for one arriving guest', () =>
       .from(auditLog)
       .where(and(eq(auditLog.entityId, late.body.arrival.id), eq(auditLog.action, 'party.arrival')));
     expect(audits[0]!.after).toMatchObject({ billing: 'party_tab', priceSatang: unit.kid, settlementId: row!.id });
+  });
+
+  it("discarding a band on the tab before Take balance takes its charge off, and the band issued in its place is charged once", async () => {
+    const [row] = await ctx.db.select().from(partySettlement).where(eq(partySettlement.otoappEventId, party));
+    const unit = row!.rateMode === 'weekend' ? { kid: 40_000, adult: 20_000 } : { kid: 30_000, adult: 10_000 };
+    const listed = await call<PartyArrivalsAnswer>('GET', `/parties/${party}/arrivals?branchId=${central}`);
+    const lateKid = listed.body.bands!.find((b) => b.kind === 'kid' && b.status === 'active')!;
+    const res = await call<BandDiscardAnswer>('POST', `/bands/${lateKid.id}/discard`, { reason: 'ZZ TEST wrong kind' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.tabCharge).toEqual({ priceSatang: unit.kid, takenOff: true, note: bandDiscardTabNote(unit.kid, true) });
+    const shown = await call<EventDetailAnswer>('GET', `/parties/${party}?branchId=${central}`);
+    expect(shown.body.event.party!.bill).toMatchObject({ chargesSatang: unit.adult, outstandingSatang: unit.adult });
+    const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityId, lateKid.id), eq(auditLog.action, 'band.discard')));
+    expect(audits[0]!.after).toMatchObject({ tabCharge: { priceSatang: unit.kid, takenOff: true } });
+
+    // The band issued in its place goes on the tab once: the host pays for one guest, not two.
+    const again = await arrive(party, 'kid');
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    const after = await call<EventDetailAnswer>('GET', `/parties/${party}?branchId=${central}`);
+    expect(after.body.event.party!.bill).toMatchObject({ chargesSatang: unit.kid + unit.adult, outstandingSatang: unit.kid + unit.adult });
+  });
+
+  it('discarding a band whose charge Take balance already collected keeps the charge and says a manager must refund it', async () => {
+    const [row] = await ctx.db.select().from(partySettlement).where(eq(partySettlement.otoappEventId, party));
+    const unit = row!.rateMode === 'weekend' ? { kid: 40_000, adult: 20_000 } : { kid: 30_000, adult: 10_000 };
+    const paid = await call<PartyWriteAnswer>('POST', `/parties/${party}/payments`, {
+      branchId: central,
+      stationId: till,
+      paymentId: newId(),
+      amountSatang: unit.kid + unit.adult,
+      tender: { method: 'cash', tenderedSatang: unit.kid + unit.adult },
+      expectedOutstandingSatang: unit.kid + unit.adult,
+    });
+    expect(paid.status, JSON.stringify(paid.body)).toBe(200);
+    const listed = await call<PartyArrivalsAnswer>('GET', `/parties/${party}/arrivals?branchId=${central}`);
+    const reissued = listed.body.bands!.find((b) => b.kind === 'kid' && b.status === 'active')!;
+    const res = await call<BandDiscardAnswer>('POST', `/bands/${reissued.id}/discard`, { reason: 'ZZ TEST band tore' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.tabCharge).toEqual({ priceSatang: unit.kid, takenOff: false, note: bandDiscardTabNote(unit.kid, false) });
+    expect(res.body.tabCharge!.note).toContain('A manager must refund it');
+    const shown = await call<EventDetailAnswer>('GET', `/parties/${party}?branchId=${central}`);
+    expect(shown.body.event.party!.bill).toMatchObject({ chargesSatang: unit.kid + unit.adult, outstandingSatang: 0 });
+    const audits = await ctx.db.select().from(auditLog).where(and(eq(auditLog.entityId, reissued.id), eq(auditLog.action, 'band.discard')));
+    expect(audits[0]!.after).toMatchObject({ tabCharge: { priceSatang: unit.kid, takenOff: false } });
   });
 });
 

@@ -91078,6 +91078,26 @@
                         "reason"
                       ],
                       "additionalProperties": false
+                    },
+                    "tabCharge": {
+                      "type": "object",
+                      "properties": {
+                        "priceSatang": {
+                          "type": "integer"
+                        },
+                        "takenOff": {
+                          "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "priceSatang",
+                        "takenOff",
+                        "note"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

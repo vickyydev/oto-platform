@@ -63,7 +63,12 @@ export function BandDiscardDialog({
         actionId: id,
       });
       actionId.current = null;
-      toast({ title: `${bandDiscardTitle(band)} discarded`, description: 'It no longer opens the gate.' });
+      // SCRUM-1200 — a party band on the tab: whether its charge went with it, or a manager must refund it.
+      toast({
+        title: `${bandDiscardTitle(band)} discarded`,
+        description: answer.tabCharge ? `It no longer opens the gate. ${answer.tabCharge.note}` : 'It no longer opens the gate.',
+        ...(answer.tabCharge && !answer.tabCharge.takenOff ? { variant: 'destructive' as const } : {}),
+      });
       onDiscarded(answer);
       onOpenChange(false);
     } catch (err) {

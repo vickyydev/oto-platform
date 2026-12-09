@@ -34096,6 +34096,11 @@ export interface paths {
                                 byName: string | null;
                                 reason: string | null;
                             };
+                            tabCharge?: {
+                                priceSatang: number;
+                                takenOff: boolean;
+                                note: string;
+                            };
                         };
                     };
                 };

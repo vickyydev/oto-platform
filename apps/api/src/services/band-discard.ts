@@ -1,7 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { band, bandEvent, checkin } from '@oto/db';
+import { band, bandEvent, checkin, eventAttendeeLink, eventCheckin } from '@oto/db';
 import {
   BAND_DISCARD_REFUSALS,
+  bandDiscardTabNote,
   bandShortCode,
   newId,
   type BandDiscardAnswer,
@@ -11,7 +12,9 @@ import { AppError, errors } from '../lib/errors';
 import { audit } from './audit';
 import { discardViewOf } from './bands';
 import { staffNameOf } from './event-writes';
-import { withTx, type Exec, type OpContext } from './tx';
+import { liveBill } from './parties';
+import { lockParty } from './party-tab';
+import { withTx, type Exec, type OpContext, type Tx } from './tx';
 
 /**
  * SCRUM-1200 — DISCARD A BAND ISSUED BY MISTAKE.
@@ -89,6 +92,8 @@ export async function discardBand(
       .where(and(eq(band.id, current.id), eq(band.status, 'active')))
       .returning();
     if (!updated) throw refuse(BAND_DISCARD_REFUSALS.notActive, { bandId: current.id });
+    // SCRUM-1200 — a party guest banded after the party was settled is on its tab: the charge goes with the band.
+    const tabCharge = await takeTabChargeOff(tx, current, now);
     const detail = { discarded: true, reason, accountId: actor.accountId, byName };
     await tx.insert(bandEvent).values({
       id: newId(),
@@ -118,15 +123,60 @@ export async function discardBand(
         saleId: current.saleId,
         eventCheckinId: current.eventCheckinId,
         stationId: actor.stationId,
+        ...(tabCharge ? { tabCharge: tabCharge.audit } : {}),
       },
     });
-    return answerOf(updated, { createdAt: now, detail });
+    return answerOf(updated, { createdAt: now, detail }, tabCharge?.answer);
   });
 }
 
-function answerOf(row: BandRow, event: { createdAt: Date; detail: Record<string, unknown> }): BandDiscardAnswer {
+/**
+ * SCRUM-1200 — THE TAB CHARGE OF A DISCARDED PARTY BAND. A guest banded after
+ * the party was settled is on the party's tab at the package's extra price
+ * (`party-arrivals.ts`). Discarding that band takes the charge off the tab in
+ * the same transaction, under the party's lock (the one Take balance takes),
+ * while the tab's unpaid balance still holds it: the band issued in its place
+ * is then charged once. Once Take balance has collected it, the charge stays
+ * and the answer says a manager must refund it. Null for any other band.
+ */
+async function takeTabChargeOff(
+  tx: Tx,
+  row: BandRow,
+  now: Date,
+): Promise<{ answer: NonNullable<BandDiscardAnswer['tabCharge']>; audit: Record<string, unknown> } | null> {
+  if (!row.eventCheckinId) return null;
+  const [arrival] = await tx
+    .select({ eventId: eventCheckin.otoappEventId, linkId: eventCheckin.linkId })
+    .from(eventCheckin)
+    .where(eq(eventCheckin.id, row.eventCheckinId))
+    .limit(1);
+  if (!arrival?.linkId) return null;
+  const [link] = await tx.select().from(eventAttendeeLink).where(eq(eventAttendeeLink.id, arrival.linkId)).limit(1);
+  if (!link || link.billing !== 'party_tab' || link.archivedAt || link.priceSnapshotSatang <= 0) return null;
+  await lockParty(tx, arrival.eventId);
+  const { bill } = await liveBill(tx, link.branchId, arrival.eventId);
+  const price = link.priceSnapshotSatang;
+  const takenOff = bill.outstandingSatang >= price;
+  if (takenOff) {
+    await tx
+      .update(eventAttendeeLink)
+      .set({ billing: 'free', priceSnapshotSatang: 0, updatedAt: now })
+      .where(eq(eventAttendeeLink.id, link.id));
+  }
+  return {
+    answer: { priceSatang: price, takenOff, note: bandDiscardTabNote(price, takenOff) },
+    audit: { eventId: arrival.eventId, linkId: link.id, priceSatang: price, takenOff, tabOutstandingSatang: bill.outstandingSatang },
+  };
+}
+
+function answerOf(
+  row: BandRow,
+  event: { createdAt: Date; detail: Record<string, unknown> },
+  tabCharge?: BandDiscardAnswer['tabCharge'],
+): BandDiscardAnswer {
   return {
     band: { id: row.id, kind: row.kind, status: row.status, shortCode: bandShortCode(row.code) },
     discarded: discardViewOf(event),
+    ...(tabCharge ? { tabCharge } : {}),
   };
 }

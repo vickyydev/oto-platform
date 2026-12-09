@@ -40,8 +40,29 @@ export const BandDiscardAnswerSchema = z.object({
     shortCode: z.string().nullable(),
   }),
   discarded: BandDiscardViewSchema,
+  /**
+   * SCRUM-1200 — a party guest banded after the party was settled is on the
+   * party's tab: its charge is taken off with the band while the tab's unpaid
+   * balance still holds it; once Take balance has collected it, it stays, and
+   * `note` says a manager must refund it. Absent for any other band.
+   */
+  tabCharge: z
+    .object({
+      priceSatang: z.number().int(),
+      takenOff: z.boolean(),
+      note: z.string(),
+    })
+    .optional(),
 });
 export type BandDiscardAnswer = z.infer<typeof BandDiscardAnswerSchema>;
+
+/** SCRUM-1200 — what a discard says about the band's charge on the party's tab, in the counter's words. */
+export function bandDiscardTabNote(priceSatang: number, takenOff: boolean): string {
+  const baht = `฿${(priceSatang / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  return takenOff
+    ? `This band's ${baht} on the party's tab was taken off with it.`
+    : `This band's ${baht} on the party's tab was already taken with Take balance, so it stays on the bill. A manager must refund it.`;
+}
 
 /** The refusals a discard can meet, in the counter's words. */
 export const BAND_DISCARD_REFUSALS = {

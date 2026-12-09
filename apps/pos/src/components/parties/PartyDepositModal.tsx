@@ -51,6 +51,12 @@ interface PartyDepositModalProps {
   paused?: boolean;
   /** The customer display the QR is shown on, as a sale's QR is. */
   displayHandoff?: StationDisplayHandoff;
+  /**
+   * SCRUM-1200 — the guests' orders on the party's tab, in baht: never part of
+   * a deposit (the platform refuses it beyond the package's own balance), so
+   * `stillToPay` is the package's balance alone and the window says where these go.
+   */
+  tabOwed?: number;
 }
 
 /**
@@ -85,6 +91,7 @@ export function PartyDepositModal({
   stationId,
   paused,
   displayHandoff,
+  tabOwed = 0,
 }: PartyDepositModalProps) {
   // SCRUM-1200 — QR first: the park's main way to pay.
   const methods = useMemo(() => partyDepositTenderOrder(getEnabledPaymentMethods()), []);
@@ -231,6 +238,11 @@ export function PartyDepositModal({
                 onChange={(e) => setAmountText(e.target.value)}
                 className="h-12 text-lg tabular-nums"
               />
+              {tabOwed > 0 && (
+                <p className="text-xs text-muted-foreground" data-testid="party-deposit-tab-note">
+                  {`Guests' orders on the party's tab (฿${bahtText(tabOwed)}) are not part of the deposit: they are paid with Take balance once the party is settled.`}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <p className="text-sm font-medium text-muted-foreground">How it was paid</p>
