@@ -526,9 +526,7 @@ const SELL: Permission[] = [
   'pos:print:band',
   'pos:print:voucher',
   'pos:print:reprint',
-  /** SCRUM-1200 — book a birthday party at the POS (anyone who can sell at a till). */
   'pos:party:book',
-  /** SCRUM-1200 — send a manager an approval request from the POS. */
   'pos:approval:request',
 ];
 
