@@ -775,6 +775,12 @@ jobs:
         env:
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
         run: npx tsx tests/signed-documents.check.ts
+      # SCRUM-1199: the warning letter carries what the Issue Warning window
+      # asked: the template's Warning fields, the basic letter without a
+      # template, typed text escaped, the heading word by letter type.
+      - name: The app's warning letter checks
+        if: steps.changes.outputs.app == 'true'
+        run: npx tsx tests/warning-letter.check.ts
       # Then over HTTP and the database: such a letter's Download builds it
       # once and serves the stored file after; warning and template letters
       # are unchanged; the branch check comes first; the rebuild tool's dry
