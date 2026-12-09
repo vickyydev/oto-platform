@@ -19,6 +19,7 @@ import type {
   OtoAppDirectory,
 } from '../src/services/otoapp-directory';
 import { simulateGatewayEvent } from '../src/services/payments/gateway';
+import { settlementSummary } from '../src/services/settlement';
 import {
   CENTRAL_BRANCH_CODE,
   RECEPTION,
@@ -353,6 +354,16 @@ describe('SCRUM-1200 — a QR deposit the gateway confirms is the deposit, recor
     expect(partyTender(after, 'promptpay')).toBe(partyTender(eodBefore, 'promptpay') + 300_000);
     expect(line(after, 'promptpay')).toBe(line(eodBefore, 'promptpay'));
     expect(line(after, 'cash')).toBe(line(eodBefore, 'cash'));
+  });
+
+  it("is in the day's gateway reconciliation as any QR is: its invoice, waiting for the gateway's file", async () => {
+    const attempt = await attemptOf(attemptId);
+    expect(attempt.invoiceNo).toBeTruthy();
+    expect(attempt.provider).toBe('simulator');
+    const summary = await settlementSummary(ctx.db, operatorId, central, T);
+    expect(summary.unmatchedAttempts).toContainEqual(
+      expect.objectContaining({ id: attemptId, method: 'qr', amountSatang: 300_000, invoiceNo: attempt.invoiceNo }),
+    );
   });
 });
 
