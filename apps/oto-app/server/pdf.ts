@@ -8,6 +8,7 @@ import { getFileFromObjectStorage } from "./file-storage";
 import { formatParkSignedDate, getLocalDateString } from "./timezone-utils";
 import { EXPECTED_EXTRA_LABEL, SOCKS_PRINT_LABEL, expectedExtraWordsOf, socksWordsOf } from "@shared/beoGuestsSocks";
 import { beoPackageIncludedOf } from "@shared/beoPackageLine";
+import { whenDepositUsedUpLineOf } from "@shared/partyBookingLabel";
 import type { BeoProgramme } from "@shared/beoProgramme";
 import {
   NO_FOOD_FOR_PARTY,
@@ -512,6 +513,9 @@ export interface BeoPdfData {
   childName?: string;
   parentName?: string;
   bookingName?: string;
+  /** SCRUM-1200: a party booked at a till: its booking number and the host's answer for when the deposit is used up. */
+  bookingNumber?: string | null;
+  whenDepositUsedUp?: string | null;
   whatsappPhone?: string;
   kidTurningAge?: number;
   numChildren?: number;
@@ -952,6 +956,7 @@ export async function beoPdfHtml(data: BeoPdfData): Promise<string> {
       beoHostNames(host?.backupName, host?.supportingHostNames?.program)),
     fact('Activity hosts', beoHostNames(undefined, host?.supportingHostNames?.activity)),
     fact('Booking name', data.bookingName),
+    wideFact('Booked at the POS', [data.bookingNumber, whenDepositUsedUpLineOf(data.whenDepositUsedUp)].filter(Boolean).join(' · '), ' data-fact="pos-booking"'),
     fact('Parent', data.parentName),
     fact('WhatsApp', data.whatsappPhone),
     wideFact('Package', packageWords, ' data-fact="package"'),

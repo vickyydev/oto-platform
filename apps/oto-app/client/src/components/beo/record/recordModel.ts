@@ -28,6 +28,7 @@ import { adultsModeOf } from "@shared/kitchenAdults";
 import { NO_ALLERGY_RECORDED, type BeoAllergy } from "@shared/beoAllergy";
 import { bahtOfSatang, openAdditionalBillsOf, partyBillStateOf, tillFiguresOf, type TillBillingReading } from "@shared/tillBilling";
 import { posDepositSatangOf, type PartyDepositReading, type PartyDepositRequest } from "@shared/partyDeposit";
+import { PARTY_BOOKING_LABEL_WORDS, partyBookingLabelOf, whenDepositUsedUpLineOf } from "@shared/partyBookingLabel";
 import type { RecordTone } from "./recordTones";
 
 // ─── The parts ──────────────────────────────────────────────────────────────
@@ -82,6 +83,9 @@ export interface BeoRead {
   locationId?: string | null;
   locationText?: string | null;
   inboxConversationId?: string | null;
+  /** SCRUM-1200: a party booked at a till: "B-1001", and the host's answer for when the deposit is used up. */
+  bookingNumber?: string | null;
+  whenDepositUsedUp?: string | null;
   beoStepsDoneAt?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -304,7 +308,15 @@ export function headerOf(reads: RecordReads): RecordHeaderWords {
   const type = TYPE_WORDS[beo.eventType ?? ""];
   if (type) status.push(type);
   let state: RecordHeaderWords["state"] = null;
-  if (!blank(beo.status)) {
+  // SCRUM-1200: a birthday not cancelled, completed or under way reads its booking label, derived
+  // from the deposit paid (shared/partyBookingLabel.ts): "Pending deposit" amber, "Confirmed" green.
+  // The stored status is not changed and every other party reads it as before.
+  const label = partyBookingLabelOf({ eventType: beo.eventType, status: beo.status, depositThb: beo.oneDeposit?.amountThb });
+  if (label) {
+    const said = PARTY_BOOKING_LABEL_WORDS[label];
+    status.push(said);
+    state = { words: said, tone: label === "confirmed" ? "green" : "amber" };
+  } else if (!blank(beo.status)) {
     const value = String(beo.status);
     const named = reads.statuses?.find((s) => s.value === value)?.name;
     const words = (named ?? value.replace(/_/g, " ")).trim();
@@ -315,6 +327,9 @@ export function headerOf(reads: RecordReads): RecordHeaderWords {
     }
   }
   const rest: string[] = [];
+  if (!blank(beo.bookingNumber)) rest.push(`Booking ${String(beo.bookingNumber).trim()}`);
+  const depositRule = whenDepositUsedUpLineOf(beo.whenDepositUsedUp);
+  if (depositRule) rest.push(depositRule);
   const created = asDate(beo.createdAt);
   if (created) rest.push(beo.inboxConversationId ? `Booked from the inbox, ${parkDayWords(created, now, tz)}` : `Added ${parkDayWords(created, now, tz)}`);
   status.push(...rest);

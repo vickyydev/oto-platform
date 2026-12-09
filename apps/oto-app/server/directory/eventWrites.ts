@@ -203,7 +203,7 @@ function answerForTakenId(
   return refuse(409, "id_in_use", "This id already belongs to another attendee");
 }
 
-async function inTransaction<T>(pool: Pool, work: (tx: PoolClient) => Promise<T>): Promise<T> {
+export async function inTransaction<T>(pool: Pool, work: (tx: PoolClient) => Promise<T>): Promise<T> {
   const tx = await pool.connect();
   try {
     await tx.query("begin");
@@ -1001,7 +1001,7 @@ async function editAnswer(
  * the first thing to need a status, so the board still opens with its four
  * columns and not with Tentative alone.
  */
-const DEFAULT_EVENT_STATUSES = [
+export const DEFAULT_EVENT_STATUSES = [
   { name: "Upcoming", value: "upcoming", color: "blue", sortOrder: 0 },
   { name: "In Progress", value: "in_progress", color: "yellow", sortOrder: 1 },
   { name: "Completed", value: "completed", color: "green", sortOrder: 2 },
