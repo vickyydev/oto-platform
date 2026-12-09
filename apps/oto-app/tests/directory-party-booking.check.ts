@@ -20,7 +20,7 @@
 //     (both branches through a stub; the shipped function says no);
 //   - the packages: active, this park group's, for any park or this one, with
 //     the day-price fallbacks; a park the app has no branch for is refused;
-//   - the derived label (shared/partyBookingLabel.ts).
+//   - the derived label (shared/partyBookingLabel.ts) and the Staff BEO's POS booking line.
 //
 // Run from apps/oto-app: DATABASE_URL=<migrated scratch> npx tsx tests/directory-party-booking.check.ts
 import assert from "node:assert/strict";
@@ -392,6 +392,22 @@ try {
     assert.equal(whenDepositUsedUpLineOf(null), null);
     assert.equal(whenDepositUsedUpLineOf("other"), null);
   });
+
+  await check("print", async () => {
+    // The Staff BEO's print module reads the app's config; nothing here stores a file.
+    process.env.APP_ENV ??= "dev";
+    process.env.STORAGE_ENV_PREFIX ??= "zz-test-1200";
+    process.env.OBJECT_STORAGE ??= "local";
+    process.env.DEPLOY_ENV ??= "local";
+    process.env.SESSION_SECRET ??= randomUUID() + randomUUID();
+    const { beoPdfHtml } = await import("../server/pdf");
+    const party = { eventTitle: "ZZ TEST print", eventDate: "2099-12-05", startTime: "11:00", status: "upcoming", eventType: "birthday" };
+    const booked = await beoPdfHtml({ ...party, bookingNumber: "B-1001", whenDepositUsedUp: "host_pays" });
+    const line = /data-fact="pos-booking"><span class="info-label">([^<]*)<\/span><span class="info-value">([^<]*)<\/span>/.exec(booked);
+    assert.ok(line, "the Party block's POS booking line");
+    assert.deepEqual([line![1], line![2]], ["Booked at the POS:", "B-1001 · When the deposit is used up: the host pays"]);
+    assert.equal((await beoPdfHtml(party)).includes('data-fact="pos-booking"'), false, "a party not booked at a till prints no line");
+  });
 } finally {
   await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
   const all = Object.values(tenants);
@@ -412,4 +428,4 @@ try {
 }
 
 console.log(JSON.stringify({ results, failures }, null, 2));
-if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 10) process.exit(1);
+if (Object.values(results).some((ok) => !ok) || Object.keys(results).length !== 11) process.exit(1);

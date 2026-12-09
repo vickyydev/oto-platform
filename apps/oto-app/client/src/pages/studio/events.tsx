@@ -75,6 +75,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format, parseISO } from "date-fns";
 import type { Event, InsertEvent, Department, Branch, EventStatus, BeoLocation } from "@shared/schema";
 import type { DepositSaveNote, OneDeposit } from "@shared/partyDeposit";
+import { PARTY_BOOKING_LABEL_WORDS, partyBookingLabelOf } from "@shared/partyBookingLabel";
 import { APP_ESTIMATE, EVENT_MONEY_FROM_THE_POS, partyMoneyIsThePos } from "@shared/beoDepositManager";
 import type { PosMoneyReading } from "@shared/tillBilling";
 import { appEstimateMark, cardMoneyOf, monthMoneyOf, posMoneyIdsOf, posMoneyWindowOf, previewMoneyOf, type EventMoneyRow } from "@/lib/events-pos-money";
@@ -2429,6 +2430,16 @@ export default function StudioEventsPage({ Layout }: { Layout?: ({ children }: {
                               {hasDeposit && <CircleCheck className="h-2.5 w-2.5 flex-shrink-0" />}
                               <span className="truncate">{event.startTime} {event.title}</span>
                             </div>
+                            {/* SCRUM-1200: a birthday with no deposit paid reads "Pending deposit", amber
+                                (shared/partyBookingLabel.ts); the list's prepayment is the party's one deposit. */}
+                            {partyBookingLabelOf({ eventType: event.eventType, status: event.status, depositThb: event.prepaymentAmount }) === "pending_deposit" ? (
+                              <span
+                                className="mt-0.5 inline-block max-w-full truncate rounded bg-amber-100 px-1 text-[10px] font-semibold leading-4 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
+                                data-testid={`calendar-pending-deposit-${event.id}`}
+                              >
+                                {PARTY_BOOKING_LABEL_WORDS.pending_deposit}
+                              </span>
+                            ) : null}
                             {(event.eventType === "birthday" || event.eventType === "private_event") && hostSummary ? (
                               <div
                                 className="flex items-center gap-1 text-xs opacity-80 truncate"
