@@ -340,6 +340,8 @@ const PLATFORM_NAMED: Record<string, string> = {
   'POST /sales/:id/extensions': `${ACTION_KEYED} (\`sale_extension_action_unique\`); paid time extensions are online only`,
   // SCRUM-1204: a Drop-Off added to a child already inside is a charge keyed as Add time is.
   'POST /sales/:id/supervision-additions': `${ACTION_KEYED} (\`sale_supervision_addition_action_unique\`); online only, like Add time`,
+  // SCRUM-1204: Edit order's link between an added sale and its order; one row per added sale.
+  'POST /sales/:id/additions': `${ACTION_KEYED} (\`sale_addition_action_unique\`, and \`sale_addition_added_unique\`); online only, like Add time`,
   // SCRUM-772: a hand approval is a tier claim, keyed as the document check is.
   'POST /sales/tier-approvals': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,
   'POST /sales/tier-claims': `${ACTION_KEYED} (\`sale_tier_claim_action_unique\`)`,

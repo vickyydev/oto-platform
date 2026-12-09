@@ -1037,6 +1037,13 @@
       "when": 1796807562406,
       "tag": "0147_sale_supervision_addition",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796811845227,
+      "tag": "0153_sale_addition",
+      "breakpoints": true
     }
   ]
 }

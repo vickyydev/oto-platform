@@ -12573,6 +12573,72 @@
         }
       }
     },
+    "/sales/{id}/additions": {
+      "get": {
+        "description": "The paid sales added to this order, and the order this sale was added to, if any",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
+      "post": {
+        "description": "Record that a sale just written was added to this paid order; replays by actionId and by the added sale",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "actionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "addedSaleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "actionId",
+                  "addedSaleId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/sales/tier-approvals": {
       "post": {
         "description": "Confirm the Thai rate at the till for this sale, with no document: the till sends the reason confirmed_at_till (the reasons offered from 5 November stay accepted). The approver, the branch and the station are stamped from the session; this route does not mark the member, which the till does through the member tier verification.",
