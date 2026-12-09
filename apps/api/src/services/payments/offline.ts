@@ -213,6 +213,14 @@ const OfflineCartSchema = z.object({
           })
           .nullish(),
         lineTotalSatang: z.number().int().min(0).optional(),
+        /**
+         * SCRUM-1203 — the campaign marks the till's own commit carries
+         * (`routes/sales.ts`), so a sale taken offline is filed as it was rung:
+         * a voucher collected stays collected, and a Golden Ticket sold and
+         * entered at once has the code its gift minted used up on this sale.
+         */
+        voucherCollected: z.boolean().optional(),
+        goldenSoldNow: z.boolean().optional(),
       }),
     )
     .max(50)

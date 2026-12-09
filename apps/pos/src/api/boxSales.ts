@@ -7,6 +7,7 @@ import {
   type BridgeSaleView,
   type BridgeWalletSpendAnswer,
 } from '@oto/shared';
+import { getMerchItems } from '@/store/catalogStore';
 import { bridgeApi, bridgeStaffName } from './bridge';
 import type { ApiSaleBand, ApiSaleLine } from './history';
 import type { PaymentAttemptRead, PaymentConfirmationBody, PaymentStartBody, PaymentStartResult } from './payments';
@@ -181,9 +182,41 @@ function refuseExtraCreditOnBox(cart: Pick<SaleCartPayload, 'lines'>): void {
   if (cartHasExtraCredit(cart)) throw new Error(EXTRA_CREDIT_NEEDS_INTERNET);
 }
 
+/**
+ * SCRUM-1203 — A VOUCHER IS SOLD FOR LATER ONLINE ONLY. An item whose sale
+ * mints a voucher (the Golden Ticket gift, `soldVoucherCode`) gets its code
+ * from the platform; a counter box cannot make one, so a sale it took would
+ * charge the family and hand them no code. The till keeps such a sale off the
+ * box lane and says so. Sell and enter now is not refused: the family goes in
+ * on that sale, the box prints no code (none is needed), and the platform uses
+ * up the code it mints when the sale is filed.
+ */
+export const VOUCHER_SALE_NEEDS_INTERNET =
+  'Selling a Golden Ticket or another voucher needs the internet — this counter is offline and cannot make its code. Take this sale when the connection is back.';
+
+/** Whether a cart sells, for later, an item whose sale mints a voucher. */
+export function cartSellsVoucherForLater(
+  cart: Pick<SaleCartPayload, 'lines' | 'items'>,
+  sellsVoucher: (productId: string) => boolean = catalogueSellsVoucher,
+): boolean {
+  return (
+    (cart.items ?? []).some((item) => sellsVoucher(item.productId)) ||
+    (cart.lines ?? []).some((line) => !line.goldenSoldNow && (line.addOns ?? []).some((addOn) => sellsVoucher(addOn.id)))
+  );
+}
+
+function catalogueSellsVoucher(productId: string): boolean {
+  return getMerchItems().some((item) => item.id === productId && !!item.soldVoucherCode);
+}
+
+function refuseVoucherSaleOnBox(cart: Pick<SaleCartPayload, 'lines' | 'items'>): void {
+  if (cartSellsVoucherForLater(cart)) throw new Error(VOUCHER_SALE_NEEDS_INTERNET);
+}
+
 /** The sale as rung up on the box: priced there, not yet paid, no number yet. */
 export async function rungUpOnBox(sale: Omit<BoxLaneSale, 'answer' | 'lane'>): Promise<ApiSale> {
   refuseExtraCreditOnBox(sale.cart);
+  refuseVoucherSaleOnBox(sale.cart);
   const priced = await bridgeApi.intent<{ quote: ApiSaleQuote }>(
     sale.stationId,
     BRIDGE_CART_QUOTE_INTENT,
@@ -230,6 +263,7 @@ export async function finaliseOnBox(
   actionId: string,
 ): Promise<BridgeSaleAnswer> {
   refuseExtraCreditOnBox(sale.cart);
+  refuseVoucherSaleOnBox(sale.cart);
   const money =
     tender && tender.amountSatang > 0
       ? {
