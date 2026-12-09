@@ -3636,6 +3636,8 @@ export const beoPackageSnapshots = pgTable(
     slipsTime: time("slips_time"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    /** SCRUM-1200 (Custom Party, migration 0076): the admission and the guest rate of a party built at the POS; null on every other party. */
+    customParty: jsonb("custom_party").$type<Record<string, unknown>>(),
   },
   (t) => [
     index("idx_beo_package_snapshots_event").on(t.eventId),
@@ -3674,9 +3676,20 @@ export const beoPackageSnapshotItems = pgTable(
     notes: text("notes"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    // SCRUM-1200 (Custom Party, migration 0076): a line the POS built, by the till's own line id; null on every other line.
+    posLineId: uuid("pos_line_id"),
+    lineCategory: text("line_category"),
+    sourceKind: text("source_kind"),
+    sourceRef: text("source_ref"),
+    priceBasis: text("price_basis"),
+    catalogueUnitPrice: integer("catalogue_unit_price"),
+    priceSetByName: text("price_set_by_name"),
   },
   (t) => [
     index("idx_beo_package_snapshot_items_snapshot").on(t.snapshotId),
+    uniqueIndex("uq_beo_snapshot_items_pos_line").on(t.snapshotId, t.posLineId).where(sql`${t.posLineId} IS NOT NULL`),
+    check("beo_package_snapshot_items_price_basis_check", sql`${t.priceBasis} IS NULL OR ${t.priceBasis} IN ('catalogue', 'agreed', 'free')`),
+    check("beo_package_snapshot_items_catalogue_unit_price_check", sql`${t.catalogueUnitPrice} IS NULL OR ${t.catalogueUnitPrice} >= 0`),
   ]
 );
 
@@ -3708,9 +3721,17 @@ export const beoEntertainmentSelections = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    // SCRUM-1200 (Custom Party, migration 0076): a programme the POS booked, by the till's own line id; null on every other selection.
+    posLineId: uuid("pos_line_id"),
+    priceBasis: text("price_basis"),
+    catalogueUnitPrice: integer("catalogue_unit_price"),
+    priceSetByName: text("price_set_by_name"),
   },
   (t) => [
     index("idx_beo_entertainment_selections_event").on(t.eventId),
+    uniqueIndex("uq_beo_entertainment_selections_pos_line").on(t.eventId, t.posLineId).where(sql`${t.posLineId} IS NOT NULL`),
+    check("beo_entertainment_selections_price_basis_check", sql`${t.priceBasis} IS NULL OR ${t.priceBasis} IN ('catalogue', 'agreed', 'free')`),
+    check("beo_entertainment_selections_catalogue_unit_price_check", sql`${t.catalogueUnitPrice} IS NULL OR ${t.catalogueUnitPrice} >= 0`),
   ]
 );
 

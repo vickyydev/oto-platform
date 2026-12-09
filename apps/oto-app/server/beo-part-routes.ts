@@ -56,6 +56,7 @@ import { guestsAndTimesOf, recordBeoActivity, recordPartSaved, type BeoActivityP
 import { movePlanIn, timesMovedOf } from "./lib/beoMovePlan";
 import { beoClockOf } from "@shared/beoClock";
 import { beoAllergyOf } from "@shared/beoAllergy";
+import { CUSTOM_PARTY_BUILT_AT_POS } from "./directory/customPartyLines";
 import {
   eventPartBodySchema,
   foodPartBodySchema,
@@ -282,7 +283,9 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
 
     // The package applied, changed or removed with the window's Save, as the package module did at once.
     if (body.package === null) {
-      const [snapshot] = await tx.select({ id: beoPackageSnapshots.id }).from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, party.id));
+      const [snapshot] = await tx.select({ id: beoPackageSnapshots.id, customParty: beoPackageSnapshots.customParty }).from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, party.id));
+      // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md D6.3): removing the package would wipe a Custom Party's lines.
+      if (snapshot?.customParty) refuse(409, CUSTOM_PARTY_BUILT_AT_POS, { code: "custom_party_built_at_pos" });
       if (snapshot) {
         await tx.delete(beoPackageSnapshotItems).where(eq(beoPackageSnapshotItems.snapshotId, snapshot.id));
         await tx.delete(beoPackageSnapshots).where(eq(beoPackageSnapshots.id, snapshot.id));
@@ -291,8 +294,10 @@ async function saveEventPart(req: Request, party: Party, body: EventPartBody): P
       const [template] = await tx.select().from(birthdayPackageTemplates)
         .where(and(eq(birthdayPackageTemplates.id, body.package.templateId), eq(birthdayPackageTemplates.tenantId, party.tenantId)));
       if (!template) refuse(400, "The package is not one of the park's packages.");
-      const [snapshot] = await tx.select({ templateId: beoPackageSnapshots.templateId }).from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, party.id));
+      const [snapshot] = await tx.select({ templateId: beoPackageSnapshots.templateId, customParty: beoPackageSnapshots.customParty }).from(beoPackageSnapshots).where(eq(beoPackageSnapshots.eventId, party.id));
       if (!snapshot || snapshot.templateId !== template!.id || body.package.reapply === true) {
+        // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md D6.3): applying a package again would wipe a Custom Party's lines.
+        if (snapshot?.customParty) refuse(409, CUSTOM_PARTY_BUILT_AT_POS, { code: "custom_party_built_at_pos" });
         await applyPackageSnapshot(tx, { eventId: party.id, template: template! });
       }
     }

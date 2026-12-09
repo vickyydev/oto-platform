@@ -6,6 +6,17 @@ import { applyPackageSnapshot, type DbExecutor } from "../lib/packageSnapshot";
 import { approvalCoversPartySlot, type ApprovalCoversPartySlot } from "../lib/approvalCoversPartySlot";
 import type { GuestOrdersPaidBy } from "@shared/partyBookingLabel";
 import { DEFAULT_EVENT_STATUSES, inTransaction } from "./eventWrites";
+import type { BeoSaveWriters } from "../lib/tillKitchenEdit";
+import {
+  CUSTOM_PARTY_PRICING_MODE,
+  CustomPartyRefusal,
+  checkCustomPartyBuild,
+  customBuildHash,
+  customPartyBuildSchema,
+  writeCustomPartyBuild,
+  type CustomPartyBuild,
+  type CustomPartyBuildInput,
+} from "./customPartyLines";
 
 /**
  * SCRUM-1200 (birthday booking at the POS, wave 1; CONTRACT.md 3.1, 3.2): a
@@ -75,6 +86,11 @@ export interface PartyBookingInput {
   guestOrdersPaidBy: GuestOrdersPaidBy;
   createdByName: string;
   approvalRequestId?: string | null;
+  /**
+   * SCRUM-1200 (Custom Party, CUSTOM_PARTY_CONTRACT.md 7.2): the priced lines of a party on the
+   * Custom Party package; required with that package, refused with any other.
+   */
+  custom?: CustomPartyBuildInput | null;
 }
 
 export interface PartyBookingEvent {
@@ -226,11 +242,19 @@ export async function upcomingStatusValue(tx: PoolClient, tenantId: string): Pro
 
 // --- The party ---------------------------------------------------------------
 
-/** The title a party booked at the till gets: the child's, else the host's, else plain. */
-export function bookingTitleOf(input: { childName?: string | null; hostName?: string | null }): string {
+/**
+ * The title a party booked at the till gets: the child's, else the host's, else plain. A Custom
+ * Party says so in its title (CUSTOM_PARTY_CONTRACT.md D6.1), the calendar's only label.
+ */
+export function bookingTitleOf(input: { childName?: string | null; hostName?: string | null; custom?: boolean }): string {
   const child = input.childName?.trim();
-  if (child) return `${child}'s birthday`;
   const host = input.hostName?.trim();
+  if (input.custom) {
+    if (child) return `${child}'s Custom Party`;
+    if (host) return `Custom Party – ${host}`;
+    return "Custom Party";
+  }
+  if (child) return `${child}'s birthday`;
   if (host) return `Birthday – ${host}`;
   return "Birthday party";
 }
@@ -256,6 +280,8 @@ interface StoredBooking {
   pos_created_by_name: string | null;
   template_id: string | null;
   package_name: string | null;
+  /** The Custom Party's build fingerprint, kept through later changes of its lines; null on every other party. */
+  custom_hash: string | null;
   created_at: Date;
 }
 
@@ -267,6 +293,7 @@ async function storedBooking(tx: PoolClient, id: string): Promise<StoredBooking 
               order by s.sort_order limit 1) as status_name,
             e.event_date, e.start_time, e.end_time, e.whatsapp_phone_e164, e.guest_orders_paid_by,
             e.pos_created_by_name, s.template_id::text as template_id, s.package_name,
+            s.custom_party->>'bookingHash' as custom_hash,
             e.created_at at time zone 'UTC' as created_at
        from core_events e
        left join branches b on b.id = e.branch_id
@@ -296,8 +323,9 @@ function bookingShape(row: StoredBooking, coreBranchId: string): PartyBookingEve
 }
 
 /** The same booking sent again: the fields a retry cannot change. */
-function sameBooking(row: StoredBooking, tenantId: string, input: PartyBookingInput): boolean {
+function sameBooking(row: StoredBooking, tenantId: string, input: PartyBookingInput, customHash: string | null): boolean {
   return (
+    (row.custom_hash ?? null) === customHash &&
     row.tenant_id === tenantId &&
     row.booking_number !== null &&
     (row.core_branch_id ?? "").toLowerCase() === input.coreBranchId.toLowerCase() &&
@@ -329,20 +357,49 @@ export async function createPartyBooking(
   pool: Pool,
   tenantId: string,
   input: PartyBookingInput,
-  options: { covers?: ApprovalCoversPartySlot } = {},
+  options: { covers?: ApprovalCoversPartySlot; writers?: BeoSaveWriters } = {},
+): Promise<BookingOutcome<PartyBookingResult>> {
+  try {
+    return await bookParty(pool, tenantId, input, options);
+  } catch (error) {
+    // A Custom Party's line refused after the party was begun: the transaction rolled back, nothing was kept.
+    if (error instanceof CustomPartyRefusal) return error.outcome;
+    throw error;
+  }
+}
+
+async function bookParty(
+  pool: Pool,
+  tenantId: string,
+  input: PartyBookingInput,
+  options: { covers?: ApprovalCoversPartySlot; writers?: BeoSaveWriters },
 ): Promise<BookingOutcome<PartyBookingResult>> {
   const covers = options.covers ?? approvalCoversPartySlot;
   const phone = typeof input.contactPhone === "string" ? input.contactPhone.trim() : "";
   if (!E164.test(phone)) {
     return refuse(422, "phone_required", "A phone number is needed to book a party");
   }
-  const booking: PartyBookingInput = { ...input, contactPhone: phone };
+  let custom: CustomPartyBuild | null = null;
+  if (input.custom) {
+    const parsed = customPartyBuildSchema.safeParse(input.custom);
+    if (!parsed.success) {
+      return refuse(422, "custom_line_invalid", "A line of the Custom Party is not valid", parsed.error.flatten());
+    }
+    custom = parsed.data;
+  }
+  const customHash = custom ? customBuildHash(custom) : null;
+  const booking: PartyBookingInput = {
+    ...input,
+    contactPhone: phone,
+    // A Custom Party's counts are its admission lines' quantities (CUSTOM_PARTY_CONTRACT.md 7.2).
+    ...(custom ? { kids: custom.kids.quantity, adults: custom.adults.quantity } : {}),
+  };
 
   return inTransaction(pool, async (tx) => {
     const replay = async (): Promise<BookingOutcome<PartyBookingResult> | null> => {
       const held = await storedBooking(tx, booking.id);
       if (!held) return null;
-      if (!sameBooking(held, tenantId, booking)) {
+      if (!sameBooking(held, tenantId, booking, customHash)) {
         return refuse(409, "id_in_use", "This id already belongs to another event");
       }
       const span = spanOf(held.start_time, held.end_time);
@@ -381,6 +438,16 @@ export async function createPartyBooking(
     if (!template) {
       return refuse(404, "package_not_found", "That birthday package is not offered at this park");
     }
+    // SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md 7.2): a template is a Custom Party's only by its pricing mode.
+    const isCustom = template.pricingMode === CUSTOM_PARTY_PRICING_MODE;
+    if (custom && !isCustom) {
+      return refuse(422, "custom_not_custom_package", "Lines of a Custom Party were sent with a fixed package");
+    }
+    if (!custom && isCustom) {
+      return refuse(422, "custom_build_required", "A Custom Party needs its lines: build the party first");
+    }
+    const checked = custom ? await checkCustomPartyBuild(tx, tenantId, template.id, custom) : null;
+    if (checked && !checked.ok) return checked;
 
     const start = minuteOfClock(booking.startTime)!;
     const hours = template.hours && template.hours > 0 ? template.hours : DEFAULT_PARTY_HOURS;
@@ -434,7 +501,7 @@ export async function createPartyBooking(
           booking.id,
           tenantId,
           branchId,
-          bookingTitleOf(booking),
+          bookingTitleOf({ ...booking, custom: isCustom }),
           booking.eventDate,
           startTime,
           endTime,
@@ -459,6 +526,16 @@ export async function createPartyBooking(
     }
     await tx.query(`insert into beo_event_billing (event_id) values ($1) on conflict (event_id) do nothing`, [booking.id]);
     await applyPackageSnapshot(dz, { eventId: booking.id, template });
+    if (custom && checked?.ok) {
+      await writeCustomPartyBuild(tx, {
+        tenantId,
+        eventId: booking.id,
+        build: custom,
+        programmes: checked.programmes,
+        createdByName: booking.createdByName,
+        writers: options.writers,
+      });
+    }
 
     const made = await storedBooking(tx, booking.id);
     return { ok: true, status: 201, body: { event: bookingShape(made!, booking.coreBranchId), overlapCount, replayed: false } };
@@ -482,6 +559,18 @@ export interface BirthdayPackageOffer {
   extraAdultWeekdaySatang: number | null;
   extraAdultWeekendSatang: number | null;
   sortOrder: number;
+  /** SCRUM-1200 (CUSTOM_PARTY_CONTRACT.md 7.1): `custom` for the Custom Party package (its prices set per party). */
+  pricingMode: "fixed" | "custom";
+  /** The package's add-on lines (not included), in the settings' order: what the Custom Party's Build step offers. */
+  addOns: BirthdayPackageAddOn[];
+}
+
+export interface BirthdayPackageAddOn {
+  templateLineId: string;
+  label: string;
+  category: string;
+  unitSatang: number;
+  priceIsFrom: boolean;
 }
 
 /**
@@ -514,15 +603,29 @@ export async function listBirthdayPackages(
     extra_adult_weekday: number | null;
     extra_adult_weekend: number | null;
     sort_order: number;
+    pricing_mode: string | null;
   }>(
     `select id, name, description, included_summary, kids_included, adults_included, hours, base_price,
             price_weekday, price_weekend, extra_child_weekday, extra_child_weekend,
-            extra_adult_weekday, extra_adult_weekend, sort_order
+            extra_adult_weekday, extra_adult_weekend, sort_order, pricing_mode
        from birthday_package_templates
       where tenant_id = $1 and is_active and (branch_id is null or branch_id = $2)
       order by sort_order, name, id`,
     [tenantId, branchId],
   );
+  const { rows: addOnRows } = rows.length
+    ? await pool.query<{ id: string; package_template_id: string; label: string; category: string; default_unit_price: number; price_is_from: boolean }>(
+        `select id::text as id, package_template_id::text as package_template_id, label, category, default_unit_price, price_is_from
+           from package_line_item_templates
+          where package_template_id = any($1::uuid[]) and not included
+          order by sort_order, label, id`,
+        [rows.map((r) => r.id)],
+      )
+    : { rows: [] };
+  const addOnsOf = (templateId: string): BirthdayPackageAddOn[] =>
+    addOnRows
+      .filter((a) => a.package_template_id.toLowerCase() === templateId.toLowerCase())
+      .map((a) => ({ templateLineId: a.id, label: a.label, category: a.category, unitSatang: a.default_unit_price, priceIsFrom: a.price_is_from }));
   return {
     ok: true,
     status: 200,
@@ -544,6 +647,8 @@ export async function listBirthdayPackages(
           extraAdultWeekdaySatang: r.extra_adult_weekday,
           extraAdultWeekendSatang: r.extra_adult_weekend,
           sortOrder: r.sort_order,
+          pricingMode: r.pricing_mode === CUSTOM_PARTY_PRICING_MODE ? "custom" : "fixed",
+          addOns: addOnsOf(r.id),
         };
       }),
     },
