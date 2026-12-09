@@ -14,6 +14,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { QuantityStepper } from '@/components/shared/QuantityStepper';
 import { useCatalogStore } from '@/store/CatalogStoreContext';
+import { inventoryFor, useSellableStockVersion, withPlatformStock } from '@/api/stock';
+import { shopListedItems } from '@/lib/campaigns';
+import { isOutOfStock } from '@/lib/merch';
 import { satangText } from '@/lib/bahtText';
 import { CustomPartyCategoryList } from './CustomPartyCategoryList';
 import { CustomPartyLineRow } from './CustomPartyLineRow';
@@ -120,7 +123,12 @@ export function CustomPartyBuilder({
     return [...party, ...tops.filter((c) => !party.includes(c))];
   }, [catalog.menuCategories]);
   const parentOf = (catId: string) => catalog.menuCategories.find((c) => c.id === catId)?.parentId ?? catId;
-  const chosenMenuTab = menuTab ?? topMenu[0]?.id ?? null;
+  // Food & Drinks opens on the first top category that has something in it (an empty "Party" tab
+  // said "Nothing is set up here yet" while Food held the menu); every tab stays to choose.
+  const firstMenuWithItems = topMenu.find((c) => catalog.menuItems.some((m) => UUID.test(m.id) && !!m.code && parentOf(m.category) === c.id));
+  const chosenMenuTab = menuTab ?? firstMenuWithItems?.id ?? topMenu[0]?.id ?? null;
+  // The shelf's counts, re-read after every sale the till closes.
+  useSellableStockVersion();
 
   const itemsOf = (c: CustomPartyCategory): CustomItemOption[] => {
     switch (c) {
@@ -148,11 +156,20 @@ export function CustomPartyBuilder({
             .filter((a) => UUID.test(a.id))
             .map((a) => {
               const socks = /sock/i.test(a.name);
-              return { category: 'shop' as const, kind: 'shop_product' as const, ref: a.id, name: a.name, unitSatang: priceOf(a.price), freeOnly: socks, hint: socks ? 'Free pairs as agreed; paid pairs are counted at settlement' : null };
+              const inv = inventoryFor(a.inventoryItemId);
+              return {
+                category: 'shop' as const, kind: 'shop_product' as const, ref: a.id, name: a.name, unitSatang: priceOf(a.price), freeOnly: socks,
+                hint: socks ? 'Free pairs as agreed; paid pairs are counted at settlement' : null,
+                outOfStock: !!inv && inv.variants.reduce((sum, v) => sum + v.stock, 0) <= 0,
+              };
             }),
-          ...catalog.merchItems
+          // As the Shop lists them: an item sold from Campaigns only (the Golden Ticket) is not a party line.
+          ...shopListedItems(catalog.merchItems)
             .filter((m) => m.active && UUID.test(m.id))
-            .map((m) => ({ category: 'shop' as const, kind: 'shop_product' as const, ref: m.id, name: m.name, unitSatang: priceOf(m.price) })),
+            .map((m) => ({
+              category: 'shop' as const, kind: 'shop_product' as const, ref: m.id, name: m.name, unitSatang: priceOf(m.price),
+              outOfStock: isOutOfStock(withPlatformStock(m)),
+            })),
         ];
       default:
         return [];
@@ -319,6 +336,11 @@ export function CustomPartyBuilder({
                     </span>
                   </div>
                   {item.hint && <div className="text-[11px] text-muted-foreground mt-0.5">{item.hint}</div>}
+                  {item.outOfStock && (
+                    <div className="text-[11px] text-destructive mt-0.5" data-testid="custom-item-out">
+                      Out of stock now
+                    </div>
+                  )}
                 </button>
               ))}
               {itemsOf(category).length === 0 && (category !== 'programme' || programmes) && (

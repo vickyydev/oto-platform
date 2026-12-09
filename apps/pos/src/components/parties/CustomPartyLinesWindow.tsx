@@ -211,7 +211,12 @@ export function CustomPartyLinesSummary({ eventId, branchId, nonce = 0 }: { even
         <div key={l.id} className="flex items-start justify-between gap-2">
           <span className="min-w-0 break-words">
             {l.name} × {l.quantity}
-            {l.priceBasis === 'free' ? ' · Free as agreed' : l.priceBasis === 'agreed' ? ` · Agreed price${l.priceSetByName ? `, set by ${l.priceSetByName}` : ''}` : ''}
+            {/* An agreed price back at the line's list price is the list price: no "Agreed price, set by". */}
+            {l.priceBasis === 'free'
+              ? ' · Free as agreed'
+              : l.priceBasis === 'agreed' && l.unitSatang !== l.catalogueUnitSatang
+                ? ` · Agreed price${l.priceSetByName ? `, set by ${l.priceSetByName}` : ''}`
+                : ''}
           </span>
           <span className="tabular-nums shrink-0">฿{satangText(l.totalSatang)}</span>
         </div>

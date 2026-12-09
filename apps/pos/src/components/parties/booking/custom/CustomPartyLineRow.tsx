@@ -59,7 +59,9 @@ export function CustomPartyLineRow({
             {admission ? (line.audience === 'kids' ? 'Kids' : 'Adults') : CUSTOM_PARTY_CATEGORY_WORDS[line.category]}
             {line.catalogueUnitSatang !== null ? ` · price list ฿${satangText(line.catalogueUnitSatang)}` : ''}
             {line.audience === 'adults' && freeAdults > 0 ? ` · ${Math.min(freeAdults, line.quantity)} free with the kids` : ''}
-            {line.priceSetByName && line.priceBasis !== 'catalogue' ? ` · set by ${line.priceSetByName}` : ''}
+            {line.priceSetByName && line.priceBasis !== 'catalogue' && !(line.priceBasis === 'agreed' && line.unitSatang === line.catalogueUnitSatang)
+              ? ` · set by ${line.priceSetByName}`
+              : ''}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
