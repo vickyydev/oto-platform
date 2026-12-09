@@ -35,6 +35,36 @@ export function socksInStock(addOns: readonly AddOn[]): number {
   return typeof stock === 'number' ? stock : Infinity;
 }
 
+/**
+ * PAIRS OF REGULAR SOCKS STILL FREE FOR THIS CART: the shelf (`socksInStock`)
+ * less every pair the cart already takes from it — each line's socks counter
+ * and any add-on on the same shelf — counted as the guard below counts them.
+ * Infinity when this till does not know the shelf. At 0 or less the order
+ * panel's + on the socks row is off ("Out of stock", the Configure panel's
+ * words), so a pair the shelf does not hold never reaches Pay.
+ */
+export function socksLeftForCart(
+  lines: ReadonlyArray<Pick<CartLine, 'socks' | 'addOns'>>,
+  addOns: readonly AddOn[],
+): number {
+  const shelf = socksInStock(addOns);
+  if (!Number.isFinite(shelf)) return Infinity;
+  const shelfId = addOns.find((a) => isSocksAddOnId(a.id))?.inventoryItemId;
+  let taken = 0;
+  for (const line of lines) {
+    taken += line.socks;
+    for (const sa of line.addOns) {
+      const ao = addOns.find((a) => a.id === sa.id);
+      if (!shelfId || ao?.inventoryItemId !== shelfId) continue;
+      taken +=
+        sa.variantBreakdown && sa.variantBreakdown.length > 0
+          ? sa.variantBreakdown.reduce((sum, b) => sum + b.quantity, 0)
+          : sa.quantity;
+    }
+  }
+  return shelf - taken;
+}
+
 export function cartStockShortfalls(
   lines: ReadonlyArray<Pick<CartLine, 'socks' | 'addOns'>>,
   addOns: readonly AddOn[],

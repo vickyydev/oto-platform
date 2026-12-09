@@ -172,10 +172,12 @@ interface VoucherCardProps {
    * platform's, so the card never guesses one.
    */
   note?: string | null;
+  /** Said in place of the platform's line under the prize name (a Golden Ticket on a campaign redeem). */
+  summary?: string;
 }
 
 /** The held voucher: what it is, what it does to this sale, where it came from. */
-export function VoucherCard({ held, quoted, busy, onRemove, note }: VoucherCardProps) {
+export function VoucherCard({ held, quoted, busy, onRemove, note, summary }: VoucherCardProps) {
   const { view } = held;
   const effect = view.effect.type;
   const stockWarning = prizeStockWarning(view);
@@ -205,7 +207,7 @@ export function VoucherCard({ held, quoted, busy, onRemove, note }: VoucherCardP
           <Ticket className="w-4 h-4 mt-0.5 shrink-0" />
           <div className="min-w-0">
             <div className="font-medium leading-tight">{view.prize.nameEn}</div>
-            <div className="text-sm text-emerald-400 leading-snug">{view.summary}</div>
+            <div className="text-sm text-emerald-400 leading-snug">{summary ?? view.summary}</div>
             <div className="text-xs text-emerald-500/70 font-mono">
               {held.code} · {voucherSourceLabel(view.source)}
             </div>

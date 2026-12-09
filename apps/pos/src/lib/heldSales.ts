@@ -89,6 +89,9 @@ export function useHeldSales(opts: { branchId: string | null; enabled: boolean }
 /** "฿1,234" or "฿1,234.50", from satang — the till's own money face (`formatTHB`, SCRUM-933). */
 export const bahtLabel = (satang: number): string => formatTHB(satang);
 
+/** Hold sale's reason when the sale was refused before it was written: the refusal itself stands beside Confirm. */
+export const SALE_NOT_SAVED = 'The sale was not saved — the reason is shown beside Confirm.';
+
 /**
  * WHY EACH PAYMENT-SCREEN BUTTON IS SHUT, in the words the till shows under it
  * (the owner's rule: no disabled button without its reason). Null when the
@@ -119,6 +122,12 @@ export function holdButtonReasons(input: {
   canHold: boolean;
   /** The voucher price is pending or unavailable (`voucherPricePending` in pages/Till.tsx). */
   awaitingPrice?: boolean;
+  /**
+   * The sale was refused before it was written (the till's stock check): no
+   * sale is on its way, so "still being saved" would be untrue. The reason is
+   * drawn beside Confirm (`StepPayment`'s foot).
+   */
+  notSaved?: boolean;
 }): { hold: string | null; partPaid: string | null } {
   const common = !input.canHold
     ? 'Your role cannot hold sales — ask a manager.'
@@ -129,7 +138,7 @@ export function holdButtonReasons(input: {
         : input.boxLane
           ? BOX_LANE_NO_HOLD
           : !input.saleId
-            ? input.awaitingPrice ? HOLD_SHUT_UNSAID : 'The sale is still being saved — wait a moment.'
+            ? input.awaitingPrice ? HOLD_SHUT_UNSAID : input.notSaved ? SALE_NOT_SAVED : 'The sale is still being saved — wait a moment.'
             : input.paymentInProgress
               ? 'A payment is in progress — finish or cancel it first.'
               : input.outstandingSatang <= 0

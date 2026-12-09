@@ -18,6 +18,34 @@ export function voucherStateText(v: Pick<ApiIssuedVoucher, 'status' | 'usedOnIss
   return v.expiresAt ? `Not used yet · valid until ${formatVoucherStamp(v.expiresAt)}` : 'Not used yet';
 }
 
+/**
+ * WALK 2, X4 — A GOLDEN TICKET SOLD FOR LATER WHOSE CODE IS ALREADY USED.
+ *
+ * The platform refuses to pay it back as unused, whole sale or by its item
+ * (`SOLD_VOUCHER_USED`), so the refund window says so before staff choose:
+ * which ticket, and when it was used. `lineIds` are the refund rows whose
+ * item sold a used code (they are refused by item, and Whole sale with them).
+ * A ticket used by its own sale (sell and enter now) is not counted: the
+ * whole sale takes it back with its entry. Null when nothing sold is used.
+ */
+export function usedGiftRefundBlock(
+  vouchers: readonly ApiIssuedVoucher[] | undefined,
+  options: readonly { id: string; productIds: readonly (string | null)[] }[],
+): { notice: string; lineIds: string[] } | null {
+  const used = (vouchers ?? []).filter((v) => v.status === 'redeemed' && !v.usedOnIssuingSale);
+  if (used.length === 0) return null;
+  const usedProducts = new Set(used.map((v) => v.productId).filter((id): id is string => !!id));
+  const lineIds = options.filter((o) => o.productIds.some((id) => id && usedProducts.has(id))).map((o) => o.id);
+  const said = used.map((v) => {
+    const when = v.redeemedAt ? ` on ${formatVoucherStamp(v.redeemedAt, { time: true })}` : '';
+    return `The ${v.nameEn} sold on this sale (code ending ${v.code.slice(-4)}) was already used${when}.`;
+  });
+  return {
+    notice: `${said.join(' ')} It cannot be refunded as unused, so Whole sale and its item are off. A manager can refund an amount instead.`,
+    lineIds,
+  };
+}
+
 export function SaleVoucherCodes({ vouchers }: { vouchers: readonly ApiIssuedVoucher[] | undefined }) {
   if (!vouchers || vouchers.length === 0) return null;
   const anyToGive = vouchers.some((v) => !v.usedOnIssuingSale && v.status === 'issued');

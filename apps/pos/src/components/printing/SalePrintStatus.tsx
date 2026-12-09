@@ -62,6 +62,15 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
   /** One key per kind until a press has a definite answer: a lost answer is the same reprint again. */
   const keys = useRef(new Map<SalePrintGroupKind, string>());
   const { guard, dialog } = useReprintGuard(stationId);
+  /**
+   * Walk 2, X8 — the answer to Print again is drawn under the last row, which
+   * on an iPad held sideways is below the confirmation's fold: it is scrolled
+   * into view as it appears (`nearest`: not moved when already on screen).
+   */
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (note) noteRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [note]);
 
   const read = useCallback(async () => {
     if (!stationId) return;
@@ -189,6 +198,7 @@ export function SalePrintStatus({ saleId, stationId, mayReprint, kidBandIds, adu
       })}
       {note && (
         <p
+          ref={noteRef}
           className={`text-sm rounded-md border px-3 py-2 ${
             note.bad ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-emerald-500/30 bg-emerald-500/10'
           }`}

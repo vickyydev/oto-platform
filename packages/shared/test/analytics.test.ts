@@ -114,6 +114,21 @@ describe('formula version 1', () => {
     });
   });
 
+  it('walk 2, X12 — a ticket sale refunded in whole counts no guests; a part refund and a ฿0 comp still do', () => {
+    const day = summariseAnalyticsDayV1([
+      sale({ saleId: 'kept', grossSatang: 104_000, kids: 1, adults: 1, mixOneHour: 2 }),
+      sale({ saleId: 'refunded', grossSatang: 104_000, refundedSatang: 104_000, kids: 1, adults: 1, mixOneHour: 2 }),
+      sale({ saleId: 'part', grossSatang: 112_000, refundedSatang: 8_000, kids: 1, adults: 1, mixOneHour: 2 }),
+      sale({ saleId: 'comp', grossSatang: 0, kids: 1, mixOneHour: 1, compSatang: 69_000 }),
+    ]);
+    expect(day.guestsKids).toBe(3);
+    expect(day.guestsAdults).toBe(2);
+    expect(day.mix1h).toBe(5);
+    // Still a transaction, its money netted to nothing.
+    expect(day.txnCount).toBe(4);
+    expect(day.ticketsSatang).toBe(104_000 + 104_000);
+  });
+
   it('an empty day is all zeros', () => {
     const day = summariseAnalyticsDayV1([]);
     expect(day.revenueSatang).toBe(0);

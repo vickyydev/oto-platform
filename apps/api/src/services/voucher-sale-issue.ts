@@ -67,6 +67,12 @@ export interface IssuedSaleVoucher {
    * there is nothing left to give, so no code prints for it.
    */
   usedOnIssuingSale: boolean;
+  /**
+   * When the code was used, null while it is not. A refund window reads it to
+   * say a ticket sold for later was already used, and when, before staff
+   * offer the money back (the refund itself refuses it: `SOLD_VOUCHER_USED`).
+   */
+  redeemedAt: string | null;
 }
 
 /** A till's prefix for the codes it prints — its own receipt prefix, else `TV`. */
@@ -207,6 +213,7 @@ export async function issuedVouchersOfSale(db: Exec, saleId: string): Promise<Is
     issuedAt: v.issuedAt.toISOString(),
     expiresAt: v.expiresAt?.toISOString() ?? null,
     usedOnIssuingSale: v.status === 'redeemed' && v.saleId === saleId,
+    redeemedAt: v.redeemedAt?.toISOString() ?? null,
   }));
 }
 

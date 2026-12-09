@@ -19,6 +19,7 @@ import {
   Camera,
 } from 'lucide-react';
 import { slotPhotoState, type LastPhotoState } from '@/lib/returningFamily';
+import { supervisionIncluded } from '@/lib/campaigns';
 
 // One anonymous kid pulled out of the cart for door-flow supervision. The whole
 // draft (names, ages, waiver + consent fields) is LIFTED in Till so the staff
@@ -290,8 +291,13 @@ export function SupervisionGate({
     const who = r.slot.name.trim() || 'This child';
     if (!r.slot.name.trim()) blockers.push('Every child needs a name.');
     else if (!r.aged) blockers.push(`${who} needs an age.`);
-    else if (r.effective === 'nanny') blockers.push(`${who} (age ${slotAge(r.slot)}) needs a nanny before payment.`);
-    else if (r.effective === 'drop_off') blockers.push(`${who} (age ${slotAge(r.slot)}) needs drop-off supervision.`);
+    // Walk 2, W15 — a Golden Ticket child left with us has the supervision included: said so, not asked for.
+    else if (r.effective === 'nanny') blockers.push(supervisionIncluded(r.slot.ticketType)
+      ? `${who} (age ${slotAge(r.slot)}) is looked after by a Nanny — included with the ticket.`
+      : `${who} (age ${slotAge(r.slot)}) needs a nanny before payment.`);
+    else if (r.effective === 'drop_off') blockers.push(supervisionIncluded(r.slot.ticketType)
+      ? `${who} (age ${slotAge(r.slot)}) is in Drop-Off — included with the ticket.`
+      : `${who} (age ${slotAge(r.slot)}) needs drop-off supervision.`);
     // Photo is independent of the requirement type — flag it separately.
     if (r.needsConsent && !r.slot.childPhotoUrl) blockers.push(`${who} needs a photo taken.`);
   }

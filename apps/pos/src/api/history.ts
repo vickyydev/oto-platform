@@ -358,6 +358,8 @@ export interface ApiIssuedVoucher {
    * Absent on a deployment older than that.
    */
   usedOnIssuingSale?: boolean;
+  /** When the code was used; null while unused. Absent on an older deployment. */
+  redeemedAt?: string | null;
 }
 
 /** Where a sale's refunds leave it (`refundStatusOf` in `@oto/shared`). */

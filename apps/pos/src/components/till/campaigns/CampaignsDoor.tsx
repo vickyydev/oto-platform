@@ -372,7 +372,7 @@ export function GoldenChoice({ title, gift, entry, onBack, onSell, onEntry, onSe
   const choice = (testId: string, Icon: typeof Gift, heading: string, text: string, price: string, onPick: () => void) => (
     <Card role="button" tabIndex={0} onClick={onPick}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } }}
-      className="p-6 cursor-pointer transition-all active:scale-[0.98] hover:border-primary/50" data-testid={testId}>
+      className="p-6 [@media(max-height:760px)]:p-4 cursor-pointer transition-all active:scale-[0.98] hover:border-primary/50" data-testid={testId}>
       <div className="flex items-start gap-3">
         <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Icon className="w-6 h-6" />

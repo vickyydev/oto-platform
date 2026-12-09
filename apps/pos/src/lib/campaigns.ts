@@ -268,6 +268,28 @@ export function supervisionIncluded(ticket: TicketType | null | undefined): bool
   return ticketCampaign(ticket)?.goldenOption === 'child_dropoff';
 }
 
+/**
+ * Walk 2, X10 — THE GOLDEN TICKET'S CARD ON A CAMPAIGN REDEEM. The platform's
+ * line for a gift ticket ("… parent free, or drop-off from age 5 …") is the
+ * code typed into Redeem voucher, where a younger child's parent stays. On the
+ * Campaigns door's redeem a child under 5 left with us has a Nanny, included,
+ * so the card beside it says that instead of contradicting it.
+ */
+export function goldenCampaignSummary(packageName: string): string {
+  return `${packageName} for one child — with an adult, or left with us (Drop-Off or a Nanny, included); free socks on request; no food credit`;
+}
+
+/**
+ * Walk 2, W15 — the order line of a Golden Ticket child left with us reads
+ * the supervision the form chose: "… + Nanny" for a child with a Nanny, where
+ * the ticket's own name says Drop-Off. Every other line keeps its name.
+ */
+export function goldenTicketLineName(line: Pick<CartLine, 'ticketType' | 'dropOff'>): string {
+  const name = line.ticketType.name;
+  if (!supervisionIncluded(line.ticketType) || line.dropOff?.service !== 'nanny') return name;
+  return /drop-?off/i.test(name) ? name.replace(/drop-?off/i, 'Nanny') : name;
+}
+
 export function goldenNannyNotice(requirement: 'none' | 'drop_off' | 'nanny' | string): string | null {
   return requirement === 'nanny' ? GOLDEN_NANNY_INCLUDED : null;
 }

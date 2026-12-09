@@ -103,6 +103,13 @@ interface RefundModalProps {
    * dialog By item on the item they chose. Left unset, it opens as before.
    */
   initialLineId?: string;
+  /**
+   * Walk 2, X4 — a Golden Ticket this sale sold for later is already used
+   * (`usedGiftRefundBlock`): the words to show, and the rows that carry it.
+   * Whole sale and those rows are off (the platform refuses them,
+   * `SOLD_VOUCHER_USED`); Amount stays as it is.
+   */
+  usedGift?: { notice: string; lineIds: string[] } | null;
 }
 
 type Mode = 'full' | 'item' | 'custom';
@@ -128,8 +135,15 @@ export function RefundModal({
   offline = false,
   wholeOnly = false,
   initialLineId,
+  usedGift = null,
 }: RefundModalProps) {
-  const [mode, setMode] = useState<Mode>('full');
+  const usedLines = usedGift?.lineIds ?? [];
+  const wholeOff = usedGift !== null;
+  const pickable = lines.filter((line) => !usedLines.includes(line.id));
+  const startOn = !wholeOnly && initialLineId && pickable.some((line) => line.id === initialLineId) ? initialLineId : null;
+  /** Where the dialog opens: the item asked for, else Whole sale — or, with a used Golden Ticket, By item (Amount when nothing else is left). */
+  const openingMode = (): Mode => (startOn ? 'item' : wholeOff && !wholeOnly ? (pickable.length > 0 ? 'item' : 'custom') : 'full');
+  const [mode, setMode] = useState<Mode>(openingMode);
   const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [customValue, setCustomValue] = useState('');
@@ -139,8 +153,7 @@ export function RefundModal({
   // Reset to a clean slate each time the modal opens.
   useEffect(() => {
     if (open) {
-      const startOn = !wholeOnly && initialLineId && lines.some((line) => line.id === initialLineId) ? initialLineId : null;
-      setMode(startOn ? 'item' : 'full');
+      setMode(openingMode());
       setSelectedLineIds(startOn ? [startOn] : []);
       setQuantities({});
       setCustomValue('');
@@ -230,6 +243,7 @@ export function RefundModal({
                 type="button"
                 variant={mode === 'full' ? 'default' : 'outline'}
                 className="h-12"
+                disabled={wholeOff}
                 onClick={() => setMode('full')}
               >
                 Whole sale
@@ -238,7 +252,7 @@ export function RefundModal({
                 type="button"
                 variant={mode === 'item' ? 'default' : 'outline'}
                 className="h-12"
-                disabled={wholeOnly || lines.length === 0}
+                disabled={wholeOnly || pickable.length === 0}
                 onClick={() => setMode('item')}
               >
                 By item
@@ -253,6 +267,11 @@ export function RefundModal({
                 Amount
               </Button>
             </div>
+            {usedGift && (
+              <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="refund-used-gift">
+                {usedGift.notice}
+              </p>
+            )}
             {wholeOnly && (
               <p className="text-sm text-muted-foreground" data-testid="refund-whole-only">
                 This sale was never fully paid — everything taken goes back and the sale is closed.
@@ -267,13 +286,16 @@ export function RefundModal({
               <div className="max-h-44 overflow-y-auto space-y-2 pr-1">
                 {lines.map((l) => {
                   const checked = selectedLineIds.includes(l.id);
+                  const used = usedLines.includes(l.id);
                   return (
                     <div key={l.id}>
                       <button
                         type="button"
                         aria-pressed={checked}
+                        disabled={used}
+                        title={used ? 'Already used: cannot be refunded as unused' : undefined}
                         onClick={() => toggleLine(l.id)}
-                        className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
+                        className={`w-full flex items-center justify-between rounded-lg border p-3 text-left transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
                           checked
                             ? 'border-primary ring-1 ring-primary bg-primary/5'
                             : 'hover:bg-muted'
@@ -288,6 +310,7 @@ export function RefundModal({
                             {checked ? '✓' : ''}
                           </span>
                           <span className="truncate">{l.label}</span>
+                          {used && <span className="shrink-0 text-xs font-semibold text-amber-600 dark:text-amber-400">Used</span>}
                         </span>
                         <span className="font-bold tabular-nums shrink-0">฿{bahtText(checked && l.units ? returnedUnitValue(l.units, quantities[l.id] ?? 1) / 100 : l.amount)}</span>
                       </button>

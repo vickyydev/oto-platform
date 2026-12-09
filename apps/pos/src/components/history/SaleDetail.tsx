@@ -96,7 +96,7 @@ import { StatusBadge } from './StatusBadge';
 import { LEDGER_ONLY_NOTICE } from './ledgerNotice';
 import { RefundModal, type RefundResult } from './RefundModal';
 import { ReprintModal } from './ReprintModal';
-import { SaleVoucherCodes } from './SaleVoucherCodes';
+import { SaleVoucherCodes, usedGiftRefundBlock } from './SaleVoucherCodes';
 import { printAgainRefusal } from '@/lib/printAgainRefusal';
 import { SaleBandDiscards } from './SaleBandDiscards';
 import {
@@ -1142,6 +1142,13 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
   const refundOptions = detail && !partPaidOpen
     ? refundItemOptions(detail, (line) => packageName(line.ticketPackageId))
     : [];
+  // Walk 2, X4 — a Golden Ticket sold here for later and already used: said in the refund window, its rows off.
+  const usedGift = detail
+    ? usedGiftRefundBlock(detail.issuedVouchers, refundOptions.map((option) => ({
+        id: option.id,
+        productIds: detail.lines.filter((line) => option.lineIds.includes(line.id)).map((line) => line.productId ?? null),
+      })))
+    : null;
   const reprintItems = detail && closed ? reprintOptions(detail, txn.kind) : [];
   // SCRUM-1203 — a ticket sale with none of its bands yet issues them once.
   const issueKinds = detail ? bandsToIssue(detail, status) : [];
@@ -1387,6 +1394,7 @@ export function useSaleDetail({ txn, timeZone, onRefunded }: SaleDetailProps) {
     paidWithoutReceipt, issuePaidReceipt, issuingReceipt, mayIssueReceipt: can('pos:sale:update'),
     offline,
     refundOptions,
+    usedGift,
     reprintItems,
     issueKinds,
     refundHint,
@@ -1464,6 +1472,7 @@ export function SaleDetail(props: SaleDetailProps) {
     paidWithoutReceipt, issuePaidReceipt, issuingReceipt, mayIssueReceipt,
     offline,
     refundOptions,
+    usedGift,
     reprintItems,
     issueKinds,
     refundHint,
@@ -2042,6 +2051,7 @@ export function SaleDetail(props: SaleDetailProps) {
         {...(refundHint ? { refundMode: refundHint } : {})}
         {...(refundInitialLineId ? { initialLineId: refundInitialLineId } : {})}
         wholeOnly={partPaidOpen || detail?.canCloseWithRetainedDeposit}
+        usedGift={usedGift}
         retainedPartyDeposit={baht(detail?.partyDepositRetainableSatang ?? 0)}
         allowRetainedClosure={detail?.canCloseWithRetainedDeposit ?? false}
         onConfirm={(result) => void confirmRefund(result)}
