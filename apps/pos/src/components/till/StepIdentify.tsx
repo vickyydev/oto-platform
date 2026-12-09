@@ -65,14 +65,19 @@ export function StepIdentify({
 
   return (
     <div className="@container/identify flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <div className="mb-6 shrink-0">
+      {/* On an iPad held sideways (a window under 760px tall: 744, 690 and 660
+          inside Safari) the heading, the waiting block and the row of doors
+          below are drawn tighter, so the waiting block keeps room to be read
+          (at 660 it had about 100px and showed only the spinner). Taller
+          windows, 1440 x 900 among them, are as before. */}
+      <div className="mb-6 shrink-0 [@media(max-height:760px)]:mb-3" data-testid="identify-head">
         <h2 className="text-3xl font-bold tracking-tight">Membership Check</h2>
-        <p className="text-muted-foreground mt-2 text-lg">
+        <p className="text-muted-foreground mt-2 text-lg [@media(max-height:760px)]:mt-1 [@media(max-height:760px)]:text-base">
           The customer is entering their phone on their display to apply any verified rate.
         </p>
       </div>
 
-      <ScrollArea className="flex-1 min-h-0 -mx-2 px-2">
+      <ScrollArea className="flex-1 min-h-0 -mx-2 px-2" data-testid="identify-scroll">
         {progress && <IdentifyCoach progress={progress} />}
         {kioskDesk}
         {member ? (
@@ -125,8 +130,8 @@ export function StepIdentify({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center text-center py-8">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-5">
+          <div className="flex flex-col items-center justify-center text-center py-8 [@media(max-height:760px)]:py-2">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-5 [@media(max-height:760px)]:w-10 [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:mb-2">
               <Loader2 className="w-8 h-8 animate-spin" />
             </div>
             <p className="text-xl font-medium">Waiting for the customer…</p>
@@ -204,7 +209,7 @@ export function StepIdentify({
         </div>
       </ScrollArea>
 
-      <div className="mt-auto pt-5 shrink-0 flex flex-wrap items-center gap-3">
+      <div className="mt-auto pt-5 shrink-0 flex flex-wrap items-center gap-3 [@media(max-height:760px)]:pt-3 [@media(max-height:760px)]:[&_button]:h-12" data-testid="identify-doors">
         {onRedeemBooking && (
           <Button
             variant="outline"

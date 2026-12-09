@@ -543,8 +543,8 @@ export function OrderSummary({ tier, onChangeTier, customerName, lines, activeLi
       <div className="contents md:max-xl:flex md:max-xl:flex-col md:max-xl:flex-1 md:max-xl:min-h-0 md:max-xl:overflow-y-auto md:max-xl:-mx-6 md:max-xl:px-6" data-testid="order-scroll">
       <ScrollArea className="flex-1 min-h-28 -mx-6 px-6 md:max-xl:shrink-0 md:max-xl:basis-auto">
         {lines.length === 0 && !voucherLine ? (
-          <div className="h-full flex flex-col items-center justify-center text-muted-foreground pt-20">
-            <Ticket className="w-16 h-16 mb-4 opacity-20" />
+          <div className="h-full flex flex-col items-center justify-center text-muted-foreground pt-20 [@media(max-height:760px)]:md:pt-4">
+            <Ticket className="w-16 h-16 mb-4 opacity-20 [@media(max-height:760px)]:md:w-10 [@media(max-height:760px)]:md:h-10 [@media(max-height:760px)]:md:mb-2" />
             <p>No items added yet</p>
           </div>
         ) : (

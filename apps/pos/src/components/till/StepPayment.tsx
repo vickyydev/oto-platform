@@ -150,10 +150,16 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
   const footRefusal = stickyFoot && paymentStage ? (paymentStage.state.error ?? saveRefusal) : null;
 
   return (
-    <div data-testid="payment-step" className="@container flex flex-col min-w-0 w-full h-full overflow-y-auto animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="mb-4 @xl:mb-8 text-center">
-        <h2 className="text-4xl font-bold tracking-tight mb-2">Amount Due</h2>
-        <div className="text-5xl sm:text-6xl break-words font-black text-primary">{amountUnavailable ? '—' : balanceUnread ? '—' : `฿${bahtText(total)}`}</div>
+    /* On an iPad held sideways (under 760px tall) the amount and the method
+       tiles are drawn tighter, so Hold sale stands above the foot on the first
+       view at 744; below that (660) it is reached by the step's own scroll,
+       which keeps a foot's height clear at its end (`scroll-pb-28`), so a
+       control scrolled to is never left under Back and Confirm. 1440 x 900
+       is as before. */
+    <div data-testid="payment-step" className={`@container flex flex-col min-w-0 w-full h-full overflow-y-auto animate-in fade-in slide-in-from-right-4 duration-300${stickyFoot ? ' md:max-xl:scroll-pb-28' : ''}`}>
+      <div className={`mb-4 @xl:mb-8 text-center${stickyFoot ? ' [@media(max-height:760px)]:@xl:mb-3' : ''}`}>
+        <h2 className={`text-4xl font-bold tracking-tight mb-2${stickyFoot ? ' [@media(max-height:760px)]:text-3xl [@media(max-height:760px)]:mb-1' : ''}`}>Amount Due</h2>
+        <div className={`text-5xl sm:text-6xl break-words font-black text-primary${stickyFoot ? ' [@media(max-height:760px)]:sm:text-5xl' : ''}`}>{amountUnavailable ? '—' : balanceUnread ? '—' : `฿${bahtText(total)}`}</div>
       </div>
 
       {free ? (
@@ -197,6 +203,7 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
                   key={m.id}
                   className={cn(
                     'relative min-w-0 flex flex-col items-center justify-center p-3 @xl:p-6 cursor-pointer transition-all',
+                    stickyFoot && '[@media(max-height:760px)]:@xl:p-3',
                     selected ? style.ring : style.hover
                   )}
                   onClick={() => { if (paymentStage?.locked || amountUnavailable) return; paymentStage?.selectMethod(m.id); onSelectMethod(m.id); }}
@@ -207,7 +214,8 @@ export function StepPayment({ total, selectedMethod, onSelectMethod, onComplete,
                       <Check className="w-4 h-4" />
                     </div>
                   )}
-                  <div className={cn('h-14 w-14 @xl:h-20 @xl:w-20 rounded-full flex items-center justify-center mb-3 @xl:mb-4', style.iconBg)}>
+                  <div className={cn('h-14 w-14 @xl:h-20 @xl:w-20 rounded-full flex items-center justify-center mb-3 @xl:mb-4',
+                    stickyFoot && '[@media(max-height:760px)]:@xl:h-14 [@media(max-height:760px)]:@xl:w-14 [@media(max-height:760px)]:@xl:mb-2', style.iconBg)}>
                     <Icon className={cn('h-10 w-10', style.iconColor)} />
                   </div>
                   <h3 className="max-w-full text-center text-lg @xl:text-2xl font-bold">{m.label}</h3>
