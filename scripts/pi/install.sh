@@ -151,6 +151,24 @@ say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 warn() { printf '\033[33mwarning:\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
+# --- Never from the installed copy (SCRUM-1206) -----------------------------
+# The copy of this script inside the installed release (/opt/oto-box/current/pi,
+# /opt/oto-box/releases/<build id>/pi) is not an installer: run from there, the
+# release it would install IS the installed one, so it copies the `current`
+# link over the release's own folder, deletes that folder and leaves a link to
+# itself, and the box's program is gone from disk. Refused here, before
+# anything on the box changes: the path is checked as given and with every
+# link resolved.
+INSTALLED_ROOT="/opt/oto-box"
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SELF_DIR_REAL="$(cd "$SELF_DIR" && pwd -P)"
+for dir in "$SELF_DIR" "$SELF_DIR_REAL"; do
+  case "$dir/" in
+    "$INSTALLED_ROOT"/*)
+      die "this is the copy of the installer inside the release already installed on this box ($SELF_DIR). Run from here it would delete the box's program. Nothing was changed. To change a setting or install a release, run the installer from an unpacked release (sudo bash oto-box/pi/install.sh [options], in the folder the release tarball was unpacked to), or push a release from a computer with scripts/agent/push-release.sh." ;;
+  esac
+done
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --api) API_URL="${2:?--api needs a URL}"; API_GIVEN=1; shift 2 ;;

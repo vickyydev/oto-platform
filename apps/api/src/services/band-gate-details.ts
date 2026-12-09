@@ -54,6 +54,86 @@ export async function withBandGateDetails(
   now: Date = new Date(),
 ): Promise<Array<BandRow & BandGateDetails>> {
   if (rows.length === 0) return [];
+  const facts = await childEntryFactsOf(db, rows);
+  const { lines, sales } = facts;
+  const extra = await db
+    .select({ bandId: saleExtensionBand.bandId, minutes: saleExtensionBand.minutesAdded })
+    .from(saleExtensionBand)
+    .where(
+      and(
+        inArray(
+          saleExtensionBand.bandId,
+          rows.map((r) => r.id),
+        ),
+        isNotNull(saleExtensionBand.appliedAt),
+        isNull(saleExtensionBand.revokedAt),
+      ),
+    );
+  const lineOf = new Map(lines.map((l) => [l.id, l]));
+  const entries = await firstBandEntries(db, rows.map(row => row.id));
+  const passes = await exitPassesOf(db, rows.map(row => row.id));
+  const languageOf = new Map(sales.map((s) => [s.id, readGuestLanguage(s.guestLanguage)]));
+  const extraOf = new Map<string, number>();
+  for (const e of extra) extraOf.set(e.bandId, (extraOf.get(e.bandId) ?? 0) + e.minutes);
+
+  return rows.map((r) => {
+    const line = r.saleLineId ? lineOf.get(r.saleLineId) : undefined;
+    const partyDay = facts.partyDays.get(r.id);
+    const start = r.saleId && line?.saleId === r.saleId ? entries.get(r.id) : undefined;
+    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : (partyDay?.end ?? null);
+    const stayLabel =
+      line?.stayDurationLabel ??
+      (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : null);
+    return {
+      ...r,
+      ...(childEntryOfRow(r, facts, now) === 'allowed' ? { childEntryAllowed: true } : {}),
+      ticketLabel: line ? (line.packageName ?? line.label) : null,
+      stayLabel,
+      ...(line?.stayHours && line.stayHours > 0 ? { playMinutes: line.stayHours * 60 + (extraOf.get(r.id) ?? 0) } : {}),
+      validUntil: until ? until.toISOString() : null,
+      guestLanguage: r.saleId ? (languageOf.get(r.saleId) ?? null) : null,
+      ...(passes.has(r.id)
+        ? { exitPassFrom: passes.get(r.id)!.from.toISOString(), exitPassUntil: passes.get(r.id)!.until.toISOString() }
+        : {}),
+    };
+  });
+}
+
+/**
+ * SCRUM-1206 — WHETHER A KIDS BAND OPENS THE ENTRANCE BY ITSELF, for the
+ * occupancy count: the `childEntryAllowed` rule above, read through the same
+ * function the gate's rows are built with (`childEntryOfRow`), never a copy.
+ *
+ *   - `allowed` — the band carries `childEntryAllowed` at `now`: the child
+ *     scans in on their own band;
+ *   - `ended` — a kids band of a kind that opens the entrance (a kids line of
+ *     a gate-access ticket sale or of a party's settlement sale, or a party's
+ *     event check-in band) whose right has ended: its stay is out or
+ *     cancelled, the party guest was checked out or taken back, the party's
+ *     day is over, or the band is no longer active;
+ *   - absent — every other band: it cannot open the entrance by itself.
+ */
+export type ChildEntry = 'allowed' | 'ended';
+
+export async function childEntryOf(
+  db: Exec,
+  rows: readonly BandRow[],
+  now: Date = new Date(),
+): Promise<Map<string, ChildEntry>> {
+  const out = new Map<string, ChildEntry>();
+  if (rows.length === 0) return out;
+  const facts = await childEntryFactsOf(db, rows);
+  for (const r of rows) {
+    const entry = childEntryOfRow(r, facts, now);
+    if (entry) out.set(r.id, entry);
+  }
+  return out;
+}
+
+type ChildEntryFacts = Awaited<ReturnType<typeof childEntryFactsOf>>;
+
+/** What the `childEntryAllowed` rule reads, loaded once for a set of bands. */
+async function childEntryFactsOf(db: Exec, rows: readonly BandRow[]) {
   const lineIds = [...new Set(rows.flatMap((r) => (r.saleLineId ? [r.saleLineId] : [])))];
   const saleIds = [...new Set(rows.flatMap((r) => (r.saleId ? [r.saleId] : [])))];
   // A ticket unit's own label is its component ("Adults", "Kids"): the
@@ -87,19 +167,6 @@ export async function withBandGateDetails(
         .from(sale)
         .where(inArray(sale.id, saleIds))
     : [];
-  const extra = await db
-    .select({ bandId: saleExtensionBand.bandId, minutes: saleExtensionBand.minutesAdded })
-    .from(saleExtensionBand)
-    .where(
-      and(
-        inArray(
-          saleExtensionBand.bandId,
-          rows.map((r) => r.id),
-        ),
-        isNotNull(saleExtensionBand.appliedAt),
-        isNull(saleExtensionBand.revokedAt),
-      ),
-    );
   const childBandIds = rows.filter(r => r.kind === 'kid' && r.saleId && r.saleLineId).map(r => r.id);
   const stays = childBandIds.length ? await db.select({ bandId: checkin.bandId, saleId: checkin.saleId,
     status: checkin.status, checkedInAt: checkin.checkedInAt }).from(checkin)
@@ -118,43 +185,32 @@ export async function withBandGateDetails(
       .filter((s) => settlementIds.has(s.id) && (s.status === 'tendering' || s.status === 'paid' || s.status === 'finalised'))
       .map((s) => [s.id, s.branchId]),
   );
-  const entries = await firstBandEntries(db, rows.map(row => row.id));
-  const passes = await exitPassesOf(db, rows.map(row => row.id));
-  const languageOf = new Map(sales.map((s) => [s.id, readGuestLanguage(s.guestLanguage)]));
-  const extraOf = new Map<string, number>();
-  for (const e of extra) extraOf.set(e.bandId, (extraOf.get(e.bandId) ?? 0) + e.minutes);
   const partyDays = await partyBandDays(db, rows);
+  return { lines, sales, lineOf, stayByBand, paidBranch, partySaleBranch, partyDays };
+}
 
-  return rows.map((r) => {
-    const line = r.saleLineId ? lineOf.get(r.saleLineId) : undefined;
-    const stay = stayByBand.get(r.id);
-    const partyDay = partyDays.get(r.id);
-    const start = r.saleId && line?.saleId === r.saleId ? entries.get(r.id) : undefined;
-    const until = line && start ? bandValidUntil(start, line.stayHours, extraOf.get(r.id)) : (partyDay?.end ?? null);
-    const stayLabel =
-      line?.stayDurationLabel ??
-      (line?.stayHours && line.stayHours > 0 ? `${line.stayHours} hours` : null);
-    // The band's own kids line of its own sale, its stay not out or cancelled.
-    const kidsLineInPlay = !!r.saleId && line?.saleId === r.saleId && line.kind === 'kids'
-      && stay?.status !== 'out' && stay?.status !== 'cancelled';
-    const paidTicketKid = kidsLineInPlay && paidBranch.get(r.saleId!) === r.branchId && line?.packageGateAccess === true;
-    const partySaleKid = kidsLineInPlay && partySaleBranch.get(r.saleId!) === r.branchId && isPartyTicketLine(line?.payload);
-    const partyDayKid = !r.saleId && !!partyDay && partyDay.branchId === r.branchId && !partyDay.left
-      && now.getTime() <= partyDay.end.getTime();
-    return {
-      ...r,
-      ...(r.kind === 'kid' && r.status === 'active' && (paidTicketKid || partySaleKid || partyDayKid)
-        ? { childEntryAllowed: true } : {}),
-      ticketLabel: line ? (line.packageName ?? line.label) : null,
-      stayLabel,
-      ...(line?.stayHours && line.stayHours > 0 ? { playMinutes: line.stayHours * 60 + (extraOf.get(r.id) ?? 0) } : {}),
-      validUntil: until ? until.toISOString() : null,
-      guestLanguage: r.saleId ? (languageOf.get(r.saleId) ?? null) : null,
-      ...(passes.has(r.id)
-        ? { exitPassFrom: passes.get(r.id)!.from.toISOString(), exitPassUntil: passes.get(r.id)!.until.toISOString() }
-        : {}),
-    };
-  });
+/**
+ * The `childEntryAllowed` rule for one band (see `withBandGateDetails`):
+ * `allowed` when it carries it at `now`, `ended` when it is a kids band of a
+ * kind that would carry it but its right has ended, null otherwise.
+ */
+function childEntryOfRow(r: BandRow, facts: ChildEntryFacts, now: Date): ChildEntry | null {
+  if (r.kind !== 'kid') return null;
+  const line = r.saleLineId ? facts.lineOf.get(r.saleLineId) : undefined;
+  const stay = facts.stayByBand.get(r.id);
+  const partyDay = facts.partyDays.get(r.id);
+  // The band's own kids line of its own sale.
+  const kidsLine = !!r.saleId && line?.saleId === r.saleId && line.kind === 'kids';
+  const stayOver = stay?.status === 'out' || stay?.status === 'cancelled';
+  const paidTicketKind = kidsLine && facts.paidBranch.get(r.saleId!) === r.branchId && line?.packageGateAccess === true;
+  const partySaleKind = kidsLine && facts.partySaleBranch.get(r.saleId!) === r.branchId && isPartyTicketLine(line?.payload);
+  const partyDayKind = !r.saleId && !!partyDay && partyDay.branchId === r.branchId;
+  if (!paidTicketKind && !partySaleKind && !partyDayKind) return null;
+  // Its stay not out or cancelled; a party guest not checked out or taken back, until the end of the party's day.
+  const paidTicketKid = paidTicketKind && !stayOver;
+  const partySaleKid = partySaleKind && !stayOver;
+  const partyDayKid = partyDayKind && !partyDay!.left && now.getTime() <= partyDay!.end.getTime();
+  return r.status === 'active' && (paidTicketKid || partySaleKid || partyDayKid) ? 'allowed' : 'ended';
 }
 
 /**

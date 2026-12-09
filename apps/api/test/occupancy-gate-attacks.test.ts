@@ -91,6 +91,12 @@ async function sell(kids: number, adults: number): Promise<Sold> {
   });
   expect(paid.statusCode, paid.body).toBe(200);
   const bands = await db.select().from(band).where(eq(band.saleId, saleId));
+  // SCRUM-1206: these tests pin how a child who CANNOT scan follows the
+  // sale's adult in and out. A kids band on its kids line of this gate-access
+  // ticket may open the entrance by itself and then counts only from its own
+  // scan (s1206-kids-scan-own-band.test.ts), so the kids bands here are taken
+  // off their line: that leaves them out of the gate's childEntryAllowed rule.
+  await db.update(band).set({ saleLineId: null }).where(and(eq(band.saleId, saleId), eq(band.kind, 'kid')));
   return {
     saleId,
     adults: bands.filter((b) => b.kind === 'adult').map((b) => b.id),

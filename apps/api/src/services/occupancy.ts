@@ -25,6 +25,7 @@ import {
 } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
+import { childEntryOf } from './band-gate-details';
 import type { BranchReach } from './access-control';
 import type { HealthCheck } from './ops';
 import type { Exec } from './tx';
@@ -91,6 +92,16 @@ import type { Exec } from './tx';
  *     same party event — an arriving guest's band is its own check-in) are one
  *     group, as one sale's bands are. A stopped band (revoked by a refund,
  *     discarded, replaced) is not counted, adult or child.
+ *
+ *   KIDS WHO SCAN (SCRUM-1206, the owner's rule of 9 December: "the kids
+ *     should scan from their own wristband"). A kids band that may open the
+ *     entrance by itself — the bands the gate is given `childEntryAllowed` for,
+ *     read through the same rule (`childEntryOf` in band-gate-details.ts) —
+ *     no longer follows its group: it is inside only from its own entrance
+ *     passage, until the adults of its group have all left after it came in,
+ *     its stay ends, its revoke or discard, or the end of the day. Only a band
+ *     that cannot open the entrance by itself still follows its group's adult
+ *     as above, because that child cannot scan (`kidBandsInside`).
  *
  * THE BRANCH is the gate station's, not the band's: a band sold at one park
  * and walked through another's gate is inside the second.
@@ -318,6 +329,39 @@ export async function countAt(
               or (s.event_checkin_id is not null and x.event_checkin_id = s.event_checkin_id)
               or (s.party_id is not null and x.party_id = s.party_id)))
     ),
+    -- SCRUM-1206: a self-entered band is out from the first exit of an adult of
+    -- its group after its entrance that left none of the group's adults inside
+    -- (each adult's newest passage at that exit). An adult coming back does
+    -- not bring it back: only its own next entrance does. Read only for the
+    -- kids bands that may open the entrance by themselves (kidBandsInside).
+    self_left as (
+      select s.id from self_in s
+      where exists (
+        select 1 from reached e
+        join pos.band eb on eb.id = e.band_id
+        left join pos.event_checkin ee on ee.id = eb.event_checkin_id
+        where e.kind = 'exit' and eb.gate_access
+          and e.at > s.at
+          and ((s.sale_id is not null and eb.sale_id = s.sale_id)
+            or (s.event_checkin_id is not null and eb.event_checkin_id = s.event_checkin_id)
+            or (s.party_id is not null and ee.event_type = 'party' and ee.otoapp_event_id = s.party_id))
+          and not exists (
+            select 1 from pos.band ab
+            left join pos.event_checkin ae on ae.id = ab.event_checkin_id
+            cross join lateral (
+              select r2.kind, r2.at from reached r2
+              where r2.band_id = ab.id and r2.at <= e.at
+              order by r2.at desc, r2.id desc
+              limit 1
+            ) lp
+            where ab.gate_access and ab.status = 'active'
+              and ((s.sale_id is not null and ab.sale_id = s.sale_id)
+                or (s.event_checkin_id is not null and ab.event_checkin_id = s.event_checkin_id)
+                or (s.party_id is not null and ae.event_type = 'party' and ae.otoapp_event_id = s.party_id))
+              and lp.kind = 'entry'
+              and lp.at >= ${from.toISOString()}::timestamptz)
+      )
+    ),
     -- A band without Gate access that never passed the gate today follows its
     -- group: the sale its ticket was on, or — S2-20 E3 — the event check-in that
     -- issued it and its parent's band, or — SCRUM-1200 — its party.
@@ -336,7 +380,9 @@ export async function countAt(
     select
       coalesce((select json_agg(i.id order by i.id) from inside i), '[]'::json) as "adultBandIds",
       coalesce((select json_agg(distinct i.sale_id) filter (where i.sale_id is not null) from inside i), '[]'::json) as "saleIds",
-      (select count(*)::int from (select id from self_counted union select id from followers) k) as "kids",
+      coalesce((select json_agg(s.id) from self_counted s), '[]'::json) as "selfKidIds",
+      coalesce((select json_agg(s.id) from self_in s where s.id not in (select id from self_left)), '[]'::json) as "ownScanKidIds",
+      coalesce((select json_agg(f.id) from followers f), '[]'::json) as "followerKidIds",
       (select count(*)::int from pos.checkin c
         where c.branch_id = ${branchId}
           and c.status <> 'registered'
@@ -350,11 +396,57 @@ export async function countAt(
           )) as "dropOffKids"
   `);
   const row = (result as unknown as {
-    rows: Array<{ adultBandIds: string[]; saleIds: string[]; kids: number; dropOffKids: number }>;
+    rows: Array<{
+      adultBandIds: string[];
+      saleIds: string[];
+      selfKidIds: string[];
+      ownScanKidIds: string[];
+      followerKidIds: string[];
+      dropOffKids: number;
+    }>;
   }).rows[0]!;
   const adults = row.adultBandIds.length;
-  const kids = Number(row.kids) + Number(row.dropOffKids);
+  const kids =
+    (await kidBandsInside(exec, { self: row.selfKidIds, ownScan: row.ownScanKidIds, followers: row.followerKidIds }, at)) +
+    Number(row.dropOffKids);
   return { adults, kids, total: adults + kids, saleIds: row.saleIds, adultBandIds: row.adultBandIds };
+}
+
+/**
+ * SCRUM-1206 — WHICH OF THE BANDS WITHOUT GATE ACCESS COUNT. The owner's rule
+ * of 9 December: "the kids should scan from their own wristband". A kids band
+ * that may open the entrance by itself — exactly the bands the gate is given
+ * `childEntryAllowed` for, read through the same rule (`childEntryOf`) at the
+ * instant counted — is inside ONLY from its own entrance passage
+ * (`ownScan`: out from the first exit after it that left none of its group's
+ * adults inside, and an adult coming back does not bring it back), never
+ * because an adult of its sale or party is inside. A band of that kind whose
+ * right has ended (its stay out, the party guest checked out, the party's day
+ * over) is not counted at all. Every other band without Gate access keeps the
+ * rules it had: inside on its own passage while its group allows (`self`),
+ * or following its group's adult (`followers`), because that child cannot
+ * scan. `self` and `ownScan` are drawn from the same entrances; neither meets
+ * `followers`, which never passed the gate today.
+ */
+async function kidBandsInside(
+  exec: Exec,
+  lists: { self: readonly string[]; ownScan: readonly string[]; followers: readonly string[] },
+  at: Date,
+): Promise<number> {
+  const ids = [...new Set([...lists.self, ...lists.ownScan, ...lists.followers])];
+  if (ids.length === 0) return 0;
+  const rows = await exec.select().from(band).where(inArray(band.id, ids));
+  const entry = await childEntryOf(exec, rows, at);
+  const self = new Set(lists.self);
+  const ownScan = new Set(lists.ownScan);
+  const followers = new Set(lists.followers);
+  let n = 0;
+  for (const id of ids) {
+    const rule = entry.get(id);
+    if (rule === 'ended') continue;
+    if (rule === 'allowed' ? ownScan.has(id) : self.has(id) || followers.has(id)) n++;
+  }
+  return n;
 }
 
 // --- Stranded at close (S2-15a round 2) ---------------------------------------
