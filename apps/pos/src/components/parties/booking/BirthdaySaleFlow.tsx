@@ -661,6 +661,13 @@ export function BirthdaySaleFlow({ sale, onClosed }: { sale: BirthdaySaleState; 
                     <PiggyBank className="w-4 h-4" /> Take deposit now
                   </Button>
                 )}
+                {sale.deposit.stage === 'collect' && sale.deposit.qrIds && (
+                  // A QR that cannot be finished (the connection went) never holds the till:
+                  // the booking waits with the QR's ids, and Birthday Sale brings it back.
+                  <Button size="lg" variant="outline" className="h-14 px-6" onClick={() => birthdaySale.setAside()} data-testid="birthday-leave-qr">
+                    Leave the QR for now
+                  </Button>
+                )}
                 <Button size="lg" className="h-14 px-8" onClick={close} disabled={sale.deposit.stage === 'collect'} data-testid="birthday-done">Done</Button>
               </>
             )}

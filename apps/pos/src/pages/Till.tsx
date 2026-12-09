@@ -4797,12 +4797,14 @@ export default function Till() {
   // screen (`birthdaySaleStore`), so a lock and an unlock come back to it; its
   // customer display hand-over is held here, above the lock, as the draft is.
   // A booking another account started is never shown to the next one.
-  const birthday = useBirthdaySale();
+  const birthdayKept = useBirthdaySale();
+  // A booking set aside while its QR waits (SCRUM-1200) leaves the till to its ticket sales.
+  const birthday = birthdayKept && !birthdayKept.setAside ? birthdayKept : null;
   useEffect(() => {
     if (operator?.id) birthdaySale.forAccount(operator.id);
   }, [operator?.id]);
   useBirthdayDisplay(linkedDisplay.handover, birthday);
-  const birthdayOpen = birthday !== null;
+  const birthdayOpen = birthdayKept !== null;
   useEffect(() => {
     // A booking being made is an open sale: the app does not reload under it.
     setSaleOpen('birthday-booking', birthdayOpen);

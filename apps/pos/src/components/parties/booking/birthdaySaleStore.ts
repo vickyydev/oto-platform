@@ -82,6 +82,12 @@ export interface BirthdaySaleState {
   deposit: BirthdayDepositState;
   /** Per field, the value last taken from the customer display (`applyDisplayEntries`). */
   fromDisplay: Partial<Record<BirthdayFormField, string>>;
+  /**
+   * A QR deposit left waiting ("Leave the QR for now"): the till sells
+   * tickets meanwhile, the QR's ids stay here, and Birthday Sale brings the
+   * booking back to the same QR, so its money is recorded once.
+   */
+  setAside?: boolean;
 }
 
 export const newDepositState = (): BirthdayDepositState => ({
@@ -169,6 +175,7 @@ export const birthdaySale = {
   /** Opens the booking: the one being made, or a new one on `date`. A booking with nothing entered starts again on `date`. */
   open(date: string, accountId: string | null = signedInAccount.get()) {
     if (current && current.accountId === accountId && (birthdaySaleHasEntries(current) || current.saved)) {
+      if (current.setAside) current = { ...current, setAside: false };
       emit();
       return;
     }
@@ -180,6 +187,12 @@ export const birthdaySale = {
     const next = change(current);
     if (next === current) return;
     current = next;
+    emit();
+  },
+  /** SCRUM-1200 — the booking waits, kept whole, while the till sells tickets. */
+  setAside() {
+    if (!current || current.setAside) return;
+    current = { ...current, setAside: true };
     emit();
   },
   close() {
