@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."ticket_package" ADD COLUMN "campaign" jsonb;

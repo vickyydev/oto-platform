@@ -17,6 +17,7 @@ import {
   PAYMENT_METHOD_KINDS,
   PublicSupervisionConfigSchema,
   TaxConfigSchema,
+  TicketCampaignSchema,
   TicketPackageBodySchema,
   getRateModeForDate,
   businessDate,
@@ -38,6 +39,7 @@ import {
   updatePaymentMethod,
 } from '../services/payment-methods';
 import { resolveTax } from '../services/tax';
+import { readCampaign, ticketOnSale } from '../services/campaigns';
 import { opCtx, withTx } from '../services/tx';
 
 /**
@@ -121,9 +123,30 @@ const TicketPackageListResponseSchema = z.object({ supervision: PublicSupervisio
   freebies: z.array(z.unknown()).nullable(),
   creditRule: z.object({ appliesTo: z.string(), basis: z.string(), value: z.number().optional() }).passthrough().nullable(),
   gateAccess: z.boolean(), translations: CatalogueTranslationsSchema.nullable(), active: z.boolean(),
+  /** SCRUM-1203 — null for a regular ticket; the campaign this package is one option of. */
+  campaign: TicketCampaignSchema.nullable(),
   createdAt: CatalogueTimestampSchema, updatedAt: CatalogueTimestampSchema, archivedAt: CatalogueTimestampSchema.nullable(),
 }).passthrough()) }).passthrough();
 const CatalogueOkResponseSchema = z.object({ ok: z.literal(true) });
+/**
+ * SCRUM-1203 — a campaign as Admin writes it: the shared shape, with its dates
+ * as calendar days in order and a Golden Ticket option only on a standard sale.
+ */
+const CampaignWriteSchema = TicketCampaignSchema.superRefine((c, ctx) => {
+  for (const key of ['validFrom', 'validUntil'] as const) {
+    const value = c[key];
+    if (value !== null && !isIsoDate(value)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: 'A campaign date is a day, YYYY-MM-DD' });
+    }
+  }
+  if (c.validFrom && c.validUntil && c.validFrom > c.validUntil) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['validUntil'], message: 'A campaign cannot end before it starts' });
+  }
+  if (c.mode === 'group' && c.goldenOption !== null) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['goldenOption'], message: 'A group ticket has no Golden Ticket option' });
+  }
+});
+const TicketPackageWriteSchema = TicketPackageBodySchema.extend({ campaign: CampaignWriteSchema.nullable().optional() });
 const PaymentMethodListResponseSchema = z.object({ methods: z.array(z.object({
   id: z.string(), label: z.string(), kind: z.enum(PAYMENT_METHOD_KINDS),
   enabled: z.boolean(), sortOrder: z.number().int(), attempts: z.number().int().nonnegative(),
@@ -532,15 +555,25 @@ export async function catalogRoutes(app: App): Promise<void> {
     },
     async (req) => {
       const auth = req.requireAuth();
-      await loadBranch(app, req.params.branchId, auth.operatorId);
+      const br = await loadBranch(app, req.params.branchId, auth.operatorId);
       const where = and(
         eq(ticketPackage.operatorId, auth.operatorId),
         eq(ticketPackage.branchId, req.params.branchId),
         req.query.includeArchived ? undefined : isNull(ticketPackage.archivedAt),
       );
-      const rows = await app.db.select().from(ticketPackage).where(where).orderBy(asc(ticketPackage.createdAt));
+      const rows = (await app.db.select().from(ticketPackage).where(where).orderBy(asc(ticketPackage.createdAt)))
+        .map((row) => ({ ...row, campaign: readCampaign(row.campaign) }));
+      /**
+       * SCRUM-1203 — the till's read (the one that asks for the supervision
+       * settings) offers only what is on sale today: switched on, and a
+       * campaign ticket inside its dates on the branch's trading day. Admin's
+       * read is unchanged and still lists a switched-off ticket to switch back on.
+       */
+      const tillRead = req.query.includeSupervision === '1';
+      const today = businessDate(new Date(), br.timezone, parseDayStart(br.businessDayStart));
+      const packages = tillRead ? rows.filter((row) => ticketOnSale(row, today)) : rows;
       const supervision = req.query.includeSupervision ? await supervisionConfigOf(app.db, req.params.branchId) : undefined;
-      return TicketPackageListResponseSchema.parse({ packages: rows, supervision });
+      return TicketPackageListResponseSchema.parse({ packages, supervision });
     },
   );
 
@@ -554,7 +587,7 @@ export async function catalogRoutes(app: App): Promise<void> {
           'answers with that package under x-oto-replay; an id naming another record — another ' +
           "branch's package included — is refused 409 ID_IN_USE.",
         params: BranchParams,
-        body: TicketPackageBodySchema.extend({
+        body: TicketPackageWriteSchema.extend({
           /** Optional, client-minted (OD-12). Absent, the platform mints one as before. */
           id: ClientIdSchema.optional(),
         }),
@@ -612,7 +645,7 @@ export async function catalogRoutes(app: App): Promise<void> {
       schema: {
         description: 'Update a ticket package',
         params: BranchParams.extend({ id: z.string().uuid() }),
-        body: TicketPackageBodySchema.partial(),
+        body: TicketPackageWriteSchema.partial(),
         response: { 200: CatalogueOkResponseSchema },
       },
     },

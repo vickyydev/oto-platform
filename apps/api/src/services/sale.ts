@@ -1,5 +1,5 @@
 import { partyRefundBalanceOf } from './party-deposit-balance';
-import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import {
   account,
   band,
@@ -97,6 +97,7 @@ import {
 } from '@oto/shared';
 import { errors } from '../lib/errors';
 import { audit } from './audit';
+import { assertCampaignLine, readCampaign, saleLineCampaignOf, type SaleLineCampaign } from './campaigns';
 import { paidOnlineRefusal, paidOnlineStaysOf } from './booking-supervision';
 import { bindFoodNumber } from './food-pickup';
 import { refusePaidAtTillStays, refuseTenderOnStaysPaidAtTill } from './checkin-paid-at-till';
@@ -272,6 +273,11 @@ export interface CartLineInput {
    * platform's (`voucherPricing`), and it takes nothing without the voucher.
    */
   voucherGift?: boolean;
+  /**
+   * SCRUM-1203 — reception collected the guest's physical voucher for this
+   * line (`services/campaigns.ts`). Read only for a campaign ticket that needs one.
+   */
+  voucherCollected?: boolean;
   /**
    * SCRUM-1048 — extra food credit for one child on a ticket line of this
    * cart: this line carries the credit (`foodProvision`, prepaid credit) and
@@ -887,6 +893,8 @@ async function resolveTier(
  * what the kitchen was asked to make.
  */
 export interface SaleLinePayload {
+  /** SCRUM-1203 — the campaign this ticket unit was sold under (`services/campaigns.ts`). */
+  campaign?: SaleLineCampaign;
   /** The service and assigned nanny selected before holding this supervised counter sale. */
   doorChoice?: { service: 'drop_off' | 'nanny' | 'none'; nannyId?: string; arrival?: 'now' | 'later' };
   /** Non-null when this unit's price came from the till rather than the catalogue. */
@@ -1856,17 +1864,30 @@ export async function priceCart(
   const extraCredits = await extraCreditLinesOf(db, actor.operatorId, input.lines ?? []);
 
   const cartLines: TicketCartLine[] = [];
+  /** SCRUM-1203 — what each campaign line records on its sale lines, by cart line id. */
+  const campaignLines = new Map<string, SaleLineCampaign>();
   for (const line of input.lines ?? []) {
     const pkg = catalogue.packages.get(line.packageId);
     if (!pkg) throw errors.badRequest('A selected ticket is no longer available');
     const prices = pkg.prices as Record<string, { weekday: number; weekend: number }>;
+    /**
+     * SCRUM-1203 — a campaign ticket's own rules (dates, voucher, group sale,
+     * Golden Ticket option), and its fixed rate when it has one. A regular
+     * ticket has no campaign and is priced exactly as before.
+     */
+    const campaign = readCampaign(pkg.campaign);
+    if (campaign) {
+      assertCampaignLine(campaign, pkg, line, scope.businessDate);
+      campaignLines.set(line.id, saleLineCampaignOf(campaign, line));
+    }
+    const lineTier = campaign?.fixedTier ?? resolvedTier.code;
     // A tier the package does not price would resolve to 0 in the engine (the
     // prototype's defensive answer for a picker that only lists priced tiers).
     // A server writing a money row must not admit somebody free because a
     // price is missing, so it refuses instead.
-    if (!prices[resolvedTier.code]) {
+    if (!prices[lineTier]) {
       throw errors.badRequest(
-        `"${pkg.name}" has no ${resolvedTier.code} price, so it cannot be sold at that tier`,
+        `"${pkg.name}" has no ${lineTier} price, so it cannot be sold at that tier`,
       );
     }
     const socks = line.socks ?? 0;
@@ -1919,13 +1940,19 @@ export async function priceCart(
       packageId: pkg.id,
       // SCRUM-768 — with the free items Admin set on the ticket for chosen tiers.
       package: { prices, adultRules: pkg.adultRules as never, freebies: readTicketFreebies(pkg.freebies) },
-      tier: resolvedTier.code,
+      tier: lineTier,
       kids: line.kids,
       adults: line.adults,
       socks,
       addOns,
       ...(line.serviceFee
-        ? { serviceFee: { label: line.serviceFee.label, amount: line.serviceFee.amountSatang } }
+        ? {
+            serviceFee: {
+              label: line.serviceFee.label,
+              // SCRUM-1203 — a Golden Ticket's drop-off is included at ฿0.
+              amount: campaign?.goldenOption === 'child_dropoff' ? 0 : line.serviceFee.amountSatang,
+            },
+          }
         : {}),
       ...(line.foodProvision
         ? { foodProvision: { mode: line.foodProvision.mode, paid: line.foodProvision.paidSatang } }
@@ -2395,7 +2422,16 @@ export async function priceCart(
       })
     : built;
   // SCRUM-804 — a party's lines say what each is for, in the receipt's words.
-  const lines = party ? passed.map((line) => partyLineOf(line, party)) : passed;
+  const partied = party ? passed.map((line) => partyLineOf(line, party)) : passed;
+  // SCRUM-1203 — a campaign line's units say which campaign sold them: a group
+  // sale's owe no band (`planBands`), and a voucher's print the reminder to
+  // attach it (`lineNote`, `@oto/shared` sale-print).
+  const lines = campaignLines.size > 0
+    ? partied.map((line) => {
+        const sold = line.cartLineId ? campaignLines.get(line.cartLineId) : undefined;
+        return sold ? { ...line, payload: { ...(line.payload ?? {}), campaign: sold } } : line;
+      })
+    : partied;
 
   return {
     scope,
@@ -3699,13 +3735,30 @@ export interface SupervisionVerdict {
  * Read-only: the verdict is taken before the sale is written, so a refusal
  * writes nothing and a warning is recorded against the sale that was.
  */
+async function withoutGroupLines<L extends { packageId: string }>(db: Exec, lines: readonly L[]): Promise<L[]> {
+  const ids = [...new Set(lines.map((line) => line.packageId).filter((id) => UUID.test(id)))];
+  if (ids.length === 0) return [...lines];
+  const rows = await db
+    .select({ id: ticketPackage.id, campaign: ticketPackage.campaign })
+    .from(ticketPackage)
+    .where(and(inArray(ticketPackage.id, ids), isNotNull(ticketPackage.campaign)));
+  const group = new Set(rows.filter((row) => readCampaign(row.campaign)?.mode === 'group').map((row) => row.id));
+  return group.size > 0 ? lines.filter((line) => !group.has(line.packageId)) : [...lines];
+}
+
 export async function supervisionOf(
   db: Exec,
   actor: Pick<ActorContext, 'operatorId'>,
   input: Pick<CommitSaleInput, 'lines' | 'registrationId'>,
   branchId: string,
 ): Promise<SupervisionVerdict> {
-  const lines = input.lines ?? [];
+  /**
+   * SCRUM-1203 — a group sale (a school's or an international group's
+   * children, sold by number) is admitted with its own staff and needs no
+   * adult admission and no drop-off registration, so its children are not
+   * counted here. Every other line is read exactly as before.
+   */
+  const lines = await withoutGroupLines(db, input.lines ?? []);
   const kids = lines.reduce((sum, line) => sum + (line.kids ?? 0), 0);
   const adults = lines.reduce((sum, line) => sum + (line.adults ?? 0), 0);
   if (kids === 0) {
