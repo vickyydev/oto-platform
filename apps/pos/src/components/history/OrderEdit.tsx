@@ -9,8 +9,10 @@ import { satangText } from '@/lib/bahtText';
 import { setCorrectedOrder } from '@/lib/correctedOrder';
 import {
   ADD_DESTINATIONS,
+  addedItemRows,
   additionHandoff,
   additionTargetOf,
+  removeItemNote,
   type AddDestination,
 } from '@/lib/orderAddition';
 import { Button } from '@/components/ui/button';
@@ -28,6 +30,8 @@ interface EditableItem {
   id: string;
   label: string;
   amountSatang: number;
+  /** A shop line of several units: the refund asks how many (`refundItemOptions`). */
+  units?: { sold: number; returned: number };
 }
 
 type Step = 'menu' | 'remove' | 'replace' | 'add';
@@ -234,11 +238,24 @@ export function useOrderEdit({
       {items.map((item) => choice({
         icon: replace ? <Repeat className="w-5 h-5 text-primary shrink-0" /> : <Trash2 className="w-5 h-5 text-rose-400 shrink-0" />,
         title: item.label,
-        note: `฿${satangText(item.amountSatang)}`,
+        note: removeItemNote(item, detail),
         blocked: null,
         onClick: () => chooseItem(item.id, replace),
         testId: `edit-order-item-${item.id}`,
       }))}
+      {/* The items added to this order later: on the list, refunded from their own sale. */}
+      {!replace && addedItemRows(read).map((row) => (
+        <div key={row.key} data-testid="edit-order-added-item">
+          {choice({
+            icon: <Trash2 className="w-5 h-5 text-rose-400 shrink-0" />,
+            title: row.title,
+            note: '',
+            blocked: row.note,
+            onClick: () => undefined,
+            testId: `edit-order-added-${row.key}`,
+          })}
+        </div>
+      ))}
     </div>
   );
 
